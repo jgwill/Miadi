@@ -56,11 +56,25 @@ def test_a_reply_the_person_interrupted_is_not_resumed(tmp_path: Path) -> None:
 
 def test_the_briefing_is_one_line_with_the_request_and_what_to_do(tmp_path: Path) -> None:
     work = Work("s", BEFORE, "Create the child issue\nof jgwill/Miadi#666  " + "x" * 600, "", tmp_path / "s.json")
-    line = briefing(work, host="gaia")
+    line = briefing(work)
     assert "\n" not in line
-    assert line.startswith("gaia powered off while you were working on my request of ")
+    assert line.startswith("You were cut off while working on my request of ")
     assert '"Create the child issue of jgwill/Miadi#666 x' in line
-    assert line.endswith('…". Check the live state of what you had started, then finish it.')
+    assert line.endswith('…". Check the live state of what you had started, then continue until it is finished.')
+
+
+def test_the_briefing_says_nothing_of_why_the_work_stopped(tmp_path: Path) -> None:
+    line = briefing(Work("s", BEFORE, "do it", "", tmp_path / "s.json"))
+    assert not any(word in line for word in ("powered off", "reboot", "crash", "tmux"))
+
+
+def test_a_prompt_from_the_machine_is_not_quoted_back_as_the_request(tmp_path: Path) -> None:
+    for prompt in ("<task-notification> <task-id>a2a8</task-id>", "<cross-session-message from=\"x\">hello"):
+        line = briefing(Work("s", BEFORE, prompt, "", tmp_path / "s.json"))
+        assert line.startswith("You were cut off in the middle of your work of ")
+        assert "<" not in line and "my request" not in line
+    # A person's own prompt may begin with a tag of their own.
+    assert '"<brief>do it</brief>"' in briefing(Work("s", BEFORE, "<brief>do it</brief>", "", tmp_path / "s.json"))
 
 
 def test_the_interrupted_session_starts_first_with_its_briefing_typed_after_the_resume(tmp_path: Path) -> None:
@@ -82,7 +96,7 @@ def test_the_interrupted_session_starts_first_with_its_briefing_typed_after_the_
     assert (pane, enter) == ("%b", True)
     argv = shlex.split(command)
     assert argv[:3] == ["claudeyolo", "--resume", "cut"]
-    assert argv[3].endswith("Check the live state of what you had started, then finish it.")
+    assert argv[3].endswith("Check the live state of what you had started, then continue until it is finished.")
     assert '"Create the child issue"' in argv[3]
     assert sent[1][1] == "claudeyolo --resume newest"
     assert shown(steps[0])["briefing"].startswith("<briefing ")

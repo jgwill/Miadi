@@ -608,9 +608,9 @@ def agents_list(as_json: bool) -> None:
               help="Seconds between two relaunches.")
 @click.option("--memory-floor-gb", type=float, default=16.0, show_default=True,
               help="Below this much available memory, type the command instead of running it.")
-@click.option("--agent-memory-mb", type=float, default=512.0, show_default=True,
+@click.option("--agent-memory-mb", type=float, default=384.0, show_default=True,
               help="Memory one agent is counted for, to decide how many start above the floor.")
-@click.option("--max-server-age", type=float, default=600.0, show_default=True,
+@click.option("--max-server-age", type=float, default=1800.0, show_default=True,
               help="Only restore a tmux server that started less than this many seconds ago.")
 @click.pass_context
 def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,

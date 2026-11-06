@@ -1,14 +1,15 @@
 # Ref: jgwill/gaia#97, jgwill/Miadi#869
-"""Sessions a power-off cut off mid-reply, and the line that tells each what it was doing.
+"""Sessions a restore finds cut off mid-reply, and the line that puts each back to work.
 
 The miadi-session-observability plugin (0.1.27) writes ``<state>/miadi/working/<session_id>.json``
 when a session takes a prompt, and removes it when the reply ends or the session exits. A file
-older than the running tmux server names a session that was still working when the machine went
-down, unless its transcript ends with the person interrupting it. ``tide agents restore`` brings
-such a session back before the others, and its resume command carries one line as the first
-prompt: the request it was working on, and to check the live state before finishing it
-(William, 2026-10-31). Once that command is sent the file moves to ``working/briefed/``, so a
-second restore says nothing.
+older than the running tmux server names a session that was still working when that server ended,
+by a reboot, a crash or a kill-server, unless its transcript ends with the person interrupting it.
+``tide agents restore`` brings such a session back before the others, and its resume command
+carries one line as the first prompt: the request it was working on, and to check the live state
+and continue until it is finished (William, 2026-10-31). The line does not say why the work
+stopped, because the agent's next step is the same whatever the cause (2026-11-05). Once that
+command is sent the file moves to ``working/briefed/``, so a second restore says nothing.
 """
 
 from __future__ import annotations
@@ -18,12 +19,15 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
-import socket
 
 REQUEST_CHARS = 400
 # How every briefing begins. A briefing goes on the resume command line, so the agent's argv keeps
-# it, and the next restore must not send it again (launchers.strip_resume_flags).
-BRIEFING_OPENING = r"^\S+ powered off while you were working on my request of "
+# it, and the next restore must not send it again (launchers.strip_resume_flags). The first form is
+# what releases before 0.9.73 wrote, and agents still run with it on their command line.
+BRIEFING_OPENING = (r"^(\S+ powered off while you were working on my request of "
+                    r"|You were cut off (while working on my request of |in the middle of your work))")
+# A prompt that came from the machine and not from the person: it is no request to quote back.
+_MACHINE_PROMPTS = ("<task-notification", "<cross-session-message")
 _TAIL_BYTES = 64 * 1024
 _PERSON_STOPPED = "[Request interrupted by user"
 
@@ -94,14 +98,16 @@ def interrupted(before: float, directory: Path | None = None) -> dict[str, Work]
     return found
 
 
-def briefing(work: Work, host: str | None = None) -> str:
+def briefing(work: Work) -> str:
     """The first prompt of the resumed session: one line, so typing it into the pane sends no Enter."""
     request = " ".join(work.prompt.split())
     if len(request) > REQUEST_CHARS:
         request = request[:REQUEST_CHARS].rstrip() + "…"
     when = datetime.fromtimestamp(_epoch(work.started_at)).strftime("%Y-%m-%d %H:%M") if work.started_at else ""
-    return (f"{host or socket.gethostname()} powered off while you were working on my request of {when}: "
-            f"\"{request}\". Check the live state of what you had started, then finish it.")
+    next_step = "Check the live state of what you had started, then continue until it is finished."
+    if not request or request.startswith(_MACHINE_PROMPTS):
+        return f"You were cut off in the middle of your work{f' of {when}' if when else ''}. {next_step}"
+    return f"You were cut off while working on my request of {when}: \"{request}\". {next_step}"
 
 
 def mark_briefed(work: Work) -> None:

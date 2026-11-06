@@ -151,8 +151,14 @@ def test_a_briefing_an_earlier_restore_gave_is_never_sent_again() -> None:
     from tide_runtime.interrupted import Work, briefing
     from tide_runtime.launchers import strip_resume_flags
 
-    said = briefing(Work("sid", "2026-10-31T11:20:00Z", "If that is, I would expand", None, None), host="gaia")
-    args = ["--plugin-dir", "/k", "-n", "t2", said, "--resume", "9641541e-8103-47fa-90f0-98e526ac54f7",
-            "--dangerously-skip-permissions"]
-    assert strip_resume_flags(args) == ["--plugin-dir", "/k", "-n", "t2", "--dangerously-skip-permissions"]
+    said = [
+        briefing(Work("sid", "2026-10-31T11:20:00Z", "If that is, I would expand", None, None)),
+        briefing(Work("sid", "2026-10-31T11:20:00Z", "<task-notification> done", None, None)),
+        # What releases before 0.9.73 wrote: agents still run with it on their command line.
+        'gaia powered off while you were working on my request of 2026-10-31 07:20: "x". Check it, then finish it.',
+    ]
+    for line in said:
+        args = ["--plugin-dir", "/k", "-n", "t2", line, "--resume", "9641541e-8103-47fa-90f0-98e526ac54f7",
+                "--dangerously-skip-permissions"]
+        assert strip_resume_flags(args) == ["--plugin-dir", "/k", "-n", "t2", "--dangerously-skip-permissions"]
     assert strip_resume_flags(["-n", "t2", "a prompt of the person's"]) == ["-n", "t2", "a prompt of the person's"]

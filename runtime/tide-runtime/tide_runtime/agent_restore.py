@@ -12,7 +12,8 @@ that held an agent:
   first, so the last one started is the one that was active last: the sessions keep their
   order by last activity, which is the order of William's session list on his phone
   (2026-10-07). The others get their command typed without Enter, as does any agent
-  reached once memory is under the floor.
+  reached once memory is under the floor, and at the end of the pass they start while the
+  available memory, measured then, stays above the floor (2026-11-05).
 - exited or lost: start nothing and type nothing. The pane keeps a note of the agent and
   its resume command (the pane option ``@miadi-resume``): ``tide agents list`` shows it,
   and ``tide agents resume`` in that pane brings it back when the person chooses
@@ -31,10 +32,10 @@ Before the agents, the unsent drafts tide kept from before tmux started (``pane_
 typed back without Enter at the prompt of the pane at their address, created when it is missing. A
 session a draft is waiting for is never closed. Logs carry a draft's length, never its words.
 
-A session the power-off cut off mid-reply (``interrupted``: its marker from the session-capture
-plugin outlived the machine) is relaunched before the other agents, with one line as its first
-prompt: the request it was working on, and to check the live state before finishing it. Logs
-carry the line's length, never its words (jgwill/gaia#97).
+A session cut off mid-reply, by a reboot, a crash or a kill-server (``interrupted``: its marker from
+the session-capture plugin outlived the tmux server), is relaunched before the other agents, with
+one line as its first prompt: the request it was working on, and to check the live state and
+continue until it is finished. Logs carry the line's length, never its words (jgwill/gaia#97).
 """
 
 from __future__ import annotations
@@ -59,9 +60,14 @@ from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as c
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
+# tmux-resurrect took 4 min 10 s to bring back 120 panes on 2026-11-05, so 10 minutes left little
+# room on a loaded machine, and a refusal here brings no agent back. A server restores once anyway.
+DEFAULT_MAX_SERVER_AGE_SECONDS = 1800.0
 DEFAULT_MEMORY_FLOOR_BYTES = 16 * 1024**3
 # A Claude agent on gaia, 2026-10-07: median 328 MiB resident, p90 416 MiB, MCP servers beside it.
-DEFAULT_AGENT_MEMORY_BYTES = 512 * 1024**2
+# 2026-11-05: 322 MiB resident on average, and 69 relaunches took available memory from 49 to 33 GiB,
+# about 240 MiB each with their MCP servers. 512 MiB held six agents back with 36 GiB still free.
+DEFAULT_AGENT_MEMORY_BYTES = 384 * 1024**2
 SNAPSHOT_MAX_AGE_SECONDS = 7 * 24 * 3600  # the snapshot store keeps 7 days
 _SNAPSHOT_SCAN_ROWS = 20000
 
@@ -484,9 +490,18 @@ def tmux_paste(pane_id: str, text: str) -> None:
 
 
 def tmux_send(pane_id: str, command: str, enter: bool) -> None:
-    _tmux("send-keys", "-t", pane_id, "-l", command)
+    if command:
+        _tmux("send-keys", "-t", pane_id, "-l", command)
     if enter:
         _tmux("send-keys", "-t", pane_id, "Enter")
+
+
+def pane_holds(pane_id: str, text: str) -> bool:
+    """True when the pane's screen shows ``text``, its wrapped lines joined."""
+    try:
+        return text in _tmux("capture-pane", "-p", "-J", "-t", pane_id)
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return False
 
 
 def session_commands(target: str) -> list[str]:
@@ -502,6 +517,7 @@ def execute(
     *,
     pace: float = DEFAULT_PACE_SECONDS,
     memory_floor: int = DEFAULT_MEMORY_FLOOR_BYTES,
+    agent_memory: int = DEFAULT_AGENT_MEMORY_BYTES,
     settle: float = 2.0,
     available: Callable[[], int] = memory_available,
     create: Callable[[RestoreStep], str] = tmux_create,
@@ -512,6 +528,7 @@ def execute(
     current_command: Callable[[str], str] = pane_command,
     commands_in_session: Callable[[str], list[str]] = session_commands,
     close: Callable[[str], None] = tmux_close,
+    holds: Callable[[str, str], bool] = pane_holds,
     prompt_ready: Callable[[str], bool] = wait_for_prompt,
     before_typing: Callable[[RestoreStep], None] = lambda step: None,
     sleep: Callable[[float], None] = time.sleep,
@@ -588,6 +605,22 @@ def execute(
         except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             step.done = f"failed: {error}"
         record(step)
+    # How many agents fit was an estimate made before any started. Measure now, and start the ones it
+    # held back while the floor holds: on 2026-11-05 six waited for a person's Enter with 36 GiB free.
+    for step in steps:
+        if step.done != "typed: memory floor":
+            continue
+        try:
+            if available() < memory_floor + agent_memory:
+                break
+            if current_command(step.pane_id) not in SHELLS or not holds(step.pane_id, step.session_id):
+                continue
+            sleep(pace)
+            send(step.pane_id, "", True)
+            step.done = "relaunched"
+            record(step)
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            continue
     return steps
 
 
@@ -598,7 +631,7 @@ def restore(
     *,
     dry_run: bool = False,
     force: bool = False,
-    max_server_age: float = 600.0,
+    max_server_age: float = DEFAULT_MAX_SERVER_AGE_SECONDS,
     pace: float = DEFAULT_PACE_SECONDS,
     memory_floor: int = DEFAULT_MEMORY_FLOOR_BYTES,
     agent_memory: int = DEFAULT_AGENT_MEMORY_BYTES,
@@ -647,7 +680,7 @@ def restore(
                  f"room for {room} above the memory floor, started oldest first")
             briefed = [step for step in agent_steps if step.briefing]
             if briefed:
-                echo(f"{len(briefed)} cut off mid-reply by the power-off; started first, each told what it was doing")
+                echo(f"{len(briefed)} cut off mid-reply; started first, each told to continue what it was doing")
             steps += agent_steps
     if snapshot is not None:
         tools = plan_tools(snapshot, panes)
