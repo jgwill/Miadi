@@ -12,3 +12,5 @@ Six passes rated these `cheap` or `polish`, and none stops or misleads a person.
 - Who settles a row is words, so the person's row differs only by colour in light theme.
 - A ringed Approve on another kind of request can sit beside a mission's ringless one.
 - A real host frame's height and ground cannot be shot here.
+
+From the tenth pass, in `critic-pass-10.md`: K1 to K10. Take K3 and K4 with the local reviewer (A3), because S2 then reaches the worker and the sentence about approving has to change anyway.
