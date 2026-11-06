@@ -118,6 +118,13 @@ function TeamsDocsPage() {
 
         <section className="space-y-4 border-t border-neutral-800 pt-6">
           <SectionTitle id="start">Start a session on a team</SectionTitle>
+          <p className="text-sm leading-6 text-neutral-300">
+            In the cockpit, open the <Link href="/tide?view=new" className="text-amber-300 hover:text-amber-200">New session</Link>{" "}
+            tab and choose a team. Name the session, choose its folder, its agent and Remote Control, and give it a first
+            prompt if you want one. The plan shows what will run, Start starts it, and its pane opens. In a terminal,{" "}
+            <C>miadi-chronicle</C> has the same steps under <C>N</C>, and <C>mct new</C> with no arguments opens them.
+          </p>
+          <p className="text-sm leading-6 text-neutral-300">To name everything on one line in a terminal:</p>
           <ol className="list-decimal space-y-4 pl-5 text-sm leading-6 text-neutral-300">
             <li>
               Once per machine, install the command: <C>npm i -g @miadi/chronicle-tui</C>. It gives{" "}

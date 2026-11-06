@@ -24,7 +24,7 @@ try {
 }
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
-const { readInspectorView, writeInspectorView, sameView, EMPTY_VIEW } = await import(pathToFileURL(join(outDir, "tide-view-url.js")).href)
+const { readInspectorView, writeInspectorView, sameView, EMPTY_VIEW, readCockpitTab, writeCockpitTab } = await import(pathToFileURL(join(outDir, "tide-view-url.js")).href)
 
 let passed = 0
 let failed = 0
@@ -75,6 +75,24 @@ test("what is written reads back the same", () => {
   for (const view of [EMPTY_VIEW, { full: true, annotate: false, part: null }, { full: true, annotate: true, part: null }, { full: true, annotate: true, part: 7 }]) {
     assert.ok(sameView(read(write("", view)), view), JSON.stringify(view))
   }
+})
+
+test("the cockpit's tab: panes write nothing, drafts and a new session on a team come back", () => {
+  const tabOf = (s) => readCockpitTab(new URLSearchParams(s))
+  const writeTab = (s, tab, team) => {
+    const q = new URLSearchParams(s)
+    writeCockpitTab(q, tab, team)
+    return q.toString()
+  }
+  assert.deepEqual(tabOf("mux=tmux&pane=%2512"), { tab: "panes", team: null })
+  assert.deepEqual(tabOf("view=nonsense&team=T1"), { tab: "panes", team: null })
+  assert.deepEqual(tabOf("view=drafts&team=T1"), { tab: "drafts", team: null })
+  assert.deepEqual(tabOf("view=new&team=T1"), { tab: "new", team: "T1" })
+  assert.deepEqual(tabOf("view=new"), { tab: "new", team: null })
+  assert.equal(writeTab("mux=tmux&view=new&team=T1", "panes", "T1"), "mux=tmux")
+  assert.equal(writeTab("mux=tmux", "drafts", "T1"), "mux=tmux&view=drafts")
+  assert.equal(writeTab("", "new", "T1"), "view=new&team=T1")
+  assert.equal(writeTab("view=new&team=T1", "new", null), "view=new")
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

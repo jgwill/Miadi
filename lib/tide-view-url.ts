@@ -48,3 +48,22 @@ export function writeInspectorView(q: URLSearchParams, view: InspectorView): voi
 export function sameView(a: InspectorView, b: InspectorView): boolean {
   return a.full === b.full && a.annotate === b.annotate && a.part === b.part
 }
+
+/** The tab the cockpit's header shows: the panes, the drafts being prepared, or a new session. */
+export type CockpitTab = "panes" | "drafts" | "new"
+
+/** `view` and, on the new-session tab, `team`: /tide?view=drafts, /tide?view=new&team=T1. Panes writes neither. */
+export function readCockpitTab(q: URLSearchParams): { tab: CockpitTab; team: string | null } {
+  const view = q.get("view")
+  if (view === "drafts") return { tab: "drafts", team: null }
+  if (view === "new") return { tab: "new", team: q.get("team")?.trim() || null }
+  return { tab: "panes", team: null }
+}
+
+export function writeCockpitTab(q: URLSearchParams, tab: CockpitTab, team: string | null): void {
+  q.delete("view")
+  q.delete("team")
+  if (tab === "panes") return
+  q.set("view", tab)
+  if (tab === "new" && team) q.set("team", team)
+}

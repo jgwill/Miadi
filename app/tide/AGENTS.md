@@ -30,10 +30,10 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `@/components/tide/use-reply-presence.ts` — who is writing on which part of the reply (`/api/tide/annotate/presence`, store `lib/tide-annotate-presence.ts`), drawn in the part's thread through the annotator's `presence` prop; the cockpit's own note told through `onDraftChange` (jgwill/Miadi#643)
 - `@/components/tide/team-badge.tsx`, `pop-menu.tsx`, `use-tide-identity.ts` — the session's team (`/api/tide/teams`), the bar's menus, who is looking and what they may do (jgwill/Miadi#817)
 - `@/components/tide/companion-opener.tsx` — the header's companion glyphs (`/api/factory/agents`) and the opener they show
-- `@/components/tide/team-start.tsx` — the header's `＋ session on a team`: each team's `mct new` command (@miadi/chronicle-tui) and the guide, `/docs/miadi-agent/teams`
+- `@/components/tide/team-start.tsx` — the New session tab: choose a team, then name, folder, agent, Remote Control and first prompt; the plan shows as the fields change and Start sends its fingerprint. `POST /api/tide/teams/sessions` runs `mct new --json` through `startTeamSession` in `@miadi/tide`; `@/lib/tide-team-session.ts` holds what the page and route agree on, tests in `tests/tide-team-session.test.mjs` (jgwill/Miadi#936)
 - `@/components/tide/copy-chip.tsx` — `CopyChip`, `copyText`: every copy in the cockpit
-- `@/components/tide/drafts-card.tsx` — "Drafts being prepared": `/api/tide/drafts`, `…/<id>/withdraw`, `…/<id>/ready` and `…/<id>/unready` (jgwill/Miadi#691, Episode 548 S2, H3, R1). Never a draft's words, never a Send: the ready flag is the person's consent and tide sends. The projection per reader is `@/lib/tide-drafts.ts` (tests in `tests/tide-drafts.test.mjs`), the reach and the withdrawer `@/lib/tide-drafts-access.ts`
-- `@/lib/tide-view-url.ts` — full screen, annotating and the reply part in the URL; tests in `tests/tide-view-url.test.mjs`
+- `@/components/tide/drafts-card.tsx` — the Drafts tab, one row per draft that unfolds its facts, labels and words: `/api/tide/drafts`, `…/<id>/withdraw`, `…/<id>/ready` and `…/<id>/unready` (jgwill/Miadi#691, Episode 548 S2, H3, R1). A draft's words only for its author, never a Send: the ready flag is the person's consent and tide sends. The projection per reader is `@/lib/tide-drafts.ts` (tests in `tests/tide-drafts.test.mjs`), the reach and the withdrawer `@/lib/tide-drafts-access.ts`
+- `@/lib/tide-view-url.ts` — full screen, annotating, the reply part and the cockpit's tab (`view`, `team`) in the URL; tests in `tests/tide-view-url.test.mjs`
 - `@/components/tide/mission-badge.tsx` — the bar's `◇ n` pill: the missions the session works on (`/api/missions`, writers only), each a link to `/missions?mission=<id>`. `@/components/tide/open-in-tide.tsx` is the way back: a mission's session opens at its pane, or is resumed on the person's word (`POST /api/tide/agents/open`, `tide agents open`, ironsilk ≥ 0.9.70) and opened with `fresh=1`, which makes the first `/api/tide/terminals` read skip its cache. The links are `@/lib/tide-missions.ts`, tests in `tests/tide-missions.test.mjs` (jgwill/Miadi#868)
 - `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`, `isGroupVisible`; tests in `tests/tide-pane-identity.test.mjs`
 - `@/components/sheet/drag-sheet.tsx` — `DragSheet` + `DRAG_SHEET_CSS`: the bottom sheet's scrim, handle, scroll lock and exit. Shared, not tide's
@@ -90,6 +90,19 @@ annotate and an `Ellipsis` menu for clear and the commands. Every control in the
 composer is a lucide icon (`skills/miadi-ui-signature`); a Unicode character is not an icon
 here. Enter is `tide_submit`. Never add Tab or Shift-Tab: they change a Claude prompt's
 permission mode.
+
+## Tabs, and the inspector stays in view (jgwill/Miadi#936)
+
+The header's tabs choose what the left column shows: Panes (the default, in no URL), Drafts
+(`?view=drafts`) and New session (`?view=new`, `&team=T1`). The inspector stays beside any of them.
+Every panel stays mounted behind `hidden`: a few hundred panes are slow to draw again in WebKit, and
+what was typed in the form survives a look at the panes. A panel with a `display` rule loses it while
+hidden, so its class is set only while it shows.
+
+The panel sticks because of two rules in `TIDE_PAGE_CSS`, and without either a pane picked low in the
+list opens above the fold. `.tide-detail` has `align-self: start`, or the grid stretches it to the list's
+full height and it has nowhere to move. `:has(> .tide-root)` has `overflow: clip`, because the site's
+layout wraps every page in `overflow: hidden`, a scroll container that never scrolls.
 
 ## A bookmark comes back to the view (jgwill/Miadi#817)
 

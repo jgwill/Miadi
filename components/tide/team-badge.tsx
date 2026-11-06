@@ -2,9 +2,9 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { CopyChip } from "./copy-chip"
+import { ArrowUpRight, Plus, RotateCcw, Users } from "lucide-react"
 import { PopMenu } from "./pop-menu"
-import { TEAMS_GUIDE, startCommand } from "./team-start"
+import { TEAMS_GUIDE } from "./team-start"
 
 /**
  * The team a tmux session belongs to, and choosing it (jgwill/Miadi#817).
@@ -51,10 +51,13 @@ export function TeamBadge({
   session,
   answer,
   onChanged,
+  onNewSession,
 }: {
   session: string | null
   answer: TeamsAnswer | null
   onChanged: () => void
+  /** Open the cockpit's New session tab on this team. */
+  onNewSession?: (team: string) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [fault, setFault] = useState<string | null>(null)
@@ -115,26 +118,36 @@ export function TeamBadge({
               )}
             </div>
           )}
-          {assigned && (
-            <>
-              <div className="tide-pop__label">another session on {current.id}</div>
-              <CopyChip label={startCommand(current.id)} value={startCommand(current.id)} title={`Copy: ${startCommand(current.id)} (then type the rest of the name)`} />
-            </>
+          {assigned && onNewSession && (
+            <button
+              type="button"
+              className="tide-pop__item tide-pop__item--icon miadi-press"
+              onClick={() => {
+                close()
+                onNewSession(current.id)
+              }}
+            >
+              <Plus size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              another session on {current.id}
+            </button>
           )}
+          {assigned && onNewSession && <div className="tide-pop__label">move this session to</div>}
           {answer.teams.map((t) => (
             <button
               key={t.id}
               type="button"
-              className="tide-pop__item"
+              className="tide-pop__item tide-pop__item--icon miadi-press"
               aria-pressed={current.id === t.id}
               disabled={busy}
               onClick={() => void choose(t.id, close)}
             >
-              <span className="tide-pop__key">{t.id}</span> {t.name}
+              <Users size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              <span><span className="tide-pop__key">{t.id}</span> {t.name}</span>
             </button>
           ))}
           {current.source === "declared" && (
-            <button type="button" className="tide-pop__item" disabled={busy} onClick={() => void choose(null, close)}>
+            <button type="button" className="tide-pop__item tide-pop__item--icon miadi-press" disabled={busy} onClick={() => void choose(null, close)}>
+              <RotateCcw size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
               follow the rules again
             </button>
           )}
@@ -143,7 +156,8 @@ export function TeamBadge({
             Every change is recorded in the factory&apos;s team ledger. {answer.file ? "" : "No teams.json on this host."}
           </div>
           <Link href={assigned ? `${TEAMS_GUIDE}#${current.id}` : TEAMS_GUIDE} className="tide-pop__link">
-            {assigned ? `${current.id} in the teams guide ↗` : "Teams guide ↗"}
+            <ArrowUpRight size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 4 }} />
+            {assigned ? `${current.id} in the teams guide` : "Teams guide"}
           </Link>
         </div>
       )}

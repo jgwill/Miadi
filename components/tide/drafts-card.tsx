@@ -1,20 +1,43 @@
 "use client"
 
 /**
- * "Drafts being prepared" on /tide (jgwill/Miadi#691, Episode 548 S2 and H3).
+ * The Drafts tab of /tide (jgwill/Miadi#691, Episode 548 S2 and H3; a tab since jgwill/Miadi#936).
  *
- * Lists the drafts tide holds, as GET /api/tide/drafts projects them for this
- * reader, and lets their author withdraw one, or flag one ready to be sent at a
- * moment (in 1 h, in 4 h, at a time, or judged) and take the flag back (R1). It
- * never shows a draft's words and has no Send: the flag is the person's consent,
- * and tide sends at the moment only when nobody has the pane in front of them (R2).
+ * One row per draft tide holds, as GET /api/tide/drafts projects them for this
+ * reader. Pressing a row unfolds what it knows: its facts, labels and, for its
+ * author, its words. Its author may withdraw one, or flag one ready to be sent at a
+ * moment (in 1 h, in 4 h, at a time, or judged) and take the flag back (R1). It has
+ * no Send: the flag is the person's consent, and tide sends at the moment only when
+ * nobody has the pane in front of them (R2).
  * Addresses are drawn by @miadi/reference-ui, resolved as the reader through
  * /api/chronicle/resolve, as components/ceremony/turn-text.tsx does.
  */
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import { LoaderCircle, ScrollText, TriangleAlert, X } from "lucide-react"
+import {
+  AlarmClock,
+  AlarmClockOff,
+  Ban,
+  CalendarClock,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CircleCheck,
+  CircleDashed,
+  CirclePause,
+  Hourglass,
+  LoaderCircle,
+  RotateCw,
+  Scale,
+  ScrollText,
+  ToggleLeft,
+  ToggleRight,
+  TriangleAlert,
+  Undo2,
+  X,
+  type LucideIcon,
+} from "lucide-react"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { canFlagReady, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
@@ -23,54 +46,66 @@ const AppLink = Link as unknown as LinkLike
 
 type Answer = DraftListing & { withdraw: boolean; ready?: boolean; words?: boolean }
 
+const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
+
 export const DRAFTS_CARD_CSS = `
-.tide-drafts { margin-bottom: 16px; border: 1px solid #2a2a2a; border-radius: 10px; background: #121212; }
-.tide-drafts__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }
-.tide-drafts__open { display: inline-flex; align-items: baseline; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
-.tide-drafts__title { font-family: monospace; font-size: 12px; color: #d4a843; }
-.tide-drafts__count { font-family: monospace; font-size: 11px; color: #959595; }
-.tide-drafts__spacer { flex: 1; }
-.tide-drafts__toggle { display: inline-flex; align-items: center; gap: 4px; font-family: monospace; font-size: 11px; color: #959595; cursor: pointer; }
-.tide-drafts__btn { background: #1a1a1a; color: #d8d0c0; border: 1px solid #333; border-radius: 6px; padding: 3px 9px; font-family: monospace; font-size: 11px; cursor: pointer; }
-.tide-drafts__btn:disabled { opacity: 0.6; cursor: default; }
-.tide-drafts__btn--danger { color: #f0a0a0; border-color: #5a2a2a; }
-.tide-drafts__body { padding: 0 12px 10px; display: flex; flex-direction: column; gap: 8px; }
-.tide-drafts__note { font-family: monospace; font-size: 11px; color: #959595; padding: 2px 0; }
-.tide-drafts__error { font-family: monospace; font-size: 11px; color: #ef4444; }
-.tide-draft { border: 1px solid #222; border-radius: 8px; padding: 8px 10px; background: #0e0e0e; display: flex; flex-direction: column; gap: 6px; }
-.tide-draft__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-family: monospace; font-size: 12px; color: #d8d0c0; min-width: 0; }
-.tide-draft__state { color: #0e0e0e; background: #d4a843; border-radius: 4px; padding: 0 6px; font-size: 11px; }
-.tide-draft__state--ready { background: #6fbf73; }
-.tide-draft__team { color: #d4a843; }
-.tide-draft__moment { font-family: monospace; font-size: 12px; color: #9fd8a2; }
-.tide-draft__at { display: inline-flex; gap: 4px; align-items: center; }
-.tide-drafts__icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; color: #d0d0d0; border: 1px solid #404040; border-radius: 8px; cursor: pointer; }
+.tide-drafts { display: flex; flex-direction: column; gap: 6px; font-family: system-ui, sans-serif; }
+.tide-drafts__head { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 34px; }
+.tide-drafts__switch { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px; border: 0; border-radius: 8px; color: #d0d0d0; font: inherit; font-size: 12px; cursor: pointer; }
+.tide-drafts__switch[aria-checked="true"] svg { color: #d4a843; }
+.tide-drafts__note { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #d0d0d0; padding: 2px 0; }
+.tide-drafts__error { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #ff7b72; overflow-wrap: anywhere; }
+.tide-drafts__icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; color: #d0d0d0; border: 1px solid #404040; border-radius: 8px; cursor: pointer; }
 .tide-drafts__icon[aria-expanded="true"] { color: #d4a843; border-color: #d4a843; }
-.tide-draft__withdraw .tide-drafts__btn, .tide-draft__withdraw .tide-draft__time, .tide-draft__withdraw .tide-draft__reason { min-height: 34px; box-sizing: border-box; }
-.tide-draft__withdraw .tide-drafts__btn { display: inline-flex; align-items: center; }
+.tide-drafts__spin { animation: tide-drafts-spin 1s linear infinite; }
+@keyframes tide-drafts-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .tide-drafts__spin { animation: none } }
+
+.tide-draft { border: 1px solid #404040; border-radius: 10px; overflow: hidden; }
+.tide-draft[data-open="true"] { border-color: #d4a843; }
+.tide-draft__row { display: flex; align-items: center; gap: 3px; padding: 3px; min-height: 40px; box-sizing: border-box; }
+.tide-draft__open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 7px; border: 0; border-radius: 7px; color: #f9f9f9; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.tide-draft__team { flex: 0 0 auto; font-family: monospace; font-size: 12px; color: #d4a843; }
+.tide-draft__name { flex: 1 1 auto; min-width: 0; font-family: monospace; font-size: 12.5px; color: #f9f9f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-draft__when { flex: 0 0 auto; font-family: monospace; font-size: 11px; color: #959595; }
+.tide-draft__chevron { flex: 0 0 auto; color: #959595; }
+.tide-draft__unfold { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px 11px; border-top: 1px solid #404040; background: #1c1c1c; }
+.tide-draft__facts { font-family: monospace; font-size: 11.5px; color: #959595; overflow-wrap: anywhere; }
+.tide-draft__fullname { font-family: monospace; font-size: 12px; color: #f9f9f9; overflow-wrap: anywhere; }
+.tide-draft__act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-top: 1px solid #404040; background: #1c1c1c; }
+.tide-draft__word { font-size: 12px; color: #d0d0d0; }
+.tide-draft__choice { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid #404040; border-radius: 8px; color: #d0d0d0; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.tide-draft__go { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid #d4a843; border-radius: 9px; background: #d4a843; color: #151515; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tide-draft__go:hover:not(:disabled) { background: #e8c471; }
+.tide-draft__at { display: inline-flex; gap: 4px; align-items: center; }
+.tide-draft__time, .tide-draft__reason { box-sizing: border-box; height: 34px; background: #151515; color: #f9f9f9; border: 1px solid #404040; border-radius: 8px; padding: 0 8px; font-family: monospace; font-size: 13px; color-scheme: dark; }
+.tide-draft__reason { flex: 1 1 200px; min-width: 0; }
+.tide-draft__time:focus, .tide-draft__reason:focus { outline: 0; border-color: #d4a843; }
+.tide-draft__reason::placeholder { color: #959595; }
+.tide-draft__labels { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 11px; }
+.tide-draft__chip { font-family: monospace; font-size: 11px; color: #d0d0d0; border: 1px solid #404040; border-radius: 999px; padding: 1px 8px; overflow-wrap: anywhere; text-decoration: none; }
+a.tide-draft__chip { color: #d4a843; }
+a.tide-draft__chip:hover { border-color: #d4a843; }
+.tide-draft__words { border-radius: 8px; background: #151515; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .tide-draft__words-end { display: flex; justify-content: flex-end; }
-.tide-draft[data-words-open="true"] { border-color: #d4a843; }
-.tide-draft__words { border-radius: 6px; background: #151515; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .tide-draft__words-facts { font-family: monospace; font-size: 11px; color: #959595; display: flex; flex-wrap: wrap; align-items: center; }
 .tide-draft__words-facts > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
 .tide-draft__words-text { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 10px; font-family: monospace; font-size: 12px; line-height: 1.5; color: #f9f9f9; }
 .tide-draft__words-n { color: #959595; text-align: right; user-select: none; -webkit-user-select: none; }
 .tide-draft__words-line { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; min-height: 1.5em; }
 .tide-draft__words-error { font-family: monospace; font-size: 11px; color: #ff7b72; display: flex; align-items: center; gap: 6px; }
-.tide-draft__time { background: #1a1a1a; color: #f0f0f0; border: 1px solid #333; border-radius: 6px; padding: 2px 6px; font-family: monospace; font-size: 12px; color-scheme: dark; }
-.tide-drafts__btn--ready { color: #9fd8a2; border-color: #2a4a2c; }
-.tide-draft__target { overflow-wrap: anywhere; }
-.tide-draft__meta { color: #959595; font-size: 11px; }
-.tide-draft__labels { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 11px; }
-.tide-draft__chip { font-family: monospace; font-size: 11px; color: #c8c0b0; border: 1px solid #333; border-radius: 999px; padding: 1px 8px; overflow-wrap: anywhere; text-decoration: none; }
-a.tide-draft__chip:hover { border-color: #d4a843; }
-.tide-draft__withdraw { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.tide-draft__reason { flex: 1 1 220px; min-width: 0; background: #1a1a1a; color: #f0f0f0; border: 1px solid #333; border-radius: 6px; padding: 4px 8px; font-family: monospace; font-size: 12px; }
-@media (max-width: 760px) {
-  .tide-drafts { margin-bottom: 10px; }
-  .tide-drafts__btn { padding: 6px 10px; }
-}
+/* 16px on a phone: anything smaller and Safari zooms the page on focus. */
+@media (max-width: 760px) { .tide-draft__time, .tide-draft__reason { font-size: 16px; } }
 `
+
+/** A draft's state as a glyph: which one it is, and whether it waits, has gone or was taken back. */
+const STATE_GLYPH: Record<string, { icon: LucideIcon; color: string }> = {
+  parked: { icon: CirclePause, color: "#d4a843" },
+  ready: { icon: AlarmClock, color: "#d4a843" },
+  sent: { icon: CircleCheck, color: "#d0d0d0" },
+  withdrawn: { icon: Ban, color: "#959595" },
+}
+const stateGlyph = (state: string) => STATE_GLYPH[state] ?? { icon: CircleDashed, color: "#959595" }
 
 const ISSUE = /^([\w.-]+)\/([\w.-]+)#(\d+)$/
 
@@ -151,7 +186,7 @@ function Draft({
   onChanged: (id: string, notice: string, gone: boolean) => void
 }) {
   const [mode, setMode] = useState<Mode>(null)
-  const [wordsOpen, setWordsOpen] = useState(false)
+  const [open, setOpen] = useState(false)
   const [reason, setReason] = useState("")
   const [time, setTime] = useState("")
   const [busy, setBusy] = useState(false)
@@ -204,121 +239,149 @@ function Draft({
   const ago = changedAgo(card.changed_at)
   const isReady = card.state === "ready"
   const window = windowWords(card.window_seconds)
+  const glyph = stateGlyph(card.state)
+  const name = card.kind === "mctgo" ? (card.target_session ?? "a session not named yet") : `shell · ${card.pane || "a shell prompt"}`
+  const Glyph = glyph.icon
   return (
-    <div className="tide-draft" data-draft={card.id} data-words-open={canRead && wordsOpen ? "true" : undefined}>
-      <div className="tide-draft__line">
-        <span className={isReady ? "tide-draft__state tide-draft__state--ready" : "tide-draft__state"}>{card.state}</span>
-        {card.kind === "mctgo" ? (
-          <>
-            {card.team && <span className="tide-draft__team">{card.team}</span>}
-            {card.target_session && <span className="tide-draft__target">→ {card.target_session}</span>}
-          </>
-        ) : (
-          <span className="tide-draft__target">shell · {card.pane || "a shell prompt"}</span>
+    <div className="tide-draft miadi-row" data-draft={card.id} data-open={open ? "true" : undefined}>
+      <div className="tide-draft__row">
+        <button
+          type="button"
+          className="tide-draft__open miadi-press"
+          aria-expanded={open}
+          aria-controls={open ? `draft-unfold-${card.id}` : undefined}
+          aria-label={`${card.state}, ${card.team ?? ""} ${name}: ${open ? "close its details" : "open its details"}`}
+          title={name}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <Glyph {...ICON} color={glyph.color} />
+          {card.team && <span className="tide-draft__team">{card.team}</span>}
+          <span className="tide-draft__name">{name}</span>
+          <span className="tide-draft__when" data-ready={isReady ? (card.send_at ?? card.scheduler ?? "") : undefined}>
+            {isReady ? (card.send_at ? momentWords(card.send_at) : "judged") : ago}
+          </span>
+          {open ? <ChevronUp {...ICON} className="tide-draft__chevron" /> : <ChevronDown {...ICON} className="tide-draft__chevron" />}
+        </button>
+        {canReady && canFlagReady(card) && (
+          <button
+            type="button"
+            className="tide-drafts__icon miadi-press"
+            aria-expanded={mode === "ready"}
+            aria-label={mode === "ready" ? `Keep draft ${short} as it is` : `Choose when draft ${short} is sent`}
+            title="Ready: choose when it is sent"
+            onClick={() => setMode((m) => (m === "ready" ? null : "ready"))}
+          >
+            <AlarmClock {...ICON} />
+          </button>
         )}
-        <span className="tide-draft__meta">
-          v{card.version}
-          {ago && ` · changed ${ago}`}
-          {card.session_short && ` · session ${card.session_short}`}
-          {card.reason && ` · ${card.reason}`}
-        </span>
+        {canReady && isReady && (
+          <button
+            type="button"
+            className="tide-drafts__icon miadi-press"
+            disabled={busy}
+            aria-label={`Draft ${short} is not ready after all`}
+            title="Not ready: it stays at its prompt, unsent"
+            onClick={() => void unready()}
+          >
+            {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <AlarmClockOff {...ICON} />}
+          </button>
+        )}
+        {canWithdraw && (
+          <button
+            type="button"
+            className="tide-drafts__icon miadi-press"
+            aria-expanded={mode === "withdraw"}
+            aria-label={mode === "withdraw" ? `Keep draft ${short}` : `Withdraw draft ${short}`}
+            title="Withdraw: a restore will not type it back"
+            onClick={() => setMode((m) => (m === "withdraw" ? null : "withdraw"))}
+          >
+            <Undo2 {...ICON} />
+          </button>
+        )}
       </div>
-      {isReady && (
-        <div className="tide-draft__moment" data-ready={card.send_at ?? card.scheduler ?? ""}>
-          {readyWords(card)}
-          {window && <span className="tide-draft__meta"> · window {window}</span>}
-        </div>
-      )}
-      <Labels card={card} views={views} />
-      {(canWithdraw || canReady || canRead) && (
-        <div className="tide-draft__withdraw">
-          {canRead && (
-            <button
-              type="button"
-              className="tide-drafts__icon miadi-press"
-              aria-expanded={wordsOpen}
-              aria-controls={`draft-words-${card.id}`}
-              aria-label={wordsOpen ? `Close the words of draft ${short}` : `Read the words of draft ${short}`}
-              title={wordsOpen ? "Close the words" : "Read the words: you wrote this draft"}
-              onClick={() => setWordsOpen((v) => !v)}
-            >
-              <ScrollText size={16} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
+
+      {mode === "ready" && (
+        <div className="tide-draft__act">
+          <button type="button" className="tide-draft__choice miadi-press" disabled={busy} onClick={() => void ready({ in: "1h" })} aria-label="Send in 1 hour">
+            <Hourglass {...ICON} />1 h
+          </button>
+          <button type="button" className="tide-draft__choice miadi-press" disabled={busy} onClick={() => void ready({ in: "4h" })} aria-label="Send in 4 hours">
+            <Hourglass {...ICON} />4 h
+          </button>
+          <span className="tide-draft__at">
+            <input
+              type="time"
+              className="tide-draft__time"
+              value={time}
+              aria-label={`Time to send draft ${card.id}`}
+              onChange={(e) => setTime(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !busy) readyAt()
+                if (e.key === "Escape") setMode(null)
+              }}
+            />
+            <button type="button" className="tide-drafts__icon miadi-press" disabled={busy || !time} onClick={readyAt} aria-label="Send at this time" title="Send at this time">
+              <CalendarClock {...ICON} />
             </button>
-          )}
-          {mode === "withdraw" ? (
-            <>
-              <input
-                className="tide-draft__reason"
-                value={reason}
-                maxLength={400}
-                placeholder="why it will not be sent (optional)"
-                aria-label={`Reason for withdrawing draft ${card.id}`}
-                onChange={(e) => setReason(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !busy) void withdraw()
-                  if (e.key === "Escape") setMode(null)
-                }}
-                autoFocus
-              />
-              <button className="tide-drafts__btn tide-drafts__btn--danger" disabled={busy} onClick={() => void withdraw()}>
-                {busy ? "…" : "Withdraw draft"}
-              </button>
-              <button className="tide-drafts__btn" disabled={busy} onClick={() => setMode(null)}>
-                Keep it
-              </button>
-            </>
-          ) : mode === "ready" ? (
-            <>
-              <span className="tide-draft__meta">send</span>
-              <button className="tide-drafts__btn" disabled={busy} onClick={() => void ready({ in: "1h" })}>in 1 h</button>
-              <button className="tide-drafts__btn" disabled={busy} onClick={() => void ready({ in: "4h" })}>in 4 h</button>
-              <span className="tide-draft__at">
-                <input
-                  type="time"
-                  className="tide-draft__time"
-                  value={time}
-                  aria-label={`Time to send draft ${card.id}`}
-                  onChange={(e) => setTime(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !busy) readyAt()
-                    if (e.key === "Escape") setMode(null)
-                  }}
-                />
-                <button className="tide-drafts__btn" disabled={busy || !time} onClick={readyAt}>at this time</button>
-              </span>
-              <button
-                className="tide-drafts__btn"
-                disabled={busy}
-                title="A scheduler seat chooses the moment. None runs yet, so a judged draft waits."
-                onClick={() => void ready({ judged: true })}
-              >
-                judged
-              </button>
-              <button className="tide-drafts__btn" disabled={busy} onClick={() => setMode(null)}>Cancel</button>
-            </>
-          ) : (
-            <>
-              {canReady && canFlagReady(card) && (
-                <button className="tide-drafts__btn tide-drafts__btn--ready" onClick={() => setMode("ready")}>
-                  Ready…
-                </button>
-              )}
-              {canReady && isReady && (
-                <button className="tide-drafts__btn" disabled={busy} onClick={() => void unready()}>
-                  {busy ? "…" : "Not ready"}
-                </button>
-              )}
-              {canWithdraw && (
-                <button className="tide-drafts__btn tide-drafts__btn--danger" onClick={() => setMode("withdraw")}>
-                  Withdraw
-                </button>
-              )}
-            </>
-          )}
+          </span>
+          <button
+            type="button"
+            className="tide-draft__choice miadi-press"
+            disabled={busy}
+            title="A scheduler seat chooses the moment. None runs yet, so a judged draft waits."
+            aria-label="A scheduler seat chooses the moment"
+            onClick={() => void ready({ judged: true })}
+          >
+            <Scale {...ICON} />judged
+          </button>
         </div>
       )}
-      {canRead && wordsOpen && <DraftWords id={card.id} version={card.version} onClose={() => setWordsOpen(false)} />}
-      {error && <div className="tide-drafts__error">{error}</div>}
+
+      {mode === "withdraw" && (
+        <div className="tide-draft__act">
+          <input
+            className="tide-draft__reason"
+            value={reason}
+            maxLength={400}
+            placeholder="why it will not be sent (optional)"
+            aria-label={`Reason for withdrawing draft ${card.id}`}
+            onChange={(e) => setReason(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !busy) void withdraw()
+              if (e.key === "Escape") setMode(null)
+            }}
+            autoFocus
+          />
+          <button type="button" className="tide-draft__go miadi-press" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw draft ${short}: a restore will not type it back`}>
+            {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Check {...ICON} />}
+            Withdraw
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div className="tide-draft__act tide-drafts__error" role="alert">
+          <TriangleAlert {...ICON} />
+          {error}
+        </div>
+      )}
+
+      {open && (
+        <div className="tide-draft__unfold" id={`draft-unfold-${card.id}`}>
+          <div className="tide-draft__fullname">{name}</div>
+          <div className="tide-draft__facts miadi-facts">
+            <span>{card.state}</span>
+            <span>v{card.version}</span>
+            {ago && <span>changed {ago}</span>}
+            {card.session_short && <span>session {card.session_short}</span>}
+            {card.reason && <span>{card.reason}</span>}
+            {isReady && <span>{readyWords(card)}</span>}
+            {isReady && window && <span>window {window}</span>}
+          </div>
+          <Labels card={card} views={views} />
+          {canRead && <DraftWords id={card.id} version={card.version} onClose={() => setOpen(false)} />}
+        </div>
+      )}
     </div>
   )
 }
@@ -385,9 +448,8 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
             <button
               type="button"
               className="tide-drafts__icon miadi-press"
-              aria-controls={`draft-words-${id}`}
-              aria-label={`Close the words of draft ${id.slice(0, 8)}`}
-              title="Close the words"
+              aria-label={`Close draft ${id.slice(0, 8)}`}
+              title="Close this draft"
               onClick={onClose}
             >
               <X size={16} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
@@ -399,11 +461,10 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
   )
 }
 
-export function DraftsCard() {
+export function DraftsCard({ active = true, onCount }: { active?: boolean; onCount?: (count: number) => void }) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shell, setShell] = useState(false)
-  const [open, setOpen] = useState(true)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [views, setViews] = useState<ReadonlyMap<string, ReferenceView>>(() => new Map())
@@ -436,11 +497,21 @@ export function DraftsCard() {
     return () => clearInterval(timer)
   }, [load])
 
+  const drafts = answer?.drafts ?? []
+  const sessions = drafts.filter((d) => d.kind === "mctgo").length
+
+  // The tab's count. The page is told only when it changes: it draws every pane.
+  useEffect(() => {
+    if (answer) onCount?.(sessions)
+  }, [answer, sessions, onCount])
+
   const addresses = useMemo(
     () => [...new Set((answer?.drafts ?? []).flatMap((d) => d.labels.addresses ?? []))],
     [answer],
   )
+  // Asked only once the tab shows them.
   useEffect(() => {
+    if (!active) return
     const missing = addresses.filter((a) => !asked.current.has(referenceKey(a)))
     if (missing.length === 0) return
     for (const a of missing) asked.current.add(referenceKey(a))
@@ -453,7 +524,7 @@ export function DraftsCard() {
         return next
       })
     })
-  }, [addresses])
+  }, [addresses, active])
 
   const onChanged = (id: string, said: string, gone: boolean) => {
     if (gone) setAnswer((prev) => (prev ? { ...prev, drafts: prev.drafts.filter((d) => d.id !== id) } : prev))
@@ -461,55 +532,50 @@ export function DraftsCard() {
     void load()
   }
 
-  const drafts = answer?.drafts ?? []
-  const sessions = drafts.filter((d) => d.kind === "mctgo").length
   return (
-    <section className="tide-drafts" aria-label="Drafts being prepared">
+    <section id="tide-panel-drafts" role="tabpanel" aria-labelledby="tide-tab-drafts" hidden={!active} className={active ? "tide-drafts" : undefined}>
       <div className="tide-drafts__head">
-        <button type="button" className="tide-drafts__open" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <span aria-hidden="true" className="tide-drafts__count">{open ? "▾" : "▸"}</span>
-          <span className="tide-drafts__title">Drafts being prepared</span>
-          <span className="tide-drafts__count">
-            {answer ? `${sessions} session${sessions === 1 ? "" : "s"}` : loading ? "…" : ""}
-            {answer?.shell ? ` · ${drafts.length - sessions} shell` : ""}
-          </span>
-        </button>
-        <span className="tide-drafts__spacer" />
         {answer?.reach === "author" && (answer.shell_count ?? 0) > 0 && (
-          <label className="tide-drafts__toggle">
-            <input type="checkbox" checked={shell} onChange={(e) => setShell(e.target.checked)} />
+          <button type="button" role="switch" aria-checked={shell} className="tide-drafts__switch miadi-press" onClick={() => setShell((v) => !v)}>
+            {shell ? <ToggleRight size={18} strokeWidth={1.9} aria-hidden /> : <ToggleLeft size={18} strokeWidth={1.9} aria-hidden />}
             shell drafts ({answer.shell_count})
-          </label>
+          </button>
         )}
         <button
           type="button"
-          className="tide-drafts__btn"
+          className="tide-drafts__icon miadi-press"
           onClick={() => void load()}
           disabled={loading}
           aria-label="Read the drafts again"
           title="Read the drafts again"
         >
-          {loading ? "…" : "↻"}
+          <RotateCw {...ICON} className={loading ? "tide-drafts__spin" : undefined} />
         </button>
       </div>
-      {open && (
-        <div className="tide-drafts__body">
-          {error && <div className="tide-drafts__error">{error}</div>}
-          {notice && <div className="tide-drafts__note" role="status">{notice}</div>}
-          {answer && drafts.length === 0 && <div className="tide-drafts__note">No drafts being prepared.</div>}
-          {drafts.map((card) => (
-            <Draft
-              key={card.id}
-              card={card}
-              views={views}
-              canWithdraw={answer?.withdraw === true}
-              canReady={answer?.ready === true}
-              canRead={answer?.words === true}
-              onChanged={onChanged}
-            />
-          ))}
+      {error && (
+        <div className="tide-drafts__error" role="alert">
+          <TriangleAlert {...ICON} />
+          {error}
         </div>
       )}
+      {notice && <div className="tide-drafts__note" role="status">{notice}</div>}
+      {answer && drafts.length === 0 && (
+        <div className="tide-drafts__note">
+          <CircleDashed {...ICON} color="#959595" />
+          No drafts being prepared.
+        </div>
+      )}
+      {drafts.map((card) => (
+        <Draft
+          key={card.id}
+          card={card}
+          views={views}
+          canWithdraw={answer?.withdraw === true}
+          canReady={answer?.ready === true}
+          canRead={answer?.words === true}
+          onChanged={onChanged}
+        />
+      ))}
     </section>
   )
 }

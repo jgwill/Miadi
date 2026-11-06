@@ -55,6 +55,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-pop__item { text-align: left; background: none; border: 1px solid #2a2a2a; color: #d0d0d0; border-radius: 6px; padding: 6px 9px; cursor: pointer; font-family: inherit; font-size: 11px; }
 .tide-pop__item[aria-pressed="true"] { border-color: #8fb0c880; color: #a9c4d8; }
 .tide-pop__item:disabled { opacity: .6; cursor: default; }
+.tide-pop__item--icon { display: inline-flex; align-items: center; gap: 6px; }
 .tide-pop__key { color: #8fb0c8; }
 .tide-pop__note { font-size: 10px; color: #8a8a8a; line-height: 1.5; word-break: break-word; }
 .tide-pop__fault { font-size: 11px; color: #ef4444; }
@@ -354,6 +355,8 @@ export interface PaneInspectorProps {
   /** /api/missions by tmux session, loaded by the page; the bar links this session's missions (jgwill/Miadi#868). */
   missions?: SessionMissions | null
   onTeamsChanged?: () => void
+  /** Open the cockpit's New session tab on a team, from the team badge. */
+  onNewSession?: (team: string) => void
   /** The page's pane list beside the inspector: the bar's first icon hides or shows it (desktop). */
   listCollapsed?: boolean
   onToggleList?: () => void
@@ -363,7 +366,7 @@ export interface PaneInspectorProps {
   onViewChange?: (view: InspectorView) => void
 }
 
-export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, listCollapsed = false, onToggleList, initialView = null, onViewChange }: PaneInspectorProps) {
+export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -841,7 +844,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         ) : (
           <span translate="no" className="tide-inspector__title" style={{ color: accent }}>{displayId}</span>
         )}
-        {target.kind === "tmux" && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} />}
+        {target.kind === "tmux" && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} onNewSession={onNewSession} />}
         {target.kind === "tmux" && <MissionBadge session={session} missions={missions} />}
         {target.kind === "tmux" && (
           <span className="tide-inspector__domain">

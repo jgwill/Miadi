@@ -36,7 +36,7 @@ const PARTS = [
 
 const MOMENTS = [
   ["See every pane and its domain", "tide context", "the pane list"],
-  ["Start an agent session on a team", "mct new T1 t1-<topic>", "＋ session on a team, in the header"],
+  ["Start an agent session on a team", "mct new, or N in miadi-chronicle", "the New session tab, in the header"],
   ["Read what an agent just said", "tide operator peek <pane>", "open a pane"],
   ["Answer an agent", "tide operator send <pane> --message \"…\" --run", "the reply box"],
   ["Review a long reply before answering", "tan <pane>", "the annotator under the scrollback"],

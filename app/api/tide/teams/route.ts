@@ -1,6 +1,5 @@
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
-import { identityOf } from "@/lib/identity"
 import { factoryDir } from "@/lib/factory-review-ready"
 import {
   assignTeams,
@@ -10,8 +9,8 @@ import {
   teamName,
   teamsSummary,
   type TeamAssignment,
-  type TeamChangeActor,
 } from "@/lib/factory-teams"
+import { teamActorOf } from "@/lib/tide-team-actor"
 import { NextRequest, NextResponse } from "next/server"
 import { sessionTeams, setSessionTeam, TideError } from "@miadi/tide"
 
@@ -57,17 +56,6 @@ export async function GET(req: NextRequest) {
     return tmuxFailure(err)
   }
   return json({ teams: teamsSummary(catalog), file: catalog.file, sessions: assignTeams(catalog, live) })
-}
-
-/** Whose request changed the team: the token's person, else the tailnet person, else the writer token. */
-async function actorOf(req: NextRequest): Promise<TeamChangeActor> {
-  const identity = await identityOf(req).catch(() => null)
-  if (identity && !identity.system) return { kind: "person", id: identity.person.id, name: identity.person.name }
-  if (isTrustedTailnetRequest(req)) {
-    const login = req.headers.get("tailscale-user-login")?.trim().toLowerCase()
-    if (login) return { kind: "tailnet", id: login, name: req.headers.get("tailscale-user-name")?.trim() || login }
-  }
-  return { kind: "writer token" }
 }
 
 export async function POST(req: NextRequest) {
@@ -123,7 +111,7 @@ export async function POST(req: NextRequest) {
       ? { id: wanted, name: teamName(catalog, wanted), source: "declared" }
       : resolveTeam(catalog, { ...facts, declared: null })
 
-  const by = await actorOf(req)
+  const by = await teamActorOf(req)
   try {
     recordTeamChange(factoryDir(), { session, team, previous, by })
   } catch (err) {
