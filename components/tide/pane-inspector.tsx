@@ -41,7 +41,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-spin { display: inline-block; animation: tide-spin 1s linear infinite; }
 @keyframes tide-spin { to { transform: rotate(360deg) } }
 .tide-pill { display: inline-flex; align-items: center; flex-shrink: 0; padding: 2px 9px; border-radius: 999px; border: 1px dashed #3a4a58; background: none; color: #7d93a6; font-family: inherit; font-size: 11px; cursor: pointer; }
-.tide-pill.is-set { border-style: solid; border-color: #8fb0c866; background: #8fb0c814; color: #a9c4d8; }
+.tide-pill.is-set { border-style: solid; border-color: #404040; color: #d0d0d0; }
 /* The team's name beside its id where the bar has room; a phone keeps the id alone (jgwill/Miadi#838). */
 .tide-team__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26ch; }
 @media (max-width: 760px) { .tide-team__name { display: none; } }
@@ -50,13 +50,13 @@ export const PANE_INSPECTOR_CSS = `
 @container (max-width: 640px) { .tide-team__name { display: none; } .tide-inspector__domain { white-space: nowrap; } }
 /* The panel under a bar button (copy targets, team). */
 .tide-pop { position: relative; display: inline-flex; flex-shrink: 0; }
-.tide-pop__panel { position: absolute; top: calc(100% + 6px); z-index: 70; min-width: 220px; max-width: min(360px, 86vw); background: #141414; border: 1px solid #3a3a3a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.6); padding: 8px; }
+.tide-pop__panel { position: absolute; top: calc(100% + 6px); z-index: 70; min-width: 280px; max-width: min(360px, 86vw); max-height: calc(100vh - 160px); overflow-y: auto; background: #141414; border: 1px solid #3a3a3a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.6); padding: 8px; }
 .tide-pop__panel--end { right: 0; }
 .tide-pop__panel--start { left: 0; }
 .tide-pop__panel--up { top: auto; bottom: calc(100% + 6px); }
 .tide-pop__list { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .tide-pop__item { text-align: left; background: none; border: 1px solid #2a2a2a; color: #d0d0d0; border-radius: 6px; padding: 6px 9px; cursor: pointer; font-family: inherit; font-size: 11px; }
-.tide-pop__item[aria-pressed="true"] { border-color: #8fb0c880; color: #a9c4d8; }
+.tide-pop__item[aria-pressed="true"] { border-color: #d4a843; color: #f9f9f9; }
 .tide-pop__item:disabled { opacity: .6; cursor: default; }
 .tide-pop__item--icon { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
 .tide-pop__key { color: #d0d0d0; }

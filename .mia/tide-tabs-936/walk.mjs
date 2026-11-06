@@ -42,6 +42,11 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
   const findTop = (await p.locator(".tide-find__input").boundingBox()).y
   check("the find box is near the top of the page", findTop < 360, `y=${Math.round(findTop)}`)
   check("no sideways scroll on Panes", (await overflow(p)) <= 0, String(await overflow(p)))
+  if (label === "phone") {
+    const tabsTop = (await p.locator(".tide-tabs").boundingBox()).y
+    const docsTop = (await p.locator(".tide-head__docs").boundingBox()).y
+    check("the phone's tabs sit directly above the panel", tabsTop > docsTop, `tabs y=${Math.round(tabsTop)} docs y=${Math.round(docsTop)}`)
+  }
   const tabH = (await p.locator("#tide-tab-drafts").boundingBox()).height
   check("a tab is at least 34 px tall", tabH >= 34, String(tabH))
   await p.screenshot({ path: `${S}/${engine}-${label}-1-panes.png` })
@@ -123,6 +128,9 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
     if (await withdraw.count()) {
       await withdraw.click()
       await p.waitForTimeout(200)
+      const reason = await rows.first().locator(".tide-draft__reason").boundingBox()
+      check("the withdraw reason is a full field", reason.height >= 34, `${reason.height}px`)
+      check("withdraw does not take the keyboard before the warning is read", !(await rows.first().locator(".tide-draft__reason").evaluate((el) => el === document.activeElement)))
       await p.screenshot({ path: `${S}/${engine}-${label}-4c-draft-withdraw.png` })
       await p.keyboard.press("Escape")
     }
@@ -179,6 +187,34 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
   check("fresh left the URL", params(p).fresh === undefined, p.url())
   await p.screenshot({ path: `${S}/${engine}-${label}-8-started.png` })
 
+  // Full screen covers the header: its bar is pressable (a sticky header once sat over it).
+  if (label === "wide") {
+    await p.goto(`${p.url()}&full=1`, { waitUntil: "domcontentloaded", timeout: 120000 })
+    await p.locator(".tide-inspector.is-full").waitFor({ timeout: 120000 })
+    await p.waitForTimeout(800)
+    const hit = await p.evaluate(() => {
+      const close = document.querySelector(".tide-inspector.is-full .tide-inspector__head button[aria-label*='lose' i], .tide-inspector.is-full .tide-inspector__head button:last-of-type")
+      const r = close.getBoundingClientRect()
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return Boolean(at && (at === close || close.contains(at)))
+    })
+    check("in full screen the bar's buttons are on top of the header", hit)
+    await p.screenshot({ path: `${S}/${engine}-${label}-8a-full.png` })
+    await p.goto(p.url().replace("&full=1", ""), { waitUntil: "domcontentloaded", timeout: 120000 })
+    await p.locator(".tide-inspector").waitFor({ timeout: 120000 })
+    await p.waitForTimeout(800)
+
+    // A folded list comes back when a tab is pressed.
+    await p.locator(".tide-inspector__head button[aria-label*='list' i]").first().click()
+    await p.waitForTimeout(200)
+    check("the list folds", await p.locator(".tide-list").isHidden())
+    await p.locator("#tide-tab-drafts").click()
+    await p.waitForTimeout(200)
+    check("a tab unfolds the list it shows in", await p.locator("#tide-panel-drafts").isVisible())
+    await p.locator("#tide-tab-panes").click()
+    await p.waitForTimeout(200)
+  }
+
   // The badge of a session on a team opens its New session tab, and what was typed is kept across teams.
   await p.locator("[aria-label='Team of this session']").click()
   await p.waitForTimeout(200)
@@ -187,6 +223,7 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
   await p.locator("[data-tide-new-form]").waitFor({ timeout: 30000 })
   check("the badge opens the New session tab on its team", params(p).view === "new" && params(p).team === "T8", p.url())
   if (label === "wide") check("the inspector stays beside the tab", await p.locator(".tide-inspector").isVisible())
+  check("a team with no folders starts in the checkout", (await p.locator("#tide-new-folder").inputValue()) === "/a/src/Miadi-18", await p.locator("#tide-new-folder").inputValue())
   await p.locator("#tide-new-name").fill("t8-keep-this")
   await p.locator("#tide-new-prompt").fill("Keep these words.")
   await p.waitForTimeout(600)

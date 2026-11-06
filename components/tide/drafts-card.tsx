@@ -26,13 +26,13 @@ import {
   ChevronUp,
   CircleCheck,
   CircleDashed,
-  CirclePause,
   Hourglass,
   LoaderCircle,
   Scale,
   ScrollText,
   ToggleLeft,
   ToggleRight,
+  Trash2,
   TriangleAlert,
   X,
   type LucideIcon,
@@ -86,7 +86,7 @@ export const DRAFTS_CARD_CSS = `
 .tide-draft__go:hover:not(:disabled) { background: #e8c471; }
 .tide-draft__at { display: inline-flex; gap: 4px; align-items: center; }
 .tide-draft__time, .tide-draft__reason { box-sizing: border-box; height: 34px; background: #151515; color: #f9f9f9; border: 1px solid #404040; border-radius: 8px; padding: 0 8px; font-family: monospace; font-size: 13px; color-scheme: dark; }
-.tide-draft__reason { flex: 1 1 100%; min-width: 0; width: 100%; }
+.tide-draft__reason { flex: 0 0 auto; min-width: 0; width: 100%; }
 .tide-draft__time:focus, .tide-draft__reason:focus { outline: 0; border-color: #d4a843; }
 .tide-draft__reason::placeholder { color: #959595; }
 .tide-draft__labels { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 11px; }
@@ -109,9 +109,9 @@ a.tide-draft__chip:hover { border-color: #d4a843; }
 }
 `
 
-/** A draft's state as a glyph: which one it is, and whether it waits, has gone or was taken back. */
+/** A draft's state as a glyph: it waits for a decision, is armed to send, has gone, or was taken back. */
 const STATE_GLYPH: Record<string, { icon: LucideIcon; color: string }> = {
-  parked: { icon: CirclePause, color: "#d4a843" },
+  // Parked, typing or restored: a draft awaiting a decision, the signature's CircleDashed.
   ready: { icon: AlarmClock, color: "#d4a843" },
   sent: { icon: CircleCheck, color: "#d0d0d0" },
   withdrawn: { icon: Ban, color: "#959595" },
@@ -182,6 +182,9 @@ function readyWords(card: DraftCard): string {
 
 type Mode = null | "withdraw" | "ready"
 
+/** What a row calls a draft. Two with the same words need their ids to be told apart. */
+const draftName = (card: DraftCard) => (card.kind === "mctgo" ? (card.target_session ?? "a session not named yet") : `shell · ${card.pane || "a shell prompt"}`)
+
 function Draft({
   card,
   twin,
@@ -232,7 +235,7 @@ function Draft({
   }
 
   const short = card.id.slice(0, 8)
-  const name = card.kind === "mctgo" ? (card.target_session ?? "a session not named yet") : `shell · ${card.pane || "a shell prompt"}`
+  const name = draftName(card)
   const said = twin ? `${name} (${short})` : name
   const withdraw = () =>
     act("withdraw", reason.trim() ? { reason: reason.trim() } : {}, () =>
@@ -312,7 +315,7 @@ function Draft({
             title="Withdraw: choose this and read what it does"
             onClick={() => setMode((m) => (m === "withdraw" ? null : "withdraw"))}
           >
-            <Ban {...ICON} />
+            <Trash2 {...ICON} />
           </button>
         )}
       </div>
@@ -364,7 +367,7 @@ function Draft({
       {mode === "withdraw" && (
         <div className="tide-draft__act">
           <div className="tide-draft__fact">
-            <Ban {...ICON} />
+            <Trash2 {...ICON} />
             <span>
               Withdraw <span className="tide-draft__mono">{said}</span>: it is never sent.
             </span>
@@ -384,11 +387,10 @@ function Draft({
               if (e.key === "Enter" && !busy) void withdraw()
               if (e.key === "Escape") setMode(null)
             }}
-            autoFocus
           />
           <div className="tide-draft__choices">
             <button type="button" className="tide-draft__go miadi-press" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw draft ${short}: a restore will not type it back`}>
-              {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Ban {...ICON} />}
+              {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Trash2 {...ICON} />}
               Withdraw
             </button>
             <button type="button" className="tide-drafts__icon miadi-press" disabled={busy} onClick={() => setMode(null)} aria-label="Keep it" title="Keep it">
@@ -499,7 +501,7 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
   )
 }
 
-export function DraftsCard({ active = true, reload = 0, onCount }: { active?: boolean; /** Each new value reads the drafts again: the header's refresh. */ reload?: number; onCount?: (count: number) => void }) {
+export function DraftsCard({ active = true, reload = 0, onCount }: { active?: boolean; /** Each new value reads the drafts again: the header's refresh. */ reload?: number; onCount?: (count: number, armed: number) => void }) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shell, setShell] = useState(false)
@@ -537,18 +539,18 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
   }, [load, reload])
 
   const drafts = answer?.drafts ?? []
-  const nameOf = (d: DraftCard) => d.target_session ?? d.pane ?? d.id
   const twins = useMemo(() => {
     const seen = new Map<string, number>()
-    for (const d of answer?.drafts ?? []) seen.set(nameOf(d), (seen.get(nameOf(d)) ?? 0) + 1)
+    for (const d of answer?.drafts ?? []) seen.set(draftName(d), (seen.get(draftName(d)) ?? 0) + 1)
     return seen
   }, [answer])
 
   // The tab counts what the list shows. The page is told only when it changes: it draws every pane.
   const count = drafts.length
+  const armed = drafts.filter((d) => d.state === "ready").length
   useEffect(() => {
-    if (answer) onCount?.(count)
-  }, [answer, count, onCount])
+    if (answer) onCount?.(count, armed)
+  }, [answer, count, armed, onCount])
 
   const addresses = useMemo(
     () => [...new Set((answer?.drafts ?? []).flatMap((d) => d.labels.addresses ?? []))],
@@ -618,7 +620,7 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
         <Draft
           key={card.id}
           card={card}
-          twin={(twins.get(nameOf(card)) ?? 0) > 1}
+          twin={(twins.get(draftName(card)) ?? 0) > 1}
           views={views}
           canWithdraw={answer?.withdraw === true}
           canReady={answer?.ready === true}

@@ -195,6 +195,8 @@ export interface TeamChange {
   team: TeamAssignment
   previous: TeamAssignment | null
   by: TeamChangeActor
+  /** The change is a new session started on the team: where, and what it runs. */
+  started?: { cwd: string; launch: string | null; bypass: boolean; remote: boolean; primer: boolean }
 }
 
 /** Append one change to the ledger in `dir`. Returns the line written. */

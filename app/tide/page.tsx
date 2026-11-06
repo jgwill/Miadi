@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, type LucideIcon } from "lucide-react"
+import { AlarmClock, AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
@@ -56,6 +56,7 @@ const TIDE_PAGE_CSS = `
 .tide-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; color: #d0d0d0; font-family: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .tide-tab[aria-selected="true"] { color: #d4a843; border-bottom-color: #d4a843; }
 .tide-tab__count { font-family: monospace; font-size: 11px; color: #959595; }
+.tide-tab__armed { display: inline-flex; align-items: center; gap: 3px; font-family: monospace; font-size: 11px; color: #d4a843; }
 
 .tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
 .tide-fault { margin: 8px 24px; padding: 8px 12px; border-radius: 8px; font-family: monospace; font-size: 12px; }
@@ -69,7 +70,7 @@ const TIDE_PAGE_CSS = `
 .tide-chip { flex: 0 0 auto; display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-family: monospace; font-size: 11px; white-space: nowrap; }
 
 .tide-find { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-.tide-find__label { font-family: monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #555; flex-shrink: 0; }
+.tide-find__label { font-family: monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #959595; flex-shrink: 0; }
 /* min-width: 0 on a flex child that is an input is not optional — an input
    carries an intrinsic default size and without it this row overflows the
    360px column instead of the field shrinking. */
@@ -79,7 +80,7 @@ const TIDE_PAGE_CSS = `
   color: #f0f0f0; font-family: monospace; font-size: 12px; padding: 7px 10px;
   -webkit-appearance: none; appearance: none;
 }
-.tide-find__input::placeholder { color: #4a4a4a; }
+.tide-find__input::placeholder { color: #959595; }
 /* The clear button beside the field already clears it and states the match
    count. The browser's own blue cancel mark was a second clear control. */
 .tide-find__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
@@ -99,7 +100,9 @@ const TIDE_PAGE_CSS = `
    stretched the panel to the list's full height, so it had nowhere to stick: align-self. And the
    site's layout wraps every page in overflow: hidden, a scroll container that never scrolls, so a
    sticky box inside it stays put: clip cuts the same overflow without being one. */
-.tide-detail { padding: 16px 24px; position: sticky; top: var(--tide-head-h, 62px); align-self: start; }
+/* z-index over the header's: a sticky box is a stacking context, so its full-screen inspector and menus
+   can only rise above the header if the box does. Beside the list it sits under the header and never meets it. */
+.tide-detail { padding: 16px 24px; position: sticky; top: var(--tide-head-h, 62px); align-self: start; z-index: 31; }
 :has(> .tide-root) { overflow: clip; }
 .tide-scrim, .tide-sheet-handle { display: none; }
 /* The list folded away beside an open pane (the bar's ⇤): the conversation takes the width. Desktop only. */
@@ -123,7 +126,8 @@ const TIDE_PAGE_CSS = `
   .tide-head__spacer { order: 3; }
   .tide-head__refresh { order: 4; width: 44px; height: 44px; }
   .tide-head__break { display: block; order: 5; flex: 0 0 100%; height: 0; }
-  .tide-tabs { order: 5; flex: 0 0 100%; display: flex; }
+  /* Last, directly above what they choose. */
+  .tide-tabs { order: 8; flex: 0 0 100%; display: flex; }
   .tide-tab { flex: 1 1 0; min-width: 0; padding: 0 4px; }
   .tide-head__docs { order: 6; }
   .tide-head__ts { order: 7; margin-left: auto; align-self: center; }
@@ -681,10 +685,18 @@ export default function TideLivePage() {
   const [tab, setTab] = useState<CockpitTab>("panes")
   const [newTeam, setNewTeam] = useState<string | null>(null)
   const [draftCount, setDraftCount] = useState<number | null>(null)
+  // Drafts armed to send at a moment. With the card behind a tab, the tab has to say so.
+  const [draftsArmed, setDraftsArmed] = useState(0)
+  const onDraftCount = useCallback((count: number, armed: number) => {
+    setDraftCount(count)
+    setDraftsArmed(armed)
+  }, [])
   const [draftsReload, setDraftsReload] = useState(0)
   // Each tab keeps where it was: a short tab shrinks the page, and the list would lose its place.
   const tabScroll = useRef<Partial<Record<CockpitTab, number>>>({})
   const chooseTab = useCallback((next: CockpitTab) => {
+    // The panels are in the list's column: a folded list would show nothing under the tab.
+    setListCollapsed(false)
     setTab(was => {
       tabScroll.current[was] = window.scrollY
       return next
@@ -900,11 +912,11 @@ export default function TideLivePage() {
     paneView.current = view
     writeUrl()
   }, [writeUrl])
-  // From a session's team badge. On a phone the inspector is a sheet over the list, so it closes.
+  // From a session's team badge. On a phone or in full screen the inspector covers the tab, so it closes.
   const openNewSession = useCallback((team: string) => {
     setNewTeam(team)
     chooseTab("new")
-    if (window.matchMedia("(max-width: 760px)").matches) setSelected(null)
+    if (paneView.current.full || window.matchMedia("(max-width: 760px)").matches) setSelected(null)
   }, [chooseTab])
 
   // The link's view belongs to the pane it named: once another pane, or none, is
@@ -1137,6 +1149,12 @@ export default function TideLivePage() {
                 <Icon size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
                 {word}
                 {count !== null && <span className="tide-tab__count">{count}</span>}
+                {id === "drafts" && draftsArmed > 0 && (
+                  <span className="tide-tab__armed" title={`${draftsArmed} armed to send at a moment`} aria-label={`${draftsArmed} armed to send`}>
+                    <AlarmClock size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                    {draftsArmed}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -1244,7 +1262,7 @@ export default function TideLivePage() {
         <div className="tide-list">
 
           {/* Sessions being prepared, and the author's way to withdraw one (jgwill/Miadi#691). */}
-          <DraftsCard active={tab === "drafts"} reload={draftsReload} onCount={setDraftCount} />
+          <DraftsCard active={tab === "drafts"} reload={draftsReload} onCount={onDraftCount} />
 
           {/* A session on a team, started from here (jgwill/Miadi#936). */}
           <TeamStart active={tab === "new"} team={newTeam} onTeam={setNewTeam} />
@@ -1280,7 +1298,7 @@ export default function TideLivePage() {
                 className="tide-chip"
                 style={{
                   background: showUnknown ? "#33333330" : "#1a1a1a",
-                  color: "#555", border: "1px solid #2a2a2a",
+                  color: "#959595", border: "1px solid #2a2a2a",
                 }}
               >{showUnknown ? "hide" : "show"} unknown</button>
             </div>

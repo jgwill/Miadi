@@ -77,6 +77,8 @@ test("a start names the plan it read", () => {
 test("an empty first prompt is none, and a very long one is refused", () => {
   assert.equal(parsed({ prompt: "  \n " }).body.prompt, null)
   assert.ok(parsed({ prompt: "x".repeat(PRIMER_MAX + 1) }).error)
+  // Counted in bytes: é is two.
+  assert.ok(parsed({ prompt: "é".repeat(PRIMER_MAX / 2 + 1) }).error)
 })
 
 test("a typed name ends in the minute, once, with its spaces as dashes", () => {
@@ -86,9 +88,10 @@ test("a typed name ends in the minute, once, with its spaces as dashes", () => {
   assert.equal(withMinute(" ", "2611051907"), "")
 })
 
-test("the folders offered: the team's, then its live sessions', then the app's, each once", () => {
-  assert.deepEqual(teamFolders(["/a", "/b"], ["/b", "/c"], "/d"), ["/a", "/b", "/c", "/d"])
-  assert.deepEqual(teamFolders([], [], "/d"), ["/d"])
+test("the folders offered: the team's, then the checkout, then its live sessions', each once", () => {
+  assert.deepEqual(teamFolders(["/a", "/b"], ["/b", "/c"], "/d"), ["/a", "/b", "/d", "/c"])
+  // A team with no folders of its own starts in the checkout, not in whatever a live session has open.
+  assert.deepEqual(teamFolders([], ["/home/mia"], "/d"), ["/d", "/home/mia"])
 })
 
 test("a started session opens its pane from a live inventory", () => {

@@ -9,7 +9,7 @@ export const SESSION_NAME = /^[A-Za-z0-9][A-Za-z0-9_@+-]{0,199}$/
 const TEAM_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/
 const FINGERPRINT = /^[0-9a-f]{16}$/
 
-/** What one argument can carry to `mct`, well under Linux's 128 KB for one. */
+/** The most a first prompt may hold, in bytes. */
 export const PRIMER_MAX = 100_000
 
 /** `-<yyMMddHHmm>` in the reader's clock, the end `mctdraft` leaves on a name. */
@@ -25,9 +25,13 @@ export function withMinute(typed: string, minute: string): string {
   return /-\d{10}$/.test(name) ? name : `${name}-${minute}`
 }
 
-/** The folders offered for a team: its own, then those its live sessions work in, then the fallback. */
-export function teamFolders(own: readonly string[], live: readonly string[], fallback?: string): string[] {
-  return [...new Set([...own, ...live, ...(fallback ? [fallback] : [])])]
+/**
+ * The folders offered for a team, the first of them filled in: its own, then the checkout the app
+ * runs from, then those its live sessions work in. A live session's folder is never the default: one
+ * may sit in a home directory, and the agent starts there with permissions bypassed.
+ */
+export function teamFolders(own: readonly string[], live: readonly string[], checkout?: string): string[] {
+  return [...new Set([...own, ...(checkout ? [checkout] : []), ...live])]
 }
 
 /** What the form holds. It outlives a change of team: a person who looks at another team keeps what they typed. */
@@ -82,7 +86,7 @@ export function parseTeamSessionBody(raw: unknown, launches: readonly string[]):
   const launch = b.launch === null ? null : text(b.launch)
   if (launch !== null && !launches.includes(launch)) return { error: `This host starts ${launches.join(", ")} or a shell alone.` }
   const prompt = typeof b.prompt === "string" && b.prompt.trim() ? b.prompt : null
-  if (prompt !== null && prompt.length > PRIMER_MAX) return { error: `The first prompt is longer than ${PRIMER_MAX} characters.` }
+  if (prompt !== null && new TextEncoder().encode(prompt).length > PRIMER_MAX) return { error: `The first prompt is longer than ${PRIMER_MAX} bytes.` }
   const run = b.run === true
   const expect = typeof b.expect === "string" && FINGERPRINT.test(b.expect) ? b.expect : undefined
   if (run && !expect) return { error: "A start names the plan that was shown: expect, its fingerprint." }

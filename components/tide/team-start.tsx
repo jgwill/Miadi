@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronsUpDown,
+  CircleDashed,
   CircleDot,
   CircleSlash,
   FolderOpen,
@@ -23,6 +24,7 @@ import {
   MessageSquareText,
   Play,
   RefreshCw,
+  RotateCw,
   ShieldAlert,
   Smartphone,
   SquareTerminal,
@@ -63,7 +65,6 @@ export const TEAM_START_CSS = `
 .tide-new { display: flex; flex-direction: column; gap: 8px; font-family: system-ui, sans-serif; font-size: 13px; color: #d0d0d0; }
 .tide-new__ask { font-size: 13px; color: #d0d0d0; margin: 2px 0 4px; }
 .tide-new__team { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid #404040; border-radius: 10px; color: #f9f9f9; text-align: left; cursor: pointer; font: inherit; }
-.tide-new__team[data-chosen="true"] { border-color: #d4a843; }
 .tide-new__id { flex: 0 0 auto; font-family: monospace; font-size: 12px; color: #d0d0d0; }
 .tide-new__who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .tide-new__name { color: #f9f9f9; }
@@ -72,7 +73,12 @@ export const TEAM_START_CSS = `
 .tide-new__live { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; font-family: monospace; font-size: 11px; color: #6cc28a; }
 .tide-new__end { color: #959595; flex: 0 0 auto; }
 .tide-new__caret { margin-right: 8px; pointer-events: none; }
-.tide-new__form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #404040; border-radius: 10px; background: #1c1c1c; }
+.tide-new__fields { display: flex; flex-direction: column; gap: 10px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.tide-new__retry { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 34px; padding: 0 10px; border: 1px solid #404040; border-radius: 8px; color: #d0d0d0; font: inherit; font-size: 12.5px; cursor: pointer; }
+/* The chosen team and what opens under it are one card, its border gold. */
+.tide-new__chosen { border: 1px solid #d4a843; border-radius: 10px; }
+.tide-new__chosen > .tide-new__team { border: 0; border-radius: 10px 10px 0 0; }
+.tide-new__form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-top: 1px solid #404040; border-radius: 0 0 10px 10px; background: #1c1c1c; }
 .tide-new__field { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: start; color: #959595; }
 .tide-new__field > svg { margin-top: 33px; }
 .tide-new__label { display: block; font-size: 11px; color: #959595; margin-bottom: 4px; }
@@ -103,7 +109,6 @@ export const TEAM_START_CSS = `
 .tide-new__start { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid #d4a843; border-radius: 9px; background: #d4a843; color: #151515; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tide-new__start:hover:not(:disabled) { background: #e8c471; }
 .tide-new__start:disabled { background: #2a2a2a; border-color: #404040; color: #959595; cursor: default; opacity: 1; }
-.tide-new__note { font-size: 11.5px; color: #959595; }
 .tide-new__lines { display: flex; flex-direction: column; gap: 6px; }
 .tide-new__guide { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 34px; padding: 0 8px; border-radius: 8px; font-size: 12px; color: #d4a843; text-decoration: none; }
 .tide-new__spin { animation: tide-new-spin 1s linear infinite; }
@@ -202,7 +207,7 @@ export function TeamStart({ active, team, onTeam }: { active: boolean; team: str
       )}
 
       {choices && chosen && (
-        <>
+        <div className="tide-new__chosen">
           <button type="button" className="tide-new__team miadi-row miadi-press" data-chosen="true" onClick={() => onTeam(null)} title="Choose another team. What you typed stays." aria-label={`${chosen.id} ${chosen.name ?? ""}: choose another team, what you typed stays`}>
             <span className="tide-new__id">{chosen.id}</span>
             <span className="tide-new__who">
@@ -214,7 +219,7 @@ export function TeamStart({ active, team, onTeam }: { active: boolean; team: str
           {values.team === chosen.id && (
             <StartForm key={chosen.id} team={chosen} choices={choices} mayStart={!identity.loaded || identity.may("tide_submit")} active={active} values={values} onValues={setValues} />
           )}
-        </>
+        </div>
       )}
 
       <Link href={team ? `${TEAMS_GUIDE}#${team}` : TEAMS_GUIDE} className="tide-new__guide miadi-press">
@@ -235,6 +240,7 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
   const launch = values.launch || (choices.launches[0]?.launch ?? SHELL)
   const set = (patch: Partial<StartValues>) => onValues((v) => ({ ...v, ...patch }))
   const [step, setStep] = useState<Step>({ kind: "idle" })
+  const [readAgain, setReadAgain] = useState(0)
   const nameBox = useRef<HTMLInputElement>(null)
   const folderBox = useRef<HTMLInputElement>(null)
   const promptBox = useRef<HTMLTextAreaElement>(null)
@@ -278,7 +284,7 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
     }
     // `key` is `body`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, ready])
+  }, [key, ready, readAgain])
 
   async function start(plan: TeamSessionAnswer) {
     setStep({ kind: "starting", plan })
@@ -299,12 +305,15 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
   const refused = shown?.state === "refused"
   const startable = step.kind === "plan" || (step.kind === "failed" && Boolean(step.plan))
   const inUse = refused && /already exists/.test(shown?.reason ?? "")
+  const badName = inUse || (refused && /^A session.s name|^A session name/.test(shown?.reason ?? ""))
   const noFolder = refused && /^Not a folder/.test(shown?.reason ?? "")
 
   return (
     <div className="tide-new__form" data-tide-new-form="">
+      {/* Locked while it starts: what was read is what starts, and a second press cannot start a second one. */}
+      <fieldset className="tide-new__fields" disabled={step.kind === "starting" || step.kind === "opening"}>
       <Field icon={AppWindow} label="Name" htmlFor="tide-new-name">
-        <div className="tide-new__box" data-bad={inUse ? "true" : undefined}>
+        <div className="tide-new__box" data-bad={badName ? "true" : undefined}>
           <input
             id="tide-new-name"
             ref={nameBox}
@@ -313,7 +322,7 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
-            aria-invalid={inUse || undefined}
+            aria-invalid={badName || undefined}
             onChange={(e) => set({ typed: e.target.value.replace(/\s+/g, "-") })}
           />
           {!/-\d{10}$/.test(typed.trim()) && <span className="tide-new__suffix">-{minute}</span>}
@@ -390,7 +399,11 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
         </>
       )}
 
-      {!ready && step.kind === "idle" && <div className="tide-new__note">Name it and the plan shows here. Nothing starts until you press Start.</div>}
+      </fieldset>
+
+      {!ready && step.kind === "idle" && (
+        <Line icon={CircleDashed}>{session ? "Give it a folder" : "Name it"} and the plan shows here. Nothing starts until you press Start.</Line>
+      )}
 
       {ready && (
         <div className="tide-new__plan" data-tide-new-plan="">
@@ -413,6 +426,7 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
                   "a shell alone, no agent"
                 )}
               </Line>
+              {shown.remote && <Line icon={Smartphone}>Remote Control is on: the Claude app on a phone can take it.</Line>}
               {shown.primer && <Line icon={MessageSquareText}>Your first prompt is pasted once the agent is ready.</Line>}
             </>
           )}
@@ -425,9 +439,15 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
           )}
           {step.kind === "plan" && step.changed && <Line icon={RefreshCw}>The plan changed since it was shown. Read it again.</Line>}
           {step.kind === "failed" && <Line icon={TriangleAlert} warn>{step.error}</Line>}
+          {step.kind === "failed" && !step.plan && (
+            <button type="button" className="tide-new__retry miadi-press" onClick={() => setReadAgain((n) => n + 1)}>
+              <RotateCw {...ICON} />
+              Read the plan again
+            </button>
+          )}
           {step.kind === "planning" && !shown && <Line icon={LoaderCircle} spin>Reading the plan…</Line>}
           {step.kind === "opening" && <Line icon={LoaderCircle} spin>Started. Opening its pane…</Line>}
-          {!mayStart && <Line icon={CircleSlash}>Starting a session needs the tide_submit permission, which you do not hold. An admin can give it in /admin.</Line>}
+          {!mayStart && <Line icon={CircleSlash}>Starting a session needs the tide_submit permission, which you do not hold.</Line>}
         </div>
       )}
 
@@ -462,6 +482,8 @@ async function askPlan(body: Record<string, unknown>, signal?: AbortSignal): Pro
       signal,
     })
     const data = (await r.json().catch(() => null)) as (TeamSessionAnswer & { error?: string; message?: string }) | null
+    // Dropped while its body was read: another read has taken its place.
+    if (signal?.aborted) return null
     if (data && typeof data.state === "string") return { kind: "plan", plan: data }
     return { kind: "failed", error: data?.message ?? data?.error ?? `the plan answered ${r.status}` }
   } catch (e) {
