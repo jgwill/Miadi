@@ -17,6 +17,7 @@ import { JSON_SCHEMA, load } from "js-yaml"
 import { listEpisodes, resolveEpisodeDir } from "@miadi/episode-vessel"
 import type { AuthorsDesk } from "@miadi/authors-desk"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
+import { lastOpenedDeskIn } from "@/lib/writing-host.mjs"
 import type { DeskEpisode } from "./desk-store"
 import type { ProposalFile } from "./proposals"
 
@@ -171,6 +172,11 @@ export function markOpened(episode: DeskEpisode, key: string, now: string): stri
     // An unrecorded opening only means the panel starts at "today" next time.
   }
   return (seen[id] as { before: string | null }).before
+}
+
+/** The episode folder of the desk this author opened last (the writing host's landing), or null. */
+export function lastOpenedDesk(key: string): string | null {
+  return lastOpenedDeskIn(readSeen(), key)
 }
 
 export function lastOpened(episode: DeskEpisode, key: string): string | null {

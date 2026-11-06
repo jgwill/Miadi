@@ -1,3 +1,5 @@
+import { writingHostRedirects, writingHostRewrites } from './lib/writing-host.mjs'
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // scripts/ops/miadi-refresh.sh builds into .next-build so the .next that the
@@ -43,7 +45,13 @@ const nextConfig = {
         destination: '/docs/kids/three-perspectives',
         permanent: true,
       },
+      // Nothing unless MIADI_WRITING_HOST names a host (Episode 567, S1).
+      ...writingHostRedirects(),
     ]
+  },
+  async rewrites() {
+    // Nothing unless MIADI_WRITING_HOST names a host (Episode 567, S1).
+    return { beforeFiles: writingHostRewrites(), afterFiles: [], fallback: [] }
   },
   transpilePackages: [
     '@miadi/inquiry-weave',

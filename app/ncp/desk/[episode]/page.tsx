@@ -10,6 +10,7 @@ import { proposalsFor } from "../lib/proposals"
 import { DeskClient } from "./desk-client"
 import type { Metadata } from "next"
 import { pageTitle } from "@/lib/page-title"
+import { isWritingHost } from "@/lib/writing-host.mjs"
 
 export const metadata: Metadata = { title: pageTitle("Author Desk") }
 
@@ -20,14 +21,16 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+async function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+  // The writing host does not reach the studio; its way back is the landing.
+  const writing = isWritingHost((await headers()).get("host"))
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-16 text-slate-200">
       <div className="mx-auto max-w-md space-y-3">
         <h1 className="text-xl font-bold text-white">{title}</h1>
         <p className="text-sm text-slate-300">{children}</p>
-        <Link href="/ncp" className="text-sm text-indigo-300 underline-offset-4 hover:underline">
-          Back to the story studio
+        <Link href={writing ? "/" : "/ncp"} className="text-sm text-indigo-300 underline-offset-4 hover:underline">
+          {writing ? "Back to your desk" : "Back to the story studio"}
         </Link>
       </div>
     </main>

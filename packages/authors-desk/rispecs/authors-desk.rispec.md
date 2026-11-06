@@ -469,6 +469,24 @@ Open, for the author to settle (none is built):
 The first piece to write in the academic register is already a thread: Episode 120's PT8, the inquiry to Nikola at
 Concordia (`miadi-chronicle:120/threads.yaml#PT8`).
 
+### The writing host
+
+Episode 567's `rispecs/writing-subdomain` (S1 to S4, S6; `miadi-chronicle://567`, thread PT3). Guillaume, 2026-11-05: "a
+new subdomain that would only be for writing". Inert until `MIADI_WRITING_HOST` names a host. `lib/writing-host.mjs` holds
+the rules, `tests/writing-host.test.mjs` the proof, `.mia/authors-desk-mvp-261016/walk-writing-host.mjs` the live walk.
+
+- **The restriction is host-conditioned rewrites in `next.config.mjs`, not the middleware.** The middleware's matcher skips
+  `/api`, and a request a proxy runs on has its body buffered up to 10 MB, so widening it would cut long uploads on every
+  host with the variable unset. A rewrite costs a request nothing. It is read at build (`routes-manifest.json`), so the host
+  takes effect with the first build that sees the variable.
+- **What the host reaches:** the desk's pages and doors, `/me` and its doors, the build's assets. `/` is the landing, and
+  every other path answers 404 there. The citation door answers at the factory (`MIADI_PUBLIC_URL`, or the public front),
+  so a chip opened at the desk still opens what it cites.
+- **The landing.** `/ncp/desk` is the desk this author opened last (`lastOpenedDesk`, from the state Latest keeps), then
+  Episode 560's. Signed out, it asks for sign-in and comes back. On any other host it stays no page.
+- **On that host:** no portal navigation, no "story studio" link, no Pinned panel (what suspended seats hold). Links a page
+  keeps to something the host does not reach open at the factory (`useOutside`).
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

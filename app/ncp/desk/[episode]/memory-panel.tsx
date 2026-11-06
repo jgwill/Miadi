@@ -12,6 +12,7 @@ import remarkGfm from "remark-gfm"
 import { Translated } from "./translated"
 import { DeskHear, DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
+import { useOutside } from "@/components/writing-host"
 
 type Scope = "episode" | "circle" | "mine"
 
@@ -33,6 +34,7 @@ interface Answer {
 const said = (content: string) => content.replace(/^\[[a-z]+\]\s[^\n]*\n/, "").trim()
 
 export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: { api: string; query: string; canCite: boolean; onCite: (address: string) => void; canRecord?: boolean }) {
+  const outside = useOutside()
   const [reach, setReach] = useState<Reach | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [scope, setScope] = useState<Scope>("mine")
@@ -173,7 +175,7 @@ export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: 
                   <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm text-slate-200">{said(s.content)}</p>
                   {s.ceremony && (
                     <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <a href={`/ceremony/${encodeURIComponent(s.ceremony.id)}`} target="_blank" rel="noreferrer" className="text-indigo-300 hover:underline">
+                      <a href={outside(`/ceremony/${encodeURIComponent(s.ceremony.id)}`)} target="_blank" rel="noreferrer" className="text-indigo-300 hover:underline">
                         {s.ceremony.title}
                       </a>
                       {canCite && (

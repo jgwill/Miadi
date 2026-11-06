@@ -50,6 +50,7 @@ import { References, SourcesPanel, isWorkAddress, workHref } from "./works"
 import { DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
 import { PinnedPanel } from "./pinned-panel"
+import { useOnWritingHost } from "@/components/writing-host"
 import { StoryThreads } from "./story-threads"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
@@ -113,6 +114,7 @@ function AddressChip({ address, onRemove, onBelt }: { address: string; onRemove?
 }
 
 export function DeskClient(props: Props) {
+  const onWritingHost = useOnWritingHost()
   const { episode, authorKey, own, canWrite, backstage, proposals } = props
   const [desk, setDesk] = useState<AuthorsDesk | null>(props.initialDesk)
   const [revision, setRevision] = useState<string | null>(props.initialRevision)
@@ -1164,7 +1166,8 @@ export function DeskClient(props: Props) {
         )}
       </div>
 
-      <PinnedPanel api={api} query={query} canWrite={canWrite} />
+      {/* What suspended seats hold waits outside the writing host (Episode 567, S6). */}
+      {!onWritingHost && <PinnedPanel api={api} query={query} canWrite={canWrite} />}
 
       {proposals.length > 0 && (
         <div className="space-y-2">
@@ -1616,13 +1619,16 @@ export function DeskClient(props: Props) {
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-4 sm:px-6">
         <header className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-800 pb-3">
           <div>
-            <Link href="/ncp" className="font-mono text-xs text-slate-400 hover:text-white">
-              ← story studio
-            </Link>
+            {!onWritingHost && (
+              <Link href="/ncp" className="font-mono text-xs text-slate-400 hover:text-white">
+                ← story studio
+              </Link>
+            )}
             <h1 className="text-xl font-bold text-white">The Author&apos;s Desk</h1>
             <p className="text-sm text-slate-300">
               {authorName}&apos;s desk in{" "}
-              <a href={doorOf(episode.address)} className="text-indigo-300 hover:underline">
+              {/* On the writing host the door leads to the factory, so it leaves this page standing. */}
+              <a href={doorOf(episode.address)} target={onWritingHost ? "_blank" : undefined} rel={onWritingHost ? "noreferrer" : undefined} className="text-indigo-300 hover:underline">
                 Episode {episode.number} · {episode.title}
               </a>
             </p>

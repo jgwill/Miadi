@@ -13,8 +13,10 @@ import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, can, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
+import { useOutside } from "@/components/writing-host";
 
 export default function MePage() {
+  const outside = useOutside();
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState<"loading" | "anonymous" | "signed-in" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export default function MePage() {
           </Card>
           <Card>
             <CardHeader><CardTitle>New here?</CardTitle><CardDescription>Someone in a circle gives you an invitation code. It makes you a person on the wheel and seats you in their circle.</CardDescription></CardHeader>
-            <CardContent><Button asChild variant="outline"><Link href={registerHref(next)}>Register with a code</Link></Button></CardContent>
+            <CardContent><Button asChild variant="outline"><Link href={outside(registerHref(next))}>Register with a code</Link></Button></CardContent>
           </Card>
         </div>
       </PageShell>
@@ -125,7 +127,7 @@ export default function MePage() {
     <PageShell
       title={m.person.name}
       description={<>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
-      actions={<>{can(m, "manage_people") && <Button asChild variant="outline"><Link href="/admin">Admin</Link></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
+      actions={<>{can(m, "manage_people") && <Button asChild variant="outline"><Link href={outside("/admin")}>Admin</Link></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
     >
       {next && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm" role="status">
@@ -138,7 +140,7 @@ export default function MePage() {
           <CardHeader><CardTitle>Profile</CardTitle><CardDescription>Your name is how the circle sees you. Your role is granted by an admin.</CardDescription></CardHeader>
           <CardContent>
             {m.system ? (
-              <p className="text-sm text-muted-foreground">A shared token has no profile. Bring yourself in from <Link href="/admin" className="underline">Admin</Link>, then sign in as yourself.</p>
+              <p className="text-sm text-muted-foreground">A shared token has no profile. Bring yourself in from <Link href={outside("/admin")} className="underline">Admin</Link>, then sign in as yourself.</p>
             ) : (
               <form onSubmit={saveProfile} className="space-y-3">
                 <div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
@@ -159,13 +161,13 @@ export default function MePage() {
               <ul className="divide-y text-sm">
                 {m.circles.map((c) => (
                   <li key={c.circle_id} className="flex items-center justify-between gap-2 py-2">
-                    <Link href={`/circles/${encodeURIComponent(c.circle_id)}`} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
+                    <Link href={outside(`/circles/${encodeURIComponent(c.circle_id)}`)} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
                     <span className="flex items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>{c.role !== "facilitator" && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span>
                   </li>
                 ))}
               </ul>
             )}
-            <Button asChild variant="outline" size="sm"><Link href="/circles">All circles</Link></Button>
+            <Button asChild variant="outline" size="sm"><Link href={outside("/circles")}>All circles</Link></Button>
           </CardContent>
         </Card>
       </div>

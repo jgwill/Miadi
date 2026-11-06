@@ -5,15 +5,18 @@ import { usePathname } from "next/navigation"
 import AutoRefreshScript from "@/components/auto-refresh-script"
 import { SectionNav } from "@/components/section-nav"
 import { ThemeProvider } from "@/components/theme-provider"
+import { WritingHostProvider } from "@/components/writing-host"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 
 interface SiteChromeProps {
   children: React.ReactNode
   forgeState: boolean
+  /** The factory's origin on the writing host, null on every other (Episode 567, S4). */
+  factoryOrigin: string | null
 }
 
-export function SiteChrome({ children, forgeState }: SiteChromeProps) {
+export function SiteChrome({ children, forgeState, factoryOrigin }: SiteChromeProps) {
   const pathname = usePathname()
   // A voice room is a destination, not a page inside the site. Suppressing the
   // two chrome bars reclaims ~100px on a 664px phone viewport — 15% of the
@@ -35,7 +38,8 @@ export function SiteChrome({ children, forgeState }: SiteChromeProps) {
 
   return (
     <ThemeProvider>
-      {!isViewerRoute && <SectionNav forgeState={forgeState} />}
+      {/* The writing host has no portal: arriving there means writing. */}
+      {!isViewerRoute && factoryOrigin === null && <SectionNav forgeState={forgeState} />}
       {/* Target of the nav's "Skip to Content" link. tabIndex -1 keeps it out
         * of the tab order while letting focus land here; the ring is suppressed
         * because the element is the whole page body, not a control. */}
@@ -48,7 +52,7 @@ export function SiteChrome({ children, forgeState }: SiteChromeProps) {
         )}
       >
         {!isViewerRoute && <AutoRefreshScript forgeState={forgeState} />}
-        {children}
+        <WritingHostProvider factoryOrigin={factoryOrigin}>{children}</WritingHostProvider>
       </div>
       {/* Every toast.success / toast.error in the app lands here; without a mounted
         * Toaster they were silent, so a refused save looked like nothing happened. */}
