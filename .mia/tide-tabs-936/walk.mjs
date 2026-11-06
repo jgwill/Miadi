@@ -153,7 +153,7 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
   await p.locator(".tide-new__start:not(:disabled)").waitFor({ timeout: 20000 })
   const planWords = await p.locator("[data-tide-new-plan]").innerText()
   check("the plan names the session and the folder", planWords.includes(`t8-walk936-${minute}${label}-`) && planWords.includes("/tmp"), JSON.stringify(planWords.slice(0, 120)))
-  check("the plan warns of bypassed permissions", /permissions bypassed/.test(planWords))
+  check("the warning of bypassed permissions stands with Start", /permissions bypassed/.test(await p.locator(".tide-new__go").innerText()))
   check("no sideways scroll with the plan", (await overflow(p)) <= 0, String(await overflow(p)))
   await p.screenshot({ path: `${S}/${engine}-${label}-7-plan.png`, fullPage: label === "phone" })
 
