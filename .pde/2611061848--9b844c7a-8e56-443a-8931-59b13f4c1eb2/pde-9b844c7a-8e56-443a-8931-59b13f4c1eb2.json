@@ -1,0 +1,560 @@
+{
+  "id": "9b844c7a-8e56-443a-8931-59b13f4c1eb2",
+  "timestamp": "2026-11-06T23:48:08.821Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "<task>\nMISSION — Deliver reliable cross-provider live steering for the Miadi Factory\nPrimary tracking: jgwill/Miadi#942\nExecution provider: Claude Code\nDelivery location: jgwill/Miadi#942 (linked implementation PRs, release evidence, provider matrix, and test receipts).\n\nOBJECTIVE\nA person controlling an authorized Factory mission can send one correction to its already-running terminal agent without timing the agent’s activity. The Factory reliably routes that correction to the right session, retains it through busy turns and disconnections, presents it to the agent at its earliest safe supported continuation, and shows verifiable evidence of what the agent received and did. The same experience must be available through a consistent connector contract across Claude Code, Pi, Codex, and Copilot; provider-specific implementation details remain behind adapters.\n\nEXISTING SYSTEM AND REPRODUCTION\n- Current connector reports v0.1.27. Its steering capability advertises an operational transport but a Claude-only hook inbox; Pi, Codex and Copilot currently report unsupported. That mismatch is visible to the API but not resolved for users.\n- Existing work: jgwill/Miadi#930 (required runtime-owned steering contract), merged PR #931 (connector-to-inbox and Claude hooks), #893, #909, #921, #345, #926; adapter code jgwill/miadi-orchestration-kit/claude/miadi-session-observability/hooks/steering_inbox.mjs.\n- Verified regression case: failed steer session_steer_request:69c4d5e5-c834-4c29-95fd-56d45aad7e4b, aimed at a busy Pi 1.4.0 session for approved packaging run_request:33d3e908-2e40-440e-9aa8-26b01ce3e92a (#135). The host returned \"No steering adapter is installed for provider pi. Nothing was typed.\" Model receipt and behavior change did not occur.\n- Inspect deployed code, current connection/provider runtime, the relevant session binding/ledger, and previous tests before design changes. Reuse the working components and report actual readiness, not intentions.\n\nENGINEERING OUTCOME\n1. Specify and implement a versioned provider-neutral steering adapter contract: authorize → bind mission/session/provider/pane → durable envelope with idempotency, ordering, origin, TTL, scope, revocation and crash recovery → runtime admission receipt → model-context delivery → acknowledgement → observable behavior change. Mark unknown/unsupported honestly; an inbox write or tmux echo is not model receipt.\n2. Provide appropriate adapter routes for Claude Code, Pi, Codex and Copilot based on their actual CLI/runtime interfaces. Investigate native input queues, lifecycle callbacks and terminal messaging; use verified mechanisms. Never equate an active tmux pane with safety for arbitrary keystrokes, and never interrupt an in-progress tool. When same-turn delivery is not supported by a provider, automatically deliver at its earliest safe next continuation without a second human request, and disclose the precise limitation.\n3. Remove busy/idle as a reason for admission failure. Acknowledged submission must be durable even if a model is mid-task. Resolve exactly one authorized destination and prevent cross-user, cross-session, duplicate and stale-pane delivery. Keep permissions and provider-specific adapters at the correct layers: connector handles admission/identity, runtime controls scheduling, Factory runner handles session lifecycle, and the client shows proof.\n4. Expose reliable preflight for every new Factory run: actual provider selected, whether its session is steerable, current adapter version and guarantee level. For this principal, Claude Code is the explicit default for implementation runs unless a provider override is requested. Do not silently substitute Pi or others. Keep the current run on Claude Code.\n5. Give users a single correction action and an inspectable progression of submitted, runtime-queued, model-seen, acknowledged, behavior-adjusted, expired, blocked or unsupported states with evidence and timestamps. Carry the record through request_session_steer, mission_status, get_run_result and applicable Factory UI; do not claim successful steering from transport-only evidence.\n\nTEST AND ACCEPTANCE\n- Establish an adapter conformance suite and execute with disposable real sessions: critically a BUSY Pi agent (regression case) and BUSY Claude Code agent; exercise Codex and Copilot with appropriate bounded authorization/available credentials. Demonstrate observed change in the next agent decision from the correction (not just input receipt). If a provider cannot meet this contract, publish exact version-specific limitation and an automatic safe next-continuation delivery route where feasible.\n- Cover busy and idle, no following tool, wrong pane, stale binding, two simultaneous sessions, grant expiry/revocation, duplicate messages, interrupted/disconnected client, connector/agent restart, missing adapter, ambiguous acknowledgment. Record traceable tests and real-session receipts.\n- Acceptance requires a production-connected end-to-end case where one authorized steer sent while an agent is actively working reaches the correct model and changes subsequent behavior, without retry. Every advertised provider support level must match its tested evidence.\n\nWORK COORDINATION AND RELEASE\n- Build ON #930/#931; inspect their open completion/release decisions and avoid conflicting with their existing writers or shipping paths. Keep CLEAR of live Pi packaging mission #135, its tmux session and worktree: do not replay the failed steer or change its assignment. Develop connector and kit adapters in isolated worktrees with narrow PRs; coordinate kit integration after the packaging writer finishes.\n- Claude Code executes this mission. Inspect the current deployed and running versions and prior work first. Use focused tests and independent review; merge only under repository rules. Carry out any production release/deployment only with valid authorizations, then verify actual connector/adapter versions and a live disposable steering test. If approval is missing, produce one explicit gated decision and a complete tested handoff, not an unverified success claim.\n- Final evidence in #942: exact implemented adapter contract, commits and PRs, provider support matrix with verified proof for each supported provider, tests, production version/health, real busy-session delivery + model response receipts, limitations, rollback, and any remaining gates.\n\nSUCCESS\nA person steers a mission once. The running agent incorporates the correction at the earliest safe provider-supported continuation; the Factory shows authoritative evidence, and future provider gaps are discovered before launching work.\n\nSHARED RELEASE SURFACE / EXPLICIT DEPENDENCY: Approved release-decision run_request:17ded9a2-9f58-4d8e-8196-412abb5f2b26 owns the previous #930/#931 connector release decision. This mission BUILDS ON that prior work and WAITS FOR its authorized release/deployment phase to conclude before touching the same deployment target; verify whether it is deployed, pending approval, or blocked and use its tested baseline. This mission may progress independently in a separate worktree before that point, but must never race its release or write to the same checkout. The existing #135 Pi packaging run is unrelated work on the same host: KEEP CLEAR of its live pane, source tree, and any file it owns.\n</task>\n",
+  "result": {
+    "primary": {
+      "action": "deliver",
+      "target": "versioned provider-neutral live steering for Miadi Factory missions across Claude Code, Pi, Codex and Copilot, with one correction action and evidence of model receipt and behavior change (jgwill/Miadi#942)",
+      "urgency": "persistent",
+      "confidence": 0.95
+    },
+    "secondary": [
+      {
+        "action": "inspect",
+        "target": "deployed connector, adapter and runner versions, provider runtimes, session bindings, ledgers and prior tests",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "verify",
+        "target": "state of release decision run_request:17ded9a2-9f58-4d8e-8196-412abb5f2b26 (deployed, pending approval or blocked)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "specify and implement",
+        "target": "steering adapter contract: authorize, bind, durable envelope, runtime admission receipt, model-context delivery, acknowledgement, observable behavior change",
+        "implicit": false,
+        "dependency": "inspection of deployed code and #930/#931",
+        "confidence": 0.95
+      },
+      {
+        "action": "implement",
+        "target": "adapter routes for Claude Code, Pi, Codex and Copilot, using verified CLI and runtime mechanisms",
+        "implicit": false,
+        "dependency": "steering adapter contract and provider interface research",
+        "confidence": 0.9
+      },
+      {
+        "action": "remove",
+        "target": "busy or idle as a reason for admission failure, with durable acknowledged submission and exactly one authorized destination",
+        "implicit": false,
+        "dependency": "steering adapter contract",
+        "confidence": 0.95
+      },
+      {
+        "action": "expose",
+        "target": "preflight for every new Factory run: actual provider, steerability, adapter version and guarantee level",
+        "implicit": false,
+        "dependency": "adapter routes",
+        "confidence": 0.9
+      },
+      {
+        "action": "enforce",
+        "target": "Claude Code as the explicit default for this principal's implementation runs, with no silent provider substitution",
+        "implicit": false,
+        "dependency": "preflight",
+        "confidence": 0.85
+      },
+      {
+        "action": "carry",
+        "target": "steering state progression and evidence through request_session_steer, mission_status, get_run_result and applicable Factory UI",
+        "implicit": false,
+        "dependency": "steering adapter contract",
+        "confidence": 0.9
+      },
+      {
+        "action": "build and run",
+        "target": "adapter conformance suite with disposable real sessions, including busy Pi and busy Claude Code agents",
+        "implicit": false,
+        "dependency": "adapter routes",
+        "confidence": 0.9
+      },
+      {
+        "action": "publish",
+        "target": "exact version-specific limitations and the automatic next-continuation route for any provider that cannot meet the contract",
+        "implicit": false,
+        "dependency": "conformance results",
+        "confidence": 0.85
+      },
+      {
+        "action": "align",
+        "target": "every advertised provider support level with its tested evidence",
+        "implicit": false,
+        "dependency": "conformance results",
+        "confidence": 0.95
+      },
+      {
+        "action": "keep clear of",
+        "target": "live Pi packaging mission #135: its tmux session, worktree, source tree, owned files and failed steer",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 1
+      },
+      {
+        "action": "release",
+        "target": "connector and adapters to production, with valid authorization only, after the prior release phase concludes",
+        "implicit": false,
+        "dependency": "conclusion of run_request:17ded9a2-9f58-4d8e-8196-412abb5f2b26 release phase and independent review",
+        "confidence": 0.75
+      },
+      {
+        "action": "demonstrate",
+        "target": "production-connected end-to-end case where one steer sent during active work reaches the correct model and changes its next decision without retry",
+        "implicit": false,
+        "dependency": "production release",
+        "confidence": 0.85
+      },
+      {
+        "action": "post",
+        "target": "final evidence in jgwill/Miadi#942: contract, commits, PRs, provider matrix, tests, production version and health, receipts, limitations, rollback and remaining gates",
+        "implicit": false,
+        "dependency": "end-to-end demonstration or gated handoff",
+        "confidence": 0.95
+      },
+      {
+        "action": "reconcile",
+        "target": "uncommitted connector and factory-runner changes already present in this worktree, including steering-adapters.ts, adapters.js and STEERING.md",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "coordinate",
+        "target": "kit adapter integration in jgwill/miadi-orchestration-kit after the packaging writer finishes",
+        "implicit": false,
+        "dependency": "completion of the #135 packaging writer",
+        "confidence": 0.85
+      },
+      {
+        "action": "produce",
+        "target": "one explicit gated decision and a complete tested handoff if release approval is missing",
+        "implicit": false,
+        "dependency": "release authorization check",
+        "confidence": 0.9
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "packages/connector/src/steer.ts",
+        "packages/connector/src/runtime-steer.ts",
+        "packages/connector/src/steering-adapters.ts",
+        "packages/connector/src/providers.ts",
+        "packages/connector/src/provider-policy.ts",
+        "packages/connector/src/mission-status.ts",
+        "packages/connector/src/tools.ts",
+        "packages/connector/src/server.ts",
+        "packages/connector/src/approve.ts",
+        "packages/connector/src/version.ts",
+        "packages/connector/STEERING.md",
+        "packages/connector/README.md",
+        "packages/connector/test/runtime-steer.test.mjs",
+        "packages/connector/test/steering-adapters.test.mjs",
+        "packages/connector/test/connector.test.mjs",
+        "packages/factory-runner/src/adapters.js",
+        "packages/factory-runner/src/steering.js",
+        "packages/factory-runner/src/launchers.js",
+        "packages/factory-runner/src/deliver.js",
+        "packages/factory-runner/test/steering.test.mjs",
+        "packages/factory-runner/test/launchers.test.mjs",
+        "packages/factory-runner/test/queue.test.mjs",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-session-observability/hooks/steering_inbox.mjs",
+        "/src/_sessiondata/data/terminal_bindings.jsonl"
+      ],
+      "tools_required": [
+        "git",
+        "gh",
+        "tmux",
+        "tide",
+        "pnpm",
+        "claude CLI",
+        "pi CLI",
+        "codex CLI",
+        "copilot CLI",
+        "Miadi connector tools: request_session_steer, revoke_session_steering, mission_status, get_run_result, provider_capabilities, mission_model_preflight",
+        "scripts/ops/miadi-delivery.sh",
+        "independent code review"
+      ],
+      "assumptions": [
+        "The deployed connector reports v0.1.27, while the most recent commit named in this worktree's log is connector 0.1.26",
+        "Pi, Codex and Copilot currently report unsupported, and Claude has the only hook inbox",
+        "Failed steer session_steer_request:69c4d5e5-c834-4c29-95fd-56d45aad7e4b is a valid regression case for a busy Pi 1.4.0 session",
+        "PR #931 is merged and its connector-to-inbox and Claude hook components work",
+        "Each provider exposes a mechanism that supports same-turn or next-continuation delivery",
+        "Credentials and authorization are available or can be bounded for Codex and Copilot tests",
+        "Disposable real sessions can run on this host without touching the #135 mission",
+        "Observed change in an agent's next decision can be attributed to the correction",
+        "The #135 packaging writer will finish within a time that permits kit integration",
+        "Release decision run_request:17ded9a2-9f58-4d8e-8196-412abb5f2b26 will reach a conclusion that gives a tested baseline",
+        "This principal can be identified at preflight so the Claude Code default applies to them",
+        "The current run stays on Claude Code"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "Versioned steering adapter contract",
+        "Claude Code, Pi, Codex and Copilot adapter routes",
+        "Adapter conformance suite",
+        "Provider support matrix with proof per provider",
+        "Real busy-session delivery and model response receipts",
+        "Version-specific provider limitation records",
+        "Rollback procedure"
+      ],
+      "updates": [
+        "packages/connector/src/steer.ts",
+        "packages/connector/src/runtime-steer.ts",
+        "packages/connector/src/steering-adapters.ts",
+        "packages/connector/src/providers.ts",
+        "packages/connector/src/provider-policy.ts",
+        "packages/connector/src/mission-status.ts",
+        "packages/connector/src/tools.ts",
+        "packages/connector/STEERING.md",
+        "packages/connector/README.md",
+        "packages/factory-runner/src/adapters.js",
+        "packages/factory-runner/src/steering.js",
+        "packages/factory-runner/src/launchers.js",
+        "packages/factory-runner/src/deliver.js",
+        "packages/factory-runner/README.md",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-session-observability/hooks/steering_inbox.mjs",
+        "Applicable Factory UI showing steering state and proof"
+      ],
+      "communications": [
+        "Narrow implementation PRs in jgwill/Miadi linked to jgwill/Miadi#942",
+        "Kit adapter PR in jgwill/miadi-orchestration-kit, coordinated after the packaging writer finishes",
+        "Final evidence record in jgwill/Miadi#942",
+        "One explicit gated decision and tested handoff if release approval is missing"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "A person steers an authorized mission once, without timing the agent's activity",
+          "confidence": 0.98,
+          "implicit": false
+        },
+        {
+          "text": "The connector contract is consistent across Claude Code, Pi, Codex and Copilot, with provider details behind adapters",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Steering success means model receipt and observed behavior change, never an inbox write or tmux echo",
+          "confidence": 0.98,
+          "implicit": false
+        },
+        {
+          "text": "Provider limitations are discovered before work is launched",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Each layer keeps its role: connector for admission and identity, runtime for scheduling, Factory runner for session lifecycle, client for proof",
+          "confidence": 0.95,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Inspect deployed code, running versions, connection and provider runtime, session binding and ledger, and previous tests",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Read #930, PR #931, #893, #909, #921, #345 and #926 for open completion and release decisions",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Investigate native input queues, lifecycle callbacks and terminal messaging for each provider's installed version",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Establish the release state of run_request:17ded9a2-9f58-4d8e-8196-412abb5f2b26",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Determine how the existing uncommitted worktree changes relate to the required contract",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Determine which credentials and authorizations exist for bounded Codex and Copilot tests",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Run the conformance suite across busy and idle, no following tool, wrong pane, stale binding, two simultaneous sessions, grant expiry and revocation, duplicate messages, interrupted client, connector and agent restart, missing adapter and ambiguous acknowledgment",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Demonstrate with disposable real sessions that a correction changes a busy Pi agent's and a busy Claude Code agent's next decision",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Exercise Codex and Copilot with bounded authorization, or record the exact version-specific limitation",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Check that every advertised support level matches tested evidence",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Obtain independent review before any merge",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Verify production connector and adapter versions, health and a live disposable steering test",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Confirm no action touched the #135 pane, worktree or owned files and that its failed steer was not replayed",
+          "confidence": 0.9,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Implement the versioned contract with idempotency, ordering, origin, TTL, scope, revocation and crash recovery",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Ship an adapter route per provider that never interrupts an in-progress tool and falls back to automatic next-continuation delivery",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Add run preflight and the Claude Code default for this principal's implementation runs",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Show submitted, runtime-queued, model-seen, acknowledged, behavior-adjusted, expired, blocked and unsupported states with evidence and timestamps",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Merge narrow PRs under repository rules and release only with valid authorization",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Post final evidence, rollback and remaining gates to jgwill/Miadi#942",
+          "confidence": 0.95,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read jgwill/Miadi#942, #930, PR #931, #893, #909, #921, #345 and #926 for open completion and release decisions",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Classify the uncommitted connector and factory-runner changes in this worktree as the starting state",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Inspect deployed connector, runner and kit adapter versions, provider runtimes, session bindings and ledgers",
+        "direction": "south",
+        "dependency": "Read jgwill/Miadi#942, #930, PR #931, #893, #909, #921, #345 and #926 for open completion and release decisions",
+        "completed": false
+      },
+      {
+        "text": "Determine whether run_request:17ded9a2-9f58-4d8e-8196-412abb5f2b26 is deployed, pending approval or blocked",
+        "direction": "south",
+        "dependency": "Read jgwill/Miadi#942, #930, PR #931, #893, #909, #921, #345 and #926 for open completion and release decisions",
+        "completed": false
+      },
+      {
+        "text": "Read the record of failed steer session_steer_request:69c4d5e5-c834-4c29-95fd-56d45aad7e4b without replaying it or touching mission #135",
+        "direction": "south",
+        "dependency": "Inspect deployed connector, runner and kit adapter versions, provider runtimes, session bindings and ledgers",
+        "completed": false
+      },
+      {
+        "text": "Research native input queues, lifecycle callbacks and terminal messaging in the installed Claude Code, Pi, Codex and Copilot versions",
+        "direction": "south",
+        "dependency": "Inspect deployed connector, runner and kit adapter versions, provider runtimes, session bindings and ledgers",
+        "completed": false
+      },
+      {
+        "text": "Specify the versioned provider-neutral steering adapter contract and its state progression",
+        "direction": "east",
+        "dependency": "Research native input queues, lifecycle callbacks and terminal messaging in the installed Claude Code, Pi, Codex and Copilot versions",
+        "completed": false
+      },
+      {
+        "text": "Implement connector admission with durable envelope, idempotency, ordering, TTL, scope, revocation and exactly-one destination resolution",
+        "direction": "north",
+        "dependency": "Specify the versioned provider-neutral steering adapter contract and its state progression",
+        "completed": false
+      },
+      {
+        "text": "Implement runtime scheduling, Factory runner session lifecycle handling and crash recovery",
+        "direction": "north",
+        "dependency": "Implement connector admission with durable envelope, idempotency, ordering, TTL, scope, revocation and exactly-one destination resolution",
+        "completed": false
+      },
+      {
+        "text": "Implement Claude Code, Pi, Codex and Copilot adapters with earliest safe continuation delivery in an isolated worktree",
+        "direction": "north",
+        "dependency": "Specify the versioned provider-neutral steering adapter contract and its state progression",
+        "completed": false
+      },
+      {
+        "text": "Expose run preflight with actual provider, steerability, adapter version and guarantee level, and the Claude Code default for this principal's implementation runs",
+        "direction": "north",
+        "dependency": "Implement Claude Code, Pi, Codex and Copilot adapters with earliest safe continuation delivery in an isolated worktree",
+        "completed": false
+      },
+      {
+        "text": "Carry the state progression and evidence through request_session_steer, mission_status, get_run_result and applicable Factory UI",
+        "direction": "north",
+        "dependency": "Implement runtime scheduling, Factory runner session lifecycle handling and crash recovery",
+        "completed": false
+      },
+      {
+        "text": "Build the adapter conformance suite covering every listed failure and session scenario",
+        "direction": "west",
+        "dependency": "Implement Claude Code, Pi, Codex and Copilot adapters with earliest safe continuation delivery in an isolated worktree",
+        "completed": false
+      },
+      {
+        "text": "Run disposable real sessions for busy Pi and busy Claude Code, and bounded Codex and Copilot sessions, recording receipts of the next agent decision",
+        "direction": "west",
+        "dependency": "Build the adapter conformance suite covering every listed failure and session scenario",
+        "completed": false
+      },
+      {
+        "text": "Publish exact version-specific limitations and next-continuation routes for providers that cannot meet the contract",
+        "direction": "north",
+        "dependency": "Run disposable real sessions for busy Pi and busy Claude Code, and bounded Codex and Copilot sessions, recording receipts of the next agent decision",
+        "completed": false
+      },
+      {
+        "text": "Reconcile every advertised provider support level with its tested evidence",
+        "direction": "west",
+        "dependency": "Run disposable real sessions for busy Pi and busy Claude Code, and bounded Codex and Copilot sessions, recording receipts of the next agent decision",
+        "completed": false
+      },
+      {
+        "text": "Obtain independent review of the connector, runner and adapter changes",
+        "direction": "west",
+        "dependency": "Reconcile every advertised provider support level with its tested evidence",
+        "completed": false
+      },
+      {
+        "text": "Open narrow implementation PRs linked to jgwill/Miadi#942 and merge under repository rules",
+        "direction": "north",
+        "dependency": "Obtain independent review of the connector, runner and adapter changes",
+        "completed": false
+      },
+      {
+        "text": "Integrate kit adapter changes through a narrow jgwill/miadi-orchestration-kit PR after the #135 packaging writer finishes",
+        "direction": "north",
+        "dependency": "Open narrow implementation PRs linked to jgwill/Miadi#942 and merge under repository rules",
+        "completed": false
+      },
+      {
+        "text": "Confirm the run_request:17ded9a2-9f58-4d8e-8196-412abb5f2b26 release phase has concluded before touching the shared deployment target",
+        "direction": "west",
+        "dependency": "Integrate kit adapter changes through a narrow jgwill/miadi-orchestration-kit PR after the #135 packaging writer finishes",
+        "completed": false
+      },
+      {
+        "text": "Release and deploy with valid authorization, or produce one explicit gated decision and a complete tested handoff",
+        "direction": "north",
+        "dependency": "Confirm the run_request:17ded9a2-9f58-4d8e-8196-412abb5f2b26 release phase has concluded before touching the shared deployment target",
+        "completed": false
+      },
+      {
+        "text": "Verify production versions and health, then run a live disposable case where one steer during active work changes the agent's next decision without retry",
+        "direction": "west",
+        "dependency": "Release and deploy with valid authorization, or produce one explicit gated decision and a complete tested handoff",
+        "completed": false
+      },
+      {
+        "text": "Post the contract, commits, PRs, provider matrix, tests, production version and health, receipts, limitations, rollback and remaining gates to jgwill/Miadi#942",
+        "direction": "north",
+        "dependency": "Verify production versions and health, then run a live disposable case where one steer during active work changes the agent's next decision without retry",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "earliest safe supported continuation",
+        "suggestion": "Define the safe delivery point per provider and version in the contract, based on the mechanisms verified in research"
+      },
+      {
+        "text": "observable behavior change and behavior-adjusted",
+        "suggestion": "Define the evidence that proves it, such as a test correction with a distinct required next action, and define what is reported as ambiguous when attribution is not possible"
+      },
+      {
+        "text": "exercise Codex and Copilot with appropriate bounded authorization/available credentials",
+        "suggestion": "Inventory available credentials and record this mission's explicit test scope, and check it against the Codex opt-in rule in #926"
+      },
+      {
+        "text": "For this principal, Claude Code is the explicit default",
+        "suggestion": "Name the person record and the policy store that hold the default, and keep it per principal rather than global"
+      },
+      {
+        "text": "applicable Factory UI",
+        "suggestion": "List the surfaces after inspection, starting with the /missions page and each room's Missions card, and name any excluded surface in #942"
+      },
+      {
+        "text": "TTL, ordering and duplicate behavior are required without values",
+        "suggestion": "Set the defaults in the versioned contract and record them in the evidence"
+      },
+      {
+        "text": "valid authorizations and approval for production release",
+        "suggestion": "Name the approving person and the target units, packages and hosts in the one gated decision"
+      },
+      {
+        "text": "coordinate kit integration after the packaging writer finishes",
+        "suggestion": "Use the completion state of run_request:33d3e908-2e40-440e-9aa8-26b01ce3e92a as the signal, read without touching its pane"
+      },
+      {
+        "text": "WAITS FOR its authorized release/deployment phase to conclude",
+        "suggestion": "State what happens if that decision stays pending or blocked: finish tested work in the separate worktree and hand off through the gated decision"
+      },
+      {
+        "text": "production-connected end-to-end case using a disposable session",
+        "suggestion": "Define which parts must be production, at minimum the deployed connector, adapter versions and approval path, and which session is disposable"
+      },
+      {
+        "text": "merge only under repository rules while main has no branch protection",
+        "suggestion": "Treat issue-referenced commits, passing package tests and independent review as the merge conditions, and record each in the PR"
+      },
+      {
+        "text": "Uncommitted changes already exist in this worktree",
+        "suggestion": "Establish their origin from the worktree and #942 before building on them, and include them in the narrow PRs only after they pass the contract tests"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611061848--9b844c7a-8e56-443a-8931-59b13f4c1eb2",
+  "pde_dir": "/a/ws/jgwill/Miadi/942-universal-steering/.pde/2611061848--9b844c7a-8e56-443a-8931-59b13f4c1eb2"
+}

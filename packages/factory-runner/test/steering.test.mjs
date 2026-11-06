@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { adapterInPane } from "../src/adapters.js";
 import { WAKE_LINE, wakeIdleSteers } from "../src/steering.js";
 
 const SID = "a7e4cb74-aaae-43ac-81de-4963ad6a25b2";
@@ -70,4 +71,80 @@ test("a dry pass types nothing and marks nothing", async () => {
   await wakeIdleSteers({ ...r.args, dry: true });
   assert.equal(r.calls.length, 0);
   assert.equal(existsSync(join(r.dir, "woken")), false);
+});
+
+// Each provider wakes by its own door (jgwill/Miadi#942).
+function providerRig(provider, { seat, pid = 4242 } = {}) {
+  const r = rig({ adapter: false });
+  writeFileSync(join(r.dir, "adapter.json"), JSON.stringify({ protocol: 1, provider, session_id: SID, pid, pane: "%157" }));
+  if (seat) writeFileSync(join(r.dir, "seat.json"), JSON.stringify({ status: seat }));
+  const queued = [];
+  r.args.queue = (id, line) => {
+    queued.push({ id, line });
+    return { submitted: true };
+  };
+  return { ...r, queued };
+}
+
+test("Pi and Copilot start a turn themselves: the runner leaves them alone, and types nothing", async () => {
+  for (const provider of ["pi", "copilot"]) {
+    const r = providerRig(provider, { seat: "idle" });
+    assert.deepEqual(await wakeIdleSteers(r.args), []);
+    assert.equal(r.calls.length, 0);
+    assert.equal(r.queued.length, 0);
+  }
+});
+
+test("an idle Codex seat is woken through codex queue, once, with none of the correction's words, and no pane is typed into", async () => {
+  const r = providerRig("codex", { seat: "idle" });
+  const first = await wakeIdleSteers(r.args);
+  assert.equal(first[0].via, "codex queue");
+  assert.deepEqual(r.queued, [{ id: SID, line: WAKE_LINE }]);
+  assert.equal(r.calls.length, 0);
+  assert.deepEqual(await wakeIdleSteers(r.args), [], "once per envelope");
+  assert.match(readFileSync(join(r.dir, "receipts.jsonl"), "utf8"), /"state":"woken","via":"codex queue"/);
+});
+
+test("a Codex seat that is working, has no seat file or whose process died is not woken", async () => {
+  for (const over of [{ seat: "busy" }, {}, { seat: "idle", pid: 1 }]) {
+    const r = providerRig("codex", over);
+    r.args.alive = (pid) => pid === 4242;
+    assert.deepEqual(await wakeIdleSteers(r.args), []);
+    assert.equal(r.queued.length, 0);
+  }
+});
+
+test("codex queue failing says so in the receipt, and the correction stays waiting", async () => {
+  const r = providerRig("codex", { seat: "idle" });
+  r.args.queue = () => {
+    throw new Error("no such thread");
+  };
+  const out = await wakeIdleSteers(r.args);
+  assert.equal(out[0].sent, false);
+  assert.match(readFileSync(join(r.dir, "receipts.jsonl"), "utf8"), /wake_not_submitted/);
+  assert.ok(existsSync(join(r.dir, "pending", "000000000000001-s.json")));
+});
+
+test("a provider with no known door is left alone", async () => {
+  const r = providerRig("gemini", { seat: "idle" });
+  assert.deepEqual(await wakeIdleSteers(r.args), []);
+});
+
+test("adapterInPane: the one living adapter of this provider in this pane, or no answer", () => {
+  const root = mkdtempSync(join(tmpdir(), "runner-adapters-"));
+  const put = (id, body) => {
+    mkdirSync(join(root, id), { recursive: true });
+    writeFileSync(join(root, id, "adapter.json"), JSON.stringify({ session_id: id, ...body }));
+  };
+  const alive = (pid) => pid === 1;
+  assert.equal(adapterInPane(root, "%1", "pi", alive), null);
+  put("a", { provider: "pi", pane: "%1", pid: 2 });
+  assert.equal(adapterInPane(root, "%1", "pi", alive), null, "its process died");
+  put("b", { provider: "codex", pane: "%1", pid: 1 });
+  assert.equal(adapterInPane(root, "%1", "pi", alive), null, "another provider");
+  put("c", { provider: "pi", pane: "%1", pid: 1 });
+  assert.equal(adapterInPane(root, "%1", "pi", alive).session_id, "c");
+  put("d", { provider: "pi", pane: "%1", pid: 1 });
+  assert.equal(adapterInPane(root, "%1", "pi", alive), null, "two is no address");
+  assert.equal(adapterInPane(join(root, "absent"), "%1", "pi", alive), null);
 });

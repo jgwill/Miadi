@@ -129,7 +129,7 @@ const fakeTmux = {
 const BOUND_SID = "c0ffee00-1111-4222-8333-444455556666";
 // The host's provider reality in these tests: codex and copilot installed, pi and claude absent.
 const providersProbe = {
-  which: (cli) => (["codex", "copilot"].includes(cli) ? `/usr/bin/${cli}` : null),
+  which: (cli) => (["codex", "copilot", "claude"].includes(cli) ? `/usr/bin/${cli}` : null),
   versionOf: (cli) => (cli === "codex" ? "codex-cli 0.165.0" : undefined),
   exists: (path) => path.endsWith(".codex"),
   home: "/home/test",
@@ -680,7 +680,7 @@ test("request_authorized_run names a verified provider or leaves the mission uns
 
   const unavailable = await call(READER, "request_authorized_run", { task: "Run it with pi.", circle: "engineering", provider: "pi" });
   assert.equal(unavailable.data.state, "provider_unavailable");
-  assert.equal(unavailable.data.available.map((p) => p.id).join(","), "codex,copilot");
+  assert.equal(unavailable.data.available.map((p) => p.id).join(","), "codex,copilot,claude");
   const nothing = await call(READER, "list_records", { kind: "run_request", limit: 200 });
   assert.ok(!nothing.data.records.some((r) => r.body.task === "Run it with pi."), "nothing recorded, nothing queued");
 
@@ -696,7 +696,8 @@ test("request_authorized_run names a verified provider or leaves the mission uns
   assert.match(brief, /^<input [^>]*provider="copilot"/, "the brief names the verified provider for the intake");
 
   const defaulted = await call(READER, "request_authorized_run", { task: "Run it with the default.", circle: "engineering" });
-  const { authorization, ...picked } = defaulted.data.provider;
+  const { authorization, steering, ...picked } = defaulted.data.provider;
+  assert.equal(steering.provider, "copilot", "the answer says whether this run could be corrected, before anyone approves it (jgwill/Miadi#942)");
   assert.deepEqual(picked, { requested: null, resolved: "copilot", explicit: false }, "the default follows the preference order, which never picks Codex (jgwill/Miadi#926)");
   assert.equal(authorization.state, "not_required");
 });
@@ -711,7 +712,8 @@ test("provider_capabilities reports the host's reality to the write tier only", 
   assert.equal(caps.data.your_policy.codex, "per_mission_choice");
   assert.equal(caps.data.your_policy.source, "default");
   assert.match(caps.data.policy_page, /\/providers$/);
-  assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["codex", "copilot"]);
+  assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["codex", "copilot", "claude"]);
+  assert.ok(caps.data.providers.every((p) => p.steering.contract === "miadi.steering/1"), "each provider says whether a session of it can be corrected, before anyone launches one (jgwill/Miadi#942)");
   assert.equal(caps.data.router.state, "unconfigured");
 });
 
@@ -771,6 +773,7 @@ test("a steer inside the approved run's grant lands in the bound pane and is ver
     task: "Hold the seat and report.",
     circle: "engineering",
     session: "existing-seat",
+    provider: "claude",
     steering: { max_attempts: 1 },
   });
   const approved = await fetch(runReq.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
@@ -954,7 +957,9 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   assert.equal(caps.data.steering.runtime_route, "configured");
   assert.equal(caps.data.steering.contract.busy_is_normal, true);
   assert.equal(caps.data.steering.contract.provider_adapters.claude.route, "claude_hook_inbox");
-  assert.equal(caps.data.steering.contract.provider_adapters.codex.route, "unsupported");
+  assert.equal(caps.data.steering.contract.provider_adapters.codex.route, "codex_hook_inbox", "each adapter names its own door (jgwill/Miadi#942)");
+  assert.equal(caps.data.steering.contract.provider_adapters.gemini.route, "unsupported");
+  assert.equal(caps.data.steering.contract.contract, "miadi.steering/1");
 
   // Before the factory delivers it, the run has no receipt and its session is known only by name.
   const early = await call(ADMIN, "mission_status", { ref: runReq.data.id });

@@ -48,18 +48,29 @@ export interface ProviderPolicy {
   source: "default" | "person";
   record?: string;
   set_at?: string;
+  /** The provider a request of theirs runs on when it names none (jgwill/Miadi#942). Absent: the host's order. */
+  default_provider?: string;
+  /** Who said so: the person on /providers, or the operator's factory.json for this person. */
+  default_provider_source?: "person" | "host_config";
 }
 
 /** A person's provider policy: the latest one they set themself, else the default. */
-export function providerPolicyOf(records: ConnectorRecord[], personId: string): ProviderPolicy {
+export function providerPolicyOf(records: ConnectorRecord[], personId: string, hostDefaults?: Record<string, string> | null): ProviderPolicy {
   let latest: ConnectorRecord | undefined;
+  let chosenDefault: string | undefined;
   for (const r of records) {
     if (r.kind !== "provider_policy" || r.actor.person_id !== personId || !isPersonId(r.actor.person_id)) continue;
-    if (!(CODEX_POLICIES as readonly string[]).includes(String((r.body as Record<string, unknown>).codex))) continue;
+    const body = r.body as Record<string, unknown>;
+    if (!(CODEX_POLICIES as readonly string[]).includes(String(body.codex))) continue;
     latest = r;
+    chosenDefault = typeof body.default_provider === "string" && body.default_provider ? body.default_provider : chosenDefault;
   }
-  if (!latest) return { person_id: personId, codex: DEFAULT_CODEX_POLICY, source: "default" };
-  return { person_id: personId, codex: (latest.body as { codex: CodexPolicy }).codex, source: "person", record: latest.id, set_at: latest.created_at };
+  // Codex is never a default: it runs only on a choice for one mission or an explicit policy (jgwill/Miadi#926).
+  const hostDefault = hostDefaults?.[personId];
+  const default_provider = chosenDefault ?? hostDefault;
+  const defaults = default_provider && !needsPersonChoice(default_provider) ? { default_provider, default_provider_source: (chosenDefault ? "person" : "host_config") as "person" | "host_config" } : {};
+  if (!latest) return { person_id: personId, codex: DEFAULT_CODEX_POLICY, source: "default", ...defaults };
+  return { person_id: personId, codex: (latest.body as { codex: CodexPolicy }).codex, source: "person", record: latest.id, set_at: latest.created_at, ...defaults };
 }
 
 export interface ProviderChoiceView {

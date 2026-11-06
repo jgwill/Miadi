@@ -12,7 +12,7 @@ test("provider= is honoured: the brief's provider picks its launcher from the ta
     { ...resolveLauncher({ provider: "codex" }, cfg) },
     { provider: "codex", command: "codex", agent: "other", steps: [], settleSec: 10, from: "provider=" },
   );
-  assert.equal(resolveLauncher({ provider: "copilot" }, cfg).command, "copilot");
+  assert.equal(resolveLauncher({ provider: "copilot" }, cfg).command, "copilot --experimental");
   assert.equal(resolveLauncher({ provider: "pi" }, cfg).command, "pi");
   assert.equal(resolveLauncher({ provider: "mytool" }, cfg).command, "mytool --yes");
   const claude = resolveLauncher({ provider: "claude" }, cfg);

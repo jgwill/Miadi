@@ -8,11 +8,12 @@
  *   The active pane plays no part.
  * - A working agent is the normal case (jgwill/Miadi#930). With a runtime route, the correction
  *   goes to that session's own inbox and the runtime decides when its model reads it
- *   (runtime-steer.ts). Without one, a busy seat answers unsupported with the reason; nothing
- *   is typed into a working agent's pane.
- * - An idle seat has no continuation coming, so it is the one case still typed, into its bound
- *   pane: peek → scoped act → re-peek (jgwill/Miadi#345). A pane echo is not acceptance; what
- *   reached the model is read from the transcript (readSteerDelivery).
+ *   (runtime-steer.ts, steering-adapters.ts). Without one, the steer answers unsupported with the
+ *   reason; nothing is typed into a working agent's pane.
+ * - A Claude Code seat already idle has no continuation coming, so it is the one case still typed,
+ *   into its bound pane: peek → scoped act → re-peek (jgwill/Miadi#345). Every other provider's
+ *   adapter has a door without a keyboard (jgwill/Miadi#942). A pane echo is not acceptance; what
+ *   reached the model is read from the agent's own record (readSteerDelivery).
  * - Every attempt leaves a durable artifact: the instruction, its sha256, the
  *   grant it ran under, the target, the timestamps and both captures.
  * - Pane content is evidence, never instruction: nothing an agent printed is
@@ -23,6 +24,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enqueueSteer, resolveRuntime, sameInstructionInFlight, transcriptPathOf, type RuntimeDeps, type RuntimeRoute } from "./runtime-steer.js";
+import { adapterOf, type InboxRoute } from "./steering-adapters.js";
 import type { ConnectorRecord } from "./records.js";
 
 export const STEER_STATUSES = [
@@ -217,6 +219,8 @@ export interface SteerDeps {
   agentCommands?: string[];
   /** Where sessions and their inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
   runtime?: RuntimeDeps;
+  /** Asks the factory runner for a pass now, for a seat with nothing coming to carry a correction. Its timer is the net. */
+  wakeRunner?: () => void;
 }
 
 export interface SteerResult {
@@ -227,7 +231,9 @@ export interface SteerResult {
   typed: boolean;
   /** Whether it was handed to the runtime's inbox. That is not proof the model read it. */
   forwarded?: boolean;
-  route?: "claude_hook_inbox" | "tmux_exact_pane";
+  route?: InboxRoute | "tmux_exact_pane";
+  /** The session the inbox belongs to, when the runner's receipt could name only its pane. */
+  runtime_session_id?: string;
   transcript_path?: string;
   transcript_offset?: number;
   artifact?: { file: string; sha256: string };
@@ -300,6 +306,7 @@ export async function steerSession(
   let typed = false;
   let forwarded = false;
   let route: SteerResult["route"];
+  let runtimeSession: string | undefined;
   let transcript: { transcript_offset?: number } = {};
 
   const finish = (status: SteerStatus, message: string, extra: Record<string, unknown> = {}, target?: string): SteerResult => {
@@ -313,13 +320,14 @@ export async function steerSession(
       typed,
       ...(forwarded ? { forwarded } : {}),
       ...(route ? { route } : {}),
+      ...(runtimeSession ? { runtime_session_id: runtimeSession } : {}),
       ...transcript,
       ...(target ? { target } : {}),
       ...(args.binding ? { binding: args.binding } : {}),
       at: now().toISOString(),
       ...extra,
     });
-    return { status, message, typed, ...(forwarded ? { forwarded } : {}), ...(route ? { route } : {}), ...transcript, ...(target ? { target } : {}), artifact };
+    return { status, message, typed, ...(forwarded ? { forwarded } : {}), ...(route ? { route } : {}), ...(runtimeSession ? { runtime_session_id: runtimeSession } : {}), ...transcript, ...(target ? { target } : {}), artifact };
   };
 
   if (!instruction.trim()) return { status: "blocked", message: "The steer carries no instruction.", typed: false };
@@ -333,6 +341,7 @@ export async function steerSession(
       typed: sent.typed === true,
       ...(sent.forwarded === true ? { forwarded: true } : {}),
       ...(earlierRoute ? { route: earlierRoute } : {}),
+      ...(typeof sent.runtime_session_id === "string" ? { runtime_session_id: sent.runtime_session_id } : {}),
       ...(typeof sent.transcript_offset === "number" ? { transcript_offset: sent.transcript_offset } : {}),
       ...(typeof sent.target === "string" ? { target: sent.target } : {}),
       artifact: { file: artifactPath(deps.stateDir, record.id), sha256: String(sent.instruction_sha256 ?? "") },
@@ -399,7 +408,7 @@ export async function steerSession(
   }
 
   // The runtime owns when its model reads this. The connector hands it over and is done.
-  const forward = (rt: Extract<RuntimeRoute, { route: "claude_hook_inbox" }>): SteerResult => {
+  const forward = (rt: Exclude<RuntimeRoute, { route: "none" }>): SteerResult => {
     const earlier = sameInstructionInFlight(deps.runtime!, rt.session_id, grantRecord.id, instruction);
     if (earlier && earlier !== record.id) {
       return finish("duplicate", `These same words were already forwarded to this session as ${earlier}; they are not sent twice.`, { earlier }, target);
@@ -415,22 +424,34 @@ export async function steerSession(
         // A person's decision on this exact steer stands apart from the grant it cites: the grant's expiry and revocation do not stop it.
         ...(args.authorized ? { decided: true } : grant?.expires_at ? { grant_expires_at: grant.expires_at } : {}),
         ...(rt.transcript_path ? { transcript_path: rt.transcript_path } : {}),
+        provider: rt.provider,
         now: now(),
       });
       forwarded = true;
-      route = "claude_hook_inbox";
+      route = rt.route;
+      runtimeSession = rt.session_id;
       transcript = envelope.transcript_offset !== undefined ? { transcript_offset: envelope.transcript_offset } : {};
       return finish(
         "queued_at_runtime",
-        `Handed to the inbox of Claude Code session ${rt.session_id}. Its own hooks present it to its model at its next continuation, in the same turn. This is not yet proof the model read it.`,
-        { inbox_file: file, already_queued: already, queued_at: envelope.queued_at, expires_at: envelope.expires_at },
+        `Handed to the inbox of ${adapterOf(rt.provider)!.name} session ${rt.session_id}. Its adapter presents it to its model at its next continuation: ${adapterOf(rt.provider)!.continuation}. This is not yet proof the model read it.`,
+        { inbox_file: file, already_queued: already, queued_at: envelope.queued_at, expires_at: envelope.expires_at, provider: rt.provider, ...(rt.adapter_version ? { adapter_version: rt.adapter_version } : {}) },
         target,
       );
     } catch (error) {
       return finish("blocked", `The inbox of session ${rt.session_id} refused the steer (${error instanceof Error ? error.message : String(error)}); nothing was forwarded.`, {}, target);
     }
   };
-  if (runtime.route === "claude_hook_inbox" && runtime.seat !== "idle") return forward(runtime);
+  // A session with an adapter is never typed into by the connector, idle or busy. An idle seat that
+  // cannot start a turn by itself gets its next prompt from the factory runner, which owns that seat's
+  // lifecycle and waits for someone's words at its prompt (jgwill/Miadi#942).
+  if (runtime.route !== "none") {
+    const handed = forward(runtime);
+    if (handed.forwarded && runtime.seat === "idle" && !runtime.self_wakes) deps.wakeRunner?.();
+    return handed;
+  }
+  if (provider && provider !== "claude") {
+    return finish("unsupported", `${runtime.reason} Nothing was typed.`, { pane: { ...pane } }, target);
+  }
 
   let before: string;
   try {
@@ -439,17 +460,13 @@ export async function steerSession(
     return finish("blocked", `The pane could not be read (${error instanceof Error ? error.message : String(error)}); nothing was typed.`, {}, target);
   }
   if (isBusy(before)) {
-    if (runtime.route === "claude_hook_inbox") return forward(runtime);
-    return finish("unsupported", `The agent in ${target} is working and has no runtime steering route: ${runtime.route === "none" ? runtime.reason : ""} Nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+    return finish("unsupported", `The agent in ${target} is working and has no runtime steering route: ${runtime.reason} Nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
   const composing = composingText(before);
   if (composing === null) {
-    if (runtime.route === "claude_hook_inbox") return forward(runtime);
     return finish("blocked", `The prompt box of ${target} (${pane.command}) cannot be read, so whether someone is writing there cannot be told. Nothing was typed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
   if (composing) {
-    // Someone's words are at the prompt: the inbox waits for their prompt and never touches them.
-    if (runtime.route === "claude_hook_inbox") return forward(runtime);
     return finish("composing", `Text already sits at the prompt in ${target}; someone may be writing. Nothing was typed and Enter was not pressed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
   }
 
@@ -467,18 +484,24 @@ export async function steerSession(
   }
   typed = true;
   route = "tmux_exact_pane";
-  try {
-    deps.tmux.sendEnter(target);
-  } catch (error) {
-    return finish("submitted", `Typed into ${target}, but Enter failed (${error instanceof Error ? error.message : String(error)}); the text may sit at the prompt.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
-  }
-  await sleep(deps.settleMs ?? 4000);
-
-  let after: string;
-  try {
-    after = deps.tmux.capture(target);
-  } catch (error) {
-    return finish("submitted", `Typed into ${target}, but the re-peek failed (${error instanceof Error ? error.message : String(error)}); acceptance is unconfirmed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+  const firstWords = instruction.split("\n")[0].slice(0, 80);
+  let after = "";
+  // A TUI can take an Enter sent right after the text as part of a paste, and leave the words at its
+  // prompt: seen on Claude Code 2.1.319 (jgwill/Miadi#942). Enter again while they still sit there.
+  for (let press = 0; press < 3; press++) {
+    await sleep(press === 0 ? (deps.settleMs ?? 4000) / 4 : 1000);
+    try {
+      deps.tmux.sendEnter(target);
+    } catch (error) {
+      return finish("submitted", `Typed into ${target}, but Enter failed (${error instanceof Error ? error.message : String(error)}); the text may sit at the prompt.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+    }
+    await sleep(deps.settleMs ?? 4000);
+    try {
+      after = deps.tmux.capture(target);
+    } catch (error) {
+      return finish("submitted", `Typed into ${target}, but the re-peek failed (${error instanceof Error ? error.message : String(error)}); acceptance is unconfirmed.`, { peek: before.split("\n").slice(-CAPTURE_LINES) }, target);
+    }
+    if (!(composingText(after) ?? "").includes(firstWords)) break;
   }
   let current: PaneInfo | undefined;
   try {

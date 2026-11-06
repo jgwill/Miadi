@@ -28,7 +28,9 @@ import { MiadiClient } from "./miadi.js";
 import { ReviewClient } from "./reviews.js";
 import type { ConnectorConfig } from "./config.js";
 import type { TmuxLike } from "./steer.js";
-import type { DiscoveryProbe, ProviderId } from "./providers.js";
+import { readFactoryConfig, runSteering } from "./steering-adapters.js";
+import { discoverProviders, type DiscoveryProbe, type ProviderId } from "./providers.js";
+import { factoryDir } from "./queue-state.js";
 import type { JevAdapter } from "./model-preflight.js";
 import { draftReviewService } from "./draft-review.js";
 import type { StandardSource } from "./mission-standard.js";
@@ -55,6 +57,8 @@ export interface ConnectorDeps {
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). */
   steeringRuntime?: RuntimeDeps;
+  /** Asks the factory runner for a pass now. Its timer is the net (jgwill/Miadi#942). */
+  wakeRunner?: () => void;
   /** Reads a video's captions for an approved create; the service passes youtubeCaptions, tests their own. */
   captions?: FetchCaptions;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
@@ -133,10 +137,12 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     identify: deps.identify,
     fetchImpl: deps.fetchImpl,
     factoryDir: deps.factoryDir,
+    steeringOf: runSteering(() => discoverProviders(deps.providersProbe), () => ({ factory: readFactoryConfig(deps.factoryDir ?? factoryDir()) })),
     tmuxSessions: deps.tmuxSessions,
     tmux: deps.tmux,
     steerSettleMs: deps.steerSettleMs,
     ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
+    ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
     ...(deps.captions ? { captions: deps.captions } : {}),
     log: deps.log,
   };
@@ -190,6 +196,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       draftReview,
       steerSettleMs: deps.steerSettleMs,
       ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
+      ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
     };
     const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });
     registerTools(server, ctx);

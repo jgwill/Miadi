@@ -1,6 +1,6 @@
 {
   "name": "@miadi/connector",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "description": "The Miadi connector: one remote MCP service through which a person signed in with their Miadi person token, from ChatGPT or any MCP client, reads sessions, reviews, episodes and circles and records observations, inquiries, handoffs and proposals with their name on each record.",
   "license": "MIT",
   "author": "Miadi",
@@ -24,6 +24,10 @@
       "types": "./dist/runtime-steer.d.ts",
       "import": "./dist/runtime-steer.js"
     },
+    "./steering-adapters": {
+      "types": "./dist/steering-adapters.d.ts",
+      "import": "./dist/steering-adapters.js"
+    },
     "./research-shelf": {
       "types": "./dist/research-shelf.d.ts",
       "import": "./dist/research-shelf.js"
@@ -35,7 +39,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "STEERING.md"
   ],
   "scripts": {
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",

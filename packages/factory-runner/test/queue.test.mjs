@@ -91,3 +91,40 @@ test("926: a connector brief whose provider the runner may not launch goes to re
   assert.ok(log.some((l) => l.startsWith("QUEUE refused · connector-run-926.md")));
   assert.deepEqual(await deliverQueue({ cfg, log: () => {}, t }), [], "nothing is retried");
 });
+
+test("a provider whose steering adapter announces itself: the receipt names the session it bound, and says it can be steered (jgwill/Miadi#942)", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { launchers: { pi: { settleSec: 2 } } });
+  mkdirSync(join(dir, "work"));
+  queue(cfg, { "connector-run-pi.md": formatBrief({ to: "new:mission-pi", status: "send", type: "connector-run", provider: "pi", cwd: join(dir, "work"), record: "run_request:pi1" }, "Do it.") });
+  const t = fakeTmux(cfg, { agent: "other" });
+  const sid = "01a1b2f0-2f23-7023-a1e2-fbda84f259dd";
+  // The agent's extension answers as it starts, naming the pane the runner opened for it.
+  const realNewSession = t.newSession;
+  t.newSession = (name, cwd) => {
+    const out = realNewSession.call(t, name, cwd);
+    mkdirSync(join(cfg.factoryDir, "steering", sid), { recursive: true });
+    writeFileSync(join(cfg.factoryDir, "steering", sid, "adapter.json"), JSON.stringify({ protocol: 1, provider: "pi", adapter: "@miadi/pi-session-observability", adapter_version: "0.1.2", session_id: sid, pid: process.pid, pane: t.firstPane(name), ready_at: "2026-11-06T22:00:00Z", guarantee: { level: "same_turn" } }));
+    return out;
+  };
+  const [result] = await deliverQueue({ cfg, log: () => {}, t });
+  assert.equal(result.sent, true, result.why);
+  const entry = JSON.parse(readFileSync(cfg.ledger, "utf8").trim());
+  assert.equal(entry.session_id, sid);
+  assert.equal(entry.steering.version, "0.1.2");
+  assert.equal(entry.steering.guarantee, "same_turn");
+  assert.equal(entry.submitted, "unverified", "that an adapter answered says nothing about whether the prompt was taken");
+});
+
+test("a provider with no adapter: the brief still goes in once, and the receipt says it cannot be steered", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { launchers: { pi: { settleSec: 0 } } });
+  mkdirSync(join(dir, "work"));
+  queue(cfg, { "connector-run-pi2.md": formatBrief({ to: "new:mission-pi2", status: "send", type: "connector-run", provider: "pi", cwd: join(dir, "work"), record: "run_request:pi2" }, "Do it.") });
+  const [result] = await deliverQueue({ cfg, log: () => {}, t: fakeTmux(cfg, { agent: "other" }) });
+  assert.equal(result.sent, true, result.why);
+  const entry = JSON.parse(readFileSync(cfg.ledger, "utf8").trim());
+  assert.equal(entry.session_id, undefined);
+  assert.equal(entry.steering.adapter, null);
+  assert.match(entry.steering.why, /no steering adapter/);
+});
