@@ -1,6 +1,6 @@
 {
   "name": "@miadi/chronicle-tui",
-  "version": "0.23.1",
+  "version": "0.23.2",
   "description": "Browse the Miadi Chronicle from a terminal and take part in its talking circles: list and filter every episode, search their text, read a vessel's files with their references as chips, open the room, the wheel or the vessel as clickable links or a QR code, answer attention, relate episodes, attach inquiries, open what an episode holds, open an episode's companion seat, open tmux sessions on the right of the chronicle with what their agents did, mark an agent's reply and deliver the marks, and speak, witness, keep the diary and close a ceremony as yourself. With `teams` (or `mct`), or `N` in the browser, list the factory's teams and start a tmux session on one with its agent named after it, open to Remote Control and started on a primer prompt or a prepared miadi-run mission. Every operation is an action in one registry, so writes join the same list later.",
   "license": "MIT",
   "publishConfig": {
