@@ -87,7 +87,7 @@ export type { MarkAuthor, MarkKind, QuoteSelector } from "@miadi/annotate-core"
 /** One block of the reply. `row` is its 0-based first line in the document. */
 export type ReplyBlock = AnnotateBlock
 
-/** The pane identity tmux itself reports for a target. `pane_id` is stable for the pane's lifetime. */
+/** The pane identity tmux itself reports for a target. `pane_id` holds for one tmux server: a restart gives the ids out again. */
 export interface PaneIdentity {
   pane_id: string
   session_name: string
@@ -467,9 +467,24 @@ export function parseAgentFromLog(log: string[]): { agent_pid: string | null; ho
   return { agent_pid, host, cwd }
 }
 
-/** Identity equality is on `pane_id`: tmux never reuses one while the server runs. */
-export function sourceMatches(source: Pick<SourceIdentity, "pane_id">, here: Pick<PaneIdentity, "pane_id">): boolean {
-  return source.pane_id === here.pane_id
+/**
+ * One tmux pane, unbroken: the same id and the same first process. It holds through a renamed
+ * session or a moved pane, and whatever the agent answered since. An id alone proves nothing:
+ * tmux gives the ids out again after a restart, and %115 went from one agent to another
+ * (jgwill/Miadi#938).
+ */
+export function samePaneLife(a: Pick<PaneIdentity, "pane_id" | "pane_pid">, b: Pick<PaneIdentity, "pane_id" | "pane_pid">): boolean {
+  return a.pane_id === b.pane_id && Boolean(a.pane_pid) && a.pane_pid === b.pane_pid
+}
+
+type PanePlace = Pick<PaneIdentity, "session_name" | "window_index" | "pane_index">
+
+/**
+ * The same session, window and pane index: where a tmux restore puts a pane back, under a new id
+ * and a new process. It says where, not who: only the reply the agent there holds can say that.
+ */
+export function samePanePlace(a: PanePlace, b: PanePlace): boolean {
+  return Boolean(a.session_name) && a.session_name === b.session_name && a.window_index === b.window_index && a.pane_index === b.pane_index
 }
 
 export function describePane(p: PaneIdentity): string {
@@ -627,9 +642,13 @@ function assertTarget(target: string): void {
 
 // -------------------------------------------------------------------- verbs --
 
-/** Earlier vessels of a pane holding exactly this reply, newest fetch first (the search findMarkedVessel describes). */
+/**
+ * Earlier vessels of a pane holding exactly this reply, newest fetch first (the search
+ * findMarkedVessel describes). The pane is the one unbroken pane, or the same place after a
+ * restart: the reply is compared here, so a place holding this very reply is that pane.
+ */
 async function sameReplyVessels(
-  paneId: string,
+  here: PaneIdentity,
   text: string,
   opts: { root?: string; exclude?: string } = {},
 ): Promise<{ vessel: string; doc: string; source: SourceIdentity }[]> {
@@ -651,7 +670,7 @@ async function sameReplyVessels(
     const doc = join(vessel, "reply.md")
     try {
       const source = JSON.parse(await readFile(join(vessel, SOURCE_FILE), "utf8")) as SourceIdentity
-      if (source.pane_id !== paneId) continue
+      if (!samePaneLife(source, here) && !samePanePlace(source, here)) continue
       if ((await readFile(doc, "utf8")) !== text) continue
       matches.push({ vessel, doc, source })
     } catch {
@@ -675,11 +694,11 @@ async function sameReplyVessels(
  * Null when the reply changed since, or nobody marked it.
  */
 export async function findMarkedVessel(
-  paneId: string,
+  here: PaneIdentity,
   text: string,
   opts: { root?: string; storeRoot?: string; exclude?: string } = {},
 ): Promise<{ vessel: string; doc: string; source: SourceIdentity } | null> {
-  for (const m of await sameReplyVessels(paneId, text, opts)) if ((await listMarks(m.doc, opts.storeRoot)).length > 0) return m
+  for (const m of await sameReplyVessels(here, text, opts)) if ((await listMarks(m.doc, opts.storeRoot)).length > 0) return m
   return null
 }
 
@@ -691,11 +710,11 @@ export async function findMarkedVessel(
  * Null when nobody fetched this reply from this pane before.
  */
 export async function findReplyVessel(
-  paneId: string,
+  here: PaneIdentity,
   text: string,
   opts: { root?: string; storeRoot?: string; exclude?: string } = {},
 ): Promise<{ vessel: string; doc: string; source: SourceIdentity; marked: boolean } | null> {
-  const matches = await sameReplyVessels(paneId, text, opts)
+  const matches = await sameReplyVessels(here, text, opts)
   for (const m of matches) if ((await listMarks(m.doc, opts.storeRoot)).length > 0) return { ...m, marked: true }
   return matches[0] ? { ...matches[0], marked: false } : null
 }
@@ -712,30 +731,69 @@ export async function fetchReply(target: string, opts: { pick?: number; host?: A
   assertTarget(target)
   const here = await resolvePaneIdentity(target)
   if (!here) throw new TideError(`no such tmux pane: ${target}`)
-  const script = resolveReviewScript()
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-")
-  const webRoot = join(resolveVesselRoot(), WEB_VESSEL_SUBDIR, `${stamp}-${randomBytes(3).toString("hex")}`)
-  await mkdir(webRoot, { recursive: true })
-  const env = { ...(await childEnv()), [VESSEL_ROOT_ENV]: webRoot }
-  const r = await run(buildFetchArgv(script, target, opts), { env, timeoutMs: 90_000 })
-  const log = logLines(r.stderr)
-  if (r.code !== 0) throw exitError("review script", r)
-  const children = (await readdir(webRoot, { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name)
-  if (children.length !== 1) throw new TideError(`expected one run vessel under ${webRoot}, found ${children.length}`)
-  const vessel = join(webRoot, children[0])
-  const doc = join(vessel, "reply.md")
+  const { webRoot, vessel, doc, log } = await readReplyIntoVessel(target, opts)
   const source: SourceIdentity = { target, ...here, ...parseAgentFromLog(log), fetched_at: new Date().toISOString() }
   await writeFile(join(vessel, SOURCE_FILE), JSON.stringify(source, null, 2) + "\n", "utf8")
   const text = await readFile(doc, "utf8")
   // The same reply fetched before keeps its document: everyone's marks and presence meet on one copy.
-  const earlier = await findReplyVessel(here.pane_id, text, { exclude: webRoot })
+  const earlier = await findReplyVessel(here, text, { exclude: webRoot })
   if (earlier) {
     await rm(webRoot, { recursive: true, force: true })
     const blocks = await listBlocks(earlier.doc, text)
-    return { id: earlier.doc, target, vessel: earlier.vessel, doc: earlier.doc, text, blocks, source: earlier.source, log, ...(earlier.marked ? { reopened: true } : {}) }
+    // A restart moved the pane: the vessel now names it, so a delivery needs no further proof.
+    const bound = samePaneLife(earlier.source, here) ? earlier.source : await rebindVessel(earlier.vessel, earlier.source, here, target)
+    return { id: earlier.doc, target, vessel: earlier.vessel, doc: earlier.doc, text, blocks, source: bound, log, ...(earlier.marked ? { reopened: true } : {}) }
   }
   const blocks = await listBlocks(doc, text)
   return { id: doc, target, vessel, doc, text, blocks, source, log }
+}
+
+/** Run the script's fetch leg in a fresh directory of its own. A failed fetch leaves nothing behind. */
+async function readReplyIntoVessel(
+  target: string,
+  opts: { pick?: number; host?: AnnotateHost } = {},
+): Promise<{ webRoot: string; vessel: string; doc: string; log: string[] }> {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-")
+  const webRoot = join(resolveVesselRoot(), WEB_VESSEL_SUBDIR, `${stamp}-${randomBytes(3).toString("hex")}`)
+  await mkdir(webRoot, { recursive: true })
+  try {
+    const env = { ...(await childEnv()), [VESSEL_ROOT_ENV]: webRoot }
+    const r = await run(buildFetchArgv(resolveReviewScript(), target, opts), { env, timeoutMs: 90_000 })
+    if (r.code !== 0) throw exitError("review script", r)
+    const children = (await readdir(webRoot, { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name)
+    if (children.length !== 1) throw new TideError(`expected one run vessel under ${webRoot}, found ${children.length}`)
+    const vessel = join(webRoot, children[0])
+    return { webRoot, vessel, doc: join(vessel, "reply.md"), log: logLines(r.stderr) }
+  } catch (err) {
+    await rm(webRoot, { recursive: true, force: true })
+    throw err
+  }
+}
+
+/** How far back a pane's replies are read to prove a restart: the agent may have answered again since. */
+export const RESTART_PROOF_REPLIES = 5
+
+/** Does the agent now in `target` hold this reply among its latest? No agent there answers false. */
+async function paneHoldsReply(target: string, text: string): Promise<boolean> {
+  for (let pick = 1; pick <= RESTART_PROOF_REPLIES; pick++) {
+    let fetched: { webRoot: string; doc: string }
+    try {
+      fetched = await readReplyIntoVessel(target, { pick })
+    } catch {
+      return false
+    }
+    const held = await readFile(fetched.doc, "utf8")
+    await rm(fetched.webRoot, { recursive: true, force: true })
+    if (held === text) return true
+  }
+  return false
+}
+
+/** The vessel names the pane as it is now. When it was fetched stays as it was. */
+async function rebindVessel(vessel: string, source: SourceIdentity, here: PaneIdentity, target: string): Promise<SourceIdentity> {
+  const bound: SourceIdentity = { ...source, ...here, target }
+  await writeFile(join(vessel, SOURCE_FILE), JSON.stringify(bound, null, 2) + "\n", "utf8")
+  return bound
 }
 
 export async function listBlocks(doc: string, text?: string): Promise<ReplyBlock[]> {
@@ -829,8 +887,10 @@ export async function mark(doc: string, input: MarkInput): Promise<MarkResult> {
  * Paste the document's marks into `target` through the script's `--from-file`
  * leg: it exports, runs the pane guard, pastes bracketed, and presses Enter only
  * on `submit`. Before any of that, the target must BE the pane the document was
- * fetched from: the vessel's `source.json` names it, tmux is asked who `target`
- * is now, and the pane ids must agree. A document without a source identity was
+ * fetched from: the vessel's `source.json` names it and tmux is asked who `target`
+ * is now. The same id and process is that pane. After a tmux restart, the same
+ * session, window and pane index is that pane when the agent there still holds this
+ * reply, and the vessel is rebound to it. A document without a source identity was
  * not fetched through this module and is not delivered by it. A guard refusal is
  * a RESULT (`held`), not an error — the marks are safe in the vessel and
  * `redeliver` is the command that sends them later.
@@ -848,12 +908,22 @@ export async function deliver(target: string, doc: string, opts: { submit?: bool
   }
   const here = await resolvePaneIdentity(target)
   if (!here) throw new TideError(`refusing: target ${target} is gone`)
-  if (!sourceMatches(source, here)) {
-    throw new TideError(`refusing: this reply was fetched from ${describePane(source)}; ${target} is ${describePane(here)}`)
+  let bound = source
+  if (!samePaneLife(source, here)) {
+    if (!samePanePlace(source, here)) {
+      throw new TideError(`refusing: this reply was fetched from ${describePane(source)}; ${target} is ${describePane(here)}`)
+    }
+    if (!(await paneHoldsReply(here.pane_id, await readFile(doc, "utf8")))) {
+      throw new TideError(
+        `refusing: ${describePane(here)} is where this reply was fetched, and the agent there does not hold it among its last ${RESTART_PROOF_REPLIES} replies. ` +
+          `If it is the same agent, deliver from the terminal: ${script} ${here.pane_id} --from-file ${doc} --no-tui`,
+      )
+    }
+    bound = await rebindVessel(dirname(doc), source, here, target)
   }
-  const argv = buildDeliverArgv(script, source.pane_id, doc, submit)
+  const argv = buildDeliverArgv(script, here.pane_id, doc, submit)
   const exported = await exportReview(doc)
-  const base = { target, doc, source, count: exported.count, submitted: false, review: exported.review, redeliver: argv.join(" ") }
+  const base = { target, doc, source: bound, count: exported.count, submitted: false, review: exported.review, redeliver: argv.join(" ") }
   if (exported.count === 0) {
     return { ...base, delivered: false, held: null, log: ["no annotations on that document — nothing to deliver"] }
   }

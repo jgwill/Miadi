@@ -10,7 +10,8 @@ import assert from "node:assert/strict"
 import {
   parsePaneIdentity,
   parseAgentFromLog,
-  sourceMatches,
+  samePaneLife,
+  samePanePlace,
   stampAuthor,
   recordIds,
   isMarkAuthor,
@@ -35,9 +36,20 @@ test("parseAgentFromLog: the script's ok-lines name the agent, host and cwd; abs
   assert.deepEqual(parseAgentFromLog([" ok annotating /v/reply.md (agent resolution skipped)"]), { agent_pid: null, host: null, cwd: null })
 })
 
-test("sourceMatches: equality on pane_id only — the same pane under another target spelling matches", () => {
-  assert.equal(sourceMatches({ pane_id: "%64" }, { pane_id: "%64" }), true)
-  assert.equal(sourceMatches({ pane_id: "%64" }, { pane_id: "%110" }), false)
+test("samePaneLife: the same id and process; an id alone proves nothing, since a restart gives ids out again", () => {
+  assert.equal(samePaneLife({ pane_id: "%64", pane_pid: "9" }, { pane_id: "%64", pane_pid: "9" }), true)
+  assert.equal(samePaneLife({ pane_id: "%64", pane_pid: "9" }, { pane_id: "%64", pane_pid: "10" }), false)
+  assert.equal(samePaneLife({ pane_id: "%64", pane_pid: "9" }, { pane_id: "%110", pane_pid: "9" }), false)
+  assert.equal(samePaneLife({ pane_id: "%64", pane_pid: "" }, { pane_id: "%64", pane_pid: "" }), false)
+})
+
+test("samePanePlace: session, window and pane index, all three", () => {
+  const place = { session_name: "t8", window_index: "0", pane_index: "0" }
+  assert.equal(samePanePlace(place, { ...place }), true)
+  assert.equal(samePanePlace(place, { ...place, session_name: "t9" }), false)
+  assert.equal(samePanePlace(place, { ...place, window_index: "1" }), false)
+  assert.equal(samePanePlace(place, { ...place, pane_index: "1" }), false)
+  assert.equal(samePanePlace({ ...place, session_name: "" }, { ...place, session_name: "" }), false)
 })
 
 test("stampAuthor: only the named ids, only when unattributed", () => {

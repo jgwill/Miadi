@@ -303,7 +303,8 @@ separate acts and permissions. All three are here.
   `$MIADI_CHRONICLE_STATE_DIR` (default `~/.local/state/miadi-chronicle`),
   folders 0700 and files 0600; the words of a note never leave this host
   from here. After a reboot the pane has a new id, so a delivery on a
-  resumed reply is refused by the app: `m` fetches the reply again.
+  resumed reply is refused by the app: `m` fetches the reply again and finds
+  its marks.
 - **A mark on the whole block is not quoted.** The app stores a mark's words
   without Markdown, so the window compares them with the block's words the
   same way; only words marked inside a block are quoted beside it.
