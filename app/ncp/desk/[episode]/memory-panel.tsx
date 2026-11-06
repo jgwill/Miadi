@@ -12,7 +12,7 @@ import remarkGfm from "remark-gfm"
 import { Translated } from "./translated"
 import { DeskHear, DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
-import { useOutside } from "@/components/writing-host"
+import { OutsideMark, useOutside } from "@/components/writing-host"
 
 type Scope = "episode" | "circle" | "mine"
 
@@ -177,6 +177,7 @@ export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: 
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <a href={outside(`/ceremony/${encodeURIComponent(s.ceremony.id)}`)} target="_blank" rel="noreferrer" className="text-indigo-300 hover:underline">
                         {s.ceremony.title}
+                        <OutsideMark />
                       </a>
                       {canCite && (
                         <button type="button" onClick={() => onCite(`miadi-ceremony:${s.ceremony!.id}`)} className="min-h-8 rounded border border-slate-700 px-2 text-slate-300 hover:text-white">

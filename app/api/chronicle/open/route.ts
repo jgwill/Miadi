@@ -26,6 +26,8 @@ import { artefactOpenLocation, riseOpenResolved } from "@/app/chronicle/lib/arte
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
 import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
+import { signInHref } from "@/lib/community/return-path"
+import { FROM_WRITING_HOST } from "@/lib/writing-host.mjs"
 
 export const dynamic = "force-dynamic"
 
@@ -33,7 +35,7 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 
-function page(status: number, title: string, message: string): Response {
+function page(status: number, title: string, message: string, action = { href: "/chronicle", label: "Open the chronicle" }): Response {
   const body = [
     "<!doctype html>",
     '<html lang="en"><head><meta charset="utf-8">',
@@ -42,12 +44,24 @@ function page(status: number, title: string, message: string): Response {
     '<body style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">',
     `<h1 style="font-size: 1.4rem">${escapeHtml(title)}</h1>`,
     `<p>${escapeHtml(message)}</p>`,
-    '<p><a href="/chronicle">Open the chronicle</a></p>',
+    `<p><a href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p>`,
     "</body></html>",
   ].join("\n")
   return new Response(body, {
     status,
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  })
+}
+
+/**
+ * From the writing host, whose sign-in stays on that host, a visitor here may simply not be
+ * signed in here: say that, and come back (Episode 567, S3). Without the marker, null.
+ */
+async function visitorFromWritingHost(request: NextRequest, uri: string, named: string): Promise<Response | null> {
+  if (request.nextUrl.searchParams.get("from") !== FROM_WRITING_HOST || (await requestIsSignedIn(request))) return null
+  return page(404, "Sign in here to open this", `${named} does not open for a visitor here. Your sign-in on the writing host stays on that host.`, {
+    href: signInHref(`/api/chronicle/open?uri=${encodeURIComponent(uri)}`),
+    label: "Sign in here",
   })
 }
 
@@ -114,7 +128,7 @@ export async function GET(request: NextRequest) {
     }
     const signedIn = artefact.kind === "tracing" ? await requestIsSignedIn(request) : false
     const location = await artefactOpenLocation(artefact, visible, { signedIn })
-    if (!location) return page(404, "Artefact not found", `${artefact.canonical} names nothing this chronicle holds.`)
+    if (!location) return (await visitorFromWritingHost(request, uri, artefact.canonical)) ?? page(404, "Artefact not found", `${artefact.canonical} names nothing this chronicle holds.`)
     return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } })
   }
 
@@ -138,6 +152,8 @@ export async function GET(request: NextRequest) {
     roomFileFor(await mayWrite(request)),
   )
   if (!route) {
+    const askToSignIn = await visitorFromWritingHost(request, uri, parsed.uri)
+    if (askToSignIn) return askToSignIn
     return page(
       404,
       "Chronicle reference not found",

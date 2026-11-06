@@ -13,10 +13,11 @@ import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, can, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
-import { useOutside } from "@/components/writing-host";
+import { OutsideLink, useOnWritingHost } from "@/components/writing-host";
+import { PenLine } from "lucide-react";
 
 export default function MePage() {
-  const outside = useOutside();
+  const onWritingHost = useOnWritingHost();
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState<"loading" | "anonymous" | "signed-in" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +64,8 @@ export default function MePage() {
     toast.success("Signed in");
     window.dispatchEvent(new Event("miadi:identity"));
     if (next) return window.location.assign(next);
+    // On the writing host, signing in means going to write (Episode 567, S3).
+    if (onWritingHost) return window.location.assign("/");
     await load();
   }
 
@@ -99,8 +102,8 @@ export default function MePage() {
 
   if (status === "anonymous") {
     return (
-      <PageShell title="Sign in" description="A person on the wheel signs in with a token. Newcomers register with an invitation code.">
-        <div className="grid gap-6 md:grid-cols-2">
+      <PageShell title="Sign in" description={onWritingHost ? "This place is only for writing. Sign in with your token and you are at your desk." : "A person on the wheel signs in with a token. Newcomers register with an invitation code."}>
+        <div className={onWritingHost ? "grid max-w-md gap-6" : "grid gap-6 md:grid-cols-2"}>
           <Card>
             <CardHeader><CardTitle>With your token</CardTitle><CardDescription>Paste the token you were handed or issued yourself.</CardDescription></CardHeader>
             <CardContent>
@@ -113,10 +116,10 @@ export default function MePage() {
               </form>
             </CardContent>
           </Card>
-          <Card>
+          {!onWritingHost && <Card>
             <CardHeader><CardTitle>New here?</CardTitle><CardDescription>Someone in a circle gives you an invitation code. It makes you a person on the wheel and seats you in their circle.</CardDescription></CardHeader>
-            <CardContent><Button asChild variant="outline"><Link href={outside(registerHref(next))}>Register with a code</Link></Button></CardContent>
-          </Card>
+            <CardContent><Button asChild variant="outline"><Link href={registerHref(next)}>Register with a code</Link></Button></CardContent>
+          </Card>}
         </div>
       </PageShell>
     );
@@ -127,9 +130,10 @@ export default function MePage() {
     <PageShell
       title={m.person.name}
       description={<>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
-      actions={<>{can(m, "manage_people") && <Button asChild variant="outline"><Link href={outside("/admin")}>Admin</Link></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
+      actions={<>{onWritingHost && !m.system && <Button asChild><Link href="/" className="miadi-press"><PenLine aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Your desk</Link></Button>}{can(m, "manage_people") && <Button asChild variant="outline"><OutsideLink href="/admin">Admin</OutsideLink></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
     >
-      {next && (
+      {/* A shared token has no desk: on the writing host "Continue there" would come straight back. */}
+      {next && !(onWritingHost && m.system) && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm" role="status">
           <span>You are signed in. You came here from <code className="font-mono text-xs">{next}</code>.</span>
           <Button asChild size="sm"><a href={next}>Continue there</a></Button>
@@ -140,7 +144,7 @@ export default function MePage() {
           <CardHeader><CardTitle>Profile</CardTitle><CardDescription>Your name is how the circle sees you. Your role is granted by an admin.</CardDescription></CardHeader>
           <CardContent>
             {m.system ? (
-              <p className="text-sm text-muted-foreground">A shared token has no profile. Bring yourself in from <Link href={outside("/admin")} className="underline">Admin</Link>, then sign in as yourself.</p>
+              <p className="text-sm text-muted-foreground">A shared token has no profile. Bring yourself in from <OutsideLink href="/admin" className="underline">Admin</OutsideLink>, then sign in as yourself.</p>
             ) : (
               <form onSubmit={saveProfile} className="space-y-3">
                 <div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
@@ -161,13 +165,13 @@ export default function MePage() {
               <ul className="divide-y text-sm">
                 {m.circles.map((c) => (
                   <li key={c.circle_id} className="flex items-center justify-between gap-2 py-2">
-                    <Link href={outside(`/circles/${encodeURIComponent(c.circle_id)}`)} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
+                    <OutsideLink href={`/circles/${encodeURIComponent(c.circle_id)}`} className="font-medium underline-offset-4 hover:underline">{c.name}</OutsideLink>
                     <span className="flex items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>{c.role !== "facilitator" && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span>
                   </li>
                 ))}
               </ul>
             )}
-            <Button asChild variant="outline" size="sm"><Link href={outside("/circles")}>All circles</Link></Button>
+            <Button asChild variant="outline" size="sm"><OutsideLink href="/circles">All circles</OutsideLink></Button>
           </CardContent>
         </Card>
       </div>

@@ -485,7 +485,13 @@ the rules, `tests/writing-host.test.mjs` the proof, `.mia/authors-desk-mvp-26101
 - **The landing.** `/ncp/desk` is the desk this author opened last (`lastOpenedDesk`, from the state Latest keeps), then
   Episode 560's. Signed out, it asks for sign-in and comes back. On any other host it stays no page.
 - **On that host:** no portal navigation, no "story studio" link, no Pinned panel (what suspended seats hold). Links a page
-  keeps to something the host does not reach open at the factory (`useOutside`).
+  keeps to something the host does not reach open at the factory in their own tab, with the open-elsewhere icon
+  (`OutsideLink`, `OutsideMark`). The nav held the only door to sign-out, so the desk's title carries one, in its own tab
+  because the desk keeps no draft. /me leads back to the desk, and it offers no Register.
+- **The cookie stays host-only,** so a person signed in here may be a visitor at the factory. The door's redirect carries
+  `from=writing-host`, and a visitor arriving with it is asked to sign in there and comes back, in place of "not found".
+- **Unverified live:** the Notice for a person signed in without the read grant. It is judged from source: this host's
+  account token holds the grant.
 
 ## Structural Tension
 

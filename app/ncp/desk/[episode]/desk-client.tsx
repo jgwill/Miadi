@@ -50,7 +50,8 @@ import { References, SourcesPanel, isWorkAddress, workHref } from "./works"
 import { DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
 import { PinnedPanel } from "./pinned-panel"
-import { useOnWritingHost } from "@/components/writing-host"
+import { OutsideMark, useOnWritingHost } from "@/components/writing-host"
+import { UserRound } from "lucide-react"
 import { StoryThreads } from "./story-threads"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
@@ -99,6 +100,7 @@ function AddressChip({ address, onRemove, onBelt }: { address: string; onRemove?
       <a href={doorOf(address)} target="_blank" rel="noreferrer" className="truncate font-mono hover:text-white hover:underline" title={address}>
         {address}
       </a>
+      <OutsideMark />
       {onBelt && (
         <button type="button" onClick={onBelt} className="ml-1 rounded border border-slate-700 px-1 text-[10px] text-amber-200 hover:text-white" title="Open the belts made from this thread, with it lit">
           belt
@@ -600,6 +602,7 @@ export function DeskClient(props: Props) {
                       <Chip tone="emerald">beat</Chip>
                       <a href={doorOf(row.thread.address)} target="_blank" rel="noreferrer" className="font-mono text-xs text-indigo-300 hover:underline">
                         {row.thread.code} · {row.thread.name}
+                        <OutsideMark />
                       </a>
                       <span className="text-xs text-slate-400">Episode {row.episode.number}</span>
                     </div>
@@ -733,6 +736,7 @@ export function DeskClient(props: Props) {
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <a href={doorOf(item.address)} target="_blank" rel="noreferrer" className="font-mono text-[11px] text-slate-400 hover:text-white hover:underline">
                 {item.address}
+                <OutsideMark />
               </a>
               {canWrite && (
                 <StudioButton onClick={() => citeHere(item.address)} disabled={!card || busy} title={card ? "Cite on the open card" : "Open a card first"}>
@@ -1197,10 +1201,12 @@ export function DeskClient(props: Props) {
                           {beat.what ?? <span className="text-rose-300">not in the thread record</span>}{" "}
                           <a href={doorOf(beat.threadAddress)} target="_blank" rel="noreferrer" className="font-mono text-slate-400 hover:text-white">
                             {beat.thread}
+                            <OutsideMark />
                           </a>{" "}
                           {beat.href ? (
                             <a href={beat.href} target="_blank" rel="noreferrer" className="font-mono text-slate-500 hover:text-white hover:underline">
                               {beat.ref}
+                              <OutsideMark />
                             </a>
                           ) : (
                             <span className="font-mono text-slate-500">{beat.ref}</span>
@@ -1400,6 +1406,7 @@ export function DeskClient(props: Props) {
                   <li key={d.address}>
                     <a href={doorOf(d.address)} className="text-indigo-300 hover:underline" target="_blank" rel="noreferrer">
                       {d.note ?? d.address}
+                      <OutsideMark />
                     </a>
                   </li>
                 ))}
@@ -1624,13 +1631,34 @@ export function DeskClient(props: Props) {
                 ← story studio
               </Link>
             )}
-            <h1 className="text-xl font-bold text-white">The Author&apos;s Desk</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-white">The Author&apos;s Desk</h1>
+              {/* The nav held the only door to sign-out. Its own tab, so unsaved words stay on this one (Episode 567, S3). */}
+              {onWritingHost && (
+                <a
+                  href="/me"
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Your profile, and signing out, in its own tab"
+                  aria-label="Your profile, and signing out, in its own tab"
+                  className="miadi-press inline-flex h-[34px] w-[34px] items-center justify-center rounded border border-slate-700 text-slate-300 hover:text-white"
+                >
+                  <UserRound aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+                </a>
+              )}
+            </div>
             <p className="text-sm text-slate-300">
               {authorName}&apos;s desk in{" "}
-              {/* On the writing host the door leads to the factory, so it leaves this page standing. */}
-              <a href={doorOf(episode.address)} target={onWritingHost ? "_blank" : undefined} rel={onWritingHost ? "noreferrer" : undefined} className="text-indigo-300 hover:underline">
-                Episode {episode.number} · {episode.title}
-              </a>
+              {/* No way into the factory from the writing host's own title (Episode 567, S4). */}
+              {onWritingHost ? (
+                <span>
+                  Episode {episode.number} · {episode.title}
+                </span>
+              ) : (
+                <a href={doorOf(episode.address)} className="text-indigo-300 hover:underline">
+                  Episode {episode.number} · {episode.title}
+                </a>
+              )}
             </p>
           </div>
           <p className="max-w-md text-xs text-slate-400">

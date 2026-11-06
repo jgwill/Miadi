@@ -174,9 +174,9 @@ await test("S1: no page answers the path a refusal rewrites to", () => {
 await test("a citation's door answers at the factory, on that host only", () => {
   const [door] = writingHostRedirects(SET)
   assert.equal(door.source, "/api/chronicle/open")
-  assert.equal(door.destination, "https://miadi.sanctuaireagentique.com/api/chronicle/open")
+  assert.equal(door.destination, "https://miadi.sanctuaireagentique.com/api/chronicle/open?from=writing-host")
   assert.equal(door.permanent, false)
-  assert.equal(writingHostRedirects({ ...SET, MIADI_PUBLIC_URL: "https://factory.example.org/" })[0].destination, "https://factory.example.org/api/chronicle/open")
+  assert.equal(writingHostRedirects({ ...SET, MIADI_PUBLIC_URL: "https://factory.example.org/" })[0].destination, "https://factory.example.org/api/chronicle/open?from=writing-host")
 })
 
 await test("the factory's origin never is the writing host", () => {
@@ -203,6 +203,13 @@ await test("S2: the desk opened last, read from the state the Latest panel keeps
 
 await test("S2: a folder holding the separator still names its episode", () => {
   assert.equal(lastOpenedDeskIn({ "a|b|person-1": { last: "2026-11-05T10:00:00.000Z" } }, "person-1"), "a|b")
+})
+
+await test("unset: the 404 page reads no header, and the door's new page needs its marker", () => {
+  const notFound = readFileSync(new URL("../app/not-found.tsx", import.meta.url), "utf8")
+  assert.match(notFound, /process\.env\.MIADI_WRITING_HOST \? isWritingHost\(\(await headers\(\)\)\.get\('host'\)\) : false/)
+  const door = readFileSync(new URL("../app/api/chronicle/open/route.ts", import.meta.url), "utf8")
+  assert.match(door, /searchParams\.get\("from"\) !== FROM_WRITING_HOST \|\| \(await requestIsSignedIn\(request\)\)\) return null/)
 })
 
 await test("S4 and S6: on that host the desk has no portal link and no Pinned panel", () => {

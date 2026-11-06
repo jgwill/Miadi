@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { headers } from "next/headers"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { NcpReadDoor } from "../../components/read-door"
 import { canRead } from "../../lib/auth"
 import { backstageOf } from "../lib/backstage"
@@ -10,7 +10,10 @@ import { proposalsFor } from "../lib/proposals"
 import { DeskClient } from "./desk-client"
 import type { Metadata } from "next"
 import { pageTitle } from "@/lib/page-title"
+import { signInHref } from "@/lib/community/return-path"
+import { currentIdentity } from "@/lib/session"
 import { isWritingHost } from "@/lib/writing-host.mjs"
+import { PenLine } from "lucide-react"
 
 export const metadata: Metadata = { title: pageTitle("Author Desk") }
 
@@ -21,7 +24,7 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-async function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+async function Notice({ title, children, noDesk = false }: { title: string; children: React.ReactNode; noDesk?: boolean }) {
   // The writing host does not reach the studio; its way back is the landing.
   const writing = isWritingHost((await headers()).get("host"))
   return (
@@ -29,9 +32,20 @@ async function Notice({ title, children }: { title: string; children: React.Reac
       <div className="mx-auto max-w-md space-y-3">
         <h1 className="text-xl font-bold text-white">{title}</h1>
         <p className="text-sm text-slate-300">{children}</p>
-        <Link href={writing ? "/" : "/ncp"} className="text-sm text-indigo-300 underline-offset-4 hover:underline">
-          {writing ? "Back to your desk" : "Back to the story studio"}
-        </Link>
+        {/* On the writing host `/` would land right back here when the desk itself is what refused. */}
+        {!(writing && noDesk) && (
+          <Link href={writing ? "/" : "/ncp"} className={`text-sm text-indigo-300 underline-offset-4 hover:underline ${writing ? "miadi-press inline-flex items-center gap-1.5" : ""}`}>
+            {writing && <PenLine aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />}
+            {writing ? "Your desk" : "Back to the story studio"}
+          </Link>
+        )}
+        {writing && (
+          <p>
+            <Link href="/me" className="miadi-press text-sm text-indigo-300 underline-offset-4 hover:underline">
+              Sign in, or sign out
+            </Link>
+          </p>
+        )}
       </div>
     </main>
   )
@@ -46,7 +60,22 @@ async function Notice({ title, children }: { title: string; children: React.Reac
  */
 export default async function DeskPage({ params, searchParams }: PageProps) {
   const { episode: ref } = await params
-  if (!(await canRead())) return <NcpReadDoor />
+  const writing = isWritingHost((await headers()).get("host"))
+  // The writing host has no studio to explain and no /admin to point at (Episode 567, S3).
+  const noReachOnTheHost = (name: string) => (
+    <Notice title="This desk is not open to you yet" noDesk>
+      {name} is signed in without "Read the story studio". An admin of the factory can give it. Until then there is no desk to open here.
+    </Notice>
+  )
+  if (!(await canRead())) {
+    if (writing) {
+      const who = await currentIdentity()
+      if (who) return noReachOnTheHost(who.person.name)
+      const reading = (await searchParams).author
+      redirect(signInHref(`/ncp/desk/${encodeURIComponent(ref)}${typeof reading === "string" ? `?author=${encodeURIComponent(reading)}` : ""}`))
+    }
+    return <NcpReadDoor />
+  }
   let episode
   try {
     episode = resolveDeskEpisode(ref)
@@ -61,15 +90,27 @@ export default async function DeskPage({ params, searchParams }: PageProps) {
   try {
     caller = await deskCaller(request, typeof requested === "string" ? requested : null)
   } catch (error) {
-    if (error instanceof DeskError) return <Notice title="Sign in to open your desk">{error.message}</Notice>
+    if (error instanceof DeskError) {
+      return (
+        <Notice title="Sign in to open your desk" noDesk>
+          {writing ? "A desk belongs to a person: sign in as yourself and it opens here." : error.message}
+        </Notice>
+      )
+    }
     throw error
   }
-  if (!caller.read) return <NcpReadDoor />
+  if (!caller.read) return writing && caller.person ? noReachOnTheHost(caller.person.name) : <NcpReadDoor />
   let stored
   try {
     stored = readDesk(episode, caller.key)
   } catch (error) {
-    if (error instanceof DeskError) return <Notice title="This desk cannot be read">{error.message}</Notice>
+    if (error instanceof DeskError) {
+      return (
+        <Notice title="This desk cannot be read" noDesk>
+          {error.message}
+        </Notice>
+      )
+    }
     throw error
   }
   const own = caller.key === caller.ownKey

@@ -1,6 +1,11 @@
+import { headers } from 'next/headers'
 import Link from 'next/link'
+import { PenLine } from 'lucide-react'
+import { isWritingHost } from '@/lib/writing-host.mjs'
 
-export default function NotFound() {
+export default async function NotFound() {
+  // Asked only when a writing host is named; unset, this page reads no header (Episode 567, S1).
+  const writing = process.env.MIADI_WRITING_HOST ? isWritingHost((await headers()).get('host')) : false
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="max-w-md mx-auto text-center">
@@ -15,12 +20,19 @@ export default function NotFound() {
         <div className="space-y-4">
           <Link 
             href="/"
-            className="inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
+            className={`${writing ? "miadi-press " : ""}inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors`}
           >
-            Go Home
+            {writing ? (
+              <>
+                <PenLine aria-hidden size={16} strokeWidth={1.9} style={{ display: 'inline', marginRight: 6, verticalAlign: '-2px' }} />
+                Your desk
+              </>
+            ) : (
+              'Go Home'
+            )}
           </Link>
           
-          <div className="text-sm text-gray-500">
+          {!writing && <div className="text-sm text-gray-500">
             <p>Looking for the API documentation?</p>
             <Link 
               href="/docs/kids"
@@ -28,7 +40,7 @@ export default function NotFound() {
             >
               Visit API Docs
             </Link>
-          </div>
+          </div>}
         </div>
       </div>
     </div>
