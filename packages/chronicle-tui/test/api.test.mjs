@@ -90,7 +90,8 @@ test("the person is MIADI_PERSON_TOKEN, else who this Unix account acts for", as
   const app = await fakeApp()
   try {
     const account = (await connectApi(app.base, { MIADI_ACCOUNT_TOKEN: "a-789", MIADI_PERSON_TOKEN: "  " })).api
-    await account.me()
+    // This fake app knows p-456 only: what is asserted is the bearer the request carried.
+    await assert.rejects(account.me(), (error) => error instanceof ApiError && error.status === 401)
     assert.equal(app.seen.at(-1).auth, "Bearer a-789")
     assert.equal(account.asPerson, true)
     const both = (await connectApi(app.base, { MIADI_ACCOUNT_TOKEN: "a-789", MIADI_PERSON_TOKEN: "p-456" })).api
