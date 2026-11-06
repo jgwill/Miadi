@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PermissionsMailDialog } from "@/components/admin/permissions-mail-dialog";
 import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, type PermissionEntry } from "@/lib/community/permissions";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type Person } from "@/lib/community/client";
@@ -52,6 +53,7 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
   const [loading, setLoading] = useState(true);
   const [tokenFor, setTokenFor] = useState<Person | null>(null);
   const [tokenOpen, setTokenOpen] = useState(false);
+  const [explainFor, setExplainFor] = useState<{ id: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -223,6 +225,7 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
                           {OWN_PERMISSIONS.map((perm) => grantItem(p, perm))}
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
+                      <DropdownMenuItem onSelect={() => setExplainFor({ id: p.id, name: p.name })}>Explain permissions by email…</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => { setTokenFor(p); setTokenOpen(true); }}>Issue a token…</DropdownMenuItem>
                       <DropdownMenuItem disabled={(p.live_tokens ?? 0) === 0} onSelect={() => revokeAll(p)}>Revoke all tokens</DropdownMenuItem>
                       <DropdownMenuSeparator />
@@ -241,6 +244,7 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
         </Table>
       </div>
       <p className="text-xs text-muted-foreground">{people.length} of {total} shown.</p>
+      <PermissionsMailDialog person={explainFor} onClose={() => setExplainFor(null)} />
       {tokenFor && (
         <TokenDialog
           open={tokenOpen}

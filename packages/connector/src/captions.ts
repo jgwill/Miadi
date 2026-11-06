@@ -62,7 +62,7 @@ function clock(ms: number): string {
 }
 
 /** The covered range in words a person reads: "00:02 to 33:03 of 62:38". */
-function coverage(a: { first_ms: number; last_ms: number; duration_s?: number }): string {
+export function coverage(a: { first_ms: number; last_ms: number; duration_s?: number }): string {
   return `${clock(a.first_ms)} to ${clock(a.last_ms)}${a.duration_s ? ` of ${clock(a.duration_s * 1000)}` : ""}`;
 }
 
@@ -153,7 +153,7 @@ export const youtubeCaptions: FetchCaptions = async (videoId) => {
  * neither read nor stored until it is released: the transcript the service holds is public.
  */
 export async function transcriptStep(
-  input: { video_id: string; review_id: string | null; since: string; supplied?: string },
+  input: { video_id: string; review_id: string | null; since: string; supplied?: string; source?: string },
   io: TranscriptIo,
 ): Promise<TranscriptReceipt> {
   const { video_id, since } = input;
@@ -185,7 +185,7 @@ export async function transcriptStep(
   return {
     ...base,
     outcome: "stored",
-    source: supplied ? "supplied with the request" : `YouTube captions (${(answer as Extract<CaptionsAnswer, { state: "found" }>).track})`,
+    source: input.source ?? (supplied ? "supplied with the request" : `YouTube captions (${(answer as Extract<CaptionsAnswer, { state: "found" }>).track})`),
     chars: text.length,
     sha256: createHash("sha256").update(text).digest("hex"),
     stored_at: new Date(now).toISOString(),

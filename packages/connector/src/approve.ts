@@ -64,6 +64,8 @@ export interface ApprovalDeps {
   steeringRuntime?: RuntimeDeps;
   /** Reads a video's captions for an approved create; without it a create stores no transcript (tests, other embedders). */
   captions?: FetchCaptions;
+  /** The link a named person decides a consent request on; set where the decision secret is held. */
+  consentLink?: (recordId: string) => string;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them. */
   log?: (event: Record<string, unknown>) => void;
 }
@@ -341,6 +343,27 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       );
       logDecision(deps, { phase: "transcript", record: record.id, video: b.video_id, outcome: transcript.outcome });
       return { ...result, transcript };
+    }
+    case "participant_consent_request": {
+      // The named person said yes: their source is released, and a transcript held for it lands now, as the words they read.
+      const source = current(deps.ledger.all()).find((x) => x.kind === "source_intent" && x.body.video_id === b.video_id);
+      if (!source) return { outcome: "failed", message: "The source this consent names is gone." };
+      if (source.body.readiness !== "released_for_review") {
+        deps.ledger.append({
+          id: newRecordId("source_intent"),
+          kind: "source_intent",
+          created_at: new Date().toISOString(),
+          actor: { person_id: approver.id, name: approver.name, client_id: "consent-link" },
+          refs: source.refs,
+          evidence_refs: [record.id],
+          supersedes: source.id,
+          state: "ready",
+          body: { ...source.body, readiness: "released_for_review", source_readiness_transition: true },
+        });
+      }
+      await settleTranscripts(deps);
+      const created = current(deps.ledger.all()).find((x) => x.kind === "review_operation_request" && x.body.video_id === b.video_id && (x.completion_receipt as Record<string, unknown> | undefined)?.transcript);
+      return { outcome: "released", source_intent: source.id, ...(created ? { transcript: (created.completion_receipt as Record<string, unknown>).transcript } : {}) };
     }
     case "deep_diver_request": {
       const r = await reviewCall("PUT", `/api/reviews/${b.review_id}/diver`, { ready: true, version: b.version, by: plainName(approver.name) });
@@ -682,13 +705,15 @@ export async function settleTranscripts(deps: ApprovalDeps): Promise<string[]> {
     if (r.kind !== "review_operation_request" || deciding.has(r.id)) continue;
     if (waiting?.outcome !== "waiting_for_captions" && waiting?.outcome !== "held_source_withheld") continue;
     const b = r.body as Record<string, any>;
+    const consented = current(deps.ledger.all()).find((x) => x.kind === "participant_consent_request" && x.approval_state === "approved" && x.body.video_id === waiting.video_id);
+    const consentWords = consented && typeof consented.body.transcript === "string" ? consented.body.transcript : undefined;
     const next = await transcriptStep(
       {
         video_id: waiting.video_id,
         review_id: waiting.review_id ?? null,
         // The three days start when the source is released, not when it was held.
         since: waiting.outcome === "held_source_withheld" ? new Date().toISOString() : waiting.since,
-        ...(b.transcript ? { supplied: b.transcript } : {}),
+        ...(b.transcript ? { supplied: b.transcript } : consentWords ? { supplied: consentWords, source: `the YouTube captions ${String(consented!.body.decider_name)} read and said yes to` } : {}),
       },
       transcriptIo(deps),
     );
@@ -896,6 +921,8 @@ export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthor
         }`;
       }
       return `Approving calls the review service once: ${String(b.operation ?? "operation").replace(/_/g, " ")}.`;
+    case "participant_consent_request":
+      return `Only ${b.decider_name ?? "the person it names"} decides this, on the link made for them. Nobody else can approve it. A yes releases the source and stores the words on the review, and a no keeps them private. Its page shows the email that carries the link, sent only when you press Send.`;
     case "deep_diver_request":
       return `Approving marks review version ${b.version ?? "?"} ready for Deep Diver, which queues its pass.`;
     case "review_episode_link_request":
@@ -980,6 +1007,28 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       return void res.type("html").send(approvePage(deps, find(r.id)!, { token: writer ? token : undefined, chooserToken: token }));
     }
     if (!writer) return void res.status(403).type("html").send(approvePage(deps, r, { error: `Deciding needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.` }));
+    if (r.kind === "participant_consent_request" && body.decision === "send_consent_mail") {
+      // The admin read this email on the page and pressed Send: it goes once, to the address Miadi holds for the person.
+      const b = r.body as Record<string, any>;
+      const again = (status: number, error?: string) => void res.status(status).type("html").send(approvePage(deps, find(r.id)!, { token, ...(error ? { error } : {}) }));
+      if (r.approval_state !== "awaiting_approval") return again(409, "This request was already answered.");
+      if (!b.decider_person_id || !deps.consentLink) return again(400, "This request names no Miadi person to mail.");
+      if (consentMailSent(deps, r.id)) return again(409, "This email was already sent.");
+      const mail = consentMail(r, deps.consentLink(r.id));
+      try {
+        await deps.miadi.request(token, "POST", `/api/identity/people/${encodeURIComponent(String(b.decider_person_id))}/mail`, mail, 30_000);
+      } catch (error) {
+        const answer = error instanceof MiadiError ? JSON.stringify(error.body).slice(0, 300) : error instanceof Error ? error.message : String(error);
+        logDecision(deps, { phase: "consent_mail", record: r.id, sent: false });
+        return again(502, `The email was not sent: ${answer}`);
+      }
+      deps.ledger.append({ id: newRecordId("observation"), kind: "observation", created_at: new Date().toISOString(), actor: { person_id: person.id, name: person.name, client_id: "approval-page" }, refs: [r.id], evidence_refs: [], circle: "continuity", claim_category: "observed", body: { consent_mail: { request: r.id, subject: mail.subject, sent_at: new Date().toISOString() } } });
+      logDecision(deps, { phase: "consent_mail", record: r.id, sent: true });
+      return again(200);
+    }
+    if (r.kind === "participant_consent_request") {
+      return void res.status(403).type("html").send(approvePage(deps, r, { token, error: `Only ${String(r.body.decider_name)} decides this, on the link made for them.` }));
+    }
     if (body.decision === "rerun") {
       let ran: Awaited<ReturnType<typeof rerun>>;
       try {
@@ -1068,6 +1117,105 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     }
     res.type("html").send(page("Miadi record", `<h1>${escapeHtml(r.kind)}</h1>${summary(r)}`));
   });
+}
+
+/**
+ * The page a person named in a consent request decides on. Their link is the door: a person who never
+ * signed in to Miadi can answer, and it can release only what the source's owner could already release.
+ * The ledger says the answer came through the link, which is what is known (jgwill/Miadi#925).
+ */
+export function registerConsentRoutes(app: Express, deps: ApprovalDeps, keyOk: (recordId: string, key: string) => boolean): void {
+  const form = express.urlencoded({ extended: false, limit: "64kb" });
+  const opened = (req: Request, res: Response, key: string): ConnectorRecord | null => {
+    const r = current(deps.ledger.all()).find((x) => x.id === String(req.params.id));
+    res.set("X-Robots-Tag", "noindex");
+    res.set("Referrer-Policy", "no-referrer");
+    if (!r || r.kind !== "participant_consent_request" || !keyOk(r.id, key)) {
+      res.status(404).type("html").send(page("Not found", "<h1>This link opens nothing</h1>"));
+      return null;
+    }
+    return r;
+  };
+  app.get("/consent/:id", (req: Request, res: Response) => {
+    const key = String(req.query.k ?? "");
+    const r = opened(req, res, key);
+    if (r) res.type("html").send(consentPage(r, key));
+  });
+  app.post("/consent/:id", form, async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, string>;
+    const key = String(body.k ?? "");
+    const r = opened(req, res, key);
+    if (!r) return;
+    const choice: Decision | null = body.answer === "yes" ? "approve" : body.answer === "not_yet" ? "decline" : null;
+    if (!choice) return void res.status(400).type("html").send(consentPage(r, key, "Choose one of the two buttons."));
+    const b = r.body as Record<string, any>;
+    const person: MiadiPerson = { id: String(b.decider_person_id ?? `named:${b.decider_name}`), name: String(b.decider_name), token: "", api_tier: null, permissions: [] };
+    const words = String(body.words ?? "").trim().slice(0, 4000) || undefined;
+    try {
+      await settleWithin(decide(r, person, choice, deps, { instructions: words, via: "consent-link", expectedVersion: versionOf(r) }), decisionWaitOf(deps));
+    } catch (error) {
+      if (!(error instanceof AlreadyDecided)) throw error;
+    }
+    res.type("html").send(consentPage(current(deps.ledger.all()).find((x) => x.id === r.id)!, key));
+  });
+}
+
+/** The email that carries a consent link: short, one question, the same words the page asks. */
+export function consentMail(r: ConnectorRecord, link: string): { subject: string; text: string } {
+  const b = r.body as Record<string, any>;
+  const asker = String(b.asked_by ?? r.actor.name);
+  return {
+    subject: `${asker} has one question for you`,
+    text: [`${String(b.decider_name)},`, "", String(b.question), "", `Answer here, no sign-in needed: ${link}`, "", "The page shows the words first. Nothing is published unless you say yes."].join("\n"),
+  };
+}
+
+function consentMailSent(deps: Pick<ApprovalDeps, "ledger">, recordId: string): string | null {
+  const sent = deps.ledger.all().find((x) => x.kind === "observation" && (x.body.consent_mail as { request?: string } | undefined)?.request === recordId);
+  return sent ? sent.created_at : null;
+}
+
+function consentMailSection(r: ConnectorRecord, deps: ApprovalDeps): string {
+  const b = r.body as Record<string, any>;
+  const sentAt = consentMailSent(deps, r.id);
+  if (sentAt) return `<p><strong>The email to ${escapeHtml(String(b.decider_name))} was sent</strong> ${escapeHtml(sentAt.slice(0, 16).replace("T", " "))} UTC.</p>`;
+  if (!b.decider_person_id) return `<p>This request names no Miadi person, so there is no address to mail. Send the link yourself.</p>`;
+  const mail = consentMail(r, deps.consentLink!(r.id));
+  return `<section aria-label="The email"><p><strong>The email to ${escapeHtml(String(b.decider_name))}, not sent yet.</strong> It goes to the address on their Miadi record.</p>
+<pre>Subject: ${escapeHtml(mail.subject)}\n\n${escapeHtml(mail.text)}</pre></section>`;
+}
+
+function consentPage(r: ConnectorRecord, key: string, error?: string): string {
+  const b = r.body as Record<string, any>;
+  const name = String(b.decider_name);
+  const link = (url: unknown) => `<a href="${escapeHtml(String(url))}" rel="noreferrer">${escapeHtml(String(url))}</a>`;
+  const where = `<p>The video: ${link(`https://youtu.be/${b.video_id}`)}</p>${b.review_url ? `<p>Its review, already public: ${link(b.review_url)}</p>` : ""}`;
+  const said = String((r.completion_receipt as Record<string, unknown> | undefined)?.instructions ?? "");
+  if (r.approval_state !== "awaiting_approval") {
+    const yes = r.approval_state === "approved";
+    return page(
+      "Your answer",
+      `<h1>${yes ? "You said yes" : "You said not yet"}</h1>
+<p>${yes ? "The words are published beside the review." : "The words stay off the review."} Your answer is kept with your name. To change it, tell ${escapeHtml(r.actor.name)}.</p>
+${said ? `<blockquote>${escapeHtml(said)}</blockquote>` : ""}${where}`,
+    );
+  }
+  return page(
+    `${name}, one question`,
+    `<h1>${escapeHtml(name)}, one question</h1>
+<p><strong>${escapeHtml(String(b.question))}</strong></p>
+${where}
+<details><summary>Read the words${b.transcript_words ? ` (${escapeHtml(String(b.transcript_words))} words)` : ""}</summary><pre>${escapeHtml(String(b.transcript ?? ""))}</pre></details>
+${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
+<form method="post">
+<input type="hidden" name="k" value="${escapeHtml(key)}">
+<label for="w">Anything you want to say (optional)</label>
+<textarea id="w" name="words" rows="3"></textarea>
+<div class="row"><button class="primary" type="submit" name="answer" value="yes">Yes, publish the words</button>
+<button type="submit" name="answer" value="not_yet">Not yet</button></div>
+</form>
+<p class="muted">This asks only about the words. If the video or the review should change, say so in the box. Your answer is kept with your name, and not yet keeps the words off the review.</p>`,
+  );
 }
 
 /** A button that shows where a running request stands now, signed in with the token the person just used. */
@@ -1190,7 +1338,8 @@ function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string
   const authorization = r.kind === "run_request" ? authorizeProvider(r, deps.ledger.all(), { requireFresh: open }) : undefined;
   const blocked = Boolean(authorization && !authorization.authorized);
   // Signed in and able to decide: the decision comes before the record's details, and no line says it waits for someone else.
-  const canDecideHere = Boolean(actionable && o.token);
+  const asksSomeone = r.kind === "participant_consent_request";
+  const canDecideHere = Boolean(actionable && o.token && !asksSomeone);
   const heading = canDecideHere ? "Not approved yet: decide here" : open ? "A request awaiting a decision" : (projectionOf(r, deps)?.label ?? "A decided request");
   const details = canDecideHere
     ? `<details><summary>What exactly is asked</summary>${summary(r, { intention: false })}</details>`
@@ -1201,13 +1350,20 @@ ${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt
     "Approve a Miadi request",
     `<h1>${escapeHtml(heading)}</h1>
 ${canDecideHere ? `<p>You are signed in. Nothing is approved until you press a button below.</p>` : ""}
+${asksSomeone && open && o.token && deps.consentLink ? consentMailSection(r, deps) : ""}
+${asksSomeone && open && (o.token || o.chooserToken) && deps.consentLink ? `<p><strong>The link to send ${escapeHtml(String((r.body as Record<string, unknown>).decider_name))}:</strong><br><a href="${escapeHtml(deps.consentLink(r.id))}" rel="noreferrer">${escapeHtml(deps.consentLink(r.id))}</a></p>` : ""}
 ${actionable ? `<p>${escapeHtml(consequenceOf(r, authorization, current(deps.ledger.all())))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
 ${canDecideHere && r.intention ? `<p><strong>Intention:</strong> ${escapeHtml(r.intention)}</p>` : ""}
 ${authorization ? providerSection(r, authorization, actionable ? o.chooserToken : undefined) : ""}
 ${canDecideHere ? draftReviewSection(r, deps.draftReview?.stored(r), !blocked) : ""}
 ${o.error ? `<p class="err" role="alert">${escapeHtml(o.error)}</p>` : ""}
 ${
-  actionable && o.token
+  asksSomeone && open && o.token && deps.consentLink && (r.body as Record<string, any>).decider_person_id && !consentMailSent(deps, r.id)
+    ? `<form method="post"><input type="hidden" name="person_token" value="${escapeHtml(o.token)}"><div class="row"><button class="primary" type="submit" name="decision" value="send_consent_mail">Send this email</button></div></form>`
+    : ""
+}
+${
+  canDecideHere
     ? `<form method="post">
 <input type="hidden" name="person_token" value="${escapeHtml(o.token)}">
 <input type="hidden" name="version" value="${versionOf(r)}">
@@ -1332,6 +1488,7 @@ export const KIND_LABELS: Record<string, string> = {
   run_request: "Agent run",
   work_proposal: "Work proposal",
   review_operation_request: "Review operation",
+  participant_consent_request: "A person's consent",
   deep_diver_request: "Deep Diver",
   review_episode_link_request: "Review into an episode",
   inquiry_episode_request: "Inquiry into an episode",

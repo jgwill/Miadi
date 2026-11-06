@@ -57,6 +57,7 @@ import {
   type Decision,
 } from "./approve.js";
 import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, versionOf } from "./revisions.js";
+import { coverage } from "./captions.js";
 import { DECISIONS_CARD_EARLIER_URIS, DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
 import type { DraftReview, DraftReviewService } from "./draft-review.js";
@@ -1463,6 +1464,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       requireContribute(auth);
       const video = videoIdOf(a.video);
       if (!video) throw new ToolRefusal("invalid_ref", "Give a YouTube URL or an 11-character video id.");
+      if (a.readiness === "released_for_review") {
+        // A person named in this video decides its release, so a request to them is not stepped around (jgwill/Miadi#925).
+        const asked = all().find(r => r.kind === "participant_consent_request" && r.body.video_id === video && (r.approval_state === "awaiting_approval" || r.approval_state === "declined"));
+        if (asked) throw new ToolRefusal("consent_required", `${String(asked.body.decider_name)} decides this release (${asked.id}): ${asked.approval_state === "declined" ? "they said not yet" : "they have not answered"}.`);
+      }
       const prior = all().find(r => r.kind === "source_intent" && r.actor.person_id === person.id && r.idempotency_key === `${video}:${a.purpose}`);
       if (prior && prior.body.readiness !== a.readiness) {
         // Release/withdrawal is an explicit source-owner contribution, not processing authority.
@@ -2301,6 +2307,62 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   );
 
   server.registerTool(
+    "request_participant_consent",
+    {
+      title: "Ask a person in a video whether its words may be published",
+      description:
+        "A source withheld because another person is in the video waits for that person. This records one question to them, with the video's YouTube captions for them to read, and answers with a link only they decide on, no Miadi sign-in needed. Their yes releases the source and stores the words on the review; their not yet keeps them private, and the source's owner cannot release it around them. It sends nothing: pass consent_url to whoever speaks with that person, or an admin reads the email on approval_url and presses Send.",
+      inputSchema: {
+        video: z.string().min(1).describe("YouTube URL or video id of a source you registered."),
+        person_name: z.string().min(1).max(80).describe("The name they know themselves by; the page greets them with it."),
+        person_id: z.string().max(120).optional().describe("Their Miadi person id, when they have one."),
+        question: z.string().min(10).max(600).optional().describe("One plain question, in words they follow. It says who recorded the video and what publishing means."),
+        asked_by: z.string().min(1).max(80).optional().describe("The name this person knows the asker by, when it differs from your Miadi name."),
+        refs,
+        ...base,
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      const video = videoIdOf(a.video);
+      if (!video) throw new ToolRefusal("invalid_ref", "Give a YouTube URL or an 11-character video id.");
+      const source = all().find(r => r.kind === "source_intent" && r.body.video_id === video && r.actor.person_id === person.id);
+      if (!source) throw new ToolRefusal("not_found", "Register this video with register_source_intent first, as withheld.");
+      if (source.body.readiness === "released_for_review") throw new ToolRefusal("already_released", "This source is already released, so there is nothing to ask.");
+      if (!ctx.approval?.captions || !ctx.approval.consentLink) throw new ToolRefusal("unavailable", "Consent requests are not configured on this connector.");
+      // The words are read here so the person decides on exact text, and that text is what a yes publishes.
+      const answer = await ctx.approval.captions(video);
+      if (answer.state !== "found") throw new ToolRefusal("unavailable", `There are no words to show yet. ${answer.message ?? "YouTube has no captions for this video yet."}`);
+      const found = reviews.canSearch ? await lookupByVideo(video) : [];
+      const review = Array.isArray(found) ? (found[0] as { review_id?: string; url?: string } | undefined) : undefined;
+      const r = append("participant_consent_request", person, auth, {
+        circle: "continuity",
+        refs: [...a.refs, source.id, `https://youtu.be/${video}`, ...(review?.review_id ? [`miadi-review:${review.review_id}`] : [])],
+        intention: a.intention,
+        role: a.role,
+        idempotency_key: a.idempotency_key ?? `consent:${video}:${a.person_name}`,
+        approval_state: "awaiting_approval",
+        body: {
+          title: `Ask ${a.person_name} whether the words of ${video} may be published`,
+          video_id: video,
+          source_intent: source.id,
+          decider_name: a.person_name,
+          ...(a.person_id ? { decider_person_id: a.person_id } : {}),
+          ...(a.asked_by ? { asked_by: a.asked_by } : {}),
+          question: a.question ?? `${a.asked_by ?? person.name} recorded this video, and you are in it. May its words be published beside its review?`,
+          ...(review?.review_id ? { review_id: review.review_id, review_url: review.url } : {}),
+          transcript: answer.text,
+          transcript_words: answer.words,
+          transcript_covers: coverage(answer),
+        },
+      });
+      return { ...r, body: { ...r.body, transcript: `${answer.text.length} chars` }, consent_url: ctx.approval.consentLink(r.id), approval_url: approvalUrl(r.id), next_action: "Nothing has been sent. Pass consent_url to whoever speaks with this person, or send the email from approval_url." };
+    }),
+  );
+
+  server.registerTool(
     "request_deep_diver",
     {
       title: "Request Deep Diver for a review version",
@@ -2655,7 +2717,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         }));
         const actionable = decisions.filter((d) => d.projection?.stage === "awaiting_decision");
         // Each token is bound to the version its card shows: a card left open while the request is revised cannot approve it (#919).
-        const tokens = canDecide ? Object.fromEntries(actionable.map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId, undefined, r.version)])) : {};
+        const tokens = canDecide ? Object.fromEntries(actionable.filter((r) => r.kind !== "participant_consent_request").map((r) => [r.id, ctx.decisionTokens!.issue(r.id, person.id, auth.clientId, undefined, r.version)])) : {};
         const structured = {
           decisions,
           count: decisions.length,
@@ -2699,6 +2761,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         if (!ctx.decisionTokens || !ctx.approval) throw new ToolRefusal("unavailable", "In-chat decisions are not configured on this connector.");
         const r = all().find((x) => x.id === a.record_id);
         if (!isApprovable(r)) throw new ToolRefusal("not_found", "No request with that id.");
+        if (r.kind === "participant_consent_request") throw new ToolRefusal("forbidden", `Only ${String(r.body.decider_name)} decides this, on the link made for them.`);
         // A stale card or a second client gets where the request stands, not a bare refusal (jgwill/Miadi#889).
         const projectionNow = () => requestProjection(all().find((x) => x.id === r.id) ?? r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir });
         const check = ctx.decisionTokens.verify(a.decision_token, r.id, person.id, auth.clientId, undefined, versionOf(r));
@@ -2862,6 +2925,7 @@ export const TOOL_STATUS: Record<string, string> = {
   request_session_steer: "live, contribute, write tier (one correction to a working agent, forwarded to its runtime; runs inside an approved run's steering grant, else one scoped human decision; get_capabilities.steering says whether the transport works now and which providers have an adapter)",
   revoke_session_steering: "live, contribute, write tier (stops a run's steering, or one steer not yet consumed)",
   request_review_operation: "live, contribute, needs_approval (create also stores the video's YouTube captions as the review's transcript, no model call)",
+  request_participant_consent: "live, contribute (one question to a person in a withheld video, answered on a link only they decide on; sends nothing)",
   request_screenwalk_reading: "live, contribute, needs_approval (host provider adapter required; stops at editorial decision)",
   request_reading_import: "live, contribute, needs_approval (exact public import; atomic service contract required)",
   request_deep_diver: "live, contribute, needs_approval",

@@ -1,8 +1,19 @@
 # Outbound mail
 
-Miadi sends one kind of mail today: an invitation code, when someone mints it
-with "Send the code by email" (a circle's invitation form, or the admin's
-"Bring a person in"). Ref: jgwill/Miadi#318, jgwill/medicine-wheel#145.
+Miadi sends invitation codes, when someone mints one with "Send the code by
+email" (a circle's invitation form, or the admin's "Bring a person in"). Ref:
+jgwill/Miadi#318, jgwill/medicine-wheel#145.
+
+An admin also sends one person one email through `POST /api/identity/people/[id]/mail`,
+exactly as read, to the address on the person's record. Two things use it, and
+neither sends before the admin presses Send:
+
+- "Explain permissions by email…" in the admin's people table. `GET
+  /api/identity/people/[id]/permissions` writes the draft from `PERMISSION_CATALOG`
+  (`lib/community/permissions.ts`), naming what works today and what was given and
+  does nothing yet. The admin may change it.
+- The connector's consent request (`request_participant_consent`). Its approval
+  page shows the email with the person's link and a Send button.
 
 ## How it works
 

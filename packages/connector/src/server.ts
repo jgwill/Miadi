@@ -18,7 +18,7 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
-import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps } from "./approve.js";
+import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerConsentRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps } from "./approve.js";
 import type { FetchCaptions } from "./captions.js";
 import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
@@ -146,6 +146,8 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   registerApprovalRoutes(app, approvalDeps);
   registerProviderPolicyRoutes(app, approvalDeps);
   const decisionTokens = new DecisionTokens(config.stateDir, config.decisionTokenTtl);
+  approvalDeps.consentLink = (id) => `${config.publicUrl}/consent/${encodeURIComponent(id)}?k=${decisionTokens.consentKey(id)}`;
+  registerConsentRoutes(app, approvalDeps, (id, key) => decisionTokens.consentKeyOk(id, key));
 
   const bearer = requireBearerAuth({
     verifier: provider,

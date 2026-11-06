@@ -67,6 +67,7 @@ export const RECORD_KINDS = [
   "handoff",
   "source_intent",
   "review_operation_request",
+  "participant_consent_request",
   "deep_diver_request",
   "review_episode_link_request",
   "calendar_event_draft",

@@ -52,6 +52,17 @@ export class DecisionTokens {
     return createHmac("sha256", this.secret).update(`${recordId}\n${personId}\n${clientId}\n${exp}${v}`).digest("base64url");
   }
 
+  /** The key in a consent link: it opens one request, and only for the person that request names (jgwill/Miadi#925). */
+  consentKey(recordId: string): string {
+    return createHmac("sha256", this.secret).update(`consent\n${recordId}`).digest("base64url");
+  }
+
+  consentKeyOk(recordId: string, key: string): boolean {
+    const expected = Buffer.from(this.consentKey(recordId));
+    const given = Buffer.from(String(key ?? ""));
+    return expected.length === given.length && timingSafeEqual(expected, given);
+  }
+
   /** A token for one card: one request, at the version the card shows, for one person in one client. */
   issue(recordId: string, personId: string, clientId: string, now = Math.floor(Date.now() / 1000), version = 1): string {
     const exp = now + this.ttl;
@@ -285,7 +296,7 @@ summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       if(errors[r.id])a.appendChild(el("p",{class:"fail",role:"status"},errors[r.id]));
       return a;
     }
-    function approvalLink(){var p=el("p",{class:"note"});p.appendChild(document.createTextNode("Decide on its approval page: "));p.appendChild(el("a",{href:r.approval_url,target:"_blank",rel:"noopener"},"open the approval page"));return p;}
+    function approvalLink(){var p=el("p",{class:"note"});p.appendChild(document.createTextNode(r.kind==="participant_consent_request"?"Only the person it asks decides this. Its page: ":"Decide on its approval page: "));p.appendChild(el("a",{href:r.approval_url,target:"_blank",rel:"noopener"},"open the approval page"));return p;}
     if(pending[r.id]){status.className="note";status.textContent="Recording your decision…";a.appendChild(status);return a;}
     if(!token||!host()||!host().callTool){a.appendChild(approvalLink());return a;}
     var ta=el("textarea",{"aria-label":"Instructions or changes (needed to approve with changes or send back)",placeholder:"Instructions or changes (needed to approve with changes or send back)"});

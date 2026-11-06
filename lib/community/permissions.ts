@@ -130,13 +130,13 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "create_circles", source: "community", label: "Open circles", description: "Open a circle and become its facilitator." },
   { id: "invite_members", source: "community", label: "Invite members", description: "Invite people into circles they sit in." },
   { id: "facilitate_ceremony", source: "community", label: "Facilitate ceremonies", description: "Open and close ceremonies in circles they sit in." },
-  { id: "moderate", source: "community", label: "Moderate", description: "Moderate what is shared in circles." },
-  { id: "view_community_patterns", source: "community", label: "See community patterns", description: "See patterns across the community." },
-  { id: "view_historical_arcs", source: "community", label: "See historical arcs", description: "See past arcs across the community." },
-  { id: "create_wisdom", source: "community", label: "Create wisdom", description: "Record wisdom for the community." },
-  { id: "propose_themes", source: "community", label: "Propose themes", description: "Propose themes for circles." },
-  { id: "read_personal_data", source: "community", label: "Read personal data", description: "Read personal data held for the community." },
-  { id: "analyze_narrative", source: "community", label: "Analyze narrative", description: "Analyze narrative material." },
+  { id: "moderate", source: "community", reserved: true, label: "Moderate", description: "Moderate what is shared in circles." },
+  { id: "view_community_patterns", source: "community", reserved: true, label: "See community patterns", description: "See patterns across the community." },
+  { id: "view_historical_arcs", source: "community", reserved: true, label: "See historical arcs", description: "See past arcs across the community." },
+  { id: "create_wisdom", source: "community", reserved: true, label: "Create wisdom", description: "Record wisdom for the community." },
+  { id: "propose_themes", source: "community", reserved: true, label: "Propose themes", description: "Propose themes for circles." },
+  { id: "read_personal_data", source: "community", reserved: true, label: "Read personal data", description: "Read personal data held for the community." },
+  { id: "analyze_narrative", source: "community", reserved: true, label: "Analyze narrative", description: "Analyze narrative material." },
   { id: "read_public_api", source: "community", label: "Read the API", description: "Read Miadi's API beyond identity routes, like the reader token." },
 ];
 
@@ -164,4 +164,38 @@ export function personGrantsOf(metadata: Record<string, unknown> | null | undefi
   const raw = metadata?.grants;
   if (!Array.isArray(raw)) return [];
   return [...new Set(raw.filter(isGrantable))].sort();
+}
+
+/** What one person may do, written for that person: what works today, and what was given and does nothing yet. */
+export interface ExplainedPermissions {
+  everything: boolean;
+  works: { id: string; label: string; description: string; from: "role" | "given" }[];
+  not_active: { id: string; label: string }[];
+}
+
+/**
+ * The catalog read for one person. A role's permission and a grant read the same; `reserved` entries are named as doing
+ * nothing yet, so a person is never told they can do what no feature offers. Permissions the catalog does not know are left out.
+ */
+export function explainPermissions(rolePermissions: readonly string[], grants: readonly string[]): ExplainedPermissions {
+  const fromRole = new Set(rolePermissions);
+  const everything = fromRole.has("*");
+  const given = new Set(grants);
+  const held = PERMISSION_CATALOG.filter((p) => everything || fromRole.has(p.id) || given.has(p.id));
+  return {
+    everything,
+    works: held.filter((p) => !p.reserved).map((p) => ({ id: p.id, label: p.label, description: p.description, from: fromRole.has(p.id) || everything ? "role" : "given" })),
+    not_active: held.filter((p) => p.reserved).map((p) => ({ id: p.id, label: p.label })),
+  };
+}
+
+/** The email that explains them: a draft an admin reads, may edit, and sends. */
+export function permissionsMailDraft(input: { name: string; roleLabel: string; explained: ExplainedPermissions; siteUrl: string; adminName: string }): { subject: string; text: string } {
+  const { name, roleLabel, explained, siteUrl, adminName } = input;
+  const lines = [`${name},`, "", `${adminName} gave you the role ${roleLabel} on Miadi (${siteUrl}). This is what that lets you do.`, ""];
+  if (explained.everything) lines.push("Everything: an admin holds every permission.", "");
+  for (const p of explained.works) lines.push(`${p.label}: ${p.description}`, "");
+  if (explained.not_active.length) lines.push(`Also given, and doing nothing yet because no feature uses them: ${explained.not_active.map((p) => p.label).join(", ")}.`, "");
+  lines.push(`Questions go to ${adminName}.`);
+  return { subject: `What you can do on Miadi, ${name}`, text: lines.join("\n") };
 }

@@ -24,6 +24,7 @@ import type { ConnectorRecord } from "./records.js";
 export const APPROVABLE_KINDS = [
   "run_request",
   "review_operation_request",
+  "participant_consent_request",
   "deep_diver_request",
   "review_episode_link_request",
   "work_proposal",
@@ -104,6 +105,7 @@ const OUTCOME_WORDS: Record<string, string> = {
   minted_and_woven: "a new episode minted with it",
   marked_ready: "marked ready for Deep Diver",
   decided: "recorded",
+  released: "the source is released",
   nothing_to_run: "nothing to run",
   accepted: "typed into an idle session, which turned busy; its delivery says whether the model read it",
   queued_at_runtime: "handed to the session's inbox, on its way to the model",
@@ -186,7 +188,7 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
   }
   if (record.approval_state === "awaiting_approval") {
     return finish({ ...base, stage: "awaiting_decision", standing: "waiting", label: "Awaiting a decision" }, [
-      "Waiting for a person with Miadi's write tier to decide.",
+      record.kind === "participant_consent_request" ? `Waiting for ${text((record.body as Record<string, unknown>).decider_name)} to decide.` : "Waiting for a person with Miadi's write tier to decide.",
     ]);
   }
   if (record.approval_state === "declined") {
