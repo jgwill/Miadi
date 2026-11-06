@@ -30,6 +30,29 @@ export function teamFolders(own: readonly string[], live: readonly string[], fal
   return [...new Set([...own, ...live, ...(fallback ? [fallback] : [])])]
 }
 
+/** What the form holds. It outlives a change of team: a person who looks at another team keeps what they typed. */
+export interface StartValues {
+  team: string | null
+  typed: string
+  folder: string
+  /** The person changed the folder, so another team's default does not replace it. */
+  folderTouched: boolean
+  /** A launch name, the shell-alone mark, or "" for the host's first. */
+  launch: string
+  remote: boolean
+  prompt: string
+}
+
+export const EMPTY_START: StartValues = { team: null, typed: "", folder: "", folderTouched: false, launch: "", remote: true, prompt: "" }
+
+/** The same values on another team: its prefix on the name, its first folder unless one was chosen. */
+export function retargetStart(values: StartValues, team: { id: string; folders: readonly string[] }): StartValues {
+  const prefix = `${team.id.toLowerCase()}-`
+  const was = values.team ? `${values.team.toLowerCase()}-` : null
+  const typed = !values.typed || values.typed === was ? prefix : was && values.typed.startsWith(was) ? `${prefix}${values.typed.slice(was.length)}` : values.typed
+  return { ...values, team: team.id, typed, folder: values.folderTouched ? values.folder : (team.folders[0] ?? "") }
+}
+
 export interface TeamSessionBody {
   team: string
   session: string

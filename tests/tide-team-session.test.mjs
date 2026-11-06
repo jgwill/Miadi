@@ -25,7 +25,7 @@ try {
   execSync(`npx tsc ${tscArgs}`, { cwd: repoRoot, stdio: "inherit" })
 }
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { parseTeamSessionBody, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
+const { EMPTY_START, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
 
 let passed = 0
 let failed = 0
@@ -94,6 +94,21 @@ test("the folders offered: the team's, then its live sessions', then the app's, 
 test("a started session opens its pane from a live inventory", () => {
   assert.equal(startedHref("t1-x", "%12"), "/tide?mux=tmux&session=t1-x&pane=%2512&fresh=1")
   assert.equal(startedHref("t1-x", null), "/tide?mux=tmux&session=t1-x&fresh=1")
+})
+
+test("another team keeps what was typed: the name's prefix moves, a chosen folder stays", () => {
+  const t1 = retargetStart(EMPTY_START, { id: "T1", folders: ["/a", "/b"] })
+  assert.equal(t1.typed, "t1-")
+  assert.equal(t1.folder, "/a")
+  const typed = { ...t1, typed: "t1-topic", prompt: "Read this." }
+  const t8 = retargetStart(typed, { id: "T8", folders: [] })
+  assert.equal(t8.typed, "t8-topic")
+  assert.equal(t8.folder, "")
+  assert.equal(t8.prompt, "Read this.")
+  assert.equal(retargetStart({ ...t1, typed: "t1-" }, { id: "T2", folders: [] }).typed, "t2-")
+  assert.equal(retargetStart({ ...t1, typed: "my-own-name" }, { id: "T2", folders: [] }).typed, "my-own-name")
+  const chosen = { ...t1, folder: "/mine", folderTouched: true }
+  assert.equal(retargetStart(chosen, { id: "T2", folders: ["/x"] }).folder, "/mine")
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

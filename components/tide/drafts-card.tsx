@@ -18,6 +18,7 @@ import Link from "next/link"
 import {
   AlarmClock,
   AlarmClockOff,
+  ArrowUpRight,
   Ban,
   CalendarClock,
   Check,
@@ -28,13 +29,11 @@ import {
   CirclePause,
   Hourglass,
   LoaderCircle,
-  RotateCw,
   Scale,
   ScrollText,
   ToggleLeft,
   ToggleRight,
   TriangleAlert,
-  Undo2,
   X,
   type LucideIcon,
 } from "lucide-react"
@@ -51,6 +50,8 @@ const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "
 export const DRAFTS_CARD_CSS = `
 .tide-drafts { display: flex; flex-direction: column; gap: 6px; font-family: system-ui, sans-serif; }
 .tide-drafts__head { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-height: 34px; }
+.tide-drafts__notice { display: flex; align-items: center; gap: 8px; padding: 3px 3px 3px 10px; border: 1px solid #404040; border-radius: 10px; font-size: 12.5px; color: #d0d0d0; }
+.tide-drafts__notice > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .tide-drafts__switch { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px; border: 0; border-radius: 8px; color: #d0d0d0; font: inherit; font-size: 12px; cursor: pointer; }
 .tide-drafts__switch[aria-checked="true"] svg { color: #d4a843; }
 .tide-drafts__note { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #d0d0d0; padding: 2px 0; }
@@ -65,37 +66,47 @@ export const DRAFTS_CARD_CSS = `
 .tide-draft[data-open="true"] { border-color: #d4a843; }
 .tide-draft__row { display: flex; align-items: center; gap: 3px; padding: 3px; min-height: 40px; box-sizing: border-box; }
 .tide-draft__open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 7px; border: 0; border-radius: 7px; color: #f9f9f9; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.tide-draft__team { flex: 0 0 auto; font-family: monospace; font-size: 12px; color: #d4a843; }
+.tide-draft__team { flex: 0 0 auto; font-family: monospace; font-size: 12px; color: #d0d0d0; }
 .tide-draft__name { flex: 1 1 auto; min-width: 0; font-family: monospace; font-size: 12.5px; color: #f9f9f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-draft[data-open="true"] .tide-draft__name { white-space: normal; overflow-wrap: anywhere; }
+.tide-draft[data-open="true"] .tide-draft__open { height: auto; min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+.tide-draft__id { flex: 0 0 auto; font-family: monospace; font-size: 11px; color: #d0d0d0; }
 .tide-draft__when { flex: 0 0 auto; font-family: monospace; font-size: 11px; color: #959595; }
 .tide-draft__chevron { flex: 0 0 auto; color: #959595; }
 .tide-draft__unfold { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px 11px; border-top: 1px solid #404040; background: #1c1c1c; }
 .tide-draft__facts { font-family: monospace; font-size: 11.5px; color: #959595; overflow-wrap: anywhere; }
-.tide-draft__fullname { font-family: monospace; font-size: 12px; color: #f9f9f9; overflow-wrap: anywhere; }
-.tide-draft__act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-top: 1px solid #404040; background: #1c1c1c; }
-.tide-draft__word { font-size: 12px; color: #d0d0d0; }
+.tide-draft__act { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px 11px; border-top: 1px solid #404040; background: #1c1c1c; }
+.tide-draft__choices { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tide-draft__fact { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: start; font-size: 12.5px; line-height: 1.45; color: #d0d0d0; }
+.tide-draft__fact > svg { margin-top: 1px; color: #959595; }
+.tide-draft__fact[data-warn="true"], .tide-draft__fact[data-warn="true"] > svg { color: #ff7b72; }
+.tide-draft__mono { font-family: monospace; font-size: 12px; color: #f9f9f9; overflow-wrap: anywhere; }
 .tide-draft__choice { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid #404040; border-radius: 8px; color: #d0d0d0; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 .tide-draft__go { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid #d4a843; border-radius: 9px; background: #d4a843; color: #151515; font-size: 13px; font-weight: 700; cursor: pointer; }
 .tide-draft__go:hover:not(:disabled) { background: #e8c471; }
 .tide-draft__at { display: inline-flex; gap: 4px; align-items: center; }
 .tide-draft__time, .tide-draft__reason { box-sizing: border-box; height: 34px; background: #151515; color: #f9f9f9; border: 1px solid #404040; border-radius: 8px; padding: 0 8px; font-family: monospace; font-size: 13px; color-scheme: dark; }
-.tide-draft__reason { flex: 1 1 200px; min-width: 0; }
+.tide-draft__reason { flex: 1 1 100%; min-width: 0; width: 100%; }
 .tide-draft__time:focus, .tide-draft__reason:focus { outline: 0; border-color: #d4a843; }
 .tide-draft__reason::placeholder { color: #959595; }
 .tide-draft__labels { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 11px; }
-.tide-draft__chip { font-family: monospace; font-size: 11px; color: #d0d0d0; border: 1px solid #404040; border-radius: 999px; padding: 1px 8px; overflow-wrap: anywhere; text-decoration: none; }
-a.tide-draft__chip { color: #d4a843; }
+.tide-draft__chip { font-family: monospace; font-size: 11px; color: #d0d0d0; border: 1px solid #2a2a2a; border-radius: 999px; padding: 1px 8px; overflow-wrap: anywhere; text-decoration: none; }
+a.tide-draft__chip { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 10px; color: #d4a843; border-color: #404040; }
 a.tide-draft__chip:hover { border-color: #d4a843; }
 .tide-draft__words { border-radius: 8px; background: #151515; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .tide-draft__words-end { display: flex; justify-content: flex-end; }
-.tide-draft__words-facts { font-family: monospace; font-size: 11px; color: #959595; display: flex; flex-wrap: wrap; align-items: center; }
+.tide-draft__words-facts { font-family: monospace; font-size: 11px; color: #959595; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tide-draft__words-facts > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
 .tide-draft__words-text { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 10px; font-family: monospace; font-size: 12px; line-height: 1.5; color: #f9f9f9; }
 .tide-draft__words-n { color: #959595; text-align: right; user-select: none; -webkit-user-select: none; }
 .tide-draft__words-line { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; min-height: 1.5em; }
 .tide-draft__words-error { font-family: monospace; font-size: 11px; color: #ff7b72; display: flex; align-items: center; gap: 6px; }
 /* 16px on a phone: anything smaller and Safari zooms the page on focus. */
-@media (max-width: 760px) { .tide-draft__time, .tide-draft__reason { font-size: 16px; } }
+@media (max-width: 760px) {
+  .tide-draft__time, .tide-draft__reason { font-size: 16px; }
+  /* Two drafts of one name: on a phone the id takes the age's place, and the age is in the unfold. */
+  .tide-draft__id + .tide-draft__when { display: none; }
+}
 `
 
 /** A draft's state as a glyph: which one it is, and whether it waits, has gone or was taken back. */
@@ -111,8 +122,9 @@ const ISSUE = /^([\w.-]+)\/([\w.-]+)#(\d+)$/
 
 function Chip({ text, href }: { text: string; href?: string }) {
   return href ? (
-    <a className="tide-draft__chip" href={href} target="_blank" rel="noreferrer">
+    <a className="tide-draft__chip miadi-press" href={href} target="_blank" rel="noreferrer">
       {text}
+      <ArrowUpRight size={13} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
     </a>
   ) : (
     <span className="tide-draft__chip">{text}</span>
@@ -126,7 +138,7 @@ function Labels({ card, views }: { card: DraftCard; views: ReadonlyMap<string, R
   const repos = repositories.filter((r) => !issueRepos.has(r))
   if (!addresses.length && !issues.length && !packages.length && !repos.length && !paths.length) return null
   return (
-    <div className="tide-draft__labels">
+    <div className="tide-draft__labels" data-theme="dark">
       {addresses.map((a) => {
         const view = views.get(referenceKey(a))
         return view ? (
@@ -172,6 +184,7 @@ type Mode = null | "withdraw" | "ready"
 
 function Draft({
   card,
+  twin,
   views,
   canWithdraw,
   canReady,
@@ -179,6 +192,8 @@ function Draft({
   onChanged,
 }: {
   card: DraftCard
+  /** Another draft has the same name, so this row needs its id to be told apart. */
+  twin: boolean
   views: ReadonlyMap<string, ReferenceView>
   canWithdraw: boolean
   canReady: boolean
@@ -217,14 +232,16 @@ function Draft({
   }
 
   const short = card.id.slice(0, 8)
+  const name = card.kind === "mctgo" ? (card.target_session ?? "a session not named yet") : `shell · ${card.pane || "a shell prompt"}`
+  const said = twin ? `${name} (${short})` : name
   const withdraw = () =>
     act("withdraw", reason.trim() ? { reason: reason.trim() } : {}, () =>
-      onChanged(card.id, `Draft ${short} withdrawn. A restore will not type it back.`, true),
+      onChanged(card.id, `${said} withdrawn. A restore will not type it back.`, true),
     )
   const ready = (when: { in: string } | { at: string } | { judged: true }) =>
     act("ready", when, (answer) => {
-      const moment = typeof answer.send_at === "string" ? `sends at ${momentWords(answer.send_at)}` : "a scheduler chooses the moment"
-      onChanged(card.id, `Draft ${short} is ready: ${moment}. Tide sends it only if nobody has the pane in front of them.`, false)
+      const moment = typeof answer.send_at === "string" ? `sends at ${momentWords(answer.send_at)}, only if nobody has the pane in front of them` : "a scheduler chooses the moment, and none runs yet, so it waits"
+      onChanged(card.id, `${said} is ready: ${moment}.`, false)
     })
   const readyAt = () => {
     const at = nextMoment(time)
@@ -234,13 +251,12 @@ function Draft({
     }
     void ready({ at })
   }
-  const unready = () => act("unready", {}, () => onChanged(card.id, `Draft ${short} is no longer ready. It stays at its prompt, unsent.`, false))
+  const unready = () => act("unready", {}, () => onChanged(card.id, `${said} is no longer ready. It stays at its prompt, unsent.`, false))
 
   const ago = changedAgo(card.changed_at)
   const isReady = card.state === "ready"
   const window = windowWords(card.window_seconds)
   const glyph = stateGlyph(card.state)
-  const name = card.kind === "mctgo" ? (card.target_session ?? "a session not named yet") : `shell · ${card.pane || "a shell prompt"}`
   const Glyph = glyph.icon
   return (
     <div className="tide-draft miadi-row" data-draft={card.id} data-open={open ? "true" : undefined}>
@@ -257,6 +273,7 @@ function Draft({
           <Glyph {...ICON} color={glyph.color} />
           {card.team && <span className="tide-draft__team">{card.team}</span>}
           <span className="tide-draft__name">{name}</span>
+          {twin && <span className="tide-draft__id" title={`Two drafts have this name. This one is ${card.id}.`}>{short}</span>}
           <span className="tide-draft__when" data-ready={isReady ? (card.send_at ?? card.scheduler ?? "") : undefined}>
             {isReady ? (card.send_at ? momentWords(card.send_at) : "judged") : ago}
           </span>
@@ -271,7 +288,7 @@ function Draft({
             title="Ready: choose when it is sent"
             onClick={() => setMode((m) => (m === "ready" ? null : "ready"))}
           >
-            <AlarmClock {...ICON} />
+            <CalendarClock {...ICON} />
           </button>
         )}
         {canReady && isReady && (
@@ -292,59 +309,76 @@ function Draft({
             className="tide-drafts__icon miadi-press"
             aria-expanded={mode === "withdraw"}
             aria-label={mode === "withdraw" ? `Keep draft ${short}` : `Withdraw draft ${short}`}
-            title="Withdraw: a restore will not type it back"
+            title="Withdraw: choose this and read what it does"
             onClick={() => setMode((m) => (m === "withdraw" ? null : "withdraw"))}
           >
-            <Undo2 {...ICON} />
+            <Ban {...ICON} />
           </button>
         )}
       </div>
 
       {mode === "ready" && (
         <div className="tide-draft__act">
-          <button type="button" className="tide-draft__choice miadi-press" disabled={busy} onClick={() => void ready({ in: "1h" })} aria-label="Send in 1 hour">
-            <Hourglass {...ICON} />1 h
-          </button>
-          <button type="button" className="tide-draft__choice miadi-press" disabled={busy} onClick={() => void ready({ in: "4h" })} aria-label="Send in 4 hours">
-            <Hourglass {...ICON} />4 h
-          </button>
-          <span className="tide-draft__at">
-            <input
-              type="time"
-              className="tide-draft__time"
-              value={time}
-              aria-label={`Time to send draft ${card.id}`}
-              onChange={(e) => setTime(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !busy) readyAt()
-                if (e.key === "Escape") setMode(null)
-              }}
-            />
-            <button type="button" className="tide-drafts__icon miadi-press" disabled={busy || !time} onClick={readyAt} aria-label="Send at this time" title="Send at this time">
-              <CalendarClock {...ICON} />
+          <div className="tide-draft__fact">
+            <AlarmClock {...ICON} />
+            <span>
+              Tide sends <span className="tide-draft__mono">{said}</span> at the moment you choose, and only if nobody has the pane in front of them.
+            </span>
+          </div>
+          <div className="tide-draft__choices">
+            <button type="button" className="tide-draft__choice miadi-press" disabled={busy} onClick={() => void ready({ in: "1h" })} aria-label="Send in 1 hour">
+              <Hourglass {...ICON} />1 h
             </button>
-          </span>
-          <button
-            type="button"
-            className="tide-draft__choice miadi-press"
-            disabled={busy}
-            title="A scheduler seat chooses the moment. None runs yet, so a judged draft waits."
-            aria-label="A scheduler seat chooses the moment"
-            onClick={() => void ready({ judged: true })}
-          >
-            <Scale {...ICON} />judged
-          </button>
+            <button type="button" className="tide-draft__choice miadi-press" disabled={busy} onClick={() => void ready({ in: "4h" })} aria-label="Send in 4 hours">
+              <Hourglass {...ICON} />4 h
+            </button>
+            <span className="tide-draft__at">
+              <input
+                type="time"
+                className="tide-draft__time"
+                value={time}
+                aria-label={`Time to send draft ${short}`}
+                onChange={(e) => setTime(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !busy) readyAt()
+                  if (e.key === "Escape") setMode(null)
+                }}
+              />
+              <button type="button" className="tide-drafts__icon miadi-press" disabled={busy || !time} onClick={readyAt} aria-label="Send at this time" title="Send at this time">
+                <Check {...ICON} />
+              </button>
+            </span>
+            <button type="button" className="tide-drafts__icon miadi-press" disabled={busy} onClick={() => setMode(null)} aria-label="Keep it as it is" title="Keep it as it is">
+              <X {...ICON} />
+            </button>
+          </div>
+          <div className="tide-draft__choices">
+            <button type="button" className="tide-draft__choice miadi-press" disabled={busy} aria-label="A scheduler seat chooses the moment" onClick={() => void ready({ judged: true })}>
+              <Scale {...ICON} />judged
+            </button>
+            <span className="tide-drafts__note">A scheduler seat chooses the moment. None runs yet, so a judged draft waits.</span>
+          </div>
         </div>
       )}
 
       {mode === "withdraw" && (
         <div className="tide-draft__act">
+          <div className="tide-draft__fact">
+            <Ban {...ICON} />
+            <span>
+              Withdraw <span className="tide-draft__mono">{said}</span>: it is never sent.
+            </span>
+          </div>
+          <div className="tide-draft__fact" data-warn="true">
+            <TriangleAlert {...ICON} />
+            <span>A restore will not type it back.</span>
+          </div>
           <input
             className="tide-draft__reason"
             value={reason}
             maxLength={400}
-            placeholder="why it will not be sent (optional)"
-            aria-label={`Reason for withdrawing draft ${card.id}`}
+            placeholder="why (optional)"
+            aria-label={`Reason for withdrawing draft ${short}`}
             onChange={(e) => setReason(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !busy) void withdraw()
@@ -352,10 +386,15 @@ function Draft({
             }}
             autoFocus
           />
-          <button type="button" className="tide-draft__go miadi-press" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw draft ${short}: a restore will not type it back`}>
-            {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Check {...ICON} />}
-            Withdraw
-          </button>
+          <div className="tide-draft__choices">
+            <button type="button" className="tide-draft__go miadi-press" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw draft ${short}: a restore will not type it back`}>
+              {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Ban {...ICON} />}
+              Withdraw
+            </button>
+            <button type="button" className="tide-drafts__icon miadi-press" disabled={busy} onClick={() => setMode(null)} aria-label="Keep it" title="Keep it">
+              <X {...ICON} />
+            </button>
+          </div>
         </div>
       )}
 
@@ -368,7 +407,6 @@ function Draft({
 
       {open && (
         <div className="tide-draft__unfold" id={`draft-unfold-${card.id}`}>
-          <div className="tide-draft__fullname">{name}</div>
           <div className="tide-draft__facts miadi-facts">
             <span>{card.state}</span>
             <span>v{card.version}</span>
@@ -461,7 +499,7 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
   )
 }
 
-export function DraftsCard({ active = true, onCount }: { active?: boolean; onCount?: (count: number) => void }) {
+export function DraftsCard({ active = true, reload = 0, onCount }: { active?: boolean; /** Each new value reads the drafts again: the header's refresh. */ reload?: number; onCount?: (count: number) => void }) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shell, setShell] = useState(false)
@@ -495,15 +533,22 @@ export function DraftsCard({ active = true, onCount }: { active?: boolean; onCou
       if (document.visibilityState === "visible") void load()
     }, 60_000)
     return () => clearInterval(timer)
-  }, [load])
+    // `reload` is the header's refresh.
+  }, [load, reload])
 
   const drafts = answer?.drafts ?? []
-  const sessions = drafts.filter((d) => d.kind === "mctgo").length
+  const nameOf = (d: DraftCard) => d.target_session ?? d.pane ?? d.id
+  const twins = useMemo(() => {
+    const seen = new Map<string, number>()
+    for (const d of answer?.drafts ?? []) seen.set(nameOf(d), (seen.get(nameOf(d)) ?? 0) + 1)
+    return seen
+  }, [answer])
 
-  // The tab's count. The page is told only when it changes: it draws every pane.
+  // The tab counts what the list shows. The page is told only when it changes: it draws every pane.
+  const count = drafts.length
   useEffect(() => {
-    if (answer) onCount?.(sessions)
-  }, [answer, sessions, onCount])
+    if (answer) onCount?.(count)
+  }, [answer, count, onCount])
 
   const addresses = useMemo(
     () => [...new Set((answer?.drafts ?? []).flatMap((d) => d.labels.addresses ?? []))],
@@ -534,31 +579,35 @@ export function DraftsCard({ active = true, onCount }: { active?: boolean; onCou
 
   return (
     <section id="tide-panel-drafts" role="tabpanel" aria-labelledby="tide-tab-drafts" hidden={!active} className={active ? "tide-drafts" : undefined}>
-      <div className="tide-drafts__head">
-        {answer?.reach === "author" && (answer.shell_count ?? 0) > 0 && (
+      {answer?.reach === "author" && (answer.shell_count ?? 0) > 0 && (
+        <div className="tide-drafts__head">
           <button type="button" role="switch" aria-checked={shell} className="tide-drafts__switch miadi-press" onClick={() => setShell((v) => !v)}>
             {shell ? <ToggleRight size={18} strokeWidth={1.9} aria-hidden /> : <ToggleLeft size={18} strokeWidth={1.9} aria-hidden />}
             shell drafts ({answer.shell_count})
           </button>
-        )}
-        <button
-          type="button"
-          className="tide-drafts__icon miadi-press"
-          onClick={() => void load()}
-          disabled={loading}
-          aria-label="Read the drafts again"
-          title="Read the drafts again"
-        >
-          <RotateCw {...ICON} className={loading ? "tide-drafts__spin" : undefined} />
-        </button>
-      </div>
+        </div>
+      )}
+      {loading && !answer && (
+        <div className="tide-drafts__note" role="status">
+          <LoaderCircle {...ICON} className="tide-drafts__spin" />
+          Reading the drafts…
+        </div>
+      )}
       {error && (
         <div className="tide-drafts__error" role="alert">
           <TriangleAlert {...ICON} />
           {error}
         </div>
       )}
-      {notice && <div className="tide-drafts__note" role="status">{notice}</div>}
+      {notice && (
+        <div className="tide-drafts__notice" role="status">
+          <CircleCheck {...ICON} color="#d0d0d0" />
+          <span>{notice}</span>
+          <button type="button" className="tide-drafts__icon miadi-press" onClick={() => setNotice(null)} aria-label="Close this notice" title="Close this notice">
+            <X {...ICON} />
+          </button>
+        </div>
+      )}
       {answer && drafts.length === 0 && (
         <div className="tide-drafts__note">
           <CircleDashed {...ICON} color="#959595" />
@@ -569,6 +618,7 @@ export function DraftsCard({ active = true, onCount }: { active?: boolean; onCou
         <Draft
           key={card.id}
           card={card}
+          twin={(twins.get(nameOf(card)) ?? 0) > 1}
           views={views}
           canWithdraw={answer?.withdraw === true}
           canReady={answer?.ready === true}

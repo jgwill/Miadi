@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { ArrowUpRight, Plus, RotateCcw, Users } from "lucide-react"
+import { AppWindow, ArrowUpRight, RotateCcw, Users } from "lucide-react"
 import { PopMenu } from "./pop-menu"
 import { TEAMS_GUIDE } from "./team-start"
 
@@ -127,11 +127,11 @@ export function TeamBadge({
                 onNewSession(current.id)
               }}
             >
-              <Plus size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              <AppWindow size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
               another session on {current.id}
             </button>
           )}
-          {assigned && onNewSession && <div className="tide-pop__label">move this session to</div>}
+          <div className="tide-pop__label">{assigned ? "move this session to" : "put this session on"}</div>
           {answer.teams.map((t) => (
             <button
               key={t.id}
@@ -141,13 +141,13 @@ export function TeamBadge({
               disabled={busy}
               onClick={() => void choose(t.id, close)}
             >
-              <Users size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              <Users size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
               <span><span className="tide-pop__key">{t.id}</span> {t.name}</span>
             </button>
           ))}
           {current.source === "declared" && (
             <button type="button" className="tide-pop__item tide-pop__item--icon miadi-press" disabled={busy} onClick={() => void choose(null, close)}>
-              <RotateCcw size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              <RotateCcw size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
               follow the rules again
             </button>
           )}
@@ -155,8 +155,8 @@ export function TeamBadge({
           <div className="tide-pop__note">
             Every change is recorded in the factory&apos;s team ledger. {answer.file ? "" : "No teams.json on this host."}
           </div>
-          <Link href={assigned ? `${TEAMS_GUIDE}#${current.id}` : TEAMS_GUIDE} className="tide-pop__link">
-            <ArrowUpRight size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 4 }} />
+          <Link href={assigned ? `${TEAMS_GUIDE}#${current.id}` : TEAMS_GUIDE} className="tide-pop__link miadi-press">
+            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
             {assigned ? `${current.id} in the teams guide` : "Teams guide"}
           </Link>
         </div>

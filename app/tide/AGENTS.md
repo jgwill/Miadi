@@ -102,7 +102,9 @@ hidden, so its class is set only while it shows.
 The panel sticks because of two rules in `TIDE_PAGE_CSS`, and without either a pane picked low in the
 list opens above the fold. `.tide-detail` has `align-self: start`, or the grid stretches it to the list's
 full height and it has nowhere to move. `:has(> .tide-root)` has `overflow: clip`, because the site's
-layout wraps every page in `overflow: hidden`, a scroll container that never scrolls.
+layout wraps every page in `overflow: hidden`, a scroll container that never scrolls. The header is sticky
+at every width, and the panel sticks under it through `--tide-head-h`, which a `ResizeObserver` keeps.
+Each tab remembers its scroll position, because a short tab shrinks the page.
 
 ## A bookmark comes back to the view (jgwill/Miadi#817)
 

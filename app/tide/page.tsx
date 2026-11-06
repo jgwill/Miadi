@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { CircleDashed, Plus, RotateCw, SquareTerminal, type LucideIcon } from "lucide-react"
+import { AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
@@ -37,14 +37,15 @@ const TIDE_PAGE_CSS = `
 .tide-sentinel--top { height: 8px; }
 .tide-sentinel--fold { height: 120px; }
 
-.tide-head { border-bottom: 1px solid #222; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: #111; }
-.tide-head__docs { color: #555; text-decoration: none; font-size: 12px; font-family: monospace; }
+/* Sticky at every width: the tabs are the cockpit's navigation, and a person low in the list reaches them too. */
+.tide-head { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid #222; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: #111; }
+.tide-head__docs { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 4px; border-radius: 6px; color: #959595; text-decoration: none; font-size: 12px; font-family: monospace; }
 .tide-head__title { display: flex; align-items: center; gap: 8px; }
 .tide-head__name { font-family: monospace; font-size: 14px; font-weight: 700; }
 .tide-head__spacer { flex: 1; }
-.tide-head__ts { font-family: monospace; font-size: 10px; color: #444; }
-.tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; background: #1a1a1a; border: 1px solid #333; color: #d4a843; border-radius: 6px; cursor: pointer; }
-.tide-head__refresh:disabled { cursor: default; color: #8a7742; }
+.tide-head__ts { font-family: monospace; font-size: 11px; color: #959595; }
+.tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid #404040; color: #d0d0d0; border-radius: 8px; cursor: pointer; }
+.tide-head__refresh:disabled { cursor: default; }
 .tide-head__spin { animation: tide-head-spin 1s linear infinite; }
 @keyframes tide-head-spin { to { transform: rotate(360deg) } }
 .tide-head__glyphs { display: inline-flex; align-items: center; }
@@ -98,7 +99,7 @@ const TIDE_PAGE_CSS = `
    stretched the panel to the list's full height, so it had nowhere to stick: align-self. And the
    site's layout wraps every page in overflow: hidden, a scroll container that never scrolls, so a
    sticky box inside it stays put: clip cuts the same overflow without being one. */
-.tide-detail { padding: 16px 24px; position: sticky; top: 0; align-self: start; }
+.tide-detail { padding: 16px 24px; position: sticky; top: var(--tide-head-h, 62px); align-self: start; }
 :has(> .tide-root) { overflow: clip; }
 .tide-scrim, .tide-sheet-handle { display: none; }
 /* The list folded away beside an open pane (the bar's ⇤): the conversation takes the width. Desktop only. */
@@ -116,13 +117,15 @@ const TIDE_PAGE_CSS = `
      docs link and the snapshot time. \`__break\` is the forced wrap. */
   .tide-head__title { order: 1; }
   .tide-head__transport { order: 2; }
+  /* The word goes first: name, glyph, transport and refresh must share one line at 400px. */
+  .tide-head__transport-word { display: none; }
   .tide-head__glyphs { order: 2; }
   .tide-head__spacer { order: 3; }
   .tide-head__refresh { order: 4; width: 44px; height: 44px; }
   .tide-head__break { display: block; order: 5; flex: 0 0 100%; height: 0; }
   .tide-tabs { order: 5; flex: 0 0 100%; display: flex; }
   .tide-tab { flex: 1 1 0; min-width: 0; padding: 0 4px; }
-  .tide-head__docs { order: 6; display: inline-flex; align-items: center; min-height: 26px; }
+  .tide-head__docs { order: 6; }
   .tide-head__ts { order: 7; margin-left: auto; align-self: center; }
   /* Condensed: the reference row folds away once the list is scrolled. It
      comes back at the top — nothing is permanently out of reach, which is the
@@ -466,7 +469,7 @@ function TransportBadge({ health }: { health: HealthData | null }) {
       }}
     >
       <span style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0 }} />
-      transport: {label}
+      <span className="tide-head__transport-word">transport: </span>{label}
       {!onSocket && <span style={{ color: "#686868", fontSize: 9 }}>daemon down</span>}
     </span>
   )
@@ -493,14 +496,11 @@ function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
               }}
             />
             <span style={{ fontFamily: "monospace", fontSize: 11, color, whiteSpace: "nowrap" }}>
-              {id} <span style={{ color: "#555" }}>{count}</span>
+              {id} <span style={{ color: "#959595" }}>{count}</span>
             </span>
           </div>
         )
       })}
-      <span style={{ fontFamily: "monospace", fontSize: 11, color: "#444", marginLeft: 4, whiteSpace: "nowrap" }}>
-        / {total} total
-      </span>
     </div>
   )
 }
@@ -640,9 +640,9 @@ function useDetailFit(active: boolean) {
 }
 
 const TABS: { id: CockpitTab; word: string; icon: LucideIcon }[] = [
-  { id: "panes", word: "Panes", icon: SquareTerminal },
+  { id: "panes", word: "Panes", icon: LayoutList },
   { id: "drafts", word: "Drafts", icon: CircleDashed },
-  { id: "new", word: "New session", icon: Plus },
+  { id: "new", word: "New session", icon: AppWindow },
 ]
 
 export default function TideLivePage() {
@@ -681,6 +681,18 @@ export default function TideLivePage() {
   const [tab, setTab] = useState<CockpitTab>("panes")
   const [newTeam, setNewTeam] = useState<string | null>(null)
   const [draftCount, setDraftCount] = useState<number | null>(null)
+  const [draftsReload, setDraftsReload] = useState(0)
+  // Each tab keeps where it was: a short tab shrinks the page, and the list would lose its place.
+  const tabScroll = useRef<Partial<Record<CockpitTab, number>>>({})
+  const chooseTab = useCallback((next: CockpitTab) => {
+    setTab(was => {
+      tabScroll.current[was] = window.scrollY
+      return next
+    })
+  }, [])
+  useEffect(() => {
+    window.scrollTo(0, tabScroll.current[tab] ?? 0)
+  }, [tab])
   useEffect(() => {
     const linked = readCockpitTab(new URLSearchParams(window.location.search))
     setTab(linked.tab)
@@ -891,9 +903,9 @@ export default function TideLivePage() {
   // From a session's team badge. On a phone the inspector is a sheet over the list, so it closes.
   const openNewSession = useCallback((team: string) => {
     setNewTeam(team)
-    setTab("new")
+    chooseTab("new")
     if (window.matchMedia("(max-width: 760px)").matches) setSelected(null)
-  }, [])
+  }, [chooseTab])
 
   // The link's view belongs to the pane it named: once another pane, or none, is
   // open, it is spent, so reopening a pane later starts from the conversation.
@@ -938,6 +950,17 @@ export default function TideLivePage() {
     io.observe(top)
     io.observe(fold)
     return () => io.disconnect()
+  }, [])
+
+  // The inspector sticks under the header, whose height changes as it wraps or condenses.
+  useEffect(() => {
+    const head = headRef.current
+    if (!head || typeof ResizeObserver === "undefined") return
+    const fit = () => document.documentElement.style.setProperty("--tide-head-h", `${head.offsetHeight}px`)
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(head)
+    return () => watch.disconnect()
   }, [])
 
   const loadContext = useCallback(async () => {
@@ -1079,8 +1102,9 @@ export default function TideLivePage() {
 
       {/* Header */}
       <div ref={headRef} className="tide-head">
-        <Link href="/docs/miadi-agent/tide" className="tide-head__docs">
-          ← tide docs
+        <Link href="/docs/miadi-agent/tide" className="tide-head__docs miadi-press">
+          <ArrowLeft size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+          tide docs
         </Link>
         <div className="tide-head__title">
           <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843", flexShrink: 0 }} />
@@ -1101,7 +1125,14 @@ export default function TideLivePage() {
                 aria-selected={tab === id}
                 aria-controls={`tide-panel-${id}`}
                 className="tide-tab miadi-press"
-                onClick={() => setTab(id)}
+                onClick={() => chooseTab(id)}
+                onKeyDown={e => {
+                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+                  const at = TABS.findIndex(t => t.id === id)
+                  const to = TABS[(at + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length].id
+                  chooseTab(to)
+                  document.getElementById(`tide-tab-${to}`)?.focus()
+                }}
               >
                 <Icon size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
                 {word}
@@ -1118,11 +1149,14 @@ export default function TideLivePage() {
           </span>
         )}
         <button
-          onClick={loadContext}
+          onClick={() => {
+            void loadContext()
+            setDraftsReload(n => n + 1)
+          }}
           disabled={loading}
-          className="tide-head__refresh"
-          title="Read the panes again"
-          aria-label="Read the panes again"
+          className="tide-head__refresh miadi-press"
+          title="Read the panes and the drafts again"
+          aria-label="Read the panes and the drafts again"
         >
           <RotateCw size={15} strokeWidth={1.9} aria-hidden className={loading ? "tide-head__spin" : undefined} style={{ flex: "0 0 auto" }} />
         </button>
@@ -1179,9 +1213,17 @@ export default function TideLivePage() {
       )}
 
       {/* Domain summary bar */}
-      {snapshot && (
+      {/* Counted from the panes the list shows, so it agrees with the tab and the group headings.
+          `domain_summary` also counts desktop windows, which nothing here lists. */}
+      {snapshot && tab === "panes" && (
         <div className="tide-summary">
-          <DomainSummaryBar summary={snapshot.domain_summary} />
+          <DomainSummaryBar
+            summary={driftPanes.reduce<Record<string, number>>((counts, t) => {
+              const id = t.domain_id ?? "unknown"
+              counts[id] = (counts[id] ?? 0) + 1
+              return counts
+            }, {})}
+          />
         </div>
       )}
 
@@ -1202,7 +1244,7 @@ export default function TideLivePage() {
         <div className="tide-list">
 
           {/* Sessions being prepared, and the author's way to withdraw one (jgwill/Miadi#691). */}
-          <DraftsCard active={tab === "drafts"} onCount={setDraftCount} />
+          <DraftsCard active={tab === "drafts"} reload={draftsReload} onCount={setDraftCount} />
 
           {/* A session on a team, started from here (jgwill/Miadi#936). */}
           <TeamStart active={tab === "new"} team={newTeam} onTeam={setNewTeam} />

@@ -46,6 +46,13 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
   check("a tab is at least 34 px tall", tabH >= 34, String(tabH))
   await p.screenshot({ path: `${S}/${engine}-${label}-1-panes.png` })
 
+  // The refresh shares the phone's first line with the name.
+  if (label === "phone") {
+    const title = await p.locator(".tide-head__title").boundingBox()
+    const refresh = await p.locator(".tide-head__refresh").boundingBox()
+    check("refresh is on the title's line", Math.abs((refresh.y + refresh.height / 2) - (title.y + title.height / 2)) < 14, `title y=${Math.round(title.y)} refresh y=${Math.round(refresh.y)}`)
+  }
+
   // The sticky inspector: a pane picked at the bottom of the list opens in view.
   await p.evaluate(() => { document.querySelector("button.tide-chip:last-of-type")?.click() })
   await p.waitForTimeout(800)
@@ -62,6 +69,17 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
     const box = await p.locator(".tide-inspector").boundingBox()
     check("the inspector of a pane low in the list is in view", box.y >= 0 && box.y < viewport.height - 200, `y=${Math.round(box.y)} scrollY=${await p.evaluate(() => Math.round(window.scrollY))}`)
     await p.screenshot({ path: `${S}/${engine}-${label}-2-inspector-low.png` })
+    if (label === "wide") {
+      const headBox = await p.locator(".tide-head").boundingBox()
+      check("the tabs stay on screen low in the list", headBox.y === 0, `y=${headBox.y}`)
+      check("the inspector sits under the header", box.y >= headBox.height, `inspector y=${Math.round(box.y)} header ${headBox.height}px`)
+      const low = await p.evaluate(() => Math.round(window.scrollY))
+      await p.locator("#tide-tab-drafts").click()
+      await p.waitForTimeout(200)
+      await p.locator("#tide-tab-panes").click()
+      await p.waitForTimeout(300)
+      check("Panes comes back to where it was", Math.abs((await p.evaluate(() => Math.round(window.scrollY))) - low) < 4, `was ${low}`)
+    }
 
     // The team badge sends a person to the New session tab on that team, when the session has one.
     const badge = p.locator("[aria-label='Team of this session']")
@@ -74,14 +92,16 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
 
   // The Drafts tab, in its URL.
   await p.goto(`${base}/tide?view=drafts`, { waitUntil: "domcontentloaded", timeout: 120000 })
-  await p.locator("#tide-panel-drafts .tide-drafts__head").waitFor({ timeout: 60000 })
-  await p.locator(".tide-draft, .tide-drafts__note").first().waitFor({ timeout: 60000 })
+  await p.locator(".tide-draft").first().waitFor({ timeout: 60000 })
   await p.waitForTimeout(500)
   check("view=drafts opens the Drafts tab", await p.locator("#tide-tab-drafts").getAttribute("aria-selected") === "true")
   check("the panes are hidden on Drafts", await p.locator("#tide-panel-panes").isHidden())
   const rows = p.locator(".tide-draft")
   const drafts = await rows.count()
   log(`   ${drafts} drafts`)
+  const names = await p.locator(".tide-draft__name").allInnerTexts()
+  const repeated = names.filter((n, i) => names.indexOf(n) !== i)
+  if (repeated.length) check("a repeated name shows its id on the row", (await p.locator(".tide-draft__id").count()) === repeated.length * 2, `${repeated.length} repeated`)
   if (drafts) {
     const h = (await rows.first().boundingBox()).height
     check("a draft is one row", h <= 44, `${h}px`)
@@ -159,6 +179,23 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
   check("fresh left the URL", params(p).fresh === undefined, p.url())
   await p.screenshot({ path: `${S}/${engine}-${label}-8-started.png` })
 
+  // The badge of a session on a team opens its New session tab, and what was typed is kept across teams.
+  await p.locator("[aria-label='Team of this session']").click()
+  await p.waitForTimeout(200)
+  await p.screenshot({ path: `${S}/${engine}-${label}-8b-team-menu-new.png` })
+  await p.locator("[data-tide-team-menu] button", { hasText: "another session on T8" }).click()
+  await p.locator("[data-tide-new-form]").waitFor({ timeout: 30000 })
+  check("the badge opens the New session tab on its team", params(p).view === "new" && params(p).team === "T8", p.url())
+  if (label === "wide") check("the inspector stays beside the tab", await p.locator(".tide-inspector").isVisible())
+  await p.locator("#tide-new-name").fill("t8-keep-this")
+  await p.locator("#tide-new-prompt").fill("Keep these words.")
+  await p.waitForTimeout(600)
+  await p.screenshot({ path: `${S}/${engine}-${label}-8c-tab-beside-pane.png` })
+  await p.locator(".tide-new__team[data-chosen='true']").click()
+  await p.locator(".tide-new__team", { hasText: "Session continuity" }).click()
+  await p.locator("#tide-new-name").waitFor({ timeout: 10000 })
+  check("another team keeps what was typed", (await p.locator("#tide-new-name").inputValue()) === "t1-keep-this" && (await p.locator("#tide-new-prompt").inputValue()) === "Keep these words.")
+
   // The name now exists: the same name is refused.
   await p.goto(`${base}/tide?view=new&team=T8`, { waitUntil: "domcontentloaded", timeout: 120000 })
   await p.locator("#tide-new-name").waitFor({ timeout: 60000 })
@@ -166,6 +203,7 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
   await p.locator("#tide-new-folder").fill("/tmp")
   await p.locator(".tide-new__line[data-warn='true']", { hasText: "already exists" }).waitFor({ timeout: 20000 })
   check("view=new&team=T8 opens the form, and a name in use is refused", true)
+  check("a name in use offers the session", await p.locator("a.tide-new__open").count() === 1)
   await p.screenshot({ path: `${S}/${engine}-${label}-9-exists.png` })
   kill(started)
   await ctx.close()
