@@ -937,6 +937,8 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
       return void res.status(503).type("html").send(signInToRead(r, "Miadi could not be reached. Try again in a minute."));
     }
     if (!person) return void res.status(401).type("html").send(signInToRead(r, "Miadi did not recognise that person token."));
+    // What the page was sent, for the journal: signing in and deciding look alike from the person's side (jgwill/Miadi#939).
+    logDecision(deps, { phase: "page_post", record: r.id, decision: String(body.decision ?? "") || null, approval_state: r.approval_state });
     const writer = person.api_tier === "write";
     if (!writer && r.actor.person_id !== person.id) {
       return void res.status(403).type("html").send(signInToRead(r, `Reading and deciding this request needs Miadi's write tier; ${person.name} has ${person.api_tier ?? "no API tier"}.`));
