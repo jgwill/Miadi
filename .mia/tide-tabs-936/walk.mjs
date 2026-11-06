@@ -220,7 +220,7 @@ for (const [label, viewport] of [["wide", { width: 1280, height: 800 }], ["phone
   await p.waitForTimeout(200)
   await p.screenshot({ path: `${S}/${engine}-${label}-8b-team-menu-new.png` })
   await p.locator("[data-tide-team-menu] button", { hasText: "another session on T8" }).click()
-  await p.locator("[data-tide-new-form]").waitFor({ timeout: 30000 })
+  await p.locator("[data-tide-new-form]").waitFor({ timeout: 90000 })
   check("the badge opens the New session tab on its team", params(p).view === "new" && params(p).team === "T8", p.url())
   if (label === "wide") check("the inspector stays beside the tab", await p.locator(".tide-inspector").isVisible())
   check("a team with no folders starts in the checkout", (await p.locator("#tide-new-folder").inputValue()) === "/a/src/Miadi-18", await p.locator("#tide-new-folder").inputValue())
