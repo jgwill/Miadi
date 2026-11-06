@@ -192,7 +192,8 @@ export function readPodcast(dir: string, id: string, publicOrigin: string): Podc
   else if (fs.existsSync(path.join(folder, "dialogue.md"))) state = "written"
   else if (handoff) state = "handoff"
   const origin = publicOrigin.replace(/\/+$/, "")
-  const audio = typeof result?.audio_file === "string" ? `${origin}/api/voice/audio/${encodeURIComponent(result.audio_file)}` : null
+  // The voice ledger's audio_file can be the store's full path, and the audio door takes the key.
+  const audio = typeof result?.audio_file === "string" ? `${origin}/api/voice/audio/${encodeURIComponent(path.basename(result.audio_file))}` : null
   return {
     ...record,
     state,

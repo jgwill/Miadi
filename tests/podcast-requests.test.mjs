@@ -110,6 +110,8 @@ t("a request reads as its files say, and an id that is not one never reaches the
   const done = readPodcast(dir, id, "https://x/")
   assert.equal(done.state, "published")
   assert.deepEqual(done.listen, { audio: "https://x/api/voice/audio/abc.mp3", room: "https://x/chronicle/2026-10-30-episode-567-x" })
+  writeFileSync(join(folder, "result.json"), JSON.stringify({ state: "published", audio_file: "/srv/miadi/voice-audio/abc.mp3" }))
+  assert.equal(readPodcast(dir, id, "https://x").listen.audio, "https://x/api/voice/audio/abc.mp3")
   writeFileSync(join(folder, "result.json"), JSON.stringify({ state: "failed", reason: "no voice" }))
   assert.equal(readPodcast(dir, id, "https://x").state, "failed")
   mkdirSync(join(dir, "not-a-request"))
