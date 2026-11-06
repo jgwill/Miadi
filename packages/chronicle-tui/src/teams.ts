@@ -19,6 +19,7 @@
  */
 
 import { execFile, execFileSync, spawn, spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -264,6 +265,73 @@ export function missionPrimer(brief: string): string {
   return `Read ${brief} whole first; it says why you are opened.`
 }
 
+/**
+ * A launch that runs the agent with permissions bypassed: the flag itself, or a launcher known to
+ * carry it (`claudeyolo…`, and `miadia2` with its two longer names, which are `claudeyolochronicle`
+ * with every plugin added).
+ */
+const BYPASS_LAUNCH = /yolo|--dangerously-skip-permissions|^(miadia2|miadicp2|miadiclaudeallplugins)/
+
+export function bypassesPermissions(launch: string | null | undefined): boolean {
+  return Boolean(launch && BYPASS_LAUNCH.test(launch.trim()))
+}
+
+export interface TeamLaunch {
+  launch: string
+  /** It runs with permissions bypassed: a person is told before starting it. */
+  bypass: boolean
+}
+
+/**
+ * What a person may choose to start the agent with, first the one to offer first:
+ * `MIADI_TEAM_LAUNCH`, then the comma list `MIADI_TEAM_LAUNCHES`, then `claude`. Names, never a
+ * command line: anything else takes `--launch` in a terminal, and the cockpit starts only these.
+ * Each is run by an interactive shell, which on gaia takes ten seconds, so a host names them
+ * rather than having its shell asked each time.
+ */
+export function teamLaunches(env: NodeJS.ProcessEnv = process.env): TeamLaunch[] {
+  const names = [env.MIADI_TEAM_LAUNCH, ...(env.MIADI_TEAM_LAUNCHES ?? "").split(","), "claude"]
+    .map((name) => name?.trim() ?? "")
+    .filter((name) => /^[A-Za-z0-9][A-Za-z0-9._+-]{0,79}$/.test(name))
+  return [...new Set(names)].map((launch) => ({ launch, bypass: bypassesPermissions(launch) }))
+}
+
+export interface TeamChoice extends TeamDefinition {
+  /** What the team is for, in its own words (`teamSummary`). */
+  summary: string | null
+}
+
+export interface TeamChoices {
+  file: string | null
+  error?: TeamsCatalog["error"]
+  teams: TeamChoice[]
+  launches: TeamLaunch[]
+}
+
+/** What a start is chosen from, in a browser or a cockpit. `mct list --json` prints it. */
+export function teamChoices(env: NodeJS.ProcessEnv = process.env, catalog: TeamsCatalog = loadTeams(env)): TeamChoices {
+  const readme = readTeamsReadme(catalog)
+  return {
+    file: catalog.file,
+    ...(catalog.error ? { error: catalog.error } : {}),
+    teams: catalog.teams.map((team) => ({ ...team, summary: teamSummary(readme ? teamSection(readme, team.id) : undefined) ?? null })),
+    launches: teamLaunches(env),
+  }
+}
+
+/** `<topic>-<yyMMddHHmm>` in the reader's clock, the form `mctdraft` leaves a name in. */
+export function sessionMinute(now: Date = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${two(now.getFullYear() % 100)}${two(now.getMonth() + 1)}${two(now.getDate())}${two(now.getHours())}${two(now.getMinutes())}`
+}
+
+/** The name a person typed as a session name: spaces become dashes, and it ends in the minute unless it ends in one already. */
+export function withMinute(typed: string, minute: string): string {
+  const name = typed.trim().replace(/\s+/g, "-").replace(/-+$/, "")
+  if (!name) return ""
+  return /-\d{10}$/.test(name) ? name : `${name}-${minute}`
+}
+
 function tmux(args: string[], env: NodeJS.ProcessEnv): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile("tmux", args, { env, timeout: 10_000, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
@@ -285,14 +353,14 @@ export function parseSessionFacts(stdout: string): SessionFacts[] {
 }
 
 /** The live sessions with their team. None when no tmux server runs. */
-export async function liveSessionTeams(catalog: TeamsCatalog, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<{ session: string; team: TeamAssignment }[]> {
+export async function liveSessionTeams(catalog: TeamsCatalog, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<{ session: string; team: TeamAssignment; cwd: string | null }[]> {
   let out: string
   try {
     out = await tmux(["list-panes", "-a", "-F", "#{session_name}\t#{@miadi-team}\t#{pane_current_path}"], env)
   } catch {
     return []
   }
-  return parseSessionFacts(out).map((facts) => ({ session: facts.session, team: resolveTeam(catalog, facts) }))
+  return parseSessionFacts(out).map((facts) => ({ session: facts.session, team: resolveTeam(catalog, facts), cwd: facts.cwd ?? null }))
 }
 
 export interface NewSessionPlan {
@@ -346,7 +414,7 @@ export function draftSessionId(
   return used ? null : id
 }
 
-const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`)
+export const shellQuote = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`)
 
 /** The shell the pane runs the launch in: `$SHELL` when it names one, else bash. Interactive, so the person's aliases are there. */
 export function launchShell(env: NodeJS.ProcessEnv = process.env): string {
@@ -423,6 +491,126 @@ export function planNewSession(
 /** The commands as a person would type them. */
 export function planText(plan: NewSessionPlan): string {
   return plan.commands.map((command) => command.map(shellQuote).join(" ")).join("\n")
+}
+
+/** Sixteen hex characters naming what a plan does, so a confirm can start what was shown and no other plan. */
+export function planFingerprint(plan: NewSessionPlan, primer: string | null): string {
+  return createHash("sha256")
+    .update(JSON.stringify([plan.team.id, plan.session, plan.cwd, plan.agent, primer]))
+    .digest("hex")
+    .slice(0, 16)
+}
+
+/** What `mct new --json` answers: the plan, why not, or the pane that now runs it. */
+export interface NewSessionAnswer {
+  state: "ready" | "refused" | "changed" | "started"
+  reason?: string
+  team?: { id: string; name: string | null }
+  session?: string
+  cwd?: string
+  launch?: string | null
+  agent?: string | null
+  bypass?: boolean
+  remote?: boolean
+  primer?: boolean
+  commands?: string[]
+  fingerprint?: string
+  pane?: string | null
+  primer_file?: string | null
+}
+
+export function planAnswer(state: NewSessionAnswer["state"], plan: NewSessionPlan, primer: string | null, remote: boolean): NewSessionAnswer {
+  return {
+    state,
+    team: { id: plan.team.id, name: plan.team.name },
+    session: plan.session,
+    cwd: plan.cwd,
+    launch: plan.launch,
+    agent: plan.agent,
+    bypass: bypassesPermissions(plan.launch),
+    remote,
+    primer: primer !== null,
+    commands: plan.commands.map((command) => command.map(shellQuote).join(" ")),
+    fingerprint: planFingerprint(plan, primer),
+  }
+}
+
+/** A path as a person writes it: `~` and `~/x` are their home. */
+export function expandHome(dir: string, home: string = os.homedir()): string {
+  return dir === "~" ? home : dir.startsWith("~/") ? path.join(home, dir.slice(2)) : dir
+}
+
+export interface NewSessionChoices {
+  team: string
+  session: string
+  cwd: string
+  launch: string | null
+  remote?: boolean
+  name?: boolean
+  primer?: string | null
+  agentEnv?: Record<string, string>
+}
+
+/** The plan these choices make, and the primer it pastes. Refuses by throwing, with the reason as its message. */
+export function planChoices(catalog: TeamsCatalog, choices: NewSessionChoices, env: NodeJS.ProcessEnv = process.env, now: Date = new Date()): { plan: NewSessionPlan; primer: string | null } {
+  if (!fs.statSync(choices.cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Not a folder: ${choices.cwd}`)
+  const primer = choices.primer ?? null
+  if (primer !== null && !primer.trim()) throw new Error("The primer prompt is empty.")
+  const name = choices.name !== false
+  let sessionId: string | null = null
+  try {
+    sessionId = name ? draftSessionId(env) : null
+  } catch {
+    sessionId = null // no ~/.claude/projects to read: the agent picks its own id
+  }
+  const plan = planNewSession(catalog, {
+    team: choices.team,
+    session: choices.session,
+    cwd: choices.cwd,
+    launch: choices.launch,
+    shell: launchShell(env),
+    name,
+    remote: choices.remote,
+    primerFile: primer !== null ? primerPath(primersDir(env), choices.session, now) : null,
+    sessionId,
+    agentEnv: choices.agentEnv,
+  })
+  return { plan, primer }
+}
+
+/** The first pane of a session, once it exists. */
+export async function firstPane(session: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<string | null> {
+  try {
+    return (await tmux(["list-panes", "-t", `=${session}:`, "-F", "#{pane_id}"], env)).split("\n")[0]?.trim() || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Start what the plan says: its primer written, its tmux commands run, the helper that pastes the
+ * primer once the agent is ready. Refuses a session that exists. Every way to start a session
+ * comes through here: `mct new`, the browser's `N`, and the cockpit by way of `mct new --json`.
+ */
+export async function startNewSession(
+  plan: NewSessionPlan,
+  primer: string | null,
+  options: { env?: NodeJS.ProcessEnv; tenv?: NodeJS.ProcessEnv; prime?: TeamsIO["prime"]; mission?: { id: string; authorizedBy: string } } = {},
+): Promise<{ pane: string | null }> {
+  const env = options.env ?? process.env
+  const tenv = options.tenv ?? tmuxEnv(env)
+  if (plan.primerFile && primer !== null) {
+    fs.mkdirSync(path.dirname(plan.primerFile), { recursive: true })
+    // No last line break: pasted, it would sit in the prompt box after the text.
+    fs.writeFileSync(plan.primerFile, primer.replace(/\s+$/, ""), { mode: 0o600 })
+  }
+  const since = Date.now()
+  await runNewSession(plan, tenv)
+  if (plan.primerFile) {
+    if (options.prime) options.prime(plan.session, plan.primerFile, since, options.mission)
+    else spawnPrimer(plan.session, plan.primerFile, since, env, options.mission)
+  }
+  return { pane: await firstPane(plan.session, tenv) }
 }
 
 export async function sessionExists(session: string, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<boolean> {
@@ -665,6 +853,12 @@ new        Start a tmux session on a team, with an agent in it:
   -a, --attach          attach once it starts (the default; it wins over an earlier -d)
   -d, --detached        do not attach: the session starts and you stay here
   --dry-run             print the commands, run nothing
+  --json                answer as JSON for a program, and never attach: with
+                        --dry-run the plan and its fingerprint, without it the
+                        session started and its pane. A refusal is exit 4.
+  --expect <fingerprint>
+                        start only the plan with this fingerprint (exit 4 and
+                        the new plan otherwise)
 
   Claude Code's own launch flags, appended to the launch:
   -n <session>          always: the agent is named after its tmux session, as
@@ -698,6 +892,10 @@ new        Start a tmux session on a team, with an agent in it:
 The list is MIADI_TEAMS_FILE, else $MIADI_ORCHESTRATION_KIT_ROOT/teams/teams.json,
 else ${DEFAULT_KIT_ROOT}/teams/teams.json.
 
+With no team or no session on a terminal, \`mct new\` opens the chronicle browser's form for it:
+choose the team, then the name, folder, agent, Remote Control and primer, and read the plan.
+\`mct list --json\` prints the teams and what this host may launch.
+
 A team does not change what the agent loads yet: every team starts with the
 same launcher. Plugins per team are step P5 in the kit's teams/README.md.
 `
@@ -722,6 +920,10 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     return 0
   }
   if (argv[0] === "list") {
+    if (argv.includes("--json")) {
+      io.out(`${JSON.stringify(teamChoices(env, catalog))}\n`)
+      return catalog.error ? 1 : 0
+    }
     io.out(formatTeamList(catalog, readTeamsReadme(catalog)))
     return catalog.error ? 1 : 0
   }
@@ -755,9 +957,11 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     let promptFile: string | null = null
     let missionId: string | null = null
     let authorizedBy: string | null = null
+    let json = false
+    let expect: string | null = null
     for (let index = 1; index < argv.length; index++) {
       const arg = argv[index]!
-      if (arg === "--cwd") cwd = path.resolve(argv[++index] ?? "")
+      if (arg === "--cwd") cwd = path.resolve(expandHome(argv[++index] ?? ""))
       else if (arg === "--launch") launch = argv[++index] ?? ""
       else if (arg === "--no-launch") launch = null
       else if (arg === "--no-name") name = false
@@ -769,20 +973,31 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       else if (arg === "-d" || arg === "--detached") detached = true
       else if (arg === "-a" || arg === "--attach") detached = false
       else if (arg === "--dry-run") dryRun = true
+      else if (arg === "--json") json = true
+      else if (arg === "--expect") expect = argv[++index] ?? ""
       else if (arg.startsWith("-")) {
         io.err(`Unknown option ${arg}\n\n${TEAMS_USAGE}`)
         return 2
       } else positional.push(arg)
     }
     if (positional.length < 2) {
+      // A person at a terminal gets the form; a program still gets the usage.
+      if (io.tty === true && !json) {
+        const bin = fileURLToPath(new URL("./bin.js", import.meta.url))
+        const opened = spawnSync(process.execPath, [bin, "--new", ...positional.slice(0, 1)], { stdio: "inherit", env })
+        return opened.status ?? 1
+      }
       io.err(`teams new needs a team id and a session name.\n\n${TEAMS_USAGE}`)
       return 2
+    }
+    const refused = (reason: string): number => {
+      io.out(`${JSON.stringify({ state: "refused", reason })}\n`)
+      return 4
     }
     let plan: NewSessionPlan
     let primer: string | null = null
     let mission: PreparedMission | null = null
     try {
-      if (!fs.statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Not a folder: ${cwd}`)
       const words = positional.slice(2).join(" ")
       const sources = [prompt !== null, promptFile !== null, words !== "", missionId !== null].filter(Boolean).length
       if (sources > 1) throw new Error("One start: --prompt, --prompt-file, words after the session name, or --mission.")
@@ -794,19 +1009,25 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       } else if (authorizedBy !== null) throw new Error("--authorized-by goes with --mission.")
       else primer = promptFile !== null ? fs.readFileSync(path.resolve(io.cwd ?? process.cwd(), promptFile), "utf8") : prompt ?? (words || null)
       if (primer !== null && !primer.trim()) throw new Error("The primer prompt is empty.")
-      const session = positional[1]!
-      const primerFile = primer !== null ? primerPath(primersDir(env), session) : null
       const agentEnv: Record<string, string> = mission ? { MIADI_RUN_MISSION: mission.id, ...(env.MIADI_RUN_HOME?.trim() ? { MIADI_RUN_HOME: env.MIADI_RUN_HOME.trim() } : {}) } : {}
-      let sessionId: string | null = null
-      try {
-        sessionId = name ? draftSessionId(env) : null
-      } catch {
-        sessionId = null // no ~/.claude/projects to read: the agent picks its own id
-      }
-      plan = planNewSession(catalog, { team: positional[0]!, session, cwd, launch, shell: launchShell(env), name, remote, primerFile, sessionId, agentEnv })
+      ;({ plan } = planChoices(catalog, { team: positional[0]!, session: positional[1]!, cwd, launch, name, remote, primer, agentEnv }, env))
     } catch (error) {
+      if (json) return refused((error as Error).message)
       io.err(`${(error as Error).message}\n`)
       return 2
+    }
+    const fingerprint = planFingerprint(plan, primer)
+    if (json) {
+      if (await sessionExists(plan.session, tenv)) return refused(`tmux session ${plan.session} already exists`)
+      if (dryRun) {
+        io.out(`${JSON.stringify(planAnswer("ready", plan, primer, remote))}\n`)
+        return 0
+      }
+    }
+    if (expect !== null && expect !== fingerprint && !dryRun) {
+      if (json) io.out(`${JSON.stringify(planAnswer("changed", plan, primer, remote))}\n`)
+      else io.err(`The plan changed: its fingerprint is ${fingerprint}, not ${expect}.\n`)
+      return 4
     }
     if (dryRun) {
       io.out(
@@ -817,22 +1038,25 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       )
       return 0
     }
+    let pane: string | null = null
     try {
-      if (plan.primerFile && primer !== null) {
-        fs.mkdirSync(path.dirname(plan.primerFile), { recursive: true })
-        // No last line break: pasted, it would sit in the prompt box after the text.
-        fs.writeFileSync(plan.primerFile, primer.replace(/\s+$/, ""), { mode: 0o600 })
-      }
-      const since = Date.now()
-      await runNewSession(plan, tenv)
-      if (plan.primerFile) {
-        const given = mission && authorizedBy ? { id: mission.id, authorizedBy } : undefined
-        if (io.prime) io.prime(plan.session, plan.primerFile, since, given)
-        else spawnPrimer(plan.session, plan.primerFile, since, env, given)
-      }
+      ;({ pane } = await startNewSession(plan, primer, {
+        env,
+        tenv,
+        prime: io.prime,
+        mission: mission && authorizedBy ? { id: mission.id, authorizedBy } : undefined,
+      }))
     } catch (error) {
+      if (json) {
+        io.out(`${JSON.stringify({ ...planAnswer("refused", plan, primer, remote), reason: (error as Error).message })}\n`)
+        return 1
+      }
       io.err(`${(error as Error).message}\n`)
       return 1
+    }
+    if (json) {
+      io.out(`${JSON.stringify({ ...planAnswer("started", plan, primer, remote), pane, primer_file: plan.primerFile })}\n`)
+      return 0
     }
     io.out(
       `${plan.session} is on ${teamLabel(plan.team)}, in ${plan.cwd}${plan.agent ? `, running ${plan.launch}` : ", a shell alone"}.\n` +

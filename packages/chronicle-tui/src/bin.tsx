@@ -23,7 +23,7 @@ import { ENV_FILE_KEYS, PERSON_TOKEN_ENV, TOKEN_ENV, loadEnvFile } from "./api.j
 import { STATE_DIR_ENV, stateDir } from "./resume.js"
 import { teamsMain } from "./teams.js"
 
-const USAGE = `miadi-chronicle [episode] [--root <dir>] [--search <text>] [--filter <text>] [--attention] [--env <file>] [--url <url>] [--resume]
+const USAGE = `miadi-chronicle [episode] [--root <dir>] [--search <text>] [--filter <text>] [--attention] [--new [team]] [--env <file>] [--url <url>] [--resume]
 miadi-chronicle teams [<id> | new <id> <session>]   the factory's teams (also: mct; teams --help)
 
 Browse the Miadi Chronicle: list and filter episodes, search their text, read a
@@ -34,6 +34,7 @@ vessel's files, and open the room, the wheel or the vessel.
   --search <text>  start in full-text mode
   --filter <text>  start with a title filter
   --attention      open on the chronicle's attention board
+  --new [team]     open on a new tmux session, on this team or a team you choose
   --env <file>     load these keys from a KEY=value file, nothing else:
                    ${ENV_FILE_KEYS.join(", ")}
   --url <url>      the Miadi app to act through (default: MIADI_WEB_URL or 127.0.0.1:3335,
@@ -45,7 +46,7 @@ vessel's files, and open the room, the wheel or the vessel.
 
 Keys: / filter · Tab title|full text · ↑↓ j k · Enter open · Esc back
       o doors · r QR · p five-stage proof · a attention · ! attention board
-      v hold a review · ? all keys · q quit
+      v hold a review · T sessions · N new session on a team · ? all keys · q quit
 
 ${PERSON_TOKEN_ENV} names you: the header says who is reading, and a ceremony
 or circle shows what your seat allows. ${TOKEN_ENV} passes the write gate:
@@ -75,6 +76,7 @@ function main(argv: string[]): number {
   let search: string | undefined
   let filter: string | undefined
   let attention = false
+  let newSession: boolean | string = false
   let episode: string | undefined
   let resume = false
   for (let index = 0; index < argv.length; index++) {
@@ -94,6 +96,10 @@ function main(argv: string[]): number {
     else if (arg === "--search") search = argv[++index]
     else if (arg === "--filter") filter = argv[++index]
     else if (arg === "--attention") attention = true
+    else if (arg === "--new") {
+      const team = argv[index + 1]
+      newSession = team && !team.startsWith("-") ? (index++, team) : true
+    }
     else if (arg === "--resume") resume = true
     else if (arg.startsWith("--")) {
       process.stderr.write(`Unknown option ${arg}\n\n${USAGE}`)
@@ -115,6 +121,7 @@ function main(argv: string[]): number {
       query={filter}
       episode={episode}
       attention={attention}
+      newSession={newSession}
       url={url}
       withheld={withheld}
       state={{ dir: stateDir(), argv, resume }}

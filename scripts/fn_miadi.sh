@@ -64,6 +64,8 @@ alias miadia2=miadicp2
 # ── Sessions on a team: mct (@miadi/chronicle-tui), guide at /docs/miadi-agent/teams ──
 # mct new starts its agent with MIADI_TEAM_LAUNCH: Claude with every plugin, as miadia2 has them.
 export MIADI_TEAM_LAUNCH="${MIADI_TEAM_LAUNCH:-miadia2}"
+# What a person may choose from in the browser's N and the cockpit's New session, after that one.
+export MIADI_TEAM_LAUNCHES="${MIADI_TEAM_LAUNCHES:-claudeyolochronicle,claude}"
 
 # The wrappers' help: what they do, then every team in a line or two (mct list).
 _mct_wrapper_help() {  # <usage> <what it does>

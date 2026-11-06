@@ -18,6 +18,8 @@ import { MAX_FILES, type SearchResult } from "@miadi/episode-vessel"
 import {
   DEFAULT_ACTIONS,
   actionFor,
+  newSessionForm,
+  openNewSession,
   enterCeremony,
   enterCircle,
   type ActionContext,
@@ -150,6 +152,8 @@ export interface AppProps {
   episode?: string
   /** Start on the chronicle's attention board. */
   attention?: boolean
+  /** Open on a new session: the teams, or the form of the team named (`mct new`, `--new [team]`). */
+  newSession?: boolean | string
   /** Operations beyond the built-in ones. */
   actions?: readonly ChronicleAction[]
   /** The Miadi app to act through. Default: the local app, then the tailnet one. */
@@ -592,6 +596,16 @@ export function App(props: AppProps) {
       refreshForge,
     }
   }
+
+  // `mct new` and `--new`: the workflow is open as soon as there is a chronicle to return to.
+  const newSessionOpened = useRef(false)
+  useEffect(() => {
+    if (!props.newSession || newSessionOpened.current) return
+    const context = contextFor()
+    if (!context) return
+    newSessionOpened.current = true
+    void openNewSession(context, typeof props.newSession === "string" ? props.newSession : undefined)
+  })
 
   /** Ask the app whether the fire in the forge is lit, and whether this reader may tend it. */
   async function refreshForge(): Promise<void> {
@@ -1599,8 +1613,22 @@ export function App(props: AppProps) {
         )
         return
       }
+      if (top.type === "teams") {
+        const teams = top.choices.teams
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, teams.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, teams.length) })
+        const team = teams[clamp(top.selected, teams.length)]
+        const context = contextFor()
+        if (team && context && (key.return || input === "l" || key.rightArrow)) return updateTop(newSessionForm(context, team, top.choices, top.live))
+        return
+      }
       if (top.type === "sessions") {
         const rows = sessionRowsOf(top)
+        if (input === "N") {
+          const context = contextFor()
+          if (context) void openNewSession(context)
+          return
+        }
         if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, rows.length) })
         if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, rows.length) })
         const row = rows[clamp(top.selected, rows.length)]
@@ -2388,6 +2416,38 @@ export function App(props: AppProps) {
         </>,
       )
     }
+    if (top.type === "teams") {
+      const teams = top.choices.teams
+      const at = clamp(top.selected, teams.length)
+      const chosen = teams[at]
+      const listWindow = windowOf(teams, at, Math.max(1, bodyHeight - 7))
+      const liveOn = (id: string) => top.live.filter((l) => l.team.id === id).length
+      return box(
+        "green",
+        <>
+          <Text bold wrap="truncate-end">
+            New session <Text color="gray">· which team will it work on?</Text>
+          </Text>
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          {listWindow.items.map((team, index) => (
+            <Text key={team.id} wrap="truncate-end" inverse={listWindow.start + index === at}>
+              <Text bold>{cleanLine(team.id).padEnd(4)}</Text>
+              {cleanLine(team.name ?? "unnamed")}
+              <Text color="gray">
+                {team.level ? ` · ${cleanLine(team.level)}` : ""}
+                {liveOn(team.id) ? ` · ${liveOn(team.id)} live` : ""}
+              </Text>
+            </Text>
+          ))}
+          {chosen?.summary ? (
+            <Box height={3} overflow="hidden" flexShrink={0}>
+              <Text color="gray" wrap="wrap">{cleanLine(chosen.summary)}</Text>
+            </Box>
+          ) : null}
+          <Text color="gray" wrap="truncate-end">↑↓ · ⏎ choose · Esc cancels</Text>
+        </>,
+      )
+    }
     if (top.type === "sessions") {
       const rows = sessionRowsOf(top)
       // Marks and delivery, offered where the app is on this machine and the reader holds them.
@@ -2474,9 +2534,9 @@ export function App(props: AppProps) {
           <Text color="gray" wrap="truncate-end">
             {insideTmux()
               ? compact
-                ? `⏎ right · + below · e · ${s.beside ? "F X · " : ""}${markKeys ? `${markKeys.replace(/ · /g, " ").trim()} · ` : ""}Esc`
-                : `↑↓ · ⏎ on the right · + below it (up to ${MAX_BESIDE}) · e its episode${s.beside ? " · F focus · X detach" : ""}${markKeys} · Esc`
-              : `↑↓ · ⏎ open · e its episode${markKeys} · Esc`}
+                ? `⏎ right · + below · e · N new · ${s.beside ? "F X · " : ""}${markKeys ? `${markKeys.replace(/ · /g, " ").trim()} · ` : ""}Esc`
+                : `↑↓ · ⏎ on the right · + below it (up to ${MAX_BESIDE}) · e its episode · N new on a team${s.beside ? " · F focus · X detach" : ""}${markKeys} · Esc`
+              : `↑↓ · ⏎ open · e its episode · N new on a team${markKeys} · Esc`}
           </Text>
         </>,
       )

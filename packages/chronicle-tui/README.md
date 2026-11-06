@@ -39,6 +39,7 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `B` | light or bank the fire in the forge, for someone who may tend it (the header says which it is); what changes is shown first, `y` does it |
 | `t` | the episode's companion seat (Mia) through tide: the plan first, `y` runs it only when it would act, `A` asks again archiving the running session |
 | `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux: Enter shows one on the right, `+` adds one below it (two at most), `e` goes to its episode; the list stays open. Outside tmux, Enter hands the terminal over until you detach |
+| `N` | a new tmux session on a team, from the list or from `T`: choose the team, then its name, folder, agent, Remote Control and first prompt. The plan is shown first, `y` starts it, and `T` opens with it selected |
 | `F`, `X` | with sessions on the right: focus them in turn (Alt+s in one comes back); detach them all (they go on). Inside a split, `prefix prefix d` detaches that one; its border says so |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
 | `?` | all keys, the sessions list's, the marks window's and `y` among them; it scrolls when the screen is shorter (↑↓ PgUp PgDn g G) · `q` quits from the main view (in a window it closes the window) · `Q` quits from any window, except while typing the filter · Ctrl+C quits too |
@@ -65,13 +66,21 @@ starts a tmux session on a team.
 mct                                    # every team, its leads, its live tmux sessions
 mct list                               # every team in two or three lines: what it is for, in its own words
 mct T1                                 # one team: how a session joins it, its live sessions, its README section
+mct new                                # on a terminal: the form that `N` opens in the browser
 mct new T1 t1-url-return               # a tmux session on T1 in this folder, Claude waiting for your prompt
 mct new T1 t1-url-return --cwd ~/src/app --launch claude -d
 mct new T1 t1-url-return --dry-run     # the tmux commands, nothing run
 mct new T1 t1-url-return --remote -d "Read the AGENTS.md here, then wait for me."
 mct new T1 t1-url-return --mission <prompt>.v2 --authorized-by <who> -a
 mct --help                             # the options, then the team list
+mct list --json                        # the teams and what this host may launch, for a program
+mct new T1 t1-x --dry-run --json       # the plan and its fingerprint, for a program
+mct new T1 t1-x --json --expect <fp>   # start that plan and no other: the pane, or exit 4 with why
 ```
+
+A host names what a person may choose to start an agent with: `MIADI_TEAM_LAUNCH`
+first, then the comma list `MIADI_TEAM_LAUNCHES`, then `claude`. The browser's form
+and the Tide cockpit offer these names and no others.
 
 `new` creates the session, declares its team with the tmux session option
 `@miadi-team`, then starts the agent in its pane, in that order: the agent's

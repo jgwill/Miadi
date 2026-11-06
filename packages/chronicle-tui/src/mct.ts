@@ -5,6 +5,7 @@
  *   mct                          every team, its leads and its live tmux sessions
  *   mct T1                       one team
  *   mct new T1 <session>         a tmux session on T1, an agent waiting for your prompt
+ *   mct new                      on a terminal: the browser's form to choose it
  *
  * Exit codes: 0 ok, 1 failed, 2 usage.
  */

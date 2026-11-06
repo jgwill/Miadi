@@ -20,8 +20,20 @@ import {
   teamSummary,
   teamsFile,
   teamsMain,
+  teamLaunches,
+  sessionMinute,
+  withMinute,
   tmuxEnv,
 } from "../dist/index.js"
+
+const hasTmux = () => {
+  try {
+    execFileSync("tmux", ["-V"], { stdio: "ignore" })
+    return true
+  } catch {
+    return false
+  }
+}
 
 const LIST = {
   teams: [
@@ -293,4 +305,101 @@ test("a session from a mctgo draft starts with the id the draft was given (Episo
   fs.writeFileSync(path.join(projects, "-w", `${id}.jsonl`), "")
   assert.equal(draftSessionId({ MIADI_DRAFT_SESSION_ID: id }, () => "", projects), null)  // already a conversation: a second send
   fs.rmSync(projects, { recursive: true, force: true })
+})
+
+test("what a person may launch: the host's names, each marked when it bypasses permissions, and never a command line", () => {
+  assert.deepEqual(teamLaunches({}), [{ launch: "claude", bypass: false }])
+  assert.deepEqual(
+    teamLaunches({ MIADI_TEAM_LAUNCH: "miadia2", MIADI_TEAM_LAUNCHES: "claudeyolochronicle, claude, rm -rf /, miadia2" }),
+    [
+      { launch: "miadia2", bypass: true },
+      { launch: "claudeyolochronicle", bypass: true },
+      { launch: "claude", bypass: false },
+    ],
+  )
+})
+
+test("a typed name ends in the minute, once, with its spaces as dashes", () => {
+  assert.equal(sessionMinute(new Date(2026, 10, 5, 19, 7)), "2611051907")
+  assert.equal(withMinute("t1-tide url return", "2611051907"), "t1-tide-url-return-2611051907")
+  assert.equal(withMinute("t1-x-2610010101", "2611051907"), "t1-x-2610010101")
+  assert.equal(withMinute("t1-", "2611051907"), "t1-2611051907")
+  assert.equal(withMinute("   ", "2611051907"), "")
+})
+
+test("mct list --json gives each team's words and what this host may launch", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mct-json-"))
+  fs.writeFileSync(path.join(dir, "teams.json"), JSON.stringify(LIST))
+  fs.writeFileSync(path.join(dir, "README.md"), '## T1 · Session continuity\n\n- **Desired outcome (2026-09-01):** "All sessions come back."\n')
+  const out = []
+  const code = await teamsMain(["list", "--json"], { out: (t) => out.push(t), err: () => {}, env: { MIADI_TEAMS_FILE: path.join(dir, "teams.json"), MIADI_TEAM_LAUNCH: "miadia2" } })
+  assert.equal(code, 0)
+  const answer = JSON.parse(out.join(""))
+  assert.equal(answer.teams[0].summary, "All sessions come back.")
+  assert.deepEqual(answer.teams[0].folders, LIST.teams[0].folders)
+  assert.equal(answer.teams[1].summary, null)
+  assert.equal(answer.launches[0].launch, "miadia2")
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test("mct new --json plans with a fingerprint, starts only that plan, and refuses in words", { skip: !hasTmux() && "no tmux here" }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mct-new-json-"))
+  fs.writeFileSync(path.join(dir, "teams.json"), JSON.stringify(LIST))
+  const env = { ...process.env, MIADI_TEAMS_FILE: path.join(dir, "teams.json"), TMUX_TMPDIR: dir, MIADI_PRIMERS_DIR: path.join(dir, "primers"), TMUX: "", TMUX_PANE: "", SHELL: "/bin/sh" }
+  delete env.MIADI_DRAFT_SESSION_ID
+  const primed = []
+  const run = async (...args) => {
+    const out = []
+    const code = await teamsMain(["new", ...args], { out: (t) => out.push(t), err: (t) => out.push(t), env, cwd: dir, tty: false, prime: (...a) => primed.push(a) })
+    return { code, answer: JSON.parse(out.join("")) }
+  }
+  const tmux = (...args) => execFileSync("tmux", args, { env, encoding: "utf8" }).trim()
+  try {
+    const plan = await run("T1", "t1-web-2611051907", "--cwd", dir, "--no-launch", "--dry-run", "--json")
+    assert.equal(plan.code, 0)
+    assert.equal(plan.answer.state, "ready")
+    assert.equal(plan.answer.launch, null)
+    assert.match(plan.answer.fingerprint, /^[0-9a-f]{16}$/)
+    assert.equal(plan.answer.commands[0], `tmux new-session -d -s t1-web-2611051907 -c ${dir}`)
+
+    // Nothing ran for the plan, and a plan other than the one shown is not started.
+    const other = await run("T1", "t1-web-2611051907", "--cwd", dir, "--no-launch", "--json", "--expect", "0000000000000000")
+    assert.equal(other.code, 4)
+    assert.equal(other.answer.state, "changed")
+    assert.equal(other.answer.fingerprint, plan.answer.fingerprint)
+
+    const started = await run("T1", "t1-web-2611051907", "--cwd", dir, "--no-launch", "--json", "--expect", plan.answer.fingerprint)
+    assert.equal(started.code, 0)
+    assert.equal(started.answer.state, "started")
+    assert.match(started.answer.pane, /^%\d+$/)
+    assert.equal(tmux("show-options", "-v", "-t", "=t1-web-2611051907:", "@miadi-team"), "T1")
+
+    const again = await run("T1", "t1-web-2611051907", "--cwd", dir, "--no-launch", "--dry-run", "--json")
+    assert.equal(again.code, 4)
+    assert.equal(again.answer.state, "refused")
+    assert.match(again.answer.reason, /already exists/)
+
+    const noFolder = await run("T1", "t1-web-2", "--cwd", path.join(dir, "nowhere"), "--dry-run", "--json")
+    assert.equal(noFolder.code, 4)
+    assert.match(noFolder.answer.reason, /Not a folder/)
+    const noTeam = await run("T9", "t9-web", "--cwd", dir, "--dry-run", "--json")
+    assert.equal(noTeam.code, 4)
+    assert.match(noTeam.answer.reason, /No team "T9"/)
+
+    // A primer is written for the helper, never on the agent's command line.
+    const withPrimer = await run("T2", "t2-web", "--cwd", dir, "--launch", "true", "--prompt", "Read this, then wait.", "--json")
+    assert.equal(withPrimer.code, 0)
+    assert.equal(primed.length, 1)
+    assert.equal(fs.readFileSync(withPrimer.answer.primer_file, "utf8"), "Read this, then wait.")
+    assert.ok(!withPrimer.answer.agent.includes("Read this"))
+  } finally {
+    try { tmux("kill-server") } catch {}
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("at a terminal `mct new` opens the form; for a program it stays a usage error", async () => {
+  const err = []
+  assert.equal(await teamsMain(["new", "T1", "--json"], { out: () => {}, err: (t) => err.push(t), env: { MIADI_TEAMS_FILE: "/nonexistent" }, tty: true }), 2)
+  assert.match(err.join(""), /needs a team id and a session name/)
 })
