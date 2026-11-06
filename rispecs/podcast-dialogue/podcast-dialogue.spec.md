@@ -59,6 +59,16 @@ Produces the audio of a dialogue.
 `voice_publish_dialogue`, on the voice MCP server.
 - **Behavior:** Resolves the episode the agent names and refuses an episode it cannot find. Passes the turns, the return address and the passengers to the client, and answers with the joined track's playable address first and each turn's after it.
 
+### Podcast Request
+
+A person sends text, a session, or both, and receives a track without opening a session of their own. `POST /api/voice/podcast` in the Miadi app takes `{ content?, session?, episode?, ceremony?, focus?, listener?, cast?, minutes?, lang?, writer?, team? }`. `session` is a tmux session's name or an agent session's id. Its last message is what the podcast speaks about when no content is sent. The cast defaults to Ava and Mia, the team to T6 and the writer to the Sonnet class. The launcher and the model come from the host's table, never from the request. A start takes a named person who holds `tide_submit`.
+
+The request lives in a folder, `$MIADI_FACTORY_DIR/podcasts/<yyMMddHHmm>-<8 hex>`, and the terminal on the team starts in it. `GET /api/voice/podcast/<id>` reads its state from the files: `started`, `handoff`, `written`, `published` with `listen`, `failed` or `refused`.
+
+### Reading Handoff
+
+`podcast-run.mjs handoff <folder>` in the `mia-ava-podcast` skill takes no writing model. Code lists the candidates: the session's earlier exchanges and digest, the files the message names, the files the session wrote, and the text files of the episodes it names. A candidate is a text file under `MIADI_PODCAST_READ_ROOTS`, never a dotfile store, and never a file that looks as if it holds a key. `read-gate.mjs` (Episode 564) judges each one with the message as what is already known. A file scores relevant times new, the best that fit `MIADI_PODCAST_READ_LINES` (500) are admitted, and a file under 0.4 stays closed. When Jev gives no answer, the writer chooses and says so.
+
 ## Data
 
 ### DialogueTurn
