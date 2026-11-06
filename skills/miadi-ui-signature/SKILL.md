@@ -205,7 +205,7 @@ file where every control has an icon. That is why Jev looks and does not decide 
 
 - `components/tide/open-in-tide.tsx`: the seat row, the unfold, the confirm, the live dot.
 - `components/tide/mission-badge.tsx`: the pill and its glyph menu.
-- `components/section-nav.tsx` and `.nav-*` in `app/globals.css`: icons with the direction
-  accent through `--nav-c`.
+- `components/nav/site-nav.tsx` and `.nav-*` in `app/globals.css`: the site bar, its menus and the
+  phone sheet, drawn from a map per viewer (`lib/nav/`).
 - `/etc/claude-code/skills/miadi-chronicle-twine-style-signature`: the chalkboard signature of
   Chronicle Twine books, a separate surface with its own rules.

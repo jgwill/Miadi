@@ -13,8 +13,7 @@ const PASTE_BUTTON_CLASS =
   "absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
 /* Extended lookups — RedStone and Lattice keys. These are typed rarely enough
- * that they no longer hold a permanent seat in the bar; the toggle in
- * components/section-nav.tsx opens this row on demand. */
+ * that they hold no seat in the bar; they live in the Search Center. */
 export function NavKeyPanel() {
   const [redstoneKey, setRedstoneKey] = useState("")
   const [latticeKey, setLatticeKey] = useState("")

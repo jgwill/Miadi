@@ -1,9 +1,7 @@
-import { headers } from "next/headers"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { SignInPrompt } from "@/components/community/page-shell"
-import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { may } from "@/lib/identity"
-import { currentIdentity, currentTier } from "@/lib/session"
+import { currentIdentity, currentTier, trustedTailnetReader } from "@/lib/session"
 
 /**
  * Who a page is for, decided on the server before the page loads anything.
@@ -35,21 +33,6 @@ function NotForYou({ title, message }: { title: string; message: string }) {
       <AlertDescription>{message}</AlertDescription>
     </Alert>
   )
-}
-
-/**
- * True on the trusted tailnet service with an allowlisted login, the same
- * trust `requireApiAccess` gives reads (lib/api-gate.ts). The pages behind the
- * door only read; their writes still ask for a writer credential.
- */
-async function trustedTailnetReader(): Promise<boolean> {
-  try {
-    const incoming = await headers()
-    const host = incoming.get("host") ?? "localhost"
-    return isTrustedTailnetRequest(new Request(`https://${host}/`, { headers: new Headers(incoming) }))
-  } catch {
-    return false
-  }
 }
 
 /** Null when the signed-in person may see the page, otherwise the door to render instead. */

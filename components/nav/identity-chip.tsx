@@ -1,92 +1,97 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogIn, LogOut, ShieldCheck, UserRound, UserPlus, Users } from "lucide-react";
+import { CircleDashed, LoaderCircle, LogIn, LogOut, UserPlus, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { api, can, initials, type Me } from "@/lib/community/client";
-import { cn } from "@/lib/utils";
 import { ReturnLink } from "@/components/community/return-link";
+import { BarPanel } from "@/components/nav/bar-panel";
+import { useViewer } from "@/components/nav/viewer";
+import { api, initials } from "@/lib/community/client";
+import { cn } from "@/lib/utils";
 
 /**
- * Who is here, in the bar. Anonymous: a sign-in door and a register door.
- * Signed in: the person's initials, and a menu to the profile, the circles,
- * the admin (when the role carries it), and sign-out.
+ * Who is here, in the bar. Not signed in: a sign-in door and a register door. Signed in: the person,
+ * and a panel to the profile and sign-out; what else they may reach is in the bar's menus. While the
+ * site cannot say who this is, it shows that, never a sign-in door to someone already signed in.
  */
 export function IdentityChip() {
   const pathname = usePathname();
-  const [me, setMe] = useState<Me | null | undefined>(undefined);
-
-  useEffect(() => {
-    let alive = true;
-    const refresh = () => {
-      api<Me>("/api/identity/me").then((r) => { if (alive) setMe(r.ok ? r.data : null); }).catch(() => { if (alive) setMe(null); });
-    };
-    refresh();
-    // Signing in or registering happens on a page without a route change; the
-    // pages announce it and the chip listens. Focus covers a token issued in
-    // another tab.
-    window.addEventListener("miadi:identity", refresh);
-    window.addEventListener("focus", refresh);
-    return () => {
-      alive = false;
-      window.removeEventListener("miadi:identity", refresh);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [pathname]);
+  const { person, pending } = useViewer();
 
   async function signOut() {
     await api("/api/identity/login", { method: "DELETE" });
-    setMe(null);
     window.location.href = "/me";
   }
 
-  if (me === undefined) return <span className="nav-icon-btn opacity-50" aria-hidden="true"><UserRound className="h-4 w-4" /></span>;
+  if (pending === "asking") {
+    return <span role="img" className="nav-icon-btn" aria-label="Reading who you are" title="Reading who you are"><LoaderCircle size={16} strokeWidth={1.9} aria-hidden="true" className="animate-spin motion-reduce:animate-none" /></span>;
+  }
+  if (pending === "unreadable") {
+    return <span role="status" className="nav-unknown" title="This tries again when you come back to the tab."><CircleDashed size={16} strokeWidth={1.9} aria-hidden="true" className="shrink-0" /><span className="sr-only lg:not-sr-only">Who you are cannot be read right now</span></span>;
+  }
 
-  if (!me) {
+  if (!person) {
     return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button" className="nav-icon-btn" aria-label="Sign in or register" title="Sign in or register">
-            <UserRound aria-hidden="true" className="h-4 w-4" />
+      <BarPanel
+        button={(props) => (
+          <button {...props} className="nav-door miadi-press" title="Sign in or register">
+            <LogIn size={16} strokeWidth={1.9} aria-hidden="true" className="nav-accent shrink-0" />
+            Sign in
           </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>Not signed in</DropdownMenuLabel>
-          <DropdownMenuItem asChild><ReturnLink><LogIn className="mr-2 h-4 w-4" aria-hidden="true" />Sign in with a token</ReturnLink></DropdownMenuItem>
-          <DropdownMenuItem asChild><ReturnLink door="register"><UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />Register with a code</ReturnLink></DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild><Link href="/circles"><Users className="mr-2 h-4 w-4" aria-hidden="true" />Circles</Link></DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        )}
+      >
+        {() => (
+          <>
+            <ReturnLink className="nav-row miadi-press">
+              <LogIn size={17} strokeWidth={1.9} aria-hidden="true" className="nav-row-icon" />
+              <span className="nav-row-label">Sign in with a token</span>
+            </ReturnLink>
+            <ReturnLink door="register" className="nav-row miadi-press">
+              <UserPlus size={17} strokeWidth={1.9} aria-hidden="true" className="nav-row-icon" />
+              <span className="nav-row-label">Register with a code</span>
+            </ReturnLink>
+          </>
+        )}
+      </BarPanel>
     );
   }
 
-  const admin = can(me, "manage_people");
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" className={cn("nav-icon-btn gap-2 px-1.5", pathname.startsWith("/me") && "nav-icon-btn--on")} aria-label={`Signed in as ${me.person.name}. Open your menu`} title={me.person.name}>
-          <Avatar className="h-6 w-6">
-            <AvatarFallback className="text-[11px] font-semibold">{initials(me.person.name)}</AvatarFallback>
+    <BarPanel
+      button={(props, open) => (
+        <button
+          {...props}
+          className={cn("nav-icon-btn miadi-press gap-2 px-1.5", pathname.startsWith("/me") && "nav-icon-btn--on")}
+          aria-label={open ? "Close your menu" : `Signed in as ${person.name}. Open your menu`}
+          title={person.name}
+        >
+          <Avatar className="nav-avatar h-6 w-6">
+            <AvatarFallback className="bg-transparent text-[11px] font-semibold text-foreground">{initials(person.name)}</AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-[9rem] truncate text-sm font-medium 2xl:inline">{me.person.name}</span>
+          <span className="hidden max-w-[9rem] truncate text-sm font-medium text-foreground xl:inline">{person.name}</span>
         </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuLabel className="space-y-0.5">
-          <div className="truncate">{me.person.name}</div>
-          <div className="text-xs font-normal text-muted-foreground">{me.role_label}{me.system ? " · shared token" : ""}</div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild><Link href="/me"><UserRound className="mr-2 h-4 w-4" aria-hidden="true" />My profile &amp; tokens</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href="/circles"><Users className="mr-2 h-4 w-4" aria-hidden="true" />Circles</Link></DropdownMenuItem>
-        {admin && <DropdownMenuItem asChild><Link href="/admin"><ShieldCheck className="mr-2 h-4 w-4" aria-hidden="true" />Admin</Link></DropdownMenuItem>}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => { void signOut(); }}><LogOut className="mr-2 h-4 w-4" aria-hidden="true" />Sign out</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      )}
+    >
+      {(close) => (
+        <>
+          <div className="nav-panel-who">
+            <p className="nav-row-label truncate">{person.name}</p>
+            <p className="nav-row-description">{person.roleLabel}{person.shared ? " · shared token" : ""}</p>
+          </div>
+          {/* A shared token has no profile and no tokens of its own (/me says so). */}
+          {!person.shared && (
+            <Link href="/me" onClick={close} className="nav-row miadi-press">
+              <UserRound size={17} strokeWidth={1.9} aria-hidden="true" className="nav-row-icon" />
+              <span className="nav-row-label">My profile &amp; tokens</span>
+            </Link>
+          )}
+          <button type="button" onClick={() => { void signOut(); }} className="nav-row miadi-press w-full text-left">
+            <LogOut size={17} strokeWidth={1.9} aria-hidden="true" className="nav-row-icon" />
+            <span className="nav-row-label">Sign out</span>
+          </button>
+        </>
+      )}
+    </BarPanel>
   );
 }

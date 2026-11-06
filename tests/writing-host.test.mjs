@@ -217,7 +217,7 @@ await test("S4 and S6: on that host the desk has no portal link and no Pinned pa
   assert.match(client, /\{!onWritingHost && <PinnedPanel /)
   assert.match(client, /\{!onWritingHost && \(\s*<Link href="\/ncp"/)
   const chrome = readFileSync(new URL("../components/site-chrome.tsx", import.meta.url), "utf8")
-  assert.match(chrome, /factoryOrigin === null && <SectionNav/)
+  assert.match(chrome, /factoryOrigin === null && <SiteNav/)
   // Nothing at the desk reads what waits on a person.
   for (const file of ["desk-client.tsx", "memory-panel.tsx", "story-threads.tsx", "pinned-panel.tsx", "works.tsx", "translated.tsx", "desk-voice.tsx"]) {
     const source = readFileSync(new URL(`../app/ncp/desk/[episode]/${file}`, import.meta.url), "utf8")
