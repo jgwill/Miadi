@@ -84,4 +84,6 @@ export {
   type SteeringGrant,
   type TmuxLike,
 } from "./steer.js";
+export { reviewDraft, redactForJev, namesExactPlace, runningMissions, draftReviewService, MAX_ROUNDS, type DraftReview, type DraftReviewService, type Finding } from "./draft-review.js";
+export { BUILT_IN_STANDARD, parseStandard, standardSource, STANDARD_NAME, type MissionStandard, type StandardAspect, type StandardSource } from "./mission-standard.js";
 export { VERSION } from "./version.js";

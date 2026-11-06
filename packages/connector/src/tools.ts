@@ -59,6 +59,7 @@ import {
 import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, versionOf } from "./revisions.js";
 import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
+import type { DraftReview, DraftReviewService } from "./draft-review.js";
 import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
 import { authorizationReceipt, authorizeProvider, CHOICE_PROVIDERS, isPersonId, needsPersonChoice, providerPolicyOf, type ProviderAuthorization } from "./provider-policy.js";
 import {
@@ -102,6 +103,19 @@ import {
   type MiadiText,
 } from "./episode-files.js";
 
+/** Which standard judges a mission now, and whether Jev takes part; no key value is read into it. */
+async function standardStatus(service: DraftReviewService) {
+  const standard = await service.standard();
+  return {
+    name: standard.name,
+    version: standard.version,
+    source: standard.source,
+    ...(standard.note ? { note: standard.note } : {}),
+    aspects: standard.aspects.map((a) => ({ code: a.code, name: a.name, requires: a.requires, settled_by: a.settled_by })),
+    jev: service.jevConfigured ? "configured" : "unconfigured",
+  };
+}
+
 export interface ToolContext {
   config: ConnectorConfig;
   miadi: MiadiClient;
@@ -124,6 +138,8 @@ export interface ToolContext {
   modelOf?: (provider: ProviderId) => string | null;
   /** A Jev decider; tests inject a synthetic fixture. Absent, the connector's env decides (jgwill/Miadi#913). */
   jevAdapter?: JevAdapter;
+  /** The report a drafted mission gets against the mission standard (jgwill/Miadi#939). */
+  draftReview?: DraftReviewService;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
 }
@@ -200,6 +216,9 @@ const primaryIssue = z
   .regex(/^[\w.-]+\/[\w.-]+#\d+$/)
   .optional()
   .describe("owner/repo#n: the one issue this mission implements. Other refs stay related. Without it, mission_status can only infer the mission from the first issue in refs (jgwill/Miadi#913).");
+
+const deliveryField = z.string().min(1).max(500).optional().describe("The one exact place the result lands: a path, a branch, a pull request, an issue, a review or an episode. Not a kind of place or a choice among places (jgwill/Miadi#939).");
+const personWordsField = z.string().min(1).max(4000).optional().describe("The person's own words, verbatim from your conversation, for any rule, correction or decision the mission credits to them. The person reads them on the card and the worker reads them in the brief.");
 
 /** Refs with the declared primary issue first, never duplicated. */
 function withPrimary(refs: string[], primary: string | undefined): string[] {
@@ -355,6 +374,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     });
   };
 
+  /** A person's standing preferences are read by that person and by the write tier. */
+  const reviewShownTo = (review: DraftReview | undefined, r: ConnectorRecord, reader: MiadiPerson) =>
+    review ? (reader.api_tier === "write" || r.actor.person_id === reader.id ? review : { ...review, preferences: [] }) : null;
+
+  /** The report for a mission's current version; a failure here never refuses the request (jgwill/Miadi#939). */
+  const draftReviewOf = async (r: ConnectorRecord) =>
+    ctx.draftReview ? ctx.draftReview.review(all().find((x) => x.id === r.id) ?? r, all()) : { state: "unavailable", message: "This connector runs no draft review." };
+
   /**
    * A forwarded steer's record moves when the runtime's evidence moves: done once the model has it,
    * stopped once it never will. The ledger then agrees with its delivery on every surface that reads it
@@ -476,6 +503,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ledger: "connector ledger (append-only, /srv/miadi/connector)",
         },
         tools: TOOL_STATUS,
+        mission_standard: ctx.draftReview ? await standardStatus(ctx.draftReview) : { state: "unavailable" },
         // Registered is not operational: whether a steer can reach a pane on this host now (jgwill/Miadi#909).
         steering: { ...steeringTransport(ctx.tmux), runtime_route: ctx.steeringRuntime ? "configured" : "not_configured", contract: STEERING_CONTRACT },
         foundation_read: {
@@ -1001,6 +1029,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         ...(r.kind === "session_steer_request" && ctx.steeringRuntime && person.api_tier === "write" ? { delivery: readSteerDelivery(ctx.steeringRuntime, all().find((x) => x.id === r.id) ?? r) ?? undefined } : {}),
         // Where the request stands, in the words every surface uses (jgwill/Miadi#889).
         projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
+        ...(r.kind === "run_request" || r.kind === "work_proposal" ? { draft_review: reviewShownTo(ctx.draftReview?.stored(r), r, person) } : {}),
         ...(r.approval_state === "revision_requested"
           ? { revision: { instructions: (r.completion_receipt as { instructions?: string } | undefined)?.instructions, next: `Revise it in place: revise_pending_request with request_id ${r.id} and expected_version ${versionOf(r)}.` } }
           : {}),
@@ -1538,6 +1567,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         refs,
         primary_issue: primaryIssue,
         repo: z.string().max(120).optional(),
+        delivery: deliveryField,
+        person_words: personWordsField,
         ...base,
       },
       annotations: WRITE,
@@ -1553,9 +1584,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         idempotency_key: a.idempotency_key,
         state: "pending",
         approval_state: "awaiting_approval",
-        body: { title: a.title, desired_outcome: a.desired_outcome, repo: a.repo, ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}) },
+        body: {
+          title: a.title,
+          desired_outcome: a.desired_outcome,
+          repo: a.repo,
+          ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
+          ...(a.delivery ? { delivery: a.delivery } : {}),
+          ...(a.person_words ? { person_words: a.person_words } : {}),
+        },
       });
-      return { ...r, approval_url: approvalUrl(r.id) };
+      return { ...r, approval_url: approvalUrl(r.id), draft_review: await draftReviewOf(r) };
     }),
   );
 
@@ -1745,10 +1783,12 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       description:
         "Ask for an agent session to do one bounded task. The request waits for a person with Miadi's write tier to approve it on the returned approval_url; once approved, a brief is queued for the factory intake, which opens or reaches the session within minutes. Read it back with get_run_result. This is for a new mission only: to change a request that still awaits a decision, call revise_pending_request with its id, so the person keeps one card to decide.",
       inputSchema: {
-        task: z.string().min(1).max(12000).describe("What the session does and what it returns."),
+        task: z.string().min(1).max(12000).describe("What the session does and what it returns. State the result that will exist rather than the mechanism, unless the person asked for the mechanism."),
         circle,
         refs,
         primary_issue: primaryIssue,
+        delivery: deliveryField,
+        person_words: personWordsField,
         session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("An existing tmux session to hand it to, or a name for a new one."),
         cwd: z.string().max(300).optional().describe("Working folder for a new session (default: the factory runner's defaultCwd on the host)."),
         provider: z
@@ -1793,12 +1833,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           provider: a.provider,
           resolved_provider: resolution.provider.id,
           ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
+          ...(a.delivery ? { delivery: a.delivery } : {}),
+          ...(a.person_words ? { person_words: a.person_words } : {}),
           ...(a.steering ? { steering: a.steering } : {}),
         },
       });
       const authorization = providerAuthorizationOf(all().find((x) => x.id === r.id) ?? r)!;
       return {
         ...r,
+        draft_review: await draftReviewOf(r),
         provider: {
           requested: a.provider ?? null,
           resolved: resolution.provider.id,
@@ -1851,6 +1894,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             circle: circle.optional(),
             refs: z.array(z.string()).max(50).optional().describe("The whole new list of refs, replacing the old one."),
             primary_issue: primaryIssue,
+            delivery: deliveryField,
+            person_words: personWordsField,
             session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional(),
             cwd: z.string().max(300).optional(),
             provider: z.enum(["codex", "pi", "copilot", "claude"]).optional().describe("Verified installed on the connector host again, as request_authorized_run does."),
@@ -1890,6 +1935,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         for (const k of ["title", "desired_outcome", "repo"]) if (c[k] !== undefined) body[k] = c[k];
       }
       if (c.primary_issue !== undefined) body.primary_issue = c.primary_issue;
+      for (const k of ["delivery", "person_words"]) if (c[k] !== undefined) body[k] = c[k];
       const nextRefs = withPrimary(c.refs ?? live?.refs ?? [], c.primary_issue ?? (body.primary_issue as string | undefined));
       let record: ConnectorRecord;
       try {
@@ -1917,6 +1963,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const revisedAuthorization = providerAuthorizationOf(all().find((x) => x.id === (record.supersedes ?? record.id)));
       return {
         ...revisionOut(record.supersedes ? { ...record, id: record.supersedes } : record),
+        draft_review: await draftReviewOf(all().find((x) => x.id === (record.supersedes ?? record.id)) ?? record),
         revised: record.revision,
         ...(provider ? { provider } : {}),
         ...(revisedAuthorization ? { provider_authorization: authorizationOut(revisedAuthorization) } : {}),
@@ -2584,6 +2631,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           intention: r.intention,
           consequence: consequenceOf(r, providerAuthorizationOf(r)),
           detail: detailOf(r),
+          ...(r.kind === "run_request" || r.kind === "work_proposal"
+            ? {
+                delivery: (r.body as { delivery?: string }).delivery,
+                person_words: (r.body as { person_words?: string }).person_words,
+                draft_review: ctx.draftReview?.stored(r) ?? null,
+              }
+            : {}),
           ...(r.kind === "run_request" ? { provider_authorization: authorizationOut(providerAuthorizationOf(r)!) } : {}),
           approval_url: approvalUrl(r.id),
           projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
@@ -2787,11 +2841,11 @@ export const TOOL_STATUS: Record<string, string> = {
   register_source_intent: "live, contribute",
   record_handoff: "live, contribute",
   update_handoff: "live, contribute",
-  propose_work: "live, contribute, needs_approval (approving starts the work as a factory run)",
+  propose_work: "live, contribute, needs_approval (approving starts the work as a factory run; answers with draft_review)",
   prepare_calendar_event: "live, contribute (draft and .ics only)",
   propose_session_completion: "live, contribute, needs_approval (decision recorded, nothing closed)",
-  request_authorized_run: "live, contribute, needs_approval (queues a factory brief once approved; may name a verified provider and a bounded steering grant)",
-  revise_pending_request: "live, contribute (a waiting or sent-back run or proposal gets its next version; same id, same card)",
+  request_authorized_run: "live, contribute, needs_approval (queues a factory brief once approved; may name a verified provider and a bounded steering grant; answers with draft_review)",
+  revise_pending_request: "live, contribute (a waiting or sent-back run or proposal gets its next version; same id, same card; answers with draft_review)",
   get_request_history: "live (every version of a request, oldest first; whoever asked, or the write tier)",
   supersede_pending_requests: "live, contribute (retires named earlier requests still waiting and joins them as earlier versions of the one that stands)",
   request_session_steer: "live, contribute, write tier (one correction to a working agent, forwarded to its runtime; runs inside an approved run's steering grant, else one scoped human decision; get_capabilities.steering says whether the transport works now and which providers have an adapter)",

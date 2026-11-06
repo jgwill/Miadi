@@ -128,7 +128,7 @@ export interface JevAdapter {
 export interface JevRequest {
   state: Record<string, unknown>;
   model: string;
-  questions: Record<string, { type: "choice"; instructions: string; criteria: Record<string, string> }>;
+  questions: Record<string, { type: "choice" | "noul"; instructions: string; criteria: Record<string, string> }>;
 }
 
 // ── candidates, by deterministic policy ──

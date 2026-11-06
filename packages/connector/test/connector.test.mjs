@@ -157,6 +157,7 @@ writeFileSync(join(steering.claudeDir, "sessions", "100.json"), JSON.stringify({
 
 const connectorDeps = () => ({
   identify,
+  draftReviewEnv: {},
   fetchImpl: fakeFetch,
   factoryDir: factory,
   // The lister fails while a test has the tmux server down (jgwill/Miadi#922 R16).
@@ -1415,12 +1416,12 @@ test("the decisions card is a resource, show_decisions renders it, and decide_re
   const list = await rpc(ADMIN, "tools/list");
   const show = list.body.result.tools.find((t) => t.name === "show_decisions");
   const decideTool = list.body.result.tools.find((t) => t.name === "decide_request");
-  assert.equal(show._meta.ui.resourceUri, "ui://miadi/decisions-v1.html");
-  assert.equal(show._meta["openai/outputTemplate"], "ui://miadi/decisions-v1.html");
+  assert.equal(show._meta.ui.resourceUri, "ui://miadi/decisions-v2.html");
+  assert.equal(show._meta["openai/outputTemplate"], "ui://miadi/decisions-v2.html");
   assert.deepEqual(decideTool._meta.ui.visibility, ["app"]);
   assert.equal(decideTool._meta.ui.resourceUri, undefined, "ChatGPT refuses a widget on a card-only tool");
   assert.equal(decideTool._meta["openai/widgetAccessible"], true);
-  const res = await rpc(ADMIN, "resources/read", { uri: "ui://miadi/decisions-v1.html" });
+  const res = await rpc(ADMIN, "resources/read", { uri: "ui://miadi/decisions-v2.html" });
   assert.equal(res.body.result.contents[0].mimeType, "text/html;profile=mcp-app");
   assert.match(res.body.result.contents[0].text, /callTool\("decide_request"/);
 });
@@ -2603,4 +2604,51 @@ test("926 review R3: a brief the factory runner refused shows on the request wit
   assert.match(status.data.queue.note, /The factory runner refused to launch it: codex starts/);
   assert.ok(status.data.standing.outstanding.some((o) => /refused to launch it/.test(o)));
   assert.match(status.data.next_authorized_action, /refused to launch its provider/);
+});
+
+test("a drafted mission comes back with the standard's open aspects, and revising it clears them (jgwill/Miadi#939)", async () => {
+  const ask = async (...a) => (await call(...a)).data;
+  const first = await ask(READER, "request_authorized_run", { task: "Make the page load the list.", circle: "engineering", refs: [], intention: "Standard walk" });
+  assert.equal(first.approval_state, "awaiting_approval");
+  const review = first.draft_review;
+  assert.equal("verdict" in review, false);
+  assert.deepEqual(review.standard, { name: "mission-standard", version: 1, source: "built_in", note: "The connector holds no prompt store keys." });
+  assert.equal(review.jev.state, "unavailable", "the harness Jev answers only its own scripted questions");
+  assert.deepEqual(review.needs_revision.map((f) => f.aspect), ["S1", "S6"]);
+  assert.ok(review.not_checked.some((n) => n.aspect === "S2"));
+  assert.match(review.next_action, new RegExp(`request_id ${first.id} and expected_version 1`));
+
+  const revised = await ask(READER, "revise_pending_request", {
+    request_id: first.id,
+    expected_version: 1,
+    reason: "The person named the place and the issue.",
+    changes: { delivery: "jgwill/Miadi#939", refs: ["jgwill/Miadi#939"], person_words: "put it on the issue" },
+  });
+  assert.equal(revised.version, 2);
+  assert.deepEqual(revised.draft_review.needs_revision, []);
+  assert.equal(revised.draft_review.round, 2);
+  assert.deepEqual(revised.revised.changed.sort(), ["delivery", "person_words", "refs"]);
+
+  const again = await ask(READER, "get_run_result", { record_id: first.id });
+  assert.deepEqual(again.draft_review, revised.draft_review);
+
+  const shown = await rpc(ADMIN, "tools/call", { name: "show_decisions", arguments: { record_id: first.id } });
+  const card = shown.body.result.structuredContent.decisions[0];
+  assert.equal(card.delivery, "jgwill/Miadi#939");
+  assert.equal(card.person_words, "put it on the issue");
+  assert.equal(card.draft_review.version, 2);
+
+  const caps = await ask(READER, "get_capabilities");
+  assert.equal(caps.mission_standard.source, "built_in");
+  assert.equal(caps.mission_standard.jev, "configured");
+  assert.ok(caps.mission_standard.aspects.some((a) => a.code === "S5"));
+
+  // Asking again under the same key answers from the stored report.
+  const key = "standard-walk-2";
+  const once = await ask(READER, "propose_work", { title: "A proposal", desired_outcome: "A page exists.", circle: "engineering", refs: ["miadi-chronicle://564"], idempotency_key: key, delivery: "the usual place" });
+  assert.deepEqual(once.draft_review.needs_revision, []);
+  assert.ok(once.draft_review.not_checked.some((n) => n.aspect === "S1"), "with no answer from Jev, code cannot vouch for this delivery and the report says so");
+  const twice = await ask(READER, "propose_work", { title: "A proposal", desired_outcome: "A page exists.", circle: "engineering", refs: ["miadi-chronicle://564"], idempotency_key: key, delivery: "the usual place" });
+  assert.equal(twice.id, once.id);
+  assert.deepEqual(twice.draft_review, once.draft_review);
 });

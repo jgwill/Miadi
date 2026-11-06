@@ -29,6 +29,8 @@ import type { ConnectorConfig } from "./config.js";
 import type { TmuxLike } from "./steer.js";
 import type { DiscoveryProbe, ProviderId } from "./providers.js";
 import type { JevAdapter } from "./model-preflight.js";
+import { draftReviewService } from "./draft-review.js";
+import type { StandardSource } from "./mission-standard.js";
 import { VERSION } from "./version.js";
 
 export interface ConnectorDeps {
@@ -44,6 +46,10 @@ export interface ConnectorDeps {
   /** A provider's configured default model and a Jev decider (jgwill/Miadi#913); tests inject fakes. */
   modelOf?: (provider: ProviderId) => string | null;
   jevAdapter?: JevAdapter;
+  /** The environment the draft review reads its keys from (default process.env); tests pass their own (jgwill/Miadi#939). */
+  draftReviewEnv?: NodeJS.ProcessEnv;
+  /** Where the mission standard comes from (default the prompt store, then the built-in copy); tests pass their own. */
+  standardSource?: StandardSource;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). */
@@ -115,8 +121,10 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   app.post("/authorize/confirm", confirmLimit, express.urlencoded({ extended: false, limit: "16kb" }), (req, res, next) => {
     provider.confirm(req, res).catch(next);
   });
+  const draftReview = draftReviewService({ stateDir: config.stateDir, fetchImpl: deps.fetchImpl, adapter: deps.jevAdapter, env: deps.draftReviewEnv, source: deps.standardSource });
   const approvalDeps: ApprovalDeps = {
     config,
+    draftReview,
     ledger,
     miadi,
     identify: deps.identify,
@@ -168,6 +176,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       providersProbe: deps.providersProbe,
       modelOf: deps.modelOf,
       jevAdapter: deps.jevAdapter,
+      draftReview,
       steerSettleMs: deps.steerSettleMs,
       ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
     };
@@ -209,6 +218,7 @@ Every tool is offered on every connection. A client that loads tools on demand s
 Rules every tool keeps:
 - Every record names the person who made it, with a claim category: observed, hypothesis, desired_future, fiction or verified_implementation. Keep fiction and desired futures apart from what was observed.
 - Requests (runs, work proposals, review operations, Deep Diver, review-to-episode links, inquiry-to-episode weaves, session completion) are recorded as awaiting_approval. Nothing runs, publishes or closes until a person decides. After making a request, call show_decisions: it shows the request as a card in the conversation, where the person decides with their own click (or follows its approval page). Never claim a decision the card has not reported. The person may approve, approve with changes (their instructions are carried into what runs), send it back for revision with instructions (approval_state revision_requested; read the instructions with get_run_result and revise it in place with revise_pending_request), or decline.
+- A new or revised run or work proposal answers with draft_review: the aspects of the mission standard to revise, each with why, the question to settle and who can settle it. Read it before show_decisions. It carries no verdict, it advises and blocks nothing, and next_action says what to do. Answer what your conversation holds, ask the person the rest, then revise. preferences lists the person's standing preferences for you to apply. Fill delivery with the one exact place the result lands, and person_words with the person's own words, verbatim, for anything credited to them.
 - A mission is revised, never re-requested: to change a run or work proposal that still awaits a decision, call revise_pending_request with its id and the version you read (expected_version). It keeps one id, one approval page and one card; get_request_history shows every version. A new request_authorized_run or propose_work is for a new mission only. Requests made earlier as separate versions are joined with supersede_pending_requests, naming their exact ids, only when the person names or confirms them.
 - A research report (a Deep Research report) is delivered with save_research exactly as written, never summarised or shortened, with its sources; a long report goes in parts. Check the bytes and first and last lines the answer returns against what you sent.
 - An unknown id is answered as not found, never invented. A missing backing service is answered as unavailable.

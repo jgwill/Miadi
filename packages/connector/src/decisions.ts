@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { newSecret } from "./store.js";
 import { DEFAULT_DECISION_TOKEN_TTL } from "./config.js";
 
-export const DECISIONS_CARD_URI = "ui://miadi/decisions-v1.html";
+export const DECISIONS_CARD_URI = "ui://miadi/decisions-v2.html";
 /** The default lifetime of a card's decision token, in seconds; MIADI_CONNECTOR_DECISION_TOKEN_TTL changes it. */
 export const DECISION_TOKEN_TTL = DEFAULT_DECISION_TOKEN_TTL;
 /** Where the tokens travel in a result's `_meta`, keyed by record id. */
@@ -99,7 +99,30 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid va
 button[disabled]{opacity:.55;cursor:default}
 a{color:inherit}
 .done{color:var(--ok);font-weight:600}
-.fail{color:var(--err);font-weight:600}
+.std{border-top:1px solid var(--line);margin:8px 0;padding-top:8px;display:grid;gap:8px}
+h3{font-size:14px;margin:0;font-weight:600}
+.aspects{list-style:none;margin:4px 0;padding:0;display:grid;gap:14px}
+.asp{display:grid;grid-template-columns:16px 1fr;gap:6px;font-size:14px;overflow-wrap:anywhere}
+.asp .gl{margin-top:3px;color:var(--muted);display:block}
+.asp p{margin:1px 0}
+.asp .nm{color:var(--muted)}
+.asp .ask{font-weight:600}
+.asp details{margin:0}
+.asp details[open]{border-left:2px solid var(--accent);padding-left:8px;margin-top:2px}
+.asp summary{padding:8px 0}
+.who{display:flex;gap:8px;align-items:center}
+.who .settler{flex:1}
+.yours .settler{color:var(--fg);font-weight:600}
+.yours .gl{color:var(--accent)}
+.iconbtn{min-height:34px;width:34px;padding:0;display:inline-grid;place-items:center;flex:none;border-color:var(--accent);color:var(--accent)}
+.openL{display:none}
+details[open]>summary .openL{display:inline}
+details[open]>summary .closedL{display:none}
+.fact{margin:0;font-size:14px;overflow-wrap:anywhere}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.small{font-size:13px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+blockquote{margin:4px 0 0;padding-left:8px;border-left:2px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style></head><body><main id="root" aria-live="polite"><p class="note">Loading requests…</p></main>
 <script>
 (function(){
@@ -156,6 +179,71 @@ a{color:inherit}
       if(polls[r.id]<POLL_MAX)setTimeout(function(){follow(r,lost);},POLL_MS);
     });
   }
+  var SETTLED={drafter:"The drafting agent can answer this.",person:"Only you can answer this. Write it under Instructions.",bystander:"Only the person deciding can answer this, in their instructions.",local_agent:"A local agent can settle this from the running system."};
+  var ARROW='<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>';
+  var DASHED='<path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/>';var EYE='<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+  function glyph(label,paths){return '<svg role="img" aria-label="'+label+'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';}
+  // A redraw rebuilds the card: what the person typed and which reasons they opened stay.
+  var typed={};var whyOpen={};var boxes={};
+  function stateLine(label,paths,build){var row=el("div",{class:"asp state"});var g=el("span",{class:"gl"});g.innerHTML=glyph(label,paths);row.appendChild(g);var t=el("p",{class:"small"});build(t);row.appendChild(t);return row;}
+  // The mission standard's open aspects, for the person deciding: what only they can answer first, and no verdict (jgwill/Miadi#939).
+  function standardBlock(r,token){
+    var rv=r.draft_review;
+    var canAnswer=Boolean(token&&host()&&host().callTool);
+    var s=el("section",{class:"std","aria-label":"The mission standard"});
+    var list=rv?(rv.needs_revision||[]).slice().sort(function(a,b){var p=(b.settled_by==="person"?1:0)-(a.settled_by==="person"?1:0);return p||String(a.aspect).localeCompare(String(b.aspect));}):[];
+    var version=rv&&rv.standard?" v"+rv.standard.version:"";
+    s.appendChild(el("h3",null,list.length?list.length+" open on the mission standard"+version:"The mission standard"+version));
+    if(r.delivery){
+      var place=el("p",{class:"fact"});place.appendChild(el("span",{class:"small"},"The result lands at: "));var disputed=list.some(function(f){return f.aspect==="S1";});
+      place.appendChild(el("span",disputed?{class:"small"}:null,r.delivery));
+      if(disputed)place.appendChild(el("span",{class:"small"}," (S1 below asks about this)"));
+      s.appendChild(place);
+    }
+    if(r.person_words){var w=el("div");w.appendChild(el("p",{class:"small"},"The person's words, as the drafting agent quoted them:"));w.appendChild(el("blockquote",null,r.person_words));s.appendChild(w);}
+    if(!rv){s.appendChild(stateLine("Read it yourself",EYE,function(t){t.textContent="No check ran on this version of the mission. Read it yourself.";}));return s;}
+    if(!list.length)s.appendChild(stateLine("Nothing flagged",DASHED,function(t){t.textContent="Nothing flagged on the aspects checked.";}));
+    else{
+      var ul=el("ul",{class:"aspects"});
+      list.forEach(function(f){
+        var mine=f.settled_by==="person"&&canAnswer;
+        var row=el("li",{class:"asp"+(mine?" yours":"")});
+        var g=el("span",{class:"gl"});g.innerHTML=glyph("Open aspect",DASHED);row.appendChild(g);
+        var t=el("div");
+        var name=el("p",{class:"nm"});name.appendChild(el("span",{class:"code"},f.aspect));name.appendChild(el("span",null," "+f.name));t.appendChild(name);
+        t.appendChild(el("p",{class:"ask"},f.ask));
+        if(f.span&&f.span!==r.delivery)t.appendChild(el("p",{class:"small"},"The mission says: "+f.span));
+        if(f.note)t.appendChild(el("p",{class:"small"},f.note));
+        var who=el("div",{class:"who"});
+        who.appendChild(el("p",{class:"small settler"},(f.settled_by==="person"&&!canAnswer?SETTLED.bystander:SETTLED[f.settled_by])||f.settled_by));
+        if(mine){
+          var go=el("button",{type:"button",class:"iconbtn","aria-label":"Go to Instructions",title:"Go to Instructions"});go.innerHTML=ARROW;
+          go.addEventListener("click",function(){var box=boxes[r.id];if(box){if(box.scrollIntoView)box.scrollIntoView({block:"center"});box.focus();}});
+          who.appendChild(go);
+        }
+        t.appendChild(who);
+        var key=r.id+"/"+f.aspect;
+        var why=el("details");if(whyOpen[key])why.setAttribute("open","");
+        why.addEventListener("toggle",function(){whyOpen[key]=why.open;});
+        var sum=el("summary");sum.appendChild(el("span",{class:"closedL"},"Why"));sum.appendChild(el("span",{class:"openL"},"Hide why"));why.appendChild(sum);
+        why.appendChild(el("p",{class:"small"},f.why));
+        var by=String(f.checked_by||"").split(" ")[0]==="jev"?"Jev":f.checked_by==="code"?"a check in code":"the "+f.checked_by;
+        why.appendChild(el("p",{class:"small"},"Flagged by "+by+"."));
+        t.appendChild(why);
+        row.appendChild(t);ul.appendChild(row);
+      });
+      s.appendChild(ul);
+    }
+    var open={};list.forEach(function(f){open[f.aspect]=true;});
+    var rest=(rv.not_checked||[]).filter(function(n){return !open[n.aspect];});
+    if(rest.length)s.appendChild(stateLine("Read it yourself",EYE,function(t){
+      t.appendChild(el("span",null,"No check covers these, so read the mission for them: "));
+      rest.forEach(function(n,i){if(i)t.appendChild(el("span",null," · "));t.appendChild(el("span",{class:"code"},n.aspect));t.appendChild(el("span",null," "+n.name));});
+    }));
+    if(canAnswer&&list.some(function(f){return f.settled_by==="drafter";}))s.appendChild(el("p",{class:"small"},"To put the drafting agent's questions to it, say what to revise under Instructions and send it back."));
+    if(canAnswer&&list.length)s.appendChild(el("p",{class:"small"},"Approving as it stands starts the session, and the worker reads these questions with the task."));
+    return s;
+  }
   function card(r,token){
     var a=el("article",{"aria-label":r.title});
     a.appendChild(el("span",{class:"kind"},r.kind_label||r.kind));
@@ -163,6 +251,7 @@ a{color:inherit}
     a.appendChild(el("p",{class:"meta"},"Asked by "+r.by+(r.via?" through "+r.via:"")+" · "+new Date(r.created_at).toLocaleString()+(r.circle?" · "+r.circle+" circle":"")));
     a.appendChild(el("p",{class:"does"},r.consequence));
     if(r.intention)a.appendChild(el("p",null,r.intention));
+    if(!decided[r.id]&&!pending[r.id]&&r.projection&&r.projection.stage==="awaiting_decision"&&(r.kind==="run_request"||r.kind==="work_proposal"||r.draft_review||r.delivery||r.person_words))a.appendChild(standardBlock(r,token));
     var det=el("details");det.appendChild(el("summary",null,"What exactly is asked"));det.appendChild(el("pre",null,r.detail||""));a.appendChild(det);
     var status=el("p",{role:"status"});
     if(r.projection&&r.projection.stage!=="awaiting_decision"&&(!decided[r.id]||["recording","dispatching"].indexOf(r.projection.stage)===-1)){decided[r.id]=projectionView(r.projection);}
@@ -189,9 +278,13 @@ a{color:inherit}
     if(pending[r.id]){status.className="note";status.textContent="Recording your decision…";a.appendChild(status);return a;}
     if(!token||!host()||!host().callTool){a.appendChild(approvalLink());return a;}
     var ta=el("textarea",{"aria-label":"Instructions or changes (needed to approve with changes or send back)",placeholder:"Instructions or changes (needed to approve with changes or send back)"});
+    ta.value=typed[r.id]||"";boxes[r.id]=ta;
+    ta.addEventListener("input",function(){typed[r.id]=ta.value;});
     a.appendChild(ta);
     var row=el("div",{class:"row"});
-    var buttons=[["approve","Approve","primary"],["approve_with_changes","Approve with my changes",""],["request_revision","Send back for revision",""],["decline","Decline",""]];
+    // The ring on a mission would move with its report and read as a verdict, so a mission's buttons carry none (jgwill/Miadi#939).
+    var mission=r.kind==="run_request"||r.kind==="work_proposal";
+    var buttons=[["approve","Approve",mission?"":"primary"],["approve_with_changes","Approve with my changes",""],["request_revision","Send back for revision",""],["decline","Decline",""]];
     var btns=[];
     buttons.forEach(function(b){var x=el("button",{type:"button",class:b[2]},b[1]);x.addEventListener("click",function(){go(b[0]);});btns.push(x);row.appendChild(x);});
     a.appendChild(row);a.appendChild(status);

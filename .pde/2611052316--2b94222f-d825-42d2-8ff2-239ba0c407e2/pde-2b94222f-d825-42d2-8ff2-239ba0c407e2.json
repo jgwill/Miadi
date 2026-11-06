@@ -1,0 +1,451 @@
+{
+  "id": "2b94222f-d825-42d2-8ff2-239ba0c407e2",
+  "timestamp": "2026-11-06T04:16:53.410Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Mission standard and draft review for the Miadi connector\n\nGuillaume, 2026-11-05 (dictated, in order):\n\n\"the Miadi Factory Chimera connector it's actually creating missions using probably the factory runner package or something. Most often and not start a session and the quality of the mission has been drafted rarely is adequate the first time and I'm wondering if we can have a layer of prompts or workflow that could actually either review the mission or supply some potential area of enhancement to the agent that created them using the connecter. We might want to look at the episode 564 for the decision engine.\"\n\n\"how can we reach the client, which obviously is an agent working with a human ... How can we reach that agent with either an evaluation on the fly that the agent receives, something that tells him that there's a revision of his mission that needs to be done already, or ... can we do it automatically as well before the session that starts on the machine will actually carry on the work?\"\n\n\"If we send the mission text, how could it help evaluate different aspects and help it being either automatically revised by an agent that we run locally, or something that is returned to the agent that actually created the mission with clear aspect that needs revision, because it doesn't fit some standard or something that would make it happen.\"\n\nAfter reading a design reply he marked each part agreed and wrote: \"that's great, so I guess that the new version of the connecter will offer all of that\".\n\nEvidence, in miadi-chronicle://564 mission-draft-review-261105/README.md: 11 of 18 decided missions corrected by him; Jev on text separates only delivery_named; Jev flagged a dictated mechanism the reviewer missed; a blind reviewer returned revise on 10 of 10 and 27 findings (16 drafter, 11 person, 0 worker).\n\nDesign agreed: a versioned standard of aspects S1 where the result lands (Jev plus a required field), S2 who may release/deploy/start a session (reviewer), S3 running work on the same ground (code lists it, reviewer judges), S4 a dictated mechanism (Jev), S5 the person's words quoted for any rule credited to them (only the drafter can), S6 the episode and issue that hold the work (code). The person's standing preferences belong in the standard. The standard lives in the Langfuse prompt store so it changes without a connector release. A report lists aspects with span, why, ask and settled_by, with no overall verdict, and next_action. Findings return in the answer to request_authorized_run / propose_work / revise_pending_request and on the decision card. At most two automatic rounds. A freshness gate in code before delivery. Order: A1 standard, A2 connector checks and report (next connector version), A3 local reviewer on gaia for S2 and S3, A4 a local agent that revises from facts only, after about twenty rulings.\n",
+  "result": {
+    "primary": {
+      "action": "ship",
+      "target": "the mission standard and draft review in the next Miadi connector version, so an agent drafting a mission receives findings against a versioned standard before a session starts",
+      "urgency": "session",
+      "confidence": 0.9
+    },
+    "secondary": [
+      {
+        "action": "write",
+        "target": "A1: versioned standard of aspects S1 to S6 in the Langfuse prompt store, changeable without a connector release",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "include",
+        "target": "the person's standing preferences in the standard",
+        "implicit": false,
+        "dependency": "A1 standard",
+        "confidence": 0.9
+      },
+      {
+        "action": "build",
+        "target": "A2: connector checks for S1 (Jev plus a required field), S3 (code lists running work), S4 (Jev) and S6 (code)",
+        "implicit": false,
+        "dependency": "A1 standard",
+        "confidence": 0.9
+      },
+      {
+        "action": "build",
+        "target": "A2: report listing aspects with span, why, ask and settled_by, plus next_action, with no overall verdict",
+        "implicit": false,
+        "dependency": "A2 connector checks",
+        "confidence": 0.95
+      },
+      {
+        "action": "return",
+        "target": "findings in the answers of request_authorized_run, propose_work and revise_pending_request, and on the decision card",
+        "implicit": false,
+        "dependency": "A2 report",
+        "confidence": 0.95
+      },
+      {
+        "action": "limit",
+        "target": "automatic revision to at most two rounds",
+        "implicit": false,
+        "dependency": "A2 report returned to the drafting agent",
+        "confidence": 0.9
+      },
+      {
+        "action": "build",
+        "target": "freshness gate in code before delivery",
+        "implicit": false,
+        "dependency": "trace of the path from approved mission to delivery",
+        "confidence": 0.8
+      },
+      {
+        "action": "run",
+        "target": "A3: local reviewer on gaia that settles S2 and judges S3",
+        "implicit": false,
+        "dependency": "A2 released",
+        "confidence": 0.85
+      },
+      {
+        "action": "build",
+        "target": "A4: local agent that revises a mission from facts only",
+        "implicit": false,
+        "dependency": "about twenty recorded rulings",
+        "confidence": 0.8
+      },
+      {
+        "action": "read",
+        "target": "miadi-chronicle://564 decision engine and mission-draft-review-261105/README.md",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "trace",
+        "target": "how the connector creates a mission and whether the factory runner package carries it",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "provide",
+        "target": "Jev and Langfuse credentials to the connector process",
+        "implicit": true,
+        "dependency": "check of what the connector process holds",
+        "confidence": 0.75
+      },
+      {
+        "action": "open",
+        "target": "a jgwill/Miadi issue holding the design, since every commit and publish needs issue traceability",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "record",
+        "target": "each person's ruling on a finding in a countable form, which the A4 threshold requires",
+        "implicit": true,
+        "dependency": "A2 report",
+        "confidence": 0.8
+      },
+      {
+        "action": "publish",
+        "target": "the next @miadi/connector version and carry it to where it runs",
+        "implicit": true,
+        "dependency": "end-to-end walk of A2",
+        "confidence": 0.85
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "$MIADI_CHRONICLE_ROOT episode 564: mission-draft-review-261105/README.md",
+        "$MIADI_CHRONICLE_ROOT episode 564: decision engine material",
+        "packages/connector (tool handlers for request_authorized_run, propose_work, revise_pending_request, show_decisions; path to confirm)",
+        "the factory runner package under packages/ (name to confirm)",
+        "scripts/ops/miadi-delivery.sh",
+        "skills/miadi-ui-signature/SKILL.md (the decision card changes)"
+      ],
+      "tools_required": [
+        "Jev scoring",
+        "Langfuse prompt store",
+        "Miadi connector tools: request_authorized_run, propose_work, revise_pending_request, show_decisions, get_request_history",
+        "gh",
+        "pnpm publish",
+        "scripts/ui-gate"
+      ],
+      "assumptions": [
+        "The connector creates missions through the factory runner package (stated as 'probably').",
+        "miadi-chronicle://564 holds the decision engine that applies here.",
+        "The new connector version will offer all of the design (stated as 'I guess'), while the agreed order places A3 and A4 after it.",
+        "A drafting agent acts on findings returned in a tool answer.",
+        "Jev on mission text is useful for S1 because it separates delivery_named across the sample.",
+        "Jev is useful for S4, resting on one observed case of a dictated mechanism the reviewer missed.",
+        "A verdict adds nothing because the blind reviewer returned revise on 10 of 10.",
+        "Findings belong with the drafter and the person, because the 27 blind-review findings split 16 drafter, 11 person, 0 worker.",
+        "A sample of 18 decided missions and 10 reviewed drafts is adequate to set the first standard.",
+        "About twenty rulings is enough to let a local agent revise from facts only."
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "Langfuse prompt holding the versioned mission standard S1 to S6 and the person's standing preferences",
+        "Connector module for the mission checks and report (path set at implementation)",
+        "Freshness gate in code before delivery",
+        "Tests replaying the checks on the 18 decided missions",
+        "Ruling record that can be counted toward the A4 threshold",
+        "Local reviewer for S2 and S3 on gaia (A3, after the release)",
+        "Local revising agent (A4, after about twenty rulings)"
+      ],
+      "updates": [
+        "Connector answers of request_authorized_run, propose_work and revise_pending_request",
+        "Decision card shown by show_decisions and the approval page",
+        "Connector server instructions, so the drafting agent knows how to act on a report",
+        "@miadi/connector package version",
+        "Connector process environment, if Jev or Langfuse credentials are missing",
+        "miadi-chronicle://564 with what was delivered"
+      ],
+      "communications": [
+        "GitHub issue in jgwill/Miadi holding A1 to A4",
+        "Reply to Guillaume stating which parts the next connector version carries and which come after it"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "An agent drafting a mission learns what to revise before a session starts, from a standard that names each aspect.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "The first draft reaches adequate quality more often than the current 7 of 18 missions left uncorrected by Guillaume.",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "The standard changes without a connector release.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "State that the next connector version carries A1 and A2, and that A3 and A4 follow.",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Read the evidence and decision engine in miadi-chronicle://564.",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Trace the path from connector request to factory runner to session start.",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Check which Jev and Langfuse credentials the connector process holds.",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Assign each aspect to what settles it: S1 Jev plus a required field, S2 reviewer, S3 code then reviewer, S4 Jev, S5 drafter, S6 code.",
+          "confidence": 0.95,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Replay the checks on the 18 decided missions and compare with the 11 corrections.",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Walk one mission end to end through findings, revision in place and the card.",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Pass the UI gate and critic on the decision card change.",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Compare findings with the person's rulings and revise the standard.",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "A1: write the standard into the Langfuse prompt store.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "A2: ship connector checks and the report in the next connector version.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Return findings in tool answers and on the decision card, with at most two automatic rounds.",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Add the freshness gate in code before delivery.",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "A3: run the local reviewer on gaia for S2 and S3.",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "A4: build the local agent that revises from facts only, after about twenty rulings.",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read miadi-chronicle://564 mission-draft-review-261105/README.md and the decision engine in that episode",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Trace how the connector creates a mission today and which package delivers it to the factory runner",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Check which Jev and Langfuse credentials the connector process holds",
+        "direction": "south",
+        "dependency": "Trace how the connector creates a mission today and which package delivers it to the factory runner",
+        "completed": false
+      },
+      {
+        "text": "State the scope of the next connector version: A1 and A2 in it, A3 and A4 after it",
+        "direction": "east",
+        "dependency": "Read miadi-chronicle://564 mission-draft-review-261105/README.md and the decision engine in that episode",
+        "completed": false
+      },
+      {
+        "text": "Open the jgwill/Miadi issue that holds the agreed design and its evidence",
+        "direction": "east",
+        "dependency": "State the scope of the next connector version: A1 and A2 in it, A3 and A4 after it",
+        "completed": false
+      },
+      {
+        "text": "A1: write the versioned standard S1 to S6 with the person's standing preferences into the Langfuse prompt store",
+        "direction": "north",
+        "dependency": "Open the jgwill/Miadi issue that holds the agreed design and its evidence",
+        "completed": false
+      },
+      {
+        "text": "A2: build the checks that settle S1, S4 and S6 and list running work for S3, reading the standard by version",
+        "direction": "north",
+        "dependency": "A1: write the versioned standard S1 to S6 with the person's standing preferences into the Langfuse prompt store",
+        "completed": false
+      },
+      {
+        "text": "A2: build the report with aspects (span, why, ask, settled_by), next_action and no overall verdict",
+        "direction": "north",
+        "dependency": "A2: build the checks that settle S1, S4 and S6 and list running work for S3, reading the standard by version",
+        "completed": false
+      },
+      {
+        "text": "A2: return the report in the answers of request_authorized_run, propose_work and revise_pending_request",
+        "direction": "north",
+        "dependency": "A2: build the report with aspects (span, why, ask, settled_by), next_action and no overall verdict",
+        "completed": false
+      },
+      {
+        "text": "A2: show the findings on the decision card",
+        "direction": "north",
+        "dependency": "A2: build the report with aspects (span, why, ask, settled_by), next_action and no overall verdict",
+        "completed": false
+      },
+      {
+        "text": "A2: stop automatic rounds after two",
+        "direction": "north",
+        "dependency": "A2: return the report in the answers of request_authorized_run, propose_work and revise_pending_request",
+        "completed": false
+      },
+      {
+        "text": "Build the freshness gate in code before delivery",
+        "direction": "north",
+        "dependency": "Trace how the connector creates a mission today and which package delivers it to the factory runner",
+        "completed": false
+      },
+      {
+        "text": "Replay the checks on the 18 decided missions and compare with the person's 11 corrections",
+        "direction": "west",
+        "dependency": "A2: build the checks that settle S1, S4 and S6 and list running work for S3, reading the standard by version",
+        "completed": false
+      },
+      {
+        "text": "Walk one mission end to end: findings reach the drafting agent, it revises in place, the card shows the new version",
+        "direction": "west",
+        "dependency": "A2: stop automatic rounds after two",
+        "completed": false
+      },
+      {
+        "text": "Publish the next connector version and carry it with scripts/ops/miadi-delivery.sh",
+        "direction": "north",
+        "dependency": "Walk one mission end to end: findings reach the drafting agent, it revises in place, the card shows the new version",
+        "completed": false
+      },
+      {
+        "text": "A3: run the local reviewer on gaia for S2 and S3",
+        "direction": "north",
+        "dependency": "Publish the next connector version and carry it with scripts/ops/miadi-delivery.sh",
+        "completed": false
+      },
+      {
+        "text": "Record each ruling on a finding where it can be counted",
+        "direction": "north",
+        "dependency": "Publish the next connector version and carry it with scripts/ops/miadi-delivery.sh",
+        "completed": false
+      },
+      {
+        "text": "Compare findings with rulings and revise the standard in the prompt store",
+        "direction": "west",
+        "dependency": "Record each ruling on a finding where it can be counted",
+        "completed": false
+      },
+      {
+        "text": "A4: build the local agent that revises from facts only, after about twenty rulings",
+        "direction": "north",
+        "dependency": "Record each ruling on a finding where it can be counted",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "'the new version of the connecter will offer all of that' conflicts with the agreed order, which places only A2 in the next connector version.",
+        "suggestion": "Ship A1 and A2 in the next version and state plainly that A3 and A4 follow it."
+      },
+      {
+        "text": "'probably the factory runner package or something' leaves the creation path unconfirmed.",
+        "suggestion": "Trace the code path from request_authorized_run to session start before placing the checks and the freshness gate."
+      },
+      {
+        "text": "A3's local reviewer may finish after the tool answer has returned, and a client agent cannot be reached once its turn ends.",
+        "suggestion": "Return code and Jev findings in the answer, mark S2 and S3 as pending in the report, and deliver the reviewer's findings on the card and on the agent's next read of the request."
+      },
+      {
+        "text": "S2 has no settler until A3 exists, so the report in the next connector version cannot judge it.",
+        "suggestion": "Report S2 with settled_by naming the reviewer and a pending state, and let the person settle it on the card."
+      },
+      {
+        "text": "'freshness gate' does not name what is checked or what happens on failure.",
+        "suggestion": "Define it as comparing the mission's named facts (branch, commit, running work, standard version) with the state at delivery, and hold delivery with a stated reason when they differ."
+      },
+      {
+        "text": "'At most two automatic rounds' does not define what counts as a round or what follows the second.",
+        "suggestion": "Count one round as a report followed by a revise_pending_request, then pass the remaining findings to the person on the card."
+      },
+      {
+        "text": "No overall verdict leaves open whether any finding can block a request.",
+        "suggestion": "Keep the report advisory and let only the code gates (freshness, required field) stop delivery."
+      },
+      {
+        "text": "S6 requires an issue, but research missions land with no issue under the current shelf practice.",
+        "suggestion": "Let the standard state that S6 for a research mission is met by the episode and the shelf location."
+      },
+      {
+        "text": "'The person's standing preferences' does not say whether they are global or per person, and other people also request missions.",
+        "suggestion": "Store them per person, keyed to the requester's identity on the wheel, inside the versioned standard."
+      },
+      {
+        "text": "The Langfuse domain for the standard is not named, and a Langfuse outage is not covered.",
+        "suggestion": "Use the Engineering domain, and have the report state that the standard was unavailable instead of skipping the review silently."
+      },
+      {
+        "text": "S5 needs a way to detect that a rule is credited to the person.",
+        "suggestion": "Have the reviewer or a required field identify credited rules, and require the drafter to supply the quoted words."
+      },
+      {
+        "text": "'about twenty rulings' does not define a ruling or where it is recorded.",
+        "suggestion": "Define a ruling as the person's approve, change or decline against a named finding, recorded with the request version."
+      },
+      {
+        "text": "Jev supports S4 from a single observed case.",
+        "suggestion": "Label S4 provisional in the standard and review it against rulings."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611052316--2b94222f-d825-42d2-8ff2-239ba0c407e2",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611052316--2b94222f-d825-42d2-8ff2-239ba0c407e2"
+}

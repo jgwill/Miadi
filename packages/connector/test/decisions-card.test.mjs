@@ -56,18 +56,19 @@ const running = { stage: "recording", label: "Approved, running", lines: ["Appro
 const completed = { stage: "completed", label: "Approved, done", lines: ["Approved by Guillaume.", "Outcome: done."], receipt_url: "https://reviews.example/review/2df86bf3" };
 
 /** A card mounted with one awaiting request; `answers` scripts the host's callTool by tool name, in order. */
-function mount(answers) {
+function mount(answers, over = {}, opts = {}) {
   const root = new El("main");
   const timers = [];
   const calls = [];
   const queues = Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, [...v]]));
+  const listeners = {};
   const window = {
     openai: {
       toolOutput: {
-        decisions: [{ id: REQ, kind: "review_operation_request", kind_label: "Review operation", title: "Create a review", by: "Guillaume", created_at: "2026-11-04T13:06:49Z", consequence: "Approving calls the review service once: create.", approval_url: APPROVAL_URL, projection: awaiting }],
+        decisions: [{ id: REQ, kind: "review_operation_request", kind_label: "Review operation", title: "Create a review", by: "Guillaume", created_at: "2026-11-04T13:06:49Z", consequence: "Approving calls the review service once: create.", approval_url: APPROVAL_URL, projection: awaiting , ...over }],
         can_decide_here: true,
       },
-      toolResponseMetadata: { "miadi/decisionTokens": { [REQ]: "1793000000.v1.mac" } },
+      toolResponseMetadata: opts.noToken ? {} : { "miadi/decisionTokens": { [REQ]: "1793000000.v1.mac" } },
       callTool(name, args) {
         calls.push({ name, args });
         const next = queues[name]?.shift();
@@ -75,7 +76,9 @@ function mount(answers) {
         return next.reject ? Promise.reject(new Error(next.reject)) : Promise.resolve({ structuredContent: next });
       },
     },
-    addEventListener() {},
+    addEventListener(type, f) {
+      if (type === "openai:set_globals") listeners.openai_set_globals = f;
+    },
   };
   const document = { getElementById: () => root, createElement: (t) => new El(t), createTextNode: (t) => Object.assign(new El("#text"), { own: String(t) }) };
   new Function("window", "document", "setTimeout", SCRIPT)(window, document, (f, ms) => timers.push({ f, ms }));
@@ -95,7 +98,7 @@ function mount(answers) {
     root.find((n) => n.tag === "button" && n.own === "Approve")[0].click();
     await settle();
   };
-  return { buttons, text, links, approve, tick, calls, timers };
+  return { buttons, text, links, approve, tick, calls, timers, root, redraw: () => listeners.openai_set_globals?.() };
 }
 
 test("#924 card: a call the host gave up on offers no buttons, reads where the request stands, and follows it to its outcome", async () => {
@@ -145,4 +148,82 @@ test("#924 card: an expired token keeps the request open with its approval page,
   assert.match(repeated.text(), /already recorded\. Nothing ran again/);
   assert.match(repeated.text(), /Approved, done/);
   assert.doesNotMatch(repeated.text(), /fail|Not recorded/i);
+});
+
+test("#939 card: what only the person can answer comes first, a score and a field name stay off it, and no verdict", () => {
+  const draft_review = {
+    standard: { name: "mission-standard", version: 3, source: "prompt_store" },
+    needs_revision: [
+      { aspect: "S1", name: "where the result lands", checked_by: "jev 0.17", span: "a durable location", why: "The worker chooses.", ask: "Which exact place?", fix: "Put it in the delivery field.", settled_by: "drafter" },
+      { aspect: "S4", name: "a mechanism", checked_by: "jev 0.90", span: "Build a queue.", why: "It stops the worker.", ask: "Was this mechanism asked for?", settled_by: "drafter" },
+      { aspect: "S2", name: "who may release", checked_by: "reviewer", why: "Nobody is named.", ask: "Who releases it?", settled_by: "person" },
+    ],
+    not_checked: [{ aspect: "S3", name: "running work", reason: "later" }, { aspect: "S4", name: "a mechanism", reason: "partly" }],
+  };
+  const c = mount({}, { draft_review, delivery: "a durable location", person_words: "keep it simple" });
+  const t = c.text();
+  assert.match(t, /3 open on the mission standard v3/);
+  assert.equal((t.match(/a durable location/g) ?? []).length, 1, "the place is not repeated as its own quote");
+  assert.match(t, /S1 below asks about this/);
+  assert.match(t, /The mission says: Build a queue\./);
+  assert.match(t, /keep it simple/);
+  assert.ok(t.indexOf("Who releases it?") < t.indexOf("Which exact place?"), "the person's question comes first");
+  assert.match(t, /Only you can answer this\. Write it under Instructions/);
+  assert.match(t, /The drafting agent can answer this/);
+  assert.match(t, /To put the drafting agent's questions to it, say what to revise under Instructions and send it back/);
+  assert.match(t, /No check covers these, so read the mission for them:\s+S3\s+running work/);
+  assert.doesNotMatch(t.slice(t.indexOf("No check covers")), /S4/, "an aspect already open is not also listed as not checked");
+  assert.match(t, /Approving as it stands starts the session, and the worker reads these questions with the task/);
+  assert.doesNotMatch(t, /verdict|0\.17|0\.90|delivery field/i);
+  assert.equal(c.buttons().length, 2, "the person can still decide");
+});
+
+test("#939 card: another kind of request shows no block; a mission the report never saw says no check ran", () => {
+  assert.doesNotMatch(mount({}).text(), /mission standard|No check ran/);
+  assert.match(mount({}, { kind: "run_request" }).text(), /No check ran on this version of the mission/, "a mission with no report and no place still says so");
+  assert.match(mount({}, { delivery: "./out.md" }).text(), /No check ran on this version of the mission/);
+});
+
+test("#939 card: nothing flagged is said as nothing flagged, with what went unchecked", () => {
+  const c = mount({}, { draft_review: { standard: { version: 1 }, needs_revision: [], not_checked: [{ aspect: "S2", name: "who may release" }] } });
+  assert.match(c.text(), /The mission standard v1/);
+  assert.match(c.text(), /Nothing flagged on the aspects checked/);
+  assert.match(c.text(), /No check covers these, so read the mission for them:\s+S2\s+who may release/);
+});
+
+test("#939 card: a mission's buttons carry no ring in any state, another request keeps its own, and a redraw keeps what they typed", async () => {
+  const person = { standard: { version: 1 }, needs_revision: [{ aspect: "S2", name: "who may release", checked_by: "reviewer", why: "Nobody is named.", ask: "Who releases it?", settled_by: "person" }], not_checked: [] };
+  const c = mount({}, { kind: "run_request", draft_review: person });
+  const rings = (m) => m.root.find((n) => n.tag === "button" && /primary/.test(n.className)).length;
+  assert.equal(rings(c), 0);
+  assert.equal(c.root.find((n) => n.attrs["aria-label"] === "Go to Instructions").length, 1);
+
+  const box = c.root.find((n) => n.tag === "textarea")[0];
+  box.value = "Guillaume releases it";
+  box.listeners.input[0]();
+  c.redraw();
+  assert.equal(c.root.find((n) => n.tag === "textarea")[0].value, "Guillaume releases it");
+
+  const plain = mount({}, { kind: "run_request", draft_review: { standard: { version: 1 }, needs_revision: [{ aspect: "S1", name: "x", checked_by: "code", why: "w", ask: "a", settled_by: "drafter" }], not_checked: [] } });
+  assert.equal(rings(plain), 0);
+  assert.equal(plain.root.find((n) => n.attrs["aria-label"] === "Go to Instructions").length, 0);
+  assert.equal(rings(mount({}, { kind: "run_request", draft_review: { standard: { version: 1 }, needs_revision: [], not_checked: [] } })), 0, "a clean report looks no different from an open one");
+  assert.equal(rings(mount({}, { kind: "run_request", delivery: "./out.md" })), 0, "nor does a mission with no report");
+  assert.equal(rings(mount({})), 1, "another kind of request keeps its ring");
+});
+
+test("#939 card: once decided the block leaves, and a reader who cannot decide is not told to answer", async () => {
+  const person = { standard: { version: 1 }, needs_revision: [{ aspect: "S2", name: "who may release", checked_by: "reviewer", why: "Nobody is named.", ask: "Who releases it?", settled_by: "person" }], not_checked: [] };
+  const done = mount({ decide_request: [{ projection: completed }] }, { draft_review: person, person_words: "keep it simple" });
+  assert.match(done.text(), /The person's words, as the drafting agent quoted them/);
+  await done.root.find((n) => n.tag === "button" && n.own === "Approve")[0].click();
+  await new Promise((r) => setImmediate(r));
+  await new Promise((r) => setImmediate(r));
+  assert.doesNotMatch(done.text(), /open on the mission standard|Only you can answer/);
+
+  const reader = mount({}, { draft_review: person }, { noToken: true });
+  assert.match(reader.text(), /Only the person deciding can answer this/);
+  assert.doesNotMatch(reader.text(), /Only you can answer|say what to revise/);
+  assert.equal(reader.root.find((n) => n.attrs["aria-label"] === "Go to Instructions").length, 0);
+  assert.equal(reader.root.find((n) => /yours/.test(n.className)).length, 0);
 });
