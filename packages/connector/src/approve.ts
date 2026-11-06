@@ -28,6 +28,8 @@ import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord } from "./fac
 import type { RuntimeDeps } from "./runtime-steer.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
+import { TRANSCRIPT_RETRY_MS, transcriptStep, type FetchCaptions, type TranscriptIo, type TranscriptReceipt } from "./captions.js";
+import { ReviewClient } from "./reviews.js";
 import { canReadReading } from "./reading/privacy.js";
 import {
   authorizationReceipt,
@@ -60,6 +62,8 @@ export interface ApprovalDeps {
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
   steeringRuntime?: RuntimeDeps;
+  /** Reads a video's captions for an approved create; without it a create stores no transcript (tests, other embedders). */
+  captions?: FetchCaptions;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them. */
   log?: (event: Record<string, unknown>) => void;
 }
@@ -239,26 +243,55 @@ export function episodeReferences(record: ConnectorRecord): string[] {
   });
 }
 
+async function callReview(deps: Pick<ApprovalDeps, "config" | "fetchImpl">, method: string, path: string, payload: unknown) {
+  const f = deps.fetchImpl ?? fetch;
+  if (!deps.config.reviewToken) throw new Error("The connector host has no review service token");
+  const res = await f(`${deps.config.reviewUrl}${path}`, {
+    method,
+    headers: { accept: "application/json", "content-type": "application/json", authorization: `Bearer ${deps.config.reviewToken}` },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(290_000),
+  });
+  const text = await res.text();
+  let parsed: unknown = text;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    /* text */
+  }
+  return { status: res.status, ok: res.ok, response: parsed };
+}
+
+/** Whether the owner of this video's source registered it as withheld. */
+export function sourceWithheld(records: ConnectorRecord[], videoId: unknown): boolean {
+  return records.some((r) => r.kind === "source_intent" && r.body.video_id === videoId && r.body.readiness === "withheld");
+}
+
+function transcriptIo(deps: ApprovalDeps): TranscriptIo {
+  return {
+    withheld: (video) => sourceWithheld(current(deps.ledger.all()), video),
+    captions: deps.captions!,
+    store: (reviewId, transcript) => callReview(deps, "POST", `/api/reviews/${reviewId}/transcript`, { transcript }),
+  };
+}
+
+/** The review a create left: its answer names it, also when generation failed and a stub stands; else search by video. */
+async function reviewLeftBy(deps: ApprovalDeps, response: unknown, videoId: string): Promise<string | null> {
+  const id = (response as { id?: unknown } | null)?.id;
+  if (typeof id === "string") return id;
+  try {
+    const rows = await new ReviewClient(deps.config.reviewUrl, deps.config.reviewToken, deps.fetchImpl ?? fetch).search(videoId, 100);
+    const match = rows.find((row) => row.video_id === videoId);
+    return typeof match?.id === "string" ? match.id : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function executeApproved(record: ConnectorRecord, approver: MiadiPerson, deps: ApprovalDeps, instructions?: string): Promise<Record<string, unknown>> {
   const f = deps.fetchImpl ?? fetch;
   const b = record.body as Record<string, any>;
-  const reviewCall = async (method: string, path: string, payload: unknown) => {
-    if (!deps.config.reviewToken) throw new Error("The connector host has no review service token");
-    const res = await f(`${deps.config.reviewUrl}${path}`, {
-      method,
-      headers: { accept: "application/json", "content-type": "application/json", authorization: `Bearer ${deps.config.reviewToken}` },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(290_000),
-    });
-    const text = await res.text();
-    let parsed: unknown = text;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      /* text */
-    }
-    return { status: res.status, ok: res.ok, response: parsed };
-  };
+  const reviewCall = (method: string, path: string, payload: unknown) => callReview(deps, method, path, payload);
 
   const queueBrief = () => {
     // Checked again where the brief is written: an approval, and every rerun of it (jgwill/Miadi#926).
@@ -300,7 +333,14 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
             : b.operation === "new_version"
               ? await reviewCall("POST", `/api/reviews/${b.review_id}/versions`, b.transcript ? { transcript: b.transcript } : {})
               : await reviewCall("POST", `/api/reviews/${b.review_id}/transcript`, { transcript: b.transcript });
-      return { outcome: r.ok ? "done" : "failed", operation: b.operation, status: r.status, response: r.response };
+      const result = { outcome: r.ok ? "done" : "failed", operation: b.operation, status: r.status, response: r.response };
+      if (b.operation !== "create" || !deps.captions) return result;
+      const transcript = await transcriptStep(
+        { video_id: b.video_id, review_id: await reviewLeftBy(deps, r.response, b.video_id), since: new Date().toISOString(), ...(b.transcript ? { supplied: b.transcript } : {}) },
+        transcriptIo(deps),
+      );
+      logDecision(deps, { phase: "transcript", record: record.id, video: b.video_id, outcome: transcript.outcome });
+      return { ...result, transcript };
     }
     case "deep_diver_request": {
       const r = await reviewCall("PUT", `/api/reviews/${b.review_id}/diver`, { ready: true, version: b.version, by: plainName(approver.name) });
@@ -628,6 +668,67 @@ export function reconcileInterrupted(deps: Pick<ApprovalDeps, "ledger" | "log">)
   return out;
 }
 
+/**
+ * Try again the transcripts an approved create could not store: captions YouTube had not made yet, a
+ * source that was withheld and may be released since. The ledger holds what waits, so a restart loses
+ * nothing. A new record is written only when the answer changes.
+ */
+export async function settleTranscripts(deps: ApprovalDeps): Promise<string[]> {
+  const out: string[] = [];
+  if (!deps.captions) return out;
+  for (const r of current(deps.ledger.all())) {
+    const receipt = (r.completion_receipt ?? {}) as Record<string, unknown>;
+    const waiting = receipt.transcript as TranscriptReceipt | undefined;
+    if (r.kind !== "review_operation_request" || deciding.has(r.id)) continue;
+    if (waiting?.outcome !== "waiting_for_captions" && waiting?.outcome !== "held_source_withheld") continue;
+    const b = r.body as Record<string, any>;
+    const next = await transcriptStep(
+      {
+        video_id: waiting.video_id,
+        review_id: waiting.review_id ?? null,
+        // The three days start when the source is released, not when it was held.
+        since: waiting.outcome === "held_source_withheld" ? new Date().toISOString() : waiting.since,
+        ...(b.transcript ? { supplied: b.transcript } : {}),
+      },
+      transcriptIo(deps),
+    );
+    if (next.outcome === waiting.outcome) continue;
+    deps.ledger.append({
+      id: newRecordId(r.kind),
+      kind: r.kind,
+      created_at: new Date().toISOString(),
+      actor: { person_id: "system:miadi-connector", name: "Miadi connector", client_id: "captions" },
+      refs: r.refs,
+      evidence_refs: [],
+      supersedes: r.id,
+      approval_state: r.approval_state,
+      state: r.state,
+      completion_receipt: { ...receipt, transcript: next },
+      body: { decision: "transcript" },
+    });
+    logDecision(deps, { phase: "transcript", record: r.id, video: waiting.video_id, outcome: next.outcome });
+    out.push(r.id);
+  }
+  return out;
+}
+
+/** Runs settleTranscripts while the connector runs, one pass at a time. */
+export function startTranscriptSettling(deps: ApprovalDeps): void {
+  if (!deps.captions) return;
+  let busy = false;
+  const pass = () => {
+    if (busy) return;
+    busy = true;
+    settleTranscripts(deps)
+      .catch((error) => logDecision(deps, { phase: "transcript", error: error instanceof Error ? error.message : String(error) }))
+      .finally(() => {
+        busy = false;
+      });
+  };
+  setTimeout(pass, 30_000).unref();
+  setInterval(pass, TRANSCRIPT_RETRY_MS).unref();
+}
+
 /** Whether a request was approved and its run failed, so a person may run it again. */
 export function isRerunnable(r: ConnectorRecord | undefined): boolean {
   return !!r && r.approval_state === "approved" && r.state === "blocked";
@@ -777,7 +878,7 @@ export function isApprovable(r: ConnectorRecord | undefined): r is ConnectorReco
 }
 
 /** What approving a request does, in one sentence, for the card a person decides on. */
-export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthorization): string {
+export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthorization, records: ConnectorRecord[] = []): string {
   const b = r.body as Record<string, any>;
   switch (r.kind) {
     case "run_request":
@@ -787,6 +888,13 @@ export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthor
     case "work_proposal":
       return "Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session.";
     case "review_operation_request":
+      if (b.operation === "create") {
+        return `Approving calls the review service once to create the review, then stores the video's YouTube captions as its transcript, with no model call for the transcript. ${
+          sourceWithheld(records, b.video_id)
+            ? "This source is registered as withheld: the review is still created, and the transcript waits until the source is released."
+            : "If YouTube has no captions yet, it tries again every 15 minutes for three days."
+        }`;
+      }
       return `Approving calls the review service once: ${String(b.operation ?? "operation").replace(/_/g, " ")}.`;
     case "deep_diver_request":
       return `Approving marks review version ${b.version ?? "?"} ready for Deep Diver, which queues its pass.`;
@@ -1082,7 +1190,7 @@ function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string
   return page(
     "Approve a Miadi request",
     `<h1>${open ? "Approve a request" : "A decided request"}</h1>
-${actionable ? `<p>${escapeHtml(consequenceOf(r, authorization))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
+${actionable ? `<p>${escapeHtml(consequenceOf(r, authorization, current(deps.ledger.all())))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
 ${authorization ? providerSection(r, authorization, actionable ? o.chooserToken : undefined) : ""}
 ${summary(r)}
 ${open ? draftReviewSection(r, deps.draftReview?.stored(r), Boolean(actionable && o.token && !blocked)) : ""}

@@ -18,7 +18,8 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
-import { reconcileInterrupted, registerApprovalRoutes, registerProviderPolicyRoutes, type ApprovalDeps } from "./approve.js";
+import { reconcileInterrupted, registerApprovalRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps } from "./approve.js";
+import type { FetchCaptions } from "./captions.js";
 import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
 import type { ConnectorRecord } from "./records.js";
@@ -54,6 +55,8 @@ export interface ConnectorDeps {
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). */
   steeringRuntime?: RuntimeDeps;
+  /** Reads a video's captions for an approved create; the service passes youtubeCaptions, tests their own. */
+  captions?: FetchCaptions;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
   tokenAttemptsPerWindow?: number;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them (jgwill/Miadi#924). */
@@ -134,10 +137,12 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     tmux: deps.tmux,
     steerSettleMs: deps.steerSettleMs,
     ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
+    ...(deps.captions ? { captions: deps.captions } : {}),
     log: deps.log,
   };
   // A run the connector was recording when it last stopped is failed now, so a person may run it again (#924).
   reconcileInterrupted(approvalDeps);
+  startTranscriptSettling(approvalDeps);
   registerApprovalRoutes(app, approvalDeps);
   registerProviderPolicyRoutes(app, approvalDeps);
   const decisionTokens = new DecisionTokens(config.stateDir, config.decisionTokenTtl);

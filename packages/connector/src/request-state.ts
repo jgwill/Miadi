@@ -18,6 +18,7 @@
  * does not carry instructions (approve.ts runBrief carries them only for runs and
  * work proposals) lists them as outstanding. The projection never says they ran.
  */
+import { transcriptLines } from "./captions.js";
 import type { ConnectorRecord } from "./records.js";
 
 export const APPROVABLE_KINDS = [
@@ -214,6 +215,7 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
     const outstanding = outstandingFor(record, decision);
     const lines = [...decisionLines(decision), `Failure: ${failure}`];
     if (receipt.outcome) lines.push(`Outcome: ${outcomeWord}.`);
+    lines.push(...transcriptLines(receipt.transcript));
     lines.push(...outstanding);
     return finish(
       {
@@ -271,6 +273,7 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
   const lines = [...decisionLines(decision)];
   if (outcomeWord) lines.push(`Outcome: ${outcomeWord}.`);
   if (receiptUrl) lines.push(`Review: ${receiptUrl}`);
+  lines.push(...transcriptLines(receipt.transcript));
   lines.push(...outstanding);
   return finish(
     {

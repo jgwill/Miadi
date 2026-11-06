@@ -1273,7 +1273,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (reviewId) {
         const r = await reviews.get(reviewId);
         if (!r) return { id, state: "not_found" };
-        return { id, title: r.title, text: r.version?.markdown ?? "", url: `${config.reviewUrl}/review/${reviewId}`, metadata: { latest_version: r.latest_version, video_id: r.video_id } };
+        // The review's stored transcript comes with it, so the agent that asked for the review can read what was said.
+        const turns: { at?: string | null; speaker?: string | null; label?: string | null; text: string }[] = Array.isArray(r.transcript?.turns) ? r.transcript.turns : [];
+        const said = turns.map((t) => `${t.at ? `[${t.at}] ` : ""}${t.speaker || t.label ? `${t.speaker || t.label}: ` : ""}${t.text}`).join("\n\n");
+        return {
+          id,
+          title: r.title,
+          text: `${r.version?.markdown ?? ""}${said ? `\n\n## Transcript\n\n${said}\n` : ""}`,
+          url: `${config.reviewUrl}/review/${reviewId}`,
+          metadata: { latest_version: r.latest_version, video_id: r.video_id, has_transcript: Boolean(said), ...(r.transcript?.source ? { transcript_source: r.transcript.source } : {}) },
+        };
       }
       const rec = records().find((x) => x.id === id);
       if (!rec) return { id, state: "not_found" };
@@ -2251,7 +2260,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Request a review operation",
       description:
-        "Ask for one review-service operation: create (a review from a YouTube URL), import_markdown (a hand-written version), new_version (regenerate), store_transcript. It waits for a person's approval; check review_lookup first so nothing is duplicated.",
+        "Ask for one review-service operation: create (a review from a YouTube URL; once approved it also stores the video's YouTube captions as the review's transcript, with no model call), import_markdown (a hand-written version), new_version (regenerate), store_transcript. It waits for a person's approval; check review_lookup first so nothing is duplicated.",
       inputSchema: {
         operation: z.enum(["create", "import_markdown", "new_version", "store_transcript"]),
         review_id: z.string().optional(),
@@ -2629,7 +2638,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           created_at: r.created_at,
           circle: r.circle,
           intention: r.intention,
-          consequence: consequenceOf(r, providerAuthorizationOf(r)),
+          consequence: consequenceOf(r, providerAuthorizationOf(r), records()),
           detail: detailOf(r),
           ...(r.kind === "run_request" || r.kind === "work_proposal"
             ? {
@@ -2850,7 +2859,7 @@ export const TOOL_STATUS: Record<string, string> = {
   supersede_pending_requests: "live, contribute (retires named earlier requests still waiting and joins them as earlier versions of the one that stands)",
   request_session_steer: "live, contribute, write tier (one correction to a working agent, forwarded to its runtime; runs inside an approved run's steering grant, else one scoped human decision; get_capabilities.steering says whether the transport works now and which providers have an adapter)",
   revoke_session_steering: "live, contribute, write tier (stops a run's steering, or one steer not yet consumed)",
-  request_review_operation: "live, contribute, needs_approval",
+  request_review_operation: "live, contribute, needs_approval (create also stores the video's YouTube captions as the review's transcript, no model call)",
   request_screenwalk_reading: "live, contribute, needs_approval (host provider adapter required; stops at editorial decision)",
   request_reading_import: "live, contribute, needs_approval (exact public import; atomic service contract required)",
   request_deep_diver: "live, contribute, needs_approval",
