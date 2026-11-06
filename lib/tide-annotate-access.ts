@@ -46,6 +46,22 @@ export async function annotateAccess(req: Request, permission = "tide_annotate")
 }
 
 /**
+ * Who may read a pane's screen through /api/tide/peek: whoever the write tier admits, and a
+ * person who holds `tide_peek`. Null admits; otherwise the refusal to answer with.
+ *
+ * This is not `tide_annotate`. That one names an agent's last reply, read from its transcript,
+ * and people on other Unix accounts hold it. A screen is any pane's, an agent's or a shell's,
+ * with whatever was printed there (jgwill/Miadi#938).
+ */
+export async function peekDenied(req: Request): Promise<Response | null> {
+  const denied = await requireApiAccess(req, { write: true, readOnly: true })
+  if (!denied) return null
+  const identity = await identityOf(req).catch(() => null)
+  if (!identity || identity.system) return denied
+  return (await may(identity, "tide_peek")) ? null : notHeld(identity, "tide_peek")
+}
+
+/**
  * A person's delivery, written beside the reply it carried: who, with which
  * token, into which pane, whether Enter was pressed, and what came back. One
  * JSON line per delivery in the vessel's `deliveries.jsonl`, never the token.
