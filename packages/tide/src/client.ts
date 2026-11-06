@@ -12,6 +12,7 @@
 
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
+import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { homedir } from "node:os"
@@ -1070,6 +1071,119 @@ export async function setSessionTeam(session: string, team: string | null, opts:
     const msg = err instanceof Error ? err.message : String(err)
     throw new TideError(`tmux set-option @miadi-team on session ${name} failed: ${msg}`, err)
   }
+}
+
+// ── A session on a team (jgwill/Miadi#936) ─────────────────────────────────
+//
+// `mct new` (@miadi/chronicle-tui) is the one path that starts a session on a team, for a person at
+// a terminal, in the chronicle browser and from the cockpit: the session, its team declared before
+// the agent starts, the agent named after it, the primer pasted once it is ready. These two run
+// it with --json: `teamStartChoices` reads what a start is chosen from, `startTeamSession` asks
+// for the plan, and with `run` starts the plan whose fingerprint was shown.
+
+export interface TeamStartTeam {
+  id: string
+  name: string | null
+  level: string | null
+  human_lead: string | null
+  agent_lead: string | null
+  sessions: string[]
+  folders: string[]
+  name_patterns: string[]
+  summary: string | null
+}
+
+export interface TeamStartLaunch {
+  launch: string
+  bypass: boolean
+}
+
+export interface TeamStartChoices {
+  file: string | null
+  error?: string
+  teams: TeamStartTeam[]
+  launches: TeamStartLaunch[]
+}
+
+export interface TeamSessionOptions extends TideRunOptions {
+  team: string
+  session: string
+  cwd: string
+  /** A name `teamStartChoices` offers, or null for a shell alone. */
+  launch: string | null
+  remote?: boolean
+  /** The first prompt, pasted once the agent is ready. */
+  prompt?: string | null
+  /** Start it; without this the answer is the plan. */
+  run?: boolean
+  /** With `run`: the fingerprint of the plan that was shown. */
+  expect?: string
+}
+
+export interface TeamSessionAnswer {
+  state: "ready" | "refused" | "changed" | "started"
+  reason?: string
+  team?: { id: string; name: string | null }
+  session?: string
+  cwd?: string
+  launch?: string | null
+  agent?: string | null
+  bypass?: boolean
+  remote?: boolean
+  primer?: boolean
+  commands?: string[]
+  fingerprint?: string
+  pane?: string | null
+  primer_file?: string | null
+}
+
+/** `MIADI_MCT_BIN`, else the checkout the app itself runs from, else `mct` on PATH. */
+function resolveMct(): { bin: string; prefix: string[] } {
+  const named = process.env.MIADI_MCT_BIN?.trim()
+  if (named) return { bin: named, prefix: [] }
+  const checkout = join(process.cwd(), "packages", "chronicle-tui", "dist", "mct.js")
+  if (existsSync(checkout)) return { bin: process.execPath, prefix: [checkout] }
+  return { bin: "mct", prefix: [] }
+}
+
+/** Run `mct`, keeping its JSON whatever it exits with: a refusal is exit 4 and still an answer. */
+async function runMct<T>(args: string[], timeoutMs: number): Promise<T> {
+  const { bin, prefix } = resolveMct()
+  const startedAt = Date.now()
+  let stdout: string
+  let stderr = ""
+  try {
+    ;({ stdout } = await pExecFile(bin, [...prefix, ...args], { timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 }))
+  } catch (err) {
+    const e = err as ExecFileFailure & { code?: unknown; killed?: boolean; stdout?: string }
+    if (typeof e.code !== "number" || e.killed) throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+    stdout = String(e.stdout ?? "")
+    stderr = String(e.stderr ?? "")
+  }
+  try {
+    return JSON.parse(stdout) as T
+  } catch {
+    const said = `${stderr}${stdout}`.trim().split("\n")[0]
+    if (/Unknown option|Unexpected list/.test(said)) throw new TideError(`${[bin, ...prefix].join(" ")} is older than @miadi/chronicle-tui 0.23.0: ${said}`)
+    throw new TideError(said || `${bin} gave no answer to ${args.join(" ")}`)
+  }
+}
+
+/** The teams, in their own words, and what this host may launch: `mct list --json`. */
+export function teamStartChoices(opts: TideRunOptions = {}): Promise<TeamStartChoices> {
+  return runMct<TeamStartChoices>(["list", "--json"], opts.timeoutMs ?? 10_000)
+}
+
+/** The plan to start a session on a team, or with `run` the session started and its pane: `mct new --json`. */
+export function startTeamSession(opts: TeamSessionOptions): Promise<TeamSessionAnswer> {
+  const args = ["new", opts.team, opts.session, "--cwd", opts.cwd, "--json"]
+  if (opts.launch === null) args.push("--no-launch")
+  else args.push("--launch", opts.launch)
+  if (opts.remote && opts.launch !== null) args.push("--remote")
+  if (opts.prompt && opts.launch !== null) args.push("--prompt", opts.prompt)
+  if (!opts.run) args.push("--dry-run")
+  else if (opts.expect) args.push("--expect", opts.expect)
+  return runMct<TeamSessionAnswer>(args, opts.timeoutMs ?? 30_000)
 }
 
 // ── Drafts being prepared (jgwill/Miadi#691, Episode 548 S2 and H3) ─────────
