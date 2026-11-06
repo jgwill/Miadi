@@ -114,3 +114,117 @@ test("a reference that is not a notebook is refused before anything is touched",
   )
   assert.equal(wheel.store.nodes.has(`notebook:${ID}`), false)
 })
+
+// ── Media plans: jgwill/Miadi#940 ──
+
+const NB = "78507190-4018-41c6-9fe0-47ed17df5300"
+const CARD_1 = "26192ae5-88f2-4443-b870-8c0df3cc4e41"
+const CARD_2 = "093772f6-d352-469c-b18e-7ea9cc7b98c9"
+const CARD_3 = "43aba98c-5836-46c1-a42a-f6e4268be1e6"
+const plan = (version, card, family, extra = {}) => ({
+  title: `Plan v${version}`,
+  family_label: "Outline",
+  outline_of: card,
+  outline_version: version,
+  outline_family: family,
+  plan_sha256: `sha${version}`,
+  item_count: 6,
+  path: `/somewhere/else/outline-0${version}-${card.slice(0, 8)}.md`,
+  saved_at: "2026-11-05T18:06:21",
+  kept: { path: `outline-0${version}-${card.slice(0, 8)}.md` },
+  ...extra,
+})
+const MANIFEST = {
+  notebook_id: NB,
+  downloads: [
+    plan(1, CARD_1, "Slide Deck", { proceeded_at: "2026-11-05T17:36:01", feedback_sent: true, rendered_as: { artifact_id: CARD_1, title: "Deep Diver Media Pipeline" } }),
+    { title: "Feedback on plan v1", outline_of: CARD_1, feedback_on_version: 1, path: "/x/f.md", kept: { path: "outline-01-26192ae5.feedback.md" } },
+    plan(2, CARD_2, "Video Overview"),
+    plan(3, CARD_3, "Slide Deck", { seeded_from: "outline-01-26192ae5.md" }),
+    { title: "A deck", family_label: "Slide Deck", artifact_id: CARD_1, path: "/x/deck.pdf" },
+  ],
+}
+
+async function episodeWithPlans(t, manifest = MANIFEST, wheelOptions = {}) {
+  const { repos, wheel, ctx } = await setup(t, wheelOptions)
+  const ep = await mintEpisode(ctx, { title: "plans", goal: "g", references: REFS, number: 251 })
+  const folder = join(ep.identity.dir, "captures", `notebook-${NB}`)
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, "README.md"), "# The plan step, measured\n")
+  await writeFile(join(folder, "manifest.json"), JSON.stringify(manifest))
+  return { repos, wheel, ctx, ep, folder }
+}
+
+test("each saved plan becomes a media-plan node, held by the notebook, with its seed", async (t) => {
+  const { wheel, ctx, ep } = await episodeWithPlans(t)
+  const answer = await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })
+  assert.deepEqual(answer.plans.map((p) => [p.id, p.version, p.planState, p.node.state]), [
+    [`media-plan:${CARD_1}`, 1, "rendered", "created"],
+    [`media-plan:${CARD_2}`, 2, "paused", "created"],
+    [`media-plan:${CARD_3}`, 3, "paused", "created"],
+  ])
+  const node = wheel.store.nodes.get(`media-plan:${CARD_1}`)
+  assert.equal(node.type, "knowledge")
+  assert.equal(node.metadata.kind, "miadi_media_plan")
+  assert.equal(node.metadata.address, `miadi-media-plan:${CARD_1}`)
+  assert.equal(node.metadata.path, `captures/notebook-${NB}/outline-01-26192ae5.md`)
+  assert.equal(node.metadata.feedback_path, "outline-01-26192ae5.feedback.md")
+  assert.equal(node.metadata.made_with, "miadi-capability:miadisabelle/deepdiver/cli/deepdiver")
+  assert.deepEqual(node.metadata.rendered_as, { artifact_id: CARD_1, title: "Deep Diver Media Pipeline" })
+  const edge = (from, to) => wheel.store.edges.find((e) => e.from_id === from && e.to_id === to)
+  assert.equal(edge(`notebook:${NB}`, `media-plan:${CARD_2}`).relationship_type, "holds-plan")
+  assert.equal(edge(`media-plan:${CARD_3}`, `media-plan:${CARD_1}`).relationship_type, "seeded-from")
+  assert.equal(edge(`media-plan:${CARD_2}`, `media-plan:${CARD_1}`), undefined)
+})
+
+test("a second call adds nothing, and refreshes only what happened to the plan since", async (t) => {
+  const { wheel, ctx, ep, folder } = await episodeWithPlans(t)
+  await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })
+  const before = wheel.store.edges.length
+  wheel.store.nodes.get(`media-plan:${CARD_2}`).name = "A name someone wrote by hand"
+  const quiet = await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })
+  assert.ok(quiet.plans.every((p) => p.node.state === "already-present" && p.edges.every((e) => e.state === "already-present")))
+  assert.equal(wheel.store.edges.length, before)
+
+  const later = structuredClone(MANIFEST)
+  later.downloads[2].proceeded_at = "2026-11-06T09:00:00"
+  later.downloads[2].rendered_as = { artifact_id: CARD_2, title: "The video" }
+  await writeFile(join(folder, "manifest.json"), JSON.stringify(later))
+  const again = await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })
+  assert.equal(again.plans[1].node.state, "refreshed")
+  assert.equal(again.plans[1].planState, "rendered")
+  const node = wheel.store.nodes.get(`media-plan:${CARD_2}`)
+  assert.equal(node.name, "A name someone wrote by hand")
+  assert.equal(node.metadata.state, "rendered")
+  assert.equal(node.metadata.version, 2)
+  assert.equal(wheel.store.edges.length, before)
+})
+
+test("a dry run writes no plan, and says what it would do", async (t) => {
+  const { wheel, ctx, ep } = await episodeWithPlans(t)
+  const answer = await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false, dryRun: true })
+  assert.ok(answer.plans.every((p) => p.node.state === "skipped"))
+  assert.equal([...wheel.store.nodes.keys()].filter((id) => id.startsWith("media-plan:")).length, 0)
+})
+
+test("a notebook with no plans, or an unreadable manifest, answers no plans", async (t) => {
+  const { ctx, ep, folder } = await episodeWithPlans(t, { downloads: [{ title: "A video", artifact_id: "x", path: "/x/v.mp4" }] })
+  assert.deepEqual((await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })).plans, [])
+  await writeFile(join(folder, "manifest.json"), "not json")
+  assert.deepEqual((await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })).plans, [])
+})
+
+test("a seed that is not in the folder leaves the plan without that edge", async (t) => {
+  const { wheel, ctx, ep } = await episodeWithPlans(t, { downloads: [plan(4, CARD_3, "Slide Deck", { seeded_from: "outline-09-gone.md" })] })
+  const answer = await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })
+  assert.deepEqual(answer.plans[0].edges.map((e) => e.relationship_type), ["holds-plan"])
+  assert.equal(wheel.store.edges.filter((e) => e.relationship_type === "seeded-from").length, 0)
+})
+
+test("a wheel that is down leaves the plans out and the answer not ok, and nothing throws", async (t) => {
+  const { ctx, ep } = await episodeWithPlans(t, MANIFEST, { down: true })
+  const answer = await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })
+  assert.equal(answer.ok, false)
+  assert.equal(answer.wheel.node.state, "pending")
+  assert.deepEqual(answer.plans, [])
+})

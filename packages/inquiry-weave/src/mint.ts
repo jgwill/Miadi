@@ -97,6 +97,7 @@ import {
   upsertEpisodeNotebook,
   type NotebookProjection,
 } from "./notebook.js"
+import { projectNotebookMediaPlans, readNotebookMediaPlans, type MediaPlanProjection } from "./media-plan.js"
 import {
   PrototypeError,
   existingPrototypeRelation,
@@ -1674,6 +1675,8 @@ export interface AttachNotebookResult {
   entry: EpisodeNotebookEntry
   manifest: { created: boolean; filled: string[]; wrote: boolean }
   wheel: NotebookProjection
+  /** Each plan saved in the notebook's folder, as `media-plan:<card uuid>` (jgwill/Miadi#940). */
+  plans: MediaPlanProjection[]
   relationNote?: string
   landing?: LandEpisodeResult
   closing: ClosingReport["closing"]
@@ -1743,6 +1746,14 @@ export async function attachEpisodeNotebook(
       { episodeNodeId: nodeEpisode, episodeFolder: identity.name, entry: upserted.entry, title: folder.title, relation: upserted.entry.relation ?? relation },
       { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
     )
+    const plans =
+      wheel.node.state === "pending"
+        ? []
+        : await projectNotebookMediaPlans(
+            context.wheelUrl,
+            { notebookId: notebook.id, episodeFolder: identity.name, plans: await readNotebookMediaPlans(identity.dir, notebook.id) },
+            { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+          )
     let landing: LandEpisodeResult | undefined
     if (input.land !== false) {
       landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
@@ -1752,12 +1763,17 @@ export async function attachEpisodeNotebook(
     }
     const closing = await closingFor(context, identity.name)
     return {
-      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      ok:
+        closingIsProven(closing) &&
+        wheel.node.state !== "pending" &&
+        wheel.edge.state !== "pending" &&
+        plans.every((plan) => plan.node.state !== "pending" && plan.edges.every((edge) => edge.state !== "pending")),
       dryRun: input.dryRun === true,
       identity,
       entry: upserted.entry,
       manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
       wheel,
+      plans,
       ...(relationNote ? { relationNote } : {}),
       landing,
       closing: closing.closing,
