@@ -44,8 +44,8 @@ test("N: a team, its form, the plan, y starts it, and the sessions window opens 
   delete process.env.TMUX
   delete process.env.TMUX_PANE
   const tmux = (...args) => execFileSync("tmux", args, { encoding: "utf8" }).trim()
-  // The browser's server needs a session to answer the first list.
-  tmux("new-session", "-d", "-s", "present", "-c", dir)
+  // A server of its own with no config: the person's config restores every session into any new server.
+  tmux("-f", "/dev/null", "new-session", "-d", "-s", "present", "-c", dir)
   const app = render(React.createElement(App, { root }))
   try {
     await until(app, (f) => f.includes("Miadi conducts a ceremony"))

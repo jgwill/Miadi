@@ -267,10 +267,10 @@ export function missionPrimer(brief: string): string {
 
 /**
  * A launch that runs the agent with permissions bypassed: the flag itself, or a launcher known to
- * carry it (`claudeyolo…`, and `miadia2` with its two longer names, which are `claudeyolochronicle`
- * with every plugin added).
+ * carry it (`claudeyolo…`, and `miadia` and `miadia2` with their longer names, which are
+ * `claudeyolochronicle` with every plugin added).
  */
-const BYPASS_LAUNCH = /yolo|--dangerously-skip-permissions|^(miadia2|miadicp2|miadiclaudeallplugins)/
+const BYPASS_LAUNCH = /yolo|--dangerously-skip-permissions|^(miadia|miadicp|miadiclaudeallplugins)2?\b/
 
 export function bypassesPermissions(launch: string | null | undefined): boolean {
   return Boolean(launch && BYPASS_LAUNCH.test(launch.trim()))
@@ -459,6 +459,8 @@ export function planNewSession(
     throw new Error(`A session name is a letter or digit, then letters, digits, _ @ + -, at most 200 (tmux turns : and . into _): ${JSON.stringify(options.session)}`)
   }
   if (!path.isAbsolute(options.cwd)) throw new Error(`The folder must be absolute: ${options.cwd}`)
+  // tmux reads -c as a format, so #{…} and #(…) in a folder's name would not stay its name.
+  if (options.cwd.includes("#")) throw new Error(`A folder with # in its name cannot be given to tmux: ${options.cwd}`)
   const target = `=${options.session}:`
   const commands = [
     ["tmux", "new-session", "-d", "-s", options.session, "-c", options.cwd],
@@ -549,6 +551,8 @@ export interface NewSessionChoices {
   name?: boolean
   primer?: string | null
   agentEnv?: Record<string, string>
+  /** Take the id a `mctgo` draft in this shell or tmux session was given. Only the draft's own line should: the browser's form says false. */
+  draft?: boolean
 }
 
 /** The plan these choices make, and the primer it pastes. Refuses by throwing, with the reason as its message. */
@@ -559,7 +563,7 @@ export function planChoices(catalog: TeamsCatalog, choices: NewSessionChoices, e
   const name = choices.name !== false
   let sessionId: string | null = null
   try {
-    sessionId = name ? draftSessionId(env) : null
+    sessionId = name && choices.draft !== false ? draftSessionId(env) : null
   } catch {
     sessionId = null // no ~/.claude/projects to read: the agent picks its own id
   }
@@ -595,7 +599,14 @@ export async function firstPane(session: string, env: NodeJS.ProcessEnv = tmuxEn
 export async function startNewSession(
   plan: NewSessionPlan,
   primer: string | null,
-  options: { env?: NodeJS.ProcessEnv; tenv?: NodeJS.ProcessEnv; prime?: TeamsIO["prime"]; mission?: { id: string; authorizedBy: string } } = {},
+  options: {
+    env?: NodeJS.ProcessEnv
+    tenv?: NodeJS.ProcessEnv
+    prime?: TeamsIO["prime"]
+    mission?: { id: string; authorizedBy: string }
+    /** Start the primer's helper under tmux, for a caller a service manager may restart: it must outlive that caller. */
+    helperUnderTmux?: boolean
+  } = {},
 ): Promise<{ pane: string | null }> {
   const env = options.env ?? process.env
   const tenv = options.tenv ?? tmuxEnv(env)
@@ -608,6 +619,7 @@ export async function startNewSession(
   await runNewSession(plan, tenv)
   if (plan.primerFile) {
     if (options.prime) options.prime(plan.session, plan.primerFile, since, options.mission)
+    else if (options.helperUnderTmux) await primerUnderTmux(plan.session, plan.primerFile, since, tenv)
     else spawnPrimer(plan.session, plan.primerFile, since, env, options.mission)
   }
   return { pane: await firstPane(plan.session, tenv) }
@@ -625,7 +637,27 @@ export async function sessionExists(session: string, env: NodeJS.ProcessEnv = tm
 /** Run the plan. Refuses a session that already exists, so no one's session is taken over. */
 export async function runNewSession(plan: NewSessionPlan, env: NodeJS.ProcessEnv = tmuxEnv()): Promise<void> {
   if (await sessionExists(plan.session, env)) throw new Error(`tmux session ${plan.session} already exists`)
-  for (const [, ...args] of plan.commands) await tmux(args, env)
+  let created = false
+  try {
+    for (const [, ...args] of plan.commands) {
+      await tmux(args, env)
+      created = true
+    }
+  } catch (error) {
+    // Half a start is no start: the session this made a moment ago goes, so a refusal means nothing runs.
+    if (created) await tmux(["kill-session", "-t", `=${plan.session}`], env).catch(() => undefined)
+    throw error
+  }
+}
+
+/** A tmux server answers here. A caller that is a service never starts one: it would hold the service's environment and die with it. */
+export async function tmuxServerRuns(env: NodeJS.ProcessEnv = tmuxEnv()): Promise<boolean> {
+  try {
+    await tmux(["list-sessions", "-F", "#{session_name}"], env)
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** The binding line: the capture root as the hooks resolve it, then `data/terminal_bindings.jsonl`. */
@@ -681,11 +713,20 @@ export interface PrimeOptions {
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** A plain shell in the pane's foreground: the agent has not started, or has exited, and a paste would run as commands. */
+export const SHELL_COMMAND = /^-?(ba|z|fi|da|k|c|tc|a)?sh$/
+
+/** The agent is asking something with a list to choose from (trust this folder, accept this mode): an Enter would answer it. */
+export const AGENT_DIALOG = /^[\s│|]*❯\s*\d+\.\s/m
+
 /**
  * Paste the primer into the session's agent once it is ready, and press Enter.
  * Ready: its binding line says an agent session started there (or
- * `bindingWaitMs` passed), then its screen held still for `stableMs`, digits
- * aside, so a clock or a token count does not keep it waiting. The paste is
+ * `bindingWaitMs` passed), something other than a shell holds the pane's
+ * foreground, no list is waiting for an answer, and its screen held still for
+ * `stableMs`, digits aside, so a clock or a token count does not keep it waiting.
+ * A pane left with its shell gets nothing: a first prompt pasted there would run
+ * as commands (jgwill/Miadi#936). The paste is
  * bracketed, so a line break in the primer does not send it early. The outcome
  * is written beside the primer, `<file>.sent` or `<file>.failed`, with when and why.
  */
@@ -708,6 +749,8 @@ export async function primeWhenReady(options: PrimeOptions): Promise<{ sent: boo
   const begun = Date.now()
   let started = false
   let last = ""
+  let foreground = ""
+  let asking = false
   let stableSince = Date.now()
   while (Date.now() - begun < timeoutMs) {
     await pause(pollMs)
@@ -717,7 +760,19 @@ export async function primeWhenReady(options: PrimeOptions): Promise<{ sent: boo
     if (!started && Date.now() - begun < bindingWaitMs) continue
     let screen: string
     try {
-      screen = (await tmux(["capture-pane", "-p", "-t", target], tenv)).replace(/\d/g, "")
+      foreground = (await tmux(["display-message", "-p", "-t", target, "#{pane_current_command}"], tenv)).trim()
+      if (SHELL_COMMAND.test(foreground)) {
+        stableSince = Date.now()
+        continue
+      }
+      const shown = await tmux(["capture-pane", "-p", "-t", target], tenv)
+      if (AGENT_DIALOG.test(shown)) {
+        asking = true
+        stableSince = Date.now()
+        continue
+      }
+      asking = false
+      screen = shown.replace(/\d/g, "")
     } catch {
       continue
     }
@@ -738,7 +793,10 @@ export async function primeWhenReady(options: PrimeOptions): Promise<{ sent: boo
     }
     return finish(true, started ? "sent after the agent started" : "sent on a still screen, no binding line seen")
   }
-  return finish(false, `the agent was not ready after ${Math.round(timeoutMs / 1000)}s`)
+  const seconds = Math.round(timeoutMs / 1000)
+  if (asking) return finish(false, `the agent was still asking a question after ${seconds}s, and the primer does not answer it`)
+  if (SHELL_COMMAND.test(foreground)) return finish(false, `the pane held a shell after ${seconds}s, with no agent to give the primer to`)
+  return finish(false, `the agent was not ready after ${seconds}s`)
 }
 
 /**
@@ -756,6 +814,16 @@ export function spawnPrimer(
   const bin = fileURLToPath(new URL("./mct.js", import.meta.url))
   const args = [bin, "prime", session, file, String(since), ...(mission ? ["--mission", mission.id, "--authorized-by", mission.authorizedBy] : [])]
   spawn(process.execPath, args, { detached: true, stdio: "ignore", env }).unref()
+}
+
+/**
+ * The primer's helper as a job of the tmux server: it outlives the caller, even one a service
+ * manager restarts with its whole control group, and the agent still gets its first prompt.
+ */
+async function primerUnderTmux(session: string, file: string, since: number, tenv: NodeJS.ProcessEnv): Promise<void> {
+  const bin = fileURLToPath(new URL("./mct.js", import.meta.url))
+  const line = [process.execPath, bin, "prime", session, file, String(since)].map(shellQuote).join(" ")
+  await tmux(["run-shell", "-b", `${line} >/dev/null 2>&1`], tenv)
 }
 
 /**
@@ -855,7 +923,9 @@ new        Start a tmux session on a team, with an agent in it:
   --dry-run             print the commands, run nothing
   --json                answer as JSON for a program, and never attach: with
                         --dry-run the plan and its fingerprint, without it the
-                        session started and its pane. A refusal is exit 4.
+                        session started and its pane. A refusal is exit 4, and
+                        a host with no tmux server is one: a service does not
+                        start the tmux server.
   --expect <fingerprint>
                         start only the plan with this fingerprint (exit 4 and
                         the new plan otherwise)
@@ -872,9 +942,10 @@ new        Start a tmux session on a team, with an agent in it:
                         draft this session comes from, read from the shell or
                         its tmux session, never one a conversation already has
   --prompt <text>       a primer: the first prompt, kept in $MIADI_PRIMERS_DIR
-  --prompt-file <file>  (default ~/.miadi/primers). A helper waits until the
-                        agent has started (its binding line) and its screen
-                        holds still, pastes it and presses Enter, then writes
+  --prompt-file <file>  (default ~/.miadi/primers; - is standard input). A helper
+                        waits until the agent has started (its binding line)
+                        and its screen holds still, pastes it and presses Enter
+                        (never into a shell or a question), then writes
                         <primer>.sent or <primer>.failed beside it. It is never
                         on the agent's command line, so tide's restore after a
                         reboot does not send it again. Any agent takes it.
@@ -908,6 +979,8 @@ export interface TeamsIO {
   env?: NodeJS.ProcessEnv
   cwd?: string
   tty?: boolean
+  /** What `--prompt-file -` reads, for a test. Otherwise standard input. */
+  stdin?: string
 }
 
 /** `miadi-chronicle teams …`. Returns the exit code: 0 ok, 1 failed, 2 usage. */
@@ -915,7 +988,8 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
   const env = io.env ?? process.env
   const catalog = loadTeams(env)
   const tenv = tmuxEnv(env)
-  if (argv.includes("--help") || argv.includes("-h")) {
+  // Not with --json: a first prompt may be the word --help, and a program never wants the usage.
+  if ((argv.includes("--help") || argv.includes("-h")) && !argv.includes("--json")) {
     io.out(`${TEAMS_USAGE}\n${formatTeamList(catalog, readTeamsReadme(catalog))}`)
     return 0
   }
@@ -982,7 +1056,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     }
     if (positional.length < 2) {
       // A person at a terminal gets the form; a program still gets the usage.
-      if (io.tty === true && !json) {
+      if (io.tty === true && argv.length <= 2) {
         const bin = fileURLToPath(new URL("./bin.js", import.meta.url))
         const opened = spawnSync(process.execPath, [bin, "--new", ...positional.slice(0, 1)], { stdio: "inherit", env })
         return opened.status ?? 1
@@ -1007,8 +1081,8 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
         mission = loadMission(env, missionId)
         primer = missionPrimer(mission.brief)
       } else if (authorizedBy !== null) throw new Error("--authorized-by goes with --mission.")
+      else if (promptFile === "-") primer = io.stdin !== undefined ? io.stdin : fs.readFileSync(0, "utf8")
       else primer = promptFile !== null ? fs.readFileSync(path.resolve(io.cwd ?? process.cwd(), promptFile), "utf8") : prompt ?? (words || null)
-      if (primer !== null && !primer.trim()) throw new Error("The primer prompt is empty.")
       const agentEnv: Record<string, string> = mission ? { MIADI_RUN_MISSION: mission.id, ...(env.MIADI_RUN_HOME?.trim() ? { MIADI_RUN_HOME: env.MIADI_RUN_HOME.trim() } : {}) } : {}
       ;({ plan } = planChoices(catalog, { team: positional[0]!, session: positional[1]!, cwd, launch, name, remote, primer, agentEnv }, env))
     } catch (error) {
@@ -1018,6 +1092,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     }
     const fingerprint = planFingerprint(plan, primer)
     if (json) {
+      if (!(await tmuxServerRuns(tenv))) return refused("No tmux server runs on this host yet. Start one at a terminal, then try again.")
       if (await sessionExists(plan.session, tenv)) return refused(`tmux session ${plan.session} already exists`)
       if (dryRun) {
         io.out(`${JSON.stringify(planAnswer("ready", plan, primer, remote))}\n`)
@@ -1045,6 +1120,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
         tenv,
         prime: io.prime,
         mission: mission && authorizedBy ? { id: mission.id, authorizedBy } : undefined,
+        helperUnderTmux: json,
       }))
     } catch (error) {
       if (json) {

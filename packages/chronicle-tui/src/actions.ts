@@ -580,7 +580,7 @@ async function showSession(context: ActionContext, name: string): Promise<void> 
 
 /** The last step: what will happen, read before it does. `y` starts it, Esc does not. */
 function newSessionPlan(context: ActionContext, team: TeamChoice, session: string, cwd: string, launch: string | null, remote: boolean, primer: string | null): Overlay {
-  const { plan } = planChoices(loadTeams(), { team: team.id, session, cwd: expandHome(cwd), launch, remote: launch !== null && remote, primer })
+  const { plan } = planChoices(loadTeams(), { team: team.id, session, cwd: expandHome(cwd), launch, remote: launch !== null && remote, primer, draft: false })
   const label = team.name ? `${team.id} · ${team.name}` : team.id
   const bypass = teamChoices().launches.find((l) => l.launch === launch)?.bypass ?? false
   return {
@@ -608,6 +608,8 @@ export function newSessionForm(context: ActionContext, team: TeamChoice, choices
   const minute = sessionMinute(now)
   const label = team.name ? `${team.id} · ${team.name}` : team.id
   const next = async (session: string, cwd: string, launch: string | null, remote: boolean): Promise<{ next: Overlay }> => {
+    // Said here, on the form, before the first prompt is typed: the name, the folder and the name's use.
+    planChoices(loadTeams(), { team: team.id, session, cwd: expandHome(cwd), launch, remote: launch !== null && remote, draft: false })
     if (await sessionExists(session)) throw new Error(`tmux session ${session} already exists`)
     if (launch === null) return { next: newSessionPlan(context, team, session, cwd, null, false, null) }
     return {

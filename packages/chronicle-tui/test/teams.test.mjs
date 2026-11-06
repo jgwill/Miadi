@@ -23,6 +23,9 @@ import {
   teamLaunches,
   sessionMinute,
   withMinute,
+  bypassesPermissions,
+  primeWhenReady,
+  AGENT_DIALOG,
   tmuxEnv,
 } from "../dist/index.js"
 
@@ -242,7 +245,7 @@ test("teams new starts the session, declares its team where the binding line rea
     const primers = path.join(dir, "primers")
     const primer = "Read app/tide/AGENTS.md first, then say what 'full=1' does."
     const primedEnv = { ...env, MIADI_PRIMERS_DIR: primers, CLAUDE_SESSIONDATA_ROOT: dir, MIADI_PRIMER_BINDING_WAIT_MS: "1" }
-    const primed = await teamsMain(["new", "T1", "t1-primed", "--cwd", dir, "--launch", `IFS= read -r line; printf '%s' "$line" > ${got}`, "--no-name", "--prompt", `${primer}\n`, "-d"], {
+    const primed = await teamsMain(["new", "T1", "t1-primed", "--cwd", dir, "--launch", `cat > ${got}`, "--no-name", "--prompt", `${primer}\n`, "-d"], {
       out: (t) => out.push(t),
       err: (t) => out.push(t),
       env: primedEnv,
@@ -255,7 +258,7 @@ test("teams new starts the session, declares its team where the binding line rea
     for (let i = 0; i < 150 && !fs.existsSync(sent); i++) await new Promise((resolve) => setTimeout(resolve, 100))
     assert.match(fs.readFileSync(sent, "utf8"), /sent on a still screen/)
     for (let i = 0; i < 50 && !(fs.existsSync(got) && fs.readFileSync(got, "utf8")); i++) await new Promise((resolve) => setTimeout(resolve, 100))
-    assert.equal(fs.readFileSync(got, "utf8"), primer)
+    assert.equal(fs.readFileSync(got, "utf8").trim(), primer)
 
     // A prepared mission: the agent sees MIADI_RUN_MISSION, receives the brief line, then miadi-run given records the seat.
     const id = "miadiRun-2610211800-t1-mission-x.v1"
@@ -269,7 +272,7 @@ test("teams new starts the session, declares its team where the binding line rea
     fs.writeFileSync(fakeRun, `import { appendFileSync } from "node:fs"\nappendFileSync(${JSON.stringify(givenLog)}, JSON.stringify(process.argv.slice(2)) + "\\n")\nconsole.log("given recorded")\n`)
     const seat = path.join(dir, "seat")
     const missionEnv = { ...primedEnv, MIADI_RUN_HOME: home, MIADI_RUN_SCRIPT: fakeRun }
-    const started = await teamsMain(["new", "T1", "t1-mission", "--cwd", dir, "--launch", `IFS= read -r line; printf '%s|%s' "$MIADI_RUN_MISSION" "$line" > ${seat}`, "--no-name", "--mission", id, "--authorized-by", "Guillaume", "-d"], {
+    const started = await teamsMain(["new", "T1", "t1-mission", "--cwd", dir, "--launch", `awk -v m="$MIADI_RUN_MISSION" 'NR==1 { printf "%s|%s", m, $0; exit }' > ${seat}`, "--no-name", "--mission", id, "--authorized-by", "Guillaume", "-d"], {
       out: (t) => out.push(t),
       err: (t) => out.push(t),
       env: missionEnv,
@@ -355,6 +358,12 @@ test("mct new --json plans with a fingerprint, starts only that plan, and refuse
   }
   const tmux = (...args) => execFileSync("tmux", args, { env, encoding: "utf8" }).trim()
   try {
+    // A service never starts the tmux server: it would hold the service's environment and die with it.
+    const noServer = await run("T1", "t1-web-2611051907", "--cwd", dir, "--no-launch", "--dry-run", "--json")
+    assert.equal(noServer.code, 4)
+    assert.match(noServer.answer.reason, /No tmux server/)
+    tmux("-f", "/dev/null", "new-session", "-d", "-s", "present", "-c", dir)
+
     const plan = await run("T1", "t1-web-2611051907", "--cwd", dir, "--no-launch", "--dry-run", "--json")
     assert.equal(plan.code, 0)
     assert.equal(plan.answer.state, "ready")
@@ -386,12 +395,21 @@ test("mct new --json plans with a fingerprint, starts only that plan, and refuse
     assert.equal(noTeam.code, 4)
     assert.match(noTeam.answer.reason, /No team "T9"/)
 
-    // A primer is written for the helper, never on the agent's command line.
-    const withPrimer = await run("T2", "t2-web", "--cwd", dir, "--launch", "true", "--prompt", "Read this, then wait.", "--json")
-    assert.equal(withPrimer.code, 0)
+    // A folder tmux would read as a format is refused, and --help as a first prompt is a first prompt.
+    const hashDir = path.join(dir, "a#b")
+    fs.mkdirSync(hashDir)
+    assert.match((await run("T1", "t1-web-3", "--cwd", hashDir, "--no-launch", "--dry-run", "--json")).answer.reason, /with # in its name/)
+    const helpWord = await run("T2", "t2-help", "--cwd", dir, "--launch", "true", "--prompt", "--help", "--dry-run", "--json")
+    assert.equal(helpWord.answer.state, "ready")
+
+    // A primer is written for the helper, from standard input and never on a command line.
+    const out = []
+    const code = await teamsMain(["new", "T2", "t2-web", "--cwd", dir, "--launch", "true", "--prompt-file", "-", "--json"], { out: (t) => out.push(t), err: (t) => out.push(t), env, cwd: dir, tty: false, stdin: "Read this, then wait.", prime: (...a) => primed.push(a) })
+    assert.equal(code, 0, out.join(""))
+    const withPrimer = JSON.parse(out.join(""))
     assert.equal(primed.length, 1)
-    assert.equal(fs.readFileSync(withPrimer.answer.primer_file, "utf8"), "Read this, then wait.")
-    assert.ok(!withPrimer.answer.agent.includes("Read this"))
+    assert.equal(fs.readFileSync(withPrimer.primer_file, "utf8"), "Read this, then wait.")
+    assert.ok(!withPrimer.agent.includes("Read this"))
   } finally {
     try { tmux("kill-server") } catch {}
     fs.rmSync(dir, { recursive: true, force: true })
@@ -402,4 +420,51 @@ test("at a terminal `mct new` opens the form; for a program it stays a usage err
   const err = []
   assert.equal(await teamsMain(["new", "T1", "--json"], { out: () => {}, err: (t) => err.push(t), env: { MIADI_TEAMS_FILE: "/nonexistent" }, tty: true }), 2)
   assert.match(err.join(""), /needs a team id and a session name/)
+})
+
+test("every launcher built on claudeyolochronicle is marked as bypassing permissions", () => {
+  for (const launch of ["miadia", "miadia2", "miadicp", "miadicp2", "miadiclaudeallplugins", "miadiclaudeallplugins2", "claudeyolochronicle", "claudeyolo"]) assert.equal(bypassesPermissions(launch), true, launch)
+  for (const launch of ["claude", "miadi", null]) assert.equal(bypassesPermissions(launch), false, String(launch))
+})
+
+test("a list waiting for an answer is seen, and the agent's own prompt is not one", () => {
+  assert.ok(AGENT_DIALOG.test("Do you trust the files in this folder?\n\n ❯ 1. Yes, proceed\n   2. No, exit\n"))
+  assert.ok(!AGENT_DIALOG.test("────\n❯ \n────\n  ⏵⏵ bypass permissions on\n"))
+  assert.ok(!AGENT_DIALOG.test("❯ Reply with the word ready.\n● ready\n"))
+})
+
+test("a first prompt is never pasted into a shell: with no agent in the pane it fails and says so", { skip: !hasTmux() && "no tmux here" }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mct-prime-shell-"))
+  const env = { ...process.env, TMUX_TMPDIR: dir, TMUX: "", TMUX_PANE: "", SHELL: "/bin/sh" }
+  const tmux = (...args) => execFileSync("tmux", args, { env, encoding: "utf8" }).trim()
+  const ran = path.join(dir, "ran")
+  const file = path.join(dir, "primer.md")
+  fs.writeFileSync(file, `touch ${ran}`)
+  tmux("-f", "/dev/null", "new-session", "-d", "-s", "bare", "-c", dir, "/bin/sh")
+  try {
+    const outcome = await primeWhenReady({ session: "bare", file, env, bindingWaitMs: 1, stableMs: 100, pollMs: 50, timeoutMs: 1500 })
+    assert.equal(outcome.sent, false)
+    assert.match(outcome.reason, /held a shell/)
+    assert.ok(!fs.existsSync(ran), "the primer ran as a command")
+    assert.match(fs.readFileSync(`${file}.failed`, "utf8"), /held a shell/)
+  } finally {
+    try { tmux("kill-server") } catch {}
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test("a start that fails after its session was made leaves nothing running", { skip: !hasTmux() && "no tmux here" }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mct-half-start-"))
+  const env = { ...tmuxEnv(), TMUX_TMPDIR: dir, TMUX: "", TMUX_PANE: "" }
+  const tmux = (...args) => execFileSync("tmux", args, { env, encoding: "utf8" }).trim()
+  tmux("-f", "/dev/null", "new-session", "-d", "-s", "present", "-c", dir)
+  const plan = planNewSession(catalog, { team: "T1", session: "t1-half", cwd: dir, launch: null })
+  plan.commands.push(["tmux", "no-such-command"])
+  try {
+    await assert.rejects(runNewSession(plan, env))
+    assert.equal(tmux("list-sessions", "-F", "#{session_name}"), "present")
+  } finally {
+    try { tmux("kill-server") } catch {}
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })
