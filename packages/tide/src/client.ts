@@ -1146,16 +1146,23 @@ function resolveMct(): { bin: string; prefix: string[] } {
   return { bin: "mct", prefix: [] }
 }
 
-/** Run `mct`, keeping its JSON whatever it exits with: a refusal is exit 4 and still an answer. */
-async function runMct<T>(args: string[], timeoutMs: number): Promise<T> {
+/**
+ * Run `mct`, keeping its JSON whatever it exits with: a refusal is exit 4 and still an answer.
+ * `input` is its standard input: a person's first prompt, which on a command line every Unix user
+ * of the host could read in /proc.
+ */
+async function runMct<T>(args: string[], timeoutMs: number, input?: string): Promise<T> {
   const { bin, prefix } = resolveMct()
   const startedAt = Date.now()
   let stdout: string
   let stderr = ""
   try {
-    ;({ stdout } = await pExecFile(bin, [...prefix, ...args], { timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 }))
+    const run = pExecFile(bin, [...prefix, ...args], { timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 })
+    run.child.stdin?.end(input ?? "")
+    ;({ stdout } = await run)
   } catch (err) {
     const e = err as ExecFileFailure & { code?: unknown; killed?: boolean; stdout?: string }
+    if (e.code === "ENOENT") throw new TideError(`mct is not built in this checkout and not on PATH (${bin}): build @miadi/chronicle-tui, or name it with MIADI_MCT_BIN`, err)
     if (typeof e.code !== "number" || e.killed) throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
     stdout = String(e.stdout ?? "")
     stderr = String(e.stderr ?? "")
@@ -1164,7 +1171,7 @@ async function runMct<T>(args: string[], timeoutMs: number): Promise<T> {
     return JSON.parse(stdout) as T
   } catch {
     const said = `${stderr}${stdout}`.trim().split("\n")[0]
-    if (/Unknown option|Unexpected list/.test(said)) throw new TideError(`${[bin, ...prefix].join(" ")} is older than @miadi/chronicle-tui 0.23.0: ${said}`)
+    if (/Unknown option|Unexpected list/.test(said)) throw new TideError(`${[bin, ...prefix].join(" ")} is older than @miadi/chronicle-tui 0.23.1: ${said}`)
     throw new TideError(said || `${bin} gave no answer to ${args.join(" ")}`)
   }
 }
@@ -1180,10 +1187,11 @@ export function startTeamSession(opts: TeamSessionOptions): Promise<TeamSessionA
   if (opts.launch === null) args.push("--no-launch")
   else args.push("--launch", opts.launch)
   if (opts.remote && opts.launch !== null) args.push("--remote")
-  if (opts.prompt && opts.launch !== null) args.push("--prompt", opts.prompt)
+  const prompt = opts.launch !== null && opts.prompt ? opts.prompt : undefined
+  if (prompt !== undefined) args.push("--prompt-file", "-")
   if (!opts.run) args.push("--dry-run")
   else if (opts.expect) args.push("--expect", opts.expect)
-  return runMct<TeamSessionAnswer>(args, opts.timeoutMs ?? 30_000)
+  return runMct<TeamSessionAnswer>(args, opts.timeoutMs ?? 30_000, prompt)
 }
 
 // ── Drafts being prepared (jgwill/Miadi#691, Episode 548 S2 and H3) ─────────
