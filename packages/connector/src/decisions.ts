@@ -26,6 +26,12 @@ import { newSecret } from "./store.js";
 import { DEFAULT_DECISION_TOKEN_TTL } from "./config.js";
 
 export const DECISIONS_CARD_URI = "ui://miadi/decisions-v2.html";
+/**
+ * Addresses the card had before. Every one stays readable, because a host keeps the tool metadata it read
+ * until the connection is refreshed by hand, and it renders nothing for a template it cannot read: removing
+ * v1 in 0.1.22 left ChatGPT drawing an empty card (jgwill/Miadi#939).
+ */
+export const DECISIONS_CARD_EARLIER_URIS = ["ui://miadi/decisions-v1.html"];
 /** The default lifetime of a card's decision token, in seconds; MIADI_CONNECTOR_DECISION_TOKEN_TTL changes it. */
 export const DECISION_TOKEN_TTL = DEFAULT_DECISION_TOKEN_TTL;
 /** Where the tokens travel in a result's `_meta`, keyed by record id. */

@@ -641,10 +641,17 @@ test("a run request waits; only a write-tier person on the approval page queues 
   const page = await fetch(r.data.approval_url);
   assert.equal(page.status, 200);
   const before = await page.text();
-  assert.match(before, /Read the request/);
+  assert.match(before, /Sign in and read the request/);
+  assert.match(before, /Signing in approves nothing/);
   assert.ok(!before.includes("session-route tests"), "the link alone shows no request text");
   const read = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN }) });
-  assert.match(await read.text(), /Approve and run/);
+  const signedIn = await read.text();
+  assert.match(signedIn, /Approve and run/);
+  // Signing in reads as signing in: nothing here says it was approved or that someone else must decide, and the buttons come before the details.
+  assert.match(signedIn, /Not approved yet: decide here/);
+  assert.match(signedIn, /Nothing is approved until you press a button below/);
+  assert.doesNotMatch(signedIn, /Waiting for a person/);
+  assert.ok(signedIn.indexOf('name="decision"') < signedIn.indexOf("What exactly is asked"), "the decision comes before the details");
   const asReader = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: READER, decision: "approve" }) });
   assert.equal(asReader.status, 403);
   const asAdmin = await fetch(r.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
@@ -1421,6 +1428,10 @@ test("the decisions card is a resource, show_decisions renders it, and decide_re
   assert.deepEqual(decideTool._meta.ui.visibility, ["app"]);
   assert.equal(decideTool._meta.ui.resourceUri, undefined, "ChatGPT refuses a widget on a card-only tool");
   assert.equal(decideTool._meta["openai/widgetAccessible"], true);
+  // A host keeps the tool metadata it read until the connection is refreshed by hand, so an earlier address still answers the card (#939).
+  const earlier = await rpc(ADMIN, "resources/read", { uri: "ui://miadi/decisions-v1.html" });
+  assert.match(earlier.body.result.contents[0].text, /id="root"/);
+  assert.equal(earlier.body.result.contents[0].uri, "ui://miadi/decisions-v1.html");
   const res = await rpc(ADMIN, "resources/read", { uri: "ui://miadi/decisions-v2.html" });
   assert.equal(res.body.result.contents[0].mimeType, "text/html;profile=mcp-app");
   assert.match(res.body.result.contents[0].text, /callTool\("decide_request"/);
@@ -1676,7 +1687,7 @@ test("A1: a request decided on a card shows as decided on the approval page, and
   const conflicting = await approvalPost(req.data.approval_url, { person_token: ADMIN, decision: "decline" });
   assert.equal(conflicting.status, 409);
   const conflictHtml = await conflicting.text();
-  assert.match(conflictHtml, /A decided request/);
+  assert.match(conflictHtml, /<h1>Approved/, "a decided request says how it was decided at the top of the page");
   assert.doesNotMatch(conflictHtml, /name="decision"/, "no approval button for a decided request");
   assert.equal(reviewCalls.length, calls + 1, "neither answer calls the review service again");
 

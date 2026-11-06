@@ -479,7 +479,7 @@ blockquote{margin:.2rem 0 .6rem;padding-left:.8rem;border-left:2px solid var(--l
 </style></head><body><main>${body}</main></body></html>`;
 }
 
-function summary(r: ConnectorRecord): string {
+function summary(r: ConnectorRecord, o: { intention?: boolean } = {}): string {
   const shown = { ...r.body } as Record<string, unknown>;
   for (const k of ["markdown", "transcript"]) if (typeof shown[k] === "string") shown[k] = `${(shown[k] as string).slice(0, 1200)}${(shown[k] as string).length > 1200 ? " …" : ""}`;
   return `<dl>
@@ -488,7 +488,7 @@ function summary(r: ConnectorRecord): string {
 <dt>By</dt><dd>${escapeHtml(r.actor.name)}${r.actor.client_name ? ` through ${escapeHtml(r.actor.client_name)}` : ""}</dd>
 <dt>When</dt><dd>${escapeHtml(r.created_at)}</dd>
 ${r.circle ? `<dt>Circle</dt><dd>${escapeHtml(r.circle)}</dd>` : ""}
-${r.intention ? `<dt>Intention</dt><dd>${escapeHtml(r.intention)}</dd>` : ""}
+${r.intention && o.intention !== false ? `<dt>Intention</dt><dd>${escapeHtml(r.intention)}</dd>` : ""}
 ${r.refs.length ? `<dt>References</dt><dd>${r.refs.map(escapeHtml).join("<br>")}</dd>` : ""}
 <dt>State</dt><dd>${escapeHtml(r.approval_state ?? "—")}</dd>
 ${versionOf(r) > 1 ? `<dt>Version</dt><dd>${versionOf(r)}, the one a decision here decides. Earlier versions stay in the ledger.</dd>` : ""}
@@ -1086,14 +1086,14 @@ function signInToRead(r: ConnectorRecord, error?: string): string {
   const label = projectRequest(r, { recording: isBeingDecided(r.id) })?.label ?? r.approval_state ?? "";
   return page(
     open ? "A Miadi request awaits a decision" : "A Miadi request was decided",
-    `<h1>${open ? "A request awaits a decision" : "A request was decided"}</h1>
+    `<h1>${open ? "Sign in to read this request" : "A request was decided"}</h1>
 <p>${escapeHtml(KIND_LABELS[r.kind] ?? r.kind)}, asked ${escapeHtml(r.created_at.slice(0, 16).replace("T", " "))} UTC. ${escapeHtml(label)}.</p>
-<p>${open ? "Sign in to read it. A person with Miadi's write tier then decides; whoever asked can read it." : "Sign in to read what was decided and what came of it. Whoever asked, and anyone with Miadi's write tier, can read it."}</p>
+<p>${open ? "Signing in approves nothing. The next page shows the request, and a person with Miadi's write tier decides there. Whoever asked can read it." : "Sign in to read what was decided and what came of it. Whoever asked, and anyone with Miadi's write tier, can read it."}</p>
 ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
 <form method="post">
 <label for="t">Your Miadi person token</label>
 <input id="t" name="person_token" type="password" autocomplete="off" required>
-<div class="row"><button class="primary" type="submit">Read the request</button></div>
+<div class="row"><button class="primary" type="submit">Sign in and read the request</button></div>
 </form>`,
   );
 }
@@ -1187,14 +1187,22 @@ function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string
   // Freshness binds a decision still to come; a decided run shows the authorization it holds (#926 review R1).
   const authorization = r.kind === "run_request" ? authorizeProvider(r, deps.ledger.all(), { requireFresh: open }) : undefined;
   const blocked = Boolean(authorization && !authorization.authorized);
+  // Signed in and able to decide: the decision comes before the record's details, and no line says it waits for someone else.
+  const canDecideHere = Boolean(actionable && o.token);
+  const heading = canDecideHere ? "Not approved yet: decide here" : open ? "A request awaiting a decision" : (projectionOf(r, deps)?.label ?? "A decided request");
+  const details = canDecideHere
+    ? `<details><summary>What exactly is asked</summary>${summary(r, { intention: false })}</details>`
+    : `${summary(r)}
+${open ? draftReviewSection(r, deps.draftReview?.stored(r), false) : ""}
+${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt)}`;
   return page(
     "Approve a Miadi request",
-    `<h1>${open ? "Approve a request" : "A decided request"}</h1>
+    `<h1>${escapeHtml(heading)}</h1>
+${canDecideHere ? `<p>You are signed in. Nothing is approved until you press a button below.</p>` : ""}
 ${actionable ? `<p>${escapeHtml(consequenceOf(r, authorization, current(deps.ledger.all())))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
+${canDecideHere && r.intention ? `<p><strong>Intention:</strong> ${escapeHtml(r.intention)}</p>` : ""}
 ${authorization ? providerSection(r, authorization, actionable ? o.chooserToken : undefined) : ""}
-${summary(r)}
-${open ? draftReviewSection(r, deps.draftReview?.stored(r), Boolean(actionable && o.token && !blocked)) : ""}
-${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt)}
+${canDecideHere ? draftReviewSection(r, deps.draftReview?.stored(r), !blocked) : ""}
 ${o.error ? `<p class="err" role="alert">${escapeHtml(o.error)}</p>` : ""}
 ${
   actionable && o.token
@@ -1223,7 +1231,8 @@ ${
 <input type="hidden" name="person_token" value="${escapeHtml(o.token)}">
 <div class="row"><button class="primary" type="submit" name="decision" value="rerun">Run it again</button></div></form>`
         : ""
-}`,
+}
+${details}`,
   );
 }
 

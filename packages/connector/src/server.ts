@@ -18,7 +18,7 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
-import { reconcileInterrupted, registerApprovalRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps } from "./approve.js";
+import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps } from "./approve.js";
 import type { FetchCaptions } from "./captions.js";
 import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
@@ -167,6 +167,10 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   };
 
   const handle = async (req: express.Request, res: express.Response) => {
+    // What a host asks for to draw the card, for the journal: a blank card is otherwise invisible from here (jgwill/Miadi#939).
+    const rpc = (req.body ?? {}) as { method?: unknown; params?: { uri?: unknown; name?: unknown } };
+    if (rpc.method === "resources/read") logDecision(approvalDeps, { phase: "card_template_read", uri: String(rpc.params?.uri ?? "").slice(0, 120) });
+    if (rpc.method === "tools/call" && rpc.params?.name === "show_decisions") logDecision(approvalDeps, { phase: "show_decisions" });
     const ctx: ToolContext = {
       config,
       miadi,

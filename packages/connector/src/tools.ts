@@ -57,7 +57,7 @@ import {
   type Decision,
 } from "./approve.js";
 import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, versionOf } from "./revisions.js";
-import { DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
+import { DECISIONS_CARD_EARLIER_URIS, DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
 import type { DraftReview, DraftReviewService } from "./draft-review.js";
 import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
@@ -2585,21 +2585,23 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     return JSON.stringify({ ...shown, refs: r.refs.length ? r.refs : undefined }, null, 2);
   };
 
-  server.registerResource(
-    "miadi-decisions-card",
-    DECISIONS_CARD_URI,
-    { title: "Miadi decisions", description: "Requests awaiting a person's decision, decided by the person's own click.", mimeType: "text/html;profile=mcp-app" },
-    async () => ({
-      contents: [
-        {
-          uri: DECISIONS_CARD_URI,
-          mimeType: "text/html;profile=mcp-app",
-          text: DECISIONS_CARD_HTML,
-          _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, "openai/widgetDescription": "Cards for the requests awaiting the person's decision." },
-        },
-      ],
-    }),
-  );
+  for (const uri of [DECISIONS_CARD_URI, ...DECISIONS_CARD_EARLIER_URIS]) {
+    server.registerResource(
+      uri === DECISIONS_CARD_URI ? "miadi-decisions-card" : `miadi-decisions-card-${uri.replace(/\W+/g, "-")}`,
+      uri,
+      { title: "Miadi decisions", description: "Requests awaiting a person's decision, decided by the person's own click.", mimeType: "text/html;profile=mcp-app" },
+      async () => ({
+        contents: [
+          {
+            uri,
+            mimeType: "text/html;profile=mcp-app",
+            text: DECISIONS_CARD_HTML,
+            _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, "openai/widgetDescription": "Cards for the requests awaiting the person's decision." },
+          },
+        ],
+      }),
+    );
+  }
 
   server.registerTool(
     "show_decisions",
