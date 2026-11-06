@@ -165,7 +165,8 @@ test("each saved plan becomes a media-plan node, held by the notebook, with its 
   ])
   const node = wheel.store.nodes.get(`media-plan:${CARD_1}`)
   assert.equal(node.type, "knowledge")
-  assert.equal(node.metadata.kind, "miadi_media_plan")
+  assert.equal(node.metadata.kind, "media-plan")
+  assert.equal(node.metadata.parent_id, `notebook:${NB}`)
   assert.equal(node.metadata.address, `miadi-media-plan:${CARD_1}`)
   assert.equal(node.metadata.path, `captures/notebook-${NB}/outline-01-26192ae5.md`)
   assert.equal(node.metadata.feedback_path, "outline-01-26192ae5.feedback.md")
@@ -198,6 +199,21 @@ test("a second call adds nothing, and refreshes only what happened to the plan s
   assert.equal(node.metadata.state, "rendered")
   assert.equal(node.metadata.version, 2)
   assert.equal(wheel.store.edges.length, before)
+})
+
+test("a plan written under an older kind is filed again, and nothing else about it changes", async (t) => {
+  const { wheel, ctx, ep } = await episodeWithPlans(t)
+  await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })
+  const node = wheel.store.nodes.get(`media-plan:${CARD_2}`)
+  node.metadata.kind = "miadi_media_plan"
+  delete node.metadata.parent_id
+  const again = await attachEpisodeNotebook(ctx, ep.identity.name, { notebook: NB, land: false })
+  assert.equal(again.plans[1].node.state, "refreshed")
+  const healed = wheel.store.nodes.get(`media-plan:${CARD_2}`)
+  assert.equal(healed.metadata.kind, "media-plan")
+  assert.equal(healed.metadata.parent_id, `notebook:${NB}`)
+  assert.equal(healed.metadata.version, 2)
+  assert.equal(healed.metadata.path, `captures/notebook-${NB}/outline-02-093772f6.md`)
 })
 
 test("a dry run writes no plan, and says what it would do", async (t) => {

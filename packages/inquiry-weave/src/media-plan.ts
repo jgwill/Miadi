@@ -8,7 +8,8 @@
  * file stays the record. The wheel holds one `media-plan:<card uuid>` node per
  * version, so a ceremony's `subject_id`, a chart step or a ruling can name the
  * one version it is about. Name: Guillaume, take 261105231653, Episode 567.
- * Specification: `rispecs/episode-media-plan/` in Episode 251.
+ * Specification: `rispecs/episode-media-plan/` in Episode 251, and the wheel's
+ * `rispecs/media-plan.spec.md`, whose metadata shape this writes.
  *
  * `plan_perspectives` on the wheel are another thing: Miette's readings of a
  * Claude Code session's plan. Hence the name is not just "plan".
@@ -26,7 +27,8 @@ import { edgesFrom, failure, wheelJson } from "./review.js"
 
 export const MEDIA_PLAN_NODE_PREFIX = "media-plan:"
 export const MEDIA_PLAN_REFERENCE_PREFIX = "miadi-media-plan:"
-export const MEDIA_PLAN_NODE_KIND = "miadi_media_plan"
+/** The wheel's own word: `MEDIA_PLAN_KIND` in `@medicine-wheel/ontology-core` (jgwill/medicine-wheel#173). */
+export const MEDIA_PLAN_NODE_KIND = "media-plan"
 export const MEDIA_PLAN_HOLDS_RELATION = "holds-plan"
 export const MEDIA_PLAN_SEEDED_RELATION = "seeded-from"
 /** The capability that saves these plans (Episode 568's address form). */
@@ -126,9 +128,15 @@ export async function readNotebookMediaPlans(episodeDir: string, notebookId: str
   }
 }
 
-/** What happens to a plan after it is saved: the only metadata a second call refreshes. */
-function laterFields(plan: MediaPlan): Record<string, unknown> {
+/**
+ * The only metadata a second call refreshes: what the wheel files the plan under,
+ * and what has happened to it since it was saved. `parent_id` is containment, as
+ * `GET /api/nodes?kind=media-plan&parent_id=notebook:<uuid>` reads it.
+ */
+function laterFields(plan: MediaPlan, notebookNode: string): Record<string, unknown> {
   return {
+    kind: MEDIA_PLAN_NODE_KIND,
+    parent_id: notebookNode,
     state: plan.state,
     ...(plan.proceededAt ? { proceeded_at: plan.proceededAt } : {}),
     ...(plan.feedbackSent !== undefined ? { feedback_sent: plan.feedbackSent } : {}),
@@ -165,7 +173,7 @@ export async function projectNotebookMediaPlans(
     const read = await wheelJson(fetchImpl, nodeUrl)
     if (read.ok) {
       const present = (read.body as { node?: { metadata?: Record<string, unknown> } } | null)?.node?.metadata
-      if (!changed(present, laterFields(plan))) {
+      if (!changed(present, laterFields(plan, notebookNode))) {
         projection.node.state = "already-present"
       } else if (options.dryRun) {
         projection.node.state = "skipped"
@@ -173,7 +181,7 @@ export async function projectNotebookMediaPlans(
         const patched = await wheelJson(fetchImpl, nodeUrl, {
           method: "PATCH",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ metadata: laterFields(plan) }),
+          body: JSON.stringify({ metadata: laterFields(plan, notebookNode) }),
         })
         projection.node = patched.ok ? { state: "refreshed" } : { state: "pending", error: failure("PATCH", nodeUrl, patched) }
       }
@@ -192,7 +200,6 @@ export async function projectNotebookMediaPlans(
             description: `A plan Deep Diver kept before anything rendered, version ${plan.version} in episode ${input.episodeFolder}.`,
             direction: "east",
             metadata: {
-              kind: MEDIA_PLAN_NODE_KIND,
               address: mediaPlanReference(plan.cardId),
               artifact_id: plan.cardId,
               notebook_id: input.notebookId,
@@ -204,7 +211,7 @@ export async function projectNotebookMediaPlans(
               ...(plan.itemCount !== undefined ? { item_count: plan.itemCount } : {}),
               ...(plan.planSha256 ? { plan_sha256: plan.planSha256 } : {}),
               ...(plan.savedAt ? { saved_at: plan.savedAt } : {}),
-              ...laterFields(plan),
+              ...laterFields(plan, notebookNode),
             },
           }),
         })
