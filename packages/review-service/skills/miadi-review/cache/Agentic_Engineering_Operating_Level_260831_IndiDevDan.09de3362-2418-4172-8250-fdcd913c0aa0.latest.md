@@ -2,13 +2,32 @@
 
 >**Source:** IndiDevDan
 >https://youtu.be/rPWCYB62wvI
-
+> **STATUS:** OUTDATED, needs upgrade based on the work done in `jgwill/miadi-orchestration-kit` teams... (it at least needs to contains adequate vocabulary and where we are in relation to all our teams and their respective plugins...
 
 ## Intent and potential Miadi Usage
 
+### Our teams, as of 2026-10-06
+
+Written by Mino-Bimaadizi-Daa from your note on review 6c3f477f v10. The teams are defined in `jgwill/miadi-orchestration-kit` at https://github.com/jgwill/miadi-orchestration-kit/blob/main/teams/README.md (and `teams/teams.json` for machines). T5 and T6 were added on 2026-10-06 as stubs, as you asked. The operating level column is the seat's reading of this video's five levels, for us to discuss, not a decision.
+
+| team | its level, as the kit says | plugin or practice | leads (human, agent) | operating level (seat's reading) |
+|---|---|---|---|---|
+| T1 Session continuity | the machine | miadi-session-observability | William, gaia-tmux-rebooted-restore-finetuning-260928 | L3 data and execution: hooks, units, the binding line |
+| T2 Event path | the application | none yet | William, the episode 548 session | L3: the broker's contracts |
+| T3 Witness | between William and the teams that build | miadi-witness | William, Mino | L4 delivery and intent, with an L5 loop (the listener) |
+| T4 Chart path | the application | skills/chart-path | William, t4-chart-path-asterion-into-miadi-261003a | L3: coaia-narrative's contract and writer, and Asterion's mapper |
+| T5 Production context exploration (stub) | before an episode | the chronicle-episode kit (uses) | William, the staging session | L4: concepts before an episode |
+| T6 Production (stub, name held as D11) | after an episode | none yet | William, none yet | L5: a factory that makes video of the work |
+
+The draft of the production team (T6) is in that README: its desired outcome in your words, what it would make (documentaries of the factory's own work, with Deep Diver and a video pipeline like review fcb78dc0), and its name, which stays yours (D11).
+
+### Questions:
+
+* How this could help me build teams of agents that work on different level in our eco-system?
+* If we look all the packages and platform that consumes these packages, at which levels are they? (It would imply a full inventory that is reusable and accessible to our agent's teams and they'd use that to know and delegate some work (or something like that))
 
 ### Notes while listening
-* doing some captures in [jgwill/orpheus/issues/876](https://github.com/jgwill/orpheus/issues/876) of the Wheel to help understand what we have...
+* doing some captures in [jgwill/orpheus/issues/876](https://github.com/jgwill/orpheus/issues/876) of the Wheel to help understand what we have... (I dont think I'll be keep feeding that issue, sounds irrelevant)
 * related to `https://miadi-review-service.vercel.app/review/1e1ba57a-9e30-41ea-8126-5735c3f344bd`  [edit](https://miadi-review-service.vercel.app/review/manage?selected=1e1ba57a-9e30-41ea-8126-5735c3f344bd&saved=5#editor)
 
 
@@ -125,6 +144,12 @@ Coordinates resources and workflows to maximize output and system leverage.
 Designs and implements systems to replace manual tasks with autonomous, repeatable workflows.
 
 
+
+## Related Review
+
+**[System-1 Decision Engineering with Jev and TypeSafe AI](https://miadi-review-service.vercel.app/review/80f50d5b-d5f3-4c82-a6b5-5302db559f5a)**: the same boundary from two sides. This video puts contracts at L3 (4:30), and Guillaume's 'LLM are not type-safe outputs' there is what a missing contract costs. See rule I2 of miadi-foundation:bounded-contexts-and-integration-contracts.
+
+**[Engineering Grounded Agent Resumption and Provenance in Miadi](https://miadi-review-service.vercel.app/review/6c3f477f-3606-47bf-871c-29bf66a3988e)**: that review's custody finding is the rule a projection between products follows. One source feeds each projected unit, and each row names its record. This review puts that contract at L3 with T4 · Chart path. See rules I3 and I4 of miadi-foundation:bounded-contexts-and-integration-contracts.
 
 ## Extra resources and contrib space: 
 

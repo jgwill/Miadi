@@ -16,6 +16,7 @@
 * How will our agents know and be capable to use the shared-vocabulary? How will it be enforced?
 * How will my work (William) with Mia in miadi-chronicle://339 will help advance the work on vocabulary? (My understanding is that we are creating an extension from which she revise and ensure editorial quality output)
 * Is this review and topic ontological?
+* How will this affect our whole miadi eco-system so that we have adequate language/vocabulary? (ex. usage of the word "Universe" since december 2025 has lead to some confusion that we might work on influence by the values of this review)
 
 ### Shared Vocabulary
 
@@ -35,6 +36,11 @@ Beyond simply defining concepts, the **ubiquitous language** functions as a high
 
 * `@medicine-wheel/ontology-core`
 * `@miadi/episodic-memory-schema`
+
+## Episodes that use this review
+
+- **Episode 344 — The Review Service Opens a Shared Vocabulary** (miadi-chronicle://344): uses this review to establish a shared design intent and a cross-package ubiquitous language before implementation.
+- **Episode 345 — A Review Enters the Medicine Wheel** (miadi-chronicle://345): demonstrates manual review import, proving the Markdown reached the service byte-for-byte with no model generating or rewriting it.
 
 ## Summary
 
