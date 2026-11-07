@@ -25,6 +25,7 @@ import type { SteerDelivery } from "./runtime-steer.js";
 import type { SteeringSupport } from "./steering-adapters.js";
 import { steerAttempts, steeringGrantOf, steeringRevoked, checkGrant } from "./steer.js";
 import type { FactoryReceipt } from "./factory-receipt.js";
+import { modelMatches } from "./claude-models.js";
 import { missionResult, redactResult, submittedWithWriteTier, type GithubGet, type MissionResult } from "./mission-result.js";
 
 export interface MissionSession {
@@ -65,17 +66,16 @@ export interface MissionSession {
 export interface MissionModel {
   /** What the launch was told to use; null when it passed no flag. */
   chosen: string | null;
-  /** request, jev, configured_fallback, cli_default or existing_session. */
+  /** request, jev, configured_fallback, cli_default, existing_session or unavailable. */
   source: string | null;
   fallback_reasons?: string[];
   confidence?: number | null;
-  /** The flag on the launch line, from the runner's receipt. */
+  /** The flag on the launch line, from the runner's receipt, once it delivered. */
   flag?: string | null;
-  /** The model the session's own transcript says answered. Absent or null: not seen. */
+  /** The model the session's own transcript says answered, read now. null: none has yet. */
   observed?: string | null;
   /** False when another model answered than the one chosen. */
   match: boolean | "unknown";
-  why?: string;
 }
 
 /** The provider the mission asked for, the one resolved on the host, and the one that ran. */
@@ -88,20 +88,27 @@ export interface MissionProvider {
   match: boolean | "unknown";
 }
 
-function missionModel(record: ConnectorRecord, receipt: FactoryReceipt | undefined): MissionModel | undefined {
+function missionModel(record: ConnectorRecord, receipt: FactoryReceipt | undefined, answeredOf: ((sessionId: string) => string | null) | undefined): MissionModel | undefined {
   const routing = ((record.completion_receipt ?? {}) as Record<string, any>).model_routing as Record<string, any> | undefined;
   const ran = receipt?.model;
   if (!routing && !ran) return undefined;
+  const chosen: string | null = routing?.model ?? ran?.requested ?? null;
+  const source: string | null = routing?.source ?? ran?.source ?? null;
+  // A session that was already running answers on its own model, from long before this mission.
+  const observed = source !== "existing_session" && receipt?.session_id && answeredOf ? answeredOf(receipt.session_id) : undefined;
   return {
-    chosen: routing?.model ?? ran?.requested ?? null,
-    source: routing?.source ?? ran?.source ?? null,
+    chosen,
+    source,
     ...(routing?.fallback_reasons ? { fallback_reasons: routing.fallback_reasons } : {}),
     ...(routing?.decider ? { confidence: routing.decider.confidence ?? null } : {}),
-    ...(ran ? { flag: ran.flag, observed: ran.observed } : {}),
-    match: ran?.match ?? "unknown",
-    ...(ran?.why ? { why: ran.why } : {}),
+    ...(receipt ? { flag: ran?.flag ?? null } : {}),
+    ...(observed !== undefined ? { observed } : {}),
+    match: chosen && observed ? modelMatches(chosen, observed) : "unknown",
   };
 }
+
+/** How long a delivered session may name no model before a reader is told. */
+const NO_ANSWER_NOTE_MS = 5 * 60 * 1000;
 
 /** What the connector could establish about a GitHub reference. `unverified` is never `not_found`: without access the connector cannot tell. */
 export interface IssueLookup {
@@ -244,6 +251,8 @@ export interface MissionStatusDeps {
   steeringSupportOf?: (provider: string) => SteeringSupport;
   /** Whether the tmux session still holds the pane id (write tier only); undefined when it cannot be listed. */
   panePresent?: (session: string, paneId: string) => boolean | undefined;
+  /** The model that first answered in a session, from its own transcript (write tier only). */
+  modelAnsweredOf?: (sessionId: string) => string | null;
   /** The factory runner's delivery receipts for one record, newest first (write tier only). */
   factoryReceiptsOf?: (recordId: string) => FactoryReceipt[];
   /** The records the factory delivered to one Claude Code session id (write tier only). */
@@ -390,7 +399,7 @@ function nextAction(record: ConnectorRecord, standing: RequestProjection | null,
       return queue?.state === "delivered"
         ? "The brief is with its session. Follow it, or steer it with request_session_steer inside the approved grant."
         : queue?.state === "refused"
-          ? "The factory runner refused to launch its provider; nothing runs. The requester decides on a new request with a provider they chose."
+          ? "The factory runner refused to launch it, and the queue says why; nothing runs. The requester decides on a new request."
           : "Wait for the factory intake to deliver the brief.";
     case "failed":
       return standing.rerun.available ? "A write-tier person may run it again with the same approval." : "Read the failure and decide.";
@@ -606,9 +615,15 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     }
   }
 
-  const model = deps.factoryReceiptsOf ? missionModel(record, receipts[0]) : undefined;
+  const model = deps.factoryReceiptsOf ? missionModel(record, receipts[0], deps.modelAnsweredOf) : undefined;
   if (model?.match === false) {
     notes.push(`The launch asked for ${model.chosen}; the session's transcript says ${model.observed} answered. Nothing was re-run because of it.`);
+  }
+  if (model && receipts[0] && model.chosen && model.source !== "existing_session" && !model.flag) {
+    notes.push(`${model.chosen} was chosen, but the runner's receipt shows no --model: a factory runner older than 0.1.5 ignores it, so read observed for what ran.`);
+  }
+  if (model?.observed === null && receipts[0] && Date.now() - Date.parse(receipts[0].at) > NO_ANSWER_NOTE_MS) {
+    notes.push("Five minutes after delivery, the session's transcript names no model that answered. It may be slow, or its model may have been refused at launch: read the pane.");
   }
 
   const addSession = (session: string, association: MissionSession["association"]) => {

@@ -23,7 +23,6 @@ test("discovery reports installed providers with versions and sign-in evidence, 
 });
 
 test("a request naming no provider runs on Claude Code, and no other provider is selected by default", () => {
-  assert.deepEqual(PROVIDERS.filter((p) => p.selectable_by_default).map((p) => p.id), ["claude"]);
   const r = resolveProvider(undefined, discoverProviders(probe(["claude", "copilot", "pi"], { auth: [".claude"] })));
   assert.equal(r.state, "ok");
   assert.equal(r.provider.id, "claude");

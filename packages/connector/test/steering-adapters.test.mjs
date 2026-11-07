@@ -538,15 +538,18 @@ test("a provider with no adapter says so", () => {
 
 // ── which provider a request runs on ─────────────────────────────────────────────
 
-const found = (...ids) => ["codex", "pi", "copilot", "claude"].map((id) => ({ id, name: id, cli: id, installed: ids.includes(id), selectable_by_default: id === "pi" || id === "copilot" }));
+const found = (...ids) => ["claude", "codex", "pi", "copilot"].map((id) => ({ id, name: id, cli: id, installed: ids.includes(id), auth_evidence: "found", selectable_by_default: id === "claude" }));
 
 test("a person's default stands in for naming a provider, and is never silently replaced", () => {
   assert.equal(resolveProvider(undefined, found("pi", "claude"), "claude").provider.id, "claude");
-  assert.equal(resolveProvider(undefined, found("pi", "claude")).provider.id, "pi", "no default: the host's order");
+  assert.equal(resolveProvider(undefined, found("pi", "claude")).provider.id, "claude", "no default: Claude Code (jgwill/Miadi#943)");
   assert.equal(resolveProvider("pi", found("pi", "claude"), "claude").provider.id, "pi", "a named provider overrides the default");
   const missing = resolveProvider(undefined, found("pi"), "claude");
   assert.equal(missing.state, "provider_unavailable", "no silent Pi");
-  assert.match(missing.message, /Your default provider, claude/);
+  assert.match(missing.message, /Your default provider, claude, is not installed/);
+  const unsigned = resolveProvider(undefined, found("claude").map((p) => ({ ...p, auth_evidence: "none" })), "claude");
+  assert.equal(unsigned.state, "provider_unavailable", "a default gets the sign-in check the Factory's own default gets (jgwill/Miadi#943)");
+  assert.match(unsigned.message, /Your default provider, claude, shows no sign-in/);
 });
 
 test("the default comes from the person's own record, else the operator's config for them, and is never Codex", () => {

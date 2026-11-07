@@ -21,7 +21,6 @@ export interface RunnerConfig {
   claudeDir: string;
   staleAfterHours: number;
   readyTimeoutSec: number;
-  modelObserveSec: number;
   sources: Record<string, string>;
 }
 export declare const REMOTE_CONTROL_ENV: "MIADI_CONNECTOR_CLAUDE_REMOTE_CONTROL";
@@ -45,6 +44,10 @@ export declare function resolveLauncher(attrs: Record<string, string>, cfg: Runn
 export declare const CHOICE_PROVIDERS: readonly string[];
 /** Null when the brief may start this launcher, else why not (jgwill/Miadi#926). */
 export declare function providerGuard(attrs: Record<string, string>, launcher: ResolvedLauncher | { error: string }): string | null;
+/** Why a brief may not name its model on this launcher, or null: a model is a Claude Code model. */
+export declare function modelGuard(attrs: Record<string, string>, launcher: ResolvedLauncher | { error: string }): string | null;
+/** `--model <name>` for the launch line, or null. */
+export declare function modelFlag(launcher: ResolvedLauncher, attrs?: Record<string, string>): string | null;
 export declare function remoteControlLine(name: string, launcher: ResolvedLauncher, cfg: RunnerConfig, attrs?: Record<string, string>): string | null;
 /** `--remote-control <name>` for the launch line, or null under the same rules as remoteControlLine. */
 export declare function remoteControlFlag(name: string, launcher: ResolvedLauncher, cfg: RunnerConfig, attrs?: Record<string, string>): string | null;

@@ -18,8 +18,7 @@
 //   "remoteControl": true,
 //   "paneGuard": null,                         // a command run with the pane id; exit 0 = clear to type
 //   "staleAfterHours": 24,
-//   "readyTimeoutSec": 180,
-//   "modelObserveSec": 120                     // how long a receipt waits for the first answer to say which model gave it
+//   "readyTimeoutSec": 180
 // }
 
 import { existsSync, readFileSync } from "node:fs";
@@ -118,13 +117,12 @@ export function loadConfig({ env = process.env, file = configPath(env) } = {}) {
     claudeDir,
     staleAfterHours: Number(pick("staleAfterHours", null, 24)),
     readyTimeoutSec: Number(pick("readyTimeoutSec", null, 180)),
-    modelObserveSec: Number(pick("modelObserveSec", null, 120)),
     sources,
   };
   if (!cfg.launchers[cfg.defaultProvider]) {
     throw new Error(`defaultProvider "${cfg.defaultProvider}" has no launcher; known: ${Object.keys(cfg.launchers).join(", ")}`);
   }
-  for (const key of ["staleAfterHours", "readyTimeoutSec", "modelObserveSec"]) {
+  for (const key of ["staleAfterHours", "readyTimeoutSec"]) {
     if (!Number.isFinite(cfg[key]) || cfg[key] <= 0) throw new Error(`${key} must be a positive number`);
   }
   return cfg;

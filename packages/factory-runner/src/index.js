@@ -3,7 +3,7 @@
 export * from "./brief.js";
 export { configPath, DEFAULT_FACTORY_DIR, expandHome, factoryDir, loadConfig, REMOTE_CONTROL_ENV } from "./config.js";
 export { CHOICE_PROVIDERS, DEFAULT_LAUNCHERS, isClaudeCommand, KNOWN_STEPS, mergeLaunchers, modelFlag, modelGuard, providerGuard, remoteControlFlag, remoteControlLine, resolveLauncher } from "./launchers.js";
-export { agentRecord, lineInTranscript, modelInTranscript, modelMatches, transcriptExists, waitIdle, waitModel, waitRemoteControl } from "./claude.js";
+export { agentRecord, lineInTranscript, transcriptExists, waitIdle, waitRemoteControl } from "./claude.js";
 export { SHELL_PROMPT, tmux, waitShellPrompt } from "./tmux.js";
 export { appendLedger, blockKey, deliverFile, deliverToExisting, handoffLine, openNew, readLedger, sendGate, submitLine, writeBrief } from "./deliver.js";
 export { deliverQueue } from "./queue.js";

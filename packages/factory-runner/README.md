@@ -40,7 +40,7 @@ the text the session reads
 | `provider` | the agent a new session starts: `claude`, `codex`, `pi`, `copilot`, or a launcher named in the config |
 | `launcher` | the exact command a new session starts; wins over `provider` |
 | `model` | the Claude Code model a new session starts on, passed as `--model`; one plain word. A brief naming one for another provider or for an existing session is refused and moved to `queue/refused/` |
-| `model_source` | who chose it: `request`, `jev`, `configured_fallback` or `cli_default`. Either attribute makes the receipt say which model answered |
+| `model_source` | who chose it: `request`, `jev`, `configured_fallback` or `cli_default`, kept in the receipt |
 | `provider_authorization`, `provider_choice`, `provider_policy` | written by the connector for a provider that needs its requester's own choice: a `type="connector-run"` brief starts Codex only with `person_choice` and a `provider_choice:<id>`, or `policy_selectable` and a `provider_policy:<id>`. Codex reached any other way for such a brief (default provider, alias, `launcher=`) opens nothing (jgwill/Miadi#926) |
 | `remote_control` | `0` (or `false`, `off`, `no`) starts a new Claude Code session without `--remote-control <name>` |
 
@@ -118,14 +118,13 @@ default; `miadi-factory-runner config` shows each value with its source.
 | `paneGuard` | `MIADI_FACTORY_PANE_GUARD` | none: a command run with the pane id, exit 0 meaning nobody is typing |
 | `staleAfterHours` | | `24` |
 | `readyTimeoutSec` | | `180`: how long a new Claude Code session has to reach an idle prompt |
-| `modelObserveSec` | | `120`: how long a receipt waits for the session's first answer to say which model gave it |
 
 Every path must be absolute. The one path outside the factory folder is Claude Code's own record
 of its sessions: `$CLAUDE_CONFIG_DIR`, else `~/.claude` of the user the runner runs as. The runner
 only reads it (`sessions/<pid>.json` for idle or busy, `projects/*/<session id>.jsonl` for a
 submitted line). It must be the same user whose Claude Code the launcher starts.
 
-The ledger line of a launch that names its model carries `model: { requested, source, flag, observed, match }`. `observed` is the model the session's own transcript says answered, and `flag` only what the launch line asked for. When no answer came in time, `observed` is null and `why` says so.
+The ledger line of a launch that names its model carries `model: { requested, source, flag }`, which is what the launch line asked for. It is written at submission and waits for nothing. Which model answered is in the session's own transcript, for a reader such as the connector's `mission_status`.
 
 A launcher entry is `{ "command": "…", "agent": "claude" | "other", "steps": ["remote-control"], "settleSec": 10 }`.
 An entry in the file is merged over the default of the same name, so `{ "command": "claudeyolochronicle" }`

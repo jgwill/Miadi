@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { CLAUDE_MODELS, JEV_WITHIN_CLAUDE, claudeModelCandidates, claudeModelConfig, isPermittedModel, modelAttributes, modelPlan, routeModel } from "../dist/claude-models.js";
+import { CLAUDE_MODELS, JEV_WITHIN_CLAUDE, claudeModelCandidates, claudeModelConfig, firstModelInTranscript, isPermittedModel, modelAttributes, modelMatches, modelPlan, routeModel } from "../dist/claude-models.js";
 
 const factory = (file) => {
   const dir = mkdtempSync(join(tmpdir(), "miadi-claude-models-"));
@@ -37,21 +37,19 @@ const route = (r, d, opts = { existingSession: false }) => routeModel(r, opts, d
 test("no override: Jev chooses among Claude Code models only, and sees no task text, mission id or repository", async () => {
   const jev = decider("claude:sonnet");
   const r = await route(record({ task_type: "file_relevance" }), deps(jev));
-  assert.equal(r.provider, "claude");
   assert.equal(r.model, "sonnet");
   assert.equal(r.source, "jev");
   assert.deepEqual(r.eligible, ["opus", "sonnet", "haiku", "fable"]);
   assert.equal(r.decider.source, "jev");
   assert.equal(r.decider.confidence, 0.9);
   assert.equal(r.decider.calibration, "uncalibrated");
-  assert.equal(r.authorizes, false);
   assert.match(r.decider.input_hash, /^[0-9a-f]{64}$/);
   assert.equal(jev.sent.length, 1);
   assert.deepEqual(Object.keys(jev.sent[0].questions.fit.criteria).sort(), ["abstain", "claude:fable", "claude:haiku", "claude:opus", "claude:sonnet"]);
   assert.deepEqual(jev.sent[0].state.task, { type: "file_relevance", criticality: "normal" });
   assert.ok(jev.sent[0].state.candidates.every((c) => c.provider === "claude"));
   assert.doesNotMatch(JSON.stringify(jev.sent[0]), /SECRET|run_request|943/);
-  assert.deepEqual(modelAttributes(r, "run_request"), { model: "sonnet", model_source: "jev" });
+  assert.deepEqual(modelAttributes(r), { model: "sonnet", model_source: "jev" });
   assert.deepEqual(r.decider.billing, { credits_charged: "0", run_id: "run-1" }, "what the call cost, not what the account holds");
 });
 
@@ -78,13 +76,12 @@ for (const [name, adapter, reason] of [
   ["a model nobody offered", decider("codex:gpt-6.1-sol"), "jev_invalid_answer"],
   ["no probabilities", { source: "jev", model: "m", decide: async () => ({ answers: { fit: { type: "choice", choice: "claude:opus", confidence: 0.9 }, review_tier: { type: "choice", choice: "standard", confidence: 0.9 } } }) }, "jev_invalid_answer"],
 ]) {
-  test(`${name}: the configured Claude Code model, with the reason recorded, and no other provider`, async () => {
+  test(`${name}: the configured Claude Code model, with the reason recorded`, async () => {
     const r = await route(record(), deps(adapter));
-    assert.equal(r.provider, "claude");
     assert.equal(r.model, "opus");
     assert.equal(r.source, "configured_fallback");
     assert.ok(r.fallback_reasons.includes(reason), JSON.stringify(r.fallback_reasons));
-    assert.deepEqual(modelAttributes(r, "run_request"), { model: "opus", model_source: "configured_fallback" });
+    assert.deepEqual(modelAttributes(r), { model: "opus", model_source: "configured_fallback" });
   });
 }
 
@@ -99,7 +96,7 @@ test("no configured model either: no flag, Claude Code's own default, and the re
   const r = await route(record(), deps(undefined, { modelOf: () => null }));
   assert.equal(r.model, null);
   assert.equal(r.source, "cli_default");
-  assert.deepEqual(modelAttributes(r, "run_request"), { model_source: "cli_default" });
+  assert.deepEqual(modelAttributes(r), { model_source: "cli_default" });
 });
 
 test("asked once for a version: a rerun keeps the answer, a new version asks again", async () => {
@@ -118,7 +115,7 @@ test("a session already running keeps its model and Jev is not asked", async () 
   assert.equal(r.source, "existing_session");
   assert.equal(r.model, null);
   assert.equal(jev.sent.length, 0);
-  assert.deepEqual(modelAttributes(r, "run_request"), {});
+  assert.deepEqual(modelAttributes(r), {});
 });
 
 test("a request records its model only on Claude Code and only from the permitted names", () => {
@@ -155,7 +152,48 @@ test("candidates: the configured model first, a config directory is only that, a
   assert.match(full[0].capability_note, /file_relevance/);
 });
 
-test("a work proposal, which names no provider, names Claude Code with its model", async () => {
-  const r = await route(record({ resolved_provider: undefined }, { kind: "work_proposal" }), deps(decider("claude:fable")));
-  assert.deepEqual(modelAttributes(r, "work_proposal"), { provider: "claude", model: "fable", model_source: "jev" });
+test("a work proposal is routed by its own mark, and its brief carries only the model", async () => {
+  const r = await route(record({}, { kind: "work_proposal" }), deps(decider("claude:fable")));
+  assert.deepEqual(modelAttributes(r), { model: "fable", model_source: "jev" });
+  assert.equal(await route(record({ model_routing: undefined }, { kind: "work_proposal" }), deps(decider("claude:fable"))), null, "one recorded before routing launches as approved");
+});
+
+test("Claude Code missing or showing no sign-in at launch: unavailable, Jev is not asked, and the brief gets nothing", async () => {
+  const jev = decider("claude:sonnet");
+  const gone = await route(record(), deps(jev, { providersProbe: { ...providersProbe, which: () => null } }));
+  assert.equal(gone.source, "unavailable");
+  assert.match(gone.why, /Claude Code is not installed/);
+  const unsigned = await route(record({ model: "opus", model_routing: undefined }), deps(jev, { providersProbe: { ...providersProbe, exists: () => false } }));
+  assert.equal(unsigned.source, "unavailable", "a named model is checked too");
+  assert.match(unsigned.why, /shows no sign-in/);
+  assert.equal(jev.sent.length, 0);
+  assert.deepEqual(modelAttributes(gone), {});
+  const back = await route(record({}, { completion_receipt: { model_routing: gone } }), deps(jev));
+  assert.equal(back.source, "jev", "an earlier unavailable is not an answer to keep");
+});
+
+test("a list that leaves Claude Code's own setting out wins over it: Jev is not offered that model and the fallback is listed", () => {
+  const found = [{ id: "claude", name: "Claude Code", cli: "claude", installed: true, auth_evidence: "found", selectable_by_default: true }];
+  const narrowed = claudeModelConfig(factory({ claudeModels: ["sonnet", "haiku"] }), () => "opus");
+  assert.deepEqual(narrowed, { permitted: ["sonnet", "haiku"], configured: "sonnet" });
+  assert.deepEqual(claudeModelCandidates(found, narrowed).map((c) => c.option), ["claude:sonnet", "claude:haiku"]);
+  assert.deepEqual(claudeModelConfig(factory({ claudeModels: ["sonnet"], claudeDefaultModel: "opus" }), () => null), { permitted: ["opus", "sonnet"], configured: "opus" }, "a named fallback is always permitted");
+});
+
+test("the first model that answered in a transcript: not Claude Code's own line, not a subagent, and null until one has", () => {
+  const dir = factory();
+  const file = join(dir, "s.jsonl");
+  const rows = (...r) => writeFileSync(file, r.map((x) => JSON.stringify(x)).join("\n") + "\n");
+  assert.equal(firstModelInTranscript(join(dir, "none.jsonl")), null);
+  rows({ type: "user", message: { content: "the word assistant" } }, { type: "assistant", message: { model: "<synthetic>" } }, { type: "assistant", isSidechain: true, message: { model: "claude-haiku-5-5" } });
+  assert.equal(firstModelInTranscript(file), null);
+  rows({ type: "assistant", message: { model: "<synthetic>" } }, { type: "assistant", message: { model: "claude-sonnet-5-5" } }, { type: "assistant", message: { model: "claude-opus-5-5" } });
+  assert.equal(firstModelInTranscript(file), "claude-sonnet-5-5");
+});
+
+test("a model answers under its alias or its own name", () => {
+  assert.equal(modelMatches("opus", "claude-opus-5-5"), true);
+  assert.equal(modelMatches("claude-opus-5-5", "claude-opus-5-5"), true);
+  assert.equal(modelMatches("sonnet", "claude-opus-5-5"), false);
+  assert.equal(modelMatches("opus", "claude-opusplan-5"), false);
 });

@@ -54,7 +54,7 @@ export interface ProviderPolicy {
   source: "default" | "person";
   record?: string;
   set_at?: string;
-  /** The provider a request of theirs runs on when it names none (jgwill/Miadi#942). Absent: the host's order. */
+  /** The provider a request of theirs runs on when it names none (jgwill/Miadi#942). Absent: Claude Code, the Factory's default (jgwill/Miadi#943). */
   default_provider?: string;
   /** Who said so: the person on /providers, or the operator's factory.json for this person. */
   default_provider_source?: "person" | "host_config";

@@ -12,12 +12,39 @@ Mission run_request:908e58dc-7fa9-4933-b836-5805c7e97fe2.
 
 ## Real launch
 
-`launch-receipts.jsonl`: two sessions through `deliverFile` with the production launcher `claudeyolochronicle`, Remote Control on, a temporary factory folder and the real tmux server. Each answered, and each session was closed by its exact name afterwards.
+`launch-receipts.jsonl`: sessions through `deliverFile` with the production launcher `claudeyolochronicle`, Remote Control on, a temporary factory folder and the real tmux server. Each answered, and each session was closed by its exact name afterwards.
 
-| source | launch line | process | transcript | receipt |
+| source | launch line | process | transcript | code |
 |---|---|---|---|---|
-| jev (implementation, normal, confidence 1) | `--model sonnet` | `claude ... --model sonnet --remote-control ...` | claude-sonnet-5-5 | match true |
-| request | `--model haiku` | `claude ... --model haiku --remote-control ...` | claude-haiku-5-5 | match true |
+| jev (implementation, normal, confidence 1) | `--model sonnet` | `claude ... --model sonnet --remote-control ...` | claude-sonnet-5-5 | first review tip |
+| request | `--model haiku` | `claude ... --model haiku --remote-control ...` | claude-haiku-5-5 | first review tip |
+| jev (implementation, normal, confidence 1) | `--model sonnet` | not read | claude-sonnet-5-5, read by the connector's own `firstModelInTranscript` | merged with #944, review fixes in |
+
+## The independent review
+
+An independent reader checked the first tip. Its predictions against mine are in `EXPECTATION.md` and below.
+
+| code | what it found | what happened |
+|---|---|---|
+| R1 | the reviewed tip was not what lands | merged with #944, then both suites rerun |
+| R1 | a person's default skipped the sign-in check | fixed in `resolveProvider` |
+| R2 | a work proposal forced Claude over a person's default | a proposal now resolves as a run does |
+| R3, R6 | the runner waited up to 120 s before its ledger line, and a null `observed` was final | the runner no longer waits; `mission_status` reads the transcript when asked |
+| R4 | a mixed release lost the model with no word | `mission_status` notes a receipt with no flag, and the transcript shows the mismatch |
+| R5 | nothing failed closed once a request was recorded | a run with no Claude Code fails with no brief and can be run again |
+| R7 | `claudeModels` did not narrow what Jev was offered | a list now wins over Claude Code's own setting |
+| R8 | a model on a work proposal was dropped | `propose_work` and its revision take it |
+| R9 | "asked once" was false after a failed write | the answer stays with the failure |
+| R10 | a reading import was not routed | it resolves and is routed |
+| R11 | tests that could not fail, and missing paths | removed or replaced; Jev failures, Claude gone, rerun and lock now run through the door |
+| R13, R15, R16 | a stale comment, an internal mark in a brief's words, small corrections | fixed; Jev's wait is 8 s, not 15 |
+
+Left as they are:
+- R12: most runs that fill no `task_type` move from Opus to Sonnet. The request asked Jev to choose, and the README says so.
+- R14: a requester below the write tier reads their own `model_routing` through `get_run_result` but not `model` in `mission_status`. It is their own record.
+- The connector test's ledger line is typed by hand. The runner test holds the runner to the same shape.
+
+Mine against the reader's: E1, E2, E3 and E5 held. E4 did not: the lock across the Jev call is correct. E6 was not tested. I predicted none of R1, R2, R5 to R11.
 
 ## Not shown
 

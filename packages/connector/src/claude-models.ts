@@ -11,16 +11,17 @@
  *   contract, the launch uses the configured Claude Code model and the receipt says why. It never
  *   falls back to another provider.
  * - Jev knows only the fit notes below about these models. Told only what each model is, it answered
- *   below the floor on every task type (0.37 to 0.74, 2026-11-07); told what each fits, 0.98 to 1.
+ *   below the floor on every task type (0.37 to 0.74, 2026-11-07); told what each fits, 0.96 to 1.
  *   So the notes carry the judgment, Jev applies them to the task, and its confidence is
  *   uncalibrated. A wrong note is changed here.
  * - A request recorded before this carries no routing mark and launches as it was approved.
  *
  * The brief carries the choice as model= and model_source=. The factory runner passes it as
- * --model and records in its receipt which model the session's own transcript says answered
- * (packages/factory-runner, claude.js modelInTranscript). That receipt is the proof, not this file.
+ * --model and its receipt names the flag. Which model answered is read from the session's own
+ * transcript whenever someone asks (firstModelInTranscript, mission_status): that is the proof,
+ * and a session slow to answer is only not known yet.
  */
-import { readFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 import { join } from "node:path";
 import {
   configuredModel,
@@ -39,8 +40,8 @@ import { versionOf } from "./revisions.js";
 export const MODEL_ROUTING_CONTRACT = "miadi.claude_model_routing";
 /** The body mark of a request whose model Jev chooses when its brief is written. */
 export const JEV_WITHIN_CLAUDE = "jev_within_claude";
-/** Long enough for Jev's usual answer, short enough for a person pressing Approve. */
-const ROUTING_TIMEOUT_MS = 15_000;
+/** Jev answered in 239 to 1321 ms when measured. A person pressing Approve waits at most this, and then the configured model launches. */
+const ROUTING_TIMEOUT_MS = 8_000;
 /** Typed into a shell by the factory runner, so one plain word. The runner checks it again. */
 export const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 
@@ -68,9 +69,9 @@ export const CLAUDE_MODELS_VERIFIED = {
 };
 
 export interface ClaudeModelConfig {
-  /** The names a request may use and Jev may choose among (factory.json claudeModels; default: CLAUDE_MODELS). */
+  /** The names a request may use and Jev may choose among (factory.json claudeModels; default: CLAUDE_MODELS), always with the fallback. */
   permitted: string[];
-  /** The fallback: factory.json claudeDefaultModel, else Claude Code's own settings, else none. */
+  /** The fallback: factory.json claudeDefaultModel, else Claude Code's own setting when the list allows it, else the first listed, else none. */
   configured: string | null;
 }
 
@@ -84,11 +85,11 @@ export function claudeModelConfig(dir: string = factoryDir(), modelOf: (p: Provi
     file = {};
   }
   const listed = Array.isArray(file.claudeModels) ? file.claudeModels.map(plainName).filter((m): m is string => Boolean(m)) : [];
-  return {
-    permitted: listed.length ? listed : CLAUDE_MODELS.map((m) => m.id),
-    // A configured name that is not one plain word (opus[1m]) is left to Claude Code, which reads it itself.
-    configured: plainName(file.claudeDefaultModel) ?? plainName(modelOf("claude")),
-  };
+  const base = listed.length ? listed : CLAUDE_MODELS.map((m) => m.id);
+  // A setting that is not one plain word (opus[1m]) is left to Claude Code, which reads it itself. A list that leaves the setting out wins over it.
+  const setting = plainName(modelOf("claude"));
+  const configured = plainName(file.claudeDefaultModel) ?? (setting && (!listed.length || isPermittedModel(setting, listed)) ? setting : (listed[0] ?? null));
+  return { permitted: configured && !isPermittedModel(configured, base) ? [configured, ...base] : base, configured };
 }
 
 /** A permitted name, or the full name of a permitted alias. */
@@ -142,7 +143,7 @@ export function claudeModelCandidates(found: ProviderAvailability[], config: Cla
   });
 }
 
-export type ModelSource = "request" | "jev" | "configured_fallback" | "cli_default" | "existing_session";
+export type ModelSource = "request" | "jev" | "configured_fallback" | "cli_default" | "existing_session" | "unavailable";
 
 export interface ModelRouting {
   contract: typeof MODEL_ROUTING_CONTRACT;
@@ -151,8 +152,9 @@ export interface ModelRouting {
   provider: "claude";
   /** What the launch passes as --model. null: no flag, Claude Code's own default. */
   model: string | null;
-  /** request: the request named it. configured_fallback and cli_default: Jev did not choose, and fallback_reasons says why. existing_session: the session keeps its model. */
+  /** request: the request named it. configured_fallback and cli_default: Jev did not choose, and fallback_reasons says why. existing_session: the session keeps its model. unavailable: nothing launches, and why says so. */
   source: ModelSource;
+  why?: string;
   fallback_reasons?: string[];
   task?: { type: TaskType; criticality: Criticality };
   eligible?: string[];
@@ -185,14 +187,18 @@ export async function routeModel(record: ConnectorRecord, opts: { existingSessio
   const version = versionOf(record);
   const base = { contract: MODEL_ROUTING_CONTRACT as typeof MODEL_ROUTING_CONTRACT, version: 1 as const, decided_for: { record: record.id, version }, provider: "claude" as const, authorizes: false as const };
   const explicit = typeof b.model === "string" && b.model ? b.model : null;
-  if (explicit) return { ...base, model: explicit, source: "request" };
-  if (b.model_routing !== JEV_WITHIN_CLAUDE) return null;
+  if (!explicit && b.model_routing !== JEV_WITHIN_CLAUDE) return null;
   if (opts.existingSession) return { ...base, model: null, source: "existing_session" };
+  // The request was checked when it was made. A launch is checked again, because nothing stands in for Claude Code.
+  const found = discoverProviders(deps.providersProbe, PROVIDERS.filter((p) => p.id === "claude"));
+  const missing = !found[0]?.installed ? "is not installed" : found[0].auth_evidence !== "found" ? "shows no sign-in" : null;
+  if (missing) return { ...base, model: null, source: "unavailable", why: `Claude Code ${missing} on the connector host` };
+  if (explicit) return { ...base, model: explicit, source: "request" };
   const prior = (record.completion_receipt as { model_routing?: ModelRouting } | undefined)?.model_routing;
-  if (prior?.decided_for?.record === record.id && prior.decided_for.version === version) return prior;
+  if (prior?.decided_for?.record === record.id && prior.decided_for.version === version && prior.source !== "unavailable") return prior;
 
   const config = claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelOf);
-  const candidates = claudeModelCandidates(discoverProviders(deps.providersProbe, PROVIDERS.filter((p) => p.id === "claude")), config);
+  const candidates = claudeModelCandidates(found, config);
   const task = taskOf(b);
   const jev = deps.adapter ? null : jevConfigOf(deps.env ?? process.env);
   const adapter = deps.adapter ?? (jev ? jevAdapter(jev, deps.fetchImpl ?? fetch, ROUTING_TIMEOUT_MS) : undefined);
@@ -231,12 +237,47 @@ export async function routeModel(record: ConnectorRecord, opts: { existingSessio
   };
 }
 
-/** What the brief carries. A work proposal names no provider of its own, so its model names it. */
-export function modelAttributes(routing: ModelRouting | null, kind: string): Record<string, string> {
-  if (!routing || routing.source === "existing_session") return {};
-  return {
-    ...(kind === "work_proposal" ? { provider: "claude" } : {}),
-    ...(routing.model ? { model: routing.model } : {}),
-    model_source: routing.source,
-  };
+/** What the brief carries. */
+export function modelAttributes(routing: ModelRouting | null): Record<string, string> {
+  if (!routing || routing.source === "existing_session" || routing.source === "unavailable") return {};
+  return { ...(routing.model ? { model: routing.model } : {}), model_source: routing.source };
+}
+
+const TRANSCRIPT_HEAD_BYTES = 4 * 1024 * 1024;
+
+/**
+ * The model that first answered in a session's own transcript, or null when none has yet. A launched
+ * session's id is its own, so anything answering in it is this launch. "<synthetic>" is Claude Code's
+ * own line, and a sidechain is a subagent: neither is the session's model.
+ */
+export function firstModelInTranscript(path: string): string | null {
+  let head: string;
+  try {
+    const fd = openSync(path, "r");
+    try {
+      const buf = Buffer.alloc(TRANSCRIPT_HEAD_BYTES);
+      head = buf.subarray(0, readSync(fd, buf, 0, TRANSCRIPT_HEAD_BYTES, 0)).toString("utf8");
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
+  for (const line of head.split("\n")) {
+    if (!line.includes('"assistant"')) continue;
+    let r: { type?: string; isSidechain?: boolean; message?: { model?: unknown } };
+    try {
+      r = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const model = r.type === "assistant" && !r.isSidechain ? r.message?.model : undefined;
+    if (typeof model === "string" && model && model !== "<synthetic>") return model;
+  }
+  return null;
+}
+
+/** Whether a model answered under a name: the name itself, or the alias of its family (opus answers as claude-opus-5-5). */
+export function modelMatches(requested: string, observed: string): boolean {
+  return observed === requested || observed.startsWith(`claude-${requested}-`);
 }

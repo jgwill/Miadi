@@ -112,10 +112,10 @@ export function resolveProvider(requested: string | undefined, found: ProviderAv
   // A person's own default stands in for naming it, and never silently becomes another provider (jgwill/Miadi#942).
   if (!requested && personDefault) {
     const avail = found.find((p) => p.id === personDefault);
-    if (avail?.installed) return { state: "ok", provider: avail, explicit: false };
+    if (avail?.installed && avail.auth_evidence === "found") return { state: "ok", provider: avail, explicit: false };
     return {
       state: "provider_unavailable",
-      message: `Your default provider, ${personDefault}, is not installed on the connector host. The mission is left unstarted; name an available provider.`,
+      message: `Your default provider, ${personDefault}, ${avail?.installed ? "shows no sign-in" : "is not installed"} on the connector host. The mission is left unstarted; name an available provider.`,
       available: installed,
     };
   }
