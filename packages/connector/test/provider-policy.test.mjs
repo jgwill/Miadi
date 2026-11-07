@@ -120,10 +120,10 @@ test("providers that need no choice are untouched; with no provider the runner's
   assert.equal(authorizeProvider(none, [none]).state, "not_required");
 });
 
-test("resolution never picks Codex by default, and with only Codex and Claude Code installed asks for a name", () => {
+test("resolution never picks Codex by default: it is Claude Code, or a request for a name", () => {
   const probe = (installed) => ({ which: (c) => (installed.includes(c) ? `/usr/bin/${c}` : null), versionOf: () => undefined, exists: () => true, home: "/h" });
-  assert.equal(resolveProvider(undefined, discoverProviders(probe(["codex", "pi"]))).provider.id, "pi");
-  assert.equal(resolveProvider(undefined, discoverProviders(probe(["codex", "claude"]))).state, "provider_needs_explicit_selection");
+  assert.equal(resolveProvider(undefined, discoverProviders(probe(["codex", "claude"]))).provider.id, "claude");
+  assert.equal(resolveProvider(undefined, discoverProviders(probe(["codex", "pi"]))).state, "provider_needs_explicit_selection", "Pi does not stand in for Claude Code");
   assert.equal(resolveProvider(undefined, discoverProviders(probe(["codex"]))).state, "provider_needs_explicit_selection", "nothing falls back to Codex");
 });
 

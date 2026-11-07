@@ -1,0 +1,10 @@
+claude 2.1.319, 2026-11-07: claude -p 'Reply with the single word OK.' --model <name> --output-format json --safe-mode --no-session-persistence
+opus                 is_error=False result='OK'                                                 modelUsage=['claude-opus-5-5']
+sonnet               is_error=False result='OK'                                                 modelUsage=['claude-sonnet-5-5']
+haiku                is_error=False result='OK'                                                 modelUsage=['claude-haiku-5-5']
+fable                is_error=False result='OK'                                                 modelUsage=['claude-fable-5-1']
+claude-opus-5-5      is_error=False result='OK'                                                 modelUsage=['claude-opus-5-5']
+claude-sonnet-5-5    is_error=False result='OK'                                                 modelUsage=['claude-sonnet-5-5']
+claude-haiku-5-5     is_error=False result='OK'                                                 modelUsage=['claude-haiku-5-5']
+claude-fable-5-1     is_error=False result='OK'                                                 modelUsage=['claude-fable-5-1']
+not-a-model          is_error=True  result="There's an issue with the selected model (not-a-"   modelUsage=[]

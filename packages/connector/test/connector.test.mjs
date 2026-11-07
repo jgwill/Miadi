@@ -127,11 +127,11 @@ const fakeTmux = {
 };
 // The Claude Code session the factory delivered a test mission to, as Miadi's registry shows it (jgwill/Miadi#909, #921).
 const BOUND_SID = "c0ffee00-1111-4222-8333-444455556666";
-// The host's provider reality in these tests: codex and copilot installed, pi and claude absent.
+// The host's provider reality in these tests: claude, codex and copilot installed, pi absent.
 const providersProbe = {
-  which: (cli) => (["codex", "copilot"].includes(cli) ? `/usr/bin/${cli}` : null),
+  which: (cli) => (["claude", "codex", "copilot"].includes(cli) ? `/usr/bin/${cli}` : null),
   versionOf: (cli) => (cli === "codex" ? "codex-cli 0.165.0" : undefined),
-  exists: (path) => path.endsWith(".codex"),
+  exists: (path) => path.endsWith(".codex") || path.endsWith(".claude"),
   home: "/home/test",
 };
 // A synthetic Jev for mission_model_preflight (jgwill/Miadi#913): it picks the first offered option.
@@ -680,7 +680,7 @@ test("request_authorized_run names a verified provider or leaves the mission uns
 
   const unavailable = await call(READER, "request_authorized_run", { task: "Run it with pi.", circle: "engineering", provider: "pi" });
   assert.equal(unavailable.data.state, "provider_unavailable");
-  assert.equal(unavailable.data.available.map((p) => p.id).join(","), "codex,copilot");
+  assert.equal(unavailable.data.available.map((p) => p.id).join(","), "claude,codex,copilot");
   const nothing = await call(READER, "list_records", { kind: "run_request", limit: 200 });
   assert.ok(!nothing.data.records.some((r) => r.body.task === "Run it with pi."), "nothing recorded, nothing queued");
 
@@ -697,7 +697,7 @@ test("request_authorized_run names a verified provider or leaves the mission uns
 
   const defaulted = await call(READER, "request_authorized_run", { task: "Run it with the default.", circle: "engineering" });
   const { authorization, ...picked } = defaulted.data.provider;
-  assert.deepEqual(picked, { requested: null, resolved: "copilot", explicit: false }, "the default follows the preference order, which never picks Codex (jgwill/Miadi#926)");
+  assert.deepEqual(picked, { requested: null, resolved: "claude", explicit: false }, "the default is Claude Code (jgwill/Miadi#943), never Codex (jgwill/Miadi#926)");
   assert.equal(authorization.state, "not_required");
 });
 
@@ -705,13 +705,15 @@ test("provider_capabilities reports the host's reality to the write tier only", 
   const denied = await call(READER, "provider_capabilities");
   assert.equal(denied.data.error, "forbidden");
   const caps = await call(ADMIN, "provider_capabilities");
-  assert.deepEqual(caps.data.preference_order, ["codex", "pi", "copilot", "claude"]);
-  assert.deepEqual(caps.data.explicit_only, ["codex", "claude"], "Codex and Claude Code run only when named (jgwill/Miadi#926)");
+  assert.deepEqual(caps.data.preference_order, ["claude", "codex", "pi", "copilot"]);
+  assert.deepEqual(caps.data.explicit_only, ["codex", "pi", "copilot"], "only Claude Code runs unnamed (jgwill/Miadi#943); Codex also needs its requester's choice (jgwill/Miadi#926)");
+  assert.deepEqual(caps.data.claude_models.permitted, ["opus", "sonnet", "haiku", "fable"]);
+  assert.equal(caps.data.claude_models.verified.cli, "2.1.319");
   assert.deepEqual(caps.data.needs_person_choice, ["codex"]);
   assert.equal(caps.data.your_policy.codex, "per_mission_choice");
   assert.equal(caps.data.your_policy.source, "default");
   assert.match(caps.data.policy_page, /\/providers$/);
-  assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["codex", "copilot"]);
+  assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["claude", "codex", "copilot"]);
   assert.equal(caps.data.router.state, "unconfigured");
 });
 
@@ -2456,7 +2458,7 @@ test("926: other providers stay selectable; an unavailable one never falls back 
   assert.equal(pi.data.state, "provider_unavailable");
   assert.ok(!(await call(READER, "list_records", { kind: "run_request", limit: 200 })).data.records.some((x) => x.body.task === "926 with pi."), "nothing recorded, no Codex in its place");
   const unnamed = await call(READER, "request_authorized_run", { task: "926 unnamed.", circle: "engineering" });
-  assert.equal(unnamed.data.provider.resolved, "copilot", "the default skips Codex");
+  assert.equal(unnamed.data.provider.resolved, "claude", "the default is Claude Code, not Codex");
 });
 
 test("926: only the requester chooses for their own mission; another person's choice or policy grants nothing", async () => {
@@ -2662,4 +2664,134 @@ test("a drafted mission comes back with the standard's open aspects, and revisin
   const twice = await ask(READER, "propose_work", { title: "A proposal", desired_outcome: "A page exists.", circle: "engineering", refs: ["miadi-chronicle://564"], idempotency_key: key, delivery: "the usual place" });
   assert.equal(twice.id, once.id);
   assert.deepEqual(twice.draft_review, once.draft_review);
+});
+
+// ── jgwill/Miadi#943: Claude Code by default, Jev chooses its model, the launch proves which answered ──
+
+test("943: no provider and no model: Claude Code, Jev's model in the brief, and mission_status says which model answered", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "943 the SECRET task text.", circle: "engineering", task_type: "review", criticality: "security_critical", refs: ["jgwill/Miadi#943"] });
+  assert.equal(r.data.provider.resolved, "claude");
+  assert.equal(r.data.provider.requested, null);
+  assert.deepEqual(r.data.model, { requested: null, chosen_by: "jev_when_approved", permitted: ["opus", "sonnet", "haiku", "fable"] });
+  assert.match(await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text(), /with claude on the model Jev chooses/, "the person sees it before deciding");
+  jevFixture.sent.length = 0;
+  assert.equal((await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" })).status, 200);
+  const routed = jevFixture.sent.filter((x) => x.state.candidates?.every((c) => c.provider === "claude"));
+  assert.equal(routed.length, 1, "Jev is asked once, among Claude Code models only");
+  assert.equal(routed[0].state.task.type, "review");
+  assert.equal(routed[0].state.task.criticality, "security_critical");
+  assert.doesNotMatch(JSON.stringify(routed[0]), /SECRET|run_request|jgwill/, "no task text, mission id or repository reaches Jev");
+
+  const brief = readFileSync(join(factory, "queue", briefsFor(r.data.id)[0]), "utf8");
+  assert.match(brief, /^<input [^>]*provider="claude" model="opus" model_source="jev"/);
+
+  const before = await call(ADMIN, "mission_status", { ref: r.data.id });
+  assert.equal(before.data.model.chosen, "opus");
+  assert.equal(before.data.model.source, "jev");
+  assert.equal(before.data.model.confidence, 0.9);
+  assert.equal(before.data.model.match, "unknown", "no launch has said which model answered yet");
+
+  writeFileSync(join(factory, "delivered.jsonl"), JSON.stringify({ key: "k943", at: new Date().toISOString(), record: r.data.id, to: "new:connector-943", sent: true, pane: "%943", provider: "claude", launcher: "claude --model opus", model: { requested: "opus", source: "jev", flag: "--model opus", observed: "claude-opus-5-5", match: true } }) + "\n", { flag: "a" });
+  const after = await call(ADMIN, "mission_status", { ref: r.data.id });
+  assert.deepEqual(after.data.model, { chosen: "opus", source: "jev", confidence: 0.9, flag: "--model opus", observed: "claude-opus-5-5", match: true });
+  assert.equal((await call(READER2, "mission_status", { ref: r.data.id })).data.model, undefined, "operator detail: the write tier reads it");
+  assert.equal((await call(READER2, "get_run_result", { record_id: r.data.id })).data.record.completion_receipt.model_routing, undefined);
+});
+
+test("943: another model answering than the one chosen is reported, and nothing is re-run", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "943 a mismatch.", circle: "engineering", model: "sonnet" });
+  await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  writeFileSync(join(factory, "delivered.jsonl"), JSON.stringify({ key: "k943b", at: new Date().toISOString(), record: r.data.id, to: "new:connector-943b", sent: true, pane: "%944", provider: "claude", model: { requested: "sonnet", source: "request", flag: "--model sonnet", observed: "claude-haiku-5-5", match: false } }) + "\n", { flag: "a" });
+  const status = await call(ADMIN, "mission_status", { ref: r.data.id });
+  assert.equal(status.data.model.match, false);
+  assert.ok(status.data.notes.some((n) => /asked for sonnet.*claude-haiku-5-5 answered/.test(n)));
+});
+
+test("943: a model the request names wins and Jev is not asked", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "943 on a named model.", circle: "engineering", provider: "claude", model: "claude-sonnet-5-5" });
+  assert.equal(r.data.model.chosen_by, "request");
+  jevFixture.sent.length = 0;
+  await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  assert.equal(jevFixture.sent.filter((x) => x.state.candidates?.some((c) => c.provider === "claude")).length, 0);
+  const brief = readFileSync(join(factory, "queue", briefsFor(r.data.id)[0]), "utf8");
+  assert.match(brief, /^<input [^>]*provider="claude" model="claude-sonnet-5-5" model_source="request"/);
+});
+
+test("943: a named provider is kept: no Claude forcing, no model, and Jev is not asked", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "943 on copilot.", circle: "engineering", provider: "copilot" });
+  assert.equal(r.data.model, undefined);
+  jevFixture.sent.length = 0;
+  await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  assert.equal(jevFixture.sent.filter((x) => x.state.candidates?.some((c) => c.provider === "claude")).length, 0);
+  const brief = readFileSync(join(factory, "queue", briefsFor(r.data.id)[0]), "utf8");
+  assert.match(brief, /^<input [^>]*provider="copilot"/);
+  assert.doesNotMatch(brief.split("\n")[0], /model/);
+});
+
+test("943: a model on another provider, or one this host does not permit, is refused and nothing is recorded", async () => {
+  const mismatch = await rpc(READER, "tools/call", { name: "request_authorized_run", arguments: { task: "943 refused mismatch.", circle: "engineering", provider: "copilot", model: "opus" } });
+  assert.match(mismatch.body.result.content[0].text, /model_provider_mismatch/);
+  const codex = await rpc(READER, "tools/call", { name: "request_authorized_run", arguments: { task: "943 refused codex model.", circle: "engineering", provider: "codex", model: "opus" } });
+  assert.match(codex.body.result.content[0].text, /model_provider_mismatch/);
+  const unknown = await rpc(READER, "tools/call", { name: "request_authorized_run", arguments: { task: "943 refused invented.", circle: "engineering", model: "claude-invented-9" } });
+  assert.match(unknown.body.result.content[0].text, /model_not_permitted/);
+  const shell = await rpc(READER, "tools/call", { name: "request_authorized_run", arguments: { task: "943 refused shell.", circle: "engineering", model: "opus; rm -rf /" } });
+  assert.equal(shell.body.result.isError, true, "a model is one plain word before anything is typed");
+  const records = (await call(READER, "list_records", { kind: "run_request", limit: 200 })).data.records;
+  assert.ok(!records.some((x) => /^943 refused/.test(x.body.task)), "nothing recorded");
+});
+
+test("943: Codex still needs its requester's own choice, and Jev never authorizes it", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "943 with Codex.", circle: "engineering", provider: "codex" });
+  assert.equal(r.data.provider.authorization.state, "needs_person_choice");
+  assert.equal(r.data.model, undefined);
+  const refused = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  assert.notEqual(refused.status, 200);
+  assert.deepEqual(briefsFor(r.data.id), [], "approving wrote no brief");
+});
+
+test("943: a named model cannot apply to a session already running; an unnamed one does not ask Jev", async () => {
+  const named = await call(READER, "request_authorized_run", { task: "943 named into a running seat.", circle: "engineering", session: "existing-seat", model: "opus" });
+  await approvalPost(named.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  const failed = await call(ADMIN, "get_run_result", { record_id: named.data.id });
+  assert.equal(failed.data.record.completion_receipt.outcome, "failed");
+  assert.match(failed.data.record.completion_receipt.message, /already running on its own model/);
+  assert.deepEqual(briefsFor(named.data.id), []);
+
+  const unnamed = await call(READER, "request_authorized_run", { task: "943 unnamed into a running seat.", circle: "engineering", session: "existing-seat" });
+  jevFixture.sent.length = 0;
+  await approvalPost(unnamed.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  assert.equal(jevFixture.sent.filter((x) => x.state.candidates?.some((c) => c.provider === "claude")).length, 0);
+  const brief = readFileSync(join(factory, "queue", briefsFor(unnamed.data.id)[0]), "utf8");
+  assert.doesNotMatch(brief.split("\n")[0], /model/);
+  assert.equal((await call(ADMIN, "mission_status", { ref: unnamed.data.id })).data.model.source, "existing_session");
+});
+
+test("943: a revision moves the model with the provider, and a model never survives a move off Claude Code silently", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "943 revised.", circle: "engineering", model: "opus" });
+  const blocked = await rpc(READER, "tools/call", { name: "revise_pending_request", arguments: { request_id: r.data.id, expected_version: 1, reason: "on copilot", changes: { provider: "copilot" } } });
+  assert.match(blocked.body.result.content[0].text, /model_provider_mismatch/);
+  const moved = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 1, reason: "on copilot, without the model", changes: { provider: "copilot", model: null } });
+  assert.equal(moved.data.version, 2);
+  const back = await call(READER, "revise_pending_request", { request_id: r.data.id, expected_version: 2, reason: "back on claude", changes: { provider: "claude" } });
+  assert.equal(back.data.version, 3);
+  await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "3" });
+  const brief = readFileSync(join(factory, "queue", briefsFor(r.data.id)[0]), "utf8");
+  assert.match(brief, /^<input [^>]*provider="claude" model="opus" model_source="jev"/, "back on Claude Code, unnamed, Jev chooses");
+});
+
+test("943: a work proposal starts on Claude Code on Jev's model", async () => {
+  const r = await call(READER, "propose_work", { title: "943 a proposal", desired_outcome: "A page exists.", circle: "engineering" });
+  await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1" });
+  const brief = readFileSync(join(factory, "queue", briefsFor(r.data.id)[0]), "utf8");
+  assert.match(brief.split("\n")[0], /provider="claude" model="opus" model_source="jev"/);
+});
+
+test("943: mission_model_preflight offers what a launch offers, so a consult is a dry run of it", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "943 dry run.", circle: "engineering" });
+  const p = await call(ADMIN, "mission_model_preflight", { ref: r.data.id, task_type: "implementation", criticality: "normal", consult_jev: true });
+  assert.deepEqual(p.data.candidates.filter((c) => c.eligible).map((c) => c.option), ["claude:opus", "claude:sonnet", "claude:haiku", "claude:fable"]);
+  assert.equal(p.data.recommendation.provider, "claude");
+  assert.equal(p.data.recommendation.model_id, "opus");
+  assert.equal(p.data.policy.authorizes, false);
 });

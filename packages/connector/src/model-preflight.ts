@@ -4,7 +4,7 @@
  * how do we know?" — never an authorization.
  *
  * - Policy is deterministic and decided here, not by Jev: the approved provider
- *   is kept (no switching without a person), Claude Code only when named, an
+ *   is kept (no switching without a person), only Claude Code runs unnamed, an
  *   uninstalled or sign-in-less provider is ineligible, and a reported launch on
  *   another provider fails closed as provider_mismatch before anything is asked.
  * - Codex is eligible only with its requester's own choice for the mission or
@@ -50,8 +50,8 @@ export interface ModelCandidate {
   provider: ProviderId;
   /** A concrete model id when the host shows one, else null. */
   model_id: string | null;
-  /** configured_default: the provider's own config names it; it is not proof of what a launch will use. */
-  model_id_source: "configured_default" | "fixture" | "unknown";
+  /** configured_default: the provider's own config names it; it is not proof of what a launch will use. permitted: on this host's list of Claude Code models (claude-models.ts). */
+  model_id_source: "configured_default" | "permitted" | "fixture" | "unknown";
   /** What is known of the model's strength, with its source; absent on a live host, where nothing is measured yet. */
   capability_note?: string;
   installed: boolean;
@@ -387,7 +387,7 @@ export async function modelPreflight(input: PreflightInput): Promise<ModelPrefli
         source: "static_fallback",
         router,
         calibration: "not_applicable",
-        derivation: approved_provider ? `deterministic policy: the ${input.provider_basis ?? "approved"} provider and its configured default model` : "deterministic policy: preference order codex, pi, copilot; claude only when named",
+        derivation: approved_provider ? `deterministic policy: the ${input.provider_basis ?? "approved"} provider and its configured default model` : "deterministic policy: Claude Code when no provider is named; the others only by name",
         ...(detail ? { detail } : {}),
       },
       recommendation: {

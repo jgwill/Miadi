@@ -60,6 +60,23 @@ export interface MissionSession {
   miadi?: unknown;
 }
 
+/** The model a mission's launch used: who chose it, what the launch line asked, and which model answered (jgwill/Miadi#943). */
+export interface MissionModel {
+  /** What the launch was told to use; null when it passed no flag. */
+  chosen: string | null;
+  /** request, jev, configured_fallback, cli_default or existing_session. */
+  source: string | null;
+  fallback_reasons?: string[];
+  confidence?: number | null;
+  /** The flag on the launch line, from the runner's receipt. */
+  flag?: string | null;
+  /** The model the session's own transcript says answered. Absent or null: not seen. */
+  observed?: string | null;
+  /** False when another model answered than the one chosen. */
+  match: boolean | "unknown";
+  why?: string;
+}
+
 /** The provider the mission asked for, the one resolved on the host, and the one that ran. */
 export interface MissionProvider {
   requested: string | null;
@@ -68,6 +85,21 @@ export interface MissionProvider {
   actual_source?: "factory_receipt" | "miadi_registry";
   /** False when the agent that ran is not the one requested or resolved; nothing was re-run because of it. */
   match: boolean | "unknown";
+}
+
+function missionModel(record: ConnectorRecord, receipt: FactoryReceipt | undefined): MissionModel | undefined {
+  const routing = ((record.completion_receipt ?? {}) as Record<string, any>).model_routing as Record<string, any> | undefined;
+  const ran = receipt?.model;
+  if (!routing && !ran) return undefined;
+  return {
+    chosen: routing?.model ?? ran?.requested ?? null,
+    source: routing?.source ?? ran?.source ?? null,
+    ...(routing?.fallback_reasons ? { fallback_reasons: routing.fallback_reasons } : {}),
+    ...(routing?.decider ? { confidence: routing.decider.confidence ?? null } : {}),
+    ...(ran ? { flag: ran.flag, observed: ran.observed } : {}),
+    match: ran?.match ?? "unknown",
+    ...(ran?.why ? { why: ran.why } : {}),
+  };
 }
 
 /** What the connector could establish about a GitHub reference. `unverified` is never `not_found`: without access the connector cannot tell. */
@@ -161,6 +193,8 @@ export interface MissionIdentity {
 }
 
 export interface MissionStatus {
+  /** The model its launch used, for the write tier. */
+  model?: MissionModel;
   ref: string;
   found: boolean;
   via?: string;
@@ -567,6 +601,11 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     }
   }
 
+  const model = deps.factoryReceiptsOf ? missionModel(record, receipts[0]) : undefined;
+  if (model?.match === false) {
+    notes.push(`The launch asked for ${model.chosen}; the session's transcript says ${model.observed} answered. Nothing was re-run because of it.`);
+  }
+
   const addSession = (session: string, association: MissionSession["association"]) => {
     if (seen.has(session)) return;
     seen.add(session);
@@ -712,6 +751,7 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     issues,
     steering: { grant: grantState, attempts_used: attempts, ...(grant?.max_attempts !== undefined ? { max_attempts: grant.max_attempts } : {}), ...(steers.length ? { steers } : {}) },
     ...(provider ? { provider } : {}),
+    ...(model ? { model } : {}),
     stage_truth: stageTruth,
     mission_stage: missionStage(standing ?? null, stageTruth),
     pending_human_gates: pendingGates(record, records, result, deps.approvalUrl),

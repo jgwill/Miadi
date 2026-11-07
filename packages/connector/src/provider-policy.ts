@@ -121,7 +121,7 @@ export function authorizeProvider(
       state: "not_required",
       authorized: true,
       explanation: provider
-        ? `${provider} needs no per-mission choice; it was ${requested ? "named in the request" : "picked by the host's preference order"} and verified installed.`
+        ? `${provider} needs no per-mission choice; it was ${requested ? "named in the request" : "the default provider"} and verified installed.`
         : "No provider is named: the factory runner's configured default launches, and the runner never starts Codex for a connector brief without the brief's own authorization.",
     };
   }

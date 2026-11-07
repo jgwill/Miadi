@@ -3,12 +3,11 @@
  *
  * The connector never assumes a provider works because a task text names one:
  * it reports what is installed on this host, what sign-in evidence exists (the
- * presence of the provider's own config directory — never its contents), and
- * applies an explicit preference order. Codex and Claude Code are never selected
- * silently: each requires the request to name it, and Codex also needs the
- * requester's own choice for that mission (provider-policy.ts, jgwill/Miadi#926).
- * When nothing safe is configured the answer is `provider_unavailable` and the
- * mission is left unstarted.
+ * presence of the provider's own config directory — never its contents, and never
+ * proof of a live sign-in), and applies one default. A request that names no provider
+ * runs on Claude Code (jgwill/Miadi#943) and on nothing else: without it the mission
+ * is left unstarted. Pi, Copilot and Codex run only when named, and Codex also needs
+ * the requester's own choice for that mission (provider-policy.ts, jgwill/Miadi#926).
  *
  * No bearer token is read, logged or returned here. Version probes run the
  * provider's own `--version` with a short timeout.
@@ -31,15 +30,15 @@ export interface ProviderSpec {
 }
 
 /**
- * Preference order when a run request names no provider (jgwill/Miadi#893). Codex is never
- * picked by default: a request names it, and it runs only on the requester's own choice for
- * that mission or their own policy (provider-policy.ts, jgwill/Miadi#926).
+ * Claude Code is what a run request that names no provider launches (jgwill/Miadi#943). Every
+ * other provider runs only when a request names it. Codex also needs the requester's own choice
+ * for that mission or their own policy (provider-policy.ts, jgwill/Miadi#926).
  */
 export const PROVIDERS: ProviderSpec[] = [
+  { id: "claude", cli: "claude", name: "Claude Code", selectable_by_default: true, auth_evidence: [".claude"] },
   { id: "codex", cli: "codex", name: "Codex CLI", selectable_by_default: false, auth_evidence: [".codex"] },
-  { id: "pi", cli: "pi", name: "Pi coding agent", selectable_by_default: true, auth_evidence: [".pi", ".config/pi"] },
-  { id: "copilot", cli: "copilot", name: "GitHub Copilot CLI", selectable_by_default: true, auth_evidence: [".copilot"] },
-  { id: "claude", cli: "claude", name: "Claude Code", selectable_by_default: false, auth_evidence: [".claude"] },
+  { id: "pi", cli: "pi", name: "Pi coding agent", selectable_by_default: false, auth_evidence: [".pi", ".config/pi"] },
+  { id: "copilot", cli: "copilot", name: "GitHub Copilot CLI", selectable_by_default: false, auth_evidence: [".copilot"] },
 ];
 
 export interface ProviderAvailability {
@@ -104,9 +103,9 @@ export type ProviderResolution =
 
 /**
  * Resolve the provider a run will ask the intake for. A requested provider must
- * be known and installed; with no request the first installed provider in the
- * preference order that may be selected by default wins. Codex and Claude Code
- * only ever by name; whether a named Codex may run is provider-policy.ts's answer.
+ * be known and installed. With no request it is Claude Code, and a host where Claude
+ * Code is missing or shows no sign-in leaves the mission unstarted: no other provider
+ * stands in for it. Whether a named Codex may run is provider-policy.ts's answer.
  */
 export function resolveProvider(requested: string | undefined, found: ProviderAvailability[]): ProviderResolution {
   const installed = found.filter((p) => p.installed);
@@ -130,11 +129,18 @@ export function resolveProvider(requested: string | undefined, found: ProviderAv
     return { state: "ok", provider: avail, explicit: true };
   }
   const first = PROVIDERS.map((s) => found.find((p) => p.id === s.id)!).find((p) => p.installed && p.selectable_by_default);
-  if (first) return { state: "ok", provider: first, explicit: false };
+  if (first?.auth_evidence === "found") return { state: "ok", provider: first, explicit: false };
+  if (first) {
+    return {
+      state: "provider_unavailable",
+      message: `${first.name}, the default provider, shows no sign-in on the connector host. The mission is left unstarted; sign it in or name another provider.`,
+      available: installed,
+    };
+  }
   if (installed.length) {
     return {
       state: "provider_needs_explicit_selection",
-      message: `Only providers that need an explicit request are installed (${installed.map((p) => p.id).join(", ")}). Name one in the request; none is chosen silently.`,
+      message: `Claude Code, the default provider, is not installed on the connector host, and the others run only by name (${installed.map((p) => p.id).join(", ")}). Name one in the request; none is chosen silently.`,
       available: installed,
     };
   }
@@ -196,7 +202,7 @@ export async function routerPreflight(
   if (!jev) {
     return {
       state: "unconfigured",
-      note: `No ${JEV_KEY_NAMES.join(" or ")} in the connector's environment: model choice falls back to the explicit provider policy and the person's choice, never to a silent default.`,
+      note: `No ${JEV_KEY_NAMES.join(" or ")} in the connector's environment: a launch uses the configured Claude Code model and says so in its receipt.`,
     };
   }
   const where = { service: jev.service, key_name: jev.key_name, url: jev.base };

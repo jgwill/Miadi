@@ -28,6 +28,7 @@ import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord } from "./fac
 import type { RuntimeDeps } from "./runtime-steer.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
+import { modelAttributes, routeModel, type ModelRoutingDeps } from "./claude-models.js";
 import { TRANSCRIPT_RETRY_MS, transcriptStep, type FetchCaptions, type TranscriptIo, type TranscriptReceipt } from "./captions.js";
 import { ReviewClient } from "./reviews.js";
 import { canReadReading } from "./reading/privacy.js";
@@ -62,6 +63,8 @@ export interface ApprovalDeps {
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
   steeringRuntime?: RuntimeDeps;
+  /** How a run's Claude Code model is chosen when its brief is written (jgwill/Miadi#943). */
+  modelRouting?: ModelRoutingDeps;
   /** Reads a video's captions for an approved create; without it a create stores no transcript (tests, other embedders). */
   captions?: FetchCaptions;
   /** The link a named person decides a consent request on; set where the decision secret is held. */
@@ -295,7 +298,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
   const b = record.body as Record<string, any>;
   const reviewCall = (method: string, path: string, payload: unknown) => callReview(deps, method, path, payload);
 
-  const queueBrief = () => {
+  const queueBrief = async () => {
     // Checked again where the brief is written: an approval, and every rerun of it (jgwill/Miadi#926).
     const authorization = record.kind === "run_request" ? authorizeProvider(record, deps.ledger.all()) : undefined;
     if (authorization && !authorization.authorized) {
@@ -310,7 +313,13 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     } catch {
       sessions = [];
     }
-    const { to, brief } = runBrief(record, approver, sessions, instructions, authorization ? briefAttributes(authorization) : {}, deps.draftReview?.stored(record)?.needs_revision ?? []);
+    // A session already running keeps its model: a named one cannot be honoured, and Jev is not asked (jgwill/Miadi#943).
+    const existingSession = record.kind === "run_request" && typeof b.session === "string" && sessions.includes(b.session);
+    if (existingSession && typeof b.model === "string" && b.model) {
+      return { outcome: "failed", message: `No brief was written. Session ${b.session} is already running on its own model, so ${b.model} cannot apply. Run it again once that session has ended, or make a new request with another session name.` };
+    }
+    const routing = await routeModel(record, { existingSession }, { factoryDir: deps.factoryDir, ...deps.modelRouting });
+    const { to, brief } = runBrief(record, approver, sessions, instructions, { ...(authorization ? briefAttributes(authorization) : {}), ...modelAttributes(routing, record.kind) }, deps.draftReview?.stored(record)?.needs_revision ?? []);
     const file = runBriefFile(record);
     writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
     return {
@@ -318,6 +327,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       to,
       file,
       ...(authorization ? { provider_authorization: authorizationReceipt(authorization) } : {}),
+      ...(routing ? { model_routing: routing } : {}),
       note: "The factory intake delivers queued briefs every 5 minutes.",
     };
   };
@@ -909,7 +919,7 @@ export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthor
     case "run_request":
       return authorization && !authorization.authorized
         ? `Approving is refused until ${r.actor.name} chooses ${authorization.provider} for this mission on its approval page; approving does not choose it. Declining or sending it back stays possible.`
-        : `Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes${authorization?.provider ? ` with ${authorization.provider}` : ""}.`;
+        : `Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes${authorization?.provider ? ` with ${authorization.provider}` : ""}${typeof b.model === "string" && b.model ? ` on ${b.model}` : b.model_routing ? " on the model Jev chooses" : ""}.`;
     case "work_proposal":
       return "Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session.";
     case "review_operation_request":
@@ -1471,7 +1481,7 @@ ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
         "Your provider policy",
         `<h1>${escapeHtml(person.name)}'s provider policy</h1>${saved}
 <dl><dt>Codex</dt><dd>${escapeHtml(policy.codex.replace(/_/g, " "))}${policy.source === "default" ? " (the default)" : `, set ${escapeHtml(policy.set_at ?? "")}`}</dd>
-<dt>Other providers</dt><dd>Pi, Copilot and Claude Code run when a request names them and they are installed; Pi and Copilot may also be picked by the host's order.</dd></dl>
+<dt>Other providers</dt><dd>A request that names no provider runs on Claude Code, on the model Jev chooses. Pi, Copilot and Claude Code run when a request names them and they are installed.</dd></dl>
 <form method="post"><input type="hidden" name="person_token" value="${escapeHtml(token)}">
 <fieldset><legend>When a request in my name names Codex</legend>
 ${option("per_mission_choice", "Codex runs only when I choose it for that mission on its approval page (default).")}

@@ -59,6 +59,7 @@ import {
 import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, versionOf } from "./revisions.js";
 import { coverage } from "./captions.js";
 import { DECISIONS_CARD_EARLIER_URIS, DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
+import { CLAUDE_MODELS, CLAUDE_MODELS_VERIFIED, claudeModelCandidates, claudeModelConfig, JEV_WITHIN_CLAUDE, MODEL_NAME, modelPlan } from "./claude-models.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
 import type { DraftReview, DraftReviewService } from "./draft-review.js";
 import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
@@ -334,7 +335,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     for (const k of ["session", "cwd", "session_id", "binding", "pane"]) delete body[k];
     for (const k of ["markdown", "transcript"]) if (typeof body[k] === "string") body[k] = `${(body[k] as string).length} chars`;
     const receipt = r.completion_receipt ? { ...r.completion_receipt } : undefined;
-    if (receipt) for (const k of ["to", "file", "session_id", "target", "artifact"]) delete receipt[k];
+    if (receipt) for (const k of ["to", "file", "session_id", "target", "artifact", "model_routing"]) delete receipt[k];
     // A steer's message names its target pane.
     if (receipt && r.kind === "session_steer_request") delete receipt.message;
     return { ...r, body, ...(receipt ? { completion_receipt: receipt } : {}) };
@@ -459,6 +460,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   const touching = (ref: string) => records().filter((r) => r.refs.includes(ref) || r.evidence_refs.includes(ref) || r.id === ref);
   /** The factory runner's delivery receipts, read fresh: operator data, for the write tier only. */
   const receipts = (): FactoryReceipt[] => readFactoryReceipts(factoryLedgerPath(ctx.factoryDir ?? defaultFactoryDir()));
+  /** The Claude Code models this host permits, and the one it falls back to (jgwill/Miadi#943). */
+  const modelConfig = () => claudeModelConfig(ctx.factoryDir ?? defaultFactoryDir(), ctx.modelOf);
   const github = githubGetter(ctx.approval?.fetchImpl ?? fetch);
 
   // ── reads ──────────────────────────────────────────────────────────────
@@ -1128,7 +1131,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Which agent providers this host can launch",
       description:
-        "The provider reality of the connector host (jgwill/Miadi#893): which agent CLIs are installed, their versions, whether sign-in evidence exists, the preference order (Pi, Copilot by default; Codex and Claude Code only when a request names them), the rule that a named Codex runs only on the requester's own choice for that mission or their own policy (jgwill/Miadi#926), your own provider policy, and the read-only Jev routing preflight. No token is read or shown. Needs Miadi's write tier: this is host truth.",
+        "The provider reality of the connector host (jgwill/Miadi#893): which agent CLIs are installed, their versions, whether sign-in evidence exists, the default (Claude Code, on the model Jev chooses among claude_models; every other provider only when a request names it), the rule that a named Codex runs only on the requester's own choice for that mission or their own policy (jgwill/Miadi#926), your own provider policy, and the read-only Jev routing preflight. No token is read or shown. Needs Miadi's write tier: this is host truth.",
       inputSchema: {},
       annotations: READ,
     },
@@ -1143,6 +1146,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         policy_page: `${config.publicUrl}/providers`,
         providers: discoverProviders(ctx.providersProbe),
         router: await routerPreflight(process.env, ctx.approval?.fetchImpl ?? fetch),
+        claude_models: { ...modelConfig(), verified: CLAUDE_MODELS_VERIFIED, catalog: CLAUDE_MODELS, note: "A run naming no model has Jev choose among permitted when it is approved; on any Jev failure it launches on configured and its receipt says why. It never moves to another provider. Sign-in evidence is a config directory, not a live sign-in; verified is the one run that showed these names answer." },
         note: "A provider name in a task's text selects nothing; request_authorized_run's provider field is verified against this list, and an unavailable provider leaves the mission unstarted. A request may name Codex, but it runs only when its requester chooses Codex for that mission on the approval page, or their own policy on the providers page says so; a generic approval, the assistant's provider field, the host's order or Jev never choose it.",
       };
     }),
@@ -1153,7 +1157,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Which provider and model fits a mission, and how that is known",
       description:
-        "A typed, versioned, read-only preflight for one mission (jgwill/Miadi#913): the candidate providers with their concrete model when the host shows one, sign-in evidence (config directory only), quota unknown, policy eligibility (the approved provider is kept; Claude Code only when named), a review floor, and a recommendation or an abstention with its reasons. It says where the choice came from: static_fallback, jev or a synthetic fixture. Jev is asked only with consult_jev and a Jev key in the connector's environment; that call is charged, and it carries no task text, mission id or repository name. A reported launch on another provider than the approved one fails closed as provider_mismatch. It authorizes nothing. Needs Miadi's write tier.",
+        "A typed, versioned, read-only preflight for one mission (jgwill/Miadi#913): the candidate providers with their concrete model when the host shows one (one candidate per permitted Claude Code model), sign-in evidence (config directory only), quota unknown, policy eligibility (the approved provider is kept; only Claude Code runs unnamed), a review floor, and a recommendation or an abstention with its reasons. It says where the choice came from: static_fallback, jev or a synthetic fixture. Jev is asked only with consult_jev and a Jev key in the connector's environment; that call is charged, and it carries no task text, mission id or repository name. A reported launch on another provider than the approved one fails closed as provider_mismatch. It authorizes nothing. Needs Miadi's write tier.",
       inputSchema: {
         ref: z.string().min(1).describe("The mission: run_request:<id> or work_proposal:<id> (an issue or session ref resolves only through its primary relation)."),
         task_type: z.enum(TASK_TYPES),
@@ -1189,7 +1193,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const provider = (typeof body.resolved_provider === "string" ? body.resolved_provider : typeof body.provider === "string" ? body.provider : null) as ProviderId | null;
       const basis = record.approval_state === "approved" ? "approved" : "requested";
       const authorization = providerAuthorizationOf(record);
-      const candidates = candidatesFor(discoverProviders(ctx.providersProbe), provider, ctx.modelOf, basis, authorization);
+      const onHost = discoverProviders(ctx.providersProbe);
+      const listed = candidatesFor(onHost, provider, ctx.modelOf, basis, authorization);
+      const claudeRow = listed.find((c) => c.provider === "claude");
+      // The same options a launch offers Jev, so a consult here is a dry run of it (jgwill/Miadi#943).
+      const candidates = claudeRow?.installed ? [...claudeModelCandidates(onHost, modelConfig(), claudeRow), ...listed.filter((c) => c.provider !== "claude")] : listed;
       const jevConfig = jevConfigOf(process.env);
       const jev = a.consult_jev ? (ctx.jevAdapter ?? (jevConfig ? jevAdapter(jevConfig, ctx.approval?.fetchImpl ?? fetch) : undefined)) : undefined;
       const configured = Boolean(jevConfig);
@@ -1603,6 +1611,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           title: a.title,
           desired_outcome: a.desired_outcome,
           repo: a.repo,
+          // A proposal names no provider: it starts as a run does, on Claude Code, on the model Jev chooses (jgwill/Miadi#943).
+          model_routing: JEV_WITHIN_CLAUDE,
           ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
           ...(a.delivery ? { delivery: a.delivery } : {}),
           ...(a.person_words ? { person_words: a.person_words } : {}),
@@ -1765,7 +1775,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const r = append("run_request", person, auth, {
         circle: "engineering", refs: [source.id, `https://youtu.be/${video}`], intention: a.intention,
         idempotency_key: id, approval_state: "awaiting_approval", state: "pending",
-        body: { task: readingTask(scope), reading: scope, ...(a.companion ? { reading_companion: a.companion } : {}), session: `reading-${id.slice(8)}`, workflow_id: id, resolved_provider: resolution.provider.id },
+        body: { task: readingTask(scope), reading: scope, ...(a.companion ? { reading_companion: a.companion } : {}), session: `reading-${id.slice(8)}`, workflow_id: id, resolved_provider: resolution.provider.id, ...(resolution.provider.id === "claude" ? { model_routing: JEV_WITHIN_CLAUDE } : {}) },
       });
       return { ...r, workflow_id: id, approval_url: approvalUrl(r.id), gates: ["editorial_public_import", "deep_diver", "chronicle", "cultural_reuse"] };
     }),
@@ -1810,8 +1820,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           .enum(["codex", "pi", "copilot", "claude"])
           .optional()
           .describe(
-            "The provider the run should launch with, verified installed on the connector host. Name it only when the person asked for that provider for this mission. Claude Code runs only when named. Codex runs only when the person also chooses Codex for this mission on the approval page (or their own policy allows it): naming it here does not choose it for them (jgwill/Miadi#926). Unknown or unavailable leaves the mission unstarted, and nothing falls back to Codex.",
+            "The provider the run should launch with, verified installed on the connector host. Leave it out for Claude Code, the default. Name another only when the person asked for that provider for this mission. Codex runs only when the person also chooses Codex for this mission on the approval page (or their own policy allows it): naming it here does not choose it for them (jgwill/Miadi#926). Unknown or unavailable leaves the mission unstarted, and nothing falls back to another provider.",
           ),
+        model: z
+          .string()
+          .regex(MODEL_NAME)
+          .optional()
+          .describe("The Claude Code model to launch on. Name it only when the person asked for that model; leave it out and Jev chooses among the permitted Claude Code models when the run is approved. A model named with any other provider is refused (jgwill/Miadi#943)."),
+        task_type: z.enum(TASK_TYPES).optional().describe("The kind of task, which with criticality is all Jev learns of it when it chooses the model. Default implementation."),
+        criticality: z.enum(CRITICALITIES).optional().describe("Default normal."),
         steering: z
           .object({
             max_attempts: z.number().int().min(1).max(20).describe("How many authorized follow-up steers this approval covers."),
@@ -1833,6 +1850,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (resolution.state !== "ok") {
         return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded or queued; the mission is unstarted." };
       }
+      const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted);
+      if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
       const r = append("run_request", person, auth, {
         circle: a.circle,
         refs: withPrimary(a.refs, a.primary_issue),
@@ -1847,6 +1866,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           cwd: a.cwd,
           provider: a.provider,
           resolved_provider: resolution.provider.id,
+          ...plan.fields,
+          ...(a.task_type ? { task_type: a.task_type } : {}),
+          ...(a.criticality ? { criticality: a.criticality } : {}),
           ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
           ...(a.delivery ? { delivery: a.delivery } : {}),
           ...(a.person_words ? { person_words: a.person_words } : {}),
@@ -1864,6 +1886,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           version: resolution.provider.version,
           authorization: authorizationOut(authorization),
         },
+        ...(resolution.provider.id === "claude" ? { model: { requested: a.model ?? null, chosen_by: a.model ? "request" : "jev_when_approved", permitted: modelConfig().permitted } } : {}),
         approval_url: approvalUrl(r.id),
         ...(authorization.authorized
           ? {}
@@ -1914,6 +1937,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional(),
             cwd: z.string().max(300).optional(),
             provider: z.enum(["codex", "pi", "copilot", "claude"]).optional().describe("Verified installed on the connector host again, as request_authorized_run does."),
+            model: z.string().regex(MODEL_NAME).nullable().optional().describe("The Claude Code model, as request_authorized_run takes it. null removes a model named earlier, so Jev chooses."),
+            task_type: z.enum(TASK_TYPES).optional(),
+            criticality: z.enum(CRITICALITIES).optional(),
             steering: z
               .object({ max_attempts: z.number().int().min(1).max(20), expires_at: z.string().optional(), pane: z.string().regex(/^\d+\.\d+$/).optional() })
               .optional(),
@@ -1945,6 +1971,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           body.provider = c.provider;
           body.resolved_provider = resolution.provider.id;
           provider = { requested: c.provider, resolved: resolution.provider.id, explicit: resolution.explicit, version: resolution.provider.version };
+        }
+        for (const k of ["task_type", "criticality"]) if (c[k] !== undefined) body[k] = c[k];
+        if (c.model !== undefined || c.provider !== undefined) {
+          const plan = modelPlan(String(body.resolved_provider ?? body.provider ?? ""), c.model === undefined ? (body.model as string | undefined) : c.model, modelConfig().permitted);
+          if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted, ...(live ? revisionOut(live) : {}) });
+          delete body.model;
+          delete body.model_routing;
+          Object.assign(body, plan.fields);
         }
       } else if (live?.kind === "work_proposal") {
         for (const k of ["title", "desired_outcome", "repo"]) if (c[k] !== undefined) body[k] = c[k];
