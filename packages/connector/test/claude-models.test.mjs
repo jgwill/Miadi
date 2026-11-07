@@ -170,6 +170,9 @@ test("Claude Code missing or showing no sign-in at launch: unavailable, Jev is n
   assert.deepEqual(modelAttributes(gone), {});
   const back = await route(record({}, { completion_receipt: { model_routing: gone } }), deps(jev));
   assert.equal(back.source, "jev", "an earlier unavailable is not an answer to keep");
+  const seat = await route(record(), deps(jev), { existingSession: true });
+  const opened = await route(record({}, { completion_receipt: { model_routing: seat } }), deps(jev));
+  assert.equal(opened.source, "jev", "a session that has since ended means a new launch, and an earlier existing_session says nothing about it");
 });
 
 test("a list that leaves Claude Code's own setting out wins over it: Jev is not offered that model and the fallback is listed", () => {

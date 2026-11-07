@@ -195,7 +195,7 @@ export async function routeModel(record: ConnectorRecord, opts: { existingSessio
   if (missing) return { ...base, model: null, source: "unavailable", why: `Claude Code ${missing} on the connector host` };
   if (explicit) return { ...base, model: explicit, source: "request" };
   const prior = (record.completion_receipt as { model_routing?: ModelRouting } | undefined)?.model_routing;
-  if (prior?.decided_for?.record === record.id && prior.decided_for.version === version && prior.source !== "unavailable") return prior;
+  if (prior?.decided_for?.record === record.id && prior.decided_for.version === version && prior.source !== "unavailable" && prior.source !== "existing_session") return prior;
 
   const config = claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelOf);
   const candidates = claudeModelCandidates(found, config);

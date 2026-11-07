@@ -2945,6 +2945,8 @@ test("943: a work proposal starts as a run does: its requester's default, a mode
   assert.doesNotMatch(brief.split("\n").slice(1).join("\n"), /jev_within_claude|resolved provider|task type/, "the seat reads the work, not how it was launched");
 
   const revised = await call(READER, "propose_work", { title: "943 a proposal revised", desired_outcome: "A page exists.", circle: "engineering" });
+  const noProvider = await rpc(READER, "tools/call", { name: "revise_pending_request", arguments: { request_id: revised.data.id, expected_version: 1, reason: "on pi", changes: { provider: "pi" } } });
+  assert.match(noProvider.body.result.content[0].text, /work proposal names no provider/, "refused, not dropped");
   assert.equal((await call(READER, "revise_pending_request", { request_id: revised.data.id, expected_version: 1, reason: "on sonnet", changes: { model: "sonnet" } })).data.version, 2);
   await approve943(revised, "2");
   assert.match(brief943(revised.data.id).split("\n")[0], /model="sonnet" model_source="request"/);

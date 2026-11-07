@@ -45,9 +45,14 @@ Left as they are:
 - R12: most runs that fill no `task_type` move from Opus to Sonnet. The request asked Jev to choose, and the README says so.
 - R14: a requester below the write tier reads their own `model_routing` through `get_run_result` but not `model` in `mission_status`. It is their own record.
 - The connector test's ledger line is typed by hand. The runner test holds the runner to the same shape.
+- A refused model gets no fallback, only the five-minute note, and a reader has to ask to see it.
+- `firstModelInTranscript` has no time guard. A launched session's id is its own, and the runner waits for a fresh record, so this holds with Remote Control on. A stale record on a reused tmux name with Remote Control off could give a false match.
+- A purged transcript reads as a session that has not answered.
+
+The reader's second pass, on the merged tree, found no blocker. Its R17 (a rerun reusing an `existing_session` answer launched with no model) and R18 (a provider on a work proposal's revision was dropped) are fixed.
 
 Mine against the reader's: E1, E2, E3 and E5 held. E4 did not: the lock across the Jev call is correct. E6 was not tested. I predicted none of R1, R2, R5 to R11.
 
 ## Not shown
 
-A launch through a person's real approval. Only a person approves, so the first mission approved after the release is that proof, read with `mission_status`.
+A launch through a person's real approval. Only a person approves, and the proof has to be a request made after the release: requests already pending carry no routing mark, launch as they were approved, and show no `model` in `mission_status`.

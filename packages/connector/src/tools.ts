@@ -2031,6 +2031,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           provider = { requested: c.provider, resolved: resolution.provider.id, explicit: resolution.explicit, version: resolution.provider.version, steering: steeringOf(resolution.provider.id, resolution.provider.version) };
         }
       } else if (live?.kind === "work_proposal") {
+        if (c.provider !== undefined) throw new ToolRefusal("invalid_request", "A work proposal names no provider: it runs on its requester's default, else Claude Code. To run on another provider, make a run request. Nothing was recorded.");
         for (const k of ["title", "desired_outcome", "repo"]) if (c[k] !== undefined) body[k] = c[k];
       }
       if (live?.kind === "run_request" || live?.kind === "work_proposal") {
