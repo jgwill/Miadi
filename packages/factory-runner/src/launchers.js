@@ -17,8 +17,7 @@ export const DEFAULT_LAUNCHERS = Object.freeze({
   claude: Object.freeze({ command: "claude", agent: "claude", steps: Object.freeze(["remote-control"]) }),
   codex: Object.freeze({ command: "codex", agent: "other", steps: Object.freeze([]), settleSec: 10 }),
   pi: Object.freeze({ command: "pi", agent: "other", steps: Object.freeze([]), settleSec: 10 }),
-  // Copilot loads extensions only with --experimental, and its steering adapter is one (jgwill/Miadi#942).
-  copilot: Object.freeze({ command: "copilot --experimental", agent: "other", steps: Object.freeze([]), settleSec: 10 }),
+  copilot: Object.freeze({ command: "copilot", agent: "other", steps: Object.freeze([]), settleSec: 10 }),
 });
 
 export const KNOWN_STEPS = Object.freeze(["remote-control"]);

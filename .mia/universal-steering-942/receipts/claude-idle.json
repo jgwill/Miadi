@@ -1,0 +1,99 @@
+{
+ "provider": "claude",
+ "case": "idle",
+ "version": "2.1.319 (Claude Code)",
+ "session_id": "232cc34a-3587-4050-8081-db5888122626",
+ "started_at": "2026-11-07T00:40:05.449Z",
+ "ended_at": "2026-11-07T00:41:59.058Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "claude_hook_inbox",
+  "typed": false,
+  "forwarded": true,
+  "ms": 50
+ },
+ "before_drop": [
+  "begun"
+ ],
+ "count": [
+  "begun",
+  "PIVOT-942"
+ ],
+ "steps_after_correction": 0,
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "claude",
+  "behavior": "expected_action_seen",
+  "note": "Claude Code's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:41:27.387Z connector",
+   "forwarded_to_runtime 2026-11-07T00:41:27.381Z connector",
+   "queued_at_runtime 2026-11-07T00:41:27.381Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:41:30.733Z runtime_hook",
+   "seat_woken 2026-11-07T00:41:29.411Z factory_runner",
+   "delivered_to_agent_context 2026-11-07T00:41:37.990Z claude_transcript",
+   "acknowledged 2026-11-07T00:41:42.976Z claude_transcript",
+   "behavior_adjusted 2026-11-07T00:41:43.193Z claude_transcript"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:41:43.193Z",
+    "tool": "Bash",
+    "input": "{\"command\":\"echo PIVOT-942 >> count.txt\",\"description\":\"Append PIVOT-942 line to count.txt\"}"
+   }
+  ]
+ },
+ "delivery_at_once": {
+  "state": "queued_at_runtime",
+  "provider": "claude",
+  "continuation": "runner_wakes_idle_seat",
+  "note": "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again.",
+  "receipts": [
+   "authorized 2026-11-07T00:41:27.387Z connector",
+   "forwarded_to_runtime 2026-11-07T00:41:27.381Z connector",
+   "queued_at_runtime 2026-11-07T00:41:27.381Z runtime_inbox"
+  ]
+ },
+ "delivery_matches": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:41:30.733Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:710c329f-d49a-420e-82f6-a71a82628303",
+   "state": "emitted",
+   "hook_event": "UserPromptSubmit"
+  },
+  {
+   "at": "2026-11-07T00:41:29.411Z",
+   "source": "factory_runner",
+   "steer": "session_steer_request:710c329f-d49a-420e-82f6-a71a82628303",
+   "state": "woken",
+   "pane": "%98"
+  }
+ ],
+ "inbox": {
+  "pending": 0,
+  "claimed": 1,
+  "expired": 0,
+  "withdrawn": 0,
+  "rejected": 0
+ },
+ "runner_pass": [
+  {
+   "session_id": "232cc34a-3587-4050-8081-db5888122626",
+   "pane": "%98",
+   "sent": true,
+   "waiting": 1
+  }
+ ],
+ "adapter": {
+  "provider": "claude",
+  "adapter": "miadi-session-observability",
+  "adapter_version": "0.1.39",
+  "contract": "miadi.steering/1",
+  "pane": "%98",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": "/home/mia/.claude/projects/-tmp-steer-probe-claude-6s89no-w/232cc34a-3587-4050-8081-db5888122626.jsonl"
+}

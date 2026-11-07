@@ -22,13 +22,16 @@ export function processAlive(pid) {
   }
 }
 
-/** The one living adapter of this provider in this pane. None or two is no answer. */
-export function adapterInPane(root, pane, provider, alive = processAlive) {
+/**
+ * The one living adapter of this provider in this pane of this tmux server. A pane number is unique
+ * only within its server, and a host runs several. None or two is no answer.
+ */
+export function adapterInPane(root, pane, provider, alive = processAlive, socket = null) {
   if (!existsSync(root)) return null;
   const here = [];
   for (const sessionId of readdirSync(root)) {
     const adapter = readJson(join(root, sessionId, "adapter.json"));
-    if (adapter?.pane === pane && adapter.session_id === sessionId && adapter.provider === provider && typeof adapter.pid === "number" && alive(adapter.pid)) here.push(adapter);
+    if (adapter?.pane === pane && adapter.session_id === sessionId && adapter.provider === provider && typeof adapter.pid === "number" && alive(adapter.pid) && (!socket || adapter.tmux_socket === socket)) here.push(adapter);
   }
   return here.length === 1 ? here[0] : null;
 }

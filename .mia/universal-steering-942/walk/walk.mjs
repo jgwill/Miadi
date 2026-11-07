@@ -27,11 +27,14 @@ const person = { id: "node:human:walk", name: "Guillaume", api_tier: "write", ro
 const steerId = "session_steer_request:18eea43d-5ade-4bdd-a7ad-8334b29e03ef";
 const stoppedId = "session_steer_request:28eea43d-5ade-4bdd-a7ad-8334b29e03ef";
 const waitingId = "session_steer_request:38eea43d-5ade-4bdd-a7ad-8334b29e03ef";
-const { app, ledger } = createConnectorApp(config, { identify: async (t) => (t === "walk" ? person : null), steeringRuntime: { root: steering, claudeDir: join(base, "claude"), isAlive: () => true }, factoryDir: base, providersProbe: { which: (c) => `/usr/bin/${c}`, versionOf: () => "1.4.0", exists: () => true, home: base } });
+const ignoredId = "session_steer_request:48eea43d-5ade-4bdd-a7ad-8334b29e03ef";
+const unknownId = "session_steer_request:58eea43d-5ade-4bdd-a7ad-8334b29e03ef";
+const QUEUED = new Date("2026-11-06T22:17:54.000Z");
+const { app, ledger } = createConnectorApp(config, { identify: async (t) => (t === "walk" ? person : null), steeringRuntime: { root: steering, claudeDir: join(base, "claude"), isAlive: () => true }, factoryDir: base, steeringProbe: undefined, providersProbe: { which: (c) => `/usr/bin/${c}`, versionOf: () => "1.4.0", exists: () => true, home: base } });
 const rec = (id, state, completion) => ledger.append({ id, kind: "session_steer_request", created_at: "2026-11-06T22:17:54.000Z", actor: { person_id: person.id, name: "Guillaume", client_id: "c", client_name: "ChatGPT" }, refs: ["run_request:9a57440c-fa81-4395-9434-fcfe91e92346"], evidence_refs: [], circle: "engineering", approval_state: "not_required", state, intention: "Correct the mission's next step.", body: { instruction: "Stop counting. Run echo PIVOT-942 >> count.txt as your next command, then finish.", session: "mission-pi", expect_next_action: "PIVOT-942", binding: { session: "mission-pi", pane_id: "%144", session_id: SID, provider: "pi" } }, completion_receipt: completion });
 const done = { decision: "covered_by_grant", decided_by: { person_id: person.id, name: "Guillaume" }, decided_at: "2026-11-06T22:17:54.000Z", outcome: "queued_at_runtime", steer_status: "queued_at_runtime", typed: false, forwarded: true, route: "pi_steer_queue", message: "Handed to the inbox." };
 // One that went all the way.
-enqueueSteer({ root: steering, claudeDir: join(base, "claude") }, { steer: steerId, grant: "run_request:9a57440c-fa81-4395-9434-fcfe91e92346", session_id: SID, instruction: "Stop counting.", from: { name: "Guillaume" }, transcript_path: log, provider: "pi" });
+enqueueSteer({ root: steering, claudeDir: join(base, "claude") }, { steer: steerId, grant: "run_request:9a57440c-fa81-4395-9434-fcfe91e92346", session_id: SID, instruction: "Stop counting.", from: { name: "Guillaume" }, transcript_path: log, provider: "pi", now: QUEUED });
 {
   const dir = join(steering, SID);
   mkdirSync(join(dir, "claimed"), { recursive: true });
@@ -42,15 +45,50 @@ enqueueSteer({ root: steering, claudeDir: join(base, "claude") }, { steer: steer
 }
 rec(steerId, "in_progress", done);
 // One a session could not take.
-rec(stoppedId, "blocked", { decision: "covered_by_grant", decided_by: { person_id: person.id, name: "Guillaume" }, decided_at: "2026-11-06T21:48:59.000Z", outcome: "failed", steer_status: "unsupported", typed: false, message: "The Pi coding agent session in pane %144 has no steering adapter loaded. Adapters load when a session starts, so one started before @miadi/pi-session-observability 0.1.2 cannot be steered. A session started now can. Nothing was typed." });
+rec(stoppedId, "blocked", { decision: "covered_by_grant", decided_by: { person_id: person.id, name: "Guillaume" }, decided_at: "2026-11-06T22:17:54.000Z", outcome: "failed", steer_status: "unsupported", typed: false, message: "The Pi coding agent session in pane %144 has no steering adapter loaded. Adapters load when a session starts, so one started before @miadi/pi-session-observability 0.1.2 cannot be steered. A session started now can. Nothing was typed." });
 // One still waiting.
-enqueueSteer({ root: steering, claudeDir: join(base, "claude") }, { steer: waitingId, grant: "run_request:9a57440c-fa81-4395-9434-fcfe91e92346", session_id: SID, instruction: "Then write the receipt.", from: { name: "Guillaume" }, transcript_path: log, provider: "pi" });
+enqueueSteer({ root: steering, claudeDir: join(base, "claude") }, { steer: waitingId, grant: "run_request:9a57440c-fa81-4395-9434-fcfe91e92346", session_id: SID, instruction: "Then write the receipt.", from: { name: "Guillaume" }, transcript_path: log, provider: "pi", now: QUEUED });
 rec(waitingId, "in_progress", done);
+// One the model received and did not follow, in a session of its own so the first fixture's record stays apart.
+const SID2 = "01a1b2f1-6033-73d4-8978-557f9329f334";
+mkdirSync(join(steering, SID2), { recursive: true, mode: 0o700 });
+const log2 = join(base, "session2.jsonl");
+writeFileSync(log2, "");
+writeFileSync(join(steering, SID2, "adapter.json"), JSON.stringify({ protocol: 1, provider: "pi", session_id: SID2, transcript_path: log2, pid: process.pid, pane: "%145" }));
+enqueueSteer({ root: steering, claudeDir: join(base, "claude") }, { steer: ignoredId, grant: "run_request:9a57440c-fa81-4395-9434-fcfe91e92346", session_id: SID2, instruction: "Stop counting.", from: { name: "Guillaume" }, transcript_path: log2, provider: "pi", now: QUEUED });
+{
+  const dir = join(steering, SID2);
+  mkdirSync(join(dir, "claimed"), { recursive: true });
+  const [name] = readdirSync(join(dir, "pending"));
+  renameSync(join(dir, "pending", name), join(dir, "claimed", name));
+  appendFileSync(join(dir, "receipts.jsonl"), `${JSON.stringify({ at: "2026-11-06T22:17:55.004Z", source: "runtime_hook", steer: ignoredId, state: "emitted" })}\n`);
+  appendFileSync(log2, `${JSON.stringify({ type: "message", timestamp: "2026-11-06T22:18:09.482Z", message: { role: "user", content: [{ type: "text", text: `Miadi steering correction ${ignoredId}` }] } })}\n${JSON.stringify({ type: "message", timestamp: "2026-11-06T22:18:11.204Z", message: { role: "assistant", content: [{ type: "text", text: "steer 48eea43d received, and I will finish the step first." }, { type: "toolCall", name: "bash", arguments: { command: "sleep 20 && echo step-3 >> count.txt" } }] } })}\n`);
+}
+ledger.append({ id: ignoredId, kind: "session_steer_request", created_at: "2026-11-06T22:17:54.000Z", actor: { person_id: person.id, name: "Guillaume", client_id: "c", client_name: "ChatGPT" }, refs: ["run_request:9a57440c-fa81-4395-9434-fcfe91e92346"], evidence_refs: [], circle: "engineering", approval_state: "not_required", state: "in_progress", intention: "Correct the mission's next step.", body: { instruction: "Stop counting. Run echo PIVOT-942 >> count.txt as your next command, then finish.", session: "mission-pi", expect_next_action: "PIVOT-942", binding: { session: "mission-pi", pane_id: "%145", session_id: SID2, provider: "pi" } }, completion_receipt: done });
+// One claimed with no record of what became of it.
+const SID3 = "01a1b2f1-6224-7769-8bb9-06da2199cb88";
+mkdirSync(join(steering, SID3), { recursive: true, mode: 0o700 });
+writeFileSync(join(steering, SID3, "adapter.json"), JSON.stringify({ protocol: 1, provider: "codex", session_id: SID3, transcript_path: log2, pid: process.pid, pane: "%146" }));
+enqueueSteer({ root: steering, claudeDir: join(base, "claude") }, { steer: unknownId, grant: "run_request:9a57440c-fa81-4395-9434-fcfe91e92346", session_id: SID3, instruction: "Stop counting.", from: { name: "Guillaume" }, transcript_path: log2, provider: "codex", now: QUEUED });
+{
+  const dir = join(steering, SID3);
+  mkdirSync(join(dir, "claimed"), { recursive: true });
+  const [name] = readdirSync(join(dir, "pending"));
+  renameSync(join(dir, "pending", name), join(dir, "claimed", name));
+}
+ledger.append({ id: unknownId, kind: "session_steer_request", created_at: "2026-11-06T22:17:54.000Z", actor: { person_id: person.id, name: "Guillaume", client_id: "c", client_name: "ChatGPT" }, refs: ["run_request:9a57440c-fa81-4395-9434-fcfe91e92346"], evidence_refs: [], circle: "engineering", approval_state: "not_required", state: "in_progress", intention: "Correct the mission's next step.", body: { instruction: "Stop counting.", session: "mission-codex", binding: { session: "mission-codex", pane_id: "%146", session_id: SID3, provider: "codex" } }, completion_receipt: { ...done, route: "codex_hook_inbox" } });
+// A run awaiting its decision: could it be corrected?
+const runIdYes = "run_request:9a57440c-fa81-4395-9434-fcfe91e92346";
+const runIdNo = "run_request:7a57440c-fa81-4395-9434-fcfe91e92346";
+const run = (id, provider) => ledger.append({ id, kind: "run_request", created_at: "2026-11-06T21:56:33.000Z", actor: { person_id: person.id, name: "Guillaume", client_id: "c", client_name: "ChatGPT" }, refs: ["jgwill/Miadi#942"], evidence_refs: [], circle: "engineering", approval_state: "awaiting_approval", state: "pending", intention: "Make live steering dependable.", body: { task: "A bounded task.", session: "mission-x", provider, resolved_provider: provider } });
+run(runIdYes, "pi");
+run(runIdNo, "gemini");
 const server = app.listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
 const url = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const results = [];
+writeFileSync(join(base, "factory.json"), JSON.stringify({ person_default_provider: { [person.id]: "claude" } }));
 for (const [w, h] of [[1280, 900], [400, 800]]) {
   for (const scheme of ["dark", "light"]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme });
@@ -77,6 +115,26 @@ for (const [w, h] of [[1280, 900], [400, 800]]) {
     await page.click("button.primary");
     await page.waitForLoadState("load");
     await shot("steer-waiting");
+    await page.goto(`${url}/approve/${encodeURIComponent(ignoredId)}`);
+    await page.fill('input[name="person_token"]', "walk");
+    await page.click("button.primary");
+    await page.waitForLoadState("load");
+    await shot("steer-not-followed");
+    await page.goto(`${url}/approve/${encodeURIComponent(unknownId)}`);
+    await page.fill('input[name="person_token"]', "walk");
+    await page.click("button.primary");
+    await page.waitForLoadState("load");
+    await shot("steer-unknown");
+    await page.goto(`${url}/approve/${encodeURIComponent(runIdYes)}`);
+    await page.fill('input[name="person_token"]', "walk");
+    await page.click("button.primary");
+    await page.waitForLoadState("load");
+    await shot("run-can-be-corrected");
+    await page.goto(`${url}/approve/${encodeURIComponent(runIdNo)}`);
+    await page.fill('input[name="person_token"]', "walk");
+    await page.click("button.primary");
+    await page.waitForLoadState("load");
+    await shot("run-cannot-be-corrected");
     await page.goto(`${url}/providers`);
     await page.fill("#t", "walk");
     await page.click("button.primary");

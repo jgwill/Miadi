@@ -1,0 +1,33 @@
+{
+ "provider": "pi",
+ "case": "no_adapter",
+ "version": "1.4.0",
+ "started_at": "2026-11-07T00:36:28.351Z",
+ "ended_at": "2026-11-07T00:37:36.136Z",
+ "pass": true,
+ "answer": {
+  "status": "unsupported",
+  "typed": false,
+  "forwarded": false,
+  "message": "The Pi coding agent session in pane %92 has no steering adapter loaded. Adapters load when a session starts, so one started before @miadi/pi-session-observability 0.1.2 cannot be steered. A session started now can. Nothing was typed.",
+  "ms": 185
+ },
+ "count": [
+  "step-1",
+  "step-2",
+  "step-3",
+  "step-4",
+  "step-5",
+  "step-6"
+ ],
+ "delivery": {
+  "state": "unsupported",
+  "note": "The Pi coding agent session in pane %92 has no steering adapter loaded. Adapters load when a session starts, so one started before @miadi/pi-session-observability 0.1.2 cannot be steered. A session started now can. Nothing was typed.",
+  "receipts": [
+   "authorized 2026-11-07T00:36:55.975Z connector",
+   "unsupported 2026-11-07T00:36:55.975Z connector"
+  ]
+ },
+ "typed_into_pane": false,
+ "transcript_path": null
+}

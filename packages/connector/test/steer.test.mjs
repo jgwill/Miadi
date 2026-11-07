@@ -362,14 +362,23 @@ test("R6: a person's text that holds status words is still their text", () => {
   assert.equal(composingText(`${RULE}\n❯ \n  ⏵⏵ bypass permissions on\n${RULE}`), "", "the mode line is furniture only as a whole line");
 });
 
-test("R7: a pane whose prompt box cannot be read is never typed into (a codex or bare shell prompt)", async () => {
-  const tmux = fakeTmux({ panes: { seat: [pane({ command: "codex" })] }, captures: { "seat:0.0": "› a codex draft nobody sent" } });
+test("R7: a pane whose prompt box cannot be read is never typed into", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane()] }, captures: { "seat:0.0": "a screen with no input box" } });
   const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
   assert.equal(r.status, "blocked");
   assert.equal(r.typed, false);
   assert.match(r.message, /cannot be read/);
   assert.equal(tmux.sent.length, 0);
   assert.equal(composingText("› a codex draft"), null);
+});
+
+test("a mission naming no provider, whose pane is not Claude Code, is never typed into (jgwill/Miadi#942)", async () => {
+  const tmux = fakeTmux({ panes: { seat: [pane({ command: "codex" })] }, captures: { "seat:0.0": IDLE } });
+  const r = await run(tmux, { record: steerRecord(), grantRecord: grantRecord(), priorAttempts: 0 });
+  assert.equal(r.status, "unsupported");
+  assert.equal(r.typed, false);
+  assert.match(r.message, /names no provider, and seat:0\.0 runs "codex"/);
+  assert.equal(tmux.sent.length, 0);
 });
 
 test("R8: a steer that typed and then lost its pane is typed, so it is counted and never re-runnable", async () => {

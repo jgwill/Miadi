@@ -12,7 +12,7 @@
 // door for a message to a thread, so nothing is typed. Claude Code has no such door, so its line is
 // typed into its bound pane, under the pane guard.
 
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -73,6 +73,7 @@ export async function wakeIdleSteers({ cfg, root = join(cfg.factoryDir, "steerin
         results.push({ session_id: sessionId, sent: false, why: "dry" });
         continue;
       }
+      const steers = fresh.map((n) => readJson(join(pendingDir, n))?.steer ?? n);
       mkdirSync(wokenDir, { recursive: true, mode: 0o700 });
       for (const n of fresh) writeFileSync(join(wokenDir, n), `${new Date(now).toISOString()}\n`, { mode: 0o600 });
       let submitted = false;
@@ -81,8 +82,9 @@ export async function wakeIdleSteers({ cfg, root = join(cfg.factoryDir, "steerin
       } catch {
         submitted = false;
       }
-      for (const n of fresh) {
-        const steer = readJson(join(pendingDir, n))?.steer ?? n;
+      // Not woken after all: the next pass tries again.
+      if (!submitted) for (const n of fresh) rmSync(join(wokenDir, n), { force: true });
+      for (const steer of steers) {
         appendFileSync(join(dir, "receipts.jsonl"), `${JSON.stringify({ at: new Date(now).toISOString(), source: "factory_runner", steer, state: submitted ? "woken" : "wake_not_submitted", via: "codex queue" })}\n`, { mode: 0o600 });
       }
       log(`STEER ${submitted ? "woken" : "not submitted"} · ${sessionId} codex queue · ${fresh.length} waiting`);
@@ -108,11 +110,14 @@ export async function wakeIdleSteers({ cfg, root = join(cfg.factoryDir, "steerin
       results.push({ session_id: sessionId, sent: false, why: "dry" });
       continue;
     }
+    // Read before the line goes in: the seat's hook claims the envelope as soon as it does.
+    const steers = fresh.map((n) => readJson(join(pendingDir, n))?.steer ?? n);
     mkdirSync(wokenDir, { recursive: true, mode: 0o700 });
     for (const n of fresh) writeFileSync(join(wokenDir, n), `${new Date(now).toISOString()}\n`, { mode: 0o600 });
     const sent = await submit(name, pane, WAKE_LINE, { cfg, t });
-    for (const n of fresh) {
-      const steer = readJson(join(pendingDir, n))?.steer ?? n;
+    // Not woken after all: the next pass tries again, once the pane guard reads the prompt clear.
+    if (!sent.submitted) for (const n of fresh) rmSync(join(wokenDir, n), { force: true });
+    for (const steer of steers) {
       appendFileSync(join(dir, "receipts.jsonl"), `${JSON.stringify({ at: new Date(now).toISOString(), source: "factory_runner", steer, state: sent.submitted ? "woken" : "wake_not_submitted", pane })}\n`, { mode: 0o600 });
     }
     log(`STEER ${sent.submitted ? "woken" : "not submitted"} · ${sessionId} ${pane} · ${fresh.length} waiting`);

@@ -16,6 +16,7 @@ import { digest } from "../dist/store.js";
 const ADMIN = "person-token-admin-0123456789abcdef";
 const READER = "person-token-reader-0123456789abcdef";
 const READER2 = "person-token-reader2-0123456789abcd";
+const OTHER_ADMIN = "person-token-otheradmin-0123456789a";
 const NOTIER = "person-token-notier-0123456789abcde";
 const DEMOTED = "person-token-demoted-0123456789abcd";
 const UNREACHABLE = "person-token-miadi-down-0123456789";
@@ -25,6 +26,7 @@ const PEOPLE = {
   [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] },
   [READER]: { id: "person:contributor", name: "A contributor", role: "participant", api_tier: "read", permissions: [] },
   [READER2]: { id: "person:second", name: "A second contributor", role: "participant", api_tier: "read", permissions: [] },
+  [OTHER_ADMIN]: { id: "person:other-admin", name: "Another admin", role: "admin", api_tier: "write", permissions: ["*"] },
   [NOTIER]: { id: "person:guest", name: "A guest", role: "guest", api_tier: null, permissions: [] },
   [NARROW]: { id: "person:foundation-reader", name: "A foundation reader", role: "participant", api_tier: null, permissions: ["create_beats", "chronicle_foundations_read"] },
   [DEMOTED]: { id: "person:steward", name: "A steward", role: "admin", api_tier: "write", permissions: ["*"] },
@@ -938,6 +940,19 @@ test("a working agent's steer through the door: forwarded at once, one send per 
   const closed = await fetch(after.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
   assert.notEqual(closed.status, 200);
   assert.equal(tmuxFixture.sent.length, 0);
+});
+
+test("a mission belongs to someone: another person with the write tier asks, and a person decides that one steer (jgwill/Miadi#942)", async () => {
+  tmuxFixture.sent.length = 0;
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
+  const run = await call(ADMIN, "request_authorized_run", { task: "Hold the seat.", circle: "engineering", session: "existing-seat", provider: "claude", steering: { max_attempts: 3 } });
+  await fetch(run.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  const other = await call(OTHER_ADMIN, "request_session_steer", { run_request: run.data.id, instruction: "Do it my way." });
+  assert.equal(other.data.approval_state, "awaiting_approval");
+  assert.equal(other.data.reason, "another_persons_mission");
+  assert.equal(tmuxFixture.sent.length, 0, "nothing was sent");
+  const theirs = await call(ADMIN, "request_session_steer", { run_request: run.data.id, instruction: "Mine, under my own grant." });
+  assert.equal(theirs.data.approval_state, "not_required");
 });
 
 test("the closed loop: the factory binds the run to its seat, the steer reaches that pane only, the agent's result reads back by the mission id (jgwill/Miadi#909, #921)", async () => {

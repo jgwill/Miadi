@@ -73,6 +73,8 @@ export interface TmuxLike {
   available?(): boolean;
   /** Every live tmux session name. */
   listSessions?(): string[];
+  /** This server's socket: a pane number is unique only within its server. */
+  socketPath?(): string | null;
 }
 
 /** Commands that mark a pane as an agent seat a steer may land in. */
@@ -132,6 +134,13 @@ export function tmuxAdapter(exec: typeof execFileSync = execFileSync): TmuxLike 
     // Throws when the server cannot be listed: the caller reports unknown, never absent.
     listSessions() {
       return tmux(["list-sessions", "-F", "#{session_name}"]).split("\n").filter(Boolean);
+    },
+    socketPath() {
+      try {
+        return tmux(["list-sessions", "-F", "#{socket_path}"]).split("\n").filter(Boolean)[0] ?? null;
+      } catch {
+        return null;
+      }
     },
   };
 }
@@ -401,7 +410,7 @@ export async function steerSession(
   // Code's registry and the adapter's file, never a reading of the pane (jgwill/Miadi#930).
   const provider = args.binding?.provider ?? str((grantRecord.body as Record<string, unknown>).resolved_provider) ?? str((grantRecord.body as Record<string, unknown>).provider);
   const runtime: RuntimeRoute = deps.runtime
-    ? resolveRuntime(deps.runtime, { session_id: args.binding?.session_id, pane_id: pane.id, provider })
+    ? resolveRuntime(deps.runtime, { session_id: args.binding?.session_id, pane_id: pane.id, provider, socket: deps.tmux.socketPath?.() ?? null })
     : { route: "none", code: "unsupported", reason: "This host has no runtime steering route configured." };
   if (runtime.route === "none" && runtime.code !== "unsupported") {
     return finish(runtime.code, `${runtime.reason} Nothing was sent.`, { pane: { ...pane } }, target);
@@ -449,8 +458,10 @@ export async function steerSession(
     if (handed.forwarded && runtime.seat === "idle" && !runtime.self_wakes) deps.wakeRunner?.();
     return handed;
   }
-  if (provider && provider !== "claude") {
-    return finish("unsupported", `${runtime.reason} Nothing was typed.`, { pane: { ...pane } }, target);
+  // The typed path below reads Claude Code's screen, so it is only ever for a seat known to be Claude Code.
+  if (provider !== "claude" && !(!provider && pane.command === "claude")) {
+    const reason = provider ? runtime.reason : `This mission names no provider, and ${target} runs "${pane.command}", so nothing tells which door it has.`;
+    return finish("unsupported", `${reason} Nothing was typed.`, { pane: { ...pane } }, target);
   }
 
   let before: string;

@@ -39,7 +39,7 @@ export interface AdapterSpec {
   needs: string;
 }
 
-const CASES = ["busy", "no_next_tool", "idle", "two_sessions"];
+const CASES = ["busy", "no_next_tool", "idle", "two_sessions", "no_adapter", "restart"];
 
 export const ADAPTERS: Record<SteerableProvider, AdapterSpec> = {
   claude: {
@@ -52,7 +52,7 @@ export const ADAPTERS: Record<SteerableProvider, AdapterSpec> = {
     idle: "The stop-watch hook wakes the model for 30 s after a turn ends. After that the factory runner types one line that holds none of the correction's words into its bound pane, unless someone's words sit at its prompt, and UserPromptSubmit presents the correction.",
     self_wakes: false,
     evidence: "claude_transcript",
-    tested_on: [{ cli_version: "2.1.319", adapter_version: "0.1.39", at: "2026-11-06", cases: ["busy", "no_next_tool", "two_sessions"] }],
+    tested_on: [{ cli_version: "2.1.319", adapter_version: "0.1.39", at: "2026-11-06", cases: CASES }],
     limits: ["A running tool finishes first, so a long tool delays the correction by its own length.", "Hooks load at session start, so a session started before the adapter cannot be steered mid-turn."],
     needs: "miadi-session-observability 0.1.34 or later, enabled when the session started",
   },
@@ -82,11 +82,11 @@ export const ADAPTERS: Record<SteerableProvider, AdapterSpec> = {
     evidence: "copilot_events",
     tested_on: [{ cli_version: "1.0.107", adapter_version: "0.1.0", at: "2026-11-06", cases: CASES }],
     limits: [
-      "Copilot loads extensions only with --experimental, so a session started without it cannot be steered.",
+      "Copilot loads extensions only when enabledFeatureFlags.EXTENSIONS is on, which the installer sets, so a session started before that cannot be steered.",
       "A shell command that starts just as the correction arrives is moved to the background and keeps running. Its line of work may finish after the corrected action.",
       "Copilot updates itself, so the CLI that runs may be newer than the one tested. That reads as an untested version until a real session passes on it.",
     ],
-    needs: "~/.copilot/extensions/miadi-steering, and a session started with --experimental",
+    needs: "~/.copilot/extensions/miadi-steering and enabledFeatureFlags.EXTENSIONS in ~/.copilot/settings.json (the kit's copilot/miadi-steering/install.sh does both)",
   },
   codex: {
     provider: "codex",
@@ -130,7 +130,7 @@ function compareVersions(a: string, b: string): number {
 
 export interface AdapterProbe {
   home?: string;
-  /** The factory's config, for a launcher that passes what the adapter needs. */
+  /** The factory's config. */
   factory?: { launchers?: Record<string, { command?: string }> } | null;
 }
 
@@ -158,20 +158,22 @@ export function installedAdapter(provider: SteerableProvider, probe: AdapterProb
   if (provider === "pi") {
     const settings = readJson(join(home, ".pi/agent/settings.json"));
     for (const pkg of (settings?.packages ?? []) as unknown[]) {
-      const path = typeof pkg === "string" ? pkg : (pkg as { source?: string })?.source;
-      if (typeof path !== "string") continue;
-      const manifest = readJson(join(path, "package.json"));
+      const source = typeof pkg === "string" ? pkg : (pkg as { source?: string })?.source;
+      if (typeof source !== "string") continue;
+      // A published package lives in Pi's own npm folder, a checkout at its path.
+      const name = source.startsWith("npm:") ? source.slice(4).replace(/(.)@[^/]*$/, "$1") : null;
+      const manifest = readJson(join(name ? join(home, ".pi/agent/npm/node_modules", name) : source, "package.json"));
       if (((manifest?.pi?.extensions ?? []) as string[]).some((e) => e.includes("steering-inbox"))) return { version: String(manifest!.version) };
     }
     return { version: null, missing: "no package in ~/.pi/agent/settings.json carries the steering extension" };
   }
   if (provider === "copilot") {
-    const manifest = readJson(join(process.env.COPILOT_HOME || join(home, ".copilot"), "extensions/miadi-steering/package.json"));
+    const copilotHome = process.env.COPILOT_HOME || join(home, ".copilot");
+    const manifest = readJson(join(copilotHome, "extensions/miadi-steering/package.json"));
     if (!manifest) return { version: null, missing: "~/.copilot/extensions/miadi-steering is not installed" };
-    const settings = readJson(join(home, ".copilot/settings.json"));
-    const launcher = probe.factory?.launchers?.copilot?.command;
-    // The runner's own default launcher passes --experimental; a configured one must too.
-    if (launcher && !launcher.includes("--experimental") && settings?.experimental !== true) return { version: String(manifest.version), missing: "the factory's Copilot launcher does not pass --experimental, so the extension would not load" };
+    // Copilot loads extensions only under this flag. --experimental also turns it on, and stays on for every later session.
+    const settings = readJson(join(copilotHome, "settings.json"));
+    if (settings?.enabledFeatureFlags?.EXTENSIONS !== true && settings?.experimental !== true) return { version: String(manifest.version), missing: "~/.copilot/settings.json does not enable EXTENSIONS, so Copilot would not load the extension" };
     return { version: String(manifest.version) };
   }
   const codexHome = process.env.CODEX_HOME || join(home, ".codex");

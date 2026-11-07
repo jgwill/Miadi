@@ -109,10 +109,10 @@ function notSubmitted(submit, pane) {
 }
 
 /** The adapter in this pane, as soon as it says so, or null when the time is up. */
-async function waitAdapter(root, pane, provider, ms) {
+async function waitAdapter(root, pane, provider, ms, socket) {
   const end = Date.now() + ms;
   for (;;) {
-    const adapter = adapterInPane(root, pane, provider);
+    const adapter = adapterInPane(root, pane, provider, undefined, socket);
     if (adapter || Date.now() >= end) return adapter;
     await sleep(500);
   }
@@ -146,12 +146,13 @@ export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line
     // Its steering adapter, when one loaded, says who this agent is (jgwill/Miadi#942). Without it no
     // record says when the agent is ready, so wait, send once, and say so.
     const root = join(cfg.factoryDir, "steering");
-    let adapter = await waitAdapter(root, pane, launcher.provider, launcher.settleSec * 1000);
+    const socket = t.socket?.() ?? null;
+    let adapter = await waitAdapter(root, pane, launcher.provider, launcher.settleSec * 1000, socket);
     t.type(pane, line(briefPath));
     await sleep(1000);
     t.enter(pane);
     // Codex runs its SessionStart hook with the first prompt, so its adapter may answer only now.
-    if (!adapter && launcher.settleSec > 0) adapter = await waitAdapter(root, pane, launcher.provider, 30_000);
+    if (!adapter && launcher.settleSec > 0) adapter = await waitAdapter(root, pane, launcher.provider, 30_000, socket);
     const steering = adapter
       ? { adapter: adapter.adapter, version: adapter.adapter_version, ready_at: adapter.ready_at, guarantee: adapter.guarantee?.level }
       : { adapter: null, why: "no steering adapter announced itself in this pane" };

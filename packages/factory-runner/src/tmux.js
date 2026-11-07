@@ -31,6 +31,14 @@ export const tmux = {
   enter(pane) {
     run("send-keys", "-t", pane, "Enter");
   },
+  /** This server's socket: a pane number is unique only within its server. */
+  socket() {
+    try {
+      return run("list-sessions", "-F", "#{socket_path}").split("\n").filter(Boolean)[0] ?? null;
+    } catch {
+      return null;
+    }
+  },
 };
 
 export const SHELL_PROMPT = /[$#%❯]\s*$/;

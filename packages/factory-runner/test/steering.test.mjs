@@ -1,7 +1,7 @@
 // A correction nobody is awake to read (jgwill/Miadi#930): the runner gives an idle seat one prompt, and the seat's own hook presents the words.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { adapterInPane } from "../src/adapters.js";
@@ -114,7 +114,7 @@ test("a Codex seat that is working, has no seat file or whose process died is no
   }
 });
 
-test("codex queue failing says so in the receipt, and the correction stays waiting", async () => {
+test("codex queue failing says so in the receipt, the correction stays waiting, and the next pass tries again", async () => {
   const r = providerRig("codex", { seat: "idle" });
   r.args.queue = () => {
     throw new Error("no such thread");
@@ -123,6 +123,21 @@ test("codex queue failing says so in the receipt, and the correction stays waiti
   assert.equal(out[0].sent, false);
   assert.match(readFileSync(join(r.dir, "receipts.jsonl"), "utf8"), /wake_not_submitted/);
   assert.ok(existsSync(join(r.dir, "pending", "000000000000001-s.json")));
+  r.args.queue = () => ({ submitted: true });
+  assert.equal((await wakeIdleSteers(r.args))[0].sent, true, "it was not marked woken");
+});
+
+test("a Claude Code wake that did not go in is tried again, and its receipt names the steer even when the hook took the file", async () => {
+  const r = rig();
+  r.args.submit = async () => ({ submitted: false });
+  await wakeIdleSteers(r.args);
+  assert.match(readFileSync(join(r.dir, "receipts.jsonl"), "utf8"), /"steer":"session_steer_request:s","state":"wake_not_submitted"/);
+  r.args.submit = async () => {
+    rmSync(join(r.dir, "pending", "000000000000001-s.json"));
+    return { submitted: true };
+  };
+  await wakeIdleSteers(r.args);
+  assert.match(readFileSync(join(r.dir, "receipts.jsonl"), "utf8"), /"steer":"session_steer_request:s","state":"woken"/);
 });
 
 test("a provider with no known door is left alone", async () => {
@@ -144,6 +159,9 @@ test("adapterInPane: the one living adapter of this provider in this pane, or no
   assert.equal(adapterInPane(root, "%1", "pi", alive), null, "another provider");
   put("c", { provider: "pi", pane: "%1", pid: 1 });
   assert.equal(adapterInPane(root, "%1", "pi", alive).session_id, "c");
+  writeFileSync(join(root, "c", "adapter.json"), JSON.stringify({ session_id: "c", provider: "pi", pane: "%1", pid: 1, tmux_socket: "/tmp/tmux-1/other" }));
+  assert.equal(adapterInPane(root, "%1", "pi", alive, "/tmp/tmux-1/default"), null, "the same pane number on another tmux server is someone else");
+  assert.equal(adapterInPane(root, "%1", "pi", alive, "/tmp/tmux-1/other").session_id, "c");
   put("d", { provider: "pi", pane: "%1", pid: 1 });
   assert.equal(adapterInPane(root, "%1", "pi", alive), null, "two is no address");
   assert.equal(adapterInPane(join(root, "absent"), "%1", "pi", alive), null);

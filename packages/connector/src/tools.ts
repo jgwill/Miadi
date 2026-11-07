@@ -2149,7 +2149,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         }
       }
       const revoked = steeringRevoked(all(), grantRecord.id);
-      const covered = checkGrant(grant, priorAttempts, new Date(), revoked) === "ok";
+      // A grant covers the person who asked for the run and the one who approved it, and the host's own service token.
+      // Anyone else with the write tier asks: a person decides that one steer (jgwill/Miadi#942).
+      const approver = ((grantRecord.completion_receipt ?? {}) as { decided_by?: { person_id?: string } }).decided_by?.person_id;
+      const theirs = person.id === grantRecord.actor.person_id || person.id === approver || !isPersonId(person.id);
+      const covered = theirs && checkGrant(grant, priorAttempts, new Date(), revoked) === "ok";
       // The pane the factory delivered this mission to: the steer goes there and nowhere else (jgwill/Miadi#909).
       const bound = receiptsForRecord(receipts(), grantRecord.id)[0];
       const binding = bound
@@ -2178,8 +2182,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ...r,
           approval_url: approvalUrl(r.id),
           state: "awaiting_approval",
-          reason: !grant ? "no_grant" : checkGrant(grant, priorAttempts, new Date(), revoked),
-          message: "The approved run's steering grant does not cover this steer; a person's decision is requested, once, for exactly this instruction.",
+          reason: !grant ? "no_grant" : !theirs ? "another_persons_mission" : checkGrant(grant, priorAttempts, new Date(), revoked),
+          message: !theirs ? "This mission belongs to someone else, so its steering grant does not cover you; a person's decision is requested, once, for exactly this instruction." : "The approved run's steering grant does not cover this steer; a person's decision is requested, once, for exactly this instruction.",
         };
       }
       const r = append("session_steer_request", person, auth, { ...fields, approval_state: "not_required" });

@@ -27,12 +27,12 @@ function rig() {
   return { base, root, deps: { root, claudeDir: join(base, "claude"), isAlive: (pid) => pid === LIVE_PID }, state: join(base, "state") };
 }
 
-function announce(r, provider, { session = SID, pane = "%144", pid = LIVE_PID, seat, transcript } = {}) {
+function announce(r, provider, { session = SID, pane = "%144", pid = LIVE_PID, seat, transcript, socket } = {}) {
   const dir = join(r.root, session);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = transcript ?? join(r.base, `${session}.jsonl`);
   if (!existsSync(path)) writeFileSync(path, "");
-  writeFileSync(join(dir, "adapter.json"), JSON.stringify({ protocol: 1, contract: "miadi.steering/1", provider, adapter: ADAPTERS[provider].adapter, adapter_version: "0.1.2", session_id: session, transcript_path: path, pid, pane, ready_at: "2026-11-06T22:00:00.000Z" }));
+  writeFileSync(join(dir, "adapter.json"), JSON.stringify({ protocol: 1, contract: "miadi.steering/1", provider, adapter: ADAPTERS[provider].adapter, adapter_version: "0.1.2", session_id: session, transcript_path: path, pid, pane, ...(socket ? { tmux_socket: socket } : {}), ready_at: "2026-11-06T22:00:00.000Z" }));
   if (seat) writeFileSync(join(dir, "seat.json"), JSON.stringify({ status: seat }));
   return path;
 }
@@ -136,6 +136,22 @@ test("two sessions in two panes: the correction reaches the bound one only", asy
   assert.equal(result.runtime_session_id, SID);
   assert.equal(pendingOf(r, SID).length, 1);
   assert.equal(pendingOf(r, OTHER).length, 0);
+});
+
+test("the same pane number on another tmux server is someone else: never an address", async () => {
+  const r = rig();
+  announce(r, "pi", { socket: "/tmp/tmux-1007/other" });
+  assert.equal(resolveRuntime(r.deps, { pane_id: "%144", provider: "pi", socket: "/tmp/tmux-1007/default" }).code, "unsupported", "found by pane, it does not count");
+  const byId = resolveRuntime(r.deps, { session_id: SID, pane_id: "%144", provider: "pi", socket: "/tmp/tmux-1007/default" });
+  assert.equal(byId.code, "wrong_pane", "named by id, it is refused");
+  assert.match(byId.reason, /another tmux server/);
+  assert.equal(resolveRuntime(r.deps, { pane_id: "%144", provider: "pi", socket: "/tmp/tmux-1007/other" }).session_id, SID);
+
+  const tmux = fakeTmux();
+  tmux.socketPath = () => "/tmp/tmux-1007/default";
+  const sent = await send(r, tmux, { pane_id: "%144", provider: "pi" });
+  assert.equal(sent.status, "unsupported");
+  assert.equal(pendingOf(r).length, 0);
 });
 
 test("the pane holds another provider: refused, not guessed", () => {
@@ -314,6 +330,48 @@ test("the session ended with the correction still in the provider's queue: unkno
   assert.match(read.note, /not sent again/);
 });
 
+test("a run that ended with the words unread reads unknown, says what may have happened, and is not sent again", () => {
+  const r = rig();
+  queued(r, "pi");
+  appendFileSync(join(r.root, SID, "receipts.jsonl"), `${JSON.stringify({ at: "2026-11-06T22:18:00.000Z", source: "runtime_hook", steer: STEER, state: "left_provider_queue", reason: "the run ended" })}\n`);
+  const read = readSteerDelivery(r.deps, delivered(r, "pi"));
+  assert.equal(read.state, "unknown");
+  assert.match(read.note, /went back to their editor/);
+  assert.ok(read.receipts.some((x) => x.state === "left_provider_queue"));
+});
+
+test("a door that refused and a wake that did not go in are on the record, and it still reads as waiting", () => {
+  const r = rig();
+  queued(r, "copilot", { claim: false });
+  const log = join(r.root, SID, "receipts.jsonl");
+  appendFileSync(log, `${JSON.stringify({ at: "2026-11-06T22:18:00.000Z", source: "runtime_hook", steer: STEER, state: "emit_failed", reason: "send rejected", returned: true })}\n${JSON.stringify({ at: "2026-11-06T22:19:00.000Z", source: "factory_runner", steer: STEER, state: "wake_not_submitted", via: "codex queue" })}\n`);
+  const read = readSteerDelivery(r.deps, delivered(r, "copilot"));
+  assert.equal(read.state, "queued_at_runtime");
+  assert.equal(read.receipts.find((x) => x.state === "emit_failed").detail.reason, "send rejected");
+  assert.ok(read.receipts.some((x) => x.state === "wake_not_submitted"));
+});
+
+test("a wake stays on the record after the model has it", () => {
+  const r = rig();
+  const path = queued(r, "codex");
+  appendFileSync(join(r.root, SID, "receipts.jsonl"), `${JSON.stringify({ at: "2026-11-06T22:18:00.000Z", source: "factory_runner", steer: STEER, state: "woken", via: "codex queue" })}\n`);
+  appendFileSync(path, jsonl(LINES.codex.given));
+  const read = readSteerDelivery(r.deps, delivered(r, "codex"));
+  assert.equal(read.state, "delivered_to_agent_context");
+  assert.equal(read.receipts.find((x) => x.state === "seat_woken").detail.via, "codex queue");
+});
+
+test("a seat with an adapter that is idle and cannot wake itself asks the runner for its pass, and one that can does not", async () => {
+  for (const [provider, seat, wakes] of [["codex", "idle", 1], ["codex", "busy", 0], ["pi", "idle", 0]]) {
+    const r = rig();
+    announce(r, provider, { seat });
+    let asked = 0;
+    const { grant, record } = records();
+    await steerSession({ tmux: fakeTmux([pane("%144", provider)]), stateDir: r.state, runtime: r.deps, settleMs: 0, sleep: async () => {}, wakeRunner: () => asked++ }, { record, grantRecord: grant, priorAttempts: 0, binding: { session: "seat", pane_id: "%144", provider } });
+    assert.equal(asked, wakes, `${provider} ${seat}`);
+  }
+});
+
 test("a claim with no receipt is ambiguous delivery, never a success", () => {
   const r = rig();
   queued(r, "copilot", { emitted: false });
@@ -401,13 +459,14 @@ function mkdirIn(dir, path) {
   return join(dir, path);
 }
 
-test("Copilot: the extension alone is not enough when the factory's launcher would not load it", () => {
-  const h = home({ ".copilot/extensions/miadi-steering/package.json": { version: "0.1.0" } });
-  assert.equal(steeringSupport("copilot", "GitHub Copilot CLI 1.0.107.", { home: h }).steerable, true);
-  const blocked = steeringSupport("copilot", "1.0.107", { home: h, factory: { launchers: { copilot: { command: "copilot" } } } });
+test("Copilot: the extension alone is not enough, because Copilot loads it only under its feature flag", () => {
+  const ext = { ".copilot/extensions/miadi-steering/package.json": { version: "0.1.0" } };
+  const blocked = steeringSupport("copilot", "GitHub Copilot CLI 1.0.107.", { home: home({ ...ext, ".copilot/settings.json": {} }) });
   assert.equal(blocked.steerable, false);
-  assert.match(blocked.reason, /--experimental/);
-  assert.equal(steeringSupport("copilot", "1.0.107", { home: home({}) }).steerable, false);
+  assert.match(blocked.reason, /EXTENSIONS/);
+  assert.equal(steeringSupport("copilot", "1.0.107", { home: home({ ...ext, ".copilot/settings.json": { enabledFeatureFlags: { EXTENSIONS: true } } }) }).steerable, true);
+  assert.equal(steeringSupport("copilot", "1.0.107", { home: home({ ...ext, ".copilot/settings.json": { experimental: true } }) }).steerable, true);
+  assert.equal(steeringSupport("copilot", "1.0.107", { home: home({ ".copilot/settings.json": { enabledFeatureFlags: { EXTENSIONS: true } } }) }).steerable, false);
 });
 
 test("Codex: the hooks must be in place and Codex must still trust their exact hash", () => {
@@ -428,6 +487,20 @@ test("Claude Code: enabled and carrying the hook", () => {
   assert.equal(steeringSupport("claude", "2.1.319 (Claude Code)", { home: h }).basis, "tested");
   const off = home({ ".claude/settings.json": { enabledPlugins: {} } });
   assert.equal(steeringSupport("claude", "2.1.319", { home: off }).steerable, false);
+});
+
+test("a run says whether it could be corrected on the decision a person reads", async () => {
+  const { consequenceOf } = await import("../dist/approve.js");
+  const run = { kind: "run_request", actor: { name: "G" }, body: {} };
+  assert.match(consequenceOf(run, { authorized: true, provider: "pi" }, [], { steerable: true, basis: "tested" }), /A person can correct it while it works\./);
+  assert.match(consequenceOf(run, { authorized: true, provider: "pi" }, [], { steerable: true, basis: "untested_cli_version" }), /has not been tested/);
+  assert.match(consequenceOf(run, { authorized: true, provider: "pi" }, [], { steerable: false, basis: "no_adapter", reason: "no adapter here." }), /could not be corrected once it works: no adapter here\./);
+  assert.doesNotMatch(consequenceOf(run, { authorized: true, provider: "pi" }), /correct/);
+});
+
+test("Pi: a package installed from npm is read from Pi's own npm folder", () => {
+  const h = home({ ".pi/agent/settings.json": { packages: ["npm:@miadi/pi-session-observability@0.1.2"] }, ".pi/agent/npm/node_modules/@miadi/pi-session-observability/package.json": { version: "0.1.2", pi: { extensions: ["./extensions/steering-inbox.ts"] } } });
+  assert.equal(installedAdapter("pi", { home: h }).version, "0.1.2");
 });
 
 test("a provider with no adapter says so", () => {
@@ -460,5 +533,7 @@ test("the default comes from the person's own record, else the operator's config
   assert.equal(own.default_provider_source, "person");
   assert.equal(providerPolicyOf([], "node:human:2", { "node:human:1": "claude" }).default_provider, undefined);
   assert.equal(providerPolicyOf([], "node:human:1", { "node:human:1": "codex" }).default_provider, undefined, "Codex runs only on a choice for one mission or an explicit policy");
+  assert.equal(providerPolicyOf([], "node:human:1", { "node:human:1": "gemini" }).default_provider, undefined, "only a provider that can stand in");
   assert.equal(providerPolicyOf([rec({ codex: "per_mission_choice", default_provider: "codex" })], "node:human:1").default_provider, undefined);
+  assert.equal(providerPolicyOf([rec({ codex: "per_mission_choice", default_provider: "host_order" })], "node:human:1", { "node:human:1": "claude" }).default_provider, undefined, "a person's own word replaces what the operator set for them");
 });

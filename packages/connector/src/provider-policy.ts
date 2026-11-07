@@ -42,6 +42,12 @@ export function isPersonId(personId: string | undefined): boolean {
   return typeof personId === "string" && personId.length > 0 && !personId.startsWith("system:");
 }
 
+/** What may stand in for naming a provider. Codex never does: it runs only on a choice for one mission or an explicit policy (jgwill/Miadi#926). */
+export const DEFAULT_PROVIDERS: readonly string[] = ["claude", "pi", "copilot"];
+
+/** The value a person picks on /providers to mean no default of their own, whatever the operator set. */
+export const HOST_ORDER = "host_order";
+
 export interface ProviderPolicy {
   person_id: string;
   codex: CodexPolicy;
@@ -65,10 +71,9 @@ export function providerPolicyOf(records: ConnectorRecord[], personId: string, h
     latest = r;
     chosenDefault = typeof body.default_provider === "string" && body.default_provider ? body.default_provider : chosenDefault;
   }
-  // Codex is never a default: it runs only on a choice for one mission or an explicit policy (jgwill/Miadi#926).
   const hostDefault = hostDefaults?.[personId];
-  const default_provider = chosenDefault ?? hostDefault;
-  const defaults = default_provider && !needsPersonChoice(default_provider) ? { default_provider, default_provider_source: (chosenDefault ? "person" : "host_config") as "person" | "host_config" } : {};
+  const default_provider = chosenDefault === HOST_ORDER ? undefined : (chosenDefault ?? hostDefault);
+  const defaults = default_provider && DEFAULT_PROVIDERS.includes(default_provider) ? { default_provider, default_provider_source: (chosenDefault ? "person" : "host_config") as "person" | "host_config" } : {};
   if (!latest) return { person_id: personId, codex: DEFAULT_CODEX_POLICY, source: "default", ...defaults };
   return { person_id: personId, codex: (latest.body as { codex: CodexPolicy }).codex, source: "person", record: latest.id, set_at: latest.created_at, ...defaults };
 }

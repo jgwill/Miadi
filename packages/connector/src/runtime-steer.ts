@@ -132,8 +132,8 @@ function ownedAdapter(deps: RuntimeDeps, sessionId: string): Record<string, any>
   return adapter && adapter.protocol === STEER_PROTOCOL && adapter.session_id === sessionId ? adapter : null;
 }
 
-/** Every living adapter that says it runs in this pane. Exactly one is an address; none or two are not. */
-function adaptersInPane(deps: RuntimeDeps, pane: string): Record<string, any>[] {
+/** Every living adapter that says it runs in this pane of this tmux server. Exactly one is an address; none or two are not. */
+function adaptersInPane(deps: RuntimeDeps, pane: string, socket?: string | null): Record<string, any>[] {
   const alive = deps.isAlive ?? defaultAlive;
   let names: string[];
   try {
@@ -144,15 +144,16 @@ function adaptersInPane(deps: RuntimeDeps, pane: string): Record<string, any>[] 
   const out: Record<string, any>[] = [];
   for (const name of names) {
     const adapter = ownedAdapter(deps, name);
-    if (adapter?.pane === pane && typeof adapter.pid === "number" && alive(adapter.pid)) out.push(adapter);
+    // A pane number is unique only within its server, and a host runs several (jgwill/Miadi#942).
+    if (adapter?.pane === pane && typeof adapter.pid === "number" && alive(adapter.pid) && (!socket || adapter.tmux_socket === socket)) out.push(adapter);
   }
   return out;
 }
 
 /** A provider with no registry of its own: its adapter's file says who it is, and its pid and pane are checked. */
-function resolveAdapterSession(deps: RuntimeDeps, binding: { session_id?: string; pane_id?: string }, spec: (typeof ADAPTERS)[SteerableProvider]): RuntimeRoute {
+function resolveAdapterSession(deps: RuntimeDeps, binding: { session_id?: string; pane_id?: string; socket?: string | null }, spec: (typeof ADAPTERS)[SteerableProvider]): RuntimeRoute {
   const alive = deps.isAlive ?? defaultAlive;
-  const { session_id, pane_id } = binding;
+  const { session_id, pane_id, socket } = binding;
   const notLoaded = `The ${spec.name} session${pane_id ? ` in pane ${pane_id}` : ""} has no steering adapter loaded. Adapters load when a session starts, so one started before ${spec.adapter} ${spec.min_adapter_version} cannot be steered. A session started now can.`;
   let adapter: Record<string, any> | null;
   if (session_id) {
@@ -160,7 +161,7 @@ function resolveAdapterSession(deps: RuntimeDeps, binding: { session_id?: string
     if (!adapter) return { route: "none", code: "unsupported", reason: notLoaded };
   } else {
     if (!pane_id) return { route: "none", code: "unsupported", reason: "The mission's binding names neither a session id nor a pane, so no exact session's inbox can be addressed." };
-    const here = adaptersInPane(deps, pane_id);
+    const here = adaptersInPane(deps, pane_id, socket);
     if (!here.length) return { route: "none", code: "unsupported", reason: notLoaded };
     if (here.length > 1) return { route: "none", code: "wrong_pane", reason: `${here.length} sessions claim pane ${pane_id}, so which one the mission means cannot be told.` };
     adapter = here[0];
@@ -168,6 +169,7 @@ function resolveAdapterSession(deps: RuntimeDeps, binding: { session_id?: string
   if (adapter.provider !== spec.provider) return { route: "none", code: "wrong_pane", reason: `The session in pane ${pane_id ?? "(unnamed)"} is ${adapter.provider}, and this mission is bound to ${spec.provider}.` };
   if (typeof adapter.pid !== "number" || !alive(adapter.pid)) return { route: "none", code: "stale_binding", reason: `${spec.name} session ${adapter.session_id} is not running on this host.` };
   if (pane_id && adapter.pane && adapter.pane !== pane_id) return { route: "none", code: "wrong_pane", reason: `${spec.name} session ${adapter.session_id} is in pane ${adapter.pane}, not ${pane_id}, the pane its mission is bound to.` };
+  if (socket && adapter.tmux_socket && adapter.tmux_socket !== socket) return { route: "none", code: "wrong_pane", reason: `${spec.name} session ${adapter.session_id} runs on another tmux server, not the one its mission is bound to.` };
   const seat = readJson(join(deps.root, safe(adapter.session_id), "seat.json"));
   return {
     route: spec.route,
@@ -185,7 +187,7 @@ function resolveAdapterSession(deps: RuntimeDeps, binding: { session_id?: string
  * pane, the agent's own record says it runs there, and the adapter's file says this session loaded
  * its adapter. The inbox belongs to this Unix account alone or it is not used.
  */
-export function resolveRuntime(deps: RuntimeDeps, binding: { session_id?: string; pane_id?: string; provider?: string }): RuntimeRoute {
+export function resolveRuntime(deps: RuntimeDeps, binding: { session_id?: string; pane_id?: string; provider?: string; socket?: string | null }): RuntimeRoute {
   const { session_id, pane_id, provider } = binding;
   const spec = provider ? adapterOf(provider) : ADAPTERS.claude;
   if (provider && !spec) {
@@ -371,7 +373,7 @@ export function revokeInInbox(deps: RuntimeDeps, sessionId: string, target: { gr
 }
 
 export interface DeliveryReceipt {
-  state: DeliveryState | "runtime_hook_emitted" | "in_model_request" | "seat_was_idle" | "seat_woken";
+  state: DeliveryState | "runtime_hook_emitted" | "in_model_request" | "seat_was_idle" | "seat_woken" | "emit_failed" | "wake_not_submitted" | "left_provider_queue";
   at?: string;
   source: "connector" | "runtime_inbox" | "runtime_hook" | "claude_transcript" | "pi_session" | "copilot_events" | "codex_rollout" | "connector_clock" | "factory_runner";
   detail?: Record<string, unknown>;
@@ -635,6 +637,7 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
   if (!isInboxRoute(route) || !session_id || !spec) {
     const status = String(receipt.steer_status ?? "");
     const state: DeliveryState = status === "unsupported" ? "unsupported" : status === "expired_grant" ? "expired" : "blocked";
+    receipts.push({ state, at: authorizedAt, source: "connector" });
     return { ...base, state, receipts, note: String(receipt.message ?? "Nothing was forwarded.") };
   }
 
@@ -645,10 +648,19 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
   receipts.push({ state: "queued_at_runtime", at: forwardedAt, source: "runtime_inbox", detail: { file: found.file, expires_at: found.envelope?.expires_at } });
 
   const hook = hookReceipts(deps.root, session_id, record.id);
+  // Everything the adapter and the runner recorded, whatever state it stands in now.
   for (const r of hook) {
     if (r.state === "emitted") {
       const { at, state: _state, source: _source, steer: _steer, ...detail } = r;
       receipts.push({ state: "runtime_hook_emitted", at, source: "runtime_hook", detail });
+    } else if (r.state === "woken") {
+      receipts.push({ state: "seat_woken", at: r.at, source: "factory_runner", detail: { pane: r.pane, via: r.via } });
+    } else if (r.state === "wake_not_submitted") {
+      receipts.push({ state: "wake_not_submitted", at: r.at, source: "factory_runner", detail: { pane: r.pane, via: r.via } });
+    } else if (r.state === "emit_failed") {
+      receipts.push({ state: "emit_failed", at: r.at, source: "runtime_hook", detail: { reason: r.reason, returned: r.returned } });
+    } else if (r.state === "left_provider_queue") {
+      receipts.push({ state: "left_provider_queue", at: r.at, source: "runtime_hook", detail: { reason: r.reason } });
     }
   }
   const refused = hook.find((r) => r.state === "expired" || r.state === "revoked" || r.state === "blocked");
@@ -659,11 +671,10 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
       receipts.push({ state: "expired", at: expiresAt, source: "connector_clock" });
       return { ...base, state: "expired", receipts, note: "It expired in the inbox before any continuation consumed it. It will not reach the model." };
     }
-    for (const r of hook.filter((x) => x.state === "woken")) receipts.push({ state: "seat_woken", at: r.at, source: "factory_runner", detail: { pane: r.pane, via: r.via } });
     const running = sessionRunning(deps, spec.provider, session_id);
     if (!running.alive) return { ...base, state: "queued_at_runtime", continuation: "session_not_running", receipts, note: `It waits in the inbox of a session that is not running. It reaches the model if that session resumes before ${expiresAt}, and otherwise expires.` };
     if (running.status === "idle" && !spec.self_wakes) return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", receipts, note: "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again." };
-    return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: spec.self_wakes ? `It waits in the session's inbox. ${spec.name}'s adapter takes it within a second or two, and it reaches the model at the next continuation. This does not yet show the model read it.` : "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it." };
+    return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: spec.self_wakes ? `It waits in the session's inbox. ${spec.name} takes it within a second or two, and it reaches the model at the agent's next step. This does not yet show the model read it.` : "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it." };
   }
   if (found.state === "expired") {
     receipts.push({ state: "expired", at: refused?.at, source: "runtime_hook", detail: { reason: refused?.reason } });
@@ -680,9 +691,12 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
   for (const r of hook.filter((x) => x.state === "in_model_request")) receipts.push({ state: "in_model_request", at: r.at, source: "runtime_hook", detail: { hook_event: r.hook_event } });
   if (!evidence?.delivered) {
     const emitted = hook.some((r) => r.state === "emitted");
+    if (hook.some((r) => r.state === "left_provider_queue")) {
+      return { ...base, state: "unknown", receipts, note: `${spec.name}'s run ended before a model request held it. If a person stopped the run, the words went back to their editor. It is not sent again.` };
+    }
     // A provider's own queue holds it until its next continuation: waiting there is not ambiguity, while the session lives.
     if (emitted && spec.self_wakes && sessionRunning(deps, spec.provider, session_id).alive) {
-      return { ...base, state: "queued_at_runtime", continuation: "provider_queue", receipts, note: `It sits in ${spec.name}'s own queue, which drains at its next continuation. ${spec.name}'s record does not show the model read it yet.` };
+      return { ...base, state: "queued_at_runtime", continuation: "provider_queue", receipts, note: `It sits in ${spec.name}'s own queue, which drains at the agent's next step. ${spec.name}'s record does not show the model read it yet.` };
     }
     return {
       ...base,
@@ -720,8 +734,10 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
     behavior,
     note:
       state === "behavior_adjusted"
-        ? `${spec.name}'s record shows the action this steer named, after it entered the model's context.`
-        : `${spec.name}'s record shows it entered the model's context. Whether the next actions follow it is a person's judgment unless the steer named expect_next_action.`,
+        ? `${spec.name}'s record shows the action this correction named, after it entered the model's context.`
+        : behavior === "expected_action_not_seen"
+          ? `${spec.name}'s record shows it entered the model's context, and the model's next actions do not hold what this correction named.`
+          : `${spec.name}'s record shows it entered the model's context. Whether the next actions follow it is a person's judgment.`,
   };
 }
 

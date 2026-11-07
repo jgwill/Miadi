@@ -41,6 +41,11 @@ async function main(argv) {
     await pass(Boolean(flag(rest, "dry", false)));
     return;
   }
+  // The connector asks for this when a correction reaches a seat that cannot start a turn itself. The timer is the net.
+  if (command === "wake") {
+    await wakeIdleSteers({ cfg: loadConfig(), log });
+    return;
+  }
   if (command === "watch") {
     const interval = Number(flag(rest, "interval", 300));
     if (!Number.isFinite(interval) || interval < 10) throw new Error("--interval is seconds, 10 or more");
@@ -57,6 +62,7 @@ async function main(argv) {
   console.log(`miadi-factory-runner ${pkg.version}
 
   deliver [--dry]          one pass over the queue: open or reach a session for each brief
+  wake                     only this: give an idle seat with a correction waiting its prompt
   watch [--interval 300]   a pass every <interval> seconds, for hosts without systemd (Termux)
   config                   the settings in use and where each came from
 
