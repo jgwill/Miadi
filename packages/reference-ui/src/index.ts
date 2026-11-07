@@ -37,6 +37,10 @@ import {
   isCapabilityUri,
   parseCapabilityUri,
   type ParsedCapabilityUri,
+  canonicalTmuxRef,
+  isTmuxUri,
+  parseTmuxUri,
+  type ParsedTmuxUri,
   type ChronicleResolution,
   type ParsedArtefactUri,
   type ParsedChronicleUri,
@@ -44,7 +48,7 @@ import {
   type ParsedWheelRef,
 } from "@miadi/inquiry-weave/references"
 
-export type ReferenceScheme = "chronicle" | "foundation" | "ceremony" | "circle" | "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability"
+export type ReferenceScheme = "chronicle" | "foundation" | "ceremony" | "circle" | "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability" | "tmux"
 export type ReferenceShow = "chip" | "card"
 
 interface ViewBase {
@@ -99,13 +103,13 @@ export interface WheelReferenceView extends ViewBase {
  * host's open door, so the reader's browser never carries a Google URL, a
  * provider page or a project id; the door redirects to what the reader may see.
  */
-/** An artefact address as this package reads it: a parsed `miadi-notebook:` / `miadi-prototype:` / `miadi-pde:` / `miadi-review:` / `miadi-tracing:` URI, a `miadi-capability:` address, or a `rise://` spec address. */
+/** An artefact address as this package reads it: a parsed `miadi-notebook:` / `miadi-prototype:` / `miadi-pde:` / `miadi-review:` / `miadi-tracing:` URI, a `miadi-capability:` or `miadi-tmux:` address, or a `rise://` spec address. */
 export interface ArtefactAddress {
   uri: string
   canonical: string
-  kind: "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability"
+  kind: "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability" | "tmux"
   id: string
-  /** For a `rise://` or `miadi-capability:` address: the canonical address without options, for the open door. */
+  /** For a `rise://`, `miadi-capability:` or `miadi-tmux:` address: the canonical address without options, for the open door. */
   bare?: string
   tracing?: { domain: string; resource: string; id: string; version?: number }
   query: Record<string, string>
@@ -115,7 +119,7 @@ export interface ArtefactAddress {
 
 export interface ArtefactReferenceView extends ViewBase {
   kind: "artefact"
-  artefact: "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability"
+  artefact: "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability" | "tmux"
   href: string
   /** A notebook uuid, a prototype slug, a PDE or review uuid, or `<domain>/<resource>/<id>`. */
   id: string
@@ -144,13 +148,15 @@ export interface UnresolvedReferenceView extends ViewBase {
   scheme: ReferenceScheme
   /** Why, for the title attribute. */
   reason: string
+  /** What shows in place of "(unresolved)" when the host knows why: a tmux session's `account@host` on another front. */
+  note?: string
 }
 
 export type ReferenceView = EpisodeReferenceView | FoundationReferenceView | WheelReferenceView | ArtefactReferenceView | UnresolvedReferenceView
 
 /** True for the schemes this package renders: chronicle, foundation, ceremony, circle, and the artefact schemes. */
 export function isReferenceUri(url: string | undefined): boolean {
-  return isMiadiChronicleUri(url) || isFoundationUri(url) || isWheelRefUri(url) || isArtefactUri(url) || isRiseUri(url) || isCapabilityUri(url)
+  return isMiadiChronicleUri(url) || isFoundationUri(url) || isWheelRefUri(url) || isArtefactUri(url) || isRiseUri(url) || isCapabilityUri(url) || isTmuxUri(url)
 }
 
 /**
@@ -296,7 +302,7 @@ export function episodeFoundationView(
 
 /** What a host knows about one artefact: the `artefact` field of `/api/chronicle/resolve`. Never an editing URL, never a provider project id. */
 export interface ArtefactInfo {
-  kind: "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability"
+  kind: "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability" | "tmux"
   id: string
   exists: boolean
   title?: string
@@ -318,9 +324,15 @@ export function artefactReferenceView(
   info: ArtefactInfo | null,
   options: { base?: string } = {},
 ): ArtefactReferenceView | UnresolvedReferenceView {
-  const short = parsed.kind === "tracing" ? (parsed.tracing?.id ?? parsed.id) : parsed.kind === "notebook" || parsed.kind === "pde" || parsed.kind === "review" ? parsed.id.slice(0, 8) : parsed.kind === "rise" ? parsed.id.replace(/^[^/]+\/[^/]+\//, "") : parsed.kind === "capability" ? parsed.id.split("/").slice(3).join("/") : parsed.id
-  const door = parsed.kind === "rise" || parsed.kind === "capability" ? `/api/chronicle/open?uri=${encodeURIComponent((parsed as ArtefactAddress).bare ?? parsed.canonical)}` : artefactOpenRoute(parsed as ParsedArtefactUri)
+  const short = parsed.kind === "tracing" ? (parsed.tracing?.id ?? parsed.id) : parsed.kind === "notebook" || parsed.kind === "pde" || parsed.kind === "review" ? parsed.id.slice(0, 8) : parsed.kind === "rise" ? parsed.id.replace(/^[^/]+\/[^/]+\//, "") : parsed.kind === "capability" ? parsed.id.split("/").slice(3).join("/") : parsed.kind === "tmux" ? parsed.id.slice(parsed.id.indexOf(":") + 1) : parsed.id
+  const door = parsed.kind === "rise" || parsed.kind === "capability" || parsed.kind === "tmux" ? `/api/chronicle/open?uri=${encodeURIComponent((parsed as ArtefactAddress).bare ?? parsed.canonical)}` : artefactOpenRoute(parsed as ParsedArtefactUri)
   const href = info && info.exists === true ? safeHref(info.route ?? door, options.base) : null
+  // A tmux session this front's cockpit does not show is a valid address, not a failed one: it says where it lives.
+  if (parsed.kind === "tmux" && info && info.exists === false && info.id === parsed.id) {
+    const at = parsed.id.slice(0, parsed.id.indexOf(":"))
+    const [account, host] = at.split("@") as [string, string]
+    return { ...unresolvedView(parsed.uri, "tmux", `${parsed.id}: this front's cockpit does not show it. Open it as ${account} on ${host}.`, parsed.options, short), note: at }
+  }
   if (!info || !href) {
     return unresolvedView(parsed.uri, parsed.kind, `Unresolved ${parsed.kind} reference: ${parsed.uri}`, parsed.options, short)
   }
@@ -343,6 +355,20 @@ export function artefactReferenceView(
           ...(typeof info.statement === "string" ? { statement: info.statement } : {}),
         }
       : {}),
+  }
+}
+
+/** A `miadi-tmux:` address as an artefact address, the shape `artefactReferenceView` takes. */
+export function tmuxArtefactAddress(parsed: ParsedTmuxUri): ArtefactAddress {
+  return {
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    kind: "tmux",
+    id: parsed.id,
+    bare: canonicalTmuxRef(parsed),
+    query: parsed.query,
+    options: parsed.options,
+    ...(parsed.fragment ? { fragment: parsed.fragment } : {}),
   }
 }
 
@@ -418,7 +444,7 @@ export function referenceParts(view: ReferenceView, text?: string): ReferencePar
   const label = view.label || words || view.fallback
   switch (view.kind) {
     case "unresolved":
-      return { badge: view.scheme === "foundation" ? "◇" : view.scheme === "notebook" ? "▤" : view.scheme === "prototype" ? "▣" : view.scheme === "pde" ? "⋔" : view.scheme === "review" ? "▥" : view.scheme === "tracing" ? "⌁" : view.scheme === "rise" ? "▧" : view.scheme === "capability" ? "⬡" : "⟐", label, note: "(unresolved)", tooltip: view.reason }
+      return { badge: view.scheme === "tmux" ? "❯ tmux" : view.scheme === "foundation" ? "◇" : view.scheme === "notebook" ? "▤" : view.scheme === "prototype" ? "▣" : view.scheme === "pde" ? "⋔" : view.scheme === "review" ? "▥" : view.scheme === "tracing" ? "⌁" : view.scheme === "rise" ? "▧" : view.scheme === "capability" ? "⬡" : "⟐", label, note: view.note ?? "(unresolved)", tooltip: view.reason }
     case "artefact": {
       if (view.artefact === "capability") {
         const badge = `⬡ ${view.capabilityKind ?? "capability"}`
@@ -427,6 +453,12 @@ export function referenceParts(view: ReferenceView, text?: string): ReferencePar
         return view.show === "card"
           ? { badge, label, title: view.label || name, meta: where, tooltip: view.statement ?? `${name} (${where})` }
           : { badge, label, tooltip: `${name} (${where})${view.statement ? `: ${view.statement}` : ""}` }
+      }
+      if (view.artefact === "tmux") {
+        const badge = "❯ tmux"
+        return view.show === "card"
+          ? { badge, label, title: view.label || view.id.slice(view.id.indexOf(":") + 1), meta: view.id.slice(0, view.id.indexOf(":")), tooltip: view.id }
+          : { badge, label, tooltip: view.id }
       }
       const glyph = view.artefact === "notebook" ? "▤" : view.artefact === "prototype" ? "▣" : view.artefact === "pde" ? "⋔" : view.artefact === "review" ? "▥" : view.artefact === "rise" ? "▧" : "⌁"
       const kind = view.artefact === "tracing" ? `${view.resource ?? "tracing"} · ${view.domain ?? ""}`.replace(/ · $/, "") : view.artefact === "rise" ? "spec" : view.artefact === "pde" ? "PDE" : view.artefact
@@ -603,6 +635,11 @@ export function viewFromAnswer(uri: string, answer: ResolveAnswer | null, option
     const info = isObject(a.artefact) && a.artefact.kind === "capability" && a.artefact.id === capability.id ? (a.artefact as unknown as ArtefactInfo) : null
     return artefactReferenceView(capabilityArtefactAddress(capability), info, options)
   }
+  const tmux = parseTmuxUri(uri)
+  if (tmux) {
+    const info = isObject(a.artefact) && a.artefact.kind === "tmux" && a.artefact.id === tmux.id ? (a.artefact as unknown as ArtefactInfo) : null
+    return artefactReferenceView(tmuxArtefactAddress(tmux), info, options)
+  }
   const rise = parseRiseUri(uri)
   if (rise) {
     const id = `${rise.owner}/${rise.repo}/${rise.path}`
@@ -662,6 +699,8 @@ export function referenceKey(href: string): string {
   if (artefact) return JSON.stringify(["artefact", artefact.kind, artefact.id, pairs(artefact.query), pairs(artefact.options), safeDecode(artefact.fragment ?? "")])
   const capability = parseCapabilityUri(text)
   if (capability) return JSON.stringify(["capability", capability.owner, capability.repo, capability.kind, capability.name, pairs(capability.query), pairs(capability.options), safeDecode(capability.fragment ?? "")])
+  const tmux = parseTmuxUri(text)
+  if (tmux) return JSON.stringify(["tmux", tmux.account, tmux.host, tmux.session, pairs(tmux.query), pairs(tmux.options), safeDecode(tmux.fragment ?? "")])
   const rise = parseRiseUri(text)
   if (rise) return JSON.stringify(["rise", rise.owner, rise.repo, rise.path, rise.commit ?? "", pairs(rise.query), pairs(rise.options), safeDecode(rise.fragment ?? "")])
   const foundation = parseFoundationUri(text)

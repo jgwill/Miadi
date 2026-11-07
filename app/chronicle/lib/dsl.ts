@@ -12,12 +12,20 @@
 
 export {
   canonicalCapabilityRef,
+  canonicalTmuxRef,
   capabilityCitation,
   capabilityOpenRoute,
   capabilityPageRoute,
   extractCapabilityUris,
+  extractTmuxUris,
   isCapabilityUri,
+  isTmuxUri,
   parseCapabilityUri,
+  parseTmuxUri,
+  tmuxCitation,
+  tmuxCockpitRoute,
+  tmuxHostMatches,
+  tmuxOpenRoute,
   artefactNodeId,
   artefactOpenRoute,
   canonicalArtefactRef,
@@ -53,6 +61,7 @@ export {
 export type {
   ParsedArtefactUri,
   ParsedCapabilityUri,
+  ParsedTmuxUri,
   ParsedRiseUri,
   ParsedChronicleUri,
   ParsedWheelRef,
