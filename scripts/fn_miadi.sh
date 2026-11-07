@@ -137,3 +137,7 @@ mctdraft() {
 alias cdmiadis="cd $MIADI_SRC/runtime/swarmclaw-miadi && ls -ltra"
 alias okupdate="claude plugin update miadi-session-observability@miadi-orchestration-kit"
 
+
+# Moved from /opt/binscripts/etc/bash_aliases_common on 2026-11-07 (jgwill/Miadi#691).
+# miadi-session-issue plugin: the first prompt opens a GitHub issue in $MIADI_SESSION_ISSUE_REPO, each /exit comments on it (jgwill/miadi-orchestration-kit#89)
+alias claudeissue="MIADI_LAUNCH_ALIAS=\${MIADI_LAUNCH_ALIAS:-claudeissue} MIADI_SESSION_ISSUE=1 claude "
