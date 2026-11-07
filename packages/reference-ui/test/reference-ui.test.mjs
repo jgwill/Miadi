@@ -381,3 +381,18 @@ test("a miadi-tmux: chip opens through the door, shows the session, and keys by 
   assert.equal(unresolved.kind, "unresolved")
   assert.match(renderReferenceHtml(unresolved), /❯/)
 })
+
+test("a tmux session this front does not open says where it lives, not that it failed (jgwill/Miadi#968, critic U12)", () => {
+  const uri = "miadi-tmux://jgi@ilex:t1-witness"
+  const view = viewFromAnswer(uri, { ok: false, artefact: { kind: "tmux", id: "jgi@ilex:t1-witness", exists: false, title: "t1-witness" } })
+  assert.equal(view.kind, "unresolved")
+  assert.equal(view.href, undefined)
+  const html = renderReferenceHtml(view)
+  assert.match(html, /❯ tmux/)
+  assert.match(html, /jgi@ilex/)
+  assert.doesNotMatch(html, /\(unresolved\)/)
+  assert.match(view.reason, /Open it from ilex/)
+  // a front that did not answer still reads as unresolved
+  assert.match(renderReferenceHtml(viewFromAnswer(uri, null)), /\(unresolved\)/)
+})
+

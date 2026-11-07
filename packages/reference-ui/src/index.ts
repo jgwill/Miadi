@@ -148,6 +148,8 @@ export interface UnresolvedReferenceView extends ViewBase {
   scheme: ReferenceScheme
   /** Why, for the title attribute. */
   reason: string
+  /** What shows in place of "(unresolved)" when the host knows why: a tmux session's `account@host` on another front. */
+  note?: string
 }
 
 export type ReferenceView = EpisodeReferenceView | FoundationReferenceView | WheelReferenceView | ArtefactReferenceView | UnresolvedReferenceView
@@ -325,6 +327,12 @@ export function artefactReferenceView(
   const short = parsed.kind === "tracing" ? (parsed.tracing?.id ?? parsed.id) : parsed.kind === "notebook" || parsed.kind === "pde" || parsed.kind === "review" ? parsed.id.slice(0, 8) : parsed.kind === "rise" ? parsed.id.replace(/^[^/]+\/[^/]+\//, "") : parsed.kind === "capability" ? parsed.id.split("/").slice(3).join("/") : parsed.kind === "tmux" ? parsed.id.slice(parsed.id.indexOf(":") + 1) : parsed.id
   const door = parsed.kind === "rise" || parsed.kind === "capability" || parsed.kind === "tmux" ? `/api/chronicle/open?uri=${encodeURIComponent((parsed as ArtefactAddress).bare ?? parsed.canonical)}` : artefactOpenRoute(parsed as ParsedArtefactUri)
   const href = info && info.exists === true ? safeHref(info.route ?? door, options.base) : null
+  // A tmux session this front's cockpit does not show is a valid address, not a failed one: it says where it lives.
+  if (parsed.kind === "tmux" && info && info.exists === false && info.id === parsed.id) {
+    const at = parsed.id.slice(0, parsed.id.indexOf(":"))
+    const host = at.slice(at.indexOf("@") + 1)
+    return { ...unresolvedView(parsed.uri, "tmux", `${parsed.id}: this front's cockpit does not show it. Open it from ${host}.`, parsed.options, short), note: at }
+  }
   if (!info || !href) {
     return unresolvedView(parsed.uri, parsed.kind, `Unresolved ${parsed.kind} reference: ${parsed.uri}`, parsed.options, short)
   }
@@ -436,7 +444,7 @@ export function referenceParts(view: ReferenceView, text?: string): ReferencePar
   const label = view.label || words || view.fallback
   switch (view.kind) {
     case "unresolved":
-      return { badge: view.scheme === "foundation" ? "◇" : view.scheme === "notebook" ? "▤" : view.scheme === "prototype" ? "▣" : view.scheme === "pde" ? "⋔" : view.scheme === "review" ? "▥" : view.scheme === "tracing" ? "⌁" : view.scheme === "rise" ? "▧" : view.scheme === "capability" ? "⬡" : view.scheme === "tmux" ? "❯" : "⟐", label, note: "(unresolved)", tooltip: view.reason }
+      return { badge: view.scheme === "tmux" ? "❯ tmux" : view.scheme === "foundation" ? "◇" : view.scheme === "notebook" ? "▤" : view.scheme === "prototype" ? "▣" : view.scheme === "pde" ? "⋔" : view.scheme === "review" ? "▥" : view.scheme === "tracing" ? "⌁" : view.scheme === "rise" ? "▧" : view.scheme === "capability" ? "⬡" : "⟐", label, note: view.note ?? "(unresolved)", tooltip: view.reason }
     case "artefact": {
       if (view.artefact === "capability") {
         const badge = `⬡ ${view.capabilityKind ?? "capability"}`
