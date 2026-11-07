@@ -392,6 +392,8 @@ export interface SteerDelivery {
    * `provider_queue` once it sits in the provider's own queue, which drains at its next continuation.
    */
   continuation?: "next_tool_or_turn_end" | "runner_wakes_idle_seat" | "session_not_running" | "provider_queue";
+  /** It has waited longer than this route should take, or its door refused it: still on its way, and not on time. */
+  overdue?: boolean;
   /** What the agent did after it received it, from its transcript. Whether that follows the correction is a person's judgment unless the steer named what to look for. */
   next_actions?: { at?: string; tool: string; input: string }[];
   behavior?: "not_observed_yet" | "not_judged" | "expected_action_seen" | "expected_action_not_seen";
@@ -673,11 +675,18 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
     }
     const running = sessionRunning(deps, spec.provider, session_id);
     if (!running.alive) return { ...base, state: "queued_at_runtime", continuation: "session_not_running", receipts, note: `It waits in the inbox of a session that is not running. It reaches the model if that session resumes before ${expiresAt}, and otherwise expires.` };
-    if (running.status === "idle" && !spec.self_wakes) return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", receipts, note: "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again." };
+    const when = (at: string | undefined) => (at ? `${at.slice(0, 19).replace("T", " ")} UTC` : "");
+    const waitedMs = forwardedAt ? now.getTime() - Date.parse(forwardedAt) : 0;
+    if (running.status === "idle" && !spec.self_wakes) {
+      const failedWake = hook.some((x) => x.state === "wake_not_submitted");
+      // The runner's timer passes every five minutes, so three passes without a wake is late.
+      if (failedWake || waitedMs > 15 * 60_000) return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", overdue: true, receipts, note: `The seat is idle and has not been woken since ${when(forwardedAt)}. The factory runner tries again on each pass, every five minutes, until it expires at ${when(expiresAt)}.` };
+      return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", receipts, note: "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again." };
+    }
     const refusedDoor = hook.filter((x) => x.state === "emit_failed").at(-1);
-    if (refusedDoor) return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: `${spec.name} refused the hand-off (${refusedDoor.reason}), so it went back in the inbox and is tried again every ten seconds until it expires at ${expiresAt}.` };
+    if (refusedDoor) return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", overdue: true, receipts, note: `${spec.name} refused the hand-off (${refusedDoor.reason}), so it went back in the inbox and is tried again every ten seconds until it expires at ${when(expiresAt)}.` };
     // An adapter takes it within a second or two. Longer than a minute, it did not, and saying "soon" would be false.
-    if (spec.self_wakes && forwardedAt && now.getTime() - Date.parse(forwardedAt) > 60_000) return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: `It has waited since ${forwardedAt}, longer than ${spec.name} should take. The session runs, and its adapter has not taken it. It expires at ${expiresAt}.` };
+    if (spec.self_wakes && waitedMs > 60_000) return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", overdue: true, receipts, note: `It has waited since ${when(forwardedAt)}, longer than ${spec.name} should take. The session runs, and has not taken it. It expires at ${when(expiresAt)}.` };
     return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: spec.self_wakes ? `It waits in the session's inbox. ${spec.name} takes it within a second or two, and it reaches the model at the agent's next step. This does not yet show the model read it.` : "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it." };
   }
   if (found.state === "expired") {

@@ -129,7 +129,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     skipSuccessfulRequests: true,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    handler: (_req, res) => void res.status(429).type("html").send(page("Too many tries", `<h1>Too many failed sign-ins</h1><p>This address made too many tries with a token Miadi did not recognise. Try again in 15 minutes. Nothing was approved or changed.</p>`)),
+    handler: (_req, res) => void res.status(429).type("html").send(page("Too many tries", `<h1>Too many failed tries</h1><p>Too many requests from this address failed, usually with a token Miadi did not recognise. Try again in 15 minutes. Nothing was approved or changed by a try that failed.</p>`)),
   });
   app.use(["/approve", "/records"], (req, res, next) => (req.method === "POST" ? formLimit(req, res, next) : next()));
   app.use("/mcp", rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, skipSuccessfulRequests: true, standardHeaders: "draft-7", legacyHeaders: false }));

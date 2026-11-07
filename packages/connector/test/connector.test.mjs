@@ -957,7 +957,7 @@ test("reading a correction again spends nothing, and only failed sign-ins are li
     for (let i = 0; i < 3; i++) assert.equal((await post("wrong")).status, 401);
     const limited = await post("wrong");
     assert.equal(limited.status, 429, "guessing tokens stays limited");
-    assert.match(await limited.text(), /Too many failed sign-ins/);
+    assert.match(await limited.text(), /Too many failed tries/);
   } finally {
     server.close();
   }

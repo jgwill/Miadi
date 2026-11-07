@@ -358,8 +358,24 @@ test("a waiting correction never promises soon when the record says otherwise", 
   assert.match(fresh.note, /within a second or two/);
   const later = readSteerDelivery(r.deps, delivered(r, "pi"), new Date(Date.now() + 5 * 60_000));
   assert.match(later.note, /longer than Pi coding agent should take/);
+  assert.equal(later.overdue, true);
+  assert.equal(fresh.overdue, undefined);
   appendFileSync(join(r.root, SID, "receipts.jsonl"), `${JSON.stringify({ at: "2026-11-06T22:18:00.000Z", source: "runtime_hook", steer: STEER, state: "emit_failed", reason: "compaction", returned: true })}\n`);
   assert.match(readSteerDelivery(r.deps, delivered(r, "pi")).note, /refused the hand-off \(compaction\)/);
+});
+
+test("an idle seat whose wake failed, or that has waited through three passes, says so", () => {
+  const r = rig();
+  queued(r, "codex", { claim: false });
+  writeFileSync(join(r.root, SID, "seat.json"), JSON.stringify({ status: "idle" }));
+  const fresh = readSteerDelivery(r.deps, delivered(r, "codex"));
+  assert.match(fresh.note, /within minutes/);
+  assert.equal(fresh.overdue, undefined);
+  const late = readSteerDelivery(r.deps, delivered(r, "codex"), new Date(Date.now() + 20 * 60_000));
+  assert.equal(late.overdue, true);
+  assert.doesNotMatch(late.note, /within minutes/);
+  appendFileSync(join(r.root, SID, "receipts.jsonl"), `${JSON.stringify({ at: "2026-11-06T22:18:00.000Z", source: "factory_runner", steer: STEER, state: "wake_not_submitted", via: "codex queue" })}\n`);
+  assert.equal(readSteerDelivery(r.deps, delivered(r, "codex")).overdue, true);
 });
 
 test("a wake stays on the record after the model has it", () => {

@@ -508,6 +508,7 @@ summary:focus-visible,.iconbtn:focus-visible{outline:2px solid var(--accent);out
 .steer-delivery ol>li{display:grid;grid-template-columns:1rem 1fr;gap:.5rem;overflow-wrap:anywhere}
 .steer-delivery li.ahead{color:var(--muted)}
 .steer-delivery .facts{display:block;color:var(--muted);font-size:.85rem;font-family:ui-monospace,monospace}
+.steer-delivery .facts>*{white-space:nowrap}
 .steer-delivery .facts>*+*::before{content:" · "}
 .steer-delivery .said{display:block;margin:.2rem 0;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
 .steer-delivery .did{display:block;margin:.2rem 0;padding:.3rem .5rem;background:var(--code);border-radius:.3rem;font-size:.85rem;overflow-wrap:anywhere;font-family:ui-monospace,monospace}
@@ -1352,6 +1353,8 @@ function deliveryBlock(r: ConnectorRecord, deps: ApprovalDeps, o: { token?: stri
   const stopped = isStop(delivery.state);
   const now = stopped
     ? glyph("Stopped", CIRCLE_X_PATHS)
+    : delivery.overdue
+      ? glyph("Waiting longer than it should", TRIANGLE_ALERT_PATHS)
     : notFollowed
       ? glyph("Not followed yet", TRIANGLE_ALERT_PATHS)
       : delivery.state === "unknown"
@@ -1359,7 +1362,7 @@ function deliveryBlock(r: ConnectorRecord, deps: ApprovalDeps, o: { token?: stri
         : waiting
           ? glyph("Waiting", DASHED_PATHS)
           : glyph("Reached", CIRCLE_CHECK_PATHS);
-  const headline = notFollowed ? "The model has it, and has not done what this correction named" : word(delivery.state);
+  const headline = notFollowed ? "The model has it, and no later action holds what this correction named" : delivery.overdue ? "Still waiting, longer than it should" : word(delivery.state);
   const asked = String((r.body as Record<string, unknown>).instruction ?? "");
   const run = r.refs.find((x) => x.startsWith("run_request:") || x.startsWith("work_proposal:"));
   const token = o.token ?? o.chooserToken;
@@ -1371,7 +1374,7 @@ function deliveryBlock(r: ConnectorRecord, deps: ApprovalDeps, o: { token?: stri
   // Signed in, the way there stays signed in: the same form as this page.
   const runLabel = run ? `<span class="kind">${TARGET_ICON}mission</span><span class="identity" title="${escapeHtml(run)}">${escapeHtml(run.replace(/^[a-z_]+:/, "").slice(0, 8))}</span>${ARROW_UP_RIGHT_ICON}` : "";
   const toRun = !run ? "" : token ? `<form method="post" action="/approve/${encodeURIComponent(run)}">${hidden}<button class="outbound" type="submit" aria-label="Open the mission this correction belongs to">${runLabel}</button></form>` : `<a class="outbound" href="/approve/${encodeURIComponent(run)}" aria-label="Open the mission this correction belongs to">${runLabel}</a>`;
-  return `<section class="standard steer-delivery${stopped || notFollowed ? " stopped" : ""}" aria-label="Where this correction stands"><h2>Where this correction stands</h2><blockquote class="asked">${escapeHtml(asked.length > 280 ? `${asked.slice(0, 280)}…` : asked)}</blockquote><p class="now">${now}<strong>${escapeHtml(headline)}</strong></p><p class="muted">${escapeHtml(delivery.note)}</p><ol>${rows}${waitRow}${ahead}</ol>${nextActions}${toRun}${again}</section>`;
+  return `<section class="standard steer-delivery${stopped || notFollowed || delivery.overdue ? " stopped" : ""}" aria-label="Where this correction stands"><h2>Where this correction stands</h2><blockquote class="asked">${escapeHtml(asked.length > 280 ? `${asked.slice(0, 280)}…` : asked)}</blockquote><p class="now">${now}<strong>${escapeHtml(headline)}</strong></p><p class="muted">${escapeHtml(delivery.note)}</p><ol>${rows}${waitRow}${ahead}</ol>${nextActions}${toRun}${again}</section>`;
 }
 
 /** A tool call in the words a person reads: its command when it has one, else its input as recorded. */
