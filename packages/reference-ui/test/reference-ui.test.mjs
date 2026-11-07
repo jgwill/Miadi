@@ -391,7 +391,7 @@ test("a tmux session this front does not open says where it lives, not that it f
   assert.match(html, /❯ tmux/)
   assert.match(html, /jgi@ilex/)
   assert.doesNotMatch(html, /\(unresolved\)/)
-  assert.match(view.reason, /Open it from ilex/)
+  assert.match(view.reason, /Open it as jgi on ilex/)
   // a front that did not answer still reads as unresolved
   assert.match(renderReferenceHtml(viewFromAnswer(uri, null)), /\(unresolved\)/)
 })

@@ -41,7 +41,7 @@ export function tmuxDoorAnswer(
 ): TmuxDoorAnswer {
   if (!signedIn) return { location: signInHref(`/api/chronicle/open?uri=${encodeURIComponent(uri)}`) }
   if (!cockpitShowsTmux(parsed, here)) {
-    return { elsewhere: `${parsed.canonical} is a tmux session of account ${parsed.account} on ${parsed.host}. The cockpit on this front does not show it, so open it from that host.` }
+    return { elsewhere: `${parsed.canonical} is a tmux session of account ${parsed.account} on ${parsed.host}. The cockpit on this front does not show it: open it as ${parsed.account} on ${parsed.host}.` }
   }
   return { location: tmuxCockpitRoute(parsed) }
 }

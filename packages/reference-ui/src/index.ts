@@ -330,8 +330,8 @@ export function artefactReferenceView(
   // A tmux session this front's cockpit does not show is a valid address, not a failed one: it says where it lives.
   if (parsed.kind === "tmux" && info && info.exists === false && info.id === parsed.id) {
     const at = parsed.id.slice(0, parsed.id.indexOf(":"))
-    const host = at.slice(at.indexOf("@") + 1)
-    return { ...unresolvedView(parsed.uri, "tmux", `${parsed.id}: this front's cockpit does not show it. Open it from ${host}.`, parsed.options, short), note: at }
+    const [account, host] = at.split("@") as [string, string]
+    return { ...unresolvedView(parsed.uri, "tmux", `${parsed.id}: this front's cockpit does not show it. Open it as ${account} on ${host}.`, parsed.options, short), note: at }
   }
   if (!info || !href) {
     return unresolvedView(parsed.uri, parsed.kind, `Unresolved ${parsed.kind} reference: ${parsed.uri}`, parsed.options, short)
