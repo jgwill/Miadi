@@ -7,6 +7,7 @@
 // With MIADI_HOST_MAP=<host> Chrome resolves that host to 127.0.0.1.
 //
 // A walk in a headless browser with an agent's token is an agent's check, not a person's.
+import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -93,6 +94,18 @@ try {
   context = await launch()
   p = await arrive(context)
   check((await words(p).inputValue()) === WORDS, "after the browser closes and opens again, the words are there")
+
+  // A crash: the browser killed outright, once the words have had a few seconds to reach its store
+  await p.waitForTimeout(6000)
+  try {
+    execFileSync("pkill", ["-9", "-f", profile])
+  } catch {
+    note("pkill matched nothing")
+  }
+  await context.close().catch(() => {})
+  context = await launch()
+  p = await arrive(context)
+  check((await words(p).inputValue()) === WORDS, "after the browser is killed, 6 s after typing, the words are there")
 
   // Two tabs on one slot
   const q = await context.newPage()
