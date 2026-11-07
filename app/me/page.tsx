@@ -13,11 +13,12 @@ import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, can, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
-import { OutsideLink, useOnWritingHost } from "@/components/writing-host";
-import { PenLine } from "lucide-react";
+import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
+import { PenLine, Compass } from "lucide-react";
 
 export default function MePage() {
   const onWritingHost = useOnWritingHost();
+  const onExplorerHost = useRestrictedPlace() === "explorer";
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState<"loading" | "anonymous" | "signed-in" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
@@ -102,7 +103,7 @@ export default function MePage() {
 
   if (status === "anonymous") {
     return (
-      <PageShell title="Sign in" description={onWritingHost ? "This place is only for writing. Sign in with your token and you are at your desk." : "A person on the wheel signs in with a token. Newcomers register with an invitation code."}>
+      <PageShell title="Sign in" description={onExplorerHost && onWritingHost ? "This place is only for reading and answering what could become an episode. Sign in with your token." : onWritingHost ? "This place is only for writing. Sign in with your token and you are at your desk." : "A person on the wheel signs in with a token. Newcomers register with an invitation code."}>
         <div className={onWritingHost ? "grid max-w-md gap-6" : "grid gap-6 md:grid-cols-2"}>
           <Card>
             <CardHeader><CardTitle>With your token</CardTitle><CardDescription>Paste the token you were handed or issued yourself.</CardDescription></CardHeader>
@@ -130,7 +131,7 @@ export default function MePage() {
     <PageShell
       title={m.person.name}
       description={<>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
-      actions={<>{onWritingHost && !m.system && <Button asChild><Link href="/" className="miadi-press"><PenLine aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Your desk</Link></Button>}{can(m, "manage_people") && <Button asChild variant="outline"><OutsideLink href="/admin">Admin</OutsideLink></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
+      actions={<>{onWritingHost && !m.system && <Button asChild><Link href="/" className="miadi-press">{onExplorerHost ? <><Compass aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />The explorations</> : <><PenLine aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Your desk</>}</Link></Button>}{can(m, "manage_people") && <Button asChild variant="outline"><OutsideLink href="/admin">Admin</OutsideLink></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
     >
       {/* A shared token has no desk: on the writing host "Continue there" would come straight back. */}
       {next && !(onWritingHost && m.system) && (

@@ -1,11 +1,14 @@
 import { headers } from 'next/headers'
 import Link from 'next/link'
-import { PenLine } from 'lucide-react'
+import { Compass, PenLine } from 'lucide-react'
 import { isWritingHost } from '@/lib/writing-host.mjs'
+import { isExplorerHost } from '@/lib/explorer-host.mjs'
 
 export default async function NotFound() {
   // Asked only when a writing host is named; unset, this page reads no header (Episode 567, S1).
-  const writing = process.env.MIADI_WRITING_HOST ? isWritingHost((await headers()).get('host')) : false
+  const writingHost = process.env.MIADI_WRITING_HOST ? isWritingHost((await headers()).get('host')) : false
+  const explorer = process.env.MIADI_EXPLORER_HOST ? isExplorerHost((await headers()).get('host')) : false
+  const writing = writingHost || explorer
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="max-w-md mx-auto text-center">
@@ -22,7 +25,12 @@ export default async function NotFound() {
             href="/"
             className={`${writing ? "miadi-press " : ""}inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors`}
           >
-            {writing ? (
+            {explorer ? (
+              <>
+                <Compass aria-hidden size={16} strokeWidth={1.9} style={{ display: 'inline', marginRight: 6, verticalAlign: '-2px' }} />
+                The explorations
+              </>
+            ) : writing ? (
               <>
                 <PenLine aria-hidden size={16} strokeWidth={1.9} style={{ display: 'inline', marginRight: 6, verticalAlign: '-2px' }} />
                 Your desk
