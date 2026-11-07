@@ -351,6 +351,17 @@ test("a door that refused and a wake that did not go in are on the record, and i
   assert.ok(read.receipts.some((x) => x.state === "wake_not_submitted"));
 });
 
+test("a waiting correction never promises soon when the record says otherwise", () => {
+  const r = rig();
+  queued(r, "pi", { claim: false });
+  const fresh = readSteerDelivery(r.deps, delivered(r, "pi"));
+  assert.match(fresh.note, /within a second or two/);
+  const later = readSteerDelivery(r.deps, delivered(r, "pi"), new Date(Date.now() + 5 * 60_000));
+  assert.match(later.note, /longer than Pi coding agent should take/);
+  appendFileSync(join(r.root, SID, "receipts.jsonl"), `${JSON.stringify({ at: "2026-11-06T22:18:00.000Z", source: "runtime_hook", steer: STEER, state: "emit_failed", reason: "compaction", returned: true })}\n`);
+  assert.match(readSteerDelivery(r.deps, delivered(r, "pi")).note, /refused the hand-off \(compaction\)/);
+});
+
 test("a wake stays on the record after the model has it", () => {
   const r = rig();
   const path = queued(r, "codex");

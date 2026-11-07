@@ -460,7 +460,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
   }
 }
 
-function page(title: string, body: string): string {
+export function page(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>
@@ -516,12 +516,15 @@ summary:focus-visible,.iconbtn:focus-visible{outline:2px solid var(--accent);out
 .steer-delivery .outbound svg{flex:0 0 auto}
 .steer-delivery .outbound .kind{display:inline-flex;align-items:center;gap:.4rem;color:var(--muted)}
 .steer-delivery .outbound .identity{flex:1;text-align:left;color:var(--accent);font-family:ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis}
-.steer-delivery .again{display:flex;align-items:center;gap:.6rem;margin-top:.8rem}
+.steer-delivery .again{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.8rem}
+.steer-delivery .asked{margin:.4rem 0 .8rem;padding:.4rem .7rem;border-left:2px solid var(--line);overflow-wrap:anywhere}
+details>summary{min-height:34px;padding:.3rem 0;box-sizing:border-box;cursor:pointer}
 .steer-delivery .again button.iconbtn{padding:0}
 .steer-delivery .outbound:hover,.steer-delivery .iconbtn:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .steer-delivery .outbound:active,.steer-delivery .iconbtn:active{transform:scale(.94)}
 .steer-delivery .outbound:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.steer-delivery .outbound:active,.steer-delivery .iconbtn:active{transform:none}}
+.state.stopped{color:var(--fg);font-size:1rem}
 .state.stopped .glyph{color:var(--err,#b00020)}
 fieldset{border:1px solid var(--line);border-radius:.4rem;margin:1rem 0;padding:.5rem .8rem;min-width:0}
 fieldset legend{float:left;width:100%;padding:0;margin-bottom:.3rem;font-size:.95rem}
@@ -1318,10 +1321,12 @@ function deliveryBlock(r: ConnectorRecord, deps: ApprovalDeps, o: { token?: stri
   const notFollowed = delivery.behavior === "expected_action_not_seen";
   const factsOf = (at: string | undefined, source: string) => `<span class="facts">${at ? `<time datetime="${escapeHtml(at)}">${escapeHtml(at.slice(0, 19).replace("T", " "))} UTC</time>` : ""}<span>${escapeHtml(source.replace(/_/g, " "))}</span></span>`;
   const rows = delivery.receipts
+    // The connector's write and the inbox holding it are one fact to the person reading.
+    .filter((x) => x.state !== "queued_at_runtime")
     .map((x) => {
       const warned = x.state === "emit_failed" || x.state === "wake_not_submitted" || x.state === "left_provider_queue";
       const icon = isStop(x.state) ? glyph("Stopped", CIRCLE_X_PATHS) : warned ? glyph("Did not go through", TRIANGLE_ALERT_PATHS) : glyph("Reached", CIRCLE_CHECK_PATHS);
-      const said = operator && x.state === "acknowledged" && typeof x.detail?.text === "string" ? `<q class="said">${escapeHtml(x.detail.text.slice(0, 300))}</q>` : "";
+      const said = operator && x.state === "acknowledged" && typeof x.detail?.text === "string" ? `<q class="said">${escapeHtml(x.detail.text.trim().slice(0, 300))}</q>` : "";
       const action = x.detail?.action as { tool?: string; input?: string } | undefined;
       const did = operator && x.state === "behavior_adjusted" && action ? `<code class="did">${escapeHtml(actionWords(action.tool, action.input))}</code>` : "";
       return `<li class="${isStop(x.state) || warned ? "stopped" : ""}">${icon}<span>${escapeHtml(PAST_WORDS[x.state] ?? word(x.state))}${said}${did}${factsOf(x.at, x.source)}</span></li>`;
@@ -1355,17 +1360,18 @@ function deliveryBlock(r: ConnectorRecord, deps: ApprovalDeps, o: { token?: stri
           ? glyph("Waiting", DASHED_PATHS)
           : glyph("Reached", CIRCLE_CHECK_PATHS);
   const headline = notFollowed ? "The model has it, and has not done what this correction named" : word(delivery.state);
+  const asked = String((r.body as Record<string, unknown>).instruction ?? "");
   const run = r.refs.find((x) => x.startsWith("run_request:") || x.startsWith("work_proposal:"));
   const token = o.token ?? o.chooserToken;
   const hidden = token ? `<input type="hidden" name="person_token" value="${escapeHtml(token)}">` : "";
   const readAt = new Date().toISOString();
   const again = token
-    ? `<form method="post" class="again">${hidden}<button class="iconbtn" type="submit" title="Read it again" aria-label="Read it again">${REFRESH_ICON}</button><span class="facts"><span>read <time datetime="${readAt}">${readAt.slice(0, 19).replace("T", " ")} UTC</time></span></span></form>`
+    ? `<form method="post" class="again">${hidden}<span class="facts"><span>read <time datetime="${readAt}">${readAt.slice(0, 19).replace("T", " ")} UTC</time></span></span><button class="iconbtn" type="submit" title="Read it again" aria-label="Read it again">${REFRESH_ICON}</button></form>`
     : "";
   // Signed in, the way there stays signed in: the same form as this page.
   const runLabel = run ? `<span class="kind">${TARGET_ICON}mission</span><span class="identity" title="${escapeHtml(run)}">${escapeHtml(run.replace(/^[a-z_]+:/, "").slice(0, 8))}</span>${ARROW_UP_RIGHT_ICON}` : "";
   const toRun = !run ? "" : token ? `<form method="post" action="/approve/${encodeURIComponent(run)}">${hidden}<button class="outbound" type="submit" aria-label="Open the mission this correction belongs to">${runLabel}</button></form>` : `<a class="outbound" href="/approve/${encodeURIComponent(run)}" aria-label="Open the mission this correction belongs to">${runLabel}</a>`;
-  return `<section class="standard steer-delivery${stopped || notFollowed ? " stopped" : ""}" aria-label="Where this correction stands"><h2>Where this correction stands</h2><p class="now">${now}<strong>${escapeHtml(headline)}</strong></p><p class="muted">${escapeHtml(delivery.note)}</p><ol>${rows}${waitRow}${ahead}</ol>${nextActions}${toRun}${again}</section>`;
+  return `<section class="standard steer-delivery${stopped || notFollowed ? " stopped" : ""}" aria-label="Where this correction stands"><h2>Where this correction stands</h2><blockquote class="asked">${escapeHtml(asked.length > 280 ? `${asked.slice(0, 280)}…` : asked)}</blockquote><p class="now">${now}<strong>${escapeHtml(headline)}</strong></p><p class="muted">${escapeHtml(delivery.note)}</p><ol>${rows}${waitRow}${ahead}</ol>${nextActions}${toRun}${again}</section>`;
 }
 
 /** A tool call in the words a person reads: its command when it has one, else its input as recorded. */
@@ -1392,7 +1398,7 @@ const DELIVERY_WORDS: Record<string, string> = {
   in_model_request: "Held in the request going to the model",
   delivered_to_agent_context: "The model has it",
   acknowledged: "The model says it received it",
-  behavior_adjusted: "An action after it holds what this correction named",
+  behavior_adjusted: "A later action holds what this correction named",
   emit_failed: "The agent refused it for now, and it goes back in the inbox",
   wake_not_submitted: "A line to wake the seat did not go in, and the next pass tries again",
   left_provider_queue: "The agent's run ended before the model read it",

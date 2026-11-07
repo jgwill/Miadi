@@ -942,6 +942,27 @@ test("a working agent's steer through the door: forwarded at once, one send per 
   assert.equal(tmuxFixture.sent.length, 0);
 });
 
+test("reading a correction again spends nothing, and only failed sign-ins are limited (jgwill/Miadi#942)", async () => {
+  const { createConnectorApp } = await import("../dist/server.js");
+  const { configFromEnv } = await import("../dist/config.js");
+  const stateDir = mkdtempSync(join(tmpdir(), "connector-limit-"));
+  const { app, ledger } = createConnectorApp(configFromEnv({ MIADI_CONNECTOR_STATE_DIR: stateDir, MIADI_CONNECTOR_PUBLIC_URL: "http://127.0.0.1:1" }), { identify: async (t) => (t === "good" ? { id: "person:a", name: "A", api_tier: "write", role: "admin" } : null), draftReviewEnv: {}, tokenAttemptsPerWindow: 3, factoryDir: stateDir, log: () => {} });
+  const id = "session_steer_request:limit";
+  ledger.append({ id, kind: "session_steer_request", created_at: "2026-11-06T22:00:00.000Z", actor: { person_id: "person:a", name: "A", client_id: "c" }, refs: [], evidence_refs: [], approval_state: "not_required", state: "completed", body: { instruction: "x" } });
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  const post = (token) => fetch(`http://127.0.0.1:${server.address().port}/approve/${encodeURIComponent(id)}`, { method: "POST", body: new URLSearchParams({ person_token: token }) });
+  try {
+    for (let i = 0; i < 8; i++) assert.equal((await post("good")).status, 200, `read ${i + 1} of a page a person keeps open`);
+    for (let i = 0; i < 3; i++) assert.equal((await post("wrong")).status, 401);
+    const limited = await post("wrong");
+    assert.equal(limited.status, 429, "guessing tokens stays limited");
+    assert.match(await limited.text(), /Too many failed sign-ins/);
+  } finally {
+    server.close();
+  }
+});
+
 test("a mission belongs to someone: another person with the write tier asks, and a person decides that one steer (jgwill/Miadi#942)", async () => {
   tmuxFixture.sent.length = 0;
   tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;

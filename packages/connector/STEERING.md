@@ -26,6 +26,8 @@ A person controlling a mission sends one correction. It reaches that mission's r
 
 A pane echo, a spinner, an inbox file and a hook's stdout prove none of the middle three. Without `expect_next_action`, whether the next actions follow the correction is a person's judgment, and the state stays at `acknowledged` with `behavior: not_judged`.
 
+`acknowledged` can be skipped. A Claude Code transcript does not always hold text written just before a tool call, as on the production baseline in jgwill/Miadi#942, where the model's "received" never reached the file and `behavior_adjusted` still did. Its absence shows nothing either way.
+
 ## The inbox
 
 `<factory>/steering/<session_id>/`, owned by one Unix account, mode 0700.

@@ -674,6 +674,10 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
     const running = sessionRunning(deps, spec.provider, session_id);
     if (!running.alive) return { ...base, state: "queued_at_runtime", continuation: "session_not_running", receipts, note: `It waits in the inbox of a session that is not running. It reaches the model if that session resumes before ${expiresAt}, and otherwise expires.` };
     if (running.status === "idle" && !spec.self_wakes) return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", receipts, note: "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again." };
+    const refusedDoor = hook.filter((x) => x.state === "emit_failed").at(-1);
+    if (refusedDoor) return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: `${spec.name} refused the hand-off (${refusedDoor.reason}), so it went back in the inbox and is tried again every ten seconds until it expires at ${expiresAt}.` };
+    // An adapter takes it within a second or two. Longer than a minute, it did not, and saying "soon" would be false.
+    if (spec.self_wakes && forwardedAt && now.getTime() - Date.parse(forwardedAt) > 60_000) return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: `It has waited since ${forwardedAt}, longer than ${spec.name} should take. The session runs, and its adapter has not taken it. It expires at ${expiresAt}.` };
     return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: spec.self_wakes ? `It waits in the session's inbox. ${spec.name} takes it within a second or two, and it reaches the model at the agent's next step. This does not yet show the model read it.` : "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it." };
   }
   if (found.state === "expired") {

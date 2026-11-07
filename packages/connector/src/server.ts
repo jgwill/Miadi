@@ -18,7 +18,7 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
-import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerConsentRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps } from "./approve.js";
+import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerConsentRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps, page } from "./approve.js";
 import type { FetchCaptions } from "./captions.js";
 import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
@@ -122,7 +122,15 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   const attempts = deps.tokenAttemptsPerWindow ?? 30;
   const limitTokens = () => rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, standardHeaders: "draft-7", legacyHeaders: false });
   const confirmLimit = limitTokens();
-  const formLimit = limitTokens();
+  // Only a failed sign-in counts: a person reading a correction again, or deciding, spends nothing (jgwill/Miadi#942).
+  const formLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: attempts,
+    skipSuccessfulRequests: true,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: (_req, res) => void res.status(429).type("html").send(page("Too many tries", `<h1>Too many failed sign-ins</h1><p>This address made too many tries with a token Miadi did not recognise. Try again in 15 minutes. Nothing was approved or changed.</p>`)),
+  });
   app.use(["/approve", "/records"], (req, res, next) => (req.method === "POST" ? formLimit(req, res, next) : next()));
   app.use("/mcp", rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, skipSuccessfulRequests: true, standardHeaders: "draft-7", legacyHeaders: false }));
   app.post("/authorize/confirm", confirmLimit, express.urlencoded({ extended: false, limit: "16kb" }), (req, res, next) => {
