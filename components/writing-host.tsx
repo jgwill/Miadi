@@ -12,8 +12,21 @@ import { ArrowUpRight } from "lucide-react"
 
 const FactoryOrigin = createContext<string | null>(null)
 
-export function WritingHostProvider({ factoryOrigin, children }: { factoryOrigin: string | null; children: ReactNode }) {
-  return <FactoryOrigin.Provider value={factoryOrigin}>{children}</FactoryOrigin.Provider>
+/** Which restricted host a page is on: the writing host, or the explorer host (jgwill/Miadi#966). */
+export type RestrictedPlace = "writing" | "explorer"
+const Place = createContext<RestrictedPlace>("writing")
+
+export function WritingHostProvider({ factoryOrigin, place = "writing", children }: { factoryOrigin: string | null; place?: RestrictedPlace; children: ReactNode }) {
+  return (
+    <FactoryOrigin.Provider value={factoryOrigin}>
+      <Place.Provider value={place}>{children}</Place.Provider>
+    </FactoryOrigin.Provider>
+  )
+}
+
+/** Which restricted host this is. Read it only where `useOnWritingHost` is true. */
+export function useRestrictedPlace(): RestrictedPlace {
+  return useContext(Place)
 }
 
 export function useOnWritingHost(): boolean {

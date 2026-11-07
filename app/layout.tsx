@@ -11,6 +11,7 @@ import { currentViewer } from "@/lib/nav/current-viewer"
 import { NOBODY } from "@/lib/nav/model"
 import { pageTitle, SITE_NAME } from "@/lib/page-title"
 import { factoryOrigin, isWritingHost } from "@/lib/writing-host.mjs"
+import { isExplorerHost } from "@/lib/explorer-host.mjs"
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -147,9 +148,10 @@ export default async function RootLayout({
 
   // Asked only when a writing host is named; unset, the layout reads no header (Episode 567, S4).
   const writingHost = process.env.MIADI_WRITING_HOST ? isWritingHost((await headers()).get("host")) : false
+  const explorerHost = process.env.MIADI_EXPLORER_HOST ? isExplorerHost((await headers()).get("host")) : false
 
-  // The menu is for a person; the writing host draws none.
-  const viewer = writingHost ? NOBODY : await currentViewer()
+  // The menu is for a person; a restricted host draws none.
+  const viewer = writingHost || explorerHost ? NOBODY : await currentViewer()
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -165,7 +167,7 @@ export default async function RootLayout({
         />
       </head>
       <body className={`${inter.className} flex flex-col min-h-screen`}>
-        <SiteChrome forgeState={forgeState} viewer={viewer} factoryOrigin={writingHost ? factoryOrigin() : null}>{children}</SiteChrome>
+        <SiteChrome forgeState={forgeState} viewer={viewer} factoryOrigin={writingHost || explorerHost ? factoryOrigin() : null} place={explorerHost ? "explorer" : "writing"}>{children}</SiteChrome>
       </body>
     </html>
   )
