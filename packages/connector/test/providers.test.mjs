@@ -22,13 +22,19 @@ test("discovery reports installed providers with versions and sign-in evidence, 
   assert.equal(pi.auth_evidence, "none");
 });
 
-test("the preference order is codex, pi, copilot; claude is never selected by default", () => {
-  assert.deepEqual(PROVIDERS.map((p) => p.id), ["codex", "pi", "copilot", "claude"]);
-  assert.equal(PROVIDERS.find((p) => p.id === "claude").selectable_by_default, false);
-  const r = resolveProvider(undefined, discoverProviders(probe(["claude", "copilot"])));
+test("a request naming no provider runs on Claude Code, and no other provider is selected by default", () => {
+  const r = resolveProvider(undefined, discoverProviders(probe(["claude", "copilot", "pi"], { auth: [".claude"] })));
   assert.equal(r.state, "ok");
-  assert.equal(r.provider.id, "copilot", "copilot is default-selectable, claude is skipped");
+  assert.equal(r.provider.id, "claude");
   assert.equal(r.explicit, false);
+});
+
+test("Claude Code missing: nothing stands in for it, and the answer says so", () => {
+  const r = resolveProvider(undefined, discoverProviders(probe(["copilot", "pi"], { auth: [".copilot", ".pi"] })));
+  assert.equal(r.state, "provider_needs_explicit_selection");
+  assert.match(r.message, /Claude Code, the default provider, is not installed/);
+  assert.match(r.message, /none is chosen silently/);
+  assert.deepEqual(r.available.map((p) => p.id).sort(), ["copilot", "pi"]);
 });
 
 test("an explicit request for an installed provider wins, including claude", () => {
@@ -51,10 +57,12 @@ test("a known but uninstalled provider leaves the mission unstarted", () => {
   assert.match(r.message, /not installed/);
 });
 
-test("when only claude is installed, nothing is chosen silently", () => {
-  const r = resolveProvider(undefined, discoverProviders(probe(["claude"])));
-  assert.equal(r.state, "provider_needs_explicit_selection");
-  assert.match(r.message, /explicit/);
+test("Claude Code with no sign-in evidence leaves the mission unstarted; with it, the evidence stays a config directory", () => {
+  const none = resolveProvider(undefined, discoverProviders(probe(["claude", "pi"], { auth: [".pi"] })));
+  assert.equal(none.state, "provider_unavailable");
+  assert.match(none.message, /shows no sign-in/);
+  const found = resolveProvider(undefined, discoverProviders(probe(["claude"], { auth: [".claude"] })));
+  assert.equal(found.provider.auth_evidence, "found", "found means a config directory exists: nothing here says the sign-in is live");
 });
 
 test("no provider installed at all is provider_unavailable", () => {
@@ -67,7 +75,7 @@ test("the Jev preflight is unconfigured without a Jev key, and nothing is probed
   const r = await routerPreflight({ MIADI_JEV_URL: "http://jev.test" }, () => assert.fail("no probe may go out"));
   assert.equal(r.state, "unconfigured");
   assert.match(r.note, /JEV_AI_API_KEY or TYPESAFE_API_KEY/);
-  assert.match(r.note, /never to a silent default/);
+  assert.match(r.note, /configured Claude Code model/);
 });
 
 test("the Jev preflight lists models (no charge) and reports a failed one, never the key", async () => {

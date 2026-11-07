@@ -3,8 +3,9 @@
 //   to="<tmux session>"  one typed line, once its Claude Code agent is idle and the pane guard
 //                        (if configured) says nobody is typing
 //   to="new:<name>"      a new tmux session <name> opens in cwd, the launcher for the brief's
-//                        provider starts (Claude Code with --remote-control <name>), and once
-//                        its record says Remote Control is connected, the line goes in
+//                        provider starts (Claude Code with --remote-control <name>, and --model
+//                        when the brief names one), and once its record says Remote Control is
+//                        connected, the line goes in
 //
 // The line asks the session to read a brief file holding the block's words exactly, so one
 // line never splits into several submissions. Each block is delivered once: the ledger is
@@ -19,7 +20,7 @@ import { adapterInPane } from "./adapters.js";
 import { parseBlocks, validateBrief } from "./brief.js";
 import { agentRecord, lineInTranscript, waitIdle, waitRemoteControl } from "./claude.js";
 import { expandHome } from "./config.js";
-import { providerGuard, remoteControlFlag, resolveLauncher } from "./launchers.js";
+import { modelFlag, modelGuard, providerGuard, remoteControlFlag, resolveLauncher } from "./launchers.js";
 import { sleep, tmux, waitShellPrompt } from "./tmux.js";
 
 export function blockKey(file, block) {
@@ -136,7 +137,7 @@ export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line
   const pane = t.firstPane(name);
   if (!(await waitShellPrompt(pane, { t }))) return { sent: false, pane, created: true, why: "the new shell never showed its prompt; nothing was typed" };
   const flag = launcher.agent === "claude" ? remoteControlFlag(name, launcher, cfg, attrs) : null;
-  const command = flag ? `${launcher.command} ${flag}` : launcher.command;
+  const command = [launcher.command, modelFlag(launcher, attrs), flag].filter(Boolean).join(" ");
   const launchedAt = Date.now();
   t.type(pane, command);
   t.enter(pane);
@@ -182,7 +183,9 @@ export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line
   await sleep(1500);
   const submit = await submitLine(name, pane, line(briefPath), { cfg, t });
   if (!submit.submitted) return { sent: false, ...base, session_id: submit.session_id, remote_control, why: notSubmitted(submit, pane) };
-  return { sent: true, ...base, session_id: submit.session_id, enters: submit.enters, remote_control };
+  // What the launch asked of the model (jgwill/Miadi#943). Which model answered is read from the session's transcript when someone asks: the first answer may be minutes away, and this pass and its ledger line do not wait for it.
+  const model = attrs.model || attrs.model_source ? { requested: attrs.model ?? null, source: attrs.model_source ?? null, flag: modelFlag(launcher, attrs) } : null;
+  return { sent: true, ...base, session_id: submit.session_id, enters: submit.enters, remote_control, ...(model ? { model } : {}) };
 }
 
 /**
@@ -222,6 +225,14 @@ export async function deliverFile({ file, cfg, gate = sendGate, line = handoffLi
         results.push({ line: block.line, to, record: block.attrs.record, sent: false, refused: "provider_not_authorized", provider: launcher.provider, why: refused });
         continue;
       }
+      const wrongModel = modelGuard(block.attrs, launcher);
+      if (wrongModel) {
+        results.push({ line: block.line, to, record: block.attrs.record, sent: false, refused: "model_provider_mismatch", provider: launcher.provider, why: wrongModel });
+        continue;
+      }
+    } else if (block.attrs.model) {
+      results.push({ line: block.line, to, record: block.attrs.record, sent: false, refused: "model_not_applicable", why: `session ${valid.target.name} is already running on its own model, so ${block.attrs.model} cannot apply; nothing was typed (jgwill/Miadi#943)` });
+      continue;
     }
     const briefPath = writeBrief(cfg, key, block, file);
     const outcome =

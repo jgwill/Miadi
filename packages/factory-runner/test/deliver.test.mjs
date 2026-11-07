@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { blockKey, deliverFile, deliverToExisting, handoffLine, lineInTranscript, openNew, readLedger, resolveLauncher, submitLine } from "../src/index.js";
+import { blockKey, deliverFile, deliverQueue, deliverToExisting, handoffLine, lineInTranscript, openNew, readLedger, resolveLauncher, submitLine } from "../src/index.js";
 import { fakeTmux, scratch, SESSION_ID, testConfig, typedLines, writeAgent, writeTranscript } from "./helpers.mjs";
 
 const name = "connector-261101-9e7e2c1f";
@@ -172,4 +172,55 @@ test("926: deliverFile refuses a connector Codex brief nobody authorized, opens 
   assert.match(r.why, /requester's own choice/);
   assert.deepEqual(t.actions, [], "no session opened, nothing typed");
   assert.equal(readLedger(cfg.ledger).size, 0);
+});
+
+// ── jgwill/Miadi#943: the model reaches the launch line, and the ledger waits for nothing ──
+
+test("943: a brief's model goes on the launch line and in the receipt, written at submission with no answer yet", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { launchers: { claude: { command: "claudeyolochronicle" } } });
+  const t = fakeTmux(cfg, { launcher: "claudeyolochronicle" });
+  const file = join(dir, "q.md");
+  writeFileSync(file, `<input to="new:${name}" status="send" type="connector-run" cwd="${dir}" model="sonnet" model_source="jev">\nA\n</input>\n`);
+  const [result] = await deliverFile({ file, cfg, t });
+  assert.equal(result.sent, true, result.why);
+  assert.equal(typedLines(t)[0], `claudeyolochronicle --model sonnet --remote-control ${name}`);
+  assert.equal(result.launcher, `claudeyolochronicle --model sonnet --remote-control ${name}`);
+  const receipt = readLedger(cfg.ledger).get(result.key);
+  assert.deepEqual(receipt.model, { requested: "sonnet", source: "jev", flag: "--model sonnet" }, "what connector/src/factory-receipt.ts reads");
+  assert.equal(receipt.session_id, SESSION_ID, "the transcript that later shows which model answered");
+});
+
+test("943: no model and no flag: Claude Code's default still says who chose; a brief saying nothing of its model has no model in its receipt", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  const t = fakeTmux(cfg);
+  const cli = await openNew({ name, cwd: dir, launcher: resolveLauncher({}, cfg), attrs: { model_source: "cli_default" }, briefPath: "/b.md", line: handoffLine, cfg, t });
+  assert.doesNotMatch(typedLines(t)[0], /--model/);
+  assert.deepEqual(cli.model, { requested: null, source: "cli_default", flag: null });
+  const dir2 = scratch();
+  const cfg2 = testConfig(dir2);
+  const plain = await openNew({ name, cwd: dir2, launcher: resolveLauncher({}, cfg2), briefPath: "/b.md", line: handoffLine, cfg: cfg2, t: fakeTmux(cfg2) });
+  assert.equal(plain.sent, true);
+  assert.equal(plain.model, undefined);
+});
+
+test("943: a model on another provider or on a running session is refused through the queue, opens nothing and moves aside; a bad name stays out", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  const t = fakeTmux(cfg, { sessions: ["running-seat"] });
+  mkdirSync(cfg.queueDir, { recursive: true });
+  writeFileSync(join(cfg.queueDir, "a.md"), '<input to="new:s-943" status="send" type="connector-run" provider="pi" model="opus">\nA\n</input>\n');
+  writeFileSync(join(cfg.queueDir, "b.md"), '<input to="running-seat" status="send" type="connector-run" model="opus">\nB\n</input>\n');
+  writeFileSync(join(cfg.queueDir, "c.md"), '<input to="new:s-943b" status="send" type="connector-run" model="opus; rm -rf /">\nC\n</input>\n');
+  const results = await deliverQueue({ cfg, t, log: () => {} });
+  const by = Object.fromEntries(results.map((r) => [r.file, r]));
+  assert.equal(by["a.md"].refused, "model_provider_mismatch");
+  assert.match(by["a.md"].why, /would start pi/);
+  assert.equal(by["b.md"].refused, "model_not_applicable");
+  assert.match(by["c.md"].why, /is not one plain word/);
+  assert.deepEqual(t.actions, [], "nothing was opened or typed");
+  assert.equal(readLedger(cfg.ledger).size, 0);
+  assert.match(readFileSync(join(cfg.queueDir, "refused", "a.md.why"), "utf8"), /would start pi/);
+  assert.match(readFileSync(join(cfg.queueDir, "refused", "b.md.why"), "utf8"), /on its own model/);
 });

@@ -49,7 +49,7 @@ export interface ConnectorDeps {
   /** A provider's configured default model and a Jev decider (jgwill/Miadi#913); tests inject fakes. */
   modelOf?: (provider: ProviderId) => string | null;
   jevAdapter?: JevAdapter;
-  /** The environment the draft review reads its keys from (default process.env); tests pass their own (jgwill/Miadi#939). */
+  /** The environment the draft review and the model routing read their keys from (default process.env); tests pass their own (jgwill/Miadi#939, #943). */
   draftReviewEnv?: NodeJS.ProcessEnv;
   /** Where the mission standard comes from (default the prompt store, then the built-in copy); tests pass their own. */
   standardSource?: StandardSource;
@@ -153,6 +153,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
     ...(deps.captions ? { captions: deps.captions } : {}),
     log: deps.log,
+    modelRouting: { adapter: deps.jevAdapter, env: deps.draftReviewEnv, fetchImpl: deps.fetchImpl, providersProbe: deps.providersProbe, modelOf: deps.modelOf },
   };
   // A run the connector was recording when it last stopped is failed now, so a person may run it again (#924).
   reconcileInterrupted(approvalDeps);

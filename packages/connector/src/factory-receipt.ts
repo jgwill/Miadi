@@ -31,6 +31,15 @@ export interface FactoryReceipt {
   launcher?: string;
   /** The brief file the line pointed the seat at. */
   brief?: string;
+  /** What the launch asked of the model (jgwill/Miadi#943). */
+  model?: FactoryModelReceipt;
+}
+
+export interface FactoryModelReceipt {
+  requested: string | null;
+  source: string | null;
+  /** The flag on the launch line. Which model answered is in the session's transcript, not here. */
+  flag: string | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -74,6 +83,7 @@ export function readFactoryReceipts(file: string): FactoryReceipt[] {
       ...(str(r.provider) ? { provider: str(r.provider) } : {}),
       ...(str(r.launcher) ? { launcher: str(r.launcher) } : {}),
       ...(str(r.brief) ? { brief: str(r.brief) } : {}),
+      ...(r.model && typeof r.model === "object" ? { model: r.model as FactoryModelReceipt } : {}),
     });
   }
   return out;

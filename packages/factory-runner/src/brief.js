@@ -16,12 +16,17 @@ export const BRIEF_ATTRIBUTES = Object.freeze({
   provider: "the agent CLI a new session starts: claude, codex, pi, copilot, or a launcher named in the config",
   launcher: "the exact command a new session starts; wins over provider",
   remote_control: '"0" (or false, off, no) starts a new Claude Code session without --remote-control <name>',
+  model: "the Claude Code model a new session starts on, passed as --model; a brief naming one for another provider or an existing session is refused",
+  model_source: "who chose the model: request, jev, configured_fallback or cli_default; kept in the receipt",
 });
 
 export const STATUSES = Object.freeze(["send", "ready", "draft", "consult"]);
 
 /** A session name the runner will create or type: tmux-safe and one shell word. */
 export const SESSION_NAME = /^[A-Za-z0-9._-]{1,80}$/;
+
+/** A model name the runner will type: one plain word. */
+export const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 
 const OFF = /^(0|false|off|no)$/i;
 export const isOff = (value) => OFF.test(String(value ?? "").trim());
@@ -89,6 +94,7 @@ export function validateBrief(attrs) {
   }
   if (attrs.status !== undefined && !STATUSES.includes(attrs.status)) errors.push(`status ${JSON.stringify(attrs.status)} is not one of ${STATUSES.join(", ")}`);
   if (attrs.cwd !== undefined && !attrs.cwd.startsWith("/") && !attrs.cwd.startsWith("~/")) errors.push(`cwd ${JSON.stringify(attrs.cwd)} is not an absolute path or ~/…`);
+  if (attrs.model !== undefined && !MODEL_NAME.test(attrs.model)) errors.push(`model ${JSON.stringify(attrs.model)} is not one plain word`);
   if (attrs.remote_control !== undefined && !/^(0|1|true|false|on|off|yes|no)$/i.test(attrs.remote_control.trim())) {
     errors.push(`remote_control ${JSON.stringify(attrs.remote_control)} is not 0 or 1`);
   }

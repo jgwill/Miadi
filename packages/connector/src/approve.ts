@@ -29,6 +29,7 @@ import { readSteerDelivery, type RuntimeDeps } from "./runtime-steer.js";
 import { adapterOfRoute, readFactoryConfig } from "./steering-adapters.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
+import { modelAttributes, routeModel, type ModelRoutingDeps } from "./claude-models.js";
 import { TRANSCRIPT_RETRY_MS, transcriptStep, type FetchCaptions, type TranscriptIo, type TranscriptReceipt } from "./captions.js";
 import { ReviewClient } from "./reviews.js";
 import { canReadReading } from "./reading/privacy.js";
@@ -68,6 +69,8 @@ export interface ApprovalDeps {
   steeringRuntime?: RuntimeDeps;
   /** Asks the factory runner for a pass now. Its timer is the net (jgwill/Miadi#942). */
   wakeRunner?: () => void;
+  /** How a run's Claude Code model is chosen when its brief is written (jgwill/Miadi#943). */
+  modelRouting?: ModelRoutingDeps;
   /** Reads a video's captions for an approved create; without it a create stores no transcript (tests, other embedders). */
   captions?: FetchCaptions;
   /** The link a named person decides a consent request on; set where the decision secret is held. */
@@ -149,12 +152,15 @@ function text(v: unknown): string {
   return String(v ?? "").replace(/<(?=[\/!?]?[A-Za-z])/g, "‹");
 }
 
+/** How a proposal launches, which the brief's attributes carry: not part of the work (jgwill/Miadi#943). */
+const LAUNCH_FIELDS: ReadonlySet<string> = new Set(["resolved_provider", "model", "model_routing", "task_type", "criticality"]);
+
 /** The task a work proposal asks for, written from the proposal's own fields. */
 export function proposalTask(record: ConnectorRecord): string {
   const b = record.body as Record<string, unknown>;
   const lines = ["Carry out this approved work proposal, within its own scope and constraints.", ""];
   for (const [k, v] of Object.entries(b)) {
-    if (v === undefined || v === null || v === "") continue;
+    if (v === undefined || v === null || v === "" || LAUNCH_FIELDS.has(k)) continue;
     lines.push(`${k.replace(/_/g, " ")}: ${typeof v === "string" ? v : JSON.stringify(v)}`);
   }
   return lines.join("\n");
@@ -176,7 +182,8 @@ export function runBrief(
     resolved_provider?: string;
   };
   // A request recorded before providers were resolved (jgwill/Miadi#893) names only what was asked (#926 review RR7).
-  const provider = body.resolved_provider ?? body.provider;
+  // A work proposal resolves its provider too, and one recorded before that names none (jgwill/Miadi#943).
+  const provider = (record.body as { resolved_provider?: string }).resolved_provider ?? body.provider;
   const short = record.id.split(":")[1]?.slice(0, 8) ?? "run";
   const to = body.session && sessions.includes(body.session) ? body.session : `new:${body.session ?? `connector-${yymmdd()}-${short}`}`;
   // A new session opens where the request says, else where the factory runner's config says (defaultCwd): no host path here (#911).
@@ -301,7 +308,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
   const b = record.body as Record<string, any>;
   const reviewCall = (method: string, path: string, payload: unknown) => callReview(deps, method, path, payload);
 
-  const queueBrief = () => {
+  const queueBrief = async () => {
     // Checked again where the brief is written: an approval, and every rerun of it (jgwill/Miadi#926).
     const authorization = record.kind === "run_request" ? authorizeProvider(record, deps.ledger.all()) : undefined;
     if (authorization && !authorization.authorized) {
@@ -316,14 +323,29 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     } catch {
       sessions = [];
     }
-    const { to, brief } = runBrief(record, approver, sessions, instructions, authorization ? briefAttributes(authorization) : {}, deps.draftReview?.stored(record)?.needs_revision ?? []);
+    // A session already running keeps its model: a named one cannot be honoured, and Jev is not asked (jgwill/Miadi#943).
+    const existingSession = record.kind === "run_request" && typeof b.session === "string" && sessions.includes(b.session);
+    if (existingSession && typeof b.model === "string" && b.model) {
+      return { outcome: "failed", message: `No brief was written. Session ${b.session} is already running on its own model, so ${b.model} cannot apply. Run it again once that session has ended, or make a new request with another session name.` };
+    }
+    const routing = await routeModel(record, { existingSession }, { factoryDir: deps.factoryDir, ...deps.modelRouting });
+    if (routing?.source === "unavailable") {
+      return { outcome: "failed", model_routing: routing, message: `No brief was written. ${routing.why}, and no other provider stands in for it. Run it again once it is back.` };
+    }
+    const { to, brief } = runBrief(record, approver, sessions, instructions, { ...(authorization ? briefAttributes(authorization) : {}), ...modelAttributes(routing) }, deps.draftReview?.stored(record)?.needs_revision ?? []);
     const file = runBriefFile(record);
-    writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
+    try {
+      writeFileSync(join(queue, file), brief, { flag: "wx", mode: 0o640 });
+    } catch (error) {
+      // The answer stays with the failure, so running it again does not ask Jev a second time.
+      return { outcome: "failed", ...(routing ? { model_routing: routing } : {}), message: error instanceof Error ? error.message : String(error) };
+    }
     return {
       outcome: "queued",
       to,
       file,
       ...(authorization ? { provider_authorization: authorizationReceipt(authorization) } : {}),
+      ...(routing ? { model_routing: routing } : {}),
       note: "The factory intake delivers queued briefs every 5 minutes.",
     };
   };
@@ -690,8 +712,10 @@ export async function decide(
 
 /**
  * The kinds whose run is done at once on this host (a brief written to the
- * factory queue, an ending recorded): nothing outside is called, so nothing is
- * written ahead of it. Every other approved run is recorded as running first.
+ * factory queue, an ending recorded), so nothing is written ahead of it. A run may
+ * ask Jev for its model first, up to 8 s: a restart then loses the click and that
+ * one call, and the request still waits for its decision. Every other approved run
+ * is recorded as running first.
  */
 const RUNS_AT_ONCE: ReadonlySet<string> = new Set(["run_request", "work_proposal", "session_completion_proposal"]);
 
@@ -939,6 +963,8 @@ export function isApprovable(r: ConnectorRecord | undefined): r is ConnectorReco
   return Boolean(r && APPROVABLE.has(r.kind));
 }
 
+const modelWords = (b: Record<string, unknown>): string => (typeof b.model === "string" && b.model ? ` on ${b.model}` : b.model_routing ? " on the model Jev chooses" : "");
+
 /** What approving a request does, in one sentence, for the card a person decides on. */
 export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthorization, records: ConnectorRecord[] = [], steering?: { steerable: boolean; basis: string; reason?: string }): string {
   const b = r.body as Record<string, any>;
@@ -946,11 +972,11 @@ export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthor
     case "run_request":
       return authorization && !authorization.authorized
         ? `Approving is refused until ${r.actor.name} chooses ${authorization.provider} for this mission on its approval page; approving does not choose it. Declining or sending it back stays possible.`
-        : `Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes${authorization?.provider ? ` with ${authorization.provider}` : ""}.${
+        : `Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes${authorization?.provider ? ` with ${authorization.provider}` : ""}${modelWords(b)}.${
             !steering ? "" : !steering.steerable ? ` This session could not be corrected once it works: ${steering.reason ?? "no steering adapter."}` : steering.basis === "tested" ? " A person can correct it while it works." : " A person can correct it while it works, though this version of the agent has not been tested on it."
           }`;
     case "work_proposal":
-      return "Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session.";
+      return `Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session${typeof b.resolved_provider === "string" ? ` with ${b.resolved_provider}` : ""}${modelWords(b)}.`;
     case "review_operation_request":
       if (b.operation === "create") {
         return `Approving calls the review service once to create the review, then stores the video's YouTube captions as its transcript, with no model call for the transcript. ${
@@ -1663,7 +1689,7 @@ ${option("per_mission_choice", "Codex runs only when I choose it for that missio
 ${option("selectable", "Codex may be named for my requests without a per-mission choice.")}
 </fieldset>
 <fieldset class="provider-defaults"><legend>When a request in my name names no provider</legend>
-${defaultOption(HOST_ORDER, "The host's order, which starts with Pi")}
+${defaultOption(HOST_ORDER, "The Factory's default, which is Claude Code today")}
 ${defaultOption("pi", "Pi")}
 ${defaultOption("copilot", "Copilot")}
 ${defaultOption("claude", "Claude Code")}

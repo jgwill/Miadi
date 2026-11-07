@@ -53,7 +53,7 @@ function fixture(fit, tier = { choice: "standard", confidence: 0.9 }) {
   };
 }
 
-test("candidates: the approved provider is the only eligible one; claude is never chosen unnamed; config-dir sign-in only, quota unknown", () => {
+test("candidates: the approved provider is the only eligible one; only claude runs unnamed; config-dir sign-in only, quota unknown", () => {
   const c = cands(["codex", "claude", "copilot"], "codex");
   const by = Object.fromEntries(c.map((x) => [x.provider, x]));
   assert.equal(by.codex.eligible, true);
@@ -65,9 +65,10 @@ test("candidates: the approved provider is the only eligible one; claude is neve
   assert.match(by.claude.policy_reason, /Not the approved provider/);
   assert.equal(by.pi.eligible, false);
   assert.match(by.pi.policy_reason, /Not installed/);
-  const unnamed = cands(["claude"], null);
-  assert.equal(unnamed.find((x) => x.provider === "claude").eligible, false);
-  assert.match(unnamed.find((x) => x.provider === "claude").policy_reason, /only when a request names it/);
+  const unnamed = cands(["claude", "pi"], null);
+  assert.equal(unnamed.find((x) => x.provider === "claude").eligible, true, "unnamed, a mission runs on Claude Code (jgwill/Miadi#943)");
+  assert.equal(unnamed.find((x) => x.provider === "pi").eligible, false);
+  assert.match(unnamed.find((x) => x.provider === "pi").policy_reason, /only when a request names it/);
   const noAuth = cands(["codex"], "codex", []);
   assert.equal(noAuth.find((x) => x.provider === "codex").eligible, false);
 });
