@@ -1,6 +1,7 @@
-export declare const BRIEF_ATTRIBUTES: Readonly<Record<"to" | "status" | "type" | "record" | "cwd" | "provider" | "launcher" | "remote_control", string>>;
+export declare const BRIEF_ATTRIBUTES: Readonly<Record<"to" | "status" | "type" | "record" | "cwd" | "provider" | "launcher" | "remote_control" | "model" | "model_source", string>>;
 export declare const STATUSES: readonly ["send", "ready", "draft", "consult"];
 export declare const SESSION_NAME: RegExp;
+export declare const MODEL_NAME: RegExp;
 export declare function isOff(value: unknown): boolean;
 /** An attribute value: no quote, angle bracket or newline can close the tag or open another. */
 export declare function attr(value: unknown): string;

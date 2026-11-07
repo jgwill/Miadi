@@ -3,8 +3,9 @@
 //   to="<tmux session>"  one typed line, once its Claude Code agent is idle and the pane guard
 //                        (if configured) says nobody is typing
 //   to="new:<name>"      a new tmux session <name> opens in cwd, the launcher for the brief's
-//                        provider starts (Claude Code with --remote-control <name>), and once
-//                        its record says Remote Control is connected, the line goes in
+//                        provider starts (Claude Code with --remote-control <name>, and --model
+//                        when the brief names one), and once its record says Remote Control is
+//                        connected, the line goes in. The receipt then says which model answered.
 //
 // The line asks the session to read a brief file holding the block's words exactly, so one
 // line never splits into several submissions. Each block is delivered once: the ledger is
@@ -16,9 +17,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { basename, dirname, join } from "node:path";
 
 import { parseBlocks, validateBrief } from "./brief.js";
-import { agentRecord, lineInTranscript, waitIdle, waitRemoteControl } from "./claude.js";
+import { agentRecord, lineInTranscript, modelMatches, waitIdle, waitModel, waitRemoteControl } from "./claude.js";
 import { expandHome } from "./config.js";
-import { providerGuard, remoteControlFlag, resolveLauncher } from "./launchers.js";
+import { modelFlag, modelGuard, providerGuard, remoteControlFlag, resolveLauncher } from "./launchers.js";
 import { sleep, tmux, waitShellPrompt } from "./tmux.js";
 
 export function blockKey(file, block) {
@@ -118,6 +119,18 @@ export async function deliverToExisting({ name, briefPath, line, cfg, t = tmux, 
   return { sent: true, pane, session_id: submit.session_id, enters: submit.enters };
 }
 
+async function modelReceipt(sessionId, attrs, cfg, sinceMs) {
+  const observed = await waitModel(sessionId, cfg.claudeDir, cfg.modelObserveSec * 1000, 1000, sinceMs);
+  return {
+    requested: attrs.model ?? null,
+    source: attrs.model_source ?? null,
+    flag: attrs.model ? `--model ${attrs.model}` : null,
+    observed,
+    match: modelMatches(attrs.model, observed),
+    ...(observed ? {} : { why: `the session's transcript named no model within ${cfg.modelObserveSec}s` }),
+  };
+}
+
 export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line, cfg, t = tmux, remoteControlTimeoutMs = 60_000 }) {
   if (t.exists(name)) return { sent: false, why: `tmux session ${name} already exists` };
   if (!existsSync(cwd)) return { sent: false, why: `no folder ${cwd}` };
@@ -125,7 +138,7 @@ export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line
   const pane = t.firstPane(name);
   if (!(await waitShellPrompt(pane, { t }))) return { sent: false, pane, created: true, why: "the new shell never showed its prompt; nothing was typed" };
   const flag = launcher.agent === "claude" ? remoteControlFlag(name, launcher, cfg, attrs) : null;
-  const command = flag ? `${launcher.command} ${flag}` : launcher.command;
+  const command = [launcher.command, modelFlag(launcher, attrs), flag].filter(Boolean).join(" ");
   const launchedAt = Date.now();
   t.type(pane, command);
   t.enter(pane);
@@ -156,7 +169,9 @@ export async function openNew({ name, cwd, launcher, attrs = {}, briefPath, line
   await sleep(1500);
   const submit = await submitLine(name, pane, line(briefPath), { cfg, t });
   if (!submit.submitted) return { sent: false, ...base, session_id: submit.session_id, remote_control, why: notSubmitted(submit, pane) };
-  return { sent: true, ...base, session_id: submit.session_id, enters: submit.enters, remote_control };
+  // A brief that says who chose its model gets a receipt that says which model answered (jgwill/Miadi#943).
+  const model = attrs.model || attrs.model_source ? await modelReceipt(submit.session_id, attrs, cfg, launchedAt) : null;
+  return { sent: true, ...base, session_id: submit.session_id, enters: submit.enters, remote_control, ...(model ? { model } : {}) };
 }
 
 /**
@@ -196,6 +211,14 @@ export async function deliverFile({ file, cfg, gate = sendGate, line = handoffLi
         results.push({ line: block.line, to, record: block.attrs.record, sent: false, refused: "provider_not_authorized", provider: launcher.provider, why: refused });
         continue;
       }
+      const wrongModel = modelGuard(block.attrs, launcher);
+      if (wrongModel) {
+        results.push({ line: block.line, to, record: block.attrs.record, sent: false, refused: "model_provider_mismatch", provider: launcher.provider, why: wrongModel });
+        continue;
+      }
+    } else if (block.attrs.model) {
+      results.push({ line: block.line, to, record: block.attrs.record, sent: false, refused: "model_not_applicable", why: `session ${valid.target.name} is already running on its own model, so ${block.attrs.model} cannot apply; nothing was typed (jgwill/Miadi#943)` });
+      continue;
     }
     const briefPath = writeBrief(cfg, key, block, file);
     const outcome =

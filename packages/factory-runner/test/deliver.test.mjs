@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { blockKey, deliverFile, deliverToExisting, handoffLine, lineInTranscript, openNew, readLedger, resolveLauncher, submitLine } from "../src/index.js";
+import { blockKey, deliverFile, deliverToExisting, handoffLine, lineInTranscript, modelMatches, openNew, readLedger, resolveLauncher, submitLine } from "../src/index.js";
 import { fakeTmux, scratch, SESSION_ID, testConfig, typedLines, writeAgent, writeTranscript } from "./helpers.mjs";
 
 const name = "connector-261101-9e7e2c1f";
@@ -172,4 +172,85 @@ test("926: deliverFile refuses a connector Codex brief nobody authorized, opens 
   assert.match(r.why, /requester's own choice/);
   assert.deepEqual(t.actions, [], "no session opened, nothing typed");
   assert.equal(readLedger(cfg.ledger).size, 0);
+});
+
+// ── jgwill/Miadi#943: the model reaches the launch line, and the receipt says which model answered ──
+
+const LATER = () => new Date(Date.now() + 60_000).toISOString();
+
+test("943: a brief's model goes on the launch line, and the receipt reads which model answered from the transcript", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { launchers: { claude: { command: "claudeyolochronicle" } } });
+  const t = fakeTmux(cfg, { launcher: "claudeyolochronicle" });
+  writeTranscript(cfg, [
+    { type: "assistant", timestamp: LATER(), message: { model: "<synthetic>" } },
+    { type: "assistant", timestamp: LATER(), isSidechain: true, message: { model: "claude-haiku-5-5" } },
+    { type: "assistant", timestamp: LATER(), message: { model: "claude-sonnet-5-5" } },
+  ]);
+  const attrs = { model: "sonnet", model_source: "jev" };
+  const result = await openNew({ name, cwd: dir, launcher: resolveLauncher({}, cfg), attrs, briefPath: "/b.md", line: handoffLine, cfg, t });
+  assert.equal(result.sent, true, result.why);
+  assert.equal(typedLines(t)[0], `claudeyolochronicle --model sonnet --remote-control ${name}`);
+  assert.equal(result.launcher, `claudeyolochronicle --model sonnet --remote-control ${name}`);
+  assert.deepEqual(result.model, { requested: "sonnet", source: "jev", flag: "--model sonnet", observed: "claude-sonnet-5-5", match: true });
+});
+
+test("943: another model answering is a mismatch in the receipt; an answer from before the launch does not count", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { modelObserveSec: 1 });
+  const t = fakeTmux(cfg);
+  writeTranscript(cfg, [{ type: "assistant", timestamp: LATER(), message: { model: "claude-haiku-5-5" } }]);
+  const wrong = await openNew({ name, cwd: dir, launcher: resolveLauncher({}, cfg), attrs: { model: "opus", model_source: "request" }, briefPath: "/b.md", line: handoffLine, cfg, t });
+  assert.equal(wrong.model.observed, "claude-haiku-5-5");
+  assert.equal(wrong.model.match, false);
+
+  const dir2 = scratch();
+  const cfg2 = testConfig(dir2, {}, { modelObserveSec: 1 });
+  writeTranscript(cfg2, [{ type: "assistant", timestamp: "2026-01-01T00:00:00Z", message: { model: "claude-opus-5-5" } }]);
+  const unseen = await openNew({ name, cwd: dir2, launcher: resolveLauncher({}, cfg2), attrs: { model: "opus", model_source: "jev" }, briefPath: "/b.md", line: handoffLine, cfg: cfg2, t: fakeTmux(cfg2) });
+  assert.equal(unseen.sent, true, "the brief went in; only the proof is missing");
+  assert.equal(unseen.model.observed, null);
+  assert.equal(unseen.model.match, "unknown");
+  assert.match(unseen.model.why, /named no model within 1s/);
+});
+
+test("943: no model and no flag: Claude Code's default still gets its receipt; a brief saying nothing of its model waits for nothing", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir, {}, { modelObserveSec: 1 });
+  writeTranscript(cfg, [{ type: "assistant", timestamp: LATER(), message: { model: "claude-opus-5-5" } }]);
+  const t = fakeTmux(cfg);
+  const cli = await openNew({ name, cwd: dir, launcher: resolveLauncher({}, cfg), attrs: { model_source: "cli_default" }, briefPath: "/b.md", line: handoffLine, cfg, t });
+  assert.doesNotMatch(typedLines(t)[0], /--model/);
+  assert.deepEqual(cli.model, { requested: null, source: "cli_default", flag: null, observed: "claude-opus-5-5", match: "unknown" });
+
+  const dir2 = scratch();
+  const cfg2 = testConfig(dir2);
+  const plain = await openNew({ name, cwd: dir2, launcher: resolveLauncher({}, cfg2), briefPath: "/b.md", line: handoffLine, cfg: cfg2, t: fakeTmux(cfg2) });
+  assert.equal(plain.sent, true);
+  assert.equal(plain.model, undefined);
+});
+
+test("943: deliverFile refuses a model on another provider and on a running session, opens nothing, and keeps it out of the ledger", async () => {
+  const dir = scratch();
+  const cfg = testConfig(dir);
+  const t = fakeTmux(cfg, { sessions: ["running-seat"] });
+  const file = join(dir, "q.md");
+  writeFileSync(file, '<input to="new:s-943" status="send" type="connector-run" provider="pi" model="opus">\nA\n</input>\n<input to="running-seat" status="send" type="connector-run" model="opus">\nB\n</input>\n<input to="new:s-943b" status="send" type="connector-run" model="opus; rm -rf /">\nC\n</input>\n');
+  const results = await deliverFile({ file, cfg, t });
+  assert.equal(results[0].refused, "model_provider_mismatch");
+  assert.match(results[0].why, /would start pi/);
+  assert.equal(results[1].refused, "model_not_applicable");
+  assert.match(results[2].why, /is not one plain word/);
+  assert.equal(results.filter((r) => r.sent).length, 0);
+  assert.deepEqual(t.actions, [], "nothing was opened or typed");
+  assert.equal(readLedger(cfg.ledger).size, 0);
+});
+
+test("943: a model answers under its alias or its own name, and nothing is claimed without both", () => {
+  assert.equal(modelMatches("opus", "claude-opus-5-5"), true);
+  assert.equal(modelMatches("claude-opus-5-5", "claude-opus-5-5"), true);
+  assert.equal(modelMatches("sonnet", "claude-opus-5-5"), false);
+  assert.equal(modelMatches("opus", "claude-opusplan-5"), false);
+  assert.equal(modelMatches(null, "claude-opus-5-5"), "unknown");
+  assert.equal(modelMatches("opus", null), "unknown");
 });

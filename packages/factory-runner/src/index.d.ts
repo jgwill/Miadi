@@ -21,6 +21,7 @@ export interface RunnerConfig {
   claudeDir: string;
   staleAfterHours: number;
   readyTimeoutSec: number;
+  modelObserveSec: number;
   sources: Record<string, string>;
 }
 export declare const REMOTE_CONTROL_ENV: "MIADI_CONNECTOR_CLAUDE_REMOTE_CONTROL";

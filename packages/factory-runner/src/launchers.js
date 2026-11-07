@@ -74,6 +74,21 @@ export function providerGuard(attrs, launcher) {
 }
 
 /**
+ * Whether a brief may name its model on this launcher. A model is a Claude Code model
+ * (jgwill/Miadi#943): a brief naming one for another agent is refused, so nothing runs on a provider
+ * or a model nobody chose. Returns null, or the reason.
+ */
+export function modelGuard(attrs, launcher) {
+  if (!attrs.model || !launcher || launcher.error || launcher.agent === "claude") return null;
+  return `this brief names the Claude Code model ${attrs.model}, but its launcher would start ${launcher.provider} (${launcher.from}); nothing was opened (jgwill/Miadi#943)`;
+}
+
+/** The launch flag that names the model, or null. */
+export function modelFlag(launcher, attrs = {}) {
+  return launcher.agent === "claude" && attrs.model ? `--model ${attrs.model}` : null;
+}
+
+/**
  * The launcher for one brief. An explicit launcher= wins and is read as Claude Code when its
  * program name says so; otherwise provider= (or the default provider) picks from the table.
  * Returns { provider, command, agent, steps, settleSec } or { error }.

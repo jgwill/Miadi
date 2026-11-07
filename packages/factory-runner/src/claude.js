@@ -81,6 +81,47 @@ function tailLines(path, bytes = 1 << 20) {
   }
 }
 
+/**
+ * The model the session's own transcript says answered since `sinceMs`, or null. "<synthetic>" is
+ * Claude Code's own line, and a sidechain is a subagent: neither is the session's model. This, not
+ * the flag on the launch line, is the evidence of what ran (jgwill/Miadi#943).
+ */
+export function modelInTranscript(sessionId, claudeDir, sinceMs = 0) {
+  const path = transcriptPath(sessionId, claudeDir);
+  if (!path) return null;
+  for (const line of tailLines(path)) {
+    if (!line.includes('"assistant"')) continue;
+    let r;
+    try {
+      r = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (r.type !== "assistant" || r.isSidechain) continue;
+    const model = r.message?.model;
+    if (typeof model !== "string" || !model || model === "<synthetic>") continue;
+    if (sinceMs && r.timestamp && Date.parse(r.timestamp) < sinceMs) continue;
+    return model;
+  }
+  return null;
+}
+
+/** Wait for the session's first answer, and read which model gave it. Returns the model, or null at the timeout. */
+export async function waitModel(sessionId, claudeDir, timeoutMs = 120_000, stepMs = 2000, sinceMs = 0) {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const model = modelInTranscript(sessionId, claudeDir, sinceMs);
+    if (model || Date.now() >= end) return model;
+    await sleep(stepMs);
+  }
+}
+
+/** Whether a model answered under a name: the name itself, or the alias of its family (opus answers as claude-opus-5-5). */
+export function modelMatches(requested, observed) {
+  if (!requested || !observed) return "unknown";
+  return observed === requested || observed.startsWith(`claude-${requested}-`);
+}
+
 const squeeze = (s) => String(s).replace(/\s+/g, "");
 
 function promptText(content) {

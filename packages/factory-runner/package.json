@@ -1,6 +1,6 @@
 {
   "name": "@miadi/factory-runner",
-  "version": "0.1.3",
+  "version": "0.1.5",
   "description": "Opens an agent session for each brief in the Miadi factory queue: the brief format the connector writes, queue delivery, tmux session opening, a launcher per provider and its session-start steps (Remote Control for Claude Code). Runs on Ubuntu and Termux, configured by one file.",
   "license": "MIT",
   "author": "Miadi",
