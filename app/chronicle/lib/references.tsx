@@ -35,6 +35,7 @@ import { defaultUrlTransform, type Components } from "react-markdown"
 import {
   artefactReferenceView,
   capabilityArtefactAddress,
+  tmuxArtefactAddress,
   episodeFoundationView,
   episodeReferenceView,
   foundationReferenceView,
@@ -43,6 +44,7 @@ import {
 } from "@miadi/reference-ui"
 import { artefactInfoOf, riseInfoOf } from "./artefactRef"
 import { capabilityInfoOf } from "@/lib/capability-info"
+import { tmuxInfoOf } from "@/lib/tmux-info"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { foundationInfoOf } from "@/lib/foundations"
 import { closingOf, episodeOf } from "@medicine-wheel/client"
@@ -60,15 +62,18 @@ import {
   canonicalRiseRef,
   extractArtefactUris,
   extractCapabilityUris,
+  extractTmuxUris,
   extractChronicleUris,
   extractRiseUris,
   extractWheelRefs,
   isArtefactUri,
   isCapabilityUri,
+  isTmuxUri,
   isFoundationUri,
   isRiseUri,
   parseArtefactUri,
   parseCapabilityUri,
+  parseTmuxUri,
   parseRiseUri,
   isMiadiChronicleUri,
   isWheelRefUri,
@@ -104,11 +109,11 @@ export interface PreparedReferences {
 
 /** True when a text holds anything this layer renders. */
 export function hasReferences(markdown: string): boolean {
-  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt|capability):|\brise:(?:\/\/)?[A-Za-z0-9]|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
+  return /miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|tracing|trace|prompt|capability|tmux):|\brise:(?:\/\/)?[A-Za-z0-9]|\{\{[ \t]*(?:ceremony|circle|foundation):/i.test(markdown)
 }
 
 export function referenceUrlTransform(url: string): string {
-  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) || isArtefactUri(url) || isRiseUri(url) || isCapabilityUri(url) ? url : defaultUrlTransform(url)
+  return isMiadiChronicleUri(url) || isWheelRefUri(url) || isFoundationUri(url) || isArtefactUri(url) || isRiseUri(url) || isCapabilityUri(url) || isTmuxUri(url) ? url : defaultUrlTransform(url)
 }
 
 /** The person viewing the page, from the identity cookie. Null when signed out or unresolvable. */
@@ -266,6 +271,13 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
     if (!parsed || artefactInfos.has(parsed.canonical)) continue
     artefactInfos.set(parsed.canonical, capabilityInfoOf(parsed, { detail: capabilityDetail }))
   }
+  // Tmux sessions (jgwill/Miadi#968): a person signed in sees which ones this front's cockpit opens.
+  const tmuxUris = extractTmuxUris(joined)
+  const tmuxSignedIn = tmuxUris.length > 0 ? (await viewerIdentity()) !== null : false
+  for (const uri of tmuxUris) {
+    const parsed = parseTmuxUri(uri)
+    if (parsed && !artefactInfos.has(parsed.canonical)) artefactInfos.set(parsed.canonical, tmuxInfoOf(parsed, { signedIn: tmuxSignedIn }))
+  }
   // Every lookup at once: a slow wheel costs one timeout, not one per reference.
   await Promise.all(lookups)
 
@@ -289,6 +301,16 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
 
   const a: NonNullable<Components["a"]> = ({ node: _node, ...props }) => {
     const { href, children } = props
+    if (isTmuxUri(href)) {
+      const parsed = parseTmuxUri(href!)
+      if (parsed) {
+        return (
+          <Reference view={artefactReferenceView(tmuxArtefactAddress(parsed), artefactInfos.get(parsed.canonical) ?? null)} LinkComponent={AppLink}>
+            {children}
+          </Reference>
+        )
+      }
+    }
     if (isCapabilityUri(href)) {
       const parsed = parseCapabilityUri(href!)
       if (parsed) {

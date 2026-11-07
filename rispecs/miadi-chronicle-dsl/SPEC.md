@@ -6,6 +6,7 @@
 > v1.5 (2026-10-15): prototypes an episode holds, §11
 > v1.6 (2026-10-15): compaction checkpoints and their layers, §12
 > v1.7 (2026-11-01): capabilities, §13 (Episode 568, the scheme decided by William)
+> v1.8 (2026-11-07): tmux sessions, §14 (jgwill/Miadi#968)
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -667,3 +668,70 @@ holding it (every version when none is given); both then make the wheel edge
 agree with the manifest: removed once no holding of the capability remains,
 the first holding's relation otherwise. The capability node stays.
 
+## 14. Tmux sessions (v1.8)
+
+A tmux session has an address, in the form Guillaume cited in the message of
+commit e7db5c7f (jgwill/Miadi#968):
+
+```
+miadi-tmux:<account>@<host>:<session>
+miadi-tmux://mia@gaia:mino-t3-2611071211-fork1-t5-miadi-film-apt-2611071058
+```
+
+- `<account>` is the Unix account whose tmux server holds the session, compared
+  exactly. tmux keeps one server per account on a host, so a session name means
+  nothing without it.
+- `<host>` is a short or a full name, lowercased. `gaia` and `gaia.example.net`
+  are one host, compared by their first label.
+- `<session>` is spelled the way tmux lets it be spelled: letters, digits, `_`,
+  `+`, `~` and `-`, starting with a letter, a digit or `_`. tmux itself replaces
+  `.` and `:` in a name. A first character of `-` or `=` is refused, because the
+  name reaches tmux as a target.
+- `//` is accepted and dropped from the canonical form; `mc.*` options and a
+  fragment travel as in §1. A person cites it with the `//`, so a terminal links it.
+
+RFC 7595 §3 asks a scheme to say why existing schemes do not serve
+(`foundations/resource-addressing-and-terminal-hypermedia/synthesis.md`):
+
+- `ssh://` names a connection a client makes. Reading this address connects to
+  nothing.
+- `session:<uuid>` names an agent session, which can be resumed in another pane
+  and outlives any one tmux session. This address names the place.
+
+It is a location rather than a persistent identifier
+(`persistent-identification-and-resolution.md`). A closed session's name can be
+used again, and which agent session ran under a name, and when, is in the binding
+line (`/src/_sessiondata/data/terminal_bindings.jsonl`). An address does not say
+the session is alive.
+
+### 14.1 Forms and doors
+
+Every form of §2, §3 and the bare mention applies. `findTextReferences` reports
+`kind: "tmux"`.
+
+- `GET /api/chronicle/resolve?uri=miadi-tmux:…` answers
+  `artefact: { kind: "tmux", id: "<account>@<host>:<session>", exists: true, title: "<session>" }`
+  for any reader. `exists` means the address is well formed. The answer is the
+  address read back, so a chip tells a reader nothing the text did not.
+- `GET /api/chronicle/open?uri=miadi-tmux:…` sends a visitor to sign in, whatever
+  the address names, so a guess learns nothing about the host. It sends a person
+  who is signed in to `/tide?mux=tmux&session=<session>` when the address names the
+  account this service runs as on this host, and the cockpit's own door decides who
+  may enter. Any other address is a readable 404 naming the account and host it
+  holds.
+- `inquiry-weave resolve miadi-tmux:…` prints the open door on each front and the
+  address to cite.
+
+### 14.2 A click
+
+`miadi-chronicle-open` (the `miadi-terminal` package, jgwill/miadi-orchestration-kit#139)
+reads the same grammar.
+
+- In tmux, when the address names this account, this host and a session on this
+  server, the clicking client moves to it, the same move as `choose-session`.
+- Everywhere else, and for an address with a query or a fragment, the browser opens
+  the door, as for every other Miadi address.
+
+A click starts no ssh and types into no pane. The name reaches tmux as one argument
+in an exact-match target (`=<session>:`), so a name that prefixes another session
+does not reach it.

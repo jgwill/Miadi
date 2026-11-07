@@ -362,3 +362,22 @@ test("a miadi-capability: chip opens through the door, shows the kind and the re
   assert.equal(unresolved.kind, "unresolved")
   assert.match(renderReferenceHtml(unresolved), /⬡/)
 })
+
+test("a miadi-tmux: chip opens through the door, shows the session, and keys by its parts (jgwill/Miadi#968)", () => {
+  const uri = "miadi-tmux://mia@gaia:t8-a"
+  const answer = { ok: true, artefact: { kind: "tmux", id: "mia@gaia:t8-a", exists: true, title: "t8-a" } }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "tmux")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent("miadi-tmux:mia@gaia:t8-a"))
+  const html = renderReferenceHtml(view)
+  assert.match(html, /❯ tmux/)
+  assert.match(html, /t8-a/)
+  assert.equal(referenceUrlTransform(() => "")(uri), uri, "the markdown filter lets the scheme through")
+  assert.equal(referenceKey(uri), referenceKey("miadi-tmux:mia@gaia:t8-a"))
+  assert.notEqual(referenceKey(uri), referenceKey("miadi-tmux:mia@ilex:t8-a"))
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "tmux", id: "mia@ilex:t8-a", exists: true } }).kind, "unresolved")
+  const unresolved = viewFromAnswer(uri, null)
+  assert.equal(unresolved.kind, "unresolved")
+  assert.match(renderReferenceHtml(unresolved), /❯/)
+})

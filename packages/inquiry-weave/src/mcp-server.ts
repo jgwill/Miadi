@@ -48,7 +48,8 @@ import { buildChronicleCatalog } from "./catalog.js";
 import { isWheelRefUri } from "./chronicle-dsl.js";
 import { isFoundationUri } from "./foundation-dsl.js";
 import { isCapabilityUri } from "./capability-dsl.js";
-import { readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
+import { isTmuxUri } from "./tmux-dsl.js";
+import { readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
 import {
   answerChronicleAttention,
   getChronicleAttention,
@@ -246,7 +247,7 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-capability:<owner>/<repo>/<kind>/<name>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
+        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-capability:<owner>/<repo>/<kind>/<name>, miadi-tmux:<account>@<host>:<session>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
         verify: { type: "boolean", default: false },
         base: { type: "string", enum: ["local", "internal", "public"], description: "Which front's door leads." },
       },
@@ -610,6 +611,11 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       if (isFoundationUri(uri)) {
         const result = await resolveFoundationRefForTerminal(uri, { bases: options.bases, prefer });
         if (!result) throw new Error(`not a foundation reference: ${uri} — expected miadi-foundation:<slug>[/<file>]`);
+        return result;
+      }
+      if (isTmuxUri(uri)) {
+        const result = resolveTmuxRefForTerminal(uri, { bases: options.bases, prefer });
+        if (!result) throw new Error(`not a tmux reference: ${uri} — expected miadi-tmux:<account>@<host>:<session>`);
         return result;
       }
       if (isCapabilityUri(uri)) {

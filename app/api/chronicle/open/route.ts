@@ -20,8 +20,9 @@ import { mayWrite } from "@/lib/api-access"
 import { roomFileFor } from "@/app/chronicle/lib/roomFile"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { capabilityInfoOf } from "@/lib/capability-info"
+import { tmuxDoorAnswer } from "@/lib/tmux-info"
 import { artefactOpenLocation, riseOpenResolved } from "@/app/chronicle/lib/artefactRef"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
@@ -91,6 +92,13 @@ export async function GET(request: NextRequest) {
     })
   }
   // A capability opens its page (Episode 568); an address the registry does not hold says so here.
+  // A tmux session opens in the cockpit of the host that holds it (jgwill/Miadi#968).
+  const tmux = parseTmuxUri(uri)
+  if (tmux) {
+    const answer = tmuxDoorAnswer(tmux, uri, await requestIsSignedIn(request))
+    if ("elsewhere" in answer) return page(404, "This session is on another host", answer.elsewhere, { href: "/tide", label: "Open this cockpit" })
+    return new Response(null, { status: 302, headers: { Location: answer.location, "Cache-Control": "no-store" } })
+  }
   const capability = parseCapabilityUri(uri)
   if (capability) {
     const info = capabilityInfoOf(capability)

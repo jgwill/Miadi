@@ -240,7 +240,8 @@ export default async function EpisodeRoomPage({
   const roomView = { ...room, companionVoices: [] }
 
   return (
-    <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
+    // data-theme: the room is always dark, so @miadi/reference-ui chips take their dark inks (#968, critic U3).
+    <main data-theme="dark" style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
       {admin ? <AudienceToggle episode={episode} audience={readEpisodeAudience(episode, { root: chronicleRoot() })} /> : null}
       <EpisodeRoomView
         entry={entry}
