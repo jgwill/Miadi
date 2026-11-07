@@ -19,14 +19,14 @@ const ledgers = [];
 after(() => ledgers.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 /** A ledger with one create request, and a review service that records what it is sent. */
-function world({ createStatus = 201, createBody = { id: REVIEW, version: 1 }, transcriptStatus = 201, readiness, body = {} } = {}) {
+function world({ createStatus = 201, createBody = { id: REVIEW, version: 1 }, transcriptStatus = 201, readiness, body = {}, intention, sourceBody = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "miadi-captions-test-"));
   ledgers.push(dir);
   const ledger = new Ledger(join(dir, "ledger.jsonl"));
   const actor = { person_id: "person:g", name: "Guillaume", client_id: "test" };
   const record = { id: `review_operation_request:${randomUUID()}`, kind: "review_operation_request", created_at: new Date().toISOString(), actor, refs: [], evidence_refs: [], approval_state: "awaiting_approval", state: "pending", body: { operation: "create", review_id: null, video_id: VIDEO, ...body } };
   ledger.append(record);
-  const source = { id: `source_intent:${randomUUID()}`, kind: "source_intent", created_at: new Date().toISOString(), actor, refs: [], evidence_refs: [], body: { video_id: VIDEO, readiness: readiness ?? "released_for_review" } };
+  const source = { id: `source_intent:${randomUUID()}`, kind: "source_intent", created_at: new Date().toISOString(), actor, refs: [], evidence_refs: [], ...(intention ? { intention } : {}), body: { video_id: VIDEO, readiness: readiness ?? "released_for_review", ...sourceBody } };
   ledger.append(source);
   const calls = [];
   const fetchImpl = async (url, init) => {
@@ -59,6 +59,30 @@ test("an approved create leaves the video's captions stored as the review's tran
   assert.equal(outcome.transcript.source, "YouTube captions (en-orig)");
   assert.equal(outcome.transcript.covers, "00:02 to 00:05 of 01:00");
   assert.match(projectRequest(w.live()).lines.join("\n"), /Transcript: stored from YouTube captions \(en-orig\), 2 words, 00:02 to 00:05 of 01:00\. No model was called/);
+});
+
+test("a create sends the source's title, description and boundaries, and the receipt says whether the service used them", async () => {
+  const intention = "SAFE TITLE: screenwalk-1-x\nTITLE: screenwalk-1 | Human Title\n\nDESCRIPTION\nFirst paragraph.\n\nNo film exists.\n\nREVIEW BOUNDARIES: Do not infer consent.\nNor a cut.";
+  const words = { title: "screenwalk-1 | Human Title", description: "First paragraph.\n\nNo film exists.", boundaries: "Do not infer consent.\nNor a cut." };
+  const w = world({ intention });
+  const outcome = await w.approve(w.deps());
+  assert.deepEqual(w.calls[0].body, { url: `https://youtu.be/${VIDEO}`, source: words });
+  assert.deepEqual(outcome.source_words, { sent: ["title", "description", "boundaries"], title_taken: false });
+  assert.match(projectRequest(w.live()).lines.join("\n"), /does not use them yet, so this review was written from the video alone/);
+
+  const taken = world({ intention, createBody: { id: REVIEW, version: 1, title: words.title } });
+  const answered = await taken.approve(taken.deps());
+  assert.equal(answered.source_words.title_taken, true);
+  assert.doesNotMatch(projectRequest(taken.live()).lines.join("\n"), /does not use them yet/);
+
+  // Both spellings of today's sources: REVIEW BOUNDARIES: and Review boundaries:.
+  const mixed = world({ intention: "TITLE: T\n\nDESCRIPTION:\nWords.\n\nReview boundaries: preserve exact words." });
+  await mixed.approve(mixed.deps());
+  assert.deepEqual(mixed.calls[0].body.source, { title: "T", description: "Words.", boundaries: "preserve exact words." });
+
+  const typed = world({ sourceBody: { title: "Typed", description: "Typed words", boundaries: "Typed limit" }, intention: "TITLE: not this" });
+  await typed.approve(typed.deps());
+  assert.deepEqual(typed.calls[0].body.source, { title: "Typed", description: "Typed words", boundaries: "Typed limit" });
 });
 
 test("the service is never sent an empty transcript, which it would answer by calling Gemini", async () => {

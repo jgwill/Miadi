@@ -1507,12 +1507,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Register a pending source",
       description:
-        "Register a screenwalk or video as a pending source with its intention and readiness, without generating any review. One per video and purpose: registering again returns the first.",
+        "Register a screenwalk or video as a pending source with its intention and readiness, without generating any review. One per video and purpose: registering again returns the first. Its title, description and boundaries go to generation when a review is approved. Withhold only when a person is on the record without a release: filmed, or their own voice, words or screens shown. A person mentioned, by name or as a kind of user, holds nothing back, so a spoken name is never a reason to withhold.",
       inputSchema: {
         video: z.string().min(1).describe("YouTube URL or video id."),
         intention: z.string().min(1).max(4000),
-        readiness: z.enum(["uploading", "released_for_review", "withheld"]),
+        readiness: z.enum(["uploading", "released_for_review", "withheld"]).describe("withheld only for a person on the record without a release, never because a name is mentioned."),
         purpose: z.string().max(120).default("screenwalk_review"),
+        title: z.string().max(200).optional().describe("What a viewer reads: the review takes this title."),
+        description: z.string().max(8000).optional().describe("What the person wrote under the video, including what has not happened."),
+        boundaries: z.string().max(3000).optional().describe("What the review may not conclude from the video."),
         refs,
       },
       annotations: WRITE,
@@ -1544,7 +1547,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         intention: a.intention,
         idempotency_key: `${video}:${a.purpose}`,
         state: a.readiness === "released_for_review" ? "ready" : a.readiness === "withheld" ? "blocked" : "pending",
-        body: { video_id: video, supplied: a.video, readiness: a.readiness, purpose: a.purpose },
+        body: { video_id: video, supplied: a.video, readiness: a.readiness, purpose: a.purpose, ...(a.title ? { title: a.title } : {}), ...(a.description ? { description: a.description } : {}), ...(a.boundaries ? { boundaries: a.boundaries } : {}) },
       });
     }),
   );
@@ -2413,7 +2416,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Ask a person in a video whether its words may be published",
       description:
-        "A source withheld because another person is in the video waits for that person. This records one question to them, with the video's YouTube captions for them to read, and answers with a link only they decide on, no Miadi sign-in needed. Their yes releases the source and stores the words on the review; their not yet keeps them private, and the source's owner cannot release it around them. It sends nothing: pass consent_url to whoever speaks with that person, or an admin reads the email on approval_url and presses Send.",
+        "For a person on the record in a withheld video: filmed, or their own voice, words or screens shown. A person only mentioned, by name or as a kind of user, needs no question, so never ask because a name is spoken. A person's release from the start of a production will replace this door (jgwill/Miadi#962). This records one question to them, with the video's YouTube captions for them to read, and answers with a link only they decide on, no Miadi sign-in needed. Their yes releases the source and stores the words on the review; their not yet keeps them private, and the source's owner cannot release it around them. It sends nothing: pass consent_url to whoever speaks with that person, or an admin reads the email on approval_url and presses Send.",
       inputSchema: {
         video: z.string().min(1).describe("YouTube URL or video id of a source you registered."),
         person_name: z.string().min(1).max(80).describe("The name they know themselves by; the page greets them with it."),
@@ -2453,7 +2456,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           decider_name: a.person_name,
           ...(a.person_id ? { decider_person_id: a.person_id } : {}),
           ...(a.asked_by ? { asked_by: a.asked_by } : {}),
-          question: a.question ?? `${a.asked_by ?? person.name} recorded this video, and you are in it. May its words be published beside its review?`,
+          question: a.question ?? `${a.asked_by ?? person.name} recorded this video, and you appear in it. May its words be published beside its review?`,
           ...(review?.review_id ? { review_id: review.review_id, review_url: review.url } : {}),
           transcript: answer.text,
           transcript_words: answer.words,
@@ -3027,7 +3030,7 @@ export const TOOL_STATUS: Record<string, string> = {
   request_session_steer: "live, contribute, write tier (one correction to a working agent, forwarded to its runtime; runs inside an approved run's steering grant, else one scoped human decision; get_capabilities.steering says whether the transport works now and which providers have an adapter)",
   revoke_session_steering: "live, contribute, write tier (stops a run's steering, or one steer not yet consumed)",
   request_review_operation: "live, contribute, needs_approval (create also stores the video's YouTube captions as the review's transcript, no model call)",
-  request_participant_consent: "live, contribute (one question to a person in a withheld video, answered on a link only they decide on; sends nothing)",
+  request_participant_consent: "live, contribute (one question to a person on the record in a withheld video, never for a name only mentioned, answered on a link only they decide on; sends nothing)",
   request_screenwalk_reading: "live, contribute, needs_approval (host provider adapter required; stops at editorial decision)",
   request_reading_import: "live, contribute, needs_approval (exact public import; atomic service contract required)",
   request_deep_diver: "live, contribute, needs_approval",

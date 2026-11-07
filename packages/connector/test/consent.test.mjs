@@ -141,7 +141,7 @@ test("not yet keeps the words off the review, and the owner cannot release them 
   const other = "AI8pEq-zgKQ";
   await call("register_source_intent", { video: other, intention: "someone is in it", readiness: "withheld" });
   const asked = await call("request_participant_consent", { video: other, person_name: "Someone" });
-  assert.match(asked.data.body.question, /Guillaume recorded this video, and you are in it/);
+  assert.match(asked.data.body.question, /Guillaume recorded this video, and you appear in it/);
   const before = stored.length;
   const no = await fetch(local(asked.data.consent_url).split("?")[0], form({ k: keyOf(asked.data.consent_url), answer: "not_yet", words: "ask me after the show" }));
   assert.match(await no.text(), /You said not yet/);

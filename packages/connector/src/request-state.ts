@@ -276,6 +276,7 @@ function projectCore(record: ConnectorRecord, ctx: ProjectionContext = {}): Omit
   if (outcomeWord) lines.push(`Outcome: ${outcomeWord}.`);
   if (receiptUrl) lines.push(`Review: ${receiptUrl}`);
   lines.push(...transcriptLines(receipt.transcript));
+  if (receipt.source_words?.title_taken === false) lines.push("The source's title and description were sent, and the review service does not use them yet, so this review was written from the video alone.");
   lines.push(...outstanding);
   return finish(
     {
