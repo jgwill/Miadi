@@ -55,8 +55,9 @@ from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION
-from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, mark_restored,
-                                      put_back_session_id, read_agent_box, release, wait_for_prompt, waiting)
+from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, dismiss as dismiss_draft,
+                                      mark_restored, put_back_session_id, read_agent_box, release, wait_for_prompt,
+                                      waiting)
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
@@ -357,6 +358,26 @@ def plan_tools(snapshot: dict, panes: dict[Address, PaneNow]) -> list[RestoreSte
             step.pane_id = now.pane_id
         steps.append(step)
     return steps
+
+
+AGENT_ACTIONS = {"relaunch", "type"}  # an agent that ran until tmux stopped; a "note" one had exited
+
+
+def launch_lines(drafts: list[Draft], steps: list[RestoreStep]) -> list[Draft]:
+    """The drafts that are the line which launched an agent this restore brings back.
+
+    The shell keeps no line while an agent runs in front of it, so the observer holds the line that
+    started the agent open until the prompt returns, and after a power-off it never does. Typed back,
+    it sat at the prompt the relaunch then typed its resume onto: from 2026-11-05 every restore ran
+    the two lines as one and the agents received ``claudeissue`` as a first prompt. Such a line is
+    a shell draft at the agent's own pane, or any draft that names the agent's session.
+    """
+    agents = [step for step in steps if step.action in AGENT_ACTIONS and step.session_id]
+    at = {(step.session, step.window, step.pane) for step in agents}
+    ids = {step.session_id for step in agents}
+    return [draft for draft in drafts if draft.kind != "agent" and (
+        (draft.kind == "shell" and (draft.session, draft.window, draft.pane) in at)
+        or any(sid in draft.text for sid in ids))]
 
 
 def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[RestoreStep]:
@@ -687,6 +708,17 @@ def restore(
         if tools:
             echo(f"{len(tools)} panes ran a tool that asked to come back (miadi-chronicle)")
             steps += tools
+    launched = launch_lines(drafts, steps)
+    if launched:
+        echo(f"{len(launched)} drafts are the line that launched an agent this restore brings back; "
+             "dismissed, not typed back")
+        drafts = [draft for draft in drafts if draft not in launched]
+        if not dry_run:
+            for draft in launched:
+                try:
+                    dismiss_draft(store, draft.id, "the line that launched the agent this restore brings back")
+                except LookupError:
+                    pass
     if drafts:
         # First, after the closures: typing costs nothing, and behind 78 paced relaunches the
         # person's draft came back 18 minutes after the boot of 2026-10-30 20:34.

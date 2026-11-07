@@ -365,3 +365,31 @@ def test_a_tool_note_travels_in_the_snapshot() -> None:
     raw = ContextSnapshot(terminals=[terminal]).to_dict()
     assert raw["terminals"][0]["tool"] == note
     assert _dict_to_snapshot(raw).terminals[0].tool == note
+
+
+def test_the_line_that_launched_an_agent_is_never_typed_back_under_its_resume() -> None:
+    # t5-presession-draft-audience-2610310555: the 957-character line typed at 2026-11-04 10:38 started
+    # the agent and stayed open as a draft, because the prompt never came back before the power-off.
+    from tide_runtime.agent_restore import RestoreStep, launch_lines
+    from tide_runtime.pane_drafts import Draft
+
+    sid = "d7ffa698-340e-4ab0-b9cd-c70f87857486"
+    relaunch = RestoreStep(action="relaunch", session="t5", window=0, pane=0, session_id=sid, name="",
+                           state="", command=f"claudeissue -n t5 --resume {sid}")
+
+    def draft(text: str, session: str = "t5", box: str = "") -> Draft:
+        return Draft(id=f"d-{len(text)}-{session}", text=text, state="parked", server_started=0.0,
+                     pane_id="%1", session=session, window=0, pane=0, box=box)
+
+    launched = draft(f"claudeissue -n t5 --resume {sid}")
+    elsewhere = draft(f"claude --resume {sid}", session="other")
+    same_pane = draft("miadia -n t5")
+    persons = draft("git status", session="other")
+    in_box = draft("a reply the person had not sent", box="claude")
+    found = launch_lines([launched, elsewhere, same_pane, persons, in_box], [relaunch])
+    assert found == [launched, elsewhere, same_pane]
+    assert launch_lines([persons], [relaunch]) == []
+    # An agent that had exited is only noted: a line at its prompt may be the person's next command.
+    noted = RestoreStep(action="note", session="t5", window=0, pane=0, session_id=sid, name="", state="",
+                        command=f"claudeissue -n t5 --resume {sid}")
+    assert launch_lines([launched, same_pane], [noted]) == []

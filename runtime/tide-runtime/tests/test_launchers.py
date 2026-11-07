@@ -99,6 +99,24 @@ def test_a_first_prompt_after_double_dash_is_not_sent_again_on_resume() -> None:
     assert resume_argv(agent, [])[0] == ["claude", "--model", "haiku", "--resume", "s"]
 
 
+def test_a_second_command_typed_onto_the_same_line_is_never_resumed() -> None:
+    # t5-presession-draft-audience-2610310555, 2026-11-05 and 2026-11-06: a kept draft typed back,
+    # then the resume typed after it. claude read the second "claudeissue" as a first prompt.
+    sid = "d7ffa698-340e-4ab0-b9cd-c70f87857486"
+    own = ["--plugin-dir", "/k", "-n", "t5", "--remote-control", "t5", "--dangerously-skip-permissions"]
+    launchers = [*_launchers(), *build_launchers(
+        parse_aliases("alias claudeissue='MIADI_LAUNCH_ALIAS=x MIADI_SESSION_ISSUE=1 claude '"), {})]
+    once = ["claude", *own, "--resume", sid, "claudeissue", *own, "--resume", sid]
+    twice = ["claude", *own, "--resume", sid, "claudeissue", *own, "--resume", f"{sid}claudeissue", *own,
+             "claudeissue", *own, "--resume", sid]
+    for argv in (once, twice):
+        agent = {"session_id": sid, "launch_alias": "claudeissue", "argv": argv}
+        assert resume_argv(agent, launchers)[0] == ["claudeissue", *own, "--resume", sid]
+    # A name flag keeps its value, whatever it is.
+    agent = {"session_id": "s", "argv": ["claude", "-n", "claudeyolo", "--model", "haiku"]}
+    assert resume_argv(agent, _launchers())[0] == ["claude", "-n", "claudeyolo", "--model", "haiku", "--resume", "s"]
+
+
 HERMES = ["/home/mia/.hermes/hermes-agent/venv/bin/python3", "/home/mia/.hermes/hermes-agent/venv/bin/hermes"]
 PI = ["/home/mia/.nvm/versions/node/v24.18.0/bin/node", "/home/mia/.nvm/versions/node/v24.18.0/bin/pi"]
 

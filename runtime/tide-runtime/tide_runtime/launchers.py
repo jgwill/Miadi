@@ -193,13 +193,33 @@ def infer_launcher(argv: list[str], launchers: list[Launcher]) -> tuple[Launcher
     return best[1], best[2]
 
 
-def strip_resume_flags(args: list[str]) -> list[str]:
+_NAME_FLAGS = {"-n", "--name", "--remote-control"}  # their value is a name, which may be anything
+
+
+def starts_a_command(word: str, names: frozenset[str] | set[str]) -> bool:
+    """True when ``word`` is where a second typed command begins: a launcher's name, alone or
+    glued to the end of the word before it (``<session id>claudeissue``)."""
+    if word in names:
+        return True
+    return any(word.endswith(name) and _SESSION_GLUED.match(word[:-len(name)]) for name in names)
+
+
+_SESSION_GLUED = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def strip_resume_flags(args: list[str], names: frozenset[str] | set[str] = frozenset()) -> list[str]:
     """Drop the flags that pick a conversation, so the resume can pick its own.
 
     ``--`` and every word after it are a first prompt (``mct new --prompt`` launches
     ``claude … -- "<prompt>"``): a restore must not send an old prompt again. Nor the briefing an
     earlier restore gave a session cut off by a power-off: it sits on the command line as a plain
     word, and T2 received the same briefing after four reboots on 2026-10-31.
+
+    A word in ``names`` (the launchers) starts a second command that was typed onto the same shell
+    line, so it and every word after it are dropped. claude reads the first of those words as a
+    first prompt: from 2026-11-05 the restores typed a kept draft back and then the resume after
+    it, and agents received ``claudeissue`` as a prompt at every restore while their command line
+    grew by one copy of itself, to 322 words for one session by 2026-11-06.
     """
     kept: list[str] = []
     index = 0
@@ -207,11 +227,16 @@ def strip_resume_flags(args: list[str]) -> list[str]:
         arg = args[index]
         if arg == "--":
             break
+        after_name_flag = bool(kept) and kept[-1] in _NAME_FLAGS
+        if names and not after_name_flag and starts_a_command(arg, names):
+            break
         if arg in _DROP_FLAGS or arg.startswith(("--resume=", "--session-id=")) or _BRIEFING.match(arg):
             index += 1
             continue
         if arg in _FLAGS_WITH_VALUE:
             has_value = index + 1 < len(args) and not args[index + 1].startswith("-")
+            if has_value and names and starts_a_command(args[index + 1], names):
+                break
             index += 2 if has_value else 1
             continue
         kept.append(arg)
@@ -338,16 +363,18 @@ def resume_argv(agent: dict, launchers: list[Launcher]) -> tuple[list[str], str]
         if command is None:
             return [], f"not a {kind} session the {kind} rule resumes"
         return command, f"{kind} rule"
+    names = {launcher.name for launcher in launchers} | {AGENT}
     alias = str(agent.get("launch_alias") or "")
     if alias:
+        names.add(alias)
         named = next((launcher for launcher in launchers if launcher.name == alias), None)
         args = bracket(argv, named) if named else None
         if args is not None:
-            return [alias, *strip_resume_flags(args), "--resume", session_id], "launch alias"
+            return [alias, *strip_resume_flags(args, names), "--resume", session_id], "launch alias"
     launcher, args = infer_launcher(argv, launchers)
     if launcher is not None:
-        return [launcher.name, *strip_resume_flags(args), "--resume", session_id], "inferred alias"
+        return [launcher.name, *strip_resume_flags(args, names), "--resume", session_id], "inferred alias"
     if not argv:
         return [AGENT, "--resume", session_id], "no command line"
     normalized = _normalized(argv)
-    return [normalized[0], *strip_resume_flags(normalized[1:]), "--resume", session_id], "command line"
+    return [normalized[0], *strip_resume_flags(normalized[1:], names), "--resume", session_id], "command line"
