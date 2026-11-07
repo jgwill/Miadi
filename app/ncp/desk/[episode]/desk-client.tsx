@@ -51,7 +51,9 @@ import { DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
 import { PinnedPanel } from "./pinned-panel"
 import { OutsideMark, useOnWritingHost } from "@/components/writing-host"
-import { UserRound } from "lucide-react"
+import { CircleDashed, Eraser, PanelsTopLeft, TriangleAlert, UserRound, X } from "lucide-react"
+import { FRAME_SLOT, NEW_SLOT, cardIdOf, cardSlot, clearDraft, deskStorage, draftKey, draftsOfDesk } from "@/lib/desk-draft.mjs"
+import { useKeptDraft, type DraftOnPage } from "./kept-draft"
 import { StoryThreads } from "./story-threads"
 import type { BeltData } from "@miadi/wampum-ui"
 import { BeltViews } from "@miadi/wampum-ui/react"
@@ -175,6 +177,84 @@ export function DeskClient(props: Props) {
   const draftChanged = card
     ? draftText !== (currentRevision(card)?.text ?? "") || draftTitle !== (currentRevision(card)?.title ?? "")
     : draftText.trim() !== ""
+
+  // Words not saved yet stay in this browser until they are saved or cleared (jgwill/Miadi#955).
+  const writingSlot = card ? cardSlot(card.id) : NEW_SLOT
+  const writingDraft: DraftOnPage | null = !canWrite
+    ? null
+    : card
+      ? draftChanged
+        ? { text: draftText, title: draftTitle, base: card.revisions.length, ...(page ? { page } : {}) }
+        : null
+      : draftText.trim() || draftTitle.trim()
+        ? { text: draftText, title: draftTitle, surface, ...(stageAct ? { act: stageAct } : {}), ...(page ? { page } : {}) }
+        : null
+  const keptWords = useKeptDraft({
+    episode: episode.name,
+    author: authorKey,
+    slot: writingSlot,
+    enabled: canWrite,
+    draft: writingDraft,
+    onRestore: (kept) => {
+      setDraftText(kept.text)
+      setDraftTitle(kept.title ?? "")
+      setPage(kept.page ?? null)
+      if (cardIdOf(writingSlot)) return
+      setStageAct(kept.act ?? null)
+      if (kept.surface === UNSORTED || SURFACES.some((s) => s.kind === kept.surface)) setSurface(kept.surface as CardSurface)
+    },
+  })
+  const frameNow = desk ? currentFrame(desk) : undefined
+  const keptFrame = useKeptDraft({
+    episode: episode.name,
+    author: authorKey,
+    slot: FRAME_SLOT,
+    enabled: canWrite,
+    draft: canWrite && frameDraft !== null && frameDraft.trim() && frameDraft !== (frameNow?.text ?? "") ? { text: frameDraft, base: frameNow?.n ?? 0 } : null,
+    onRestore: (kept) => setFrameDraft(kept.text),
+  })
+  /** The clear of restored words, waiting for its confirm. */
+  const [confirmClear, setConfirmClear] = useState(false)
+  /** Other slots of this desk holding unsaved words. */
+  const [keptElsewhere, setKeptElsewhere] = useState<{ slot: string; label: string; card: Card | null }[]>([])
+
+  // A closed tab may have left its words on a card, so that card is the one that opens.
+  useEffect(() => {
+    if (!canWrite) return
+    const storage = deskStorage()
+    const newest = storage ? draftsOfDesk(storage, episode.name, authorKey).find((d: { slot: string }) => d.slot !== FRAME_SLOT) : undefined
+    const id = newest ? cardIdOf(newest.slot) : null
+    const left = id ? props.initialDesk?.cards.find((c) => c.id === id) : undefined
+    if (left) open(left)
+    // Read once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const hasDraftHere = writingDraft !== null
+  useEffect(() => {
+    if (!canWrite) return
+    const storage = deskStorage()
+    if (!storage) return
+    setKeptElsewhere(
+      draftsOfDesk(storage, episode.name, authorKey).flatMap(({ slot, draft }: { slot: string; draft: { title?: string; text: string } }) => {
+        if (slot === FRAME_SLOT || slot === writingSlot) return []
+        const id = cardIdOf(slot)
+        const held = id ? desk?.cards.find((c) => c.id === id) : undefined
+        if (id && !held) return []
+        return [{ slot, label: held ? (currentRevision(held)?.title ?? (firstLine(draft.text).slice(0, 40) || "A card")) : "A new card", card: held ?? null }]
+      }),
+    )
+  }, [canWrite, desk, episode.name, authorKey, writingSlot, hasDraftHere])
+
+  /** Put back what is saved, or nothing for a new card. The keeper then forgets the draft. */
+  function clearWords() {
+    const rev = card ? currentRevision(card) : undefined
+    setDraftText(rev?.text ?? "")
+    setDraftTitle(rev?.title ?? "")
+    setPage(null)
+    if (!card) setStageAct(null)
+    setConfirmClear(false)
+  }
 
   function open(c: Card | null) {
     setOpenId(c?.id ?? null)
@@ -333,6 +413,8 @@ export function DeskClient(props: Props) {
         into ? `Saved as revision 1, onstage in act ${into}.` : "Saved as revision 1.",
       )
       if (saved) {
+        const storage = deskStorage()
+        if (storage) clearDraft(storage, draftKey(episode.name, authorKey, NEW_SLOT))
         setOpenId(id)
         setStageAct(null)
         setPage(null)
@@ -774,7 +856,7 @@ export function DeskClient(props: Props) {
   )
 
   // The frame of the work, in the author's words: the genre, the world, the transformation (Episode 560, B3).
-  const frame = desk ? currentFrame(desk) : undefined
+  const frame = frameNow
   const framePanel = (
     <div className="desk-paper rounded-xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -802,6 +884,18 @@ export function DeskClient(props: Props) {
             onChange={(e) => setFrameDraft(e.target.value)}
             placeholder="The genre, the world, the transformation."
           />
+          {keptFrame.restored && (
+            <p role="status" className="flex items-start gap-1.5 text-xs text-slate-300">
+              <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+              <span>These words are not saved yet. This device kept them, and nothing has left it.</span>
+            </p>
+          )}
+          {keptFrame.failed && (
+            <p role="alert" className="flex items-start gap-1.5 text-xs text-slate-300">
+              <TriangleAlert aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+              <span>This browser cannot keep unsaved words, so save before you leave.</span>
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <StudioButton
               variant="primary"
@@ -892,6 +986,60 @@ export function DeskClient(props: Props) {
           disabled={!canWrite}
           placeholder="Start with what only you can say."
         />
+        {keptWords.restored && hasDraftHere && (
+          <div role="status" className="mt-2 space-y-2 text-xs text-slate-300">
+            <p className="flex items-start gap-1.5">
+              <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+              <span>
+                These words are not saved yet. This device kept them, and nothing has left it.
+                {card && keptWords.restored.base !== undefined && keptWords.restored.base !== card.revisions.length
+                  ? ` You wrote them on revision ${keptWords.restored.base}, and this card is now at revision ${card.revisions.length}. Saving makes a new revision and keeps every earlier one.`
+                  : ""}
+              </span>
+            </p>
+            {confirmClear ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Clear them from this device? They were never saved, so they cannot come back.</span>
+                <StudioButton className="miadi-press flex items-center gap-1.5" onClick={clearWords}>
+                  <Eraser aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+                  Clear them
+                </StudioButton>
+                <StudioButton className="miadi-press flex items-center gap-1.5" onClick={() => setConfirmClear(false)}>
+                  <X aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+                  Keep them
+                </StudioButton>
+              </div>
+            ) : (
+              <StudioButton className="miadi-press flex items-center gap-1.5" onClick={() => setConfirmClear(true)} disabled={busy || recording}>
+                <Eraser aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+                Clear these words
+              </StudioButton>
+            )}
+          </div>
+        )}
+        {keptWords.otherTab && (
+          <p role="status" className="mt-2 flex items-start gap-1.5 text-xs text-slate-300">
+            <PanelsTopLeft aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+            <span>Another tab is writing here too. Each tab shows its own words, and this device keeps whichever was typed last.</span>
+          </p>
+        )}
+        {keptWords.failed && (
+          <p role="alert" className="mt-2 flex items-start gap-1.5 text-xs text-slate-300">
+            <TriangleAlert aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+            <span>This browser cannot keep unsaved words, so save before you leave.</span>
+          </p>
+        )}
+        {keptElsewhere.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+            <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+            <span>Unsaved words also wait on:</span>
+            {keptElsewhere.map((held) => (
+              <StudioButton key={held.slot} className="miadi-press" onClick={() => open(held.card)} disabled={busy || recording}>
+                {held.label}
+              </StudioButton>
+            ))}
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {canWrite && (
             <DeskRecord endpoint={`${api}/transcribe${query}`} onBusy={setRecording} disabled={busy} labels={{ record: "Record my words" }} onText={(t) => setDraftText((prior) => appendSaid(prior, t.text))} />
