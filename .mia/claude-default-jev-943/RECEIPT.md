@@ -53,6 +53,16 @@ The reader's second pass, on the merged tree, found no blocker. Its R17 (a rerun
 
 Mine against the reader's: E1, E2, E3 and E5 held. E4 did not: the lock across the Jev call is correct. E6 was not tested. I predicted none of R1, R2, R5 to R11.
 
+## Production
+
+Released 2026-11-06 from main at 477398cd, after #944 (dcc77bb6).
+
+- Runner 0.1.5, installed globally at `/usr/bin/miadi-factory-runner`. Connector 0.1.29: `/health` local and public answers `0.1.29`. The tarball's `dist/version.js` says 0.1.29, its ranges are real versions, a clean install loads, and `verify-published-deps.mjs` found 61 packages clean.
+- `provider_capabilities` through the local door: `explicit_only` is codex, pi, copilot; Claude Code is installed with sign-in evidence; `router` is reachable; `claude_models.configured` is opus.
+- `mission_model_preflight` on this mission with `consult_jev`: Jev chose `claude:sonnet` for implementation at confidence 1, 609 ms, 0 credits, among the four Claude Code models.
+- :3335 build `UnwTMUMZUenzUO-j_vmL3` from 477398cd, with no dependency bump: 200 on `/`, `/admin`, `/missions`, `/api/health`, and on the public front. The 27 `@medicine-wheel` patches behind their ranges are left to the 05:30 sweep.
+- The admin fix (#946) in that build: `.mia/admin-menu-946/walk.jsonl` opens the person actions menu and presses nothing in it. No screenshots are kept: they show people's emails and an account code.
+
 ## Not shown
 
 A launch through a person's real approval. Only a person approves, and the proof has to be a request made after the release: requests already pending carry no routing mark, launch as they were approved, and show no `model` in `mission_status`.
