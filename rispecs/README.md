@@ -273,6 +273,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`stc-steering/`](./stc-steering/) | STC steering — Mino-Bimaadizi-Daa |
 | [`storytelling/`](./storytelling/) | Storytelling integration and lattice |
 | [`swarm/`](./swarm/) | Swarm (draft) |
+| [`terminal-session-addressing/`](./terminal-session-addressing/) | Terminal session addressing: a session cited by `miadi-tmux:`, followed back through a door (jgwill/Miadi#968) |
 | [`tide-runtime/`](./tide-runtime/) | Tide runtime (`ironsilk`, `tide` CLI, `/tide` cockpit) |
 | [`view-system/`](./view-system/) | View System: file viewer and raw content exposure |
 | [`voice-episode-binding/`](./voice-episode-binding/) | Voice–Episode Binding |
