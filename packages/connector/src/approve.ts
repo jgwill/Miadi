@@ -304,6 +304,16 @@ async function reviewLeftBy(deps: ApprovalDeps, response: unknown, videoId: stri
   }
 }
 
+/** The video of a review a request names only by its id. Unknown when the service cannot say: the request then runs without the source's words. */
+async function videoOfReview(deps: ApprovalDeps, reviewId: string): Promise<string | null> {
+  try {
+    const review = await new ReviewClient(deps.config.reviewUrl, deps.config.reviewToken, deps.fetchImpl ?? fetch).get(reviewId);
+    return typeof review?.video_id === "string" ? review.video_id : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function executeApproved(record: ConnectorRecord, approver: MiadiPerson, deps: ApprovalDeps, instructions?: string): Promise<Record<string, unknown>> {
   const f = deps.fetchImpl ?? fetch;
   const b = record.body as Record<string, any>;
@@ -356,15 +366,17 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       return queueBrief();
     case "review_operation_request": {
       const url = b.video_id ? `https://youtu.be/${b.video_id}` : undefined;
-      // The person's title, description and boundaries go with the URL, so generation does not read the video alone (jgwill/Miadi#963).
-      const words = b.operation === "create" ? sourceWordsOf(current(deps.ledger.all()).find((x) => x.kind === "source_intent" && x.body.video_id === b.video_id)) : null;
+      // The person's title, description and boundaries go with every generation, so it does not read the video alone. The
+      // service keeps none of them, so a new version sends them again (jgwill/Miadi#963).
+      const video = b.operation === "create" ? b.video_id : b.operation === "new_version" ? (b.video_id ?? (await videoOfReview(deps, b.review_id))) : null;
+      const words = video ? sourceWordsOf(current(deps.ledger.all()).find((x) => x.kind === "source_intent" && x.body.video_id === video)) : null;
       const r =
         b.operation === "create"
           ? await reviewCall("POST", "/api/reviews", { url, ...(words ? { source: words } : {}) })
           : b.operation === "import_markdown"
             ? await reviewCall("POST", "/api/reviews/import", { url, markdown: b.markdown })
             : b.operation === "new_version"
-              ? await reviewCall("POST", `/api/reviews/${b.review_id}/versions`, b.transcript ? { transcript: b.transcript } : {})
+              ? await reviewCall("POST", `/api/reviews/${b.review_id}/versions`, { ...(b.transcript ? { transcript: b.transcript } : {}), ...(words ? { source: words } : {}) })
               : await reviewCall("POST", `/api/reviews/${b.review_id}/transcript`, { transcript: b.transcript });
       const answeredTitle = (r.response as { title?: unknown } | null)?.title;
       const result = {

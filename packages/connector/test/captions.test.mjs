@@ -19,7 +19,7 @@ const ledgers = [];
 after(() => ledgers.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 /** A ledger with one create request, and a review service that records what it is sent. */
-function world({ createStatus = 201, createBody = { id: REVIEW, version: 1 }, transcriptStatus = 201, readiness, body = {}, intention, sourceBody = {} } = {}) {
+function world({ createStatus = 201, createBody = { id: REVIEW, version: 1 }, transcriptStatus = 201, readiness, body = {}, intention, sourceBody = {}, reviewLookup } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "miadi-captions-test-"));
   ledgers.push(dir);
   const ledger = new Ledger(join(dir, "ledger.jsonl"));
@@ -33,6 +33,8 @@ function world({ createStatus = 201, createBody = { id: REVIEW, version: 1 }, tr
     calls.push({ url: String(url), method: init.method, body: init.body ? JSON.parse(init.body) : undefined });
     if (String(url).endsWith("/api/reviews")) return new Response(JSON.stringify(createBody), { status: createStatus });
     if (String(url).endsWith("/transcript")) return new Response("{}", { status: transcriptStatus });
+    if (String(url).endsWith("/versions")) return new Response(JSON.stringify(createBody), { status: createStatus });
+    if (String(url).includes(`/review/${REVIEW}/json`)) return reviewLookup === "fails" ? new Response("{}", { status: 500 }) : new Response(JSON.stringify({ id: REVIEW, video_id: VIDEO }), { status: 200 });
     throw new Error(`unexpected ${url}`);
   };
   const captionCalls = [];
@@ -83,6 +85,33 @@ test("a create sends the source's title, description and boundaries, and the rec
   const typed = world({ sourceBody: { title: "Typed", description: "Typed words", boundaries: "Typed limit" }, intention: "TITLE: not this" });
   await typed.approve(typed.deps());
   assert.deepEqual(typed.calls[0].body.source, { title: "Typed", description: "Typed words", boundaries: "Typed limit" });
+});
+
+test("an approved new version sends the source's words again, found through the review's video", async () => {
+  const intention = "TITLE: screenwalk-1 | Human Title\n\nDESCRIPTION\nNo film exists.\n\nReview boundaries: Do not infer consent.";
+  const words = { title: "screenwalk-1 | Human Title", description: "No film exists.", boundaries: "Do not infer consent." };
+  const posted = (w) => w.calls.find((c) => c.url.endsWith("/versions"));
+
+  const w = world({ intention, body: { operation: "new_version", review_id: REVIEW, video_id: null }, createBody: { id: REVIEW, version: 2, title: words.title } });
+  const outcome = await w.approve(w.deps());
+  assert.equal(posted(w).url, `http://reviews.test/api/reviews/${REVIEW}/versions`);
+  assert.deepEqual(posted(w).body, { source: words });
+  assert.equal(outcome.source_words.title_taken, true);
+  assert.equal(outcome.transcript, undefined, "the captions step belongs to a create");
+
+  const withText = world({ intention, body: { operation: "new_version", review_id: REVIEW, video_id: null, transcript: "[00:01] the words" } });
+  await withText.approve(withText.deps());
+  assert.deepEqual(posted(withText).body, { transcript: "[00:01] the words", source: words });
+
+  // No source registered, or a service that cannot name the video: the version runs as it did, and nothing says it used words it did not send.
+  const plain = world({ body: { operation: "new_version", review_id: REVIEW, video_id: null } });
+  const plainOutcome = await plain.approve(plain.deps());
+  assert.deepEqual(posted(plain).body, {});
+  assert.equal(plainOutcome.source_words, undefined);
+  const unknown = world({ intention, reviewLookup: "fails", body: { operation: "new_version", review_id: REVIEW, video_id: null } });
+  const unknownOutcome = await unknown.approve(unknown.deps());
+  assert.equal(unknownOutcome.outcome, "done");
+  assert.deepEqual(posted(unknown).body, {});
 });
 
 test("the service is never sent an empty transcript, which it would answer by calling Gemini", async () => {
