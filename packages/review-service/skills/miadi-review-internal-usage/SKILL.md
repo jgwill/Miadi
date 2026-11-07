@@ -5,8 +5,9 @@ description: >
   video is to learn what it could change in how Miadi is built, and for whom. Takes a
   review already published by miadi-review (step 1) and grounded by
   miadi-review-academic-fields (step 2). Adds Related Review (at most 55 words),
-  Internal Usage proposals tied to named teams and real packages, and Definitions where
-  a term means something different in Miadi, before Sources. Use when asked how a video
+  Internal Usage proposals tied to named teams and real packages, Definitions where
+  a term means something different in Miadi, and Inquiries a person can submit to the
+  factory, before Sources. Use when asked how a video
   could enhance our systems, which review relates to which, where an idea could apply
   internally, or what a term means for us. Not for creating or fact-checking reviews
   (steps 1 and 2).
@@ -15,7 +16,7 @@ user-invokable: true
 disable-model-invocation: false
 metadata:
   author: Miadi
-  version: "0.1.0"
+  version: "0.2.0"
   issue: jgwill/Miadi#692
   companion: miadi-review-academic-fields
 ---
@@ -86,6 +87,35 @@ Add a definition wherever a term means one thing in the video and another in Mia
 - **Internal Usage.** It proposes; it does not report.
 
 Reuse existing definitions word for word when they still hold. Change them only when the source they cite has changed.
+
+## 4. Inquiries
+
+Assume the summary, the aspects, the academic survey and the internal usage read better than the work really is. This section says where, and gives a person what they can submit to the factory. Worked examples: `4057c580` v4 and `538734f6` v4, 2026-11-07.
+
+```markdown
+## Inquiries
+
+### Where this reads better than it is
+<bullets, each naming a claim above and what it rests on>
+
+### Questions to take further
+#### RQ1. <one question>
+- **Why here:** <what happened in this session that raises it>
+- **Starts from:** <existing miadi-foundation: packets or an episode's packet>
+- **Would support:** <owner/repo#n or a named practice>
+- **Deep Research:** <a prompt a person can paste, ending "Cite primary sources.">
+- **Would land as:** <a new foundation on miadi-chronicle://N, or an addition to a named one>
+
+### How to submit one
+<open_inquiry, Deep Research, save_research, request_inquiry_episode, then a seat shapes the foundation and chronicle_episode_foundation holds it>
+```
+
+- Each question comes from something that happened, never from the topic in general.
+- Name the reviewer's own position when it reviews its own session.
+- Check that every foundation, episode and issue you name exists. A question states no finding, and cites nothing it has not read.
+- It goes after Internal Usage and Definitions, and before `## Sources`. Nothing in it has been submitted until a person submits it.
+
+William, 2026-11-07: "we can start by assuming that the content of the summary, all of the aspect, the academic survey, and all of these things, it's going to claim and it's going to look like better than it really is", and "it would give the user what they could actually submit the factory, for example, to do a deep search and add deep research foundation as a foundation to the actual episode where the review is actually used to support future implementation".
 
 ## Before and after publishing
 
