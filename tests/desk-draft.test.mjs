@@ -140,6 +140,23 @@ test("a saved new card forgets its draft, and only after the save succeeded", ()
   assert.match(client, /if \(saved\) \{\s*const storage = deskStorage\(\)\s*if \(storage\) clearDraft\(storage, draftKey\(episode\.name, authorKey, NEW_SLOT\)\)/)
 })
 
+test("a confirm belongs to the words it was asked about: opening a card closes it", () => {
+  assert.match(client, /function open\(c: Card \| null\) \{[\s\S]{0,160}setConfirmClear\(false\)/)
+})
+
+test("leaving the frame's unsaved words asks first", () => {
+  assert.match(client, /if \(frameDraft\.trim\(\) && frameDraft !== \(frame\?\.text \?\? ""\)\) setConfirmFrameClear\(true\)/)
+})
+
+test("saving or changing the frame's words closes the question asked about them", () => {
+  assert.match(client, /if \(saved\) \{\s*setFrameDraft\(null\)\s*setConfirmFrameClear\(false\)/)
+  assert.match(client, /setFrameDraft\(e\.target\.value\)\s*setConfirmFrameClear\(false\)/)
+})
+
+test("the line about unsaved words comes before the title, where a person returning sees it", () => {
+  assert.ok(client.indexOf("<UnsavedLine>") < client.indexOf('htmlFor="desk-title"'))
+})
+
 test("the frame is kept like a card, and the desk never fills it by itself", () => {
   assert.match(client, /slot: FRAME_SLOT/)
   assert.match(client, /onRestore: \(kept\) => setFrameDraft\(kept\.text\)/)

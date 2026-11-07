@@ -7,7 +7,7 @@
 // Ref: jgwill/Miadi#780.
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   ACTS,
   SURFACES,
@@ -51,7 +51,7 @@ import { DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
 import { PinnedPanel } from "./pinned-panel"
 import { OutsideMark, useOnWritingHost } from "@/components/writing-host"
-import { CircleDashed, Eraser, PanelsTopLeft, TriangleAlert, UserRound, X } from "lucide-react"
+import { ArrowDownToLine, CircleDashed, Eraser, PanelsTopLeft, TriangleAlert, UserRound, X } from "lucide-react"
 import { FRAME_SLOT, NEW_SLOT, cardIdOf, cardSlot, clearDraft, deskStorage, draftKey, draftsOfDesk } from "@/lib/desk-draft.mjs"
 import { useKeptDraft, type DraftOnPage } from "./kept-draft"
 import { StoryThreads } from "./story-threads"
@@ -116,6 +116,55 @@ function AddressChip({ address, onRemove, onBelt }: { address: string; onRemove?
     </span>
   )
 }
+
+/** The line that says words are kept and not saved (jgwill/Miadi#955). */
+function UnsavedLine({ children }: { children?: React.ReactNode }) {
+  return (
+    <p role="status" className="flex items-start gap-1.5 text-sm text-slate-300">
+      <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto", marginTop: 3, color: "var(--paper-muted)" }} />
+      <span>These words are not saved yet. This device kept them, and nothing has left it.{children}</span>
+    </p>
+  )
+}
+
+/** Unsaved words cannot come back, so forgetting them asks first and names what goes with them. */
+function ClearConfirm({ alsoDrops, onClear, onKeep }: { alsoDrops?: string; onClear: () => void; onKeep: () => void }) {
+  return (
+    <div className="space-y-2 rounded border p-2 text-sm text-slate-300" style={{ borderColor: "var(--paper-ochre)" }}>
+      <p className="flex items-start gap-1.5">
+        <TriangleAlert aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto", marginTop: 3, color: "var(--paper-ochre)" }} />
+        <span>Clear them from this device? They were never saved, so they cannot come back.{alsoDrops ? ` ${alsoDrops}` : ""}</span>
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <StudioButton className="miadi-press flex items-center gap-1.5" onClick={onClear}>
+          <Eraser aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+          Clear them
+        </StudioButton>
+        <StudioButton className="miadi-press flex items-center gap-1.5" onClick={onKeep} autoFocus>
+          <X aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+          Keep them
+        </StudioButton>
+      </div>
+    </div>
+  )
+}
+
+/** A line about keeping words that needs a person's attention or tells them about another tab. */
+function KeepNote({ alert = false, children }: { alert?: boolean; children: React.ReactNode }) {
+  const Icon = alert ? TriangleAlert : PanelsTopLeft
+  return (
+    <p role={alert ? "alert" : "status"} className="flex items-start gap-1.5 text-sm text-slate-300">
+      <Icon aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto", marginTop: 3, color: alert ? "var(--paper-ochre)" : "var(--paper-muted)" }} />
+      <span>{children}</span>
+    </p>
+  )
+}
+
+/** Focus a control that appears with the next render, so a person's place stays where they were working. */
+const focusSoon = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
+
+const CANNOT_KEEP = "This browser cannot keep unsaved words, so save before you leave."
+const OTHER_TAB = "Another tab is writing here too. Each tab shows its own words, and this device keeps whichever was typed last."
 
 export function DeskClient(props: Props) {
   const onWritingHost = useOnWritingHost()
@@ -215,6 +264,7 @@ export function DeskClient(props: Props) {
   })
   /** The clear of restored words, waiting for its confirm. */
   const [confirmClear, setConfirmClear] = useState(false)
+  const [confirmFrameClear, setConfirmFrameClear] = useState(false)
   /** Other slots of this desk holding unsaved words. */
   const [keptElsewhere, setKeptElsewhere] = useState<{ slot: string; label: string; card: Card | null }[]>([])
 
@@ -230,6 +280,19 @@ export function DeskClient(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // On a short screen the frame and the tabs push the words below the fold, so a person coming back is brought to them.
+  const broughtBack = useRef(false)
+  const restoredHere = keptWords.restored !== null
+  const frameRestored = keptFrame.restored !== null
+  useEffect(() => {
+    if (!restoredHere || broughtBack.current) return
+    broughtBack.current = true
+    // Unsaved words on the frame are at the top of the column, and scrolling past them would hide them.
+    if (frameRestored) return
+    const text = document.getElementById("desk-text")
+    if (text && text.getBoundingClientRect().top > window.innerHeight - 120) document.getElementById("desk-writing")?.scrollIntoView({ block: "start" })
+  }, [restoredHere, frameRestored])
+
   const hasDraftHere = writingDraft !== null
   useEffect(() => {
     if (!canWrite) return
@@ -241,7 +304,8 @@ export function DeskClient(props: Props) {
         const id = cardIdOf(slot)
         const held = id ? desk?.cards.find((c) => c.id === id) : undefined
         if (id && !held) return []
-        return [{ slot, label: held ? (currentRevision(held)?.title ?? (firstLine(draft.text).slice(0, 40) || "A card")) : "A new card", card: held ?? null }]
+        const name = draft.title?.trim() || (held ? currentRevision(held)?.title : undefined) || firstLine(draft.text) || "A card"
+        return [{ slot, label: held ? name : `New: ${name}`, card: held ?? null }]
       }),
     )
   }, [canWrite, desk, episode.name, authorKey, writingSlot, hasDraftHere])
@@ -254,9 +318,12 @@ export function DeskClient(props: Props) {
     setPage(null)
     if (!card) setStageAct(null)
     setConfirmClear(false)
+    document.getElementById("desk-text")?.focus()
   }
 
   function open(c: Card | null) {
+    // A confirm belongs to the words it was asked about, never to the next card's.
+    setConfirmClear(false)
     setOpenId(c?.id ?? null)
     const rev = c ? currentRevision(c) : undefined
     setDraftTitle(rev?.title ?? "")
@@ -862,7 +929,7 @@ export function DeskClient(props: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Eyebrow>{frame ? `The frame of the work · revision ${frame.n}` : "The frame of the work"}</Eyebrow>
         {canWrite && frameDraft === null && (
-          <StudioButton onClick={() => setFrameDraft(frame?.text ?? "")} disabled={busy}>
+          <StudioButton id="desk-frame-open" onClick={() => setFrameDraft(frame?.text ?? "")} disabled={busy}>
             {frame ? "Revise the frame" : "Write the frame"}
           </StudioButton>
         )}
@@ -881,20 +948,27 @@ export function DeskClient(props: Props) {
             aria-label="The frame of the work"
             rows={6}
             value={frameDraft}
-            onChange={(e) => setFrameDraft(e.target.value)}
+            onChange={(e) => {
+              setFrameDraft(e.target.value)
+              setConfirmFrameClear(false)
+            }}
             placeholder="The genre, the world, the transformation."
           />
-          {keptFrame.restored && (
-            <p role="status" className="flex items-start gap-1.5 text-xs text-slate-300">
-              <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
-              <span>These words are not saved yet. This device kept them, and nothing has left it.</span>
-            </p>
-          )}
-          {keptFrame.failed && (
-            <p role="alert" className="flex items-start gap-1.5 text-xs text-slate-300">
-              <TriangleAlert aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
-              <span>This browser cannot keep unsaved words, so save before you leave.</span>
-            </p>
+          {keptFrame.restored && <UnsavedLine />}
+          {keptFrame.otherTab && <KeepNote>{OTHER_TAB}</KeepNote>}
+          {keptFrame.failed && <KeepNote alert>{CANNOT_KEEP}</KeepNote>}
+          {confirmFrameClear && (
+            <ClearConfirm
+              onClear={() => {
+                setFrameDraft(null)
+                setConfirmFrameClear(false)
+                focusSoon("desk-frame-open")
+              }}
+              onKeep={() => {
+                setConfirmFrameClear(false)
+                focusSoon("desk-frame-cancel")
+              }}
+            />
           )}
           <div className="flex flex-wrap gap-2">
             <StudioButton
@@ -903,14 +977,28 @@ export function DeskClient(props: Props) {
               onClick={async () => {
                 const n = (frame?.n ?? 0) + 1
                 const saved = await commit((d) => reviseFrame(d, { text: frameDraft, at: now() }), n === 1 ? "The frame is saved as revision 1." : `The frame is saved as revision ${n}. Revision ${n - 1} is kept as it was.`)
-                if (saved) setFrameDraft(null)
+                if (saved) {
+                  setFrameDraft(null)
+                  setConfirmFrameClear(false)
+                }
               }}
             >
               Save the frame
             </StudioButton>
-            <StudioButton onClick={() => setFrameDraft(null)} disabled={busy}>
-              Cancel
-            </StudioButton>
+            {!confirmFrameClear && (
+              <StudioButton
+                id="desk-frame-cancel"
+                onClick={() => {
+                  // Words that differ from what is saved exist nowhere else, so leaving them asks first.
+                  if (frameDraft.trim() && frameDraft !== (frame?.text ?? "")) setConfirmFrameClear(true)
+                  else setFrameDraft(null)
+                }}
+                disabled={busy}
+                aria-expanded={false}
+              >
+                Cancel
+              </StudioButton>
+            )}
           </div>
         </div>
       )}
@@ -950,7 +1038,7 @@ export function DeskClient(props: Props) {
         ))}
       </div>
 
-      <div className="desk-paper rounded-xl p-4 sm:p-5">
+      <div id="desk-writing" className="desk-paper rounded-xl p-4 sm:p-5">
         <div className="mb-2 flex items-center justify-between gap-2">
           <Eyebrow>{card ? `${labelOf(card.surface)} · revision ${card.revisions.length}` : surface === UNSORTED ? "New · placed later" : `New · ${labelOf(surface)}`}</Eyebrow>
           {card && (
@@ -959,6 +1047,31 @@ export function DeskClient(props: Props) {
             </StudioButton>
           )}
         </div>
+        {keptWords.restored && hasDraftHere && (
+          <div className="mb-3 space-y-2">
+            <UnsavedLine>
+              {card && keptWords.restored.base !== undefined && keptWords.restored.base !== card.revisions.length
+                ? ` You wrote them on revision ${keptWords.restored.base}, and this card is now at revision ${card.revisions.length}. Saving makes a new revision and keeps every earlier one.`
+                : ""}
+            </UnsavedLine>
+            {!confirmClear && (
+              <StudioButton id="desk-clear-words" className="miadi-press flex items-center gap-1.5" aria-expanded={false} onClick={() => setConfirmClear(true)} disabled={busy || recording}>
+                <Eraser aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+                Clear these words
+              </StudioButton>
+            )}
+            {confirmClear && (
+              <ClearConfirm
+                alsoDrops={[page ? "The page you brought in stays in the episode, uncited." : "", !card && stageAct ? `Its place in act ${stageAct} goes too.` : ""].filter(Boolean).join(" ")}
+                onClear={clearWords}
+                onKeep={() => {
+                  setConfirmClear(false)
+                  focusSoon("desk-clear-words")
+                }}
+              />
+            )}
+          </div>
+        )}
         <label className="mb-1 block text-xs text-slate-400" htmlFor="desk-title">
           Title (yours, optional)
         </label>
@@ -986,56 +1099,24 @@ export function DeskClient(props: Props) {
           disabled={!canWrite}
           placeholder="Start with what only you can say."
         />
-        {keptWords.restored && hasDraftHere && (
-          <div role="status" className="mt-2 space-y-2 text-xs text-slate-300">
-            <p className="flex items-start gap-1.5">
-              <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
-              <span>
-                These words are not saved yet. This device kept them, and nothing has left it.
-                {card && keptWords.restored.base !== undefined && keptWords.restored.base !== card.revisions.length
-                  ? ` You wrote them on revision ${keptWords.restored.base}, and this card is now at revision ${card.revisions.length}. Saving makes a new revision and keeps every earlier one.`
-                  : ""}
-              </span>
-            </p>
-            {confirmClear ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span>Clear them from this device? They were never saved, so they cannot come back.</span>
-                <StudioButton className="miadi-press flex items-center gap-1.5" onClick={clearWords}>
-                  <Eraser aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
-                  Clear them
-                </StudioButton>
-                <StudioButton className="miadi-press flex items-center gap-1.5" onClick={() => setConfirmClear(false)}>
-                  <X aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
-                  Keep them
-                </StudioButton>
-              </div>
-            ) : (
-              <StudioButton className="miadi-press flex items-center gap-1.5" onClick={() => setConfirmClear(true)} disabled={busy || recording}>
-                <Eraser aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
-                Clear these words
-              </StudioButton>
-            )}
+        {keptWords.otherTab && (
+          <div className="mt-2">
+            <KeepNote>{OTHER_TAB}</KeepNote>
           </div>
         )}
-        {keptWords.otherTab && (
-          <p role="status" className="mt-2 flex items-start gap-1.5 text-xs text-slate-300">
-            <PanelsTopLeft aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
-            <span>Another tab is writing here too. Each tab shows its own words, and this device keeps whichever was typed last.</span>
-          </p>
-        )}
         {keptWords.failed && (
-          <p role="alert" className="mt-2 flex items-start gap-1.5 text-xs text-slate-300">
-            <TriangleAlert aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
-            <span>This browser cannot keep unsaved words, so save before you leave.</span>
-          </p>
+          <div className="mt-2">
+            <KeepNote alert>{CANNOT_KEEP}</KeepNote>
+          </div>
         )}
         {keptElsewhere.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-            <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-300">
+            <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto", color: "var(--paper-muted)" }} />
             <span>Unsaved words also wait on:</span>
             {keptElsewhere.map((held) => (
-              <StudioButton key={held.slot} className="miadi-press" onClick={() => open(held.card)} disabled={busy || recording}>
-                {held.label}
+              <StudioButton key={held.slot} title={held.label} className="miadi-press flex max-w-full items-center gap-1.5" onClick={() => open(held.card)} disabled={busy || recording}>
+                <ArrowDownToLine aria-hidden size={15} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
+                <span className="max-w-[16rem] truncate">{held.label}</span>
               </StudioButton>
             ))}
           </div>

@@ -36,12 +36,19 @@ const url = new URL(BASE)
 const options = {
   ...(SIZE === "phone" ? (ENGINE === "webkit" ? devices["iPhone 14"] : { viewport: { width: 400, height: 860 } }) : { viewport: { width: 1280, height: 900 } }),
   headless: true,
+  ...(process.env.MIADI_COLOR_SCHEME ? { colorScheme: process.env.MIADI_COLOR_SCHEME } : {}),
   ...(ENGINE === "chromium" ? { channel: "chrome" } : {}),
   ...(ENGINE === "chromium" && MAP ? { args: [`--host-resolver-rules=MAP ${MAP} 127.0.0.1`] } : {}),
 }
 const profile = mkdtempSync(path.join(os.tmpdir(), "walk-unsaved-"))
 
 const words = (p) => p.locator("#desk-text")
+const scheme = process.env.MIADI_COLOR_SCHEME ?? "light"
+/** A shot of what a person sees with this element on the screen. */
+async function shot(p, name, what) {
+  if (what) await what.scrollIntoViewIfNeeded()
+  await p.screenshot({ path: path.join(OUT, `${ENGINE}-${SIZE}-${scheme}-${name}.png`) })
+}
 const notSaved = (p) => p.getByText("These words are not saved yet", { exact: false }).first()
 /** Everything the browser sends, to prove the words do not leave it. */
 const sent = []
@@ -81,7 +88,11 @@ try {
   check((await p.locator("#desk-title").inputValue()) === TITLE, "after a reload the title is there")
   await notSaved(p).waitFor()
   check(true, 'a line says "These words are not saved yet"')
-  await p.screenshot({ path: path.join(OUT, `${ENGINE}-${SIZE}-1-restored.png`) })
+  const onScreen = await notSaved(p).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight })
+  const wordsOnScreen = await words(p).evaluate((e) => e.getBoundingClientRect().top < window.innerHeight - 40)
+  check(onScreen, "the line is on the first screen a person sees")
+  check(wordsOnScreen, "the words are on that screen too")
+  await shot(p, "1-restored-first-screen")
 
   // The tab closed, then a new tab
   const fresh = await context.newPage()
@@ -119,6 +130,7 @@ try {
   const seen = await p.getByText("Another tab is writing here too", { exact: false }).count()
   check(seen === 1, "the first tab says another tab is writing here too")
   check((await words(p).inputValue()) === WORDS, "the first tab keeps showing its own words")
+  await shot(p, "2-other-tab", p.getByText("Another tab is writing here too", { exact: false }))
   await q.close()
   await p.reload({ waitUntil: "domcontentloaded" })
   await words(p).waitFor()
@@ -163,7 +175,7 @@ try {
     await p.waitForTimeout(800)
     check((await words(p).inputValue()) === "", "a new card starts empty")
     await p.getByText("Unsaved words also wait on:").waitFor()
-    await p.screenshot({ path: path.join(OUT, `${ENGINE}-${SIZE}-2-elsewhere.png`) })
+    await shot(p, "3-elsewhere", p.getByText("Unsaved words also wait on:"))
     await p.getByRole("button", { name: TITLE }).first().click()
     await p.waitForTimeout(800)
     check((await words(p).inputValue()) === edited, "pressing its name returns to the card and its unsaved edit")
@@ -184,11 +196,28 @@ try {
     await words(p).waitFor()
     await p.waitForTimeout(1500)
     check((await p.getByLabel("The frame of the work").inputValue()).startsWith("T8 walk: a frame door"), "the frame's unsaved words come back, with the editor open")
+    await shot(p, "4-frame-restored", p.getByLabel("The frame of the work"))
     await p.getByRole("button", { name: "Cancel" }).first().click()
+    await p.getByText("Clear them from this device?").waitFor()
+    check((await p.getByLabel("The frame of the work").count()) === 1, "cancelling the frame's unsaved words asks first")
+    await shot(p, "5-frame-confirm", p.getByText("Clear them from this device?"))
+    await p.getByRole("button", { name: "Keep them", exact: true }).click()
+    check((await p.getByLabel("The frame of the work").inputValue()).startsWith("T8 walk: a frame door"), "keeping them leaves the words")
+    // Answered by saving: the next revision of the frame opens with no question over words that are saved
+    await p.getByRole("button", { name: "Cancel" }).first().click()
+    await p.getByRole("button", { name: "Save the frame" }).click()
+    await p.getByText("The frame is saved as revision 1", { exact: false }).first().waitFor()
+    await p.getByRole("button", { name: "Revise the frame" }).click()
+    check((await p.getByText("Clear them from this device?").count()) === 0, "answering the question by saving leaves no question on the next revision")
+    await p.getByLabel("The frame of the work").fill("T8 walk: a frame door test, revised on a throwaway copy. Not a frame.")
+    await p.waitForTimeout(300)
+    await p.getByRole("button", { name: "Cancel" }).first().click()
+    await p.getByRole("button", { name: "Clear them", exact: true }).click()
+    await p.waitForTimeout(400)
     await p.reload({ waitUntil: "domcontentloaded" })
     await words(p).waitFor()
     await p.waitForTimeout(1500)
-    check((await p.getByLabel("The frame of the work").count()) === 0, "cancelling the frame forgets its words")
+    check((await p.getByLabel("The frame of the work").count()) === 0, "clearing the frame forgets its words")
   } else {
     note("read-only: no save was pressed, so this walk wrote nothing to any desk")
   }
@@ -203,7 +232,7 @@ try {
   }
   await p.getByRole("button", { name: "Clear these words" }).click()
   await p.getByText("Clear them from this device?").waitFor()
-  await p.screenshot({ path: path.join(OUT, `${ENGINE}-${SIZE}-3-clear.png`) })
+  await shot(p, "6-clear-confirm", p.getByRole("button", { name: "Keep them", exact: true }))
   check((await words(p).inputValue()) !== "", "the first press only asks")
   await p.getByRole("button", { name: "Clear them", exact: true }).click()
   await p.waitForTimeout(500)
