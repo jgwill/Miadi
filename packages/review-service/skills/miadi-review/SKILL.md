@@ -177,6 +177,7 @@ node packages/review-service/skills/miadi-review/scripts/transcribe-video.mjs 'h
 
 - It uses the app's own Gemini key and modules from `app/.env.local` and `app/node_modules`, and returns in seconds.
 - It writes the speaker's words verbatim with timestamps. A read or synthetic voice appears only as `[script read: …]`.
+- **Why dictation leaves silence.** William, 2026-11-07: dictating on his iPhone while it captures audio has stopped all audio from being captured, including the agent's playback. He does not know whether a recent iOS changed that, so measure each new recording.
 - **A spoken line is not proof of a voice.** The model can read dictated words off the screen and credit them to the speaker. On 2026-11-07 it credited William with eight passages where the published audio peaks at -91 dB. Before saying a person's voice is on the record, measure the audio at a credited moment against a control (`ffmpeg -af volumedetect` on a short section).
 - It prints `silences`, `spokenLines` and token `usage`. **If `spokenLines` is 0 or the silences cover the person's turns, tell them the same day: the recording did not capture their voice.**
 - Save the transcript in the episode vessel the screenwalk belongs to, under `captures/<stem>/`, next to its `capture.json`.
