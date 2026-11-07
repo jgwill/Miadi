@@ -24,6 +24,12 @@ The code review ran on Claude Fable 5.1, given the code, the mission and the rec
 | R16 | An `npm:` Pi package reads as absent | Confirmed | Fixed |
 | R17 | Codex delivers as developer role, and a grant never checks who steers | Role confirmed. The second half was already there, from #893 | Role disclosed in `limits`, with `turn/steer` named as the untested alternative. Whose mission fixed: another write-tier person gets `awaiting_approval` |
 
+## UI critic
+
+Six passes, 53 findings, 46 closed, and no finding rated `breaks` left. `walk/critic.md` holds the seven still open: the page offers no control to start a session or resend an expired correction (U8), words repeat once (U10), a wrapped fact line starts with its dot at 400 (U27), some notes keep runtime words (U23), one note prints a raw date (U51), a few states have no shot (U45), and the limiter page has no glyph (U47).
+
+The critic's largest catches: a correction the model ignored wore a gold check (U1), reading a page again spent a sign-in attempt so a person watching a correction could be locked out of deciding (U46), and the run page never said whether it could be corrected (U6).
+
 ## Found outside the review
 
 | finding | who | outcome |
