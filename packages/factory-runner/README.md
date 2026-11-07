@@ -75,8 +75,11 @@ For each queue file, each block whose status is `send`:
   presses Enter until the agent turns busy or the transcript holds the line as a prompt. A line
   that a slash command took as its arguments is reported as not sent. If Remote Control never
   connects, nothing is typed and the brief stays in the queue with the reason. Other providers
-  leave no session record: the runner waits `settleSec`, sends the line once, and records
-  `submitted: "unverified"`.
+  leave no record of taking a prompt: the runner waits up to `settleSec` for the session's
+  steering adapter to announce itself in the pane, sends the line once, and records
+  `submitted: "unverified"`. The receipt's `session_id` and `steering` say which session the
+  adapter named, or that none did, which is what the connector binds a mission to
+  (`@miadi/connector` `STEERING.md`).
 
   Until 0.1.1 the runner typed `/remote-control <name>` into the input box. On 2026-11-04 its
   Enter was lost, the brief line was typed after it, and Claude Code ran `/remote-control` with

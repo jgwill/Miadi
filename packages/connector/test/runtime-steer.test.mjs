@@ -127,14 +127,53 @@ test("words someone left at an idle prompt are never touched: the inbox waits fo
   assert.equal(tmux.sent.length, 0);
 });
 
-test("an idle seat with an empty prompt has no continuation coming: typed into the bound pane", async () => {
+test("an idle seat with its adapter: the inbox, the runner asked for a pass, and nothing typed by the connector (jgwill/Miadi#942)", async () => {
   const r = rig({ status: "idle" });
+  const tmux = fakeTmux({ capture: IDLE });
+  const result = await steer(r, tmux);
+  assert.equal(result.typed, false);
+  assert.equal(result.forwarded, true);
+  assert.equal(result.route, "claude_hook_inbox");
+  assert.equal(pendingFiles(r).length, 1);
+  assert.equal(tmux.sent.length, 0);
+});
+
+test("a session from before the adapter, idle with an empty prompt, is the one case still typed, into its bound pane", async () => {
+  const r = rig({ status: "idle", adapter: false });
   const tmux = fakeTmux({ capture: IDLE });
   const result = await steer(r, tmux);
   assert.equal(result.typed, true);
   assert.equal(result.route, "tmux_exact_pane");
   assert.equal(pendingFiles(r).length, 0);
   assert.ok(tmux.sent.every((s) => s.target === "seat:0.0"));
+});
+
+test("words still at the prompt after Enter get Enter again, as a real Claude Code needed (2.1.319), and at most three times", async () => {
+  const r = rig({ status: "idle", adapter: false });
+  const words = "Write the artifact under research/.";
+  const stuck = `$ earlier\n${RULE}\n❯ ${words}\n${RULE}\n  ⏵⏵ bypass permissions on\n`;
+  const captures = [IDLE, stuck, `⠧ Working\n${words}\nesc interrupt\n`];
+  const tmux = fakeTmux({ capture: IDLE });
+  tmux.capture = () => captures.shift() ?? IDLE;
+  const result = await steer(r, tmux);
+  assert.equal(result.typed, true);
+  assert.equal(tmux.sent.filter((s) => s.enter).length, 2, "the first Enter left the words at the prompt");
+  assert.equal(result.status, "accepted");
+
+  const never = rig({ status: "idle", adapter: false });
+  const stubborn = fakeTmux({ capture: IDLE });
+  let first = true;
+  stubborn.capture = () => {
+    if (first) {
+      first = false;
+      return IDLE;
+    }
+    return stuck;
+  };
+  const left = await steer(never, stubborn);
+  assert.equal(stubborn.sent.filter((s) => s.enter).length, 3);
+  assert.equal(left.status, "submitted", "it never claims the agent took words that still sit at its prompt");
+  assert.match(left.message, /sits at the prompt/);
 });
 
 test("missing runtime transport: a session started before the adapter answers unsupported, with the reason, using no attempt", async () => {
@@ -148,16 +187,26 @@ test("missing runtime transport: a session started before the adapter answers un
   assert.equal(tmux.sent.length, 0);
 });
 
-test("another provider never gets Claude's route: it answers unsupported by name", async () => {
+test("another provider never gets Claude's route: a Claude adapter's file answers no one else", async () => {
   for (const provider of ["codex", "copilot", "pi"]) {
     const r = rig();
     const tmux = fakeTmux();
     const result = await steer(r, tmux, { binding: { session: "seat", pane_id: "%157", session_id: SID, provider } });
-    assert.equal(result.status, "unsupported", provider);
-    assert.match(result.message, new RegExp(`provider "${provider}"`));
+    assert.equal(result.status, "wrong_pane", provider);
+    assert.match(result.message, new RegExp(`is claude, and this mission is bound to ${provider}`));
     assert.equal(pendingFiles(r).length, 0);
     assert.equal(tmux.sent.length, 0);
   }
+});
+
+test("a provider with no adapter at all answers unsupported by name, and nothing is typed", async () => {
+  const r = rig();
+  const tmux = fakeTmux();
+  const result = await steer(r, tmux, { binding: { session: "seat", pane_id: "%157", session_id: SID, provider: "gemini" } });
+  assert.equal(result.status, "unsupported");
+  assert.match(result.message, /provider "gemini"/);
+  assert.equal(pendingFiles(r).length, 0);
+  assert.equal(tmux.sent.length, 0);
 });
 
 test("no signed binding: no exact session, so no inbox and no typing into a working pane", async () => {
@@ -429,7 +478,7 @@ test("a person's approval of an exact steer stands apart from the grant: past it
 });
 
 test("a retry of a steer already typed or forwarded answers from its artifact and sends nothing, even with no receipt yet", async () => {
-  const r = rig({ status: "idle" });
+  const r = rig({ status: "idle", adapter: false });
   const tmux = fakeTmux({ capture: IDLE });
   const first = await steer(r, tmux);
   assert.equal(first.typed, true);
@@ -438,7 +487,7 @@ test("a retry of a steer already typed or forwarded answers from its artifact an
   assert.equal(again.typed, true);
   assert.equal(tmux.sent.length, sent, "not typed twice");
   assert.equal(pendingFiles(r).length, 0, "not queued as well");
-  const refused = rig({ status: "idle" });
+  const refused = rig({ status: "idle", adapter: false });
   const failing = fakeTmux({ capture: IDLE });
   failing.sendLiteral = () => { throw new Error("no such pane"); };
   const blocked = await steer(refused, failing);
@@ -448,7 +497,7 @@ test("a retry of a steer already typed or forwarded answers from its artifact an
 });
 
 test("the same words already sent under this grant are named, on either route; a person's approval still sends them", async () => {
-  const r = rig({ status: "idle" });
+  const r = rig({ status: "idle", adapter: false });
   const tmux = fakeTmux({ capture: IDLE });
   const dup = await steer(r, tmux, { sameInstructionSent: "session_steer_request:first" });
   assert.equal(dup.status, "duplicate");

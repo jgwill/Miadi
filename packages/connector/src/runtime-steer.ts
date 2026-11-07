@@ -1,28 +1,28 @@
 /**
- * The connector's half of the terminal-agent steering contract (jgwill/Miadi#930).
+ * The connector's half of the terminal-agent steering contract (jgwill/Miadi#930, #942; STEERING.md).
  *
  * The connector admits a correction and hands it to the bound session's own inbox. It never
  * watches tools, never waits for idle and never decides when the model reads it: that is the
- * runtime's. For Claude Code the runtime half is the hook adapter in the kit plugin
- * miadi-session-observability (hooks/steering_inbox.mjs), which holds the file contract:
+ * runtime's. Each provider's adapter (jgwill/miadi-orchestration-kit) reads the same file contract:
  * <root>/<session_id>/{adapter.json,pending,claimed,expired,withdrawn,rejected,revoked,receipts.jsonl}.
+ * steering-adapters.ts holds which providers have one and what each was shown to do. A provider with
+ * none answers unsupported with the exact reason, and one provider's semantics are never assumed of another.
  *
- * Other providers have no adapter here, so they answer unsupported with the exact reason. Claude
- * Code's hook semantics are never assumed of Copilot, Pi or Codex.
- *
- * Delivery is read from its own evidence: the connector's write, the runtime hook's receipt and
- * the transcript record Claude Code itself wrote. A pane echo or a spinner is none of these.
+ * Delivery is read from its own evidence: the connector's write, the adapter's receipt and the record
+ * the agent itself wrote. A pane echo or a spinner is none of these.
  */
 import { createHash } from "node:crypto";
 import { appendFileSync, closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { factoryDir } from "./queue-state.js";
+import { ADAPTERS, adapterOf, adapterOfRoute, isInboxRoute, type InboxRoute, type SteerableProvider } from "./steering-adapters.js";
 
 export const STEER_PROTOCOL = 1;
 /** A correction no continuation consumed in a day is stale: the work has moved on. A grant's own expiry comes sooner when it has one. */
 export const ENVELOPE_TTL_MS = 24 * 60 * 60 * 1000;
 export const CLAUDE_ADAPTER = "miadi-session-observability 0.1.34 or later";
+export { STEERING_CONTRACT_ID } from "./steering-adapters.js";
 const INBOX_DIRS = ["pending", "claimed", "expired", "withdrawn", "rejected"] as const;
 /** How much transcript one read scans after the steer was queued. */
 const MAX_TRANSCRIPT_SCAN = 32 * 1024 * 1024;
@@ -111,19 +111,89 @@ export function readClaudeSession(deps: RuntimeDeps, sessionId: string): ClaudeS
 }
 
 export type RuntimeRoute =
-  | { route: "claude_hook_inbox"; session_id: string; seat: string; transcript_path?: string }
+  | { route: InboxRoute; provider: SteerableProvider; session_id: string; seat: string; self_wakes: boolean; transcript_path?: string; adapter_version?: string }
   | { route: "none"; code: "unsupported" | "wrong_pane" | "stale_binding"; reason: string };
 
-/**
- * Mission → session → runtime, from what each one signed: the runner's receipt names the session,
- * Claude Code's registry says it runs and in which pane, and the adapter's file says this session
- * loaded its hooks. The inbox belongs to this Unix account alone or it is not used.
- */
-export function resolveRuntime(deps: RuntimeDeps, binding: { session_id?: string; pane_id?: string; provider?: string }): RuntimeRoute {
-  const { session_id, pane_id, provider } = binding;
-  if (provider && provider !== "claude") {
-    return { route: "none", code: "unsupported", reason: `No steering adapter is installed for provider "${provider}". Claude Code's hooks are not assumed of it.` };
+const defaultAlive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
   }
+};
+
+/** A session's inbox folder and its adapter's file, only if this Unix account alone owns them. */
+function ownedAdapter(deps: RuntimeDeps, sessionId: string): Record<string, any> | null {
+  const dir = join(deps.root, safe(sessionId));
+  const st = statOrNull(dir);
+  if (!st?.isDirectory() || st.uid !== process.getuid?.() || (st.mode & 0o022) !== 0) return null;
+  const adapter = readJson(join(dir, "adapter.json"));
+  return adapter && adapter.protocol === STEER_PROTOCOL && adapter.session_id === sessionId ? adapter : null;
+}
+
+/** Every living adapter that says it runs in this pane of this tmux server. Exactly one is an address; none or two are not. */
+function adaptersInPane(deps: RuntimeDeps, pane: string, socket?: string | null): Record<string, any>[] {
+  const alive = deps.isAlive ?? defaultAlive;
+  let names: string[];
+  try {
+    names = readdirSync(deps.root);
+  } catch {
+    return [];
+  }
+  const out: Record<string, any>[] = [];
+  for (const name of names) {
+    const adapter = ownedAdapter(deps, name);
+    // A pane number is unique only within its server, and a host runs several (jgwill/Miadi#942).
+    if (adapter?.pane === pane && typeof adapter.pid === "number" && alive(adapter.pid) && (!socket || adapter.tmux_socket === socket)) out.push(adapter);
+  }
+  return out;
+}
+
+/** A provider with no registry of its own: its adapter's file says who it is, and its pid and pane are checked. */
+function resolveAdapterSession(deps: RuntimeDeps, binding: { session_id?: string; pane_id?: string; socket?: string | null }, spec: (typeof ADAPTERS)[SteerableProvider]): RuntimeRoute {
+  const alive = deps.isAlive ?? defaultAlive;
+  const { session_id, pane_id, socket } = binding;
+  const notLoaded = `The ${spec.name} session${pane_id ? ` in pane ${pane_id}` : ""} has no steering adapter loaded. Adapters load when a session starts, so one started before ${spec.adapter} ${spec.min_adapter_version} cannot be steered. A session started now can.`;
+  let adapter: Record<string, any> | null;
+  if (session_id) {
+    adapter = ownedAdapter(deps, session_id);
+    if (!adapter) return { route: "none", code: "unsupported", reason: notLoaded };
+  } else {
+    if (!pane_id) return { route: "none", code: "unsupported", reason: "The mission's binding names neither a session id nor a pane, so no exact session's inbox can be addressed." };
+    const here = adaptersInPane(deps, pane_id, socket);
+    if (!here.length) return { route: "none", code: "unsupported", reason: notLoaded };
+    if (here.length > 1) return { route: "none", code: "wrong_pane", reason: `${here.length} sessions claim pane ${pane_id}, so which one the mission means cannot be told.` };
+    adapter = here[0];
+  }
+  if (adapter.provider !== spec.provider) return { route: "none", code: "wrong_pane", reason: `The session in pane ${pane_id ?? "(unnamed)"} is ${adapter.provider}, and this mission is bound to ${spec.provider}.` };
+  if (typeof adapter.pid !== "number" || !alive(adapter.pid)) return { route: "none", code: "stale_binding", reason: `${spec.name} session ${adapter.session_id} is not running on this host.` };
+  if (pane_id && adapter.pane && adapter.pane !== pane_id) return { route: "none", code: "wrong_pane", reason: `${spec.name} session ${adapter.session_id} is in pane ${adapter.pane}, not ${pane_id}, the pane its mission is bound to.` };
+  if (socket && adapter.tmux_socket && adapter.tmux_socket !== socket) return { route: "none", code: "wrong_pane", reason: `${spec.name} session ${adapter.session_id} runs on another tmux server, not the one its mission is bound to.` };
+  const seat = readJson(join(deps.root, safe(adapter.session_id), "seat.json"));
+  return {
+    route: spec.route,
+    provider: spec.provider,
+    session_id: adapter.session_id,
+    seat: typeof seat?.status === "string" ? seat.status : "unknown",
+    self_wakes: spec.self_wakes,
+    ...(typeof adapter.transcript_path === "string" ? { transcript_path: adapter.transcript_path } : {}),
+    ...(typeof adapter.adapter_version === "string" ? { adapter_version: adapter.adapter_version } : {}),
+  };
+}
+
+/**
+ * Mission → session → runtime, from what each one signed: the runner's receipt names the session and
+ * pane, the agent's own record says it runs there, and the adapter's file says this session loaded
+ * its adapter. The inbox belongs to this Unix account alone or it is not used.
+ */
+export function resolveRuntime(deps: RuntimeDeps, binding: { session_id?: string; pane_id?: string; provider?: string; socket?: string | null }): RuntimeRoute {
+  const { session_id, pane_id, provider } = binding;
+  const spec = provider ? adapterOf(provider) : ADAPTERS.claude;
+  if (provider && !spec) {
+    return { route: "none", code: "unsupported", reason: `No steering adapter exists for provider "${provider}". Another provider's hooks are not assumed of it.` };
+  }
+  if (provider && provider !== "claude") return resolveAdapterSession(deps, binding, spec!);
   if (!session_id) return { route: "none", code: "unsupported", reason: "The mission's binding names no session id, so no exact session's inbox can be addressed." };
   const record = readClaudeSession(deps, session_id);
   if (!record) return { route: "none", code: "stale_binding", reason: `Claude Code session ${session_id} is not running on this host.` };
@@ -131,17 +201,23 @@ export function resolveRuntime(deps: RuntimeDeps, binding: { session_id?: string
   if (pane_id && seatPane && seatPane !== pane_id) {
     return { route: "none", code: "wrong_pane", reason: `Claude Code session ${session_id} is in pane ${seatPane}, not ${pane_id}, the pane its mission is bound to.` };
   }
-  const dir = join(deps.root, safe(session_id));
-  const st = statOrNull(dir);
-  const adapter = st?.isDirectory() && st.uid === process.getuid?.() && (st.mode & 0o022) === 0 ? readJson(join(dir, "adapter.json")) : null;
-  if (!adapter || adapter.protocol !== STEER_PROTOCOL || adapter.session_id !== session_id) {
+  const adapter = ownedAdapter(deps, session_id);
+  if (!adapter) {
     return {
       route: "none",
       code: "unsupported",
       reason: `Claude Code session ${session_id} has no steering adapter loaded. Hooks load at session start, so a session started before ${CLAUDE_ADAPTER} cannot receive a correction mid-turn.`,
     };
   }
-  return { route: "claude_hook_inbox", session_id, seat: record.status ?? "unknown", ...(typeof adapter.transcript_path === "string" ? { transcript_path: adapter.transcript_path } : {}) };
+  return {
+    route: "claude_hook_inbox",
+    provider: "claude",
+    session_id,
+    seat: record.status ?? "unknown",
+    self_wakes: false,
+    ...(typeof adapter.transcript_path === "string" ? { transcript_path: adapter.transcript_path } : {}),
+    ...(typeof adapter.adapter_version === "string" ? { adapter_version: adapter.adapter_version } : {}),
+  };
 }
 
 export interface SteerEnvelope {
@@ -158,6 +234,8 @@ export interface SteerEnvelope {
   transcript_offset?: number;
   /** A person decided this exact steer: the grant it cites no longer speaks for it. */
   decided?: boolean;
+  /** The provider whose adapter this was addressed to. */
+  provider?: string;
 }
 
 function findEnvelope(root: string, sessionId: string, steer: string): { state: (typeof INBOX_DIRS)[number]; file: string; envelope: SteerEnvelope | null } | null {
@@ -201,7 +279,7 @@ export function sameInstructionInFlight(deps: RuntimeDeps, sessionId: string, gr
  */
 export function enqueueSteer(
   deps: RuntimeDeps,
-  args: { steer: string; grant: string; session_id: string; instruction: string; from: SteerEnvelope["from"]; grant_expires_at?: string; decided?: boolean; transcript_path?: string; now?: Date },
+  args: { steer: string; grant: string; session_id: string; instruction: string; from: SteerEnvelope["from"]; grant_expires_at?: string; decided?: boolean; transcript_path?: string; provider?: string; now?: Date },
 ): { already: boolean; file: string; envelope: SteerEnvelope } {
   const known = findEnvelope(deps.root, args.session_id, args.steer);
   if (known?.envelope) return { already: true, file: known.file, envelope: known.envelope };
@@ -222,6 +300,7 @@ export function enqueueSteer(
     queued_at: now.toISOString(),
     expires_at: new Date(Number.isNaN(grantEnd) ? ttl : Math.min(ttl, grantEnd)).toISOString(),
     ...(args.decided ? { decided: true } : {}),
+    ...(args.provider ? { provider: args.provider } : {}),
     ...(args.transcript_path ? { transcript_path: args.transcript_path, transcript_offset: transcriptSize(args.transcript_path) } : {}),
   };
   // Ordered by name: never before an envelope already waiting.
@@ -294,23 +373,27 @@ export function revokeInInbox(deps: RuntimeDeps, sessionId: string, target: { gr
 }
 
 export interface DeliveryReceipt {
-  state: DeliveryState | "runtime_hook_emitted" | "seat_was_idle" | "seat_woken";
+  state: DeliveryState | "runtime_hook_emitted" | "in_model_request" | "seat_was_idle" | "seat_woken" | "emit_failed" | "wake_not_submitted" | "left_provider_queue";
   at?: string;
-  source: "connector" | "runtime_inbox" | "runtime_hook" | "claude_transcript" | "connector_clock" | "factory_runner";
+  source: "connector" | "runtime_inbox" | "runtime_hook" | "claude_transcript" | "pi_session" | "copilot_events" | "codex_rollout" | "connector_clock" | "factory_runner";
   detail?: Record<string, unknown>;
 }
 
 export interface SteerDelivery {
   state: DeliveryState;
   route: string;
+  provider?: string;
   session_id?: string;
   receipts: DeliveryReceipt[];
   /**
    * While it waits, what will carry it: `next_tool_or_turn_end` for a working seat;
    * `runner_wakes_idle_seat` for a seat already idle, which the factory runner's next pass prompts;
-   * `session_not_running` until a person resumes it, or it expires.
+   * `session_not_running` until a person resumes it, or it expires;
+   * `provider_queue` once it sits in the provider's own queue, which drains at its next continuation.
    */
-  continuation?: "next_tool_or_turn_end" | "runner_wakes_idle_seat" | "session_not_running";
+  continuation?: "next_tool_or_turn_end" | "runner_wakes_idle_seat" | "session_not_running" | "provider_queue";
+  /** It has waited longer than this route should take, or its door refused it: still on its way, and not on time. */
+  overdue?: boolean;
   /** What the agent did after it received it, from its transcript. Whether that follows the correction is a person's judgment unless the steer named what to look for. */
   next_actions?: { at?: string; tool: string; input: string }[];
   behavior?: "not_observed_yet" | "not_judged" | "expected_action_seen" | "expected_action_not_seen";
@@ -400,6 +483,92 @@ export function readTranscriptEvidence(path: string, offset: number, steer: stri
   return out;
 }
 
+/** One line of an agent's own record, in the terms delivery reads: words it was given, or what the model said and did. */
+interface AgentLine {
+  kind: "input" | "assistant";
+  at?: string;
+  text: string;
+  tools: { name: string; input: unknown }[];
+  record: string;
+}
+
+const blockText = (content: unknown): string => {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.map((b) => (b && typeof b === "object" && typeof (b as any).text === "string" ? (b as any).text : "")).join("\n");
+};
+
+/**
+ * The record each provider writes, read from real sessions of it (jgwill/Miadi#942). A role a person
+ * or the runtime speaks in counts as given to the model. A tool's output quoting the words never does.
+ */
+const LINE_READERS: Record<Exclude<SteerableProvider, "claude">, (d: Record<string, any>) => AgentLine | null> = {
+  // ~/.pi/agent/sessions/.../<id>.jsonl
+  pi: (d) => {
+    if (d.type !== "message") return null;
+    const m = d.message ?? {};
+    if (m.role === "user") return { kind: "input", at: d.timestamp, text: blockText(m.content), tools: [], record: "user_message" };
+    if (m.role !== "assistant") return null;
+    const blocks = Array.isArray(m.content) ? m.content : [];
+    return { kind: "assistant", at: d.timestamp, text: blockText(blocks), tools: blocks.filter((b: any) => b?.type === "toolCall").map((b: any) => ({ name: String(b.name), input: b.arguments ?? {} })), record: "assistant_message" };
+  },
+  // ~/.copilot/session-state/<id>/events.jsonl
+  copilot: (d) => {
+    const data = d.data ?? {};
+    if (d.type === "user.message") return { kind: "input", at: d.timestamp, text: String(data.content ?? ""), tools: [], record: "user.message" };
+    if (d.type !== "assistant.message") return null;
+    return { kind: "assistant", at: d.timestamp, text: String(data.content ?? ""), tools: (Array.isArray(data.toolRequests) ? data.toolRequests : []).map((t: any) => ({ name: String(t.name), input: t.arguments ?? {} })), record: "assistant.message" };
+  },
+  // ~/.codex/sessions/.../rollout-*.jsonl
+  codex: (d) => {
+    if (d.type !== "response_item") return null;
+    const p = d.payload ?? {};
+    if (p.type === "message" && (p.role === "developer" || p.role === "user")) return { kind: "input", at: d.timestamp, text: blockText(p.content), tools: [], record: `${p.role}_message` };
+    if (p.type === "message" && p.role === "assistant") return { kind: "assistant", at: d.timestamp, text: blockText(p.content), tools: [], record: "assistant_message" };
+    if (p.type === "function_call" || p.type === "custom_tool_call" || p.type === "local_shell_call") {
+      return { kind: "assistant", at: d.timestamp, text: "", tools: [{ name: String(p.name ?? p.type), input: p.arguments ?? p.input ?? p.action ?? {} }], record: p.type };
+    }
+    return null;
+  },
+};
+
+/** What a provider other than Claude Code recorded about this steer, by the same rule as readTranscriptEvidence. */
+export function readAgentEvidence(provider: SteerableProvider, path: string, offset: number, steer: string): TranscriptEvidence {
+  if (provider === "claude") return readTranscriptEvidence(path, offset, steer);
+  const out: TranscriptEvidence = { next_actions: [], actions_seen: 0, raw_inputs: [] };
+  const text = readTail(path, offset);
+  if (text === null) return out;
+  const token = `${ackToken(steer)} received`.toLowerCase();
+  const reader = LINE_READERS[provider];
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    if (!out.delivered && !line.includes(steer)) continue;
+    let d: Record<string, any>;
+    try {
+      d = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const seen = reader(d);
+    if (!seen) continue;
+    if (!out.delivered) {
+      if (seen.kind === "input" && seen.text.includes(steer)) out.delivered = { at: seen.at, attachment: seen.record, hook_event: adapterOf(provider)!.route };
+      continue;
+    }
+    if (seen.kind !== "assistant") continue;
+    if (!out.acknowledged && seen.text.toLowerCase().includes(token)) out.acknowledged = { at: seen.at, text: seen.text.slice(0, 500) };
+    for (const tool of seen.tools) {
+      out.actions_seen++;
+      const input = typeof tool.input === "string" ? tool.input : JSON.stringify(tool.input ?? {});
+      if (out.next_actions.length < MAX_NEXT_ACTIONS) {
+        out.next_actions.push({ at: seen.at, tool: tool.name, input: input.slice(0, 200) });
+        out.raw_inputs.push(input);
+      }
+    }
+  }
+  return out;
+}
+
 /** Whether a prompt typed into the bound pane reached the session: Claude Code's own user or queued-prompt record. A pane echo proves nothing. */
 export function typedLineInTranscript(path: string, offset: number, instruction: string): { at?: string; record: string } | null {
   const text = readTail(path, offset);
@@ -447,11 +616,13 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
   if (!receipt) return null;
   const binding = record.body.binding as { session_id?: string } | undefined;
   const route = String(receipt.route ?? (receipt.typed ? "tmux_exact_pane" : "none"));
-  const session_id = binding?.session_id;
+  // A session the runner could not name was found by its pane: the connector kept which one it reached.
+  const session_id = binding?.session_id ?? (typeof receipt.runtime_session_id === "string" ? receipt.runtime_session_id : undefined);
   const receipts: DeliveryReceipt[] = [];
   const authorizedAt = receipt.decided_at as string | undefined;
   receipts.push({ state: "authorized", at: authorizedAt, source: "connector", detail: { by: receipt.decided_by, decision: receipt.decision } });
-  const base = { route, ...(session_id ? { session_id } : {}) };
+  const spec = adapterOfRoute(route);
+  const base = { route, ...(spec ? { provider: spec.provider } : {}), ...(session_id ? { session_id } : {}) };
 
   if (route === "tmux_exact_pane") {
     receipts.push({ state: "seat_was_idle", at: authorizedAt, source: "connector", detail: { target: receipt.target } });
@@ -465,9 +636,10 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
     return { ...base, state: "unknown", receipts, note: "It was typed into the bound pane of an idle seat. No transcript record of it has been read, and a pane echo is not proof the model read it." };
   }
 
-  if (route !== "claude_hook_inbox" || !session_id) {
+  if (!isInboxRoute(route) || !session_id || !spec) {
     const status = String(receipt.steer_status ?? "");
     const state: DeliveryState = status === "unsupported" ? "unsupported" : status === "expired_grant" ? "expired" : "blocked";
+    receipts.push({ state, at: authorizedAt, source: "connector" });
     return { ...base, state, receipts, note: String(receipt.message ?? "Nothing was forwarded.") };
   }
 
@@ -478,10 +650,19 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
   receipts.push({ state: "queued_at_runtime", at: forwardedAt, source: "runtime_inbox", detail: { file: found.file, expires_at: found.envelope?.expires_at } });
 
   const hook = hookReceipts(deps.root, session_id, record.id);
+  // Everything the adapter and the runner recorded, whatever state it stands in now.
   for (const r of hook) {
     if (r.state === "emitted") {
       const { at, state: _state, source: _source, steer: _steer, ...detail } = r;
       receipts.push({ state: "runtime_hook_emitted", at, source: "runtime_hook", detail });
+    } else if (r.state === "woken") {
+      receipts.push({ state: "seat_woken", at: r.at, source: "factory_runner", detail: { pane: r.pane, via: r.via } });
+    } else if (r.state === "wake_not_submitted") {
+      receipts.push({ state: "wake_not_submitted", at: r.at, source: "factory_runner", detail: { pane: r.pane, via: r.via } });
+    } else if (r.state === "emit_failed") {
+      receipts.push({ state: "emit_failed", at: r.at, source: "runtime_hook", detail: { reason: r.reason, returned: r.returned } });
+    } else if (r.state === "left_provider_queue") {
+      receipts.push({ state: "left_provider_queue", at: r.at, source: "runtime_hook", detail: { reason: r.reason } });
     }
   }
   const refused = hook.find((r) => r.state === "expired" || r.state === "revoked" || r.state === "blocked");
@@ -492,11 +673,21 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
       receipts.push({ state: "expired", at: expiresAt, source: "connector_clock" });
       return { ...base, state: "expired", receipts, note: "It expired in the inbox before any continuation consumed it. It will not reach the model." };
     }
-    const seat = readClaudeSession(deps, session_id);
-    for (const r of hook.filter((x) => x.state === "woken")) receipts.push({ state: "seat_woken", at: r.at, source: "factory_runner", detail: { pane: r.pane } });
-    if (!seat) return { ...base, state: "queued_at_runtime", continuation: "session_not_running", receipts, note: `It waits in the inbox of a session that is not running. It reaches the model if that session resumes before ${expiresAt}, and otherwise expires.` };
-    if (seat.status === "idle") return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", receipts, note: "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again." };
-    return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it." };
+    const running = sessionRunning(deps, spec.provider, session_id);
+    if (!running.alive) return { ...base, state: "queued_at_runtime", continuation: "session_not_running", receipts, note: `It waits in the inbox of a session that is not running. It reaches the model if that session resumes before ${expiresAt}, and otherwise expires.` };
+    const when = (at: string | undefined) => (at ? `${at.slice(0, 19).replace("T", " ")} UTC` : "");
+    const waitedMs = forwardedAt ? now.getTime() - Date.parse(forwardedAt) : 0;
+    if (running.status === "idle" && !spec.self_wakes) {
+      const failedWake = hook.some((x) => x.state === "wake_not_submitted");
+      // The runner's timer passes every five minutes, so three passes without a wake is late.
+      if (failedWake || waitedMs > 15 * 60_000) return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", overdue: true, receipts, note: `The seat is idle and has not been woken since ${when(forwardedAt)}. The factory runner tries again on each pass, every five minutes, until it expires at ${when(expiresAt)}.` };
+      return { ...base, state: "queued_at_runtime", continuation: "runner_wakes_idle_seat", receipts, note: "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again." };
+    }
+    const refusedDoor = hook.filter((x) => x.state === "emit_failed").at(-1);
+    if (refusedDoor) return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", overdue: true, receipts, note: `${spec.name} refused the hand-off (${refusedDoor.reason}), so it went back in the inbox and is tried again every ten seconds until it expires at ${when(expiresAt)}.` };
+    // An adapter takes it within a second or two. Longer than a minute, it did not, and saying "soon" would be false.
+    if (spec.self_wakes && waitedMs > 60_000) return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", overdue: true, receipts, note: `It has waited since ${when(forwardedAt)}, longer than ${spec.name} should take. The session runs, and has not taken it. It expires at ${when(expiresAt)}.` };
+    return { ...base, state: "queued_at_runtime", continuation: "next_tool_or_turn_end", receipts, note: spec.self_wakes ? `It waits in the session's inbox. ${spec.name} takes it within a second or two, and it reaches the model at the agent's next step. This does not yet show the model read it.` : "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it." };
   }
   if (found.state === "expired") {
     receipts.push({ state: "expired", at: refused?.at, source: "runtime_hook", detail: { reason: refused?.reason } });
@@ -508,24 +699,35 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
   }
 
   // Claimed: taken for delivery, exactly once, never again whatever happens next.
-  const path = found.envelope?.transcript_path;
-  const evidence = path ? readTranscriptEvidence(path, found.envelope?.transcript_offset ?? 0, record.id) : null;
+  const path = found.envelope?.transcript_path ?? adapterTranscript(deps, session_id);
+  const evidence = path ? readAgentEvidence(spec.provider, path, found.envelope?.transcript_offset ?? 0, record.id) : null;
+  for (const r of hook.filter((x) => x.state === "in_model_request")) receipts.push({ state: "in_model_request", at: r.at, source: "runtime_hook", detail: { hook_event: r.hook_event } });
   if (!evidence?.delivered) {
     const emitted = hook.some((r) => r.state === "emitted");
+    if (hook.some((r) => r.state === "left_provider_queue")) {
+      return { ...base, state: "unknown", receipts, note: `${spec.name}'s run ended before a model request held it. If a person stopped the run, the words went back to their editor. It is not sent again.` };
+    }
+    // A provider's own queue holds it until its next continuation: waiting there is not ambiguity, while the session lives.
+    if (emitted && spec.self_wakes && sessionRunning(deps, spec.provider, session_id).alive) {
+      return { ...base, state: "queued_at_runtime", continuation: "provider_queue", receipts, note: `It sits in ${spec.name}'s own queue, which drains at the agent's next step. ${spec.name}'s record does not show the model read it yet.` };
+    }
     return {
       ...base,
       state: "unknown",
       receipts,
       note: emitted
-        ? "The runtime hook printed it, and the transcript does not show it entered the model's context yet."
+        ? spec.self_wakes
+          ? `The adapter handed it to ${spec.name}, the session has ended and its record does not show the model read it. It is not sent again.`
+          : "The runtime hook printed it, and the transcript does not show it entered the model's context yet."
         : "The hook claimed it and left no receipt, so delivery is ambiguous. It is not sent again.",
     };
   }
-  receipts.push({ state: "delivered_to_agent_context", at: evidence.delivered.at, source: "claude_transcript", detail: { attachment: evidence.delivered.attachment, hook_event: evidence.delivered.hook_event, tool_use_id: evidence.delivered.tool_use_id } });
+  const source = spec.evidence;
+  receipts.push({ state: "delivered_to_agent_context", at: evidence.delivered.at, source, detail: { attachment: evidence.delivered.attachment, hook_event: evidence.delivered.hook_event, tool_use_id: evidence.delivered.tool_use_id } });
   let state: DeliveryState = "delivered_to_agent_context";
   if (evidence.acknowledged) {
     state = "acknowledged";
-    receipts.push({ state: "acknowledged", at: evidence.acknowledged.at, source: "claude_transcript", detail: { text: evidence.acknowledged.text } });
+    receipts.push({ state: "acknowledged", at: evidence.acknowledged.at, source, detail: { text: evidence.acknowledged.text } });
   }
   const expect = typeof record.body.expect_next_action === "string" ? record.body.expect_next_action : undefined;
   let behavior: SteerDelivery["behavior"] = evidence.actions_seen ? "not_judged" : "not_observed_yet";
@@ -534,7 +736,7 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
     behavior = seen >= 0 ? "expected_action_seen" : "expected_action_not_seen";
     if (seen >= 0) {
       state = "behavior_adjusted";
-      receipts.push({ state: "behavior_adjusted", at: evidence.next_actions[seen]?.at, source: "claude_transcript", detail: { expected: expect, action: evidence.next_actions[seen] } });
+      receipts.push({ state: "behavior_adjusted", at: evidence.next_actions[seen]?.at, source, detail: { expected: expect, action: evidence.next_actions[seen] } });
     }
   }
   return {
@@ -545,9 +747,29 @@ export function readSteerDelivery(deps: RuntimeDeps, record: { id: string; refs?
     behavior,
     note:
       state === "behavior_adjusted"
-        ? "The transcript shows the action this steer named, after it entered the model's context."
-        : "The transcript shows it entered the model's context. Whether the next actions follow it is a person's judgment unless the steer named expect_next_action.",
+        ? `${spec.name}'s record shows the action this correction named, after it entered the model's context.`
+        : behavior === "expected_action_not_seen"
+          ? `${spec.name}'s record shows it entered the model's context, and the model's next actions do not hold what this correction named.`
+          : `${spec.name}'s record shows it entered the model's context. Whether the next actions follow it is a person's judgment.`,
   };
+}
+
+/** The adapter's file names the agent's own record. A steer queued before the file named it still reads it here. */
+function adapterTranscript(deps: RuntimeDeps, sessionId: string): string | undefined {
+  const path = readJson(join(deps.root, safe(sessionId), "adapter.json"))?.transcript_path;
+  return typeof path === "string" ? path : undefined;
+}
+
+/** Whether the session is running now and what it says it is doing, from its own registry or its adapter's files. */
+function sessionRunning(deps: RuntimeDeps, provider: SteerableProvider, sessionId: string): { alive: boolean; status?: string } {
+  if (provider === "claude") {
+    const seat = readClaudeSession(deps, sessionId);
+    return { alive: Boolean(seat), ...(seat?.status ? { status: seat.status } : {}) };
+  }
+  const adapter = readJson(join(deps.root, safe(sessionId), "adapter.json"));
+  const alive = deps.isAlive ?? defaultAlive;
+  const status = readJson(join(deps.root, safe(sessionId), "seat.json"))?.status;
+  return { alive: typeof adapter?.pid === "number" && alive(adapter.pid), ...(typeof status === "string" ? { status } : {}) };
 }
 
 function hookReceipts(root: string, sessionId: string, steer: string): Record<string, any>[] {

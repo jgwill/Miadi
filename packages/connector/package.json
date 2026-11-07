@@ -24,6 +24,10 @@
       "types": "./dist/runtime-steer.d.ts",
       "import": "./dist/runtime-steer.js"
     },
+    "./steering-adapters": {
+      "types": "./dist/steering-adapters.d.ts",
+      "import": "./dist/steering-adapters.js"
+    },
     "./research-shelf": {
       "types": "./dist/research-shelf.d.ts",
       "import": "./dist/research-shelf.js"
@@ -35,7 +39,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "STEERING.md"
   ],
   "scripts": {
     "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",

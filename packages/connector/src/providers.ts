@@ -107,8 +107,18 @@ export type ProviderResolution =
  * Code is missing or shows no sign-in leaves the mission unstarted: no other provider
  * stands in for it. Whether a named Codex may run is provider-policy.ts's answer.
  */
-export function resolveProvider(requested: string | undefined, found: ProviderAvailability[]): ProviderResolution {
+export function resolveProvider(requested: string | undefined, found: ProviderAvailability[], personDefault?: string): ProviderResolution {
   const installed = found.filter((p) => p.installed);
+  // A person's own default stands in for naming it, and never silently becomes another provider (jgwill/Miadi#942).
+  if (!requested && personDefault) {
+    const avail = found.find((p) => p.id === personDefault);
+    if (avail?.installed) return { state: "ok", provider: avail, explicit: false };
+    return {
+      state: "provider_unavailable",
+      message: `Your default provider, ${personDefault}, is not installed on the connector host. The mission is left unstarted; name an available provider.`,
+      available: installed,
+    };
+  }
   if (requested) {
     const spec = PROVIDERS.find((p) => p.id === requested || p.cli === requested);
     if (!spec) {

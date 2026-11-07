@@ -18,7 +18,7 @@ import { mcpAuthRouter, createOAuthMetadata, getOAuthProtectedResourceMetadataUr
 import { requireBearerAuth } from "@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js";
 import { MiadiOAuthProvider, SCOPES, SCOPE_CONTRIBUTE, SCOPE_READ, emptyOAuthState, type OAuthState } from "./oauth.js";
 import type { MiadiPerson } from "./people.js";
-import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerConsentRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps } from "./approve.js";
+import { logDecision, reconcileInterrupted, registerApprovalRoutes, registerConsentRoutes, registerProviderPolicyRoutes, startTranscriptSettling, type ApprovalDeps, page } from "./approve.js";
 import type { FetchCaptions } from "./captions.js";
 import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
@@ -28,7 +28,9 @@ import { MiadiClient } from "./miadi.js";
 import { ReviewClient } from "./reviews.js";
 import type { ConnectorConfig } from "./config.js";
 import type { TmuxLike } from "./steer.js";
-import type { DiscoveryProbe, ProviderId } from "./providers.js";
+import { readFactoryConfig, runSteering } from "./steering-adapters.js";
+import { discoverProviders, type DiscoveryProbe, type ProviderId } from "./providers.js";
+import { factoryDir } from "./queue-state.js";
 import type { JevAdapter } from "./model-preflight.js";
 import { draftReviewService } from "./draft-review.js";
 import type { StandardSource } from "./mission-standard.js";
@@ -55,6 +57,8 @@ export interface ConnectorDeps {
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). */
   steeringRuntime?: RuntimeDeps;
+  /** Asks the factory runner for a pass now. Its timer is the net (jgwill/Miadi#942). */
+  wakeRunner?: () => void;
   /** Reads a video's captions for an approved create; the service passes youtubeCaptions, tests their own. */
   captions?: FetchCaptions;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
@@ -118,7 +122,15 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   const attempts = deps.tokenAttemptsPerWindow ?? 30;
   const limitTokens = () => rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, standardHeaders: "draft-7", legacyHeaders: false });
   const confirmLimit = limitTokens();
-  const formLimit = limitTokens();
+  // Only a failed sign-in counts: a person reading a correction again, or deciding, spends nothing (jgwill/Miadi#942).
+  const formLimit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: attempts,
+    skipSuccessfulRequests: true,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    handler: (_req, res) => void res.status(429).type("html").send(page("Too many tries", `<h1>Too many failed tries</h1><p>Too many requests from this address failed, usually with a token Miadi did not recognise. Try again in 15 minutes. Nothing was approved or changed by a try that failed.</p>`)),
+  });
   app.use(["/approve", "/records"], (req, res, next) => (req.method === "POST" ? formLimit(req, res, next) : next()));
   app.use("/mcp", rateLimit({ windowMs: 15 * 60 * 1000, limit: attempts, skipSuccessfulRequests: true, standardHeaders: "draft-7", legacyHeaders: false }));
   app.post("/authorize/confirm", confirmLimit, express.urlencoded({ extended: false, limit: "16kb" }), (req, res, next) => {
@@ -133,10 +145,12 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     identify: deps.identify,
     fetchImpl: deps.fetchImpl,
     factoryDir: deps.factoryDir,
+    steeringOf: runSteering(() => discoverProviders(deps.providersProbe), () => ({ factory: readFactoryConfig(deps.factoryDir ?? factoryDir()) })),
     tmuxSessions: deps.tmuxSessions,
     tmux: deps.tmux,
     steerSettleMs: deps.steerSettleMs,
     ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
+    ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
     ...(deps.captions ? { captions: deps.captions } : {}),
     log: deps.log,
     modelRouting: { adapter: deps.jevAdapter, env: deps.draftReviewEnv, fetchImpl: deps.fetchImpl, providersProbe: deps.providersProbe, modelOf: deps.modelOf },
@@ -191,6 +205,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       draftReview,
       steerSettleMs: deps.steerSettleMs,
       ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
+      ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
     };
     const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });
     registerTools(server, ctx);

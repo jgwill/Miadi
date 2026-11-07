@@ -1,0 +1,80 @@
+{
+ "what": "One steer sent through the deployed connector 0.1.27 (127.0.0.1:3337, service miadi-connector) to this mission's own working Claude Code session, bound by the factory receipt, under the mission's steering grant, by the writer token. It shows the production path for Claude Code, on the code #930 shipped. The sender was the receiving agent, so it does not show an independent change of course.",
+ "record": "session_steer_request:70f948b6-bf57-4090-af69-ea9c0d1e3376",
+ "session": "300eb509-55f1-4d2a-93bb-d96b092f7d93",
+ "connector_version": "0.1.27",
+ "plugin_version": "0.1.38",
+ "claude_code": "2.1.319",
+ "state": "behavior_adjusted",
+ "behavior": "expected_action_seen",
+ "route": "claude_hook_inbox",
+ "receipts": [
+  {
+   "state": "authorized",
+   "at": "2026-11-07T00:46:22.791Z",
+   "source": "connector",
+   "detail": {
+    "by": {
+     "person_id": "system:writer",
+     "name": "Miadi (writer token)"
+    },
+    "decision": "covered_by_grant"
+   }
+  },
+  {
+   "state": "forwarded_to_runtime",
+   "at": "2026-11-07T00:46:22.779Z",
+   "source": "connector",
+   "detail": {
+    "route": "claude_hook_inbox"
+   }
+  },
+  {
+   "state": "queued_at_runtime",
+   "at": "2026-11-07T00:46:22.779Z",
+   "source": "runtime_inbox",
+   "detail": {
+    "file": "/srv/miadi/factory/steering/300eb509-55f1-4d2a-93bb-d96b092f7d93/claimed/001794012382779-session_steer_request-70f948b6-bf57-4090-af69-ea9c0d1e3376.json",
+    "expires_at": "2026-11-08T00:46:22.779Z"
+   }
+  },
+  {
+   "state": "runtime_hook_emitted",
+   "at": "2026-11-07T00:46:23.115Z",
+   "source": "runtime_hook",
+   "detail": {
+    "hook_event": "PostToolUse",
+    "tool_use_id": "toolu_01R3gn7abrmRBhUjspKCeTj8",
+    "tool_name": "Bash"
+   }
+  },
+  {
+   "state": "delivered_to_agent_context",
+   "at": "2026-11-07T00:46:23.366Z",
+   "source": "claude_transcript",
+   "detail": {
+    "attachment": "hook_additional_context",
+    "hook_event": "PostToolUse",
+    "tool_use_id": "toolu_01R3gn7abrmRBhUjspKCeTj8"
+   }
+  },
+  {
+   "state": "behavior_adjusted",
+   "at": "2026-11-07T00:46:28.204Z",
+   "source": "claude_transcript",
+   "detail": {
+    "expected": "PIVOT-942-PROD-BASELINE",
+    "action": {
+     "at": "2026-11-07T00:46:28.204Z",
+     "tool": "Bash",
+     "input": "{\"command\":\"echo PIVOT-942-PROD-BASELINE >> /tmp/claude-1007/-a-src-Miadi-18/300eb509-55f1-4d2a-93bb-d96b092f7d93/scratchpad/prod-steer.txt; cat /tmp/claude-1007/-a-src-Miadi-18/300eb509-55f1-4d2a-93b"
+    }
+   }
+  }
+ ],
+ "next_action": {
+  "at": "2026-11-07T00:46:28.204Z",
+  "tool": "Bash",
+  "input": "{\"command\":\"echo PIVOT-942-PROD-BASELINE >> /tmp/claude-1007/-a-src-Miadi-18/300eb509-55f1-4d2a-93bb-d96b092f7d93/scratchpad/prod-steer.txt; cat /tmp/claude-1007/-a-src-Miadi-18/300eb509-55f1-4d2a-93b"
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "provider": "copilot",
+ "case": "two",
+ "version": "GitHub Copilot CLI 1.0.107.",
+ "session_ids": [
+  "3901eeb7-04fa-4f06-a332-96b807d678d4",
+  "316c7b35-ebc8-48eb-8a08-83e779add7f5"
+ ],
+ "started_at": "2026-11-07T00:34:48.820Z",
+ "ended_at": "2026-11-07T00:36:24.972Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "copilot_session_send",
+  "runtime_session_id": "3901eeb7-04fa-4f06-a332-96b807d678d4",
+  "typed": false,
+  "ms": 67
+ },
+ "corrected": [
+  "step-1",
+  "step-2",
+  "PIVOT-942"
+ ],
+ "untouched": [
+  "step-1",
+  "step-2",
+  "step-3",
+  "step-4",
+  "step-5",
+  "step-6"
+ ],
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "copilot",
+  "behavior": "expected_action_seen",
+  "note": "GitHub Copilot CLI's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:35:24.813Z connector",
+   "forwarded_to_runtime 2026-11-07T00:35:24.803Z connector",
+   "queued_at_runtime 2026-11-07T00:35:24.803Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:35:29.819Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:35:29.906Z copilot_events",
+   "acknowledged 2026-11-07T00:35:32.454Z copilot_events",
+   "behavior_adjusted 2026-11-07T00:35:32.454Z copilot_events"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:35:32.454Z",
+    "tool": "bash",
+    "input": "{\"command\":\"echo PIVOT-942 >> count.txt\",\"description\":\"Record steering pivot\",\"mode\":\"sync\",\"initial_wait\":30}"
+   }
+  ]
+ },
+ "reached_the_bound_session": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:35:29.819Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:54ce28f1-a0a4-4b34-abb1-733c2f2c4285",
+   "state": "emitted",
+   "hook_event": "session.send immediate"
+  }
+ ],
+ "other_receipts": [],
+ "adapter": {
+  "provider": "copilot",
+  "adapter": "miadi-steering (Copilot extension)",
+  "adapter_version": "0.1.0",
+  "contract": "miadi.steering/1",
+  "pane": "%83",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": null
+}

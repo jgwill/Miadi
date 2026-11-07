@@ -25,7 +25,8 @@ import { APPROVABLE, projectRequest, type RequestProjection } from "./request-st
 import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 import type { DraftReview, DraftReviewService } from "./draft-review.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord } from "./factory-receipt.js";
-import type { RuntimeDeps } from "./runtime-steer.js";
+import { readSteerDelivery, type RuntimeDeps } from "./runtime-steer.js";
+import { adapterOfRoute, readFactoryConfig } from "./steering-adapters.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
 import { modelAttributes, routeModel, type ModelRoutingDeps } from "./claude-models.js";
@@ -40,6 +41,7 @@ import {
   CODEX_POLICIES,
   isPersonId,
   needsPersonChoice,
+  HOST_ORDER,
   providerPolicyOf,
   type CodexPolicy,
   type ProviderAuthorization,
@@ -56,6 +58,8 @@ export interface ApprovalDeps {
   fetchImpl?: typeof fetch;
   /** The factory directory holding queue/ (default /srv/miadi/factory). */
   factoryDir?: string;
+  /** Whether a session of this provider could be corrected once it works: said before a person approves (jgwill/Miadi#942). */
+  steeringOf?: (provider: string) => { steerable: boolean; basis: string; reason?: string };
   tmuxSessions?: () => string[];
   /** The steering surface (jgwill/Miadi#893); tests inject a fake, production uses tmux. */
   tmux?: TmuxLike;
@@ -63,6 +67,8 @@ export interface ApprovalDeps {
   steerSettleMs?: number;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
   steeringRuntime?: RuntimeDeps;
+  /** Asks the factory runner for a pass now. Its timer is the net (jgwill/Miadi#942). */
+  wakeRunner?: () => void;
   /** How a run's Claude Code model is chosen when its brief is written (jgwill/Miadi#943). */
   modelRouting?: ModelRoutingDeps;
   /** Reads a video's captions for an approved create; without it a create stores no transcript (tests, other embedders). */
@@ -436,7 +442,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       // The pane the factory delivered the mission to, when it recorded one (jgwill/Miadi#909).
       const bound = receiptsForRecord(readFactoryReceipts(factoryLedgerPath(deps.factoryDir ?? factoryDir())), grantRecord.id)[0];
       const result = await steerSession(
-        { tmux: deps.tmux ?? tmuxAdapter(), stateDir: deps.config.stateDir, ...(deps.steeringRuntime ? { runtime: deps.steeringRuntime } : {}), ...(deps.steerSettleMs !== undefined ? { settleMs: deps.steerSettleMs } : {}) },
+        { tmux: deps.tmux ?? tmuxAdapter(), stateDir: deps.config.stateDir, ...(deps.steeringRuntime ? { runtime: deps.steeringRuntime } : {}), ...(deps.steerSettleMs !== undefined ? { settleMs: deps.steerSettleMs } : {}), ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}) },
         {
           record,
           grantRecord,
@@ -452,6 +458,7 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
         typed: result.typed,
         ...(result.forwarded ? { forwarded: true } : {}),
         ...(result.route ? { route: result.route } : {}),
+        ...(result.runtime_session_id ? { runtime_session_id: result.runtime_session_id } : {}),
         ...(result.transcript_offset !== undefined ? { transcript_offset: result.transcript_offset } : {}),
         message: result.message,
         ...(result.target ? { target: result.target } : {}),
@@ -463,12 +470,12 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
   }
 }
 
-function page(title: string, body: string): string {
+export function page(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>
 :root{color-scheme:light dark;--bg:#fbfaf7;--fg:#1d1b18;--muted:#5b5650;--line:#d9d4cc;--accent:#7a4a00;--code:#f1ede6}
-@media (prefers-color-scheme:dark){:root{--bg:#141311;--fg:#ece8e1;--muted:#b3ada4;--line:#3a3631;--accent:#ffd700;--code:#1f1d1a}}
+@media (prefers-color-scheme:dark){:root{--bg:#141311;--fg:#ece8e1;--muted:#b3ada4;--line:#3a3631;--accent:#ffd700;--code:#1f1d1a;--err:#ff7b72}}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 main{max-width:44rem;margin:0 auto;padding:2rem 1rem}
 h1{font-size:1.35rem;margin:0 0 .5rem}
@@ -504,6 +511,36 @@ summary:focus-visible,.iconbtn:focus-visible{outline:2px solid var(--accent);out
 .who{display:flex;gap:.5rem;align-items:center}
 .iconbtn{width:34px;height:34px;flex:none;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:.4rem;color:var(--fg)}
 .state{display:grid;grid-template-columns:1rem 1fr;gap:.5rem;color:var(--muted);font-size:.9rem}
+.steer-delivery .now{display:grid;grid-template-columns:1rem 1fr;gap:.5rem;align-items:start;margin:.4rem 0}
+.steer-delivery .glyph{color:var(--muted);margin-top:.25rem}
+.steer-delivery.stopped .now .glyph,.steer-delivery li.stopped .glyph{color:var(--err,#b00020)}
+.steer-delivery ol,.steer-delivery .actions{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.5rem}
+.steer-delivery ol>li{display:grid;grid-template-columns:1rem 1fr;gap:.5rem;overflow-wrap:anywhere}
+.steer-delivery li.ahead{color:var(--muted)}
+.steer-delivery .facts{display:block;color:var(--muted);font-size:.85rem;font-family:ui-monospace,monospace}
+.steer-delivery .facts>*{white-space:nowrap}
+.steer-delivery .facts>*+*::before{content:" · "}
+.steer-delivery .said{display:block;margin:.2rem 0;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.steer-delivery .did{display:block;margin:.2rem 0;padding:.3rem .5rem;background:var(--code);border-radius:.3rem;font-size:.85rem;overflow-wrap:anywhere;font-family:ui-monospace,monospace}
+.steer-delivery h3{font-size:.95rem;margin:1rem 0 0}
+.steer-delivery .outbound{display:flex;align-items:center;gap:.6rem;width:100%;min-height:40px;margin-top:.8rem;padding:3px 10px;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:var(--fg);font:inherit;text-decoration:none;box-sizing:border-box;cursor:pointer}
+.steer-delivery .outbound svg{flex:0 0 auto}
+.steer-delivery .outbound .kind{display:inline-flex;align-items:center;gap:.4rem;color:var(--muted)}
+.steer-delivery .outbound .identity{flex:1;text-align:left;color:var(--accent);font-family:ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis}
+.steer-delivery .again{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.8rem}
+.steer-delivery .asked{margin:.4rem 0 .8rem;padding:.4rem .7rem;border-left:2px solid var(--line);overflow-wrap:anywhere}
+details>summary{min-height:34px;padding:.3rem 0;box-sizing:border-box;cursor:pointer}
+.steer-delivery .again button.iconbtn{padding:0}
+.steer-delivery .outbound:hover,.steer-delivery .iconbtn:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.steer-delivery .outbound:active,.steer-delivery .iconbtn:active{transform:scale(.94)}
+.steer-delivery .outbound:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.steer-delivery .outbound:active,.steer-delivery .iconbtn:active{transform:none}}
+.state.stopped{color:var(--fg);font-size:1rem}
+.state.stopped .glyph{color:var(--err,#b00020)}
+fieldset{border:1px solid var(--line);border-radius:.4rem;margin:1rem 0;padding:.5rem .8rem;min-width:0}
+fieldset legend{float:left;width:100%;padding:0;margin-bottom:.3rem;font-size:.95rem}
+fieldset label{clear:both;display:flex;align-items:flex-start;gap:.5rem;min-height:34px;margin:.45rem 0;font-weight:400}
+input[type=radio]{accent-color:var(--accent);flex:0 0 auto;margin:.3rem 0 0}
 .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
 .glyph{margin-top:.25rem;color:var(--muted)}
 .wordsLabel{margin-bottom:.1rem}
@@ -913,13 +950,15 @@ export function isApprovable(r: ConnectorRecord | undefined): r is ConnectorReco
 }
 
 /** What approving a request does, in one sentence, for the card a person decides on. */
-export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthorization, records: ConnectorRecord[] = []): string {
+export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthorization, records: ConnectorRecord[] = [], steering?: { steerable: boolean; basis: string; reason?: string }): string {
   const b = r.body as Record<string, any>;
   switch (r.kind) {
     case "run_request":
       return authorization && !authorization.authorized
         ? `Approving is refused until ${r.actor.name} chooses ${authorization.provider} for this mission on its approval page; approving does not choose it. Declining or sending it back stays possible.`
-        : `Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes${authorization?.provider ? ` with ${authorization.provider}` : ""}${typeof b.model === "string" && b.model ? ` on ${b.model}` : b.model_routing ? " on the model Jev chooses" : ""}.`;
+        : `Approving queues a brief for the factory intake, which opens or reaches an agent session within minutes${authorization?.provider ? ` with ${authorization.provider}` : ""}${typeof b.model === "string" && b.model ? ` on ${b.model}` : b.model_routing ? " on the model Jev chooses" : ""}.${
+            !steering ? "" : !steering.steerable ? ` This session could not be corrected once it works: ${steering.reason ?? "no steering adapter."}` : steering.basis === "tested" ? " A person can correct it while it works." : " A person can correct it while it works, though this version of the agent has not been tested on it."
+          }`;
     case "work_proposal":
       return "Approving starts the work: a brief written from the proposal and your instructions is queued for an agent session.";
     case "review_operation_request":
@@ -1277,11 +1316,132 @@ function projectionOf(r: ConnectorRecord, deps: ApprovalDeps): RequestProjection
 }
 
 /** Where a request stands, as a page shows it: the label, each line, the review it produced, and the receipt for audit. */
+/**
+ * Where a correction stands, for the person who sent it: each state with its glyph, time and whose
+ * record says so, and what is still ahead (jgwill/Miadi#942). The model's words and tool inputs are
+ * operator detail, as mission_status has them, so only the write tier sees them here.
+ */
+function deliveryBlock(r: ConnectorRecord, deps: ApprovalDeps, o: { token?: string; chooserToken?: string }): string {
+  if (r.kind !== "session_steer_request" || !deps.steeringRuntime) return "";
+  const delivery = readSteerDelivery(deps.steeringRuntime, r);
+  if (!delivery) return "";
+  const word = (state: string) => DELIVERY_WORDS[state] ?? state.replace(/_/g, " ");
+  const isStop = (state: string) => state === "expired" || state === "blocked" || state === "unsupported";
+  const operator = Boolean(o.token);
+  const waiting = delivery.state === "queued_at_runtime" || delivery.state === "forwarded_to_runtime";
+  const notFollowed = delivery.behavior === "expected_action_not_seen";
+  const factsOf = (at: string | undefined, source: string) => `<span class="facts">${at ? `<time datetime="${escapeHtml(at)}">${escapeHtml(at.slice(0, 19).replace("T", " "))} UTC</time>` : ""}<span>${escapeHtml(source.replace(/_/g, " "))}</span></span>`;
+  const rows = delivery.receipts
+    // The connector's write and the inbox holding it are one fact to the person reading.
+    .filter((x) => x.state !== "queued_at_runtime")
+    .map((x) => {
+      const warned = x.state === "emit_failed" || x.state === "wake_not_submitted" || x.state === "left_provider_queue";
+      const icon = isStop(x.state) ? glyph("Stopped", CIRCLE_X_PATHS) : warned ? glyph("Did not go through", TRIANGLE_ALERT_PATHS) : glyph("Reached", CIRCLE_CHECK_PATHS);
+      const said = operator && x.state === "acknowledged" && typeof x.detail?.text === "string" ? `<q class="said">${escapeHtml(x.detail.text.trim().slice(0, 300))}</q>` : "";
+      const action = x.detail?.action as { tool?: string; input?: string } | undefined;
+      const did = operator && x.state === "behavior_adjusted" && action ? `<code class="did">${escapeHtml(actionWords(action.tool, action.input))}</code>` : "";
+      return `<li class="${isStop(x.state) || warned ? "stopped" : ""}">${icon}<span>${escapeHtml(PAST_WORDS[x.state] ?? word(x.state))}${said}${did}${factsOf(x.at, x.source)}</span></li>`;
+    })
+    .join("");
+  const waitRow = waiting ? `<li>${glyph("Waiting", DASHED_PATHS)}<span>${escapeHtml(word("queued_at_runtime"))}</span></li>` : "";
+  // What has not happened yet, so the list shows the distance left. A stopped or unknown correction has none.
+  const reached = new Set<string>(delivery.receipts.map((x) => x.state));
+  const named = typeof (r.body as Record<string, unknown>).expect_next_action === "string";
+  const ahead =
+    isStop(delivery.state) || delivery.state === "unknown"
+      ? ""
+      : ["delivered_to_agent_context", "acknowledged", ...(named ? ["behavior_adjusted"] : [])]
+          .filter((state) => !reached.has(state) && !(notFollowed && state === "behavior_adjusted"))
+          .map((state) => `<li class="ahead">${glyph("Not yet", CIRCLE_PATHS)}<span>${escapeHtml(word(state))}</span></li>`)
+          .join("");
+  const nextActions =
+    operator && delivery.state !== "behavior_adjusted" && delivery.next_actions?.length
+      ? `<h3>What it did next</h3><ol>${delivery.next_actions
+          .map((a) => `<li>${glyph("Action", TERMINAL_PATHS)}<span><code class="did">${escapeHtml(actionWords(a.tool, a.input))}</code>${factsOf(a.at, adapterOfRoute(delivery.route)?.evidence ?? "")}</span></li>`)
+          .join("")}</ol>`
+      : "";
+  const stopped = isStop(delivery.state);
+  const now = stopped
+    ? glyph("Stopped", CIRCLE_X_PATHS)
+    : delivery.overdue
+      ? glyph("Waiting longer than it should", TRIANGLE_ALERT_PATHS)
+    : notFollowed
+      ? glyph("Not followed yet", TRIANGLE_ALERT_PATHS)
+      : delivery.state === "unknown"
+        ? glyph("Cannot be told", DASHED_PATHS)
+        : waiting
+          ? glyph("Waiting", DASHED_PATHS)
+          : glyph("Reached", CIRCLE_CHECK_PATHS);
+  const headline = notFollowed ? "The model has it, and no later action holds what this correction named" : delivery.overdue ? "Still waiting, longer than it should" : word(delivery.state);
+  const asked = String((r.body as Record<string, unknown>).instruction ?? "");
+  const run = r.refs.find((x) => x.startsWith("run_request:") || x.startsWith("work_proposal:"));
+  const token = o.token ?? o.chooserToken;
+  const hidden = token ? `<input type="hidden" name="person_token" value="${escapeHtml(token)}">` : "";
+  const readAt = new Date().toISOString();
+  const again = token
+    ? `<form method="post" class="again">${hidden}<span class="facts"><span>read <time datetime="${readAt}">${readAt.slice(0, 19).replace("T", " ")} UTC</time></span></span><button class="iconbtn" type="submit" title="Read it again" aria-label="Read it again">${REFRESH_ICON}</button></form>`
+    : "";
+  // Signed in, the way there stays signed in: the same form as this page.
+  const runLabel = run ? `<span class="kind">${TARGET_ICON}mission</span><span class="identity" title="${escapeHtml(run)}">${escapeHtml(run.replace(/^[a-z_]+:/, "").slice(0, 8))}</span>${ARROW_UP_RIGHT_ICON}` : "";
+  const toRun = !run ? "" : token ? `<form method="post" action="/approve/${encodeURIComponent(run)}">${hidden}<button class="outbound" type="submit" aria-label="Open the mission this correction belongs to">${runLabel}</button></form>` : `<a class="outbound" href="/approve/${encodeURIComponent(run)}" aria-label="Open the mission this correction belongs to">${runLabel}</a>`;
+  return `<section class="standard steer-delivery${stopped || notFollowed || delivery.overdue ? " stopped" : ""}" aria-label="Where this correction stands"><h2>Where this correction stands</h2><blockquote class="asked">${escapeHtml(asked.length > 280 ? `${asked.slice(0, 280)}…` : asked)}</blockquote><p class="now">${now}<strong>${escapeHtml(headline)}</strong></p><p class="muted">${escapeHtml(delivery.note)}</p><ol>${rows}${waitRow}${ahead}</ol>${nextActions}${toRun}${again}</section>`;
+}
+
+/** A tool call in the words a person reads: its command when it has one, else its input as recorded. */
+function actionWords(tool: string | undefined, input: string | undefined): string {
+  try {
+    const command = (JSON.parse(input ?? "") as { command?: unknown }).command;
+    if (typeof command === "string") return command;
+  } catch {
+    // The input was cut to its first 200 characters, or was not JSON: shown as recorded.
+  }
+  return `${tool ?? ""} ${input ?? ""}`.trim();
+}
+
+/** The words for a step already passed, where they differ from the state's own. */
+const PAST_WORDS: Record<string, string> = {
+  queued_at_runtime: "In the session's inbox",
+};
+
+const DELIVERY_WORDS: Record<string, string> = {
+  authorized: "Authorized",
+  forwarded_to_runtime: "Handed to the session's inbox",
+  queued_at_runtime: "Waiting for the agent's next step",
+  runtime_hook_emitted: "The agent's runtime took it",
+  in_model_request: "Held in the request going to the model",
+  delivered_to_agent_context: "The model has it",
+  acknowledged: "The model says it received it",
+  behavior_adjusted: "A later action holds what this correction named",
+  emit_failed: "The agent refused it for now, and it goes back in the inbox",
+  wake_not_submitted: "A line to wake the seat did not go in, and the next pass tries again",
+  left_provider_queue: "The agent's run ended before the model read it",
+  seat_was_idle: "The seat was idle",
+  seat_woken: "The factory runner woke the seat",
+  unsupported: "This session cannot be corrected",
+  expired: "Expired before the model read it",
+  blocked: "Stopped before the model read it",
+  unknown: "Whether the model read it cannot be told",
+};
+
+/** Whether this run could be corrected once it works, as a state with its glyph, before and after it is decided (jgwill/Miadi#942). */
+function runSteeringLine(r: ConnectorRecord, provider: string | undefined, deps: ApprovalDeps): string {
+  if (r.kind !== "run_request" || !provider || !deps.steeringOf) return "";
+  const s = deps.steeringOf(provider);
+  if (!s.steerable) return `<p class="state stopped">${glyph("Cannot be corrected", CIRCLE_X_PATHS)}<span>A person could not correct this run while it works. ${escapeHtml(s.reason ?? "")}</span></p>`;
+  return stateLine(
+    "Can be corrected",
+    CIRCLE_CHECK_PATHS,
+    s.basis === "tested" ? "A person can correct this run while it works." : "A person can correct this run while it works, though no real session of this version of the agent has been tested.",
+  );
+}
+
+const receiptBlock = (receipt: unknown): string => (receipt ? `<details><summary>Receipt</summary><pre>${escapeHtml(JSON.stringify(receipt, null, 2))}</pre></details>` : "");
+
 function projectionBlock(p: RequestProjection | null, receipt: unknown): string {
   if (!p) return "";
   const lines = p.lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
   const review = p.receipt_url ? `<p><a href="${escapeHtml(p.receipt_url)}" rel="noopener">${escapeHtml(p.receipt_url)}</a></p>` : "";
-  const audit = receipt ? `<details><summary>Receipt</summary><pre>${escapeHtml(JSON.stringify(receipt, null, 2))}</pre></details>` : "";
+  const audit = receiptBlock(receipt);
   return `<section aria-label="Where it stands"><p><strong>${escapeHtml(p.label)}</strong></p>${lines ? `<ul>${lines}</ul>` : ""}${review}${audit}</section>`;
 }
 
@@ -1291,6 +1451,15 @@ const SETTLER_WORDS: Record<string, string> = {
   bystander: "Only the person deciding can answer this, in their instructions.",
   local_agent: "A local agent can settle this from the running system.",
 };
+const TRIANGLE_ALERT_PATHS = `<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>`;
+const svgIcon = (paths: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+const REFRESH_ICON = svgIcon(`<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`);
+const ARROW_UP_RIGHT_ICON = svgIcon(`<path d="M7 7h10v10"/><path d="M7 17 17 7"/>`);
+const TARGET_ICON = svgIcon(`<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>`);
+const CIRCLE_PATHS = `<circle cx="12" cy="12" r="10"/>`;
+const TERMINAL_PATHS = `<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>`;
+const CIRCLE_CHECK_PATHS = `<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>`;
+const CIRCLE_X_PATHS = `<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>`;
 const DASHED_PATHS = `<path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/>`;
 const EYE_PATHS = `<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>`;
 const glyph = (label: string, paths: string) => `<svg class="glyph" role="img" aria-label="${label}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -1350,10 +1519,16 @@ function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string
   // Signed in and able to decide: the decision comes before the record's details, and no line says it waits for someone else.
   const asksSomeone = r.kind === "participant_consent_request";
   const canDecideHere = Boolean(actionable && o.token && !asksSomeone);
-  const heading = canDecideHere ? "Not approved yet: decide here" : open ? "A request awaiting a decision" : (projectionOf(r, deps)?.label ?? "A decided request");
+  // A correction's own evidence speaks for it, in its own section: the ledger's word may lag it until the next read settles it.
+  const steerDecided = !open && r.kind === "session_steer_request" && Boolean(deps.steeringRuntime && readSteerDelivery(deps.steeringRuntime, r));
+  const heading = canDecideHere ? "Not approved yet: decide here" : open ? "A request awaiting a decision" : steerDecided ? "A correction to a running agent" : (projectionOf(r, deps)?.label ?? "A decided request");
   const details = canDecideHere
     ? `<details><summary>What exactly is asked</summary>${summary(r, { intention: false })}</details>`
-    : `${summary(r)}
+    : steerDecided
+      ? `${deliveryBlock(r, deps, o)}
+<details><summary>What exactly was sent</summary>${summary(r)}</details>
+${receiptBlock(r.completion_receipt)}`
+      : `${summary(r)}
 ${open ? draftReviewSection(r, deps.draftReview?.stored(r), false) : ""}
 ${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt)}`;
   return page(
@@ -1363,6 +1538,7 @@ ${canDecideHere ? `<p>You are signed in. Nothing is approved until you press a b
 ${asksSomeone && open && o.token && deps.consentLink ? consentMailSection(r, deps) : ""}
 ${asksSomeone && open && (o.token || o.chooserToken) && deps.consentLink ? `<p><strong>The link to send ${escapeHtml(String((r.body as Record<string, unknown>).decider_name))}:</strong><br><a href="${escapeHtml(deps.consentLink(r.id))}" rel="noreferrer">${escapeHtml(deps.consentLink(r.id))}</a></p>` : ""}
 ${actionable ? `<p>${escapeHtml(consequenceOf(r, authorization, current(deps.ledger.all())))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
+${runSteeringLine(r, authorization?.provider ?? undefined, deps)}
 ${canDecideHere && r.intention ? `<p><strong>Intention:</strong> ${escapeHtml(r.intention)}</p>` : ""}
 ${authorization ? providerSection(r, authorization, actionable ? o.chooserToken : undefined) : ""}
 ${canDecideHere ? draftReviewSection(r, deps.draftReview?.stored(r), !blocked) : ""}
@@ -1432,7 +1608,7 @@ function providerSection(r: ConnectorRecord, a: ProviderAuthorization, chooserTo
 }
 
 /** The person's own provider policy page: read and change it, signed in with their person token (jgwill/Miadi#926). */
-export function registerProviderPolicyRoutes(app: Express, deps: Pick<ApprovalDeps, "ledger" | "identify" | "log">): void {
+export function registerProviderPolicyRoutes(app: Express, deps: Pick<ApprovalDeps, "ledger" | "identify" | "log" | "factoryDir">): void {
   const form = express.urlencoded({ extended: false, limit: "16kb" });
   const signIn = (error?: string) =>
     page(
@@ -1442,6 +1618,7 @@ ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
 <form method="post"><label for="t">Your Miadi person token</label><input id="t" name="person_token" type="password" autocomplete="off" required>
 <div class="row"><button class="primary" type="submit">Read my policy</button></div></form>`,
     );
+  const policyOfPerson = (personId: string) => providerPolicyOf(deps.ledger.all(), personId, (readFactoryConfig(deps.factoryDir ?? factoryDir()) as { person_default_provider?: Record<string, string> } | null)?.person_default_provider);
   app.get("/providers", (_req: Request, res: Response) => void res.type("html").send(signIn()));
   app.post("/providers", form, async (req: Request, res: Response) => {
     const body = (req.body ?? {}) as Record<string, string>;
@@ -1458,7 +1635,12 @@ ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
     let saved = "";
     if (body.codex !== undefined) {
       if (!(CODEX_POLICIES as readonly string[]).includes(body.codex)) return void res.status(400).type("html").send(signIn("Unknown Codex policy."));
-      if (providerPolicyOf(deps.ledger.all(), person.id).codex !== body.codex) {
+      if (body.default_provider && !["claude", "pi", "copilot", HOST_ORDER].includes(body.default_provider)) return void res.status(400).type("html").send(signIn("Unknown default provider."));
+      const before = policyOfPerson(person.id);
+      const wanted = body.default_provider ?? "";
+      const had = before.default_provider ?? HOST_ORDER;
+      const changed = before.codex !== body.codex || Boolean(wanted && had !== wanted);
+      if (changed) {
         deps.ledger.append({
           id: newRecordId("provider_policy"),
           kind: "provider_policy",
@@ -1467,25 +1649,35 @@ ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
           refs: [],
           evidence_refs: [],
           claim_category: "observed",
-          body: { codex: body.codex },
+          body: { codex: body.codex, ...(wanted ? { default_provider: wanted } : {}) },
         });
-        logDecision(deps, { phase: "provider_policy_set", person: person.id, codex: body.codex });
+        logDecision(deps, { phase: "provider_policy_set", person: person.id, codex: body.codex, ...(wanted ? { default_provider: wanted } : {}) });
       }
-      saved = "<p>Saved. It applies to your requests from now on, including a failed run of yours that is run again. A per-mission choice you already made still covers its mission.</p>";
+      saved = changed ? "<p>Saved. It applies to your requests from now on, including a failed run of yours that is run again. A per-mission choice you already made still covers its mission.</p>" : "<p>Nothing changed: this is already your policy.</p>";
     }
-    const policy = providerPolicyOf(deps.ledger.all(), person.id);
+    const policy = policyOfPerson(person.id);
     const option = (value: CodexPolicy, label: string) =>
       `<label><input type="radio" name="codex" value="${value}"${policy.codex === value ? " checked" : ""}> ${escapeHtml(label)}</label>`;
+    const providerWord = (id: string | undefined) => (id === "claude" ? "Claude Code" : id === "copilot" ? "Copilot" : id === "pi" ? "Pi" : String(id ?? ""));
+    const defaultOption = (value: string, label: string) =>
+      `<label><input type="radio" name="default_provider" value="${value}"${(policy.default_provider ?? HOST_ORDER) === value ? " checked" : ""}> ${escapeHtml(label)}</label>`;
     res.type("html").send(
       page(
         "Your provider policy",
         `<h1>${escapeHtml(person.name)}'s provider policy</h1>${saved}
 <dl><dt>Codex</dt><dd>${escapeHtml(policy.codex.replace(/_/g, " "))}${policy.source === "default" ? " (the default)" : `, set ${escapeHtml(policy.set_at ?? "")}`}</dd>
-<dt>Other providers</dt><dd>A request that names no provider runs on Claude Code, on the model Jev chooses. Pi, Copilot and Claude Code run when a request names them and they are installed.</dd></dl>
+<dt>Other providers</dt><dd>Pi, Copilot and Claude Code run when a request names them and they are installed.</dd></dl>
 <form method="post"><input type="hidden" name="person_token" value="${escapeHtml(token)}">
 <fieldset><legend>When a request in my name names Codex</legend>
 ${option("per_mission_choice", "Codex runs only when I choose it for that mission on its approval page (default).")}
 ${option("selectable", "Codex may be named for my requests without a per-mission choice.")}
+</fieldset>
+<fieldset class="provider-defaults"><legend>When a request in my name names no provider</legend>
+${defaultOption(HOST_ORDER, "The host's order, which starts with Pi")}
+${defaultOption("pi", "Pi")}
+${defaultOption("copilot", "Copilot")}
+${defaultOption("claude", "Claude Code")}
+${policy.default_provider_source === "host_config" ? `<p class="muted">The operator set ${escapeHtml(providerWord(policy.default_provider))} for you. Choosing another here replaces that.</p>` : ""}
 </fieldset>
 <div class="row"><button class="primary" type="submit">Save my policy</button></div></form>`,
       ),
