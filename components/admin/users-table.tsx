@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { MoreHorizontal, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { PermissionsMailDialog } from "@/components/admin/permissions-mail-dialog";
 import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, type PermissionEntry } from "@/lib/community/permissions";
 import { TokenDialog } from "@/components/community/token-dialog";
@@ -46,6 +47,7 @@ function statusBadge(p: Person) {
  */
 export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick: (p: Person) => void; refreshKey?: number }) {
   const [people, setPeople] = useState<Person[]>([]);
+  const compact = useIsMobile();
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
@@ -188,13 +190,13 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
                 <TableCell className="text-right">
                   <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${p.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
+                    {/* On a phone the side-opening submenus run off the screen, so they unfold inline in one scrolling menu instead. */}
+                    <DropdownMenuContent align="end" collisionPadding={8} className="w-56 max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto">
                       <DropdownMenuLabel>{p.name}</DropdownMenuLabel>
                       <DropdownMenuItem onSelect={() => onPick(p)}>View details</DropdownMenuItem>
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>Change role</DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent>{ROLES.map((r) => <DropdownMenuItem key={r} disabled={r === p.role} onSelect={() => changeRole(p, r)}>{ROLE_GLYPH[r]} {ROLE_LABELS[r]}</DropdownMenuItem>)}</DropdownMenuSubContent>
-                      </DropdownMenuSub>
+                      <MenuGroup inline={compact} label="Change role">
+                        {ROLES.map((r) => <DropdownMenuItem key={r} disabled={r === p.role} onSelect={() => changeRole(p, r)}>{ROLE_GLYPH[r]} {ROLE_LABELS[r]}</DropdownMenuItem>)}
+                      </MenuGroup>
                       <DropdownMenuCheckboxItem
                         checked={p.being === "agent"}
                         title="Software holds this seat. Its words are marked as an agent's in memory answers; its role still says what it may do."
@@ -209,22 +211,16 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
                       ) : (
                         <DropdownMenuItem onSelect={() => setApiAccess(p, true)}>Enable API access</DropdownMenuItem>
                       )}
-                      <DropdownMenuSub>
-                        <DropdownMenuSubTrigger>Additional permissions{(p.grants?.length ?? 0) > 0 ? ` (${p.grants!.length})` : ""}</DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
-                          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">On top of {ROLE_LABELS[p.role]}, for {p.name} only</DropdownMenuLabel>
-                          {grantItem(p, ALL_HOLDINGS)}
-                          <DropdownMenuSub>
-                            <DropdownMenuSubTrigger>What episodes hold{heldKinds(p) > 0 ? ` (${heldKinds(p)})` : ""}</DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
-                              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">One kind at a time, in every episode</DropdownMenuLabel>
-                              {HOLDING_KINDS.map((perm) => grantItem(p, perm, ALL_HOLDINGS))}
-                            </DropdownMenuSubContent>
-                          </DropdownMenuSub>
-                          <DropdownMenuSeparator />
-                          {OWN_PERMISSIONS.map((perm) => grantItem(p, perm))}
-                        </DropdownMenuSubContent>
-                      </DropdownMenuSub>
+                      <MenuGroup inline={compact} label={`Additional permissions${(p.grants?.length ?? 0) > 0 ? ` (${p.grants!.length})` : ""}`}>
+                        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">On top of {ROLE_LABELS[p.role]}, for {p.name} only</DropdownMenuLabel>
+                        {grantItem(p, ALL_HOLDINGS)}
+                        <MenuGroup inline={compact} label={`What episodes hold${heldKinds(p) > 0 ? ` (${heldKinds(p)})` : ""}`}>
+                          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">One kind at a time, in every episode</DropdownMenuLabel>
+                          {HOLDING_KINDS.map((perm) => grantItem(p, perm, ALL_HOLDINGS))}
+                        </MenuGroup>
+                        <DropdownMenuSeparator />
+                        {OWN_PERMISSIONS.map((perm) => grantItem(p, perm))}
+                      </MenuGroup>
                       <DropdownMenuItem onSelect={() => setExplainFor({ id: p.id, name: p.name })}>Explain permissions by email…</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => { setTokenFor(p); setTokenOpen(true); }}>Issue a token…</DropdownMenuItem>
                       <DropdownMenuItem disabled={(p.live_tokens ?? 0) === 0} onSelect={() => revokeAll(p)}>Revoke all tokens</DropdownMenuItem>
@@ -256,5 +252,25 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
         />
       )}
     </div>
+  );
+}
+
+/** A submenu on wide screens; on a phone, the same items inline under a heading so nothing opens past the screen edge. */
+function MenuGroup({ inline, label, children }: { inline: boolean; label: string; children: ReactNode }) {
+  if (inline) {
+    return (
+      <>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">{label}</DropdownMenuLabel>
+        <div className="pl-2">{children}</div>
+        <DropdownMenuSeparator />
+      </>
+    );
+  }
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>{label}</DropdownMenuSubTrigger>
+      <DropdownMenuSubContent collisionPadding={8} className="max-h-80 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto">{children}</DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }
