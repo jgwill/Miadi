@@ -1,7 +1,7 @@
 import { sql } from "./db"
 import type { ReviewRow, ReviewVersionRow, ReviewData } from "./db"
 import { parseVideoId, fetchVideoMeta } from "./youtube"
-import { generateReview } from "./review"
+import { generateReview, type ReviewSource } from "./review"
 import { MANUAL_IMPORT_MODEL } from "./manual-import"
 
 export async function createReviewRow(videoUrl: string): Promise<ReviewRow> {
@@ -370,6 +370,7 @@ export async function storeEditedVersion(input: {
 export async function generateAndStoreVersion(
   review: ReviewRow,
   transcript?: string,
+  source?: ReviewSource,
 ): Promise<ReviewVersionRow> {
   const videoId = parseVideoId(review.video_url) ?? review.video_id ?? ""
   const meta = await fetchVideoMeta(videoId)
@@ -378,6 +379,7 @@ export async function generateAndStoreVersion(
     videoUrl: review.video_url,
     videoId,
     transcript,
+    source,
     title: meta?.title ?? undefined,
     channel: meta?.channel ?? undefined,
   })
@@ -388,7 +390,7 @@ export async function generateAndStoreVersion(
 
   // Resolved metadata: prefer oEmbed, then what the model identified.
   const resolvedTitle =
-    meta?.title || data.videoTitle || data.title || "Untitled review"
+    source?.title || meta?.title || data.videoTitle || data.title || "Untitled review"
   const resolvedChannel = meta?.channel || data.channel || null
 
   const inserted = (await sql`

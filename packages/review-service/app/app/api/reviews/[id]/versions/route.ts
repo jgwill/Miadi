@@ -1,3 +1,4 @@
+import { parseReviewSource, type ReviewSource } from "@/lib/review-source"
 import { checkToken } from "@/lib/auth-token"
 import { getOrigin, reviewPath } from "@/lib/public-url"
 import { getReview, generateAndStoreVersion } from "@/lib/reviews-store"
@@ -22,15 +23,17 @@ export async function POST(
   }
 
   let transcript: string | undefined
+  let source: ReviewSource | undefined
   try {
-    const body = (await req.json()) as { transcript?: string }
+    const body = (await req.json()) as { transcript?: string; source?: unknown }
+    source = parseReviewSource(body?.source)
     transcript = body?.transcript?.trim() || undefined
   } catch {
     // No body is fine — regenerate straight from the video.
   }
 
   try {
-    const version = await generateAndStoreVersion(review, transcript)
+    const version = await generateAndStoreVersion(review, transcript, source)
     const origin = getOrigin(req)
     const path = reviewPath(review.id)
     return Response.json(

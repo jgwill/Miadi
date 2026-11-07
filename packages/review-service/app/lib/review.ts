@@ -2,6 +2,8 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { generateText, Output } from "ai"
 import { z } from "zod"
 import type { ReviewData } from "./db"
+import { sourceEvidence, type ReviewSource } from "./review-source"
+export type { ReviewSource } from "./review-source"
 
 // Gemini watches the YouTube video directly (Google's servers fetch it), so we
 // never depend on scraping captions from our own datacenter IP. One call does
@@ -74,6 +76,7 @@ Also write a tight one-paragraph SUMMARY of the overall narrative, and fill in t
 }
 
 export type ReviewInput = {
+  source?: ReviewSource
   videoUrl: string
   videoId: string
   /** Optional pre-fetched transcript. When present, it is analyzed instead of the video. */
@@ -99,6 +102,9 @@ export async function generateReview(input: ReviewInput): Promise<GeneratedRevie
     { type: "text"; text: string } | { type: "file"; mediaType: string; data: string }
   > = [{ type: "text", text: buildInstruction() }]
 
+  const evidence = sourceEvidence(input.source)
+  if (evidence) content.push({ type: "text", text: evidence })
+
   if (input.transcript && input.transcript.trim()) {
     content.push({
       type: "text",
@@ -110,12 +116,13 @@ export async function generateReview(input: ReviewInput): Promise<GeneratedRevie
 
   const { output } = await generateText({
     model,
-    system: SYSTEM,
+    system: evidence ? `${SYSTEM}\nWhen source evidence is supplied, also use it as attributed evidence of the recorder's intent. For source-only claims, attribute the description instead of inventing timestamps. Distinguish proposals from completed results and honor the supplied boundaries.` : SYSTEM,
     messages: [{ role: "user", content }],
     output: Output.object({ schema: reviewSchema }),
   })
 
   const data = output as ReviewData
+  if (input.source?.title) data.title = input.source.title
   // Prefer caller-supplied metadata, then what the model identified.
   const meta = {
     videoId: input.videoId,
