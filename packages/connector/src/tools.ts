@@ -74,7 +74,8 @@ import {
   type JevAdapter,
 } from "./model-preflight.js";
 import { ShelfRefusal, listShelfArtefacts, readShelfArtefact } from "./research-shelf.js";
-import { CLAUDE_ADAPTER, DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps } from "./runtime-steer.js";
+import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps } from "./runtime-steer.js";
+import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
@@ -132,9 +133,13 @@ export interface ToolContext {
   tmux?: TmuxLike;
   /** Where sessions and their steering inboxes live (jgwill/Miadi#930). Absent, no runtime route is known. */
   steeringRuntime?: RuntimeDeps;
+  /** Asks the factory runner for a pass now. Its timer is the net (jgwill/Miadi#942). */
+  wakeRunner?: () => void;
   tmuxSessions?: () => string[];
   /** Provider discovery probes; tests inject fakes (jgwill/Miadi#893). */
   providersProbe?: DiscoveryProbe;
+  /** Where to read which steering adapters this host would load (jgwill/Miadi#942). Default: this account's home. */
+  steeringProbe?: AdapterProbe;
   /** The configured default model of a provider; tests inject fakes (jgwill/Miadi#913). */
   modelOf?: (provider: ProviderId) => string | null;
   /** A Jev decider; tests inject a synthetic fixture. Absent, the connector's env decides (jgwill/Miadi#913). */
@@ -276,18 +281,15 @@ export function githubGetter(fetchImpl: typeof fetch = fetch, token: string | un
 const steersInFlight = new Map<string, Promise<void>>();
 
 export const STEERING_CONTRACT = {
+  contract: STEERING_CONTRACT_ID,
   busy_is_normal: true,
   connector: "Admits the steer, resolves mission → session → runtime, hands it to that session's inbox and reports what the runtime accepted. It does not watch tools or wait for idle.",
-  runtime: "The agent's own lifecycle presents it to its model at the next supported continuation in the same turn.",
+  runtime: "The agent's own lifecycle presents it to its model at the next supported continuation. Each provider's adapter says which one, and what it was shown to do on a real session.",
   delivery_states: DELIVERY_STATES,
   provider_adapters: {
-    claude: { route: "claude_hook_inbox", continuation: "PostToolUse, PostToolUseFailure, then Stop if no tool follows", needs: `${CLAUDE_ADAPTER}, loaded when the session started` },
-    codex: { route: "unsupported" },
-    copilot: { route: "unsupported" },
-    pi: { route: "unsupported" },
+    ...Object.fromEntries(Object.values(ADAPTERS).map((a) => [a.provider, { route: a.route, level: "same_turn", continuation: a.continuation, idle: a.idle, needs: a.needs, tested_on: a.tested_on, limits: a.limits }])),
     gemini: { route: "unsupported" },
   },
-  idle_seat: "An idle seat has no continuation coming, so its steer is typed into its bound pane once the prompt reads empty.",
 } as const;
 
 export function steeringTransport(tmux: TmuxLike | undefined): { tool: "registered"; transport: "operational" | "unavailable"; reason?: string } {
@@ -459,6 +461,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   const touching = (ref: string) => records().filter((r) => r.refs.includes(ref) || r.evidence_refs.includes(ref) || r.id === ref);
   /** The factory runner's delivery receipts, read fresh: operator data, for the write tier only. */
   const receipts = (): FactoryReceipt[] => readFactoryReceipts(factoryLedgerPath(ctx.factoryDir ?? defaultFactoryDir()));
+  const factoryConfig = () => readFactoryConfig(ctx.factoryDir ?? defaultFactoryDir()) as (NonNullable<AdapterProbe["factory"]> & { person_default_provider?: Record<string, string> }) | null;
+  /** A person's policy with what the operator's factory.json says for them. */
+  const policyOf = (personId: string) => providerPolicyOf(ledger.all(), personId, factoryConfig()?.person_default_provider);
+  /** What a new session of this provider on this host can promise, before anyone depends on it. */
+  const steeringOf = (providerId: string, cliVersion?: string | null): SteeringSupport => steeringSupport(providerId, cliVersion, { factory: factoryConfig(), ...ctx.steeringProbe });
+  const steeringOfCard = runSteering(() => discoverProviders(ctx.providersProbe), () => ({ factory: factoryConfig(), ...ctx.steeringProbe }));
+  const runProvider = (r: ConnectorRecord): string | undefined => {
+    const b = r.body as Record<string, unknown>;
+    return r.kind === "run_request" && typeof (b.resolved_provider ?? b.provider) === "string" ? String(b.resolved_provider ?? b.provider) : undefined;
+  };
   const github = githubGetter(ctx.approval?.fetchImpl ?? fetch);
 
   // ── reads ──────────────────────────────────────────────────────────────
@@ -506,7 +518,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         tools: TOOL_STATUS,
         mission_standard: ctx.draftReview ? await standardStatus(ctx.draftReview) : { state: "unavailable" },
         // Registered is not operational: whether a steer can reach a pane on this host now (jgwill/Miadi#909).
-        steering: { ...steeringTransport(ctx.tmux), runtime_route: ctx.steeringRuntime ? "configured" : "not_configured", contract: STEERING_CONTRACT },
+        steering: {
+          ...steeringTransport(ctx.tmux),
+          runtime_route: ctx.steeringRuntime ? "configured" : "not_configured",
+          contract: STEERING_CONTRACT,
+          // Host truth, as provider_capabilities is: what this host would load into a new session.
+          ...(person.api_tier !== "write" ? {} : { on_this_host: Object.fromEntries(Object.values(ADAPTERS).map((a) => { const s = steeringOf(a.provider); return [a.provider, { steerable: s.steerable, adapter: s.adapter?.version ?? null, ...(s.reason ? { reason: s.reason } : {}) }]; })) }),
+        },
         foundation_read: {
           permission: FOUNDATIONS_PERMISSION,
           held: foundations,
@@ -1028,6 +1046,17 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         queue: r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r, ctx.factoryDir) : undefined,
         // Where a steer stands, joined to its id: operator detail, as mission_status has it (jgwill/Miadi#930).
         ...(r.kind === "session_steer_request" && ctx.steeringRuntime && person.api_tier === "write" ? { delivery: readSteerDelivery(ctx.steeringRuntime, all().find((x) => x.id === r.id) ?? r) ?? undefined } : {}),
+        // A run's corrections, each with where it stands; mission_status has the same with every receipt (jgwill/Miadi#942).
+        ...((r.kind === "run_request" || r.kind === "work_proposal") && ctx.steeringRuntime && person.api_tier === "write"
+          ? {
+              steers: all()
+                .filter((x) => x.kind === "session_steer_request" && x.refs.includes(r.id))
+                .flatMap((x) => {
+                  const delivery = readSteerDelivery(ctx.steeringRuntime!, x);
+                  return delivery ? [{ id: x.id, at: x.created_at, by: x.actor.name, state: delivery.state, ...(delivery.continuation ? { continuation: delivery.continuation } : {}), ...(delivery.behavior ? { behavior: delivery.behavior } : {}), note: delivery.note }] : [];
+                }),
+            }
+          : {}),
         // Where the request stands, in the words every surface uses (jgwill/Miadi#889).
         projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
         ...(r.kind === "run_request" || r.kind === "work_proposal" ? { draft_review: reviewShownTo(ctx.draftReview?.stored(r), r, person) } : {}),
@@ -1062,6 +1091,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         queueOf: (r) => (r.kind === "run_request" || r.kind === "work_proposal" ? readQueueState(r, ctx.factoryDir) : undefined),
         ...(writeTier && ctx.steeringRuntime
           ? {
+              steeringSupportOf: (providerId: string) => steeringOf(providerId, discoverProviders(ctx.providersProbe).find((p) => p.id === providerId)?.version),
               steerDeliveryOf: (r: ConnectorRecord) => {
                 const stored = all().find((x) => x.id === r.id) ?? r;
                 return readSteerDelivery(ctx.steeringRuntime!, stored);
@@ -1139,9 +1169,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         preference_order: PROVIDERS.map((p) => p.id),
         explicit_only: PROVIDERS.filter((p) => !p.selectable_by_default).map((p) => p.id),
         needs_person_choice: [...CHOICE_PROVIDERS],
-        your_policy: providerPolicyOf(ledger.all(), person.id),
+        your_policy: policyOf(person.id),
         policy_page: `${config.publicUrl}/providers`,
-        providers: discoverProviders(ctx.providersProbe),
+        providers: discoverProviders(ctx.providersProbe).map((p) => ({ ...p, steering: steeringOf(p.id, p.version) })),
         router: await routerPreflight(process.env, ctx.approval?.fetchImpl ?? fetch),
         note: "A provider name in a task's text selects nothing; request_authorized_run's provider field is verified against this list, and an unavailable provider leaves the mission unstarted. A request may name Codex, but it runs only when its requester chooses Codex for that mission on the approval page, or their own policy on the providers page says so; a generic approval, the assistant's provider field, the host's order or Jev never choose it.",
       };
@@ -1760,7 +1790,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       const existing = all().find(r => r.kind === "run_request" && r.actor.person_id === person.id && r.body.workflow_id === id);
       if (existing) return { ...redact(existing), workflow_id: id, approval_url: approvalUrl(existing.id), replayed: true, note: "This video's bounded request already exists; read or resume it. The new scope was not substituted." };
-      const resolution = resolveProvider(undefined, discoverProviders(ctx.providersProbe));
+      const resolution = resolveProvider(undefined, discoverProviders(ctx.providersProbe), policyOf(person.id).default_provider);
       if (resolution.state !== "ok") return { state: resolution.state, note: "No runtime provider was verified; nothing was queued." };
       const r = append("run_request", person, auth, {
         circle: "engineering", refs: [source.id, `https://youtu.be/${video}`], intention: a.intention,
@@ -1828,7 +1858,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const { person, auth } = who(extra);
       requireContribute(auth);
       const found = discoverProviders(ctx.providersProbe);
-      const resolution = resolveProvider(a.provider, found);
+      const policy = policyOf(person.id);
+      const resolution = resolveProvider(a.provider, found, policy.default_provider);
       if (resolution.state === "provider_unknown") throw new ToolRefusal("invalid_request", resolution.message, { available: resolution.available });
       if (resolution.state !== "ok") {
         return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded or queued; the mission is unstarted." };
@@ -1861,8 +1892,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           requested: a.provider ?? null,
           resolved: resolution.provider.id,
           explicit: resolution.explicit,
+          ...(!a.provider && policy.default_provider ? { default_source: policy.default_provider_source } : {}),
           version: resolution.provider.version,
           authorization: authorizationOut(authorization),
+          // Known before anyone depends on it: whether a person can steer this run once it works (jgwill/Miadi#942).
+          steering: steeringOf(resolution.provider.id, resolution.provider.version),
         },
         approval_url: approvalUrl(r.id),
         ...(authorization.authorized
@@ -1944,7 +1978,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           if (resolution.state !== "ok") return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded; the request stays at its version." };
           body.provider = c.provider;
           body.resolved_provider = resolution.provider.id;
-          provider = { requested: c.provider, resolved: resolution.provider.id, explicit: resolution.explicit, version: resolution.provider.version };
+          provider = { requested: c.provider, resolved: resolution.provider.id, explicit: resolution.explicit, version: resolution.provider.version, steering: steeringOf(resolution.provider.id, resolution.provider.version) };
         }
       } else if (live?.kind === "work_proposal") {
         for (const k of ["title", "desired_outcome", "repo"]) if (c[k] !== undefined) body[k] = c[k];
@@ -2115,7 +2149,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         }
       }
       const revoked = steeringRevoked(all(), grantRecord.id);
-      const covered = checkGrant(grant, priorAttempts, new Date(), revoked) === "ok";
+      // A grant covers the person who asked for the run and the one who approved it, and the host's own service token.
+      // Anyone else with the write tier asks: a person decides that one steer (jgwill/Miadi#942).
+      const approver = ((grantRecord.completion_receipt ?? {}) as { decided_by?: { person_id?: string } }).decided_by?.person_id;
+      const theirs = person.id === grantRecord.actor.person_id || person.id === approver || !isPersonId(person.id);
+      const covered = theirs && checkGrant(grant, priorAttempts, new Date(), revoked) === "ok";
       // The pane the factory delivered this mission to: the steer goes there and nowhere else (jgwill/Miadi#909).
       const bound = receiptsForRecord(receipts(), grantRecord.id)[0];
       const binding = bound
@@ -2144,8 +2182,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ...r,
           approval_url: approvalUrl(r.id),
           state: "awaiting_approval",
-          reason: !grant ? "no_grant" : checkGrant(grant, priorAttempts, new Date(), revoked),
-          message: "The approved run's steering grant does not cover this steer; a person's decision is requested, once, for exactly this instruction.",
+          reason: !grant ? "no_grant" : !theirs ? "another_persons_mission" : checkGrant(grant, priorAttempts, new Date(), revoked),
+          message: !theirs ? "This mission belongs to someone else, so its steering grant does not cover you; a person's decision is requested, once, for exactly this instruction." : "The approved run's steering grant does not cover this steer; a person's decision is requested, once, for exactly this instruction.",
         };
       }
       const r = append("session_steer_request", person, auth, { ...fields, approval_state: "not_required" });
@@ -2154,7 +2192,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       steersInFlight.set(r.id, new Promise((resolve) => (finishSend = resolve)));
       try {
       const result = await steerSession(
-        { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steeringRuntime ? { runtime: ctx.steeringRuntime } : {}), ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}) },
+        { tmux: ctx.tmux!, stateDir: config.stateDir, ...(ctx.steeringRuntime ? { runtime: ctx.steeringRuntime } : {}), ...(ctx.steerSettleMs !== undefined ? { settleMs: ctx.steerSettleMs } : {}), ...(ctx.wakeRunner ? { wakeRunner: ctx.wakeRunner } : {}) },
         { record: r, grantRecord, priorAttempts, ...(binding ? { binding } : {}), ...(sameWords ? { sameInstructionSent: sameWords.id } : {}) },
       );
       // A typed or forwarded steer is never "failed": failed is re-runnable, and that would send it twice (#922 R8).
@@ -2179,6 +2217,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           typed: result.typed,
           ...(result.forwarded ? { forwarded: true } : {}),
           ...(result.route ? { route: result.route } : {}),
+          ...(result.runtime_session_id ? { runtime_session_id: result.runtime_session_id } : {}),
           ...(result.transcript_offset !== undefined ? { transcript_offset: result.transcript_offset } : {}),
           message: result.message,
           ...(result.target ? { target: result.target } : {}),
@@ -2253,7 +2292,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           });
         }
       }
-      const sessions = [...new Set(receiptsForRecord(receipts(), grantRecord.id).map((x) => x.session_id).filter((x): x is string => Boolean(x)))];
+      // A session the runner could name only by its pane is known from the steers that reached it.
+      const reached = all().filter((x) => x.kind === "session_steer_request" && x.refs.includes(grantRecord.id)).map((x) => (x.completion_receipt as Record<string, unknown> | undefined)?.runtime_session_id);
+      const sessions = [...new Set([...receiptsForRecord(receipts(), grantRecord.id).map((x) => x.session_id), ...reached].filter((x): x is string => typeof x === "string" && x.length > 0))];
       const inboxes = ctx.steeringRuntime
         ? sessions.map((session_id) => ({ session_id, ...revokeInInbox(ctx.steeringRuntime!, session_id, { grant: grantRecord.id, ...(a.steer ? { steer: a.steer } : {}) }, a.reason) }))
         : [];
@@ -2702,7 +2743,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           created_at: r.created_at,
           circle: r.circle,
           intention: r.intention,
-          consequence: consequenceOf(r, providerAuthorizationOf(r), records()),
+          consequence: consequenceOf(r, providerAuthorizationOf(r), records(), runProvider(r) ? steeringOfCard(runProvider(r)!) : undefined),
           detail: detailOf(r),
           ...(r.kind === "run_request" || r.kind === "work_proposal"
             ? {

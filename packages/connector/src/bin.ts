@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFile } from "node:child_process";
 import { configFromEnv } from "./config.js";
 import { createConnectorApp } from "./server.js";
 import { identifyThroughMiadi } from "./people.js";
@@ -18,6 +19,10 @@ const { app } = createConnectorApp(config, {
   tmuxSessions: () => tmux.listSessions!(),
   // Each session's own steering inbox and Claude Code's registry of running sessions (jgwill/Miadi#930).
   steeringRuntime: defaultRuntime(),
+  // The factory runner's wake now, for an idle seat a correction just reached. Its timer is the net, so a failure here is nothing (jgwill/Miadi#942).
+  wakeRunner: () => {
+    execFile(process.env.MIADI_FACTORY_RUNNER_BIN ?? "miadi-factory-runner", ["wake"], { timeout: 60_000 }, () => {});
+  },
   // An approved create stores the video's YouTube captions as the review's transcript, with no model call.
   captions: youtubeCaptions,
 });

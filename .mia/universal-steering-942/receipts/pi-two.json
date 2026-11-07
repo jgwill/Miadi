@@ -1,0 +1,82 @@
+{
+ "provider": "pi",
+ "case": "two",
+ "version": "1.4.0",
+ "session_ids": [
+  "01a1b36c-7866-7234-b8ee-7c506da5b5bc",
+  "01a1b36c-a055-73f5-b293-9ba4f89d0a46"
+ ],
+ "started_at": "2026-11-07T00:32:53.745Z",
+ "ended_at": "2026-11-07T00:34:35.926Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "pi_steer_queue",
+  "runtime_session_id": "01a1b36c-7866-7234-b8ee-7c506da5b5bc",
+  "typed": false,
+  "ms": 56
+ },
+ "corrected": [
+  "step-1",
+  "step-2",
+  "PIVOT-942"
+ ],
+ "untouched": [
+  "step-1",
+  "step-2",
+  "step-3",
+  "step-4",
+  "step-5",
+  "step-6"
+ ],
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "pi",
+  "behavior": "expected_action_seen",
+  "note": "Pi coding agent's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:33:29.817Z connector",
+   "forwarded_to_runtime 2026-11-07T00:33:29.811Z connector",
+   "queued_at_runtime 2026-11-07T00:33:29.811Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:33:30.582Z runtime_hook",
+   "in_model_request 2026-11-07T00:33:37.275Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:33:37.273Z pi_session",
+   "acknowledged 2026-11-07T00:33:39.973Z pi_session",
+   "behavior_adjusted 2026-11-07T00:33:39.973Z pi_session"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:33:39.973Z",
+    "tool": "bash",
+    "input": "{\"command\":\"echo PIVOT-942 >> count.txt\",\"timeout\":15}"
+   }
+  ]
+ },
+ "reached_the_bound_session": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:33:30.582Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:d50ec73c-da0c-4760-b4fd-40240539bfe6",
+   "state": "emitted",
+   "hook_event": "pi.sendUserMessage steer"
+  },
+  {
+   "at": "2026-11-07T00:33:37.275Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:d50ec73c-da0c-4760-b4fd-40240539bfe6",
+   "state": "in_model_request",
+   "hook_event": "context"
+  }
+ ],
+ "other_receipts": [],
+ "adapter": {
+  "provider": "pi",
+  "adapter": "@miadi/pi-session-observability",
+  "adapter_version": "0.1.2",
+  "contract": "miadi.steering/1",
+  "pane": "%80",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": null
+}

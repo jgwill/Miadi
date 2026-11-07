@@ -1,0 +1,44 @@
+{
+ "provider": "copilot",
+ "case": "restart",
+ "version": "GitHub Copilot CLI 1.0.107.",
+ "session_id": "ea62e532-fbaa-4ff8-95d7-3c79dcd63feb",
+ "started_at": "2026-11-07T00:38:33.509Z",
+ "ended_at": "2026-11-07T00:39:48.535Z",
+ "pass": true,
+ "before_drop": [
+  "step-1"
+ ],
+ "count": [
+  "step-1",
+  "PIVOT-942"
+ ],
+ "steps_after_correction": 0,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:39:27.945Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:f4c280e8-74f6-4087-b51d-e76971795816",
+   "state": "emitted",
+   "hook_event": "session.send immediate"
+  }
+ ],
+ "inbox": {
+  "pending": 0,
+  "claimed": 1,
+  "expired": 0,
+  "withdrawn": 0,
+  "rejected": 0
+ },
+ "pending_while_dead": 1,
+ "killed_pid": 3300886,
+ "adapter": {
+  "provider": "copilot",
+  "adapter": "miadi-steering (Copilot extension)",
+  "adapter_version": "0.1.0",
+  "contract": "miadi.steering/1",
+  "pane": "%94",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": "/tmp/steer-probe-copilot-6ThSuM/copilot-home/session-state/ea62e532-fbaa-4ff8-95d7-3c79dcd63feb/events.jsonl"
+}

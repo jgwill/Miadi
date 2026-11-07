@@ -16,6 +16,7 @@ import { digest } from "../dist/store.js";
 const ADMIN = "person-token-admin-0123456789abcdef";
 const READER = "person-token-reader-0123456789abcdef";
 const READER2 = "person-token-reader2-0123456789abcd";
+const OTHER_ADMIN = "person-token-otheradmin-0123456789a";
 const NOTIER = "person-token-notier-0123456789abcde";
 const DEMOTED = "person-token-demoted-0123456789abcd";
 const UNREACHABLE = "person-token-miadi-down-0123456789";
@@ -25,6 +26,7 @@ const PEOPLE = {
   [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] },
   [READER]: { id: "person:contributor", name: "A contributor", role: "participant", api_tier: "read", permissions: [] },
   [READER2]: { id: "person:second", name: "A second contributor", role: "participant", api_tier: "read", permissions: [] },
+  [OTHER_ADMIN]: { id: "person:other-admin", name: "Another admin", role: "admin", api_tier: "write", permissions: ["*"] },
   [NOTIER]: { id: "person:guest", name: "A guest", role: "guest", api_tier: null, permissions: [] },
   [NARROW]: { id: "person:foundation-reader", name: "A foundation reader", role: "participant", api_tier: null, permissions: ["create_beats", "chronicle_foundations_read"] },
   [DEMOTED]: { id: "person:steward", name: "A steward", role: "admin", api_tier: "write", permissions: ["*"] },
@@ -129,7 +131,7 @@ const fakeTmux = {
 const BOUND_SID = "c0ffee00-1111-4222-8333-444455556666";
 // The host's provider reality in these tests: codex and copilot installed, pi and claude absent.
 const providersProbe = {
-  which: (cli) => (["codex", "copilot"].includes(cli) ? `/usr/bin/${cli}` : null),
+  which: (cli) => (["codex", "copilot", "claude"].includes(cli) ? `/usr/bin/${cli}` : null),
   versionOf: (cli) => (cli === "codex" ? "codex-cli 0.165.0" : undefined),
   exists: (path) => path.endsWith(".codex"),
   home: "/home/test",
@@ -680,7 +682,7 @@ test("request_authorized_run names a verified provider or leaves the mission uns
 
   const unavailable = await call(READER, "request_authorized_run", { task: "Run it with pi.", circle: "engineering", provider: "pi" });
   assert.equal(unavailable.data.state, "provider_unavailable");
-  assert.equal(unavailable.data.available.map((p) => p.id).join(","), "codex,copilot");
+  assert.equal(unavailable.data.available.map((p) => p.id).join(","), "codex,copilot,claude");
   const nothing = await call(READER, "list_records", { kind: "run_request", limit: 200 });
   assert.ok(!nothing.data.records.some((r) => r.body.task === "Run it with pi."), "nothing recorded, nothing queued");
 
@@ -696,7 +698,8 @@ test("request_authorized_run names a verified provider or leaves the mission uns
   assert.match(brief, /^<input [^>]*provider="copilot"/, "the brief names the verified provider for the intake");
 
   const defaulted = await call(READER, "request_authorized_run", { task: "Run it with the default.", circle: "engineering" });
-  const { authorization, ...picked } = defaulted.data.provider;
+  const { authorization, steering, ...picked } = defaulted.data.provider;
+  assert.equal(steering.provider, "copilot", "the answer says whether this run could be corrected, before anyone approves it (jgwill/Miadi#942)");
   assert.deepEqual(picked, { requested: null, resolved: "copilot", explicit: false }, "the default follows the preference order, which never picks Codex (jgwill/Miadi#926)");
   assert.equal(authorization.state, "not_required");
 });
@@ -711,7 +714,8 @@ test("provider_capabilities reports the host's reality to the write tier only", 
   assert.equal(caps.data.your_policy.codex, "per_mission_choice");
   assert.equal(caps.data.your_policy.source, "default");
   assert.match(caps.data.policy_page, /\/providers$/);
-  assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["codex", "copilot"]);
+  assert.deepEqual(caps.data.providers.filter((p) => p.installed).map((p) => p.id), ["codex", "copilot", "claude"]);
+  assert.ok(caps.data.providers.every((p) => p.steering.contract === "miadi.steering/1"), "each provider says whether a session of it can be corrected, before anyone launches one (jgwill/Miadi#942)");
   assert.equal(caps.data.router.state, "unconfigured");
 });
 
@@ -771,6 +775,7 @@ test("a steer inside the approved run's grant lands in the bound pane and is ver
     task: "Hold the seat and report.",
     circle: "engineering",
     session: "existing-seat",
+    provider: "claude",
     steering: { max_attempts: 1 },
   });
   const approved = await fetch(runReq.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
@@ -937,6 +942,40 @@ test("a working agent's steer through the door: forwarded at once, one send per 
   assert.equal(tmuxFixture.sent.length, 0);
 });
 
+test("reading a correction again spends nothing, and only failed sign-ins are limited (jgwill/Miadi#942)", async () => {
+  const { createConnectorApp } = await import("../dist/server.js");
+  const { configFromEnv } = await import("../dist/config.js");
+  const stateDir = mkdtempSync(join(tmpdir(), "connector-limit-"));
+  const { app, ledger } = createConnectorApp(configFromEnv({ MIADI_CONNECTOR_STATE_DIR: stateDir, MIADI_CONNECTOR_PUBLIC_URL: "http://127.0.0.1:1" }), { identify: async (t) => (t === "good" ? { id: "person:a", name: "A", api_tier: "write", role: "admin" } : null), draftReviewEnv: {}, tokenAttemptsPerWindow: 3, factoryDir: stateDir, log: () => {} });
+  const id = "session_steer_request:limit";
+  ledger.append({ id, kind: "session_steer_request", created_at: "2026-11-06T22:00:00.000Z", actor: { person_id: "person:a", name: "A", client_id: "c" }, refs: [], evidence_refs: [], approval_state: "not_required", state: "completed", body: { instruction: "x" } });
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  const post = (token) => fetch(`http://127.0.0.1:${server.address().port}/approve/${encodeURIComponent(id)}`, { method: "POST", body: new URLSearchParams({ person_token: token }) });
+  try {
+    for (let i = 0; i < 8; i++) assert.equal((await post("good")).status, 200, `read ${i + 1} of a page a person keeps open`);
+    for (let i = 0; i < 3; i++) assert.equal((await post("wrong")).status, 401);
+    const limited = await post("wrong");
+    assert.equal(limited.status, 429, "guessing tokens stays limited");
+    assert.match(await limited.text(), /Too many failed tries/);
+  } finally {
+    server.close();
+  }
+});
+
+test("a mission belongs to someone: another person with the write tier asks, and a person decides that one steer (jgwill/Miadi#942)", async () => {
+  tmuxFixture.sent.length = 0;
+  tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
+  const run = await call(ADMIN, "request_authorized_run", { task: "Hold the seat.", circle: "engineering", session: "existing-seat", provider: "claude", steering: { max_attempts: 3 } });
+  await fetch(run.data.approval_url, { method: "POST", body: new URLSearchParams({ person_token: ADMIN, decision: "approve" }) });
+  const other = await call(OTHER_ADMIN, "request_session_steer", { run_request: run.data.id, instruction: "Do it my way." });
+  assert.equal(other.data.approval_state, "awaiting_approval");
+  assert.equal(other.data.reason, "another_persons_mission");
+  assert.equal(tmuxFixture.sent.length, 0, "nothing was sent");
+  const theirs = await call(ADMIN, "request_session_steer", { run_request: run.data.id, instruction: "Mine, under my own grant." });
+  assert.equal(theirs.data.approval_state, "not_required");
+});
+
 test("the closed loop: the factory binds the run to its seat, the steer reaches that pane only, the agent's result reads back by the mission id (jgwill/Miadi#909, #921)", async () => {
   tmuxFixture.sent.length = 0;
   tmuxFixture.captures["existing-seat:0.0"] = `$ earlier\n${PROMPT_BOX}`;
@@ -954,7 +993,9 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   assert.equal(caps.data.steering.runtime_route, "configured");
   assert.equal(caps.data.steering.contract.busy_is_normal, true);
   assert.equal(caps.data.steering.contract.provider_adapters.claude.route, "claude_hook_inbox");
-  assert.equal(caps.data.steering.contract.provider_adapters.codex.route, "unsupported");
+  assert.equal(caps.data.steering.contract.provider_adapters.codex.route, "codex_hook_inbox", "each adapter names its own door (jgwill/Miadi#942)");
+  assert.equal(caps.data.steering.contract.provider_adapters.gemini.route, "unsupported");
+  assert.equal(caps.data.steering.contract.contract, "miadi.steering/1");
 
   // Before the factory delivers it, the run has no receipt and its session is known only by name.
   const early = await call(ADMIN, "mission_status", { ref: runReq.data.id });

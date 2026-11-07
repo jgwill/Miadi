@@ -22,6 +22,7 @@
 import type { ConnectorRecord } from "./records.js";
 import type { RequestProjection } from "./request-state.js";
 import type { SteerDelivery } from "./runtime-steer.js";
+import type { SteeringSupport } from "./steering-adapters.js";
 import { steerAttempts, steeringGrantOf, steeringRevoked, checkGrant } from "./steer.js";
 import type { FactoryReceipt } from "./factory-receipt.js";
 import { missionResult, redactResult, submittedWithWriteTier, type GithubGet, type MissionResult } from "./mission-result.js";
@@ -177,6 +178,8 @@ export interface MissionStatus {
     max_attempts?: number;
     /** Each correction sent under this mission and where it stands, by its own evidence (jgwill/Miadi#930; write tier). */
     steers?: { id: string; at: string; by: string; state: string; route: string; delivery: SteerDelivery }[];
+    /** What a session of this mission's provider can promise on this host, and how that is known. */
+    support?: SteeringSupport;
   };
   stage_truth?: MissionStageTruth;
   /**
@@ -203,6 +206,8 @@ export interface MissionStatusDeps {
   paneBusy?: (session: string, paneId?: string) => "busy" | "idle" | "unknown";
   /** Where one steer stands, read from the runtime's inbox and the session's transcript (write tier only). */
   steerDeliveryOf?: (steer: ConnectorRecord) => SteerDelivery | null;
+  /** The steering support of a provider on this host (write tier only). */
+  steeringSupportOf?: (provider: string) => SteeringSupport;
   /** Whether the tmux session still holds the pane id (write tier only); undefined when it cannot be listed. */
   panePresent?: (session: string, paneId: string) => boolean | undefined;
   /** The factory runner's delivery receipts for one record, newest first (write tier only). */
@@ -710,7 +715,13 @@ export async function missionStatus(ref: string, records: ConnectorRecord[], dep
     ...(queue ? { queue } : {}),
     sessions,
     issues,
-    steering: { grant: grantState, attempts_used: attempts, ...(grant?.max_attempts !== undefined ? { max_attempts: grant.max_attempts } : {}), ...(steers.length ? { steers } : {}) },
+    steering: {
+      grant: grantState,
+      attempts_used: attempts,
+      ...(grant?.max_attempts !== undefined ? { max_attempts: grant.max_attempts } : {}),
+      ...(steers.length ? { steers } : {}),
+      ...(deps.steeringSupportOf && (provider?.actual ?? provider?.resolved) ? { support: deps.steeringSupportOf(String(provider!.actual ?? provider!.resolved)) } : {}),
+    },
     ...(provider ? { provider } : {}),
     stage_truth: stageTruth,
     mission_stage: missionStage(standing ?? null, stageTruth),
