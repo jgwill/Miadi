@@ -191,7 +191,7 @@ export function UsersTable({ meId, onPick, refreshKey }: { meId: string; onPick:
                   <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${p.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                     {/* On a phone the side-opening submenus run off the screen, so they unfold inline in one scrolling menu instead. */}
-                    <DropdownMenuContent align="end" collisionPadding={8} className="w-56 max-w-[calc(100vw-1rem)] max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto">
+                    <DropdownMenuContent align="end" className="w-56">
                       <DropdownMenuLabel>{p.name}</DropdownMenuLabel>
                       <DropdownMenuItem onSelect={() => onPick(p)}>View details</DropdownMenuItem>
                       <MenuGroup inline={compact} label="Change role">
@@ -270,7 +270,7 @@ function MenuGroup({ inline, label, children }: { inline: boolean; label: string
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>{label}</DropdownMenuSubTrigger>
-      <DropdownMenuSubContent collisionPadding={8} className="max-h-80 w-64 max-w-[calc(100vw-1rem)] overflow-y-auto">{children}</DropdownMenuSubContent>
+      <DropdownMenuSubContent className="max-h-80 w-64">{children}</DropdownMenuSubContent>
     </DropdownMenuSub>
   );
 }
