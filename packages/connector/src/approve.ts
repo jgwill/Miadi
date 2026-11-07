@@ -32,6 +32,7 @@ import { contentHash, versionOf } from "./revisions.js";
 import { modelAttributes, routeModel, type ModelRoutingDeps } from "./claude-models.js";
 import { TRANSCRIPT_RETRY_MS, transcriptStep, type FetchCaptions, type TranscriptIo, type TranscriptReceipt } from "./captions.js";
 import { ReviewClient } from "./reviews.js";
+import { sourceWordsOf } from "./source-words.js";
 import { canReadReading } from "./reading/privacy.js";
 import {
   authorizationReceipt,
@@ -355,15 +356,25 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
       return queueBrief();
     case "review_operation_request": {
       const url = b.video_id ? `https://youtu.be/${b.video_id}` : undefined;
+      // The person's title, description and boundaries go with the URL, so generation does not read the video alone (jgwill/Miadi#963).
+      const words = b.operation === "create" ? sourceWordsOf(current(deps.ledger.all()).find((x) => x.kind === "source_intent" && x.body.video_id === b.video_id)) : null;
       const r =
         b.operation === "create"
-          ? await reviewCall("POST", "/api/reviews", { url })
+          ? await reviewCall("POST", "/api/reviews", { url, ...(words ? { source: words } : {}) })
           : b.operation === "import_markdown"
             ? await reviewCall("POST", "/api/reviews/import", { url, markdown: b.markdown })
             : b.operation === "new_version"
               ? await reviewCall("POST", `/api/reviews/${b.review_id}/versions`, b.transcript ? { transcript: b.transcript } : {})
               : await reviewCall("POST", `/api/reviews/${b.review_id}/transcript`, { transcript: b.transcript });
-      const result = { outcome: r.ok ? "done" : "failed", operation: b.operation, status: r.status, response: r.response };
+      const answeredTitle = (r.response as { title?: unknown } | null)?.title;
+      const result = {
+        outcome: r.ok ? "done" : "failed",
+        operation: b.operation,
+        status: r.status,
+        response: r.response,
+        // Whether the service used them is read from its answer: a service without the field ignores it and writes its own title.
+        ...(words ? { source_words: { sent: Object.keys(words), title_taken: words.title ? answeredTitle === words.title : null } } : {}),
+      };
       if (b.operation !== "create" || !deps.captions) return result;
       const transcript = await transcriptStep(
         { video_id: b.video_id, review_id: await reviewLeftBy(deps, r.response, b.video_id), since: new Date().toISOString(), ...(b.transcript ? { supplied: b.transcript } : {}) },
