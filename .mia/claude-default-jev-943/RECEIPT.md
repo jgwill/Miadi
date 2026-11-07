@@ -20,6 +20,8 @@ Mission run_request:908e58dc-7fa9-4933-b836-5805c7e97fe2.
 | request | `--model haiku` | `claude ... --model haiku --remote-control ...` | claude-haiku-5-5 | first review tip |
 | jev (implementation, normal, confidence 1) | `--model sonnet` | not read | claude-sonnet-5-5, read by the connector's own `firstModelInTranscript` | merged with #944, review fixes in |
 
+An interactive session launched with `--model not-a-model` took the brief and answered once with Claude Code's own line, "There's an issue with the selected model (not-a-model)", recorded as `<synthetic>`. It then sat idle. The transcript named no model, so `mission_status` reads `observed: null`, and after five minutes its note says to read the pane.
+
 ## The independent review
 
 An independent reader checked the first tip. Its predictions against mine are in `EXPECTATION.md` and below.
