@@ -1,0 +1,35 @@
+{
+  "schema_version": 10,
+  "root_pde_id": "e8f55059-6866-4bdc-9de6-7841182f5566",
+  "parent_pde_id": "e8f55059-6866-4bdc-9de6-7841182f5566",
+  "child_kind": "follow-up",
+  "provenance": {
+    "kind": "follow-up"
+  },
+  "origin": {
+    "user": "jgi",
+    "host": "hu",
+    "platform": "linux",
+    "miaco_version": "0.20.6",
+    "git": {
+      "commit": "9307f12bc6a94187a6e579941b57e02427046fcc",
+      "branch": "feature/llmops-skill-management",
+      "dirty": false
+    },
+    "invoked_by": {
+      "kind": "agent",
+      "evidence": [
+        "env:CLAUDE_CODE_ENTRYPOINT",
+        "no-tty:stdin"
+      ]
+    }
+  },
+  "engine": "claude",
+  "model": "opus",
+  "session_id": "427f6581-2db2-43b5-9824-00d3803890b0",
+  "session_id_source": "inherited",
+  "strategy": "standard",
+  "strategy_pass_count": 1,
+  "created_at": "2026-11-08T16:59:23.492Z",
+  "updated_at": "2026-11-08T16:59:23.559Z"
+}

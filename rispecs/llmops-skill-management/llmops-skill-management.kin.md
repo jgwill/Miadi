@@ -4,7 +4,7 @@
 
 - The production context exploration `skill-management-in-llmops-261108` (miadisabelle/chronicle-sessions#115), opened when Guillaume found the Skills beta in the Engineering project on 2026-11-08.
 - His decisions the same day: the address is `miadi-skill:<domain>/…`, plugin skills are out of the first phase, the first skill is about this package, and the episode schema changes.
-- The decomposition in `.pde/2611080934--e8f55059-6866-4bdc-9de6-7841182f5566/`.
+- The decompositions in `.pde/2611080934--e8f55059-6866-4bdc-9de6-7841182f5566/`, the follow-up nested inside it.
 
 ## We rely on
 
@@ -31,4 +31,4 @@
 
 ## Holds a decision
 
-Guillaume holds Q8 (what may be published) and Q12 (the first write). The rest of the open questions are listed in `SPEC.md`.
+Guillaume holds D5 (the home inside a repository, in `repository-home.spec.md`), Q8 (what may be published) and Q12 (the first write). The rest of the open questions are listed in `SPEC.md`.
