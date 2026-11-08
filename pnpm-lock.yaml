@@ -1147,6 +1147,9 @@ importers:
 
   packages/llmops:
     dependencies:
+      '@miadi/episodic-memory-schema':
+        specifier: workspace:^
+        version: link:../episodic-memory-schema
       '@miadi/tracing':
         specifier: workspace:^
         version: link:../tracing

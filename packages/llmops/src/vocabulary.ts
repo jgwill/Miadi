@@ -39,7 +39,7 @@ export const CLASS_LABELS: Record<Class, Label> = {
 
 // ── capability: which part of LLMOps handles it? ────────────────────────────
 
-export const CAPABILITIES = ["tracing", "prompt-management", "dataset-management", "evaluation", "usage-accounting"] as const
+export const CAPABILITIES = ["tracing", "prompt-management", "dataset-management", "evaluation", "usage-accounting", "skill-management"] as const
 export type Capability = (typeof CAPABILITIES)[number]
 
 export const CAPABILITY_LABELS: Record<Capability, Label> = {
@@ -48,6 +48,7 @@ export const CAPABILITY_LABELS: Record<Capability, Label> = {
   "dataset-management": { en: "dataset management", fr: "gestion des jeux de données" },
   evaluation: { en: "evaluation", fr: "évaluation" },
   "usage-accounting": { en: "usage accounting", fr: "comptabilité d'usage" },
+  "skill-management": { en: "skill management", fr: "gestion des compétences" },
 }
 
 // ── circle: who is accountable for it? ──────────────────────────────────────
@@ -108,6 +109,13 @@ export const RESOURCE_CONCEPTS: Record<Resource, ResourceConcept> = {
   dataset: { concept: { en: "dataset", fr: "jeu de données" }, class: "instrument", capability: "dataset-management" },
   "score-config": { concept: { en: "metric", fr: "métrique" }, class: "instrument", capability: "evaluation" },
 }
+
+/**
+ * A skill sits on the same axes and is addressed apart from the resources
+ * above: `miadi-skill:` is its own canonical form, so the provider of skill
+ * management can differ from the provider of tracing.
+ */
+export const SKILL_CONCEPT = { concept: { en: "skill", fr: "compétence" }, class: "instrument", capability: "skill-management" } as const satisfies ResourceConcept
 
 const includes = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === "string" && (list as readonly string[]).includes(value)
 

@@ -108,6 +108,24 @@ promptLabelsOf({ labels: ["production", "creative-ready"] })  // ["production", 
 isCreativeReady({ label: "creative-ready" })                   // true, an episode's tracing entry
 ```
 
+## Skills
+
+A skill is an instrument, managed apart from prompts. Its address is its own canonical form and names no provider:
+
+```text
+miadi-skill:<domain>/<name>[@<v>]
+```
+
+```js
+import { formatSkillAddress, parseSkillAddress } from "@miadi/llmops"
+
+parseSkillAddress("miadi-skill:eng/some-skill@3")
+// { domain: "eng", name: "some-skill", canonical: "miadi-skill:eng/some-skill@3",
+//   class: "instrument", capability: "skill-management", version: 3 }
+```
+
+`parseAddress` keeps reading the five `miadi-tracing:` resources and answers null for a skill. `llmops address` answers for both. This release holds the address. Publishing a skill is not part of it yet.
+
 ## Left for later
 
 - **Ceremonial prompts around the Author's Desk, Creative prompts from its surface** (Q4, answered

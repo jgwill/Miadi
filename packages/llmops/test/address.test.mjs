@@ -46,3 +46,13 @@ test("no form names the provider", () => {
     assert.doesNotMatch(JSON.stringify(a), /langfuse/i)
   }
 })
+
+test("a skill has its own address and is never a miadi-tracing resource", async () => {
+  const { parseSkillAddress, formatSkillAddress } = await import("../dist/index.js")
+  assert.deepEqual(parseSkillAddress("miadi-skill:eng/miadi-llmops@3"), { domain: "eng", name: "miadi-llmops", canonical: "miadi-skill:eng/miadi-llmops@3", class: "instrument", capability: "skill-management", version: 3 })
+  assert.equal(parseSkillAddress("miadi-skill://ceremony/x").canonical, "miadi-skill:ceremony/x")
+  assert.equal(formatSkillAddress({ domain: "creative", name: "x", version: 2 }), "miadi-skill:creative/x@2")
+  for (const bad of ["miadi-skill:x", "miadi-tracing:eng/skill/x", "miadi-prompt:eng/x"]) assert.equal(parseSkillAddress(bad), null, bad)
+  assert.equal(parseAddress("miadi-skill:eng/x"), null, "parseAddress keeps its five resources")
+  assert.equal(parseAddress("miadi-tracing:eng/skill/x"), null)
+})

@@ -36,6 +36,7 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
+    "@miadi/episodic-memory-schema": "workspace:^",
     "@miadi/tracing": "workspace:^",
     "@miadi/tracing-langfuse": "workspace:^"
   },

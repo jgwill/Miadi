@@ -5,6 +5,7 @@
  *   miadi-trace:<domain>/<id>                      tracing        → …/trace/<id>
  *   miadi-prompt:<domain>/<name>[@<v>]             prompts        → …/prompt/<name>[@<v>]
  *   miadi-score:<domain>/<id>                      evaluation     → …/score-config/<id>
+ *   miadi-skill:<domain>/<name>[@<v>]              skills, its own canonical form
  *
  * An address names the domain, the resource, the id and the version, and
  * never the provider (D1 of the vocabulary). A form without a domain names
@@ -13,8 +14,9 @@
  * reader the app and the chronicle use.
  */
 
+import { parseSkillRef, skillReference } from "@miadi/episodic-memory-schema"
 import { parseTracingRef, tracingReference } from "@miadi/tracing"
-import { RESOURCE_CONCEPTS, type Capability, type Class, type Domain, type Resource } from "./vocabulary.js"
+import { RESOURCE_CONCEPTS, SKILL_CONCEPT, type Capability, type Class, type Domain, type Resource } from "./vocabulary.js"
 
 export const CANONICAL_SCHEME = "miadi-tracing:"
 
@@ -77,6 +79,30 @@ export function parseAddress(input: unknown): LlmopsAddress | null {
 /** The canonical spelling of any accepted form, or null. */
 export function canonicalAddress(input: unknown): string | null {
   return parseAddress(input)?.canonical ?? null
+}
+
+/** A skill's address as this package reads it. */
+export interface SkillAddress {
+  domain: Domain
+  name: string
+  version?: number
+  canonical: string
+  class: typeof SKILL_CONCEPT.class
+  capability: typeof SKILL_CONCEPT.capability
+}
+
+/** Read a `miadi-skill:` address. Null for anything else: a skill is never a `miadi-tracing:` resource. */
+export function parseSkillAddress(input: unknown): SkillAddress | null {
+  const ref = parseSkillRef(input)
+  if (!ref) return null
+  const address: SkillAddress = { domain: ref.domain, name: ref.name, canonical: ref.reference, class: SKILL_CONCEPT.class, capability: SKILL_CONCEPT.capability }
+  if (ref.version !== undefined) address.version = ref.version
+  return address
+}
+
+/** Write a skill's address. */
+export function formatSkillAddress(ref: { domain: Domain; name: string; version?: number }): string {
+  return skillReference(ref.domain, ref.name, ref.version)
 }
 
 /**
