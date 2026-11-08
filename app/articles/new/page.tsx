@@ -27,11 +27,11 @@ export default function NewArticlePage() {
         const text = await file.text();
         body = text;
         const safeName = file.name.replace(/\.md$/, '').replace(/[^a-zA-Z0-9-_]/g, '-').toLowerCase();
-        const ts = new Date().toISOString().replace(/[-T:\.Z]/g, '').slice(0, 12);
+        const ts = new Date().toISOString().replace(/\D/g, '').slice(0, 12);
         filename = `${safeName}-${ts}.md`;
       } else {
         const safeName = title.replace(/[^a-zA-Z0-9\s-]/g, '').replace(/\s+/g, '-').toLowerCase();
-        const ts = new Date().toISOString().replace(/[-T:\.Z]/g, '').slice(0, 12);
+        const ts = new Date().toISOString().replace(/\D/g, '').slice(0, 12);
         filename = `${safeName}-${ts}.md`;
 
         const frontmatter = [

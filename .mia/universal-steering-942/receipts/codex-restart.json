@@ -1,0 +1,85 @@
+{
+ "provider": "codex",
+ "case": "restart",
+ "version": "codex-cli 0.166.0",
+ "session_id": "01a1b371-979b-78e3-9bad-f21d4ee8c5d6",
+ "started_at": "2026-11-07T00:38:34.512Z",
+ "ended_at": "2026-11-07T00:39:31.009Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "codex_hook_inbox",
+  "typed": false,
+  "forwarded": true,
+  "ms": 54
+ },
+ "before_drop": [
+  "step-1"
+ ],
+ "count": [
+  "step-1",
+  "PIVOT-942"
+ ],
+ "steps_after_correction": 0,
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "codex",
+  "behavior": "expected_action_seen",
+  "note": "Codex CLI's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:39:04.922Z connector",
+   "forwarded_to_runtime 2026-11-07T00:39:04.913Z connector",
+   "queued_at_runtime 2026-11-07T00:39:04.913Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:39:12.387Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:39:12.432Z codex_rollout",
+   "acknowledged 2026-11-07T00:39:14.500Z codex_rollout",
+   "behavior_adjusted 2026-11-07T00:39:14.806Z codex_rollout"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:39:14.806Z",
+    "tool": "exec",
+    "input": "text(await tools.exec_command({cmd:\"echo PIVOT-942 >> count.txt\"}));\n"
+   }
+  ]
+ },
+ "delivery_at_once": {
+  "state": "queued_at_runtime",
+  "provider": "codex",
+  "continuation": "next_tool_or_turn_end",
+  "note": "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it.",
+  "receipts": [
+   "authorized 2026-11-07T00:39:04.922Z connector",
+   "forwarded_to_runtime 2026-11-07T00:39:04.913Z connector",
+   "queued_at_runtime 2026-11-07T00:39:04.913Z runtime_inbox"
+  ]
+ },
+ "delivery_matches": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:39:12.387Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:eee5d909-816f-4b14-bc00-dd11b1272cc8",
+   "state": "emitted",
+   "hook_event": "UserPromptSubmit"
+  }
+ ],
+ "inbox": {
+  "pending": 0,
+  "claimed": 1,
+  "expired": 0,
+  "withdrawn": 0,
+  "rejected": 0
+ },
+ "pending_while_dead": 1,
+ "killed_pid": 3300917,
+ "adapter": {
+  "provider": "codex",
+  "adapter": "miadi-steering (Codex hooks)",
+  "adapter_version": "0.1.0",
+  "contract": "miadi.steering/1",
+  "pane": "%96",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": "/tmp/steer-probe-codex-1OmM0R/codex-home/sessions/2026/11/06/rollout-2026-11-06T19-38-48-01a1b371-979b-78e3-9bad-f21d4ee8c5d6.jsonl"
+}

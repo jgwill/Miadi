@@ -6,7 +6,9 @@ import * as path from "node:path"
 import { test } from "node:test"
 
 import {
+  MW_URL_ENV_VARS,
   mergePerspectiveRecords,
+  mwUrlFromEnv,
   registerPerspectiveSession,
   runRegisterCli,
   type PerspectiveRecord,
@@ -256,6 +258,80 @@ test("MIADI_EPISODE_KEY supplies the relation when no flag is given", async () =
       { path: "2026-07-15-episode-097-skills", number: 97 },
     ])
   } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true })
+  }
+})
+
+test("MIADI_CHRONICLE_MW_URL is the first wheel variable read", async () => {
+  assert.deepEqual([...MW_URL_ENV_VARS], [
+    "MIADI_CHRONICLE_MW_URL",
+    "MW_API_URL_OVERRIDE",
+    "MW_API_URL",
+  ])
+  const fixture = makeSession()
+  const wheel = await makePerspectiveServer()
+  const legacy = await makePerspectiveServer()
+  try {
+    const code = await runRegisterCli(["--session", fixture.sessionDir, "--json"], {
+      stdout: captureStream(),
+      stderr: captureStream(),
+      now: () => NOW,
+      env: {
+        MIADI_CHRONICLE_MW_URL: wheel.url,
+        MW_API_URL_OVERRIDE: legacy.url,
+        MW_API_URL: legacy.url,
+      },
+    })
+    assert.equal(code, 0)
+    assert.equal(wheel.requests.length, 1)
+    assert.equal(legacy.requests.length, 0)
+  } finally {
+    await wheel.close()
+    await legacy.close()
+    fs.rmSync(fixture.root, { recursive: true, force: true })
+  }
+})
+
+test("the legacy wheel variables still answer when the record one is unset", async () => {
+  const fixture = makeSession()
+  const legacy = await makePerspectiveServer()
+  try {
+    const code = await runRegisterCli(["--session", fixture.sessionDir, "--json"], {
+      stdout: captureStream(),
+      stderr: captureStream(),
+      now: () => NOW,
+      env: { MW_API_URL: legacy.url },
+    })
+    assert.equal(code, 0)
+    assert.equal(legacy.requests.length, 1)
+  } finally {
+    await legacy.close()
+    fs.rmSync(fixture.root, { recursive: true, force: true })
+  }
+  assert.equal(mwUrlFromEnv({ MW_API_URL: "  " }), undefined)
+  assert.equal(mwUrlFromEnv({}), undefined)
+})
+
+test("--mw-url still wins over every wheel variable", async () => {
+  const fixture = makeSession()
+  const wheel = await makePerspectiveServer()
+  const record = await makePerspectiveServer()
+  try {
+    const code = await runRegisterCli(
+      ["--session", fixture.sessionDir, "--mw-url", wheel.url, "--json"],
+      {
+        stdout: captureStream(),
+        stderr: captureStream(),
+        now: () => NOW,
+        env: { MIADI_CHRONICLE_MW_URL: record.url },
+      },
+    )
+    assert.equal(code, 0)
+    assert.equal(wheel.requests.length, 1)
+    assert.equal(record.requests.length, 0)
+  } finally {
+    await wheel.close()
+    await record.close()
     fs.rmSync(fixture.root, { recursive: true, force: true })
   }
 })

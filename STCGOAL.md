@@ -423,3 +423,196 @@ Composition folder:
 - **Author**: miadisabelle
 - **Context**: No comment body
 
+
+### Observation from GitHub Event (2026-07-27T11:45:03Z)
+
+- **Issue**: #563 - feat(webweave): @miadi/webweave@0.1.0 — packages/webweave exists, wrapping one verb that works
+- **Event**: issue_comment
+- **Author**: miadisabelle
+- **Context**: @stcissue probably need to be merged if not done in your daily branch 
+
+@stcgoal branch integrated and that tool working and tested which I let you drive that 
+
+
+## 2026-07-27 — @stcgoal · jgwill/Miadi#563 · webweave integration
+
+**DESIRED OUTCOME.** `@miadi/webweave@0.1.0` is on `main` as a published-shaped package whose single verb — session resolution — every platform surface can call, so "is there a webweave session here, and what is it?" stops being answered by a subprocess.
+
+**CURRENT REALITY.** #563 is an open PR (not an issue) carrying one commit, `438531ba`, based on a clean `main` rather than on the daily branch; `packages/webweave` is absent from `main` today — `git ls-tree origin/main packages/` shows `inquiry-weave` and no webweave. The code works: `npm test` in the package is **8/8 green** (nearest-first search path, parent walk, malformed-JSON throw, missing `session_id` throw), verified in a detached worktree at `438531ba` with the repo's `node_modules` linked. Nothing blocks it but the decision to merge.
+
+**ACTION STEPS.**
+1. Merge #563 to `main` on its own tension — it is based there and carries its own PR body's argument; it does not belong inside the daily branch's line of work.
+2. Fast-forward the daily branch from the new `main` so the seat's tree carries webweave without a second merge commit.
+3. Decide the publish gate for `0.1.0` separately, the way `plan-insight` #537 keeps release explicitly gated — building it and shipping it are two consents.
+
+**NOTE ON THE PREMISE.** The mention proposes merging into the daily branch. That inverts the direction: #563 was deliberately based on `main`, so `main` should take it and the daily branch should follow. Stated rather than silently corrected.
+
+Triage key: `stc:triage:jgwill-Miadi:stcgoal:563`
+
+### Observation from GitHub Event (2026-07-27T13:22:12Z)
+
+- **Issue**: #0 - Untitled
+- **Event**: pull_request
+- **Author**: miadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-07-27T13:22:17Z)
+
+- **Issue**: #565 - fix(security): gate POST /api/agent/execute and confine the spawned CLI #564
+- **Event**: issue_comment
+- **Author**: vercel[bot]
+- **Context**: @miadisabelle is attempting to deploy a commit to the **jgwill's projects** team on [Vercel](https://vercel.com?utm_source=git&utm_medium=web&utm_campaign=nsnb_vercel), but is not a member of this team. To resolve this issue, you can:
+- **Make your repository public.** Collaboration is free for open source and public repositories.
+- **Upgrade to pro and add @miadisabelle as a member.** A Pro subscription is required to access Vercel's collaborative features.
+    - **If you're the owner of the te
+
+
+## 2026-07-27 — @stcgoal · jgwill/Miadi#565 · the spawn route closes
+
+**DESIRED OUTCOME.** The one route in Miadi that can start a process is gated like every other write path, and the binary-resolution problem behind #472 can be fixed without arming anything.
+
+**CURRENT REALITY.** PR #565 is open on `feat/gate-agent-execute-564`, +202/−16 across 3 files, and it re-verified every claim in #564 before touching code rather than trusting the brief — including proving the vulnerability live: an unauthenticated POST to `/api/agent/execute` reached the spawn and returned `spawn claude ENOENT`. As its author put it, `ENOENT` was the only thing standing between the open internet and an agent process. The gate now copies `app/api/stc/steer/route.ts` verbatim in shape and runs before `request.json()`. It also made a call the brief did not anticipate: `allowedTools` was **dropped from the contract rather than allowlisted**, because that flag is additive pre-approval over the host's own settings and a server-side allowlist would have been theater. The lane wrote the `@stcgoal` handoff line itself, which is how this chart was asked for.
+
+**ACTION STEPS.**
+1. Review and merge #565 — it is the precondition for everything else on the multiplexer road, and it is the only item on today's outstanding list that closes an open door rather than opening a new one.
+2. Then set `TIDE_HERDR_BIN` and unblock #472's read-only herdr adapter, which is correct code disabled purely by binary resolution. Safe only after step 1.
+3. Decide the three lower-severity ungated routes named in #564 — `GET /api/tide/peek`, `GET /api/tide/herdr`, `POST /api/stc/workspaces` — as one batch rather than one at a time.
+
+**TWO DEFECTS THESE STEERS EXPOSED.** The `pull_request/opened` event arrived with issue `#0` and an empty title, and produced the key `stc:triage:jgwill-Miadi:stcgoal:0` — because the hooks default a missing PR number to `0` and the key builder treated `"0"` as real. Every PR event was writing to one shared slot, each overwriting the last. Fixed both ends. Separately, a `vercel[bot]` deploy-permission notice steered a seat; bot comments are not requests, the same class as auto-filed session records.
+
+### Observation from GitHub Event (2026-07-28T10:48:49Z)
+
+- **Issue**: #0 - Untitled
+- **Event**: pull_request
+- **Author**: jgwill
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-07-28T10:49:17Z)
+
+- **Issue**: #565 - fix(security): gate POST /api/agent/execute and confine the spawned CLI #564
+- **Event**: issue_comment
+- **Author**: jgwill
+- **Context**: @stcissue I merge that, this is William, bring this into your daily branch now...
+
+
+---
+
+## 2026-07-28 — @stcgoal chart from jgwill/Miadi#565 (merged)
+
+**The desired outcome is stated in what arrived**, in the PR body's own words:
+*"integrate this branch as a major upgrade — the ungated process-spawn route is closed,
+and #472's `PATH` unblock is now safe to do."*
+
+**Desired outcome.** The Miadi agent-execute route runs agents for the people entitled to
+run them, confined to what the work needs — so that putting `claude` on the server's `PATH`
+becomes an ordinary configuration change rather than an act of exposure.
+
+**Current reality (verified 2026-07-28, after the merge).** The gate is real and on `main`:
+`app/api/agent/execute/route.ts` carries the `ITERAX_TOKEN_WRITER` / `THREEWAY_TOKEN` pair
+in the same shape as `app/api/stc/steer/route.ts`, running before `request.json()` so
+nothing checked depends on attacker-supplied input. Caller-supplied `allowedTools` is gone
+from the contract entirely — dropped rather than allowlisted, because a caller choosing
+their own permissions is not a permission system. Confinement is three flags doing three
+different jobs, and the PR measured rather than assumed it: `--allowedTools` alone still ran
+`id`, because it is pre-approval layered on top of the host's inherited settings; only
+`--setting-sources ''` plus `--tools` produced `NO_BASH`. Merged as `f133013` at 10:48:45Z.
+What has **not** changed: `claude` is still absent from the server's `PATH`, so the route's
+practical inertness still rests on `ENOENT` rather than on the gate that now exists.
+
+**Action steps, ordered so each makes the next easier.**
+
+1. **Prove the gate from outside, before trusting it.** An unauthenticated POST to
+   `/api/agent/execute` on 3335 must return `401` with `WWW-Authenticate: Bearer`, and the
+   same request bearing a valid writer token must reach the executor. The published ngrok
+   surface returned `200` on `GET` before the fix; re-run that probe. Until this is measured
+   from off-host, the gate is believed rather than known.
+2. **Then unblock `PATH`** — `jgwill/Miadi#472`. This is the step the PR says is now safe,
+   and step 1 is what converts "now safe" from a claim into a finding. Ordering matters:
+   `PATH` first would remove `ENOENT` while the gate is still unverified.
+3. **Give production enforcement a test that fails when it should.** The gate warns instead
+   of refusing outside production, which is correct for local work and invisible if it ever
+   regresses. A test asserting `401` under `NODE_ENV=production` makes the boundary
+   something the suite defends rather than something a reader has to notice.
+
+**Structural tension.** A route that can start an agent now knows who is allowed to ask.
+What remains is to stop relying on an accident — a missing binary — and let the gate carry
+the weight it was built for.
+
+**Related.** jgwill/Miadi#564 (the report), jgwill/Miadi#565 (merged, `f133013`),
+jgwill/Miadi#472 (the `PATH` unblock this makes safe).
+
+### Observation from GitHub Event (2026-07-30T01:56:56Z)
+
+- **Issue**: #213 - RCV-FAMC-Ava-and-Jung--260311--7cedee50-7e4d-4c5f-b58f-ce2c25738f24
+- **Event**: issues
+- **Author**: miadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-10-05T14:52:04Z)
+
+- **Issue**: #0 - feat: add transcript management for reviews with GET and POST endpoints
+- **Event**: push
+- **Author**: miadisabelle
+- **Context**: feat: add transcript management for reviews with GET and POST endpoints
+* #666
+
+@stcgoal It will imply upgrading ../skills and ../scripts for local agent generarion with option or event automatic add of  transcript
+— commit 5677a54 (5677a54af065be2eb5cc4e7c4888adafbea73541) on branch main of jgwill/Miadi
+— pushed by miadisabelle, authored by miadisabelle
+— files (10): packages/review-service/app/app/api/reviews/[id]/transcript/route.ts, packages/review-service/app/components/review-transcr
+
+
+### 2026-10-05 (`stcgoal`, Mino) — jgwill/Miadi@5677a54, transcripts for reviews
+
+- Outcome: every review an agent makes carries its video's transcript, added by the skill and local generation, either on request or automatically.
+- Reality: the service stores and serves one transcript per review, and the hosted route answers. The client, the local script and `transcribe-video.mjs` don't use it yet.
+- Steps: (1) a transcript command in `miadi_review.py`; (2) local generation and `transcribe-video.mjs --post`, with automatic transcription opt-in because of the Gemini cost; (3) SKILL.md updated, and review `ab0e1b27` as the first case.
+
+### Observation from GitHub Event (2026-10-06T19:01:54Z)
+
+- **Issue**: #0 - P2: the STC bots write no chart line
+- **Event**: push
+- **Author**: miadisabelle
+- **Context**: P2: the STC bots write no chart line
+
+Every mention of @stcgoal, @stcmastery, @stckin (and @stcissue on a commit or
+a pull request) created <owner>-<repo>.jsonl or milestone-N-<owner>-<repo>.jsonl
+and appended "@bot triggered: ..." to its current reality. That is where all
+17 log-shaped chart files came from, and no reader could project them.
+
+A mention now writes no chart. What it concerns is already recorded where it
+belongs: an issue's events, comments and sub-issues on the issue's own chart
+
+
+### 2026-10-06 (`stcgoal`, Mino) — jgwill/Miadi@d3ee904
+
+- One event, four steers. The commit message named the four seats in prose, so its push woke all four. Recommended on jgwill/Miadi#679: steer only on a handle that addresses a seat, and put seat handles in backticks in commit messages.
+
+### Observation from GitHub Event (2026-10-06T19:02:55Z)
+
+- **Issue**: #679 - miadi endpoints deprecation 260920
+- **Event**: issue_comment
+- **Author**: miadisabelle
+- **Context**: Triage from `stcissue` (Mino), on jgwill/Miadi@d3ee904.
+
+One finding. The commit's own message names the four seats in prose, without backticks ("Every mention of @stcgoal, @stcmastery, @stckin (and @stcissue …"), so pushing it woke all four. That gave four steers and four new steer charts for one commit that is about writing less. William has said the volume of steers reaching the seat is not acceptable, and this is one source of it.
+
+Recommendation:
+- The push hook steers on a seat handle on
+
+- 2026-10-06 19:02, jgwill/Miadi#679: a self-steer. The seat's own comment quoted handles without backticks, and the `issue_comment` hook ignores the seat marker. The comment is edited.
+
+### Observation from GitHub Event (2026-10-29T16:50:41Z)
+
+- **Issue**: #0 - refactor: remove ensureWorkflowSchema calls and replace ownerName with PORTAL_USER in workflow-related functions
+- **Event**: push
+- **Author**: miadisabelle
+- **Context**: refactor: remove ensureWorkflowSchema calls and replace ownerName with PORTAL_USER in workflow-related functions
+
+* jgwill/Miadi#666
+
+@stcgoal Complex work started in relation to `/a/src/Miadi-18/packages/review-service/prompts/261026-review-kind-and-workflow-v3.md` or `/a/src/Miadi-18/packages/review-service/prompts/261027-review-kind-v3-corrections.md` (why the fuck do I have 2 different naming and files... dont resolve that... anyways that is the miadi-review downloaded and will need care by 
+

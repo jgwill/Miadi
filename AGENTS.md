@@ -1,57 +1,45 @@
 # Repository Agent Contract
 
-This file is the provider-neutral contract for agents working in this checkout.
-Provider-specific files such as `CLAUDE.md`, `GEMINI.md`, and
-`.github/copilot-instructions.md` may add detail, but they must not weaken these
-rules.
+This file is the one instruction file for agents working in `jgwill/Miadi`
+(canonical checkout `/a/src/Miadi`, a symlink to `/a/src/Miadi-18`). Claude
+Code loads it through the `cc-plugin-agents-md` plugin, which
+`/etc/claude-code/managed-settings.json` sets to load AGENTS.md beside
+CLAUDE.md. Do not create a `CLAUDE.md` here. Provider-specific files such as
+`GEMINI.md` and `.github/copilot-instructions.md` may add detail, but they must
+not weaken these rules.
 
-## Active Branch Mission
+## What this repository is
 
-Primary branch: `feat/miadi-agent-runtime-250`
+jgwill/Miadi is a relational software factory: film-media as knowledge
+practice, with the chronicle (/srv/miadi/episodes/miadi-chronicle) as its
+episodic memory system. Every contract below exists to keep that identity
+buildable. Relations to sibling repos live in KINSHIP.md; the coordination
+ground is /workspace/JGWILL.md (jgwill/workspace).
 
-The branch is stabilizing the Hermes-derived runtime boundary that becomes
-Miadi-Agent:
+### Component Specs
 
-- target identity: `miadi-agent`
-- technical boundary: `runtime/hermes-agent`
-- architecture: thin Miadi adapter, isolated replaceable runtime
-- baseline: capability parity with Miadi-Code
-- first concrete surface: launch contract, orchestration contract, and
-  responsibility table
-
-**Canonical component specs:**
+Status: outdated. Every path below exists (checked 2026-10-02), but the content
+predates the current platform. Re-specify and revalidate from reality before
+relying on one. Cleaning or upgrading this table is open work.
 
 | Component | Specification |
 |-----------|---------------|
-| **Runtime Boundary** | `/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` |
-| **Miadi-Agent Identity** | `/src/Miadi/rispecs/miadi-code/miadi-agent/SPEC.md` |
-| **Miadi-Agent Status** | `/src/Miadi/rispecs/miadi-code/miadi-agent/STATUS.md` |
-| **Launch Contract** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/01-launch-contract.spec.md` |
-| **Orchestration Contract** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/02-orchestration-contract.spec.md` |
-| **Responsibility Table** | `/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/03-responsibility-table.spec.md` |
-| **A2A Master Spec** | `/src/Miadi/rispecs/a2a/00-a2a-master.spec.md` |
-| **A2A Runtime Extension** | `/src/Miadi/rispecs/a2a/05-miadi-agent-runtime-extension.spec.md` |
-| **PDE Orchestration** | `/src/Miadi/rispecs/miadi-code/pde/pde-structural-thinking-automation.rispec.md` |
-| **MAPE-K Architecture** | `/src/Miadi/rispecs/miadi-code/miadi-agent/ARCHITECTURE_MAPE-K.md` |
+| **Runtime Boundary** | `/a/src/Miadi/rispecs/hermes-agent-runtime/00-hermes-agent-runtime-master.spec.md` |
+| **Miadi-Agent Identity** | `/a/src/Miadi/rispecs/miadi-code/miadi-agent/SPEC.md` |
+| **Miadi-Agent Status** | `/a/src/Miadi/rispecs/miadi-code/miadi-agent/STATUS.md` |
+| **Launch Contract** | `/a/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/01-launch-contract.spec.md` |
+| **Orchestration Contract** | `/a/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/02-orchestration-contract.spec.md` |
+| **Responsibility Table** | `/a/src/Miadi/rispecs/miadi-code/miadi-agent/contracts/03-responsibility-table.spec.md` |
+| **A2A Master Spec** | `/a/src/Miadi/rispecs/a2a/00-a2a-master.spec.md` |
+| **A2A Runtime Extension** | `/a/src/Miadi/rispecs/a2a/05-miadi-agent-runtime-extension.spec.md` |
+| **PDE Orchestration** | `/a/src/Miadi/rispecs/miadi-code/pde/pde-structural-thinking-automation.rispec.md` |
+| **MAPE-K Architecture** | `/a/src/Miadi/rispecs/miadi-code/miadi-agent/ARCHITECTURE_MAPE-K.md` |
 
-## GitHub Issue Anchors
+## Git Discipline
 
-Use these anchors when choosing commit and PR traceability:
-
-- `jgwill/Miadi#250` - Hermes Agent runtime boundary
-- `jgwill/Miadi#252` - Miadi-Agent rispec thread
-- `jgwill/Miadi#254` - A2A runtime contract, fork policy, promotion path
-- `jgwill/Miadi#258` - git sync safety around untracked files
-- `jgwill/Miadi#263` and `jgwill/Miadi#264` - security review and reusable
-  remediation orchestration
-- `jgwill/Miadi#265` - Hermes Navigator v1 focus contract
-- `jgwill/Miadi#239` - milestone-aware chart routing and PDE chain
-  orchestration
-- `jgwill/Miadi#261` - cross-instance collaboration / MiaClaw direction
-- `jgwill/Miadi#262` - self-referential loops and deep-search survey
-- `jgwill/Miadi#467` - package dependency truth rules after PR #465
-
-No commit should land without an issue reference in the subject or body.
+Every commit references its GitHub issue: the subject contains `#<number>`, the
+body contains `Ref: jgwill/Miadi#<number>`, or both. No commit lands without
+issue traceability.
 
 When unrelated work is already staged, never run a bare `git commit -m ...`.
 Commit only the intended paths:
@@ -60,9 +48,14 @@ Commit only the intended paths:
 git commit path/to/file another/file -m "message #issue"
 ```
 
-If an intended file is new and untracked, stage only that file first, then use
-the path-limited commit. Do not use `git add .` when the worktree contains
-unrelated changes.
+If an intended path is a new untracked file, stage only that file first. Do not
+use `git add .` in a dirty worktree.
+
+Normal fetch config includes all branches:
+
+```bash
+git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+```
 
 ## Accountability Rules
 
@@ -92,155 +85,106 @@ When recovering from mistakes, prefer non-destructive inspection first:
 - `git reflog --date=local`
 - `git fsck --unreachable --no-reflogs`
 
-## CI Signal
+(The `git-recovery` skill in `skills/git-recovery/` carries the same commands
+with the recovery procedure.)
+
+## CI and Deploy Signal
 
 `main` and every open PR display two failing checks that are known artifacts,
-not code defects:
+not code defects: the external **Vercel** deploy check and the **`build`** job
+of the GitHub-managed `pages-build-deployment` workflow. `main` has no branch
+protection, so neither red ever blocks a merge; do not treat them as merge
+blockers or as evidence a change is broken. Judge correctness from
+`cd packages/<pkg> && npm test` instead.
 
-- **Vercel** deploy check — an external Vercel app that fails because CI and
-  agents lack access to the maintainer's Vercel account.
-- the github-actions **`build`** job of the GitHub-managed
-  **`pages-build-deployment`** workflow — a Pages/account-access artifact.
+Vercel blocks production deploys with `TEAM_ACCESS_REQUIRED` when the commit
+author is not a team member. The project stays on Vercel's free plan, which
+cannot add other users. This is known and accepted. Do not report a blocked
+Vercel production deploy, in CI or from the CLI.
 
-`main` has no branch protection, so neither red ever blocks a merge. Agents must
-not treat these as merge blockers or as evidence that a change is broken. Judge
-correctness from package-level build and test instead:
+The review service (`packages/review-service/app`) is not deployed from this
+repository. It is a v0 project: v0 deploys it, and its code arrives here as a
+zip. Never deploy it; write the change it needs as a v0 prompt. The rule is in
+`packages/review-service/AGENTS.md`.
 
-```bash
-cd packages/<pkg> && npm test
-```
+## Service and Port 3335
+
+Port `3335` is the single public surface and where Guillaume looks. Dev and
+prod contend for it, one occupant at a time. Next builds from the filesystem,
+not git, so untracked work under `app/` and `packages/` ships in a prod build:
+run `git status --short` and state what is shipping before any rebuild.
+
+The daily dependency refresh, pnpm cooldown rules, and service lifecycle live
+in the `miadi-service-ops` skill (`skills/miadi-service-ops/`). The scripts are
+in `scripts/ops/`; read `scripts/ops/README.md` before touching the service.
 
 ## Knowledge Inquiry
 
-EURY/QMD is part of the intended Miadi-Agent capability surface. Use it when a
-task depends on repository memory, cross-instance context, prior waves, or
-knowledge outside the immediate checkout.
-
-Preferred command:
-
-```bash
-QMD_LIMIT=4 ./scripts/whispering_inquiry.sh search "query terms" --line-numbers
-```
-
-Use `query` only when EURY has enough model capacity. If `query` fails with VRAM
-or context allocation errors, fall back to `search`; do not keep retrying heavy
-LLM modes.
-
-Older wrapper:
-
-```bash
-./scripts/remote_qmd_query_eury.sh "query terms"
-```
-
-For substantial runtime, orchestration, or instruction updates, formulate
-several explicit inquiries and record the useful findings in the final response
-or a project artifact. For instruction work, ten focused inquiries is the
-minimum research bar when the user asks for EURY grounding.
+EURY/QMD is offline and has not produced useful results. Do not route inquiry
+through it. Whether Honcho can take that role is undecided.
 
 ## Packages to Consume
 
-| Package | Version | Purpose |
-|---------|---------|---------|
-| `@miadi/episodic-memory-schema` | 0.1.1 | Episodic memory types & JSON Schema for narrative state |
-| `@miadi/a2a-contracts` | 0.1.1 | HAWK-inspired A2A v2 contract types |
-| `@miadi/tide` | 0.1.4 | Typed client for ironsilk tide runtime |
-| `@miadi/tide-contract` | 0.1.3 | Schema-first Tide API contract |
-| `@miadi/hooks-core` | 0.4.0 | Hook taxonomy, event envelope, validators |
+Consume first-party packages from this checkout's `packages/*` workspace via
+pnpm workspace resolution. Before adding or reviewing any package-to-package
+dependency, load the `miadi-package-truth` skill (`skills/miadi-package-truth/`)
+— real names from sibling manifests, no masked scopes, `workspace:*` preference,
+lockfile and verification rules.
 
-Consume from this checkout's `packages/*` workspace via pnpm workspace resolution.
+### Foundations packets
 
-Before adding or reviewing a package-to-package dependency, inspect the sibling
-package directly from the consuming package's `../` directory:
-
-```bash
-for f in ../*/package.json; do node -e "const p=require(process.argv[1]); console.log(p.name, p.version)" "$f"; done
-```
-
-Use the real package name and scope from the sibling manifest. Do not leave
-masked or fictional scopes such as `@******/...` in `package.json`, source,
-tests, examples, or README files. For local workspace packages, prefer
-`workspace:*` unless the issue explicitly requires testing a published version.
-Any package manifest change must update `pnpm-lock.yaml` and include install,
-build, and test verification, or record the exact blocker.
+After committing a new or changed `foundations/<topic>/` packet, run
+`node packages/foundations/scripts/release.mjs` so `@miadi/foundations` carries
+it. Rule and CI path: `foundations/AGENTS.md` (jgwill/Miadi#547).
 
 ## Runtime Boundaries
 
 Miadi platform code owns routing, issue/spec traceability, persistence, product
-state, and launch policy.
-
-`runtime/hermes-agent` owns runtime bootstrap, lifecycle, provider dispatch,
-session continuity, logs, traces, and artifact manifests.
-
-Provider shims own CLI/API invocation details and capability declarations.
-
-`miadi-orchestration-kit` owns reusable recipes, parity rules, handoff templates,
-and cross-provider workflow composition.
+state, and launch policy. `runtime/hermes-agent` owns runtime bootstrap,
+lifecycle, provider dispatch, session continuity, logs, traces, and artifact
+manifests. Provider shims own CLI/API invocation details and capability
+declarations. The `jgwill/miadi-orchestration-kit` repository owns reusable
+recipes, parity rules, handoff templates, and cross-provider workflow
+composition. Check it for existing work before building orchestration here.
+It is checked out at `$MIADI_ORCHESTRATION_KIT_ROOT`
+(`/workspace/repos/jgwill/miadi-orchestration-kit`), plugins under `claude/`,
+skills under `skills/`. Go there directly; never `find /` for it.
 
 Do not let Miadi routes become a hidden runtime. Do not let provider-specific
 behavior leak into product persistence. Do not promote A2A from historical
 reference to production substrate without a fresh contract and validation.
 
-### Data roots — two roots, two purposes, never conflated
+### Data roots and the chronicle medicine wheel
 
-- `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — the episode
-  ledger. Episodes live here (defined in `.env`; global definition planned).
-- `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts: board
-  snapshots and TerminalEventContract JSONL per session (e.g. the ep141 herd
-  round-trip receipts). Not an episode store.
+Do not conflate these roots.
 
-### The chronicle medicine wheel — one wheel, named explicitly
+- `MIADI_CHRONICLE_ROOT=/srv/miadi/episodes/miadi-chronicle` — the episode ledger;
+  episodes are born and live here.
+- `MIADI_STUDIO_DIR=/srv/miadi/episodes/miadi-studio` — the composition studio:
+  one shelf per agent, `<agent>/<slug>` (`aureon/ava002`). A composition is
+  addressed by that ref, never by an absolute path — a path recorded on the
+  Android device resolves on that device and nowhere else (jgwill/Miadi#622).
+  `@miadi/musical-composition-to-episode` resolves refs and reads the composition↔episode
+  link in both directions; `/chronicle/<episode>` renders it.
+- `CONDUCTOR_SESSION_ROOT=/src/_sessiondata` — conductor receipts; not an episode store.
+- `MIADI_CHRONICLE_MW_URL=http://127.0.0.1:8040` — the **one** chronicle
+  medicine wheel (ilex, ssh tunnel); `MW_API_URL` defaults to it.
 
-Episode nodes, ceremonies, and inquiry-weaves belong to **one** medicine wheel:
+`/srv/miadi` and `/srv/git` are archived daily to `/g/miadi-backups` and weekly to
+Dropbox by `scripts/ops/miadi-data-backup.sh`. When that data is lost or damaged,
+follow `scripts/ops/DISASTER-RECOVERY.md` before changing anything (jgwill/Miadi#646).
 
-- `MIADI_CHRONICLE_MW_URL=http://127.0.0.1:8040` — the ilex wheel, reached over
-  the ssh tunnel started from `miadisabelle/gmtermux/scripts`. `MW_API_URL`
-  defaults to it; set both when spawning a lane so a missing env cannot
-  silently redirect a write.
+Before writing or verifying any episode node, ceremony, or inquiry-weave, load
+the `chronicle-medicine-wheel` skill (`skills/chronicle-medicine-wheel/`) — it
+carries the two decoy wheels, misrouted-write repair, and the inquiry-weave
+relation rules.
 
-Two decoys exist and are **not** the chronicle wheel:
+## Dispatch Discipline
 
-- the docker wheel `mw-miadi` / `mw.tail3b11eb.ts.net` driven from
-  `/src/Miadi/.mw` (the `MW_*` vars in this repo's `.env` describe *that*
-  container — image, cert dir, tailscale host — not a write target);
-- `.mw/store/*.jsonl` **inside this repo**. That is the jsonl storage provider
-  catching writes when a process inherits no `MW_API_URL`. Episode nodes
-  appearing in a `git diff` of `.mw/store/nodes.jsonl` are misrouted writes,
-  not records. Re-POST them to the chronicle wheel and revert the file — a
-  store rewrite there can drop an unrelated node on its way in.
-
-Verify before claiming a registration landed:
-
-```bash
-curl -s "$MIADI_CHRONICLE_MW_URL/api/nodes/chronicle:<episode-folder>" | head -c 200
-```
-
-### inquiry-weave — relate, do not copy
-
-Episode ↔ artefact ↔ issue relations are authored with the `inquiry-weave` CLI,
-never by hand-editing yaml or by pasting content between vessels:
-
-```bash
-inquiry-weave status   --episode <num>                  # what is woven, what is stale
-inquiry-weave relate   --artefact <name|path> --episode <num> --issue owner/repo#N
-inquiry-weave register --episode <num> [--dry-run]      # push weaves to the chronicle wheel
-inquiry-weave lineage  --from <num> --to <num> --relation "<sentence>" --reverse --dry-run
-```
-
-Every episode carrying a `source_issue` should reach `register`. A lineage
-relation sentence must read true from **both** doorways, and the proof is the
-link rendering on the `/chronicle` surface — not the yaml edit.
-
-## Multi-Host Discipline
-* **STATUS:** I did not really followed these branches bellow to the letter but agents might consider that in merging as mostly now works on gaia was used.
-Use host-local working branches where practical:
-
-- `gaia` -> `feat/miadi-agent-runtime-250-gaia`
-- `as` -> `feat/miadi-agent-runtime-250-as`
-- `eury` -> `feat/miadi-agent-runtime-250-eury`
-
-The canonical branch is `feat/miadi-agent-runtime-250`; the `as` host is the
-consolidator. Avoid multiple hosts pushing unrelated work directly to the
-canonical branch.
+Spawning is the **last** step, never the first. Before writing any mission
+brief or launching any lane, load the system-wide `dispatch-discipline` skill
+(`/etc/claude-code/skills/dispatch-discipline/`). The survey, brief
+obligations, and follow-up are there.
 
 ## Security
 
@@ -248,9 +192,61 @@ For security work, keep exploit details out of public issue bodies. Put detailed
 analysis in local/private review artifacts and reference the high-level tracking
 issue, currently `#263` and follow-up orchestration issue `#264`.
 
-----
+## What to Avoid
 
-## `BRANCHES.md`
-* Contains branches for adequate navigation during this major refactoring
+- Do not collapse runtime code into random app folders.
+- Do not treat old broad repo prose as more authoritative than the active
+  rispecs and branch plans.
+- Do not treat `.github/copilot-instructions.md`, `GEMINI.md`, or old nested
+  agent files as more current than this file.
 
+## Repo skills index
 
+| skill | load when |
+|---|---|
+| `skills/miadi-ui-signature` | before writing or changing any interface (page, card, row, button, bar, artifact page): the signature, and the UI gate the Stop hook runs (`scripts/ui-gate/`) |
+| `skills/miadi-package-truth` | before touching any `packages/*/package.json` dependency |
+| `skills/miadi-service-ops` | refreshing deps, restarting, rebuilding, touching `scripts/ops/` |
+| `skills/chronicle-medicine-wheel` | writing episode nodes, weaving inquiries, any medicine-wheel work |
+| `skills/git-recovery` | staged/stashed work seems lost |
+| `skills/medicine-wheel-upstream-delivery` | Miadi work needs a change in a consumed `@medicine-wheel/*` package: issue upstream first, publish, bump, deploy 3335, upgrade ilex (`mw-fw-upgrade.sh`) |
+| `skills/miadi-factory-delivery` | after any publish (npm, PyPI, apt): `scripts/ops/miadi-delivery.sh` carries it to :3335, the kit plugins' MCP pins, global CLIs, the ilex wheel, the tide daemon and the apt hosts, and lists what is held (jgwill/Miadi#724) |
+| `skills/chronicle-episode-kit-plugin` | publishing `@miadi/inquiry-weave`, `@miadi/voice-mcp` or `@medicine-wheel/mcp`, editing the kit plugin's `.mcp.json`, moving `MWCV`, or an agent lacks the chronicle's MCP tools |
+| `skills/miadi-python-env` | before running any python in the Miadi ecosystem: resolves the interpreter and makes a fallback visible |
+| `skills/miadi-annotation-ownership` | Tide, chronicle-tui marks, tan, or apt annotation work: trace the shared backend and avoid retired Gaia runtime paths |
+| `skills/deep-research-foundations` | creating or maintaining a `foundations/<topic>/` packet |
+| `skills/deep-research` | multi-agent research that produces a research document, not a quick lookup |
+| `skills/discrepancy-becomes-skill` | what was asked and what was done disagree: turn the discrepancy into a skill in the same turn |
+| `skills/software-development/swarm-conductor` | coordinating a multi-pane agent swarm across herdr and tmux |
+| `skills/software-development/miadi-python-typescript-parity-rise` | evolving a feature that has a Python parity route and a TypeScript app surface |
+| `skills/creative/miadi-narrative-clustering-314` | jgwill/Miadi#314 narrative clustering, Story Forms, Story Beats |
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+---
+examples of useless details to remove from output
+---
+# 01
+```
+🧠: My reply already says the version bumps and the article were not written in this session; they only shipped because the build includes what is on disk.
+```
+
+---
+FUTURE actions for Identity of Miadi Factory
+---
+## Its own Github handle 'miadifactory' for some github actions and owning some action
+* `MIADI_FACTORY_GITHUB_USER` and `MIADI_FACTORY_GITHUB_TOKEN` were created for the account miadi@sanctuaireagentique.com (same that we send email from, alias of miadi@jgwill.com)
+* **status:** done for the Factory's identity, ahead for its GitHub actions (2026-10-28, jgwill/Miadi#867, f566a4df). Done: the Factory is a person on the chronicle wheel, `node:agent:1793203576790:qed8et` "Miadi Factory" (miadi@sanctuaireagentique.com, GitHub `miadifactory`), named to a host by `MIADI_FACTORY_PERSON`; the writer token with no person acts as it, and it holds every episode Root Circle. Ahead: no app code calls GitHub with `MIADI_FACTORY_GITHUB_TOKEN` yet, and that token's scopes are wider than a factory account needs. Why it was asked: some agents are wondering who owns some actions, shall not always be 'Guillaume' as admin but something at the factory level, a service-level access or something
+
+## Calendar events and live timeline of Miadi Factory's actions
+* Would also be a calendar within miadi@sanctuaireagentique.com when we will plan events relating to actions and what we'd do in the factory.
+* **status & Intent:** ahead, nothing started (2026-10-28); the Factory's seat on the wheel now carries miadi@sanctuaireagentique.com, the account this calendar would live in; intent to work with calendar events with the STC process that needs discussion and potential adjustments on how Delaying resolution will be applied with a planned calendar events that will be well designed in time.  Would sync with an Event that we would create in Facebook page to post activities as we resolve the narrative of what is happenning (the public facing of what we expesose would be on the Wall of The Event matching what we maintain in our calendar and invite our users who desires it. ; we would need to consider extending the user's / agent's profile to contains a potential relation to Google ACcount (or it might not be needed)...
+* * We would have to think about a sets of events that we compose from what is hapenning inside the factory, have a broker for potentially publishing inside of it as well as having them available in my Author's desk (expecting that by having them on my Author's Desk, I will relate to them for Fiction Writing which will give them values for being used for the Event Wall...

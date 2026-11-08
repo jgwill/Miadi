@@ -1,3 +1,48 @@
+# Foundations — packet root
+
+This root holds every `deep-research-foundations` packet in the repo. It began as
+the Storyweaver packet family (2026-05-19) and that section, preserved below, is
+still the entry point for those six fields — but the root now carries more than
+Storyweaver, and this index is the accurate list.
+
+## Packets in this root
+
+| packet | grounds | date | verification |
+|---|---|---|---|
+| [`external-research-contributor/`](./external-research-contributor/) | jgwill/Miadi#975, jgwill/Miadi#976 — how an assistant from outside Miadi takes part: what it offers, a service-level seat named for that responsibility and not for a provider, grants, delivery receipts, honest trace coverage; a contributed brief checked against the connector and identity code | 2026-11-08 | mixed (contributed brief, 11 external sources checked) |
+| [`tracing-provider-vocabulary/`](./tracing-provider-vocabulary/) | the LLMOps layer (`@miadi/tracing` and `@miadi/tracing-langfuse` today), jgwill/medicine-wheel#161 — what to call a layer that traces, scores, keeps datasets and versions prompts: records, instruments and assessments, "provenance and assessment", a bilingual concept table mapped to PROV, DQV, EARL, Web Annotation, DCAT and the providers | 2026-10-13, 2026-10-19 | mixed (106 sources, 104 verified) |
+| [`delegation-and-adjustable-autonomy/`](./delegation-and-adjustable-autonomy/) | miadi-review:89f51d13 v4–v7, Episode 140 — what agent research calls doing less than a go authorized: delegation and levels of help, adjustable autonomy and transfer of control, intention commitment, authorization scope in LLM agents | 2026-10-08 | mixed |
+| [`self-improving-agent-loops/`](./self-improving-agent-loops/) | jgwill/Miadi#262, miadi-review:3cf740b9 v5, Episode 551 — Karpathy's autoresearch loop in six fields (AutoML, genetic improvement, MAPE-K, self-improving agents, double-loop learning, metric validity) and what the loop owes Miadi before it runs | 2026-10-08 | mixed (19 sources, found online) |
+| [`bounded-contexts-and-integration-contracts/`](./bounded-contexts-and-integration-contracts/) | jgwill/Miadi#591, miadisabelle/asterion#1 — a Miadi domain projected into another product through its contract: charts into Asterion, the wheel into Honcho, circles into Asterion (built, waiting on consent); eight invariants and the name "projection" | 2026-10-06 | mixed (12 sources, identifiers resolved) |
+| [`lattice/`](./lattice/) | jgwill/Miadi#679 point 17 — what "lattice" claims (order theory, Formal Concept Analysis) against the story graph `types/lattice.ts` stores, with the first rendered lattice as evidence | 2026-09-23 | mixed (5 sources, 5 Crossref-verified) |
+| [`universe-and-perspective-vocabulary/`](./universe-and-perspective-vocabulary/) | avadisabelle/coaia-narrative#56 — the three readings of an event as perspectives, "universe" kept for what a creator makes; inventory of 268 files, no renames | 2026-09-22 | mixed (77 sources, 72 verified) |
+| [`annotation-as-coordination/`](./annotation-as-coordination/) | the tide annotate surface — `packages/tide/src/annotate.ts`, `app/api/tide/annotate/*`, `components/tide/reply-annotator.tsx` — related to the gaia packet of the same name | 2026-09-12 | mixed (relation packet) |
+| [`movement-capture-and-networked-musical-expression/`](./movement-capture-and-networked-musical-expression/) | `@miadi/osc`, `@miadi/movement-conductor`, `@miadi/termux-motion` — OSC, interactive ML, inertial sensing, movement corpora | 2026-08-16 | live-web-verified |
+| [`embodied-research-creation-and-land-based-media/`](./embodied-research-creation-and-land-based-media/) | the Episode 083 practice and the Concordia proposal — research-creation, land-based & Indigenous methodologies, visual music & sonification, the captured body, plus live faculty verification | 2026-08-16 | live-web-verified |
+| [`resource-addressing-and-terminal-hypermedia/`](./resource-addressing-and-terminal-hypermedia/) | `rispecs/miadi-chronicle-dsl/` | 2026-08-07 | live-web-verified |
+| [`software-supply-chain-and-release-engineering/`](./software-supply-chain-and-release-engineering/) | pnpm cooldown vs daily delivery, the guarded prod switch | 2026-07-24 | mixed |
+| [`wampum-narrative-engine/`](./wampum-narrative-engine/) | the wampum narrative engine | 2026-06-15 | mixed |
+| [`decolonization-protocol-extensions/`](./decolonization-protocol-extensions/) | the five NCP governance layers — Phase 3 of `packages/ncp-story-studio/PHASES.md`, specified in `rispecs/governance/` | 2026-05-28 | mixed (**carried**, see `carried-from.yaml`) |
+| [`oral-tradition-storywork/`](./oral-tradition-storywork/) | transmission as protocol — grounds the transmission-conditions and performativity layers | 2026-05-28 | mixed (**carried**) |
+| [`linguistic-relativity-indigenous-epistemology/`](./linguistic-relativity-indigenous-epistemology/) | language as frame — grounds the linguistic-frame layer | 2026-05-28 | mixed (**carried**) |
+| [`tide-runtime-tmuxai/`](./tide-runtime-tmuxai/) | `tide-runtime` ⟂ TmuxAI | 2026-06-05 | light pass |
+| [`content-visualization-and-exposure/`](./content-visualization-and-exposure/) | view-system refactoring (`jgwill/Miadi#388`) | 2026-06-01 | initial |
+| [`terminal-workspace-orchestration/`](./terminal-workspace-orchestration/) | the `ironsilk`/`tide` runtime and its web surfaces | 2026-05-29 | mixed |
+| [`agentic-skill-lineage-knowledge-weaving/`](./agentic-skill-lineage-knowledge-weaving/) | the Iris → Mighty Eagle / Miadi-Agent evolution wave | 2026-05-21 | smoke-test |
+| the six Storyweaver field folders | the Storyweaver Orchestration Kit — see below | 2026-05-19 | training-knowledge-only |
+
+**The two 2026-08-16 packets are siblings and neither is complete alone** — one
+grounds the instrument, one grounds the practice and the proposal. Their shared
+prediction record is [`PREDICTIONS-260816-movement-packets.md`](./PREDICTIONS-260816-movement-packets.md),
+kept including the predictions that turned out wrong.
+
+**Three packets are *carried*, not researched here** — they came from
+`avadisabelle/holisticagnostic-narrative-context-protocol` at commit `0ce09365`, from a branch
+(`copilot/linguistic-relativity-analysis`) that has never been merged to that repo's main. Each
+carries a `carried-from.yaml` with the pin, the licence and that caution.
+
+---
+
 # Storyweaver Foundations
 
 **Branch:** `feat/miadi-agent-runtime-250-gaia`
@@ -16,6 +61,7 @@ This folder grounds the Miadi Storyweaver Orchestration Kit — a 13-agent, 9-sk
 | `narrative-studies-and-digital-storytelling/` | Narratology & Digital Storytelling | Story bible, pipeline logic, episode memory |
 | `knowledge-organization-archives-and-provenance/` | Archival Science & Provenance | Source ledger, episode packet, OAIS, FAIR |
 | `multi-agent-systems-and-software-orchestration/` | MAS & Workflow | Agent roles, handoffs, state manifest, pause gates |
+| `hAWK/` | Hierarchical Agent Workflow & Computational Narrative | Five layers, sixteen interfaces, CreAgentive, A2A v2 lineage |
 | `learning-sciences-cognitive-apprenticeship/` | Learning Sciences | Portal-as-teaching surface, scaffolded disclosure *(stub)* |
 | `ritual-design-indigenous-research-paradigms/` | Relational & Ceremonial Design | Medicine Wheel soft binding, consent gates, relational accountability *(stub — handle with care)* |
 

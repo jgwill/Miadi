@@ -1,0 +1,28 @@
+{
+  // `bundler` resolution, matching @miadi/voice-mcp and for the same reason:
+  // @miadi/voice publishes raw TypeScript (main and types are both
+  // ./src/index.ts) and imports its own modules extensionlessly. Under NodeNext
+  // every one of those imports is an error in a consumer.
+  //
+  // Emit stays valid for Node ESM because THIS package writes explicit `.js`
+  // specifiers in its own relative imports; `bundler` accepts them and tsc
+  // passes them through unchanged. Its only import of @miadi/voice is
+  // `import type`, so nothing from it survives into dist at runtime.
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "strict": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src"]
+}

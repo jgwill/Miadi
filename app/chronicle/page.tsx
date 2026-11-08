@@ -1,13 +1,21 @@
-import { getManifest } from "./lib/getManifest"
+import { communityEpisodes, getVisibleManifest, readerIsSignedIn } from "@/lib/chronicle-audience"
+import { getVoicedEpisodes } from "./lib/episodeRoom"
 import { enrichManifest } from "./lib/inference"
+import { listOpenAttention } from "./lib/attention"
 import { ChronicleExplorer } from "./components/ChronicleExplorer"
 import { PALETTE, FONT_SANS } from "./lib/theme"
 
 export const dynamic = "force-dynamic"
 
 export default async function ChroniclePage() {
-  const manifest = await getManifest()
-  const entries = enrichManifest(manifest)
+  // A visitor's shelf leaves out the episodes marked for the community (jgwill/Miadi#712).
+  const manifest = await getVisibleManifest()
+  // Voices that exist — folder audio or bound ledger records — not the
+  // presence of an episode.yaml (jgwill/Miadi#604).
+  const entries = enrichManifest(manifest, await getVoicedEpisodes())
+  // What needs a human, chronicle-wide — entered as a view of the explorer.
+  const hidden = (await readerIsSignedIn()) ? new Set<string>() : communityEpisodes()
+  const attention = (await listOpenAttention()).filter((item) => !hidden.has(item.episode))
 
   const collisions = manifest.diagnostics.filter((d) => d.code.includes("collision")).length
 
@@ -22,6 +30,7 @@ export default async function ChroniclePage() {
     >
       <ChronicleExplorer
         entries={entries}
+        attention={attention}
         generatedAt={manifest.generatedAt}
         collisions={collisions}
         series={manifest.series}

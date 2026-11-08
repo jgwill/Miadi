@@ -107,7 +107,7 @@ def test_build_operator_send_plan_uses_resolved_pane_and_proposal_target(tmp_pat
         "send-keys",
         "-t",
         "%7",
-        "C-m",
+        "Enter",
     ]
 
 
@@ -137,7 +137,7 @@ def test_cli_operator_send_json_dry_run(tmp_path: Path, monkeypatch) -> None:
     assert payload["message"] == "review complete"
     assert payload["resolution_status"] == "resolved"
     assert payload["command_plan"]["literal_command"][4] == "%7"
-    assert payload["command_plan"]["submit_command"][-1] == "C-m"
+    assert payload["command_plan"]["submit_command"][-1] == "Enter"
 
 
 def test_cli_operator_send_rejects_mismatched_proposal_target(tmp_path: Path, monkeypatch) -> None:
@@ -240,4 +240,4 @@ def test_execute_operator_send_uses_literal_flag_then_submit(tmp_path: Path) -> 
         calls = [call.args[0] for call in mock_run.call_args_list]
 
     assert calls[0] == ["tmux", "send-keys", "-l", "-t", "%7", "continue"]
-    assert calls[1] == ["tmux", "send-keys", "-t", "%7", "C-m"]
+    assert calls[1] == ["tmux", "send-keys", "-t", "%7", "Enter"]

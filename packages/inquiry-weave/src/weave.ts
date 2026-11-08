@@ -4,8 +4,6 @@
  * Episode side:  <episode>/inquiry/weave.yaml   (sync state lives here only)
  * Artefact side: <artefact>/.weave.yaml         (durable relations only, so a
  *                sync can copy it verbatim without a self-invalidating hash loop)
- *
- * `.hch/` is best-effort legacy input (see legacy-hch.ts), never written here.
  */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises"
@@ -22,10 +20,23 @@ export interface LastSync {
   bytes_total: number
 }
 
+/**
+ * An issue that follows from the artefact's own issue without being it — the
+ * actions an inquiry implies, kept in a second issue (kind `actions`). The
+ * artefact's `issue` stays the inquiry: the issue whose body is the folder.
+ */
+export interface RelatedIssue {
+  issue: string
+  issue_url?: string
+  kind?: string
+  relation?: string
+}
+
 export interface InquiryEntry {
   artefact: string
   issue?: string
   issue_url?: string
+  related_issues?: RelatedIssue[]
   related_at: string
   last_sync?: LastSync
 }
@@ -48,12 +59,50 @@ export interface ArtefactEpisodeLink {
   related_at: string
 }
 
+/**
+ * Who may see an artefact. Absent means `private`. `published` is reached only
+ * through the public-inquiry route (jgwill/Miadi#809), never by this package.
+ */
+export const ARTEFACT_VISIBILITIES = ["private", "circle", "proposed", "published"] as const
+export type ArtefactVisibility = (typeof ARTEFACT_VISIBILITIES)[number]
+
+/** The person an artefact belongs to, as the server that saved it resolved them. */
+export interface ArtefactOwner {
+  person_id: string
+  name?: string
+}
+
+/** The document an artefact was saved from, byte-for-byte in `file`. */
+export interface ArtefactSource {
+  kind: string
+  file: string
+  sha256: string
+  bytes: number
+  saved_at: string
+  /** What saved it, e.g. `miadi-connector`. */
+  via?: string
+  /** Records the source came from, e.g. a connector inquiry id. */
+  refs?: string[]
+}
+
 export interface ArtefactWeave {
   weave: number
   artefact: string
   issue?: string
   issue_url?: string
+  related_issues?: RelatedIssue[]
   episodes: ArtefactEpisodeLink[]
+  owner?: ArtefactOwner
+  visibility?: ArtefactVisibility
+  /** The circle an artefact is shared with when `visibility` is `circle`. */
+  circle?: string
+  source?: ArtefactSource
+}
+
+/** An artefact's visibility, `private` when none is recorded. */
+export function artefactVisibility(weave: Pick<ArtefactWeave, "visibility"> | undefined): ArtefactVisibility {
+  const v = weave?.visibility
+  return v && (ARTEFACT_VISIBILITIES as readonly string[]).includes(v) ? v : "private"
 }
 
 /**
@@ -137,6 +186,24 @@ export function upsertInquiry(weave: EpisodeWeave, entry: InquiryEntry): Inquiry
   existing.issue = entry.issue ?? existing.issue
   existing.issue_url = entry.issue_url ?? existing.issue_url
   existing.last_sync = entry.last_sync ?? existing.last_sync
+  for (const related of entry.related_issues ?? []) upsertRelatedIssue(existing, related)
+  return existing
+}
+
+/** Merge a related issue by its reference; a field given replaces the one recorded. */
+export function upsertRelatedIssue(
+  holder: { related_issues?: RelatedIssue[] },
+  related: RelatedIssue,
+): RelatedIssue {
+  holder.related_issues ??= []
+  const existing = holder.related_issues.find((entry) => entry.issue === related.issue)
+  if (!existing) {
+    holder.related_issues.push({ ...related })
+    return related
+  }
+  existing.issue_url = related.issue_url ?? existing.issue_url
+  existing.kind = related.kind ?? existing.kind
+  existing.relation = related.relation ?? existing.relation
   return existing
 }
 

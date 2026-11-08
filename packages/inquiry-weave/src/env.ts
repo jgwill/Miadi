@@ -2,11 +2,13 @@
  * Root/env/repo resolution for the three identities.
  *
  * Precedence: explicit option (CLI flag) → MIADI_* env → legacy env → default.
- * The uncommitted MIADI_INQUIRY_ROOT draft in binscripts' bash_env_common is
- * honored as-is; INQUIRY_ROOT remains the legacy fallback.
+ *
+ * For the medicine wheel this means `MIADI_CHRONICLE_MW_URL` is read FIRST —
+ * it is the wheel variable of record (chronicle commit 1900c1b, 2026-09-04).
+ * `MW_API_URL_OVERRIDE` and `MW_API_URL` remain as legacy fallbacks only.
  */
 
-export const DEFAULT_INQUIRY_ROOT = "/src/IAIP/prototypes/artefacts"
+export const DEFAULT_INQUIRY_ROOT = "/a/src/IAIP/prototypes/artefacts"
 export const DEFAULT_CHRONICLE_ROOT = "/srv/miadi/episodes/miadi-chronicle"
 export const DEFAULT_INQUIRY_REPO = "miadisabelle/Etuaptmumk-RSM"
 export const DEFAULT_MW_URL = "http://127.0.0.1:8040"
@@ -32,17 +34,55 @@ function firstNonEmpty(...values: (string | undefined)[]): string | undefined {
   return undefined
 }
 
+/**
+ * The wheel variables, in the one order every caller must read them.
+ * `MIADI_CHRONICLE_MW_URL` is the variable of record; the other two are legacy.
+ */
+export const MW_URL_ENV_VARS = [
+  "MIADI_CHRONICLE_MW_URL",
+  "MW_API_URL_OVERRIDE",
+  "MW_API_URL",
+] as const
+
+/** The wheel url named by the environment, or `undefined` when none is set. */
+export function mwUrlFromEnv(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  return firstNonEmpty(...MW_URL_ENV_VARS.map((name) => env[name]))?.trim()
+}
+
+/** True when any wheel variable names a wheel — the "is a wheel configured" test. */
+export function hasMwUrlEnv(env: NodeJS.ProcessEnv = process.env): boolean {
+  return mwUrlFromEnv(env) !== undefined
+}
+
+/**
+ * The one wheel resolver: `MIADI_CHRONICLE_MW_URL` first, then the legacy
+ * variables, then `fallback`. Trailing slashes are stripped.
+ */
+export function resolveMwUrl(
+  env: NodeJS.ProcessEnv = process.env,
+  fallback: string = DEFAULT_MW_URL,
+): string {
+  return (mwUrlFromEnv(env) ?? fallback).replace(/\/+$/, "")
+}
+
 export function resolveEnv(
   options: WeaveEnvOptions = {},
   env: NodeJS.ProcessEnv = process.env,
 ): WeaveEnv {
   return {
     inquiryRoot:
-      firstNonEmpty(options.inquiryRoot, env.MIADI_INQUIRY_ROOT, env.INQUIRY_ROOT) ??
+      firstNonEmpty(
+        options.inquiryRoot,
+        env.MIADI_INQUIRY_DIR,
+        env.MIADI_INQUIRY_ROOT,
+        env.INQUIRY_ROOT,
+      ) ??
       DEFAULT_INQUIRY_ROOT,
     chronicleRoot:
       firstNonEmpty(options.chronicleRoot, env.MIADI_CHRONICLE_ROOT) ?? DEFAULT_CHRONICLE_ROOT,
-    repo: firstNonEmpty(options.repo, env.MIADI_INQUIRY_REPO) ?? DEFAULT_INQUIRY_REPO,
-    mwUrl: firstNonEmpty(options.mwUrl, env.MW_API_URL) ?? DEFAULT_MW_URL,
+    repo:
+      firstNonEmpty(options.repo, env.MIADI_INQUIRY_GITHUB_REPO, env.MIADI_INQUIRY_REPO) ??
+      DEFAULT_INQUIRY_REPO,
+    mwUrl: firstNonEmpty(options.mwUrl)?.trim() ?? resolveMwUrl(env),
   }
 }

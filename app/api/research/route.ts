@@ -1,0 +1,31 @@
+/**
+ * GET /api/research — the signed-in person's research: their shelf folders and
+ * connector records as threads, each record with its own state words, and the
+ * requests awaiting approval (all of them for a person who may approve, their
+ * own otherwise). A person sees only what is theirs. jgwill/Miadi#879.
+ */
+
+import { NextResponse } from "next/server"
+import { personAccess } from "@/lib/api-access"
+import { readResearch } from "@/lib/research"
+
+export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
+
+export async function GET(request: Request) {
+  // Read as for a write: a cookie-signed admin keeps the tier that lets them see every pending decision.
+  const access = await personAccess(request, "POST")
+  if (!access || access.identity.system) {
+    return NextResponse.json(
+      { error: "sign_in", message: "My Research belongs to a person: sign in at /me with your Miadi person token." },
+      { status: 401, headers: { "cache-control": "no-store" } },
+    )
+  }
+  const { id, name } = access.identity.person
+  try {
+    const reading = await readResearch({ id, name }, { mayApprove: access.tier === "write" })
+    return NextResponse.json(reading, { headers: { "cache-control": "no-store" } })
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500, headers: { "cache-control": "no-store" } })
+  }
+}

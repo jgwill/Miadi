@@ -1,0 +1,27 @@
+{
+  "episode": "2026-07-16-episode-140-laskmi-placefolder-for-trading-app",
+  "notebooks": [
+    {
+      "id": "53f63f29-10c4-4283-81ce-4ae67d27e9cb",
+      "url": "https://notebook.google.com/notebook/53f63f29-10c4-4283-81ce-4ae67d27e9cb",
+      "path": "captures/notebook-53f63f29-10c4-4283-81ce-4ae67d27e9cb",
+      "relation": "cites",
+      "made_by": "miadisabelle/deepdiver 5b6cf63 (Claude session 6bcbb0be, steered by tmux deepdiver-owner-261009, Episode 251 DD6)",
+      "sources": [
+        "miadi-review:89f51d13-9080-47bb-8459-0ecdb281bdb6 v12",
+        "https://youtu.be/ealt5q2VpBs"
+      ],
+      "files": [
+        "manifest.json",
+        "asked.md",
+        "Wave-3-Alligator-Exit-Strategy-20261009T233952.webp",
+        "keep/Ep-140-Exit-Strategy-20261009T233948.mp4",
+        "README.md",
+        "Mastering-the-Wave-3-Alligator-Exit-Strategy-20261009T233943.md",
+        "Mastering-the-Wave-3-Alligator-Exit-Strategy-20261009T233943.html"
+      ],
+      "added": "2026-10-10T03:39:55Z"
+    }
+  ],
+  "references": []
+}

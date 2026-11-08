@@ -206,7 +206,7 @@ chmod +x spiral-cli.sh
 
 ## Related Documentation
 
-- [Memory Spiral Architecture Spec](../../rispecs/Memory_Spiral_Architecture.spec.md)
+- [Memory Spiral Architecture Spec](../../rispecs/memory-spiral/Memory_Spiral_Architecture.spec.md)
 - [API Documentation](../../app/docs/apis/miadi-pr87-storytelling-integration.yml)
 - [RISE Framework Specifications](../../rispecs/)
 

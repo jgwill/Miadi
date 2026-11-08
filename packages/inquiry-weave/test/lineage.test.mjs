@@ -100,6 +100,7 @@ test("is idempotent by target episode number", async (t) => {
   })
   assert.equal(again.alreadyPresent, true)
   assert.equal(again.wrote, false)
+  assert.equal(again.entry.relation, "first", "the result reports the sentence the manifest kept")
   const parsed = parse(await readFile(path, "utf8"))
   assert.equal(parsed.lineage.relates_to.length, 1)
   assert.equal(parsed.lineage.relates_to[0].relation, "first")
@@ -187,7 +188,12 @@ test("refuses a missing file, empty relation, and a target with no episode or pa
       target: { episode: 44 },
       relation: "x",
     }),
-    (error) => error instanceof LineageError && /not found/.test(error.message),
+    // A missing manifest is repairable now, so the refusal must name the repair
+    // rather than leaving the caller at a dead end.
+    (error) =>
+      error instanceof LineageError &&
+      /is missing/.test(error.message) &&
+      /mkepisode --adopt/.test(error.message),
   )
   await assert.rejects(
     appendLineageEdge({ episodeYamlPath: path, field: "relates_to", target: { episode: 44 }, relation: "  " }),

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
+import { requireApiAccess } from "@/lib/api-access"
 import { z } from "zod"
+import { writerToken } from "@/lib/api-tokens"
 
 export const dynamic = 'force-dynamic'
 
@@ -358,7 +360,7 @@ async function generateWithAI(context: any, step: WorkflowStep, redis: any): Pro
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
+        'Authorization': `Bearer ${writerToken() ?? ""}`
       },
       body: JSON.stringify({
         prompt,
@@ -470,6 +472,8 @@ async function processEvent(eventId: string, payload: any) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const body = await request.json()
     const { action, workflowType, eventId, payload } = body as WorkflowEngineRequest

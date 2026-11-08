@@ -1,0 +1,7 @@
+$ node ../../scripts/ops/guard-workspace-publish.mjs && npm run build
+
+> @miadi/connector@0.1.8 build
+> ../../node_modules/.bin/tsc -p tsconfig.build.json
+
+📦 @miadi/connector@0.1.8 → https://registry.npmjs.org/
+✅ Published package @miadi/connector@0.1.8

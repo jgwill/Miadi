@@ -2,17 +2,16 @@
 // This helps debug provider misconfigurations
 
 import { trace } from "@/lib/tracer"
+import { smsIntakeDenied, urlWithoutSecret } from "@/lib/sms-intake"
 
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url)
-    const searchParams = url.searchParams
+    const searchParams = new URL(urlWithoutSecret(request)).searchParams
 
-    // Log everything we receive for debugging
     trace("api.catchall.sms.debug", {
-      url: request.url,
+      url: urlWithoutSecret(request),
       method: request.method,
-      headers: Object.fromEntries(request.headers),
       searchParams: Object.fromEntries(searchParams),
       paramCount: searchParams.size,
       userAgent: request.headers.get('user-agent'),
@@ -25,6 +24,10 @@ export async function GET(request: Request) {
                         searchParams.has('message') || searchParams.has('MESSAGE')
 
     if (hasSMSParams || request.headers.get('user-agent')?.includes('VoIP.ms')) {
+      // Only the configured provider may deliver (jgwill/Miadi#712).
+      const denied = smsIntakeDenied(request)
+      if (denied) return denied
+
       trace("api.catchall.sms.detected", {
         message: "SMS callback detected at wrong endpoint - redirecting",
         correctEndpoint: "/api/workflow/smscallback",
@@ -38,8 +41,8 @@ export async function GET(request: Request) {
       correctUrl.search = url.search // Copy all query parameters
       
       trace("api.catchall.sms.forwarding", {
-        originalUrl: request.url,
-        forwardUrl: correctUrl.toString(),
+        originalUrl: urlWithoutSecret(request),
+        forwardUrl: correctUrl.pathname,
         method: request.method
       })
 

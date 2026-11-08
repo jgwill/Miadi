@@ -7,13 +7,21 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { hostname, userInfo } from "node:os";
 
 import { getAudioStore, tmpDirBase, type AudioStore } from "./audio-store";
 import { posNum } from "./env";
 import { getLedger, type VoiceLedger } from "./ledger";
 import { sanitizePwd } from "./pwd";
 import { resolveVoice, VOICE_MAP } from "./voice-map";
+import { episodeBindingFor } from "./types";
 import type { VoiceLang, VoiceMessage, VoiceSource } from "./types";
+import { requireOrigin, type VoiceOriginInput } from "./origin";
+import {
+  OriginUnverifiedError,
+  probeOriginTarget,
+  type OriginProbeResult,
+} from "./origin-verify";
 
 export { sanitizePwd } from "./pwd";
 
@@ -25,12 +33,29 @@ export interface ProduceOptions {
   lang?: VoiceLang;
   source?: VoiceSource;
   projectPath?: string;
+  /**
+   * The publisher's declaration of where it can be answered. **Required.**
+   * Server-stamped fields (serverHost, reach, attested) are added by
+   * `requireOrigin`; an absent or unanswerable declaration is refused with
+   * `OriginDeclarationError` before any TTS runs.
+   */
+  origin: VoiceOriginInput;
+  /**
+   * The chronicle folder this voice belongs to, already folder-shape-validated
+   * by the caller's gate (the publish route refuses a mis-shaped one with 400).
+   * Stamped as a top-level `episode_binding` OUTSIDE the metadata spread, so a
+   * publisher's metadata cannot override where its voice lives
+   * (voice-episode-binding.spec.md § The Binding Record).
+   */
+  episode?: string;
   metadata?: Record<string, unknown>;
 }
 
 export interface ProduceDeps {
   ledger?: VoiceLedger;
   store?: AudioStore;
+  /** Test seam for the live-inventory probe. Production uses the real one. */
+  probeOrigin?: (origin: ReturnType<typeof requireOrigin>) => Promise<OriginProbeResult>;
 }
 
 /** Personas the verbatim Python engine accepts via --persona (argparse choices). */
@@ -42,8 +67,20 @@ export const MAX_TEXT_LENGTH = posNum(process.env.ASSEMBLY_VOICE_MAX_TEXT, 4000)
 /** Max length for opaque trace/source strings (session/pane/pack ids, source). */
 export const MAX_FIELD_LENGTH = 200;
 
-/** Subprocess wall-clock budget for the Edge-TTS engine. */
-const TTS_TIMEOUT_MS = posNum(process.env.ASSEMBLY_VOICE_TTS_TIMEOUT_MS, 120_000);
+/**
+ * Subprocess wall-clock budget for the Edge-TTS engine. The engine renders at
+ * about the speed of speech: on 2026-10-07 a 2181-character reply took 133 s
+ * and the flat 120 s budget refused it, so no voice over ~1900 characters could
+ * be published. The budget is now at least seven minutes and grows with the
+ * text, so the longest text MAX_TEXT_LENGTH admits still fits with headroom.
+ * ASSEMBLY_VOICE_TTS_TIMEOUT_MS raises the floor.
+ */
+const TTS_TIMEOUT_MS = posNum(process.env.ASSEMBLY_VOICE_TTS_TIMEOUT_MS, 420_000);
+const TTS_MS_PER_CHAR = 150;
+
+export function ttsBudgetMs(chars: number): number {
+  return Math.max(TTS_TIMEOUT_MS, chars * TTS_MS_PER_CHAR);
+}
 
 function scriptPath(): string {
   // Prefer an explicit absolute path (survives Next bundling, where
@@ -93,6 +130,39 @@ export async function produce(
   if (text.length > MAX_TEXT_LENGTH)
     throw new Error(`text exceeds ${MAX_TEXT_LENGTH} characters`);
 
+  // The return address is settled BEFORE the engine runs. Two reasons, in this
+  // order: a voice with no way home must never reach the ledger at all, and a
+  // refusal that arrives after 20 seconds of Edge-TTS has already spent the
+  // thing it was meant to prevent. This is the single funnel into the ledger —
+  // route, adapter and any future caller pass through here, so the gate cannot
+  // be walked around by adding another door upstream.
+  const origin = requireOrigin(opts.origin, hostname(), userInfo().username);
+
+  // ...and then the server LOOKS. Requiring the field taught agents to produce a
+  // value; it did not teach them to read one. `cf66ab5d` declared herdr pane
+  // "wH:p2" in session "default" on this host, as this user, and no such
+  // workspace has ever existed here — the card rendered a Steer button that led
+  // nowhere. A declaration this process can check and does not check is a
+  // rumour with a green dot next to it.
+  //
+  // `absent` refuses. `unprovable` publishes and says so — see origin-verify.ts
+  // for why the third answer is honest rather than a hedge.
+  const probe = await (deps.probeOrigin ?? probeOriginTarget)(origin);
+  if (probe.state === "absent") throw new OriginUnverifiedError(probe);
+  origin.verification = {
+    state: probe.state,
+    probe: probe.probe,
+    ...(probe.observed ? { observed: probe.observed } : {}),
+    ...(probe.reason ? { reason: probe.reason } : {}),
+    at: probe.at,
+  };
+  // Earned, not claimed: only a live probe promotes the attestation.
+  if (probe.state === "live") origin.attested = "server";
+  // The occupant was found in the pane a restore resumed it in: answer it there.
+  if (probe.followed && origin.target.multiplexer === "tmux") {
+    origin.target = { ...origin.target, session: probe.followed.session, pane: probe.followed.pane };
+  }
+
   const store = deps.store ?? getAudioStore();
   const ledger = deps.ledger ?? getLedger();
 
@@ -123,12 +193,12 @@ export async function produce(
           ASSEMBLY_VOICE_MESSAGES_FILE: "messages.json",
         },
         maxBuffer: 1024 * 1024,
-        timeout: TTS_TIMEOUT_MS,
+        timeout: ttsBudgetMs(text.length),
       });
     } catch (e) {
       const err = e as NodeJS.ErrnoException & { killed?: boolean; signal?: string };
       if (err.killed || err.signal === "SIGTERM" || err.code === "ETIMEDOUT") {
-        throw new Error(`TTS engine timed out after ${TTS_TIMEOUT_MS}ms`);
+        throw new Error(`TTS engine timed out after ${ttsBudgetMs(text.length)}ms`);
       }
       throw e;
     }
@@ -144,13 +214,25 @@ export async function produce(
     // trusted values may reach it (never raw client input or the engine's cwd).
     // The final cwd fallback is sanitized too: if it fails the safe-path gate,
     // pwd stays undefined and the card disables its cd/ssh copy buttons.
+    //
+    // `origin.cwd` sits second, above the engine's own `entry.pwd`, because
+    // `entry.pwd` is the THROWAWAY TEMP ROOT this function just created — the
+    // engine runs with `cwd: root`. That is how a card published through the MCP
+    // server on 2026-08-04 offered `cd /tmp/assembly-voice-ZOvpIN`, a directory
+    // deleted in the `finally` below before the listener could read the card.
+    // The publisher's declared cwd is where it actually stands.
     const pwd =
       safeProjectPath ??
+      sanitizePwd(origin.cwd) ??
       sanitizePwd(process.env.ASSEMBLY_VOICE_DEFAULT_PWD) ??
       sanitizePwd(entry.pwd) ??
       sanitizePwd(process.cwd());
 
-    const metadata: Record<string, unknown> = { voice, ...(opts.metadata ?? {}) };
+    // `voice` and `audio_url` state what the producer made; a caller's copy of
+    // either is dropped, or a passenger could point the play URL at another
+    // file (jgwill/Miadi#920, review F2).
+    const { voice: _v, audio_url: _u, ...passengers } = opts.metadata ?? {};
+    const metadata: Record<string, unknown> = { voice, ...passengers };
     if (putResult.url) metadata.audio_url = putResult.url;
 
     const record: VoiceMessage = {
@@ -166,6 +248,22 @@ export async function produce(
       metadata,
     };
     if (safeProjectPath) record.project_path = safeProjectPath;
+
+    // The return address, resolved at the top of this function. The server's own
+    // hostname is stamped rather than taken from the caller, and `reach` is the
+    // server's verdict on whether the declared target is answerable at all — a
+    // publisher cannot talk its way into "steerable". `attested` stays
+    // "self-declared" until an agent can register its pane, which is the honest
+    // state and must be rendered as such.
+    record.origin = origin;
+
+    // The episode binding — top-level, stamped AFTER the metadata spread above,
+    // so no caller metadata key can override it. `null` is written, not
+    // omitted: absence and "this voice belongs to no episode" are different
+    // facts, and the negative is recorded (voice-episode-binding.spec.md § The
+    // Binding Record). `metadata.episode` keeps being written by the route for
+    // now — 41 live records and every pre-#604 reader depend on it.
+    record.episode_binding = episodeBindingFor(opts.episode, new Date().toISOString());
 
     await ledger.append(record);
     return record;

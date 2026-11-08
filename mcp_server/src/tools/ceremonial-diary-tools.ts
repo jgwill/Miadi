@@ -1,4 +1,5 @@
 import { miadiApi } from '../api-client';
+import { fromFetchResponse } from '../api-error';
 
 /**
  * Ceremonial Diary Tools
@@ -96,12 +97,12 @@ export const ceremonialDiaryTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/ceremonial-diary`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify(entry)
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -110,7 +111,7 @@ export const ceremonialDiaryTools = {
         entry: result.entry
       };
     } catch (error: any) {
-      throw new Error(`Failed to create diary entry: ${error.message}`);
+      throw error;
     }
   },
 
@@ -126,7 +127,7 @@ export const ceremonialDiaryTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/ceremonial-diary?action=intention`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           participant,
           agent,
@@ -136,7 +137,7 @@ export const ceremonialDiaryTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -145,7 +146,7 @@ export const ceremonialDiaryTools = {
         entry: result.entry
       };
     } catch (error: any) {
-      throw new Error(`Failed to set intention: ${error.message}`);
+      throw error;
     }
   },
 
@@ -162,7 +163,7 @@ export const ceremonialDiaryTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/ceremonial-diary?action=reflection`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           participant,
           reflection,
@@ -173,7 +174,7 @@ export const ceremonialDiaryTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -182,7 +183,7 @@ export const ceremonialDiaryTools = {
         entry: result.entry
       };
     } catch (error: any) {
-      throw new Error(`Failed to add reflection: ${error.message}`);
+      throw error;
     }
   },
 
@@ -199,7 +200,7 @@ export const ceremonialDiaryTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/ceremonial-diary?action=walking`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           participant,
           content,
@@ -210,7 +211,7 @@ export const ceremonialDiaryTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -219,7 +220,7 @@ export const ceremonialDiaryTools = {
         entry: result.entry
       };
     } catch (error: any) {
-      throw new Error(`Failed to create walking entry: ${error.message}`);
+      throw error;
     }
   },
 
@@ -253,18 +254,18 @@ export const ceremonialDiaryTools = {
         `${miadiApi.baseUrl}/api/ceremonial-diary?${queryParams.toString()}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
       return result.entries || [];
     } catch (error: any) {
-      throw new Error(`Failed to query entries: ${error.message}`);
+      throw error;
     }
   },
 
@@ -280,12 +281,12 @@ export const ceremonialDiaryTools = {
         `${miadiApi.baseUrl}/api/ceremonial-diary?${queryParams.toString()}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -297,7 +298,7 @@ export const ceremonialDiaryTools = {
         byParticipant: {}
       };
     } catch (error: any) {
-      throw new Error(`Failed to get statistics: ${error.message}`);
+      throw error;
     }
   },
 
@@ -318,12 +319,12 @@ export const ceremonialDiaryTools = {
         `${miadiApi.baseUrl}/api/ceremonial-diary?${queryParams.toString()}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -334,7 +335,7 @@ export const ceremonialDiaryTools = {
         journeyProgression: []
       };
     } catch (error: any) {
-      throw new Error(`Failed to find patterns: ${error.message}`);
+      throw error;
     }
   },
 
@@ -356,18 +357,18 @@ export const ceremonialDiaryTools = {
         `${miadiApi.baseUrl}/api/ceremonial-diary?${queryParams.toString()}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
       return result.markdown || '';
     } catch (error: any) {
-      throw new Error(`Failed to export markdown: ${error.message}`);
+      throw error;
     }
   },
 
@@ -414,7 +415,7 @@ export const ceremonialDiaryTools = {
         insights: [] // Would be populated by AI analysis
       };
     } catch (error: any) {
-      throw new Error(`Failed to process ceremony transcript: ${error.message}`);
+      throw error;
     }
   },
 
@@ -450,11 +451,11 @@ export const ceremonialDiaryTools = {
 
       const response = await fetch(url, {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = (await response.json()) as any;
@@ -470,7 +471,7 @@ export const ceremonialDiaryTools = {
         filters: result.filters ?? {},
       };
     } catch (error: any) {
-      throw new Error(`Failed to list ceremonies: ${error.message}`);
+      throw error;
     }
   },
 
@@ -494,7 +495,7 @@ export const ceremonialDiaryTools = {
 
       const response = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           ...ceremony,
           participants: ceremony.participants ?? [],
@@ -505,13 +506,13 @@ export const ceremonialDiaryTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = (await response.json()) as any;
       return { created: result.created };
     } catch (error: any) {
-      throw new Error(`Failed to create ceremony: ${error.message}`);
+      throw error;
     }
   },
 

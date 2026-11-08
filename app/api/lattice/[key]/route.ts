@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { NextResponse } from "next/server"
 import { formatLatticeKey, singularFallbackKey } from "@/lib/lattice"
+import { validateApiToken } from "@/lib/api-access"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -13,31 +14,14 @@ type LatticeRouteContext = {
 }
 
 // Validate authentication token
-function validateToken(request: Request, requireWriter = false): boolean {
-  const authHeader = request.headers.get("Authorization")
-
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  const token = authHeader.substring(7)
-
-  if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
-  } else {
-    return (
-      token === process.env.ITERAX_TOKEN ||
-      token === process.env.ITERAX_TOKEN_READER ||
-      token === process.env.ITERAX_TOKEN_WRITER ||
-      token === process.env.THREEWAY_TOKEN
-    )
-  }
+async function validateToken(request: Request, requireWriter = false): Promise<boolean> {
+  return validateApiToken(request, requireWriter)
 }
 
 // GET endpoint for individual lattice
 export async function GET(request: Request, { params }: LatticeRouteContext) {
   try {
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid authentication token" },
         { status: 401 }
@@ -86,7 +70,7 @@ export async function GET(request: Request, { params }: LatticeRouteContext) {
 // DELETE endpoint for individual lattice
 export async function DELETE(request: Request, { params }: LatticeRouteContext) {
   try {
-    if (!validateToken(request, true)) {
+    if (!(await validateToken(request, true))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Writer token required" },
         { status: 401 }
@@ -131,7 +115,7 @@ export async function DELETE(request: Request, { params }: LatticeRouteContext) 
 // POST endpoint for individual lattice
 export async function POST(request: Request, { params }: LatticeRouteContext) {
   try {
-    if (!validateToken(request, true)) {
+    if (!(await validateToken(request, true))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Writer token required" },
         { status: 401 }

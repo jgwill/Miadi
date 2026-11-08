@@ -1,0 +1,26 @@
+{
+  "source_repo": "/workspace/repos/avadisabelle/holisticagnostic-narrative-context-protocol",
+  "synced_at": "2026-09-12T05:56:04.165Z",
+  "files": [
+    {
+      "file": "anora.json",
+      "bytes": 20969,
+      "sha256": "3a6e69c8ee4f0ddc36161bc785e88f2f89ae70e29d20e23fb08388e41990df89"
+    },
+    {
+      "file": "example-story.json",
+      "bytes": 5959,
+      "sha256": "5c3561246859b90d9107e29a6f064b5e8fcac4fdfa64376f0d630022e5ac6c95"
+    },
+    {
+      "file": "the-shawshank-redemption.json",
+      "bytes": 195730,
+      "sha256": "b2e9de432baf534d207e0a20c48c1e6675f64a8d0212736b4b7ea39836495358"
+    },
+    {
+      "file": "weaver_of_words__the_catalyst_of_change_251101.json",
+      "bytes": 66162,
+      "sha256": "5f442438e44c80b109a87a6d4f3d1ffcaf7079d086235a079031b789626f7ff5"
+    }
+  ]
+}

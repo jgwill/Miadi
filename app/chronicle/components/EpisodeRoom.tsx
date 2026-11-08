@@ -1,12 +1,43 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
-import type { ChronicleEntryView } from "../lib/types"
-import type { EpisodeRoom } from "../lib/episodeRoom"
-import { PALETTE, FONT_MONO, DIRECTIONS, THEMES } from "../lib/theme"
+import type { ChronicleEntryView, EpisodeBooksView } from "../lib/types"
+import type { BeltData } from "@miadi/wampum-ui"
+import type { RoomThreads } from "../lib/threads"
+import { EpisodeBelts } from "./EpisodeBelts"
+import type { AudioTrackView, EpisodeRoom } from "../lib/episodeRoom"
+import type { AttentionItem } from "../lib/attention"
+import type { EpisodeCompositions } from "../lib/compositions"
+import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, PROSE_VARS } from "../lib/theme"
+import { MarkdownDocument } from "@/components/markdown/markdown-document"
+import { EpisodeAttention } from "./EpisodeAttention"
+import { EpisodeFiles } from "./EpisodeFiles"
+import { episodeImageComponent } from "../lib/episodeImage"
+import { EpisodeWheel } from "@/components/ceremony/episode-wheel"
+import { EpisodeReviews } from "./EpisodeReviews"
+import { EpisodeInquiries } from "./EpisodeInquiries"
+import { InquiryReader, type InquiryToRead } from "./InquiryReader"
+import { EpisodeFoundations } from "./EpisodeFoundations"
+import { EpisodePrototypes } from "./EpisodePrototypes"
+import { EpisodePdes } from "./EpisodePdes"
+import { EpisodeTracing } from "./EpisodeTracing"
+import { EpisodeRispecs } from "./EpisodeRispecs"
+import { EpisodeCapabilities } from "./EpisodeCapabilities"
+import { EpisodeSessions } from "./EpisodeSessions"
+import { EpisodeMissions } from "./EpisodeMissions"
+import { Card } from "./Card"
+import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
+import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
+import type { EpisodeMediaView } from "../lib/episodeMedia"
+import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
+import { EpisodeCompanionCard, EpisodeCompanionOpener, type EpisodeCompanionProps } from "./EpisodeCompanion"
+import { EpisodeDiagrams, type EpisodeDiagramsProps } from "./EpisodeDiagrams"
+import { EpisodeTeachings, type EpisodeTeachingView } from "./EpisodeTeachings"
+import type { ChronicleLineage } from "../lib/lineageWeb"
+
+/** The reading column's tab for an open artefact; no episode panel uses this id. */
+const INQUIRY_TAB = "inquiry:open"
 
 interface Panel {
   id: string
@@ -17,20 +48,49 @@ interface Panel {
   revisionMd?: string
 }
 
-const WEAVE_LINKS: Array<[string, string]> = [
-  ["Narrative Lattice", "/narrative-lattice"],
-  ["Ceremony", "/ceremony"],
-  ["Medicine Wheel Graph", "/graph"],
-]
-
 export function EpisodeRoomView({
   entry,
   room,
   issues,
+  attention = [],
+  attentionError,
+  focusAttentionId,
+  compositions,
+  documents = {},
+  catalog = [],
+  lineage,
+  media,
+  companion,
+  diagrams,
+  belts = [],
+  threads = null,
+  teachings = [],
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
   issues: Array<{ ref: string; url: string | null }>
+  attention?: AttentionItem[]
+  attentionError?: string
+  focusAttentionId?: string
+  compositions?: EpisodeCompositions | null
+  /** Documents the server rendered because they hold references, keyed `<panel>:<part>`. */
+  documents?: Record<string, ReactNode>
+  /** Every catalogued episode, for choosing the other end of a new relation (jgwill/Miadi#702). */
+  catalog?: LineageCatalogEntry[]
+  /** The chronicle's lineage web, drawn around this episode in its Lineage card. */
+  lineage?: ChronicleLineage
+  /** The cover, images with their records, and cited notebooks (jgwill/Miadi#743). */
+  media?: EpisodeMediaView
+  /** The latest exchange with the companion seat, and for a writer the seat itself (jgwill/Miadi#781). */
+  companion?: Omit<EpisodeCompanionProps, "episode">
+  /** The episode's drawings, drawn with the loom's canvases (jgwill/Miadi#593). */
+  diagrams?: Omit<EpisodeDiagramsProps, "episode" | "opener">
+  /** The belts the episode's crossings hold, for reading (jgwill/Miadi#780). */
+  belts?: BeltData[]
+  /** The episode's plot threads and the groups proposed from them to a desk (jgwill/Miadi#780). */
+  threads?: RoomThreads | null
+  /** The teachings this episode produced, `teachings/<slug>.md` (Episode 573, S6). */
+  teachings?: EpisodeTeachingView[]
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -55,18 +115,41 @@ export function EpisodeRoomView({
   }, [room])
 
   const [tab, setTab] = useState(panels[0]?.id ?? "")
-  const active = panels.find((p) => p.id === tab) ?? panels[0]
+  // A woven artefact opened from the Inquiries card is read here, as one more
+  // tab of the reading column (jgwill/Miadi#722).
+  const [inquiry, setInquiry] = useState<InquiryToRead | null>(null)
+  const readingInquiry = inquiry !== null && tab === INQUIRY_TAB
+  const active = readingInquiry ? undefined : (panels.find((p) => p.id === tab) ?? panels[0])
+  const readingColumn = useRef<HTMLDivElement>(null)
+  const readInquiry = (next: InquiryToRead) => {
+    setInquiry(next)
+    setTab(INQUIRY_TAB)
+    // On a narrow screen the rail sits below the reading column.
+    readingColumn.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+  const closeInquiry = () => {
+    setInquiry(null)
+    setTab(panels[0]?.id ?? "")
+  }
+  const tabs = inquiry ? [...panels.map((p) => ({ id: p.id, label: p.label })), { id: INQUIRY_TAB, label: "Artefact" }] : panels
 
   const audioRef = useRef<HTMLAudioElement>(null)
-  const primary = room.audioTracks.find((t) => t.primary) ?? room.audioTracks[0]
-  const [track, setTrack] = useState(primary?.file ?? "")
-  const audioSrc = (file: string) => `/chronicle/${encodeURIComponent(room.name)}/audio/${encodeURIComponent(file)}`
+  // Unplayable entries are shown (with their reason) but never auto-selected.
+  const playable = room.audioTracks.filter((t) => !t.unplayableReason)
+  const primary = playable.find((t) => t.primary) ?? playable[0]
+  // A ledger track arrives with its address (`src`); a folder track keeps the
+  // chronicle audio route built here, as before (jgwill/Miadi#604).
+  const trackSrc = (t: AudioTrackView) =>
+    t.src ?? `/chronicle/${encodeURIComponent(room.name)}/audio/${encodeURIComponent(t.file)}`
+  // Selection keys on `id`, never `file`: a ledger record's audio_file may be
+  // null, and two such records must not collapse into one entry.
+  const [track, setTrack] = useState(primary?.id ?? "")
 
-  const play = (file: string) => {
-    setTrack(file)
+  const play = (t: AudioTrackView) => {
+    setTrack(t.id)
     const a = audioRef.current
     if (a) {
-      a.src = audioSrc(file)
+      a.src = trackSrc(t)
       a.play().catch(() => {})
     }
   }
@@ -92,9 +175,87 @@ export function EpisodeRoomView({
         {entry.status && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.status}</Chip>}
       </div>
 
+      {/* The episode's face: the cover episode.yaml names, with its credit at the bottom. jgwill/Miadi#743. */}
+      {media?.cover && <CoverBanner episode={room.name} cover={media.cover} />}
+
+      {/* The human half of ATTENTION: review context, answer explicitly, and
+          keep both file and wheel truth visible. Ref: jgwill/Miadi#631. */}
+      <EpisodeAttention
+        episode={room.name}
+        items={attention}
+        parseError={attentionError}
+        focusId={focusAttentionId}
+      />
+
+      {/* Where this episode came from. A composition is the recording session;
+          the episode is the room it is read in. An `unresolved` badge means the
+          recorded provenance names a place this host cannot reach — usually a
+          link woven on the Android device, before the studio had a name. Shown,
+          never hidden: a provenance the reader cannot follow is a fact. */}
+      {compositions && compositions.links.length > 0 && (
+        <section
+          aria-label="Compositions"
+          style={{
+            marginTop: 18,
+            border: `1px solid ${PALETTE.muted}44`,
+            borderLeft: `4px solid ${PALETTE.muted}`,
+            borderRadius: 10,
+            padding: "12px 16px",
+          }}
+        >
+          <div style={{ fontSize: 14, fontWeight: 800, color: PALETTE.text, marginBottom: 8 }}>
+            Compositions
+            <span style={{ fontFamily: FONT_MONO, fontSize: 11, fontWeight: 400, color: PALETTE.muted, marginLeft: 8 }}>
+              {compositions.links.length} recorded
+              {compositions.unresolved > 0 && ` · ${compositions.unresolved} unresolved`}
+            </span>
+          </div>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+            {compositions.links.map((link, index) => (
+              <li key={`${link.ref}-${index}`} style={{ opacity: link.resolvable ? 1 : 0.65 }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+                  <span style={{ fontFamily: FONT_MONO, fontSize: 13, fontWeight: 600, color: PALETTE.text }}>
+                    {link.ref}
+                  </span>
+                  {link.classification && (
+                    <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
+                      {link.classification}
+                    </span>
+                  )}
+                  {!link.resolvable && (
+                    <span
+                      title={`Recorded at ${link.recordedPath ?? "an unstated path"} — not present under ${compositions.studio} on this host`}
+                      style={{ fontFamily: FONT_MONO, fontSize: 10, color: PALETTE.accent, border: `1px solid ${PALETTE.accent}66`, padding: "0 5px", borderRadius: 4 }}
+                    >
+                      unresolved
+                    </span>
+                  )}
+                </div>
+                {!link.resolvable && link.recordedPath && (
+                  <div style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, marginTop: 1, wordBreak: "break-all" }}>
+                    recorded at {link.recordedPath}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* The episode's drawings, wide enough to read, with the marks and the stage on them.
+          Mia's replies that walk the diagram play here (the companion card asks). */}
+      {diagrams && diagrams.drawings.length > 0 && (
+        <EpisodeDiagrams
+          episode={room.name}
+          {...diagrams}
+          opener={companion?.mayWrite ? (onOpened) => <EpisodeCompanionOpener episode={room.name} seats={companion.seats} onOpened={onOpened} /> : undefined}
+        />
+      )}
+
       <div style={{ display: "flex", gap: 16, marginTop: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
         {/* main reading column */}
         <div
+          ref={readingColumn}
           style={{
             flex: "1 1 560px",
             minWidth: 320,
@@ -106,10 +267,10 @@ export function EpisodeRoomView({
             minHeight: 400,
           }}
         >
-          {panels.length > 1 && (
+          {tabs.length > 1 && (
             <div style={{ display: "flex", gap: 4, padding: "10px 16px 0", borderBottom: `1px solid ${PALETTE.borderSubtle}`, flexWrap: "wrap" }}>
-              {panels.map((p) => {
-                const on = p.id === active?.id
+              {tabs.map((p) => {
+                const on = readingInquiry ? p.id === INQUIRY_TAB : p.id === active?.id
                 return (
                   <button
                     key={p.id}
@@ -135,20 +296,25 @@ export function EpisodeRoomView({
           )}
 
           <div style={{ padding: "24px 32px", overflow: "auto" }}>
-            {!active && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
+            {readingInquiry && inquiry && <InquiryReader episode={room.name} inquiry={inquiry} onClose={closeInquiry} />}
+            {!active && !readingInquiry && <div style={{ color: PALETTE.muted2, fontStyle: "italic" }}>No script or narration files in this episode folder yet.</div>}
             {active?.scriptMd && (
               <Section label="Episode script">
-                <Markdown>{active.scriptMd}</Markdown>
+                {documents[`${active.id}:script`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-script-`}>{active.scriptMd}</Markdown>}
               </Section>
             )}
             {active?.narrationText && (
               <Section label="Narration · spoken transcript">
-                {active.narrationIsMarkdown ? <Markdown>{active.narrationText}</Markdown> : <PlainText>{active.narrationText}</PlainText>}
+                {active.narrationIsMarkdown ? (
+                  (documents[`${active.id}:narration`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-narration-`}>{active.narrationText}</Markdown>)
+                ) : (
+                  <PlainText>{active.narrationText}</PlainText>
+                )}
               </Section>
             )}
             {active?.revisionMd && (
               <Section label="Revision notes">
-                <Markdown>{active.revisionMd}</Markdown>
+                {documents[`${active.id}:revision`] ?? <Markdown episode={room.name} title={entry.title} idPrefix={`${active.id}-revision-`}>{active.revisionMd}</Markdown>}
               </Section>
             )}
           </div>
@@ -156,17 +322,61 @@ export function EpisodeRoomView({
 
         {/* right rail */}
         <div style={{ flex: "1 1 320px", minWidth: 280, maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}>
+          {/* the book — rendered only when this episode has a published story form */}
+          {entry.books && <BookCard books={entry.books} />}
+
+          {/* The conversation with the companion seat: its replies are not in the Voice
+              card below, which keeps the episode's other recordings. jgwill/Miadi#781. */}
+          {companion && (
+            <EpisodeCompanionCard
+              episode={room.name}
+              {...companion}
+              walkable={!!diagrams?.drawings.length}
+              drawingFiles={diagrams?.drawings.map((d) => d.file)}
+            />
+          )}
+
           {/* voice */}
           {room.audioTracks.length > 0 && (
             <Card title="Voice">
-              <audio ref={audioRef} src={primary ? audioSrc(primary.file) : undefined} controls preload="none" style={{ width: "100%", height: 36 }} />
+              <audio ref={audioRef} src={primary ? trackSrc(primary) : undefined} controls preload="none" style={{ width: "100%", height: 36 }} />
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
                 {room.audioTracks.map((t) => {
-                  const on = t.file === track
+                  // Each entry says which corpus it came from (spec § The
+                  // two-corpus resolution); ledger entries show their message
+                  // id — the ledger key — rather than a raw filename.
+                  const provenance = `${t.corpus} · ${t.corpus === "ledger" ? t.id : t.file}`
+                  if (t.unplayableReason) {
+                    // Found but not servable: rendered with its reason, never
+                    // dropped (spec:315-341).
+                    return (
+                      <div
+                        key={t.id}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 11,
+                          textAlign: "left",
+                          padding: "9px 11px",
+                          borderRadius: 8,
+                          border: `1px dashed ${PALETTE.borderMid}`,
+                          color: PALETTE.muted,
+                        }}
+                      >
+                        <span style={{ width: 24, height: 24, flex: "none", borderRadius: 999, border: `1px solid ${PALETTE.muted}`, color: PALETTE.muted, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>✕</span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.25 }}>{t.label}</div>
+                          <div style={{ fontSize: 10.5, fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{provenance}</div>
+                          <div style={{ fontSize: 10.5, fontStyle: "italic", marginTop: 2 }}>{t.unplayableReason}</div>
+                        </span>
+                      </div>
+                    )
+                  }
+                  const on = t.id === track
                   return (
                     <button
-                      key={t.file}
-                      onClick={() => play(t.file)}
+                      key={t.id}
+                      onClick={() => play(t)}
                       style={{
                         display: "flex",
                         alignItems: "center",
@@ -184,7 +394,7 @@ export function EpisodeRoomView({
                       <span style={{ width: 24, height: 24, flex: "none", borderRadius: 999, background: t.primary ? PALETTE.accent : PALETTE.muted, color: PALETTE.bg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>▶</span>
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.25 }}>{t.label}</div>
-                        <div style={{ fontSize: 10.5, color: PALETTE.muted, fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.file}</div>
+                        <div style={{ fontSize: 10.5, color: PALETTE.muted, fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{provenance}</div>
                       </span>
                     </button>
                   )
@@ -195,23 +405,75 @@ export function EpisodeRoomView({
 
           {/* lineage */}
           <Card title="Lineage">
-            {entry.relations.length === 0 && <div style={{ fontSize: 12.5, color: PALETTE.muted2, fontStyle: "italic" }}>No recorded lineage edges.</div>}
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {entry.relations.map((r, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                  <span style={{ width: 9, height: 9, borderRadius: 2, background: PALETTE.accent, flex: "none" }} />
-                  <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted2, minWidth: 84 }}>{r.label}</span>
-                  {r.targetName ? (
-                    <Link href={`/chronicle/${encodeURIComponent(r.targetName)}`} style={{ fontSize: 12.5, color: PALETTE.textDim }}>
-                      {r.targetTitle ?? r.targetName}
-                    </Link>
-                  ) : (
-                    <span style={{ fontSize: 12.5, color: PALETTE.muted }}>episode {r.targetValue}</span>
-                  )}
-                </div>
-              ))}
-            </div>
+            <EpisodeLineage episode={room.name} relations={entry.relations} catalog={catalog} lineage={lineage} />
           </Card>
+
+          {/* Every picture in the room by what it is for, and the notebooks the
+              episode cites with the media they made. jgwill/Miadi#743. */}
+          {media && <ImagesCard episode={room.name} images={media.images} coverPath={media.cover?.path} />}
+          {media && <NotebooksCard episode={room.name} notebooks={media.notebooks} />}
+
+          {/* The screenwalks this episode holds, newest first; nothing when it
+              holds none. jgwill/Miadi#707. Stills are the frames kept as images. */}
+          <EpisodeScreenwalks episode={room.name} stills={media?.images.filter((image) => image.role === "still")} />
+
+          {/* The prototypes made from this episode: the published address for every
+              reader, the editing address for people who may edit. jgwill/Miadi#769. */}
+          <Card title="Prototypes" id="prototypes">
+            <EpisodePrototypes episode={room.name} />
+          </Card>
+
+          {/* The decompositions this episode holds: every PDE in its own .pde/, and
+              the ones kept in a repository it names. jgwill/Miadi#778. */}
+          <Card title="Decompositions" id="pdes">
+            <EpisodePdes episode={room.name} />
+          </Card>
+
+          {/* The traces, prompts, sessions, datasets and score configs this episode
+              holds, by domain; the provider's pages for people who may edit. jgwill/Miadi#769. */}
+          <Card title="Traces and prompts" id="tracing">
+            <EpisodeTracing episode={room.name} />
+          </Card>
+
+          {/* The missions that belong to this episode, from miadi-run and SwarmClaw, with every
+              session that did their work. For a viewer who may write. jgwill/Miadi#868. */}
+          <EpisodeMissions episode={room.name} />
+
+          {/* The reviews this episode holds and the talking circle each opened.
+              jgwill/Miadi#682. */}
+          <Card title="Reviews">
+            <EpisodeReviews episode={room.name} />
+          </Card>
+
+          {/* The inquiries this episode holds, and for a writer the shelf of
+              artefacts to weave one in from. jgwill/Miadi#722. */}
+          <Card title="Inquiries">
+            <EpisodeInquiries episode={room.name} reading={readingInquiry ? inquiry?.artefact : null} onRead={readInquiry} />
+          </Card>
+
+          {/* The foundation packets this episode stands on, distributed or its
+              own (foundations/<topic>/). jgwill/Miadi#713. */}
+          <Card title="Foundations">
+            <EpisodeFoundations episode={room.name} />
+          </Card>
+
+          {/* The teachings this episode produced: what Miette explains from its work. Shown only when there is one. Episode 573, S6. */}
+          {teachings.length > 0 && (
+            <Card title="Teachings" id="teachings">
+              <EpisodeTeachings teachings={teachings} />
+            </Card>
+          )}
+
+          {/* The RISE specifications this episode holds, rise://<owner>/<repo>/<path>. jgwill/Miadi#769. */}
+          <Card title="Specifications" id="rispecs">
+            <EpisodeRispecs episode={room.name} />
+          </Card>
+
+          {/* What this episode used, revised or brought into being, by capability address and version. Episode 568. */}
+          <Card title="Capabilities" id="capabilities">
+            <EpisodeCapabilities episode={room.name} />
+          </Card>
+          <EpisodeSessions episode={room.name} />
 
           {/* issues */}
           {issues.length > 0 && (
@@ -232,35 +494,159 @@ export function EpisodeRoomView({
             </Card>
           )}
 
-          {/* documents in the folder */}
-          {room.docs.length > 0 && (
-            <Card title="Ledger & documents">
-              <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                {room.docs.map((d) => (
-                  <div key={d.file} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: PALETTE.textDim3 }}>
-                    <span style={{ color: PALETTE.muted2 }}>▪</span>
-                    <span>{d.label}</span>
-                    <span style={{ marginLeft: "auto", fontFamily: FONT_MONO, fontSize: 10, color: PALETTE.faint2 }}>{d.file}</span>
-                  </div>
+          {/* The episode's plot threads, each opening in the thread viewer, and the groups proposed
+              from them to a desk with the author's decision. Nothing shows when there are none.
+              jgwill/Miadi#780 (Episode 560, desk-plot-threads-for-every-episode-261026.md, P2). */}
+          {threads && threads.threads.length > 0 && (
+            <Card title="Plot threads" id="threads">
+              <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+                {threads.threads.map((t) => (
+                  <li key={t.code} style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: 8 }}>
+                    <span style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.muted }}>{t.code}</span>
+                    <Link href={t.href} style={{ color: PALETTE.text, fontWeight: 600, textDecoration: "none" }}>
+                      {t.name}
+                    </Link>
+                    {t.state && (
+                      <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, border: `1px solid ${PALETTE.border}`, padding: "1px 7px", borderRadius: 6 }}>{t.state}</span>
+                    )}
+                    <span style={{ fontSize: 12, color: PALETTE.muted }}>
+                      {t.beats} {t.beats === 1 ? "beat" : "beats"}
+                      {t.lastAt ? `, last ${t.lastAt}` : ""}
+                    </span>
+                  </li>
                 ))}
+              </ul>
+              {threads.proposals.length > 0 && (
+                <div style={{ marginTop: 14 }}>
+                  <div style={{ fontSize: 12, color: PALETTE.muted, marginBottom: 6 }}>Proposed for a desk</div>
+                  <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 4 }}>
+                    {threads.proposals.map((p) => (
+                      <li key={`${p.file}#${p.group}`} style={{ fontSize: 13, color: PALETTE.text }}>
+                        {p.name}{" "}
+                        <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>
+                          {p.decision}
+                          {p.for ? ` · ${p.for}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div style={{ marginTop: 10, fontSize: 12, color: PALETTE.muted }}>
+                Kept by {threads.keeper ?? "no keeper named"} · <Link href={`/chronicle/${encodeURIComponent(room.name)}/threads`} style={{ color: PALETTE.muted }}>all threads</Link>
               </div>
             </Card>
           )}
 
-          {/* medicine-wheel node id + weave-into */}
+          {/* The belts the bridge made from this episode's records: as drawn, and
+              by thread as a reading view. Read here, never woven (jgwill/Miadi#780). */}
+          {belts.length > 0 && (
+            <Card title="Belt" id="belt">
+              <EpisodeBelts belts={belts} />
+            </Card>
+          )}
+
+          {/* Everything in the folder, openable. This was a list of names the
+              reader could do nothing with, and it showed only .md/.txt — the
+              room dropped every other file, including ep349's three .html
+              proposals. jgwill/Miadi#653 (child of #583). */}
+          <EpisodeFiles episode={room.name} />
+
+          {/* The episode on the wheel: registration, its ceremonies and circles,
+              and the doors that open a new ceremony or circle bound to it.
+              These were three fixed links to the generic pages.
+              jgwill/medicine-wheel#141, jgwill/Miadi#647. */}
           <Card title="Medicine Wheel">
-            <div style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.textDim2, wordBreak: "break-all" }}>{entry.nodeId}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
-              {WEAVE_LINKS.map(([label, href]) => (
-                <Link key={href} href={href} style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, border: `1px solid ${PALETTE.borderSubtle}`, padding: "4px 9px", borderRadius: 999 }}>
-                  {label} →
-                </Link>
-              ))}
-            </div>
+            <EpisodeWheel episode={room.name} tone="night" />
           </Card>
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * The door to this episode's interactive book.
+ *
+ * Multiplicity is already resolved upstream (`lib/storyShelf.ts` →
+ * `selectBookForms`): this renders one entrance, lists the other spellings as
+ * alternates rather than hiding them, and names the companion folders that are
+ * not pages. The links are plain anchors, not `next/link` — the target is a
+ * route handler streaming raw HTML, so the client router must not intercept it.
+ */
+function BookCard({ books }: { books: EpisodeBooksView }) {
+  return (
+    <Card title="The Book">
+      {books.primary ? (
+        <a
+          href={books.primary.href}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "11px 14px",
+            borderRadius: 8,
+            background: PALETTE.accent,
+            color: PALETTE.bg,
+            fontWeight: 800,
+            fontSize: 13.5,
+          }}
+        >
+          <span style={{ fontSize: 15 }}>▤</span>
+          <span style={{ flex: 1, minWidth: 0 }}>Enter the book →</span>
+        </a>
+      ) : (
+        <div style={{ fontSize: 12.5, color: PALETTE.muted2, fontStyle: "italic" }}>
+          A companion folder is on the shelf, but no page has been built yet.
+        </div>
+      )}
+
+      {books.primary && (
+        <div style={{ marginTop: 9, fontSize: 12, color: PALETTE.textDim3, lineHeight: 1.45 }}>
+          {books.primary.title}
+        </div>
+      )}
+
+      {books.alternates.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 10.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted2, marginBottom: 7 }}>
+            Other spellings
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            {books.alternates.map((b) => (
+              <a
+                key={b.storyId}
+                href={b.href}
+                style={{
+                  fontSize: 12,
+                  color: PALETTE.textDim,
+                  border: `1px solid ${PALETTE.borderMid}`,
+                  borderRadius: 7,
+                  padding: "7px 10px",
+                }}
+              >
+                {b.title}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {books.companions.length > 0 && (
+        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+          {books.companions.map((b) => (
+            <div key={b.storyId} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: PALETTE.muted2 }}>
+              <span>▪</span>
+              <span style={{ fontFamily: FONT_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Link href="/chronicle/books" style={{ display: "inline-block", marginTop: 12, fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted, border: `1px solid ${PALETTE.borderSubtle}`, padding: "4px 9px", borderRadius: 999 }}>
+        The whole shelf →
+      </Link>
+    </Card>
   )
 }
 
@@ -279,15 +665,6 @@ function Chip({ children, bg, border }: { children: React.ReactNode; bg: string;
     >
       {children}
     </span>
-  )
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div style={{ background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 15 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted, marginBottom: 11 }}>{title}</div>
-      {children}
-    </div>
   )
 }
 
@@ -312,30 +689,13 @@ function PlainText({ children }: { children: string }) {
   )
 }
 
-function Markdown({ children }: { children: string }) {
+/** Scripts, chapters and notes read through the shared document reader, in
+ *  this surface's palette; the room header already carries the episode title. */
+function Markdown({ children, title, idPrefix, episode }: { children: string; title: string; idPrefix: string; episode: string }) {
+  const components = useMemo(() => ({ img: episodeImageComponent(episode) }), [episode])
   return (
-    <div style={{ maxWidth: 680, fontSize: 15.5, lineHeight: 1.75, color: PALETTE.textDim }}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          h1: (p) => <h1 style={{ fontSize: 24, fontWeight: 900, color: PALETTE.text, margin: "24px 0 14px" }} {...p} />,
-          h2: (p) => <h2 style={{ fontSize: 20, fontWeight: 800, color: PALETTE.text, margin: "22px 0 12px" }} {...p} />,
-          h3: (p) => <h3 style={{ fontSize: 17, fontWeight: 800, color: PALETTE.text, margin: "18px 0 10px" }} {...p} />,
-          p: (p) => <p style={{ margin: "0 0 14px" }} {...p} />,
-          a: (p) => <a style={{ color: PALETTE.accent }} {...p} />,
-          strong: (p) => <strong style={{ color: PALETTE.text }} {...p} />,
-          ul: (p) => <ul style={{ paddingLeft: 22, margin: "0 0 14px" }} {...p} />,
-          ol: (p) => <ol style={{ paddingLeft: 22, margin: "0 0 14px" }} {...p} />,
-          li: (p) => <li style={{ margin: "0 0 6px" }} {...p} />,
-          blockquote: (p) => (
-            <blockquote style={{ margin: "18px 0", padding: "12px 18px", borderLeft: `3px solid ${PALETTE.accent}`, background: PALETTE.cardAlt, borderRadius: "0 8px 8px 0", color: PALETTE.accentSoft, fontStyle: "italic" }} {...p} />
-          ),
-          code: (p) => <code style={{ fontFamily: FONT_MONO, fontSize: "0.88em", background: PALETTE.card, padding: "1px 5px", borderRadius: 4 }} {...p} />,
-          hr: () => <hr style={{ border: "none", borderTop: `1px solid ${PALETTE.borderSubtle}`, margin: "22px 0" }} />,
-        }}
-      >
-        {children}
-      </ReactMarkdown>
-    </div>
+    <MarkdownDocument pageTitle={title} idPrefix={idPrefix} style={PROSE_VARS} components={components}>
+      {children}
+    </MarkdownDocument>
   )
 }

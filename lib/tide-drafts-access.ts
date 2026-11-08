@@ -1,0 +1,163 @@
+import { readFileSync } from "node:fs"
+import { homedir } from "node:os"
+import { join } from "node:path"
+import { NextResponse } from "next/server"
+import { isTrustedTailnetRequest } from "@/lib/api-gate"
+import { mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
+import { ceremonyReader } from "@/lib/ceremony-access"
+import type { Identity } from "@/lib/identity"
+import { DRAFTS_AUTHOR_ENV, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, draftAuthorOf, reachOf, seatedTarget, type DraftReach } from "@/lib/tide-drafts"
+import { may } from "@/lib/identity"
+import { wheel } from "@/lib/wheel"
+
+/**
+ * Who reads /api/tide/drafts and who may withdraw a draft or flag it ready
+ * (jgwill/Miadi#691, Episode 548 H3 and R1).
+ *
+ * Reach (`reachOf` in lib/tide-drafts.ts): a named person reads drafts by permission,
+ * not by being their author (Guillaume, 2026-10-31). With "Decide on drafts being
+ * prepared" (tide_drafts_write) and a role that writes, they read W1's detail; with
+ * "Read drafts being prepared" (tide_drafts_read) they read as an observer (W3);
+ * without either they read nothing (403). Admins hold both through their role, and
+ * /admin gives them to anyone else. As with what episodes hold
+ * (lib/chronicle-holdings.ts), the permission admits a person whose role does not
+ * write, and a role that writes decides as before. A request naming nobody keeps
+ * the API gate's answer: the writer tier reads as the author, any other admitted
+ * reader as an observer. A withdrawal and a ready flag are a person's decision (the
+ * flag is their consent to send), so they need a named person who may decide: a
+ * person token, or the /me cookie on a non-GET request, whose role writes or who
+ * holds tide_drafts_write, or a tailnet person on a request the write gate
+ * admitted. A writer token alone names nobody, and withdraws or flags nothing.
+ */
+
+export interface DraftPerson {
+  id: string
+  name: string
+  via: "person" | "tailnet"
+}
+
+export async function draftReach(req: Request): Promise<DraftReach | "none"> {
+  const access = await personAccess(req, "POST").catch(() => null)
+  if (access) {
+    const [readsDrafts, decidesDrafts] = await Promise.all([
+      may(access.identity, DRAFTS_READ_PERMISSION),
+      may(access.identity, DRAFTS_WRITE_PERMISSION),
+    ])
+    return reachOf({ person: { writes: access.tier === "write", readsDrafts, decidesDrafts } }) ?? "none"
+  }
+  return reachOf({ writerWithoutPerson: await mayWrite(req) }) ?? "none"
+}
+
+export type WithdrawerAnswer =
+  | { person: DraftPerson }
+  | { refused: "no permission"; name: string }
+  | { refused: "no person" }
+
+/** The named person behind a withdrawal, judged as for the POST. */
+export async function withdrawerOf(req: Request): Promise<WithdrawerAnswer> {
+  const access = await personAccess(req, "POST").catch(() => null)
+  if (access) {
+    if (access.tier === "write" || (await may(access.identity, DRAFTS_WRITE_PERMISSION))) {
+      return { person: { id: access.identity.person.id, name: access.identity.person.name, via: "person" } }
+    }
+    return { refused: "no permission", name: access.identity.person.name }
+  }
+  if (isTrustedTailnetRequest(req)) {
+    const login = req.headers.get("tailscale-user-login")?.trim().toLowerCase()
+    if (login) return { person: { id: login, name: req.headers.get("tailscale-user-name")?.trim() || login, via: "tailnet" } }
+  }
+  return { refused: "no person" }
+}
+
+/**
+ * The gate of every draft act (withdraw, ready, unready): a named person who may
+ * decide on drafts, by a role that writes or by tide_drafts_write; a tailnet person
+ * on a request the write gate admits. Answers the person, or the response to return.
+ */
+export async function requireDraftPerson(req: Request, act: string): Promise<{ person: DraftPerson } | { response: Response }> {
+  const who = await withdrawerOf(req)
+  if ("person" in who) {
+    if (who.person.via === "tailnet") {
+      const denied = await requireApiAccess(req, { write: true })
+      if (denied) return { response: denied }
+    }
+    return who
+  }
+  if (who.refused === "no permission") {
+    return {
+      response: NextResponse.json(
+        { error: `${who.name} may not decide on drafts being prepared; ${act} needs "Decide on drafts being prepared" (${DRAFTS_WRITE_PERMISSION}), which an admin gives in /admin → People → Additional permissions`, needs: [DRAFTS_WRITE_PERMISSION] },
+        { status: 403, headers: { "cache-control": "no-store" } },
+      ),
+    }
+  }
+  const denied = await requireApiAccess(req, { write: true })
+  if (denied) return { response: denied }
+  return {
+    response: NextResponse.json(
+      { error: "Unauthorized", message: `${act[0].toUpperCase()}${act.slice(1)} needs a signed-in person: sign in at /me` },
+      { status: 401, headers: { "WWW-Authenticate": "Bearer", "cache-control": "no-store" } },
+    ),
+  }
+}
+
+/**
+ * The person who authors the drafts this server reads: `MIADI_DRAFTS_AUTHOR`, else
+ * the account's own person from `~/.miadi/person.env` (#887). Read on each call, so
+ * a change needs no rebuild. Only the person id is taken from that file.
+ */
+export function draftAuthor(): string | null {
+  let personEnv: string | null = null
+  if (!process.env[DRAFTS_AUTHOR_ENV]?.trim()) {
+    try {
+      personEnv = readFileSync(join(process.env.HOME || homedir(), ".miadi", "person.env"), "utf8")
+    } catch {
+      personEnv = null
+    }
+  }
+  return draftAuthorOf({ setting: process.env[DRAFTS_AUTHOR_ENV], personEnv })
+}
+
+/**
+ * Whether this request comes from the drafts' author: a person token or the /me
+ * cookie naming exactly that person. A writer token, the tailnet and loopback name
+ * nobody, so they never read a draft's words (Episode 548 Q5 stays Guillaume's).
+ */
+export async function isDraftAuthor(req: Request): Promise<boolean> {
+  const author = draftAuthor()
+  if (!author) return false
+  const access = await personAccess(req).catch(() => null)
+  return access?.identity.person.id === author
+}
+
+/** The observer's person, when the request carries one. */
+export async function observerOf(req: Request): Promise<Identity | null> {
+  return (await personAccess(req).catch(() => null))?.identity ?? null
+}
+
+/**
+ * The ceremony and circle addresses this person is seated in, out of `addresses`.
+ * A wheel that cannot be asked opens nothing: the label stays hidden.
+ */
+export async function openableFor(identity: Identity | null, addresses: readonly string[]): Promise<Set<string>> {
+  const open = new Set<string>()
+  if (!identity || addresses.length === 0) return open
+  const canRead = ceremonyReader(identity)
+  await Promise.all(
+    addresses.map(async (address) => {
+      const target = seatedTarget(address)
+      if (!target) return
+      try {
+        if (target.kind === "circle") {
+          if (await canRead({ participants: [], circle_id: target.id })) open.add(address)
+          return
+        }
+        const ceremony = await wheel().ceremonies.get(target.id)
+        if (ceremony && (await canRead(ceremony))) open.add(address)
+      } catch (err) {
+        console.error("[tide/drafts] could not check a seat for", address, err instanceof Error ? err.message : err)
+      }
+    }),
+  )
+  return open
+}

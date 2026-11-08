@@ -7,7 +7,7 @@
  *
  * Part of the Mighty Eagle pattern — jgwill/Miadi#354.
  *
- * Auth: Authorization: Bearer <MCP_AUTH_TOKEN | EH_TOKEN>
+ * Auth: Authorization: Bearer <MIADI_API_TOKEN_READER | MIADI_API_TOKEN_WRITER>
  */
 
 import { NextRequest, NextResponse } from "next/server"
@@ -15,7 +15,9 @@ import { Redis } from "@upstash/redis"
 import { createHash, randomUUID } from "crypto"
 import { trace } from "@/lib/tracer"
 import { generatePerspective } from "@/lib/plan-insight/generatePerspective"
+import { isAcceptableSessionFolder } from "@/lib/plan-insight/readSessionContext"
 import type { PlanInsightPayload, PlanInsightJob } from "@/lib/plan-insight/types"
+import { validateApiToken } from "@/lib/api-access"
 
 // ─── Redis ───────────────────────────────────────────────────────────────────
 
@@ -30,17 +32,8 @@ const KEY_PREFIX_IDEM = "plan-insight:idempotency:"
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader?.startsWith("Bearer ")) return false
-  const token = authHeader.substring(7)
-  const expected =
-    process.env.MCP_AUTH_TOKEN || process.env.EH_TOKEN || process.env.THREEWAY_EH_TOKEN
-  if (!expected) {
-    console.warn("plan-insight: no auth token env var configured, allowing in non-production")
-    return process.env.NODE_ENV !== "production"
-  }
-  return token === expected
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 // ─── Idempotency key ─────────────────────────────────────────────────────────
@@ -104,7 +97,7 @@ export async function POST(request: NextRequest) {
   try {
     trace("plan-insight.post.received", { url: request.url })
 
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 }
@@ -126,6 +119,29 @@ export async function POST(request: NextRequest) {
     if (missing.length > 0) {
       return NextResponse.json(
         { error: "Bad Request", message: `Missing required fields: ${missing.join(", ")}` },
+        { status: 400 }
+      )
+    }
+
+    // CONTAINMENT — jgwill/Miadi#607 finding 1. `session_folder` reaches
+    // fs.readFile in the background job and its contents are echoed back
+    // through the job GET route, so only a folder inside the sessiondata
+    // root(s) is accepted (realpath-checked when it exists, lexically when it
+    // does not — see lib/plan-insight/readSessionContext.ts, which re-checks
+    // with realpath before any byte is read). The attempted path is deliberately
+    // NOT echoed back into the response; it goes to the server-side trace only.
+    if (!(await isAcceptableSessionFolder(body.session_folder))) {
+      trace("plan-insight.post.session_folder_rejected", {
+        session_id: body.session_id,
+        session_folder: body.session_folder,
+      })
+      return NextResponse.json(
+        {
+          error: "Bad Request",
+          message:
+            "session_folder must be an absolute path inside the sessiondata root " +
+            "(MIADI_SESSIONDATA_ROOT, default /src/_sessiondata)",
+        },
         { status: 400 }
       )
     }

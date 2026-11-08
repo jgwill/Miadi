@@ -26,7 +26,10 @@
 #   logs                       Follow the server logs
 #   validate [--backup]        Check / prepare the .mw/store data folder
 #   install [--user|--system]  Install a systemd unit so it starts on boot
-#   uninstall [--user|--system]Remove the systemd unit
+#   uninstall [--user|--system]Remove the systemd unit, clear the container's
+#                              restart policy and stop it (store preserved).
+#                              Warns if the tailscale units — which re-start the
+#                              backend every 2 min — are still installed.
 #   help                       Show this help
 #
 # Configuration (environment overrides):
@@ -185,8 +188,11 @@ do_upgrade() { [ "$MW_MODE" = docker ] || die "upgrade is a docker-mode operatio
 
 http_health() {
   if command -v curl >/dev/null; then
-    local code; code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://localhost:$MW_PORT" 2>/dev/null || echo 000)"
-    [ "$code" != "000" ] && ok "HTTP $code on :$MW_PORT" || warn "no HTTP response on :$MW_PORT yet"
+    # http_code_of already normalises a no-response curl to exactly "000";
+    # appending our own `|| echo 000` here produced "000000", which compared
+    # unequal to "000" and reported a dead port as healthy.
+    local code; code="$(http_code_of "http://localhost:$MW_PORT" 3)"
+    [ "$code" != "000" ] && ok "HTTP $code on :$MW_PORT" || warn "no HTTP response on :$MW_PORT"
   fi
 }
 
@@ -307,6 +313,10 @@ UNIT
   say "manage with:  systemctl ${scope:+--$scope} status $SERVICE_NAME   (use --user for user scope)"
 }
 
+# Uninstall means the service stops and stays stopped. Removing the unit alone
+# is not enough: the container carries `--restart unless-stopped` and the
+# tailscale self-heal timer calls `do_start` whenever :MW_PORT goes silent.
+# Leaving either behind resurrects the service within two minutes.
 do_uninstall() {
   local scope; scope="$(systemd_scope "$@")"
   local unit; unit="$(unit_path "$scope")"
@@ -314,6 +324,20 @@ do_uninstall() {
   if [ "$scope" = system ]; then sudo rm -f "$unit"; else rm -f "$unit"; fi
   sysctl "$scope" daemon-reload 2>/dev/null || true
   ok "removed systemd unit ($scope)"
+
+  # The tailscale self-heal timer restarts the backend on its own schedule.
+  if systemctl --user list-unit-files 2>/dev/null | grep -q "^${TS_SERVICE_NAME}" \
+  || systemctl        list-unit-files 2>/dev/null | grep -q "^${TS_SERVICE_NAME}"; then
+    warn "tailscale units still installed — they re-start this service every 2 min"
+    say  "   run:  $SELF uninstall-tailscale [--user|--system]"
+  fi
+
+  # Clear the restart policy before stopping, or docker revives it on daemon start.
+  if [ "$MW_MODE" = docker ] && docker_exists; then
+    docker update --restart=no "$MW_CONTAINER" >/dev/null 2>&1 || true
+    docker_running && docker stop "$MW_CONTAINER" >/dev/null 2>&1 || true
+    ok "container '$MW_CONTAINER' stopped, restart policy cleared (store preserved)"
+  fi
 }
 
 # ── Tailscale VIP service integration ─────────────────────────────────

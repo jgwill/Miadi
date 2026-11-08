@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { requireApiAccess } from "@/lib/api-access"
 import { promises as fs } from "fs"
 import { join } from "path"
 
@@ -6,7 +7,9 @@ const CAPABILITIES_PATH = join(process.cwd(), 'data', 'capabilities.json')
 const BACKUP_DIR = join(process.cwd(), 'data', 'backups')
 
 // GET - Load capabilities configuration
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request)
+  if (denied) return denied
   try {
     const data = await fs.readFile(CAPABILITIES_PATH, 'utf-8')
     const capabilities = JSON.parse(data)
@@ -23,6 +26,8 @@ export async function GET() {
 
 // POST - Save capabilities configuration
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true })
+  if (denied) return denied
   try {
     const newConfig = await request.json()
     

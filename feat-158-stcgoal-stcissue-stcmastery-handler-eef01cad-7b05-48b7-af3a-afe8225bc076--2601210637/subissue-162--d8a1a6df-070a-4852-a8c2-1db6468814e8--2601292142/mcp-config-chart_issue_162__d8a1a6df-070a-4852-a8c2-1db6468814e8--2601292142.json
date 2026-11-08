@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "chart_subissue-162--d8a1a6df-070a-4852-a8c2-1db6468814e8--2601292142": {
-      "command": "npx",
-      "args": ["-y", "${CNCV}", "--memory-path", "/a/src/Miadi-18/feat-158-stcgoal-stcissue-stcmastery-handler-eef01cad-7b05-48b7-af3a-afe8225bc076--2601210637/subissue-162--d8a1a6df-070a-4852-a8c2-1db6468814e8--2601292142/.coaia/chart_issue_162__d8a1a6df-070a-4852-a8c2-1db6468814e8--2601292142.jsonl"]
-    }
-  }
-}

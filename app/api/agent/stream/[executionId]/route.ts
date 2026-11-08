@@ -3,6 +3,7 @@ import { kv } from '@vercel/kv';
 
 import { trace } from '@/lib/tracer';
 import { claudeCodeExecutor, AgentExecutionRequest } from '@/lib/claude-code-executor';
+import { isWriterRequest } from "@/lib/api-access";
 
 /**
  * Agent Stream API
@@ -28,27 +29,20 @@ import { claudeCodeExecutor, AgentExecutionRequest } from '@/lib/claude-code-exe
  *
  * Ref: jgwill/Miadi#564
  */
-function isAuthorizedWriter(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-  return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
-  );
+async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ executionId: string }> }
 ) {
-  if (!isAuthorizedWriter(request)) {
-    if (process.env.NODE_ENV === 'production') {
-      trace('agent.stream.unauthorized', { source: 'http' });
-      return NextResponse.json(
-        { error: 'Unauthorized', message: 'Writer token required to stream an agent execution' },
-        { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
-      );
-    }
-    console.warn('[agent/stream] unauthenticated agent execution accepted (NODE_ENV != production)');
+  if (!(await isAuthorizedWriter(request))) {
+    trace('agent.stream.unauthorized', { source: 'http' });
+    return NextResponse.json(
+      { error: 'Unauthorized', message: 'Writer token required to stream an agent execution' },
+      { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
+    );
   }
 
   const { executionId } = await params;

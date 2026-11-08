@@ -1,0 +1,68 @@
+{
+  "$comment": [
+    "Directories the /v file viewer and /api/v/raw may read from. Nothing else.",
+    "",
+    "WHY THIS FILE EXISTS. On 2026-07-29 /api/v/raw resolved caller input with",
+    "path.resolve() and no containment, gated only by an extension allowlist.",
+    "Verified from the open internet through the ngrok tunnel: ?p=/etc/claude-code/",
+    "CLAUDE.md, ?p=/a/src/CLAUDE.local.md and ?p=/home/mia/.claude/CLAUDE.md all",
+    "returned 200 — every .md and .html file on the host, including private project",
+    "instructions. It never looked like a breach; it looked like a file viewer.",
+    "",
+    "HOW CONTAINMENT IS ENFORCED, and why the list alone is not enough. Each root",
+    "and each requested path is resolved through fs.realpath BEFORE comparison,",
+    "because path.resolve() does not follow symbolic links. Proven the same day: a",
+    "symlink placed inside a permitted root and pointed at /etc/claude-code/CLAUDE.md",
+    "returned 200 against a containment check that compared resolved strings only.",
+    "An allowlist compared against an unresolved path is decoration.",
+    "",
+    "ADDING A ROOT. Add it here, as an absolute path, with a reason. Do not widen",
+    "the list in code. MIADI_VIEW_ROOTS (colon-separated) overrides this file",
+    "entirely for a single deployment; it does not append to it.",
+    "",
+    "WHAT A ROOT NOW EXPOSES. Until /v/asset existed, a root published its .md and",
+    ".html files only. A page is not one file — its stylesheet, modules, audio,",
+    "captions and video are addressed relative to it — so /v/asset serves every file",
+    "beneath a root whose extension is listed in app/v/asset-types.ts. Three limits",
+    "hold: the same realpath containment, that extension allowlist (anything absent",
+    "is 415), and a refusal of every path segment beginning with a dot, which keeps",
+    ".env, .git, .ssh and .claude unreadable inside a permitted root. So: a root must",
+    "contain nothing secret. Never add a home directory, /etc, or a repository root",
+    "that carries CLAUDE.local.md."
+  ],
+  "roots": [
+    {
+      "path": "/srv/miadi/episodes/miadi-chronicle",
+      "why": "The chronicle on disk — episode directories, their episode.yaml, findings and vessel notes. The reason the viewer exists: a chronicle episode should be readable as a page rather than as a file listing."
+    },
+    {
+      "path": "/a/src/IAIP/prototypes/artefacts",
+      "why": "INQUIRY_ROOT — the inquiry artefact store. Verified 2026-07-29: the environment exports INQUIRY_ROOT=/src/IAIP/prototypes/artefacts (and IR as its alias), which realpaths to this same directory. MIADI_INQUIRY_ROOT is the planned replacement name and is read first; INQUIRY_ROOT is the legacy name the shell exports today. This root is resolved from the environment at request time, so it needs no edit here on the day the rename lands."
+    },
+    {
+      "path": "/workspace/repos/jgwill/miadi-passages",
+      "why": "The Twine/passages workspace — promoted Chronicle books and their build output (Mietta-miaco/<ceremony>/index.html). Requested 2026-09-06 after /v refused an astra-opening page. Carries no CLAUDE.local.md and no credentials; its content is published story HTML."
+    },
+    {
+      "path": "/workspace/wikis",
+      "why": "The wiki tree — shared markdown notes meant to be read as pages. Requested 2026-09-06."
+    },
+    {
+      "path": "/workspace/repos/avadisabelle/avadisabelle",
+      "why": "Ava's repository — its markdown and html docs are readable as pages. Requested 2026-09-06. Checked for CLAUDE.local.md and dotenv files before adding: only portal/.env.example is present, and no .env is viewable anyway because the extension allowlist admits .md/.markdown/.html/.htm only."
+    },
+    {
+      "path": "/home/mia/Documents/Twine",
+      "why": "The Twine story workspace — Stories/, Mietta-miaco/, episode drafts and promoted books, read as pages. Requested 2026-09-06. It is a directory inside a home, not the home itself: /home/mia is not admitted, and this directory holds no CLAUDE.local.md and no .env."
+    },
+    {
+      "path": "/home/mia/workspace/scratchpads",
+      "why": "Dated SCRATCHPAD-*.md working notes, read as pages. Requested 2026-10-01. Its parent /home/mia/workspace carries CLAUDE.local.md and is NOT admitted, only this subdirectory. Checked before adding: no CLAUDE.local.md, the one PASSWORD line (SCRATCHPAD-260804.md) is already masked, and .hch/issue_55.env sits under a dot segment the viewer refuses."
+    }
+  ],
+  "notes": {
+    "repo_root": "The repository's own working directory is admitted implicitly at runtime so the viewer keeps serving the docs it was built for. It is NOT listed here, because it is resolved from the running process rather than configured — and because listing it would invite someone to widen it to a parent.",
+    "verify": "scripts/verify-api-gate.sh sections 9 and 13 assert both the public refusal and the containment refusal, including the symlink escape.",
+    "assets": "app/v/asset/[...path] serves a file from inside these same roots with its real content type, so a published page loads its own stylesheet, modules and media. app/v/asset-types.ts is the list of what it will serve; adding an entry there widens every root at once."
+  }
+}

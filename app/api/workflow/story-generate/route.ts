@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
+import { requireApiAccess } from "@/lib/api-access"
 import { buildStoryPrompt } from "./prompts"
+import { readerToken, writerToken } from "@/lib/api-tokens"
 
 export const dynamic = 'force-dynamic'
 
@@ -15,7 +17,7 @@ function getRedis() {
     get: async (key: string) => {
       // Use the same endpoint as the memory API
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3335'}/api/memory?key=${encodeURIComponent(key)}`, {
-        headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
+        headers: { Authorization: `Bearer ${readerToken() ?? ""}` }
       })
       if (!response.ok) return null
       const data = await response.json()
@@ -30,7 +32,7 @@ function getRedis() {
       await fetch(url, {
         method: 'POST',
         headers: { 
-          Authorization: `Bearer ${process.env.ITERAX_TOKEN}`,
+          Authorization: `Bearer ${readerToken() ?? ""}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(value)
@@ -39,7 +41,7 @@ function getRedis() {
     scan: async (pattern: string) => {
       // Use the same endpoint as the memory API
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3335'}/api/memory/scan?pattern=${encodeURIComponent(pattern)}&count=70`, {
-        headers: { Authorization: `Bearer ${process.env.ITERAX_TOKEN}` }
+        headers: { Authorization: `Bearer ${readerToken() ?? ""}` }
       })
       if (!response.ok) return []
       const data = await response.json()
@@ -190,7 +192,7 @@ async function generateStory(content: any, perspective: string, length: string) 
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.ITERAX_TOKEN_WRITER}`
+        'Authorization': `Bearer ${writerToken() ?? ""}`
       },
       body: JSON.stringify({
         modelId,
@@ -253,6 +255,8 @@ This is the actual content from your selected memory keys. The AI model generate
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const body = await request.json()
     const { keys, topic, perspective = 'unified', length = 'medium' } = body as StoryRequest
@@ -336,6 +340,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url)
     const action = searchParams.get('action') || 'list'

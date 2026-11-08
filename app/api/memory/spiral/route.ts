@@ -12,7 +12,7 @@
  * - GET /api/memory/spiral?stats={namespace} - Get statistics
  * 
  * @see lib/memory-spiral.ts
- * @see rispecs/Memory_Spiral_Architecture.spec.md
+ * @see rispecs/memory-spiral/Memory_Spiral_Architecture.spec.md
  * @indigenousWisdom Circular time, spiral patterns, seven-generation thinking
  */
 
@@ -37,6 +37,7 @@ import {
   type SpiralNavigationOptions,
 } from '@/lib/memory-spiral';
 import { trace } from '@/lib/tracer';
+import { requireApiAccess } from '@/lib/api-access';
 
 // ============================================================================
 // Type Definitions
@@ -61,6 +62,8 @@ interface SpiralStoreRequest {
 // ============================================================================
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     trace('api.memory.spiral.post.req', { url: request.url });
 
@@ -114,6 +117,8 @@ export async function POST(request: NextRequest) {
 // ============================================================================
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     trace('api.memory.spiral.get.req', { url: request.url });
 
@@ -374,6 +379,8 @@ async function handleAdvancedQuery(url: URL): Promise<NextResponse> {
 // ============================================================================
 
 export async function DELETE(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     trace('api.memory.spiral.delete.req', { url: request.url });
 

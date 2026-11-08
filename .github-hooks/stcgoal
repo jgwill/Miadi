@@ -12,9 +12,18 @@ REPO_URL="https://github.com/${REPO_FULL_NAME}"
 
 # Extract mention/assignment context
 MENTIONED_IN=$(echo "$PAYLOAD" | jq -r '.mention.context // "unknown"')
-ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
+# THE SUBJECT — whatever surface carried the matter to this seat. A GitHub issue
+# is one such surface; a commit is another. Reading `.issue.*` unconditionally is
+# what rendered a commit-borne mention as "Issue: #0 - No title".
+STC_HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/stc-subject.sh
+. "$STC_HOOK_DIR/lib/stc-subject.sh" 2>/dev/null || true
+stc_subject_load "$PAYLOAD"
+
+ISSUE_NUMBER="$STC_SUBJECT_ISSUE_NUMBER"
+ISSUE_TITLE="$STC_SUBJECT_TITLE"
 ASSIGNEE=$(echo "$PAYLOAD" | jq -r '.issue.assignee // "none"')
-COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
+COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // .subject.author // "unknown"')
 COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 200)
 
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
@@ -28,16 +37,16 @@ echo "📁 Repository: [$REPO_FULL_NAME]($REPO_URL)" | tee -a "$WEBHOOK_OUTPUT_F
 echo "📍 Path: '$WORKSPACE_PATH'" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔔 Event Type: $EVENT_TYPE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📝 Mentioned In: $MENTIONED_IN" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🔢 Issue: #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Subject: $STC_SUBJECT_LABEL" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "👤 Assignee: $ASSIGNEE" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "💬 Comment Author: $COMMENT_AUTHOR" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🎭 Three Universe Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🔧 Engineer's World: Goal definition and tracking system activated" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🟣 Ceremony World: Intention clarified, structural tension acknowledged" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🌸 Story Engine World: Character's objective established in narrative arc" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎭 Three Perspective Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🔧 Engineer Perspective: Goal definition and tracking system activated" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🟣 Ceremony Perspective: Intention clarified, structural tension acknowledged" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌸 Story Engine Perspective: Character's objective established in narrative arc" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # Log to structured log file

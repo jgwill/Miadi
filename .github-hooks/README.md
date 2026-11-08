@@ -17,6 +17,7 @@ Local hook system for GitHub webhook events, analogous to `.git/hooks`.
 ├── pull_request              # Triggered on PR events
 ├── pull_request_review       # Triggered on PR review events
 ├── sub_issues                # Triggered on sub-issue events
+├── reaction                  # Triggered per new reaction (polled, GitHub sends no event; jgwill/Miadi#688)
 ├── release                   # Triggered on release events
 ├── newsessionuuid            # Triggered on new session events
 ├── ping                      # Triggered on ping events
@@ -82,6 +83,14 @@ Set when label events occur:
 - `WEBHOOK_LABEL_COLOR` - Label color (hex)
 - `WEBHOOK_LABEL_PREVIOUS_NAME` - Previous name if label was renamed
 
+### Reaction Variables
+Set for `reaction` (lib/github-reactions-store.ts runs it for each reaction it had not seen):
+- `WEBHOOK_ISSUE_NUMBER`, `WEBHOOK_COMMENT_ID` (empty on the issue body)
+- `WEBHOOK_REACTION_CONTENT` (`+1 -1 laugh hooray confused heart rocket eyes`), `WEBHOOK_REACTION_EMOJI`
+- `WEBHOOK_REACTION_USER`, `WEBHOOK_REACTION_SUBJECT` (`issue` or `comment`), `WEBHOOK_REACTION_ID`, `WEBHOOK_REACTION_URL`
+
+Read what is stored with `scripts/miadi-react` (`scan`, `show`, `events`, `watch`, `poll`). Agents learn it from the skill jgwill/miadi-orchestration-kit → skills/miadi-react (jgwill/miadi-orchestration-kit#57), which also holds the open choices for delegating a reaction to a tmux lane.
+
 ### GIT_USER
 Specifies the user account for git operations (clone, pull, push, etc.).
 
@@ -108,7 +117,7 @@ GitHub → /api/workflow/webhook → ETL Transform → Redis Storage → Hook Ex
 
 When issue or comment events mention an STC bot, the webhook flow can invoke `stcgoal`, `stcissue`, `stcmastery`, or `stckin` through `lib/stc-bot-detector.ts`, then delegate into the shared `.github-hooks/stc` handler.
 
-When an issue event occurs, the `issues` hook orchestrates three-universe narrative analysis:
+When an issue event occurs, the `issues` hook orchestrates three-perspective narrative analysis:
 
 \`\`\`
 GitHub issue event
@@ -116,7 +125,7 @@ GitHub issue event
 issues hook triggered
     ├→ Extract issue metadata
     ├→ Log to structured log
-    ├→ [Async] Invoke narrative_processor.sh (three-universe analysis)
+    ├→ [Async] Invoke narrative_processor.sh (three-perspective analysis)
     └→ [Async] Invoke milestone_issue_handler (if issue has milestone)
         ├→ Clone/update repository
         ├→ Configure git safe.directory
@@ -124,10 +133,10 @@ issues hook triggered
             └→ Launch Claude Code for comprehensive analysis
 \`\`\`
 
-**Three-Universe Perspectives:**
-- 🔧 **Engineer World (Mia)**: Technical classification, priority assessment
-- 🟣 **Ceremony World (Ava8)**: Relational implications, community impact
-- 🌸 **Story Engine World (Miette)**: Narrative function, story beats
+**Three Perspectives:**
+- 🔧 **Engineer Perspective (Mia)**: Technical classification, priority assessment
+- 🟣 **Ceremony Perspective (Ava8)**: Relational implications, community impact
+- 🌸 **Story Engine Perspective (Miette)**: Narrative function, story beats
 
 **STC Bot Family:**
 - `@stcgoal` — desired outcomes and directional intent

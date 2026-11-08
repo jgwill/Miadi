@@ -1,0 +1,414 @@
+# Ref: jgwill/Miadi#714
+"""Tests for `tide companion open`: a seat opened, re-armed or archived for an episode.
+
+The reference case is the hand-run start of Episode 339's seat on 2026-10-03
+(~/workspace/.mino/briefs/261003-714-phase0-manual-start.md).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
+import yaml
+from click.testing import CliRunner
+
+from tide_runtime import companion
+from tide_runtime.cli import main
+from tide_runtime.companion import (
+    ARCHIVE_CREATE,
+    ARCHIVE_REFUSED,
+    CREATE,
+    REARM_ELSEWHERE,
+    REARM_LISTENER,
+    REARM_LISTENING,
+    REARM_RELAUNCH,
+    SEATS,
+    CompanionSeat,
+    Waiter,
+    build_companion_plan,
+    build_starter_prompt,
+    execute_companion_plan,
+    listener_presence,
+    resolve_episode,
+)
+from tide_runtime.tmux_session import tmux_session_exists
+
+FOLDER = "2026-08-25-episode-339-relation-to-mia-on-mobile-devops"
+
+
+def _chronicle(tmp_path: Path) -> Path:
+    root = tmp_path / "chronicle"
+    vessel = root / FOLDER
+    vessel.mkdir(parents=True)
+    (vessel / "episode.yaml").write_text(yaml.safe_dump({
+        "number": 339,
+        "title": "Relation to Mia on mobile devops",
+        "goal": "William and Mia work together from his phone",
+        "references": ["jgwill/Miadi#714"],
+    }))
+    # A folder made by hand, without a manifest, shares the number and does not count.
+    (root / "2026-08-20-episode-339-handmade").mkdir()
+    return root
+
+
+def _episode(tmp_path: Path):
+    return resolve_episode("339", _chronicle(tmp_path))
+
+
+class FakeTmux:
+    """Records every tmux call; sessions and panes are what the test says they are."""
+
+    def __init__(self, sessions: dict[str, dict] | None = None, screen: str = "") -> None:
+        self.sessions = dict(sessions or {})
+        self.calls: list[tuple[str, ...]] = []
+        self.screen = screen
+
+    def exists(self, name: str) -> bool:
+        return name in self.sessions
+
+    def first_pane(self, name: str):
+        return self.sessions.get(name)
+
+    def check(self, *args: str) -> None:
+        self.calls.append(args)
+        if args[0] == "new-session":
+            self.sessions[args[args.index("-s") + 1]] = {
+                "pane_id": "%900", "pane_pid": 4242, "command": "bash", "window": 0, "pane": 0,
+            }
+        if args[0] == "rename-session":
+            old = args[args.index("-t") + 1].lstrip("=")
+            self.sessions[args[-1]] = self.sessions.pop(old)
+
+    def capture(self, pane_id: str, lines: int = 40) -> str:
+        return self.screen
+
+    def typed(self) -> list[str]:
+        return [call[-1] for call in self.calls if call[0] == "send-keys" and "-l" in call]
+
+
+def _statuses(*statuses):
+    """An agent_of that answers each poll with the next status (None = no agent yet)."""
+    queue = list(statuses)
+
+    def agent_of(pane_pid: int):
+        status = queue.pop(0) if len(queue) > 1 else queue[0]
+        if status is None:
+            return None
+        return {"state": "running", "status": status, "session_id": "a1b2c3d4-0000", "launch_alias": "x"}
+
+    return agent_of
+
+
+def _waiter(tmux, agent_of):
+    clock = {"t": 0.0}
+
+    def sleep(seconds: float) -> None:
+        clock["t"] += seconds
+
+    return Waiter(tmux, agent_of, sleep=sleep, clock=lambda: clock["t"])
+
+
+def _plan(tmp_path: Path, tmux, **kwargs):
+    return build_companion_plan(
+        _episode(tmp_path), SEATS["mia"], tmux=tmux,
+        last_commit=lambda path: "abc1234 2026-10-03 ep339: a take",
+        wheel=lambda folder: "registered",
+        **kwargs,
+    )
+
+
+# ---------------------------------------------------------------------------
+# seat and episode
+# ---------------------------------------------------------------------------
+
+
+def test_mia_seat_names_the_session_as_the_issue_asks() -> None:
+    assert SEATS["mia"].session_name(339) == "episode-339-mia-companion"
+    assert SEATS["mia"].launcher == "miacompanionyolo"
+    assert SEATS["mia"].listener == "/mia-listen"
+
+
+def test_another_seat_is_an_entry_not_a_command(tmp_path: Path) -> None:
+    mino = CompanionSeat(key="mino", launcher="minocompanionyolo", plugin="mino-companion",
+                         listener="/mino-listen", session_pattern="episode-{number}-{seat}-companion",
+                         presence_dir=lambda: tmp_path)
+    plan = build_companion_plan(_episode(tmp_path), mino, tmux=FakeTmux(),
+                                last_commit=lambda p: "", wheel=lambda f: "registered")
+    assert plan.session == "episode-339-mino-companion"
+    assert plan.launch.startswith("minocompanionyolo -n episode-339-mino-companion")
+
+
+def test_resolve_episode_takes_number_ep_form_and_path(tmp_path: Path) -> None:
+    root = _chronicle(tmp_path)
+    by_number = resolve_episode("339", root)
+    assert by_number.folder == FOLDER
+    assert by_number.title == "Relation to Mia on mobile devops"
+    assert by_number.references == ["jgwill/Miadi#714"]
+    assert resolve_episode("ep339", root).folder == FOLDER
+    assert resolve_episode(str(root / FOLDER), root).folder == FOLDER
+
+
+def test_resolve_episode_refuses_ambiguous_and_missing(tmp_path: Path) -> None:
+    root = _chronicle(tmp_path)
+    twin = root / "2026-09-01-episode-339-twin"
+    twin.mkdir()
+    (twin / "episode.yaml").write_text("number: 339\n")
+    with pytest.raises(ValueError, match="ambiguous"):
+        resolve_episode("339", root)
+    with pytest.raises(ValueError, match="no episode 41"):
+        resolve_episode("41", root)
+
+
+def test_starter_prompt_is_one_line_with_the_episode_address(tmp_path: Path) -> None:
+    brief = tmp_path / "brief.md"
+    prompt = build_starter_prompt(_episode(tmp_path), SEATS["mia"], last_commit="abc1234 2026-10-03 x",
+                                  wheel="registered", brief=brief)
+    assert "\n" not in prompt
+    assert "Episode 339" in prompt
+    assert "miadi-chronicle://339" in prompt
+    assert f"Read {brief} whole first" in prompt
+    assert "Wheel: registered." in prompt
+
+
+# ---------------------------------------------------------------------------
+# plans
+# ---------------------------------------------------------------------------
+
+
+def test_plan_creates_when_no_session_has_the_exact_name(tmp_path: Path) -> None:
+    extra = tmp_path / "code"
+    extra.mkdir()
+    plan = _plan(tmp_path, FakeTmux(), add_dirs=[extra])
+    assert plan.state == CREATE
+    assert plan.launch == f"miacompanionyolo -n episode-339-mia-companion --add-dir {extra}"
+    assert plan.commands[0].startswith("tmux new-session -d -s episode-339-mia-companion -c ")
+    assert "exec bash -i" in plan.commands[0]
+
+
+def _existing(command: str = "claude") -> FakeTmux:
+    return FakeTmux({"episode-339-mia-companion": {
+        "pane_id": "%85", "pane_pid": 77, "command": command, "window": 0, "pane": 0}})
+
+
+def test_plan_does_nothing_when_the_seat_already_listens(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, _existing(), agent_of=_statuses("busy"),
+                 presence=lambda seat, episode, pane_pid: {"state": "listening", "pid": 5})
+    assert plan.state == REARM_LISTENING
+    assert plan.acts is False
+    assert plan.commands == []
+
+
+def test_plan_starts_the_listener_when_the_seat_runs_without_one(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, _existing(), agent_of=_statuses("idle"),
+                 presence=lambda seat, episode, pane_pid: {"state": "no"})
+    assert plan.state == REARM_LISTENER
+    assert "/mia-listen" in plan.commands[-1]
+
+
+def test_plan_refuses_a_second_listener_on_the_same_episode(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, _existing(), agent_of=_statuses("idle"),
+                 presence=lambda seat, episode, pane_pid: {"state": "elsewhere", "pid": 5})
+    assert plan.state == REARM_ELSEWHERE
+    assert plan.acts is False
+
+
+def test_plan_relaunches_with_resume_when_the_pane_holds_only_a_shell(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, _existing("bash"), agent_of=lambda pid: None,
+                 last_agent=lambda s, w, p: {"state": "exited", "session_id": "4ae4c17d-73ac"})
+    assert plan.state == REARM_RELAUNCH
+    assert plan.launch == "miacompanionyolo --resume 4ae4c17d-73ac -n episode-339-mia-companion"
+
+
+def test_plan_refuses_to_archive_a_seat_that_still_listens(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, _existing(), archive=True, agent_of=_statuses("shell"),
+                 presence=lambda seat, episode, pane_pid: {"state": "listening", "pid": 5})
+    assert plan.state == ARCHIVE_REFUSED
+    assert plan.acts is False
+
+
+def test_plan_archives_only_when_asked(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, _existing("bash"), archive=True, agent_of=lambda pid: None,
+                 now=datetime(2026, 10, 3, 18, 45))
+    assert plan.state == ARCHIVE_CREATE
+    assert plan.archive_name == "episode-339-mia-companion-arch-2610031845"
+    assert plan.commands[0] == ("tmux rename-session -t =episode-339-mia-companion "
+                                "episode-339-mia-companion-arch-2610031845")
+
+
+# ---------------------------------------------------------------------------
+# execution
+# ---------------------------------------------------------------------------
+
+
+def _listens_once_typed(tmux: FakeTmux):
+    """The listener heartbeat appears from this pane only after /mia-listen was typed."""
+    return lambda seat, episode, pane_pid: {"state": "listening" if "/mia-listen" in tmux.typed() else "no"}
+
+
+def test_create_types_nothing_before_the_prompt_is_ready(tmp_path: Path) -> None:
+    tmux = FakeTmux(screen="1 MCP server failed · /mcp")
+    plan = _plan(tmp_path, tmux)
+    # no agent yet, then idle (ready); /mia-listen turn: busy, then "shell" (listener in background);
+    # starter prompt: busy
+    agent_of = _statuses(None, None, "idle", "busy", "shell", "busy")
+    result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
+                                    presence=_listens_once_typed(tmux))
+
+    assert tmux.calls[0][0] == "new-session"
+    assert tmux.calls[0][-1].startswith("bash -ic ")
+    assert tmux.typed() == ["/mia-listen", plan.starter_prompt]
+    assert [step["step"] for step in result.steps] == [
+        "created", "ready", "listener sent", "listening", "starter prompt sent"]
+    assert result.steps[-1]["delivered"] is True
+    assert result.agent_session_id == "a1b2c3d4-0000"
+    assert result.warnings == ["1 MCP server failed at start (run /mcp in the seat to see which)"]
+
+
+def test_queued_listener_is_awaited_until_its_heartbeat_comes_from_the_pane(tmp_path: Path) -> None:
+    """2026-10-03, episode 550: /mia-listen typed at ready waited 30s in the seat's queue."""
+    tmux = FakeTmux()
+    plan = _plan(tmp_path, tmux)
+    agent_of = _statuses("idle", "idle", "idle", "idle", "busy", "shell", "shell", "busy")
+    beats = iter([{"state": "no"}] * 4 + [{"state": "listening"}] * 10)
+    result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
+                                    presence=lambda seat, episode, pane_pid: next(beats))
+    assert tmux.typed() == ["/mia-listen", plan.starter_prompt]
+    assert "listening" in [step["step"] for step in result.steps]
+    assert result.warnings == []
+
+
+def test_create_stops_when_the_seat_never_becomes_ready(tmp_path: Path) -> None:
+    tmux = FakeTmux()
+    plan = _plan(tmp_path, tmux)
+    agent_of = _statuses(None)
+    result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
+                                    ready_timeout=30)
+    assert tmux.typed() == []
+    assert "did not report idle within 30s" in result.warnings[0]
+
+
+def test_rearm_waits_for_the_seat_to_finish_its_turn_before_typing(tmp_path: Path) -> None:
+    tmux = _existing()
+    plan = _plan(tmp_path, tmux, agent_of=_statuses("busy"),
+                 presence=lambda seat, episode, pane_pid: {"state": "no"})
+    agent_of = _statuses("busy", "busy", "shell", "busy", "shell")
+    result = execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
+                                    presence=_listens_once_typed(tmux))
+    assert tmux.typed() == ["/mia-listen"]
+    assert [step["step"] for step in result.steps] == ["idle", "listener sent", "listening"]
+    assert result.warnings == []
+
+
+def test_archive_renames_then_creates_under_the_exact_name(tmp_path: Path) -> None:
+    tmux = _existing("bash")
+    plan = _plan(tmp_path, tmux, archive=True, agent_of=lambda pid: None, now=datetime(2026, 10, 3, 18, 45))
+    agent_of = _statuses("idle", "busy", "shell", "busy")
+    execute_companion_plan(plan, tmux=tmux, agent_of=agent_of, waiter=_waiter(tmux, agent_of),
+                           presence=_listens_once_typed(tmux))
+    assert tmux.calls[0] == ("rename-session", "-t", "=episode-339-mia-companion",
+                             "episode-339-mia-companion-arch-2610031845")
+    assert tmux.calls[1][0] == "new-session"
+    assert set(tmux.sessions) == {"episode-339-mia-companion", "episode-339-mia-companion-arch-2610031845"}
+
+
+def test_nothing_happens_when_the_seat_already_listens(tmp_path: Path) -> None:
+    tmux = _existing()
+    plan = _plan(tmp_path, tmux, agent_of=_statuses("idle"),
+                 presence=lambda seat, episode, pane_pid: {"state": "answering"})
+    result = execute_companion_plan(plan, tmux=tmux, agent_of=_statuses("idle"))
+    assert tmux.calls == []
+    assert result.steps[0]["step"] == "nothing to do"
+
+
+# ---------------------------------------------------------------------------
+# listener presence
+# ---------------------------------------------------------------------------
+
+
+def _beat(tmp_path: Path, **fields) -> CompanionSeat:
+    (tmp_path / f"{FOLDER}.listening.json").write_text(json.dumps(fields))
+    return CompanionSeat(key="mia", launcher="miacompanionyolo", plugin="p", listener="/mia-listen",
+                         session_pattern="episode-{number}-{seat}-companion", presence_dir=lambda: tmp_path)
+
+
+def test_presence_reads_the_heartbeat_and_its_age(tmp_path: Path) -> None:
+    episode = _episode(tmp_path)
+    now = datetime.now(timezone.utc)
+    seat = _beat(tmp_path, state="listening", pid=os.getpid(), at=now.isoformat())
+    assert listener_presence(seat, episode, None)["state"] == "listening"
+    assert listener_presence(seat, episode, None, now=now.timestamp() + 600)["state"] == "no"
+
+
+def test_presence_says_elsewhere_when_the_listener_is_not_in_this_pane(tmp_path: Path) -> None:
+    episode = _episode(tmp_path)
+    seat = _beat(tmp_path, state="listening", pid=os.getpid(), at=datetime.now(timezone.utc).isoformat())
+    assert listener_presence(seat, episode, 999_999_999)["state"] == "elsewhere"
+
+
+# ---------------------------------------------------------------------------
+# tmux exact names and the CLI
+# ---------------------------------------------------------------------------
+
+
+def test_tmux_session_exists_matches_the_exact_name_only() -> None:
+    with patch("tide_runtime.tmux_session.subprocess.run",
+               return_value=MagicMock(returncode=1)) as run:
+        tmux_session_exists("episode-339-mia-companion")
+    assert run.call_args.args[0] == ["tmux", "has-session", "-t", "=episode-339-mia-companion"]
+
+
+def test_cli_companion_open_dry_run_changes_nothing(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path)))
+    with patch.object(companion.Tmux, "exists", return_value=False), \
+         patch.object(companion.Tmux, "check") as check, \
+         patch.object(companion, "_wheel_state", return_value="registered"), \
+         patch.object(companion, "_last_commit", return_value="abc1234 2026-10-03 x"):
+        result = CliRunner().invoke(main, ["companion", "open", "--episode", "339", "--format", "json"])
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["state"] == CREATE
+    assert payload["session"] == "episode-339-mia-companion"
+    assert payload["seat"]["key"] == "mia"
+    check.assert_not_called()
+
+
+def test_cli_companion_open_run_requires_controller_mode(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path / "state"))
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path)))
+    with patch.object(companion.Tmux, "exists", return_value=False), \
+         patch.object(companion.Tmux, "check") as check, \
+         patch.object(companion, "_wheel_state", return_value="registered"), \
+         patch.object(companion, "_last_commit", return_value=""):
+        result = CliRunner().invoke(main, ["companion", "open", "--episode", "339", "--run"])
+    assert result.exit_code == 2
+    assert "ACTIVE_CONTROLLER" in result.output
+    check.assert_not_called()
+
+
+def test_cli_companion_open_run_refusal_exits_4_and_writes_nothing(tmp_path: Path, monkeypatch) -> None:
+    state = tmp_path / "state"
+    state.mkdir()
+    monkeypatch.setenv("MIADI_HOME", str(state))
+    monkeypatch.setenv("MIADI_CHRONICLE_ROOT", str(_chronicle(tmp_path)))
+    monkeypatch.setenv("TIDE_ALLOW_NON_INTERACTIVE_RUN", "1")
+    (state / "config.yml").write_text(yaml.safe_dump({"mode": "controller", "controller": {
+        "ttl_minutes": 0, "enabled_at": datetime.now(timezone.utc).isoformat(), "persist_across_restart": True}}))
+    pane = {"pane_id": "%85", "pane_pid": 77, "command": "claude", "window": 0, "pane": 0}
+    with patch.object(companion.Tmux, "exists", return_value=True), \
+         patch.object(companion.Tmux, "first_pane", return_value=pane), \
+         patch.object(companion.Tmux, "check") as check, \
+         patch.object(companion, "pane_agent", return_value={"state": "running", "status": "shell"}), \
+         patch.object(companion, "listener_presence", return_value={"state": "listening", "pid": 5}), \
+         patch.object(companion, "_wheel_state", return_value="registered"), \
+         patch.object(companion, "_last_commit", return_value=""):
+        result = CliRunner().invoke(main, ["companion", "open", "--episode", "339", "--archive", "--run"])
+    assert result.exit_code == 4, result.output
+    assert "archive refused" in result.output
+    check.assert_not_called()
+    assert not (state / "sessions.db").exists()

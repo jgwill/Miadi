@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { getModelConfig, getDefaultModelConfig } from "@/lib/openai-config"
 import type { OpenAIRequest } from "@/types/openai-config"
+import { validateApiToken } from "@/lib/api-access"
 
 // Initialize Redis client
 const redis = new Redis({
@@ -9,32 +10,15 @@ const redis = new Redis({
 })
 
 // Reuse the validateToken function from memory API
-function validateToken(request: Request, requireWriter = false): boolean {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  if (requireWriter) {
-    // For operations that require writer access, check against the writer token
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
-  } else {
-    // For read operations, check against either token (writers can also read)
-    return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
-  }
+async function validateToken(request: Request, requireWriter = false): Promise<boolean> {
+  return validateApiToken(request, requireWriter)
 }
 
 // POST endpoint to make OpenAI API requests
 export async function POST(request: Request) {
   try {
-    // Validate the token (either reader or writer)
-    if (!validateToken(request)) {
+    // Provider calls consume server authority and require writer access. #657
+    if (!(await validateToken(request, true))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

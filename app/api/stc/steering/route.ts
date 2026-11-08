@@ -1,3 +1,4 @@
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 /**
  * GET  /api/stc/steering — the editable prompt set plus target status.
  * PUT  /api/stc/steering — replace the config (validated, backed up, atomic).
@@ -33,15 +34,13 @@ import {
  *
  * Ref: jgwill/Miadi#556
  */
-function isAuthorizedWriter(request: Request): boolean {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-  return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
-  );
+async function isAuthorizedWriter(request: Request): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const config = loadSteeringConfig();
     const status = await steeringStatus();
@@ -59,7 +58,9 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  if (!isAuthorizedWriter(request)) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
+  if (!(await isAuthorizedWriter(request))) {
     if (process.env.NODE_ENV === 'production') {
       trace('stc.steering.unauthorized', { method: 'PUT' });
       return NextResponse.json(
@@ -106,6 +107,8 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   let body: Record<string, any>;
   try {
     body = await request.json();
@@ -169,6 +172,10 @@ export async function POST(request: Request) {
       triageKey: vars.triageKey,
       workspacePath: vars.workspacePath,
       workspaceExists: vars.workspaceExists,
+      // The composed, honest sentence — including the case where nothing was
+      // resolved and therefore nothing was checked. The UI must render this
+      // rather than inferring "missing" from workspaceExists !== 'true'.
+      workspaceClause: vars.workspaceClause,
       unresolved,
       warnings,
     });

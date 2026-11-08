@@ -1,12 +1,15 @@
 [submodule "llms"]
 	path = llms
 	url = git@github.com:jgwill/llms-txt.git
-[submodule "lib/coaia-narrative"]
-	path = lib/coaia-narrative
-	url = git@github.com:avadisabelle/coaia-narrative.git
-[submodule "lib/ncp"]
-	path = lib/ncp
-	url = git@github.com:avadisabelle/holisticagnostic-narrative-context-protocol.git
 [submodule "runtime/hermes-agent"]
 	path = runtime/hermes-agent
 	url = https://github.com/NousResearch/hermes-agent.git
+	update = none
+[submodule "runtime/swarmclaw"]
+	path = runtime/swarmclaw
+	url = https://github.com/swarmclawai/swarmclaw.git
+	update = none
+[submodule "runtime/plannotator-tui"]
+	path = runtime/plannotator-tui
+	url = https://github.com/miadisabelle/mia-plannotator-tui.git
+	update = none

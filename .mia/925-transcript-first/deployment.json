@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-11-04T14:26:06.799Z",
+  "endpoint": "https://mcp.sanctuaireagentique.com/mcp",
+  "service": "@miadi/connector",
+  "version": "0.1.19",
+  "reading_workflow": {
+    "contract": "transcript-first-v1",
+    "provider_runtime": "not_configured",
+    "transcript_store": "private connector ledger source-part receipts before generation",
+    "import": "blocked_until_authenticated_sha256_cas_v1_handshake",
+    "publication": "separate_exact_candidate_approval"
+  },
+  "tools": {
+    "request_screenwalk_reading": "live, contribute, needs_approval (host provider adapter required; stops at editorial decision)",
+    "request_reading_import": "live, contribute, needs_approval (exact public import; atomic service contract required)"
+  },
+  "miadi": "reachable",
+  "source_commit": "b8413caa01f48772e73716058c93d442698b8ed9",
+  "merge_commit": "92ffd3b0f2b84164868d8a32bfe7587038d67cc2",
+  "pr": "https://github.com/jgwill/Miadi/pull/927",
+  "deployment": "workspace connector build and user-service restart; no package publication",
+  "process": {
+    "pid": 441577,
+    "started_at": "2026-11-04T14:25:20Z",
+    "active": true
+  },
+  "artifacts": {
+    "workflow_js_sha256": "8566a035adc2e48a648381ce4df1a77e015b40a8dcec0253eb29c7bdd631722b",
+    "privacy_js_sha256": "cb7b687d31ccee7c3a3d4891a67a2592854f87f3f44c87676eda683aecf0230a",
+    "tools_js_sha256": "1ee114504af980305bb8c0200a0198152ec006fdcbb4130c38bc8c71cfd199ea"
+  },
+  "rollback": {
+    "source_commit": "3a4d6e09",
+    "built_backup": "/tmp/miadi-925-rollback/packages/connector/dist",
+    "build_verified": true
+  },
+  "production_pipeline": "blocked until verified runtime and negotiated remote atomic import; no real video processed"
+}

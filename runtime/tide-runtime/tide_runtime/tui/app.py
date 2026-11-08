@@ -1,6 +1,11 @@
 """Tide Runtime Studio — Textual TUI workspace IDE.
 
 Launch via: tide studio
+
+Note: Textual's Linux driver writes its render frames to stderr by design
+(``textual.drivers.linux_driver.LinuxDriver._file = sys.__stderr__``). So
+``tide studio 2>log`` sends the live UI into ``log`` and leaves the terminal
+blank — redirect stdout, never stderr, when capturing Studio output.
 """
 # Ref: jgwill/Miadi#265
 
@@ -18,12 +23,23 @@ from rich.markup import escape
 from rich.text import Text
 from textual import events, work
 from textual.app import App, ComposeResult
-from textual.containers import Container, Horizontal, ScrollableContainer, Vertical
+from textual.containers import Container, Horizontal, ScrollableContainer, Vertical, VerticalScroll
 from textual.message import Message
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Input, Label, ListItem, ListView, Markdown, Static, TextArea
 
+from .event_log import EventLog
+from .focus_pane import FocusPane
 from .new_project_screen import NewProjectScreen
+from .presence_engine import PresenceEngine, hue_for_direction
+from .presence_rail import PresenceRail
+from tide_runtime.herdr import (
+    HerdrAgent,
+    HerdrRunner,
+    list_agents,
+    read_pane,
+    send_line,
+)
 from .project import (
     PROJECT_CONFIG_DIRNAME,
     PROJECT_CONFIG_DISPLAY,
@@ -66,6 +82,37 @@ def _is_controller_mode(mode: str) -> bool:
 
 def _clamp(value: float, minimum: float, maximum: float) -> float:
     return max(minimum, min(maximum, value))
+
+
+# Keyboard nudge for the ctrl-arrow panel resize (D7), in layout percent.
+_RESIZE_STEP_PERCENT = 4.0
+
+# Compact footer key legend — kept short so the cwd/domain/mode fields ahead of
+# it stay on screen at ~106 columns (the StatusBar clips, it never wraps).
+_STATUS_KEYS_HINT = (
+    "e=explorer f=files w=workspace  g=go  focus:⏎/e/x/s=steer ⌫=dismiss  "
+    "n/o/a/s/r  ^S=save  q=quit ?=help"
+)
+
+
+def _shorten_cwd(cwd: Path | str, max_len: int = 30) -> str:
+    """Compact, home-relative cwd for the footer.
+
+    A full path longer than the row collapses the whole StatusBar to a bare
+    ``cwd:`` (the long token word-wraps onto a hidden second line). Shortening
+    it keeps the domain/mode fields visible instead.
+    """
+    text = str(cwd)
+    home = str(Path.home())
+    if text == home:
+        return "~"
+    if text.startswith(home + "/"):
+        text = "~/" + text[len(home) + 1 :]
+    if len(text) <= max_len:
+        return text
+    segments = [seg for seg in text.split("/") if seg]
+    tail = "…/" + "/".join(segments[-2:])
+    return tail if len(tail) <= max_len else "…" + tail[-(max_len - 1) :]
 
 
 @dataclass(frozen=True)
@@ -185,9 +232,16 @@ class FileExplorer(Static):
         if not items:
             items.append(FileExplorerEntry(None, Text("(empty)", style="dim")))
         await listing.extend(items)
+        # Land a visible cursor on the first row so a focused list has an
+        # Enter target and the user can see where keystrokes will act (D4).
+        if listing.children:
+            listing.index = 0
 
     def focus_list(self) -> None:
-        self.query_one("#explorer-list", ListView).focus()
+        listing = self.query_one("#explorer-list", ListView)
+        if listing.index is None and listing.children:
+            listing.index = 0
+        listing.focus()
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         item = event.item
@@ -263,16 +317,27 @@ class WorkspacePanel(Static):
         self.query_one("#sessions-table", DataTable).loading = loading
         self.query_one("#scenes-table", DataTable).loading = loading
 
-    def set_sessions(self, sessions: list[Any]) -> None:
+    def set_sessions(
+        self,
+        sessions: list[Any],
+        observer_recorded: set[str] | None = None,
+    ) -> None:
         table = self.query_one("#sessions-table", DataTable)
         table.clear(columns=False)
         if not sessions:
             table.add_row("—", "empty", "—", "—")
             return
+        observer_recorded = observer_recorded or set()
         for session in sessions:
+            name = getattr(session, "name", "")
+            status = getattr(session, "status", "")
+            # Truth over optimism: a row this Studio recorded while in observer
+            # mode has no terminal behind it — never render it as "active" (T1).
+            if name in observer_recorded:
+                status = "recorded (observer — no terminal)"
             table.add_row(
-                getattr(session, "name", ""),
-                getattr(session, "status", ""),
+                name,
+                status,
                 str(getattr(session, "last_active", ""))[:19],
                 str(getattr(session, "session_id", ""))[:8],
             )
@@ -321,20 +386,21 @@ class FilePreviewPanel(Static):
                 tab_behavior="indent",
             )
             with Horizontal(id="file-actions"):
+                # Compact (no border) so the label owns the single row. `flat`
+                # adds a `border: block` that, squeezed to height 2, ate the
+                # label row and left a ▄▄▄▄/▀▀▀▀ blob (D3) — so it is gone.
                 yield Button(
                     "Save",
                     variant="success",
                     id="file-save",
                     disabled=True,
                     compact=True,
-                    flat=True,
                 )
                 yield Button(
                     "Revert",
                     id="file-revert",
                     disabled=True,
                     compact=True,
-                    flat=True,
                 )
 
     def on_mount(self) -> None:
@@ -372,7 +438,10 @@ class FilePreviewPanel(Static):
             self.notify("No editable text file is loaded.", severity="warning")
             return False
         if not self.can_edit:
-            self.notify("Saving files requires controller mode.", severity="warning")
+            self.notify(
+                "read-only (observer mode) — `tide mode controller` to edit",
+                severity="warning",
+            )
             self._sync_editor_state()
             return False
 
@@ -434,11 +503,28 @@ class PanelResizeHandle(Static):
             super().__init__()
 
     def __init__(self, axis: Literal["x", "y"], **kwargs: Any) -> None:
-        label = "|" if axis == "x" else "-"
-        super().__init__(label, **kwargs)
+        # A full-length bar instead of a lone floating dash (D5): a vertical
+        # column of ┃ between the columns, a horizontal ─ line between the rows.
+        self._bar_char = "┃" if axis == "x" else "─"
+        super().__init__(self._bar_char, **kwargs)
         self.axis = axis
         self._dragging = False
         self._last_position: float | None = None
+
+    def on_mount(self) -> None:
+        self._render_bar()
+
+    def on_resize(self, event: events.Resize) -> None:
+        self._render_bar()
+
+    def _render_bar(self) -> None:
+        """Fill the handle's whole span so it reads as a grab bar, not a dash."""
+        if self.axis == "x":
+            height = max(1, self.size.height)
+            self.update("\n".join(self._bar_char for _ in range(height)))
+        else:
+            width = max(1, self.size.width)
+            self.update(self._bar_char * width)
 
     def _event_position(self, event: events.MouseEvent) -> float:
         if self.axis == "x":
@@ -482,8 +568,10 @@ class StatusBar(Static):
         prefix = f"[dim]{escape(message)}[/dim]  │  " if message else ""
         self.update(
             prefix
-            + f"cwd: {escape(str(cwd))}  │  domain: [cyan]{escape(domain or 'unknown')}[/cyan]"
-            + f"  │  mode: [bold]{escape(mode)}[/bold]  │  Keys: n=new o=open a=activate s=session r=refresh ctrl+s=save q=quit ?=help drag dividers=resize"
+            + f"cwd: {escape(_shorten_cwd(cwd))}  │  "
+            + f"domain: [cyan]{escape(domain or '—')}[/cyan]  │  "
+            + f"mode: [bold]{escape(mode)}[/bold]  │  "
+            + f"[dim]{escape(_STATUS_KEYS_HINT)}[/dim]"
         )
 
 
@@ -557,10 +645,15 @@ class HelpScreen(ModalScreen[None]):
 
     #help-dialog {
         width: 80;
-        height: 24;
+        height: 90%;
+        max-height: 34;
         border: round $accent;
         background: $surface;
         padding: 1 2;
+    }
+
+    #help-body {
+        height: 1fr;
     }
 
     #help-close {
@@ -576,15 +669,49 @@ class HelpScreen(ModalScreen[None]):
         help_text = """
 # Tide Runtime Studio
 
+## Focus (where the keys go)
+
+- **e** — focus the Explorer file list
+- **f** — Files: swap the center back to the File editor/preview
+- **w** — focus the Workspace panel (sessions/scenes)
+
+The panel holding focus shows a highlighted border.
+
+## Focus Pane (steering the focused agent)
+
+Landing on an agent in the Presence Rail (click, or **g**) swaps the center to
+the Focus Pane — that agent's events, live pane tail, and a steer row. With the
+Focus Pane focused:
+
+- **Enter** — approve (send `y`)
+- **e** — edit: open a prompt prefilled with `y`, then send the entered line
+- **x** — reject (send `n`)
+- **s** — send…: open a prompt and send a free line
+- **Backspace** — dismiss: acknowledge a blocked claim locally (drops it from
+  the tally) without answering it — always allowed
+
+Steering is **controller-only**: in observer mode the steer keys speak the
+elevation truth and send nothing. Dismiss is a local acknowledgement, not
+steering, so it works in either mode.
+
+## Actions
+
 - **n** — create `.miadi/tide.yaml` in the current directory
 - **o** — discover and open the nearest project file
 - **a** — record the current directory as an active scene
 - **s** — create a named session for this workspace
 - **r** — reload explorer, sessions, scenes, and project metadata
 - **Ctrl+S** — save the loaded text file when Studio is in controller mode
+- **g** — go to whoever needs me (blocked first, then done)
 - **Enter** in the explorer opens directories, opens project configs, or previews regular UTF-8 text files
-- Drag the vertical divider to resize Explorer vs. the editor/workspace area
-- Drag the horizontal divider to resize the file editor vs. Workspace panel
+
+## Resize
+
+- **Ctrl+←/→** — narrow / widen the Explorer column
+- **Ctrl+↑/↓** — shrink / grow the File editor row
+- Or drag the `┃` / `─` dividers between the panels
+
+Presence legend: ◆ blocked · ● done(unread) · ◓ working · ◦ idle · ∅ unknown
 
 Studio reads from `SessionStore`, `SceneStore`, and `.miadi/tide.yaml`
 without failing when those files do not exist yet. Legacy root project
@@ -594,10 +721,14 @@ Explorer file preview is read-only in observer mode. In controller mode, the
 file panel becomes editable and writes only after an explicit Save.
         """
         with Container(id="help-dialog"):
-            with Vertical():
-                yield ScrollableContainer(Markdown(help_text))
-                with Container(id="help-close"):
-                    yield Button("Close", variant="primary", id="close")
+            yield VerticalScroll(Markdown(help_text), id="help-body")
+            with Container(id="help-close"):
+                yield Button("Close", variant="primary", id="close", compact=True)
+
+    def on_mount(self) -> None:
+        # Focus the scroller so ↑/↓/PgUp/PgDn move the body — no clipping at 38
+        # rows (D6).
+        self.query_one("#help-body", VerticalScroll).focus()
 
     def action_close(self) -> None:
         self.dismiss(None)
@@ -622,10 +753,22 @@ class TideStudio(App):
         background: $boost;
         color: $text;
         content-align: left middle;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
     }
 
     #body {
         height: 1fr;
+    }
+
+    #presence-rail {
+        width: 26%;
+        min-width: 22;
+        height: 1fr;
+    }
+
+    #presence-rail.hidden {
+        display: none;
     }
 
     FileExplorer {
@@ -634,6 +777,17 @@ class TideStudio(App):
         height: 1fr;
         border: round $primary;
         padding: 0 1;
+    }
+
+    /* Focused panel wears a bright accent border so the user always knows
+       where keystrokes land (D4). */
+    FileExplorer:focus-within {
+        border: round $accent;
+    }
+
+    #explorer-list:focus > ListItem.-highlight {
+        background: $accent;
+        color: $text;
     }
 
     PanelResizeHandle {
@@ -666,6 +820,31 @@ class TideStudio(App):
         padding: 0 1;
     }
 
+    FilePreviewPanel:focus-within {
+        border: round $success;
+    }
+
+    FilePreviewPanel.hidden {
+        display: none;
+    }
+
+    /* Center swap: the Focus Pane shares the #main-pane top slot with the
+       FilePreviewPanel — one is hidden while the other holds the center. */
+    FocusPane {
+        width: 1fr;
+        height: 40%;
+        min-height: 12;
+        border: round $accent;
+    }
+
+    FocusPane.hidden {
+        display: none;
+    }
+
+    FocusPane:focus-within {
+        border: round $success;
+    }
+
     #row-resize-handle {
         width: 1fr;
         height: 1;
@@ -676,6 +855,10 @@ class TideStudio(App):
         height: 1fr;
         border: round $secondary;
         padding: 0 1;
+    }
+
+    WorkspacePanel:focus-within {
+        border: round $accent;
     }
 
     #explorer-path {
@@ -694,7 +877,7 @@ class TideStudio(App):
     }
 
     #file-actions {
-        height: 2;
+        height: 1;
         margin-top: 0;
         align-horizontal: right;
     }
@@ -703,7 +886,7 @@ class TideStudio(App):
     #file-revert {
         width: 10;
         min-width: 8;
-        height: 2;
+        height: 1;
         margin-left: 1;
     }
 
@@ -732,6 +915,8 @@ class TideStudio(App):
         padding: 0 1;
         background: $panel;
         color: $text-muted;
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
     }
     """
 
@@ -743,10 +928,24 @@ class TideStudio(App):
         ("s", "new_session", "New Session"),
         ("r", "refresh", "Refresh"),
         ("ctrl+s", "save_file", "Save File"),
+        ("g", "go_to_needer", "Go to whoever needs me"),
+        # Focus jumps — the user can always steer keystrokes to a panel (D4).
+        ("e", "focus_explorer", "Focus Explorer"),
+        ("f", "toggle_files", "Files"),
+        ("w", "focus_workspace", "Focus Workspace"),
+        # Keyboard-only panel resize (D7).
+        ("ctrl+left", "shrink_explorer", "Explorer −"),
+        ("ctrl+right", "grow_explorer", "Explorer +"),
+        ("ctrl+up", "shrink_file", "File −"),
+        ("ctrl+down", "grow_file", "File +"),
         ("?", "help", "Help"),
     ]
 
-    def __init__(self, start_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        start_path: str | Path | None = None,
+        herdr_runner: "HerdrRunner | None" = None,
+    ) -> None:
         super().__init__()
         self.cwd = Path(start_path or os.getcwd()).expanduser().resolve()
         self.config: Any = None
@@ -757,13 +956,41 @@ class TideStudio(App):
         self._runtime_warning_sent = False
         self._explorer_width_percent = _DEFAULT_EXPLORER_WIDTH_PERCENT
         self._file_preview_height_percent = _DEFAULT_FILE_PREVIEW_HEIGHT_PERCENT
+        # Names this Studio recorded while in observer mode (no terminal spawned)
+        # — displayed truthfully rather than as "active" (T1).
+        self._observer_recorded_sessions: set[str] = set()
+
+        # Presence Rail state — the herdr-observer seam (Ref: jgwill/Miadi#265).
+        self._herdr_runner = herdr_runner
+        self._presence_engine = PresenceEngine()
+        self._presence_seeded = False
+        self._needer_index = 0
+        self._poll_seconds = float(os.environ.get("TIDE_PRESENCE_POLL_SECONDS", "3"))
+        self._presence_timer = None
+        self._herdr_available: bool | None = None
+        self._presence_agents: list[HerdrAgent] = []
+        # cwd → domain hue, and a lazily-built detector shared across agents.
+        self._hue_cache: dict[str, str | None] = {}
+        self._presence_detector: Any = None
+        self._presence_detector_built = False
+
+        # Focus Pane / steering-layer state (Ref: jgwill/Miadi#265). The center
+        # top slot swaps between the file preview and one focused agent; a
+        # per-pane event ring + a tail poller feed that agent's detail surface.
+        self._selected_focus_pane_id: str | None = None
+        self._tail_poll_seconds = float(os.environ.get("TIDE_TAIL_POLL_SECONDS", "2"))
+        self._tail_lines = int(os.environ.get("TIDE_TAIL_LINES", "12"))
+        self._tail_timer = None
+        self._event_log = EventLog()
 
     def compose(self) -> ComposeResult:
         yield Static(id="topbar")
         with Horizontal(id="body"):
+            yield PresenceRail(id="presence-rail")
             yield FileExplorer(self.cwd)
             yield PanelResizeHandle("x", id="column-resize-handle")
             with Vertical(id="main-pane"):
+                yield FocusPane(id="focus-pane", classes="hidden")
                 yield FilePreviewPanel()
                 yield PanelResizeHandle("y", id="row-resize-handle")
                 yield WorkspacePanel()
@@ -781,9 +1008,24 @@ class TideStudio(App):
         self.refresh_workspace()
         self.query_one(FileExplorer).focus_list()
 
+        # Presence starts silent — the rail stays hidden until herdr answers.
+        # One immediate poll, then a steady tick (backed off when herdr is absent).
+        self.query_one(PresenceRail).set_available(False)
+        self._presence_tick()
+        self._presence_timer = self.set_interval(self._poll_seconds, self._presence_tick)
+
+        # The focused agent's pane tail refreshes on its own cadence — a no-op
+        # until an agent is selected, so it costs nothing while the center shows
+        # the file preview.
+        self._tail_timer = self.set_interval(self._tail_poll_seconds, self._tail_tick)
+
     def _apply_panel_layout(self) -> None:
         self.query_one(FileExplorer).styles.width = f"{self._explorer_width_percent}%"
-        self.query_one(FilePreviewPanel).styles.height = f"{self._file_preview_height_percent}%"
+        height = f"{self._file_preview_height_percent}%"
+        self.query_one(FilePreviewPanel).styles.height = height
+        # The Focus Pane shares the slot — it tracks the same height so the swap
+        # is seamless.
+        self.query_one(FocusPane).styles.height = height
         self.query_one(WorkspacePanel).styles.height = "1fr"
 
     def _resize_columns(self, delta_columns: float) -> None:
@@ -817,10 +1059,24 @@ class TideStudio(App):
             self._resize_rows(message.delta)
 
     def _update_chrome(self, message: str = "") -> None:
+        tally = ""
+        if self._herdr_available:
+            blocked, done = self._presence_engine.tally(self._presence_agents)
+            tally = (
+                "    all clear ∿"
+                if blocked == 0 and done == 0
+                else f"    ⟨ {blocked} blocked · {done} done ⟩"
+            )
+        project_name = self.project.name if self.project else ""
+        project_chip = (
+            f"  ·  project: [b]{escape(project_name)}[/b]" if project_name else ""
+        )
         self.query_one("#topbar", Static).update(
             f"[bold]🧭 Tide Runtime Studio[/bold]    "
-            f"[reverse]{escape(self.mode_label)}[/reverse] "
-            f"[reverse]{escape(self.detected_domain or 'unknown')}[/reverse]"
+            f"mode: [reverse] {escape(self.mode_label)} [/reverse]"
+            f"  ·  domain: [reverse] {escape(self.detected_domain or '—')} [/reverse]"
+            f"{project_chip}"
+            f"{tally}"
         )
         self.query_one(StatusBar).update_status(
             self.cwd,
@@ -877,6 +1133,7 @@ class TideStudio(App):
         self._load_runtime_context()
         workspace = self.query_one(WorkspacePanel)
         self.query_one(FilePreviewPanel).set_mode(self.mode_label)
+        self.query_one(FocusPane).set_mode(self.mode_label)
         workspace.set_loading(True)
         workspace.set_project(self.project, self.project_root)
         await self.query_one(FileExplorer).refresh_listing(self.cwd)
@@ -941,7 +1198,7 @@ class TideStudio(App):
             except Exception as exc:
                 self.notify(f"Workspace load failed: {exc}", severity="warning")
 
-        workspace.set_sessions(sessions)
+        workspace.set_sessions(sessions, self._observer_recorded_sessions)
         workspace.set_scenes(scenes)
         workspace.set_loading(False)
 
@@ -951,6 +1208,323 @@ class TideStudio(App):
 
     def action_refresh(self) -> None:
         self.refresh_workspace()
+
+    # ── focus jumps (D4) ─────────────────────────────────────────────────
+    def action_focus_explorer(self) -> None:
+        self.query_one(FileExplorer).focus_list()
+
+    def action_toggle_files(self) -> None:
+        """`f` — return the center to the file preview, swapping the Focus Pane
+        out. The FilePreviewPanel is only hidden, never removed, so its file
+        editing surface stays queryable."""
+        self._show_center("files")
+        self.query_one("#file-text", TextArea).focus()
+
+    def action_focus_workspace(self) -> None:
+        self.query_one("#sessions-table", DataTable).focus()
+
+    # ── keyboard panel resize (D7) ───────────────────────────────────────
+    def _nudge_explorer(self, delta_percent: float) -> None:
+        self._explorer_width_percent = _clamp(
+            self._explorer_width_percent + delta_percent,
+            _MIN_EXPLORER_WIDTH_PERCENT,
+            _MAX_EXPLORER_WIDTH_PERCENT,
+        )
+        self._apply_panel_layout()
+        self._update_chrome(f"Explorer {self._explorer_width_percent:.0f}%")
+
+    def _nudge_file(self, delta_percent: float) -> None:
+        self._file_preview_height_percent = _clamp(
+            self._file_preview_height_percent + delta_percent,
+            _MIN_FILE_PREVIEW_HEIGHT_PERCENT,
+            _MAX_FILE_PREVIEW_HEIGHT_PERCENT,
+        )
+        self._apply_panel_layout()
+        self._update_chrome(f"File panel {self._file_preview_height_percent:.0f}%")
+
+    def action_grow_explorer(self) -> None:
+        self._nudge_explorer(_RESIZE_STEP_PERCENT)
+
+    def action_shrink_explorer(self) -> None:
+        self._nudge_explorer(-_RESIZE_STEP_PERCENT)
+
+    def action_grow_file(self) -> None:
+        self._nudge_file(_RESIZE_STEP_PERCENT)
+
+    def action_shrink_file(self) -> None:
+        self._nudge_file(-_RESIZE_STEP_PERCENT)
+
+    # ── presence (herdr observer seam) ───────────────────────────────────
+    def _presence_tick(self) -> None:
+        """Timer hook — kick an exclusive presence poll worker."""
+        self.poll_presence()
+
+    @work(exclusive=True, group="presence")
+    async def poll_presence(self) -> None:
+        await self._poll_presence()
+
+    async def _poll_presence(self) -> None:
+        """Read the herd once, diff into transitions, and repaint the rail.
+
+        Observer-only: never mutates herdr. Degrades silently to a hidden rail
+        when herdr is absent, backing the tick off to 15s until it recovers.
+        """
+        available, agents = await asyncio.to_thread(list_agents, self._herdr_runner)
+        rail = self.query_one(PresenceRail)
+
+        if not available:
+            was_available = self._herdr_available
+            self._herdr_available = False
+            rail.set_available(False)
+            self._update_chrome()
+            if was_available is not False:
+                # available/None → unavailable: slow the tick to spare the host.
+                self._set_poll_interval(15.0)
+            return
+
+        recovered = self._herdr_available is False
+        self._herdr_available = True
+        if recovered:
+            self._set_poll_interval(self._poll_seconds)
+
+        rail.set_available(True)
+        transitions = self._presence_engine.poll(agents)
+        self._presence_agents = agents
+
+        # Every transition joins its pane's event ring; if the human is looking
+        # at that pane in the Focus Pane, refresh the events block in place.
+        for transition in transitions:
+            self._event_log.record_transition(transition)
+        if self._selected_focus_pane_id is not None:
+            self.query_one(FocusPane).set_events(
+                self._event_log.events(self._selected_focus_pane_id, limit=8)
+            )
+
+        rail.update_agents(agents, self._presence_engine, self._hue_for_agent)
+        rail.set_tally(*self._presence_engine.tally(agents))
+        self._update_chrome()
+
+        if not self._presence_seeded:
+            # First sight of the herd — adopt it as baseline, stay quiet.
+            self._presence_seeded = True
+        else:
+            self._notify_transitions(transitions)
+
+    def _set_poll_interval(self, seconds: float) -> None:
+        """Swap the presence tick to a new cadence, replacing the timer."""
+        if self._presence_timer is not None:
+            self._presence_timer.stop()
+        self._presence_timer = self.set_interval(seconds, self._presence_tick)
+
+    def _presence_domain_detector(self) -> Any:
+        """Lazily build one DomainDetector, mirroring _load_runtime_context."""
+        if self._presence_detector_built:
+            return self._presence_detector
+        self._presence_detector_built = True
+        self._presence_detector = None
+        if DomainDetector is not None:
+            try:
+                self._presence_detector = DomainDetector(
+                    getattr(self.config, "domains_config_path", None)
+                )
+            except Exception:
+                self._presence_detector = None
+        return self._presence_detector
+
+    def _hue_for_agent(self, agent: "HerdrAgent") -> str | None:
+        """Domain hue for an agent's cwd — medicine-wheel direction → hue, cached."""
+        cwd = getattr(agent, "cwd", None)
+        if not cwd:
+            return None
+        cwd = str(cwd)
+        if cwd in self._hue_cache:
+            return self._hue_cache[cwd]
+
+        hue: str | None = None
+        try:
+            detector = self._presence_domain_detector()
+            if detector is not None:
+                match = detector.detect_from_path(cwd)
+                if match is not None:
+                    direction = None
+                    for domain in detector.domains:
+                        if domain.name == match.domain_id:
+                            direction = domain.direction
+                            break
+                    hue = hue_for_direction(direction)
+        except Exception:
+            hue = None
+
+        self._hue_cache[cwd] = hue
+        return hue
+
+    def _notify_transitions(self, transitions: list[Any]) -> None:
+        """Toast the claiming transitions only — blocked (warn), done (info)."""
+        claiming = [t for t in transitions if t.to_status in ("blocked", "done")]
+        shown = 0
+        for transition in claiming:
+            if shown >= 3:
+                break
+            agent = transition.agent
+            name = (
+                (getattr(agent, "label", None) or "").strip()
+                or (getattr(agent, "agent", None) or "").strip()
+                or transition.pane_id
+                or "agent"
+            )
+            if transition.to_status == "blocked":
+                self.notify(f"◆ {name} blocked", severity="warning")
+            else:
+                self.notify(f"● {name} finished", severity="information")
+            shown += 1
+        remaining = len(claiming) - shown
+        if remaining > 0:
+            self.notify(f"…and {remaining} more")
+
+    def action_go_to_needer(self) -> None:
+        """Hero verb `g` — jump to whoever claims the human, urgency-first."""
+        queue = self._presence_engine.claim_queue(self._presence_agents)
+        if not queue:
+            self.notify("all clear ∿")
+            self._needer_index = 0
+            return
+        pane_id = queue[self._needer_index % len(queue)]
+        self.query_one(PresenceRail).select_pane(pane_id)
+        self._focus_agent(pane_id)
+        self._needer_index += 1
+
+    def on_presence_rail_agent_selected(self, message: PresenceRail.AgentSelected) -> None:
+        """Looking is acknowledgement — a looked-at done self-clears to idle."""
+        if self._presence_engine.acknowledge(message.pane_id):
+            rail = self.query_one(PresenceRail)
+            rail.update_agents(self._presence_agents, self._presence_engine, self._hue_for_agent)
+            rail.set_tally(*self._presence_engine.tally(self._presence_agents))
+            self._update_chrome()
+        # Landing on an agent brings it into the Focus Pane center.
+        self._focus_agent(message.pane_id)
+
+    # ── focus pane / steering layer (Ref: jgwill/Miadi#265) ──────────────
+    def _show_center(self, which: str) -> None:
+        """Swap the #main-pane top slot between the file preview and the Focus
+        Pane. ``which`` is ``"focus"`` or ``"files"``. Hidden ≠ removed — the
+        FilePreviewPanel stays queryable so its file tests keep passing."""
+        show_focus = which == "focus"
+        self.query_one(FocusPane).set_class(not show_focus, "hidden")
+        self.query_one(FilePreviewPanel).set_class(show_focus, "hidden")
+
+    def _name_for_pane(self, pane_id: str) -> str:
+        """Human name for a pane — agent, then label, then the pane id itself."""
+        agent = next(
+            (a for a in self._presence_agents if a.pane_id == pane_id), None
+        )
+        if agent is None:
+            return pane_id
+        return (
+            (getattr(agent, "agent", None) or "").strip()
+            or (getattr(agent, "label", None) or "").strip()
+            or pane_id
+        )
+
+    def _focus_agent(self, pane_id: str) -> None:
+        """Bring one detected agent into the Focus Pane center and focus it."""
+        agent = next(
+            (a for a in self._presence_agents if a.pane_id == pane_id), None
+        )
+        if agent is None:
+            return
+        self._selected_focus_pane_id = pane_id
+        self._show_center("focus")
+        fp = self.query_one(FocusPane)
+        status = self._presence_engine.effective_status(agent)
+        fp.set_agent(agent, status, self.mode_label, self._hue_for_agent(agent))
+        fp.set_events(self._event_log.events(pane_id, limit=8))
+        fp.set_tail("")
+        self.poll_tail()
+        fp.focus()
+
+    # ── pane-tail poller (three layers, mirrors the presence poller) ─────
+    def _tail_tick(self) -> None:
+        """Timer hook — refresh the focused pane's tail, if one is selected."""
+        if self._selected_focus_pane_id is not None:
+            self.poll_tail()
+
+    @work(exclusive=True, group="tail")
+    async def poll_tail(self) -> None:
+        await self._poll_tail()
+
+    async def _poll_tail(self) -> None:
+        """Read the focused pane's recent tail once and paint it (read-only).
+
+        Guards a selection race: the pane id is captured before the blocking
+        read and re-checked after — if the human moved to another agent while
+        the thread ran, the stale tail is discarded rather than painted over the
+        new selection.
+        """
+        pane_id = self._selected_focus_pane_id
+        if pane_id is None or not self._herdr_available:
+            return
+        result = await asyncio.to_thread(
+            read_pane, pane_id, self._tail_lines, self._herdr_runner
+        )
+        if self._selected_focus_pane_id != pane_id:
+            return
+        if result.available:
+            self.query_one(FocusPane).set_tail(result.text)
+
+    # ── steering (controller-gated, honest toasts) ──────────────────────
+    def on_focus_pane_steer_requested(self, message: FocusPane.SteerRequested) -> None:
+        """Steer the focused agent — gated to controller mode with a live herd.
+
+        Defense in depth: the widget already short-circuits observer mode, but
+        the app re-checks so no path reaches herdr without controller +
+        availability. Empty edit/send text is dropped; approve/reject carry the
+        canned ``y``/``n``.
+        """
+        if not (_is_controller_mode(self.mode_label) and self._herdr_available):
+            self.notify(
+                "observer — `tide mode controller` (human-only) to steer",
+                severity="warning",
+            )
+            return
+        text = message.text or ""
+        if message.verb in ("edit", "send"):
+            text = text.strip()
+            if not text:
+                return
+        elif message.verb not in ("approve", "reject"):
+            return
+        self.run_worker(
+            self._steer_worker(message.pane_id, text), exclusive=False
+        )
+
+    async def _steer_worker(self, pane_id: str, text: str) -> None:
+        """Type + submit a line to one pane through the herdr send seam, then
+        toast the outcome honestly — a failed Enter names that the text was
+        typed but left unsubmitted, never a silent half-send."""
+        result = await asyncio.to_thread(
+            send_line, pane_id, text, True, self._herdr_runner
+        )
+        name = self._name_for_pane(pane_id)
+        if result.ok and result.submitted:
+            self.notify(f"sent to {name}")
+        else:
+            # Any failure is spoken verbatim (covers submitted=False and the
+            # agent-send failure), severity error.
+            self.notify(result.error, severity="error")
+
+    def on_focus_pane_dismiss_requested(self, message: FocusPane.DismissRequested) -> None:
+        """Rail-local acknowledgement of a blocked claim — no steering, no gate.
+
+        The glyph stays ◆ (honest); the claim drops from the tally + claim queue
+        until a fresh blocked transition re-arms it."""
+        if not self._presence_engine.dismiss(message.pane_id):
+            return
+        rail = self.query_one(PresenceRail)
+        rail.update_agents(
+            self._presence_agents, self._presence_engine, self._hue_for_agent
+        )
+        rail.set_tally(*self._presence_engine.tally(self._presence_agents))
+        self._update_chrome()
 
     def action_new_project(self) -> None:
         self.push_screen(
@@ -1004,6 +1578,15 @@ class TideStudio(App):
         self.run_worker(self._new_session_worker(session_name), exclusive=False)
 
     async def _new_session_worker(self, session_name: str) -> None:
+        controller = _is_controller_mode(self.mode_label)
+        # Pre-flight the mode once: in observer mode no terminal will spawn, so
+        # name the human elevation path up front — never auto-elevate (T1).
+        if not controller:
+            self.notify(
+                "observer mode — no terminal will spawn; "
+                "`tide mode controller` (human-only) to run sessions",
+                severity="warning",
+            )
         self.notify(f"Creating session {session_name}")
         result = await self._run_subprocess(["tide", "session", "new", session_name, "--run"], cwd=self.cwd)
 
@@ -1020,6 +1603,13 @@ class TideStudio(App):
             except Exception as exc:
                 self.notify(f"Session store update failed: {exc}", severity="warning")
 
+        # A record made without a controller terminal is displayed truthfully,
+        # never as "active" (T1).
+        if local_recorded and not controller:
+            self._observer_recorded_sessions.add(session_name)
+        elif controller:
+            self._observer_recorded_sessions.discard(session_name)
+
         if result is None:
             await self._refresh_ui_state()
             return
@@ -1027,6 +1617,11 @@ class TideStudio(App):
         if result.returncode == 0:
             suffix = " (recorded in SessionStore)" if local_recorded else ""
             self.notify(f"Session ready: {session_name}{suffix}")
+        elif not controller and local_recorded:
+            self.notify(
+                f"recorded {session_name} (observer — no terminal)",
+                severity="warning",
+            )
         else:
             detail = (result.stderr or result.stdout or "session command failed").strip().splitlines()[-1]
             severity = "warning" if local_recorded else "error"

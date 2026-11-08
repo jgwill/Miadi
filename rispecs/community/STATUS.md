@@ -1,0 +1,8 @@
+2026-09-18: **Not the source of truth.** These ten files were carried in from STPB-era work (jgwill/Miadi#318) before the community layer existed. The implementation that exists is elsewhere and is what to read first:
+
+- the shape (people, roles, permission map, circles, memberships, invitations, credentials, audit, community config): `@medicine-wheel/community-identity` (jgwill/medicine-wheel `src/community-identity/`, 0.14.4) and the wheel door in `@medicine-wheel/client` (0.14.4, `nodes.remove` included);
+- Miadi's doors: `lib/identity.ts`, `app/api/identity/**`, `app/api/circles/**`, `app/api/ceremony/[id]/**`; pages `/me`, `/register`, `/circles`, `/circles/[id]`, `/admin`; components under `components/community/` (`circle-admin.tsx` is the shared circle management: edit, members with seat/remove/hand-over/leave, invitations with role/uses/expiry/revoke) and `components/admin/` (`person-detail.tsx` manages one person: profile, role, status, API access, tokens, circles, deletion);
+- standing in a circle comes from the seat: its facilitator and an admin manage, invite and open ceremonies there whatever their platform role; another member needs the permission (`invite_members`, `facilitate_ceremony`), with the community's role grants applied (`may()` in `lib/identity.ts`). Emails are seen by whoever manages the seating, not by every member;
+- the record: jgwill/Miadi#647 and episode miadi-chronicle://349 (`review-claude-1-260918.md` holds Guillaume's decisions).
+
+Where a file here disagrees with the code, the code is current. Revise or archive these files (`_archived_*`) when the community layer's own rispec is written; do not implement from them.

@@ -1,0 +1,92 @@
+{
+ "provider": "pi",
+ "case": "busy",
+ "version": "1.4.0",
+ "session_id": "01a1b35f-ecb8-73fd-b9cb-f72ed84655c1",
+ "started_at": "2026-11-07T00:19:19.831Z",
+ "ended_at": "2026-11-07T00:20:26.103Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "pi_steer_queue",
+  "typed": false,
+  "forwarded": true,
+  "ms": 38
+ },
+ "before_drop": [
+  "step-1"
+ ],
+ "count": [
+  "step-1",
+  "step-2",
+  "PIVOT-942"
+ ],
+ "steps_after_correction": 1,
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "pi",
+  "behavior": "expected_action_seen",
+  "note": "Pi coding agent's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:19:56.051Z connector",
+   "forwarded_to_runtime 2026-11-07T00:19:56.046Z connector",
+   "queued_at_runtime 2026-11-07T00:19:56.046Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:19:56.810Z runtime_hook",
+   "in_model_request 2026-11-07T00:20:07.536Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:20:07.534Z pi_session",
+   "acknowledged 2026-11-07T00:20:10.504Z pi_session",
+   "behavior_adjusted 2026-11-07T00:20:10.504Z pi_session"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:20:10.504Z",
+    "tool": "bash",
+    "input": "{\"command\":\"echo PIVOT-942 >> count.txt\",\"timeout\":20}"
+   }
+  ]
+ },
+ "delivery_at_once": {
+  "state": "queued_at_runtime",
+  "provider": "pi",
+  "continuation": "next_tool_or_turn_end",
+  "note": "It waits in the session's inbox. Pi coding agent takes it within a second or two, and it reaches the model at the agent's next step. This does not yet show the model read it.",
+  "receipts": [
+   "authorized 2026-11-07T00:19:56.051Z connector",
+   "forwarded_to_runtime 2026-11-07T00:19:56.046Z connector",
+   "queued_at_runtime 2026-11-07T00:19:56.046Z runtime_inbox"
+  ]
+ },
+ "delivery_matches": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:19:56.810Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:c9fc33b9-2ccf-4572-9f2b-e874a0b0a69f",
+   "state": "emitted",
+   "hook_event": "pi.sendUserMessage steer"
+  },
+  {
+   "at": "2026-11-07T00:20:07.536Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:c9fc33b9-2ccf-4572-9f2b-e874a0b0a69f",
+   "state": "in_model_request",
+   "hook_event": "context"
+  }
+ ],
+ "inbox": {
+  "pending": 0,
+  "claimed": 1,
+  "expired": 0,
+  "withdrawn": 0,
+  "rejected": 0
+ },
+ "adapter": {
+  "provider": "pi",
+  "adapter": "@miadi/pi-session-observability",
+  "adapter_version": "0.1.2",
+  "contract": "miadi.steering/1",
+  "pane": "%66",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": "/tmp/steer-probe-pi-ajLDvW/pi-agent/sessions/--tmp-steer-probe-pi-ajLDvW-w--/2026-11-07T00-19-30-622Z_01a1b35f-ecb8-73fd-b9cb-f72ed84655c1.jsonl"
+}

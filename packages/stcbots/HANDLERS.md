@@ -46,7 +46,7 @@ When invoked, @stcmastery analyzes action completions and development patterns t
 
 **Example**:
 ```
-@stcmastery We've established a pattern for three-universe data representation
+@stcmastery We've established a pattern for three-perspective data representation
 ```
 
 ---

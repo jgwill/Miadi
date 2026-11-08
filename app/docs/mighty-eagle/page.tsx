@@ -10,14 +10,16 @@ import {
   PHASE_TENSIONS,
   PIN,
 } from "./_lib/phase-data"
+import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "MightyEagle · The Phase — Docs",
+  title: pageTitle("MightyEagle"),
   description:
     "The phase in which runtime/hermes-agent stopped being a named boundary and became a running herd.",
 }
 
-export default function MightyEagleHubPage() {
+function MightyEagleHubPage() {
   return (
     <PageShell crumb="">
       {/* Hero */}
@@ -237,4 +239,12 @@ export default function MightyEagleHubPage() {
       </footer>
     </PageShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function MightyEagleHubPageDoor() {
+  const door = await accessDoor("signed-in", "The MightyEagle documentation is for the people who work on this platform.")
+  if (door) return door
+  return <MightyEagleHubPage />
 }

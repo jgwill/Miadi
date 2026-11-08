@@ -28,6 +28,10 @@ body {
 
 @layer base {
   :root {
+    /* Tells the UA to paint scrollbars, form controls and the nav's key inputs
+     * in the matching scheme; without it the dark theme keeps light scrollbars
+     * and a light caret/autofill in every bar input. */
+    color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
@@ -63,6 +67,7 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
+    color-scheme: dark;
     --background: 0 0% 10%;
     --foreground: 0 0% 98%;
     --card: 0 0% 12%;
@@ -195,34 +200,484 @@ body {
   }
 }
 
-/* Section navigation (components/section-nav.tsx) — ported from the Medicine
- * Wheel navbar. Per-item direction accent arrives via --nav-c (set inline);
- * gold (--mw-ring) is the default. Surfaces and text use Miadi's hsl(var(--*))
- * tokens so the bar reads correctly in both the light and the dark theme. */
+/* The press of every icon control (skills/miadi-ui-signature): a gold wash on hover, .94 on press,
+ * an outline on keyboard focus, no motion under prefers-reduced-motion. A control that sets its own
+ * background inline keeps it (the filled gold confirm). jgwill/Miadi#868. */
 @layer components {
-  .nav-item {
-    white-space: nowrap;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.375rem;
+  .miadi-press { background: transparent; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 100ms ease; }
+  .miadi-press:hover:not(:disabled) { background-color: rgba(212, 168, 67, 0.12); }
+  .miadi-press:active:not(:disabled) { transform: scale(0.94); }
+  .miadi-press:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .miadi-press:disabled { cursor: default; opacity: 0.7; }
+  /* The one row shape's fill (Reference ROW): a class, so a pressed row still shows the press. */
+  .miadi-row { background-color: #202020; }
+  /* A line of facts: a faint middle dot between them, so "0 returns" and "team T3" read as two. */
+  .miadi-facts > * + *::before { content: "·"; margin: 0 0.55em; color: #5f5f5f; }
+  @media (prefers-reduced-motion: reduce) {
+    .miadi-press { transition: none; }
+    .miadi-press:active:not(:disabled) { transform: none; }
+  }
+}
+
+/* The site's navigation (components/nav/site-nav.tsx): one bar, its menus and the phone sheet. Gold
+ * (--mw-ring) is the one accent. Surfaces and text use Miadi's hsl(var(--*)) tokens so the bar reads
+ * in both themes, and app/ncp/layout.tsx can recolour it by overriding them on the bar alone. */
+@layer components {
+  /* tokens.css tunes these for the wheel's dark ground, where the light theme's white bar would lose
+   * them. Mixing toward the current foreground holds 3:1 for icons and underlines on both grounds.
+   * --nav-muted holds 4.5:1 on every surface a row can sit on, its hover wash and current fill too. */
+  .site-nav,
+  .nav-accent {
+    --nav-accent: var(--nav-c, var(--mw-ring, #ffd700));
+    --nav-live: #6cc28a;
+    --nav-muted: color-mix(in srgb, hsl(var(--muted-foreground)) 85%, hsl(var(--foreground)));
+  }
+  html:not(.dark) .site-nav,
+  html:not(.dark) .nav-accent {
+    --nav-accent: color-mix(in srgb, var(--nav-c, var(--mw-ring, #ffd700)) 55%, hsl(var(--foreground)));
+    --nav-live: color-mix(in srgb, #6cc28a 50%, hsl(var(--foreground)));
+  }
+  .nav-accent {
+    color: var(--nav-accent);
+  }
+
+  .nav-brand {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 0.5rem;
+    border-radius: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: hsl(var(--foreground));
+  }
+
+  /* A group in the bar: icon, word, chevron. The same shape is the search link. */
+  .nav-section,
+  .nav-search {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.25rem;
+    padding: 0 0.625rem;
+    border-radius: 0.5rem;
     font-size: 0.875rem;
     font-weight: 500;
-    color: hsl(var(--muted-foreground));
-    transition: background 150ms ease, color 150ms ease;
+    white-space: nowrap;
+    color: var(--nav-muted);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
-  .nav-item:hover {
+  .nav-section:hover,
+  .nav-section[data-state="open"],
+  .nav-search:hover {
     color: hsl(var(--foreground));
-    background: color-mix(in srgb, var(--nav-c, hsl(var(--muted-foreground))) 12%, transparent);
   }
-  .nav-item--active {
+  .nav-section[data-state="open"] {
+    background-color: hsl(var(--secondary));
+  }
+  /* The current place: a straight rule under the word, and the icon in the accent. */
+  .nav-section[aria-current],
+  .nav-section[data-active],
+  .nav-search[aria-current] {
     color: hsl(var(--foreground));
-    background: hsl(var(--secondary));
-    box-shadow: inset 0 -2px 0 var(--nav-c, var(--mw-ring, #ffd700));
   }
-  .nav-scroll {
-    overflow-x: auto;
-    scrollbar-width: none;
+  .nav-section[aria-current]::after,
+  .nav-section[data-active]::after,
+  .nav-search[aria-current]::after,
+  .nav-icon-btn--on::after {
+    content: "";
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--nav-accent);
   }
-  .nav-scroll::-webkit-scrollbar {
-    display: none;
+  .nav-section[aria-current] .nav-section-icon,
+  .nav-section[data-active] .nav-section-icon,
+  .nav-search[aria-current] svg {
+    color: var(--nav-accent);
+  }
+  .nav-section-chevron {
+    flex: none;
+    transition: transform 150ms ease;
+  }
+  .nav-section[data-state="open"] .nav-section-chevron {
+    transform: rotate(180deg);
+  }
+  .nav-section-icon {
+    flex: none;
+  }
+
+  /* A menu under its group, clear of the bar's rule: its trigger ends 11px above that rule. A menu of
+   * two or three columns centres on its trigger, which keeps it on screen from lg up wherever its
+   * group sits in the bar (panelColumns, lib/nav/model.ts). */
+  .nav-panel {
+    position: absolute;
+    top: calc(100% + 0.9375rem);
+    left: 0;
+    z-index: 50;
+    width: 21rem;
+    padding: 0.375rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 10px;
+    background: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
+    box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.45);
+    animation: nav-panel-in 150ms ease;
+  }
+  .nav-panel[data-columns="2"],
+  .nav-panel[data-columns="3"] {
+    left: 50%;
+    translate: -50% 0;
+    column-gap: 0.375rem;
+  }
+  .nav-panel[data-columns="2"] {
+    width: 40rem;
+    columns: 2;
+  }
+  .nav-panel[data-columns="3"] {
+    width: 56rem;
+    columns: 3;
+  }
+  .nav-panel-section {
+    break-inside: avoid;
+    padding-bottom: 0.25rem;
+  }
+  .nav-panel-heading {
+    padding: 0.375rem 0.625rem 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--nav-muted);
+  }
+
+  /* A panel the bar's own controls unfold, hanging from the bar's right edge. These controls stay
+   * live while the phone sheet is open, so the panel draws above the sheet. */
+  .nav-panel--bar {
+    top: calc(100% + 0.25rem);
+    left: auto;
+    right: 1rem;
+    z-index: 60;
+    width: 19rem;
+    max-width: calc(100vw - 2rem);
+  }
+  /* A plan waiting on a confirm: the border turns gold. */
+  .nav-panel--plan {
+    border-color: var(--nav-accent);
+  }
+  .nav-panel-who {
+    padding: 0.5rem 0.625rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  .nav-panel-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    gap: 0.5rem;
+    padding: 0.5rem 0.625rem 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .nav-plan {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--nav-muted);
+  }
+  .nav-plan li,
+  .nav-plan-error {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+  }
+  .nav-plan svg,
+  .nav-plan-error svg {
+    flex: none;
+    margin-top: 0.0625rem;
+  }
+  .nav-plan-error {
+    padding: 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+  }
+  .nav-confirm-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    padding: 0.25rem;
+  }
+  /* The one filled control: the signature's gold confirm, with #151515 on it at 8.2:1 in both themes.
+   * It follows .miadi-press in this layer, which clears a control's background. Its outline takes the
+   * foreground: currentColor is near black here, which vanishes on a dark panel. */
+  .nav-confirm {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    background-color: #d4a843;
+    color: #151515;
+  }
+  .nav-confirm:hover:not(:disabled) {
+    background-color: #e8c471;
+  }
+  .nav-confirm:focus-visible {
+    outline-color: hsl(var(--foreground));
+  }
+  /* The spinner says it is working. Dimmed, its word would fall under 4.5:1. */
+  .nav-confirm:disabled {
+    opacity: 1;
+  }
+
+  .nav-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 0.625rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: 0.5rem;
+  }
+  .nav-row-icon {
+    flex: none;
+    color: var(--nav-muted);
+    transition: color 150ms ease;
+  }
+  .nav-row .nav-row-icon {
+    margin-top: 0.125rem;
+  }
+  .nav-row:hover .nav-row-icon,
+  .nav-sheet-row:hover .nav-row-icon {
+    color: var(--nav-accent);
+  }
+  .nav-row-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: hsl(var(--foreground));
+  }
+  .nav-row-description {
+    display: block;
+    margin-top: 0.0625rem;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--nav-muted);
+  }
+  .nav-row[data-active],
+  .nav-sheet-row[aria-current] {
+    background-color: hsl(var(--secondary));
+  }
+  .nav-row[data-active]::before,
+  .nav-sheet-row[aria-current]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--nav-accent);
+  }
+  .nav-row[data-active] .nav-row-icon,
+  .nav-sheet-row[aria-current] .nav-row-icon {
+    color: var(--nav-accent);
+  }
+
+  /* A live state on a row: live is green, paused is gold, as the signature's table has them. */
+  .nav-state {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--nav-muted);
+  }
+  .nav-state svg {
+    color: var(--nav-accent);
+  }
+  .nav-state[data-on] svg {
+    color: var(--nav-live);
+  }
+
+  /* The fire, lit: the flame filled, in the colour of what is live. */
+  .nav-flame-lit {
+    color: var(--nav-live);
+    fill: var(--nav-live);
+  }
+
+  /* Where this page sits, on a phone. It opens nothing, so it takes no gold. */
+  .nav-here {
+    color: var(--nav-muted);
+  }
+
+  /* The way in for someone not signed in. */
+  .nav-door {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.25rem;
+    padding: 0 0.625rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: hsl(var(--foreground));
+  }
+
+  /* The person, in the bar: a ring around their initials, legible on both grounds. */
+  .nav-avatar {
+    box-shadow: inset 0 0 0 1px var(--nav-muted);
+  }
+
+  /* An icon alone in the bar. */
+  .nav-icon-btn {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    border-radius: 0.5rem;
+    color: var(--nav-muted);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-icon-btn:hover {
+    color: hsl(var(--foreground));
+  }
+  /* A control whose panel is open keeps a fill, as a group's trigger does, so the panel has an owner. */
+  .nav-icon-btn[aria-expanded="true"],
+  .nav-door[aria-expanded="true"] {
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--secondary));
+  }
+  .nav-unknown {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    color: var(--nav-muted);
+  }
+
+  /* The phone sheet opens over the page. The bar's backdrop filter makes it the containing block
+   * for anything fixed, so the scrim is absolute and tall enough. */
+  .nav-sheet {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    max-height: calc(100dvh - 3.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+    border-bottom: 1px solid hsl(var(--border));
+    background: hsl(var(--background));
+    animation: nav-panel-in 150ms ease;
+  }
+  .nav-sheet-scrim {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    height: 100dvh;
+    background: rgb(0 0 0 / 0.5);
+  }
+  .nav-sheet-group {
+    padding-top: 0.375rem;
+  }
+  .nav-sheet-group + .nav-sheet-group {
+    margin-top: 0.25rem;
+    border-top: 1px solid hsl(var(--border));
+  }
+  .nav-sheet-subheading {
+    padding: 0.25rem 0.625rem 0;
+    font-size: 0.75rem;
+    color: var(--nav-muted);
+  }
+  .nav-sheet-note {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.5rem 0.625rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--nav-muted);
+  }
+  .nav-sheet-note svg {
+    flex: none;
+    margin-top: 0.0625rem;
+  }
+  .nav-sheet-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0 0.625rem;
+    border-radius: 0.5rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-sheet-row .nav-state {
+    margin-left: auto;
+  }
+  /* An odd row out takes the whole line, so a section never ends on half a row. */
+  .nav-sheet-row:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  @keyframes nav-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+
+/* Coarse pointers get the 44px target. */
+@media (pointer: coarse) {
+  .nav-icon-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .nav-search {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-panel,
+  .nav-sheet {
+    animation: none;
+  }
+  .nav-section-chevron,
+  .nav-row-icon {
+    transition: none;
   }
 }

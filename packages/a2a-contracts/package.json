@@ -1,6 +1,6 @@
 {
   "name": "@miadi/a2a-contracts",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "TypeScript contract types for the 16 standardized interfaces of Miadi-A2A v2, modeled on the HAWK hierarchical agent workflow framework (Cheng et al. 2025, arXiv:2507.04067). Functional stub: types only, zero runtime dependencies.",
   "keywords": [
     "miadi",

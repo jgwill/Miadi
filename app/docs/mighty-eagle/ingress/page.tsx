@@ -4,13 +4,15 @@ import { CopyBlock } from "../_components/copy-block"
 import { OutcomeExplorer } from "../_components/outcome-explorer"
 import { DIAGRAM_DISPATCH_DECISION, DIAGRAM_INGRESS_SEQUENCE } from "./_diagrams"
 import { HMAC_RECIPE, INGRESS_ISSUE_REFS, OUTCOMES, ROUTE_CONFIG, TRIGGERS, TWO_GATEWAYS } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Ingress — MightyEagle Docs",
+  title: pageTitle("Ingress"),
   description: "How GitHub events reach the MightyEagle daemon — signing, dedup, triggers, fallback.",
 }
 
-export default function IngressPage() {
+function IngressPage() {
   return (
     <PageShell crumb="ingress">
       <header className="mb-8">
@@ -207,4 +209,12 @@ export default function IngressPage() {
       </footer>
     </PageShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function IngressPageDoor() {
+  const door = await accessDoor("admin", "The MightyEagle ingress page is a runbook for the people who run this host.")
+  if (door) return door
+  return <IngressPage />
 }

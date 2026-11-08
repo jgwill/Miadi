@@ -1,12 +1,13 @@
 # @miadi/foundations
 
-Programmatic and CLI access to every **Miadi foundation packet** — the academic grounding
-behind design and engineering decisions — plus the `deep-research-foundations` method that
-produces them.
+Read the research behind Miadi's design decisions: every **foundation packet**, from a
+terminal or from code, plus the `deep-research-foundations` method that produces them.
 
-The packets live in the repo at `foundations/`. This package **bundles them at
-pack/publish time** (`scripts/bundle.mjs`) so external consumers get the packets, their
-source ledgers, and the producing skill with zero runtime dependencies.
+In the Miadi stack, a foundation packet is part of the criteria work is held to. It names the
+academic and engineering fields a decision stands on, with a ledger of sources carrying URLs,
+DOIs and a verification status, so a reader can see why a structure was chosen and check the
+sources. The packets are bundled into this package when it is published, with zero runtime
+dependencies.
 
 ## Install
 
@@ -52,9 +53,4 @@ answer *"why this structure?"* to academic, engineering, and narrative audiences
 
 ## Scope
 
-Kept intentionally minimal (v0.1.0): read access + bundling. Downstream repos may layer
-`@miadi/foundations-gaia` (infra) and `@miadi/foundations-orchestration-kit` on top; those
-are out of scope here.
-
-🌸: A small door onto the load-bearing beams — so anyone can see the fields a decision
-stands on, not just the decision.
+Read access and bundling only.

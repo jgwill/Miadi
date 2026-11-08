@@ -1,0 +1,7 @@
+{
+  "schema": "miadi.continuity.fixture.v1",
+  "mode": "fixture",
+  "service_state": "unknown",
+  "checked_at": null,
+  "statement": "Local test data only; no live service status is asserted."
+}

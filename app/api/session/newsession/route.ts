@@ -10,6 +10,7 @@ import { trace } from "@/lib/tracer"
 import { exec } from "child_process"
 import { promises as fs } from "fs"
 import { join } from "path"
+import { bearerToken, isReaderToken } from "@/lib/api-tokens"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -29,19 +30,13 @@ interface NewSessionPayload {
   session_dir: string
 }
 
-// Validate bearer token
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  const expectedToken = process.env.THREEWAY_EH_TOKEN
-  if (!expectedToken) {
-    console.warn("THREEWAY_EH_TOKEN not configured, skipping auth in non-production")
-    return process.env.NODE_ENV !== "production"
-  }
-  return token === expectedToken
+// Only the server's own tokens: this route runs a host hook that starts an
+// agent process, so a person's cookie or token does not open it. Its caller is
+// the `newsessionuuid` shell function (scripts/fn_llm.sh), which sends
+// MIADI_API_TOKEN_READER. The browser-shipped reader once opened it
+// (jgwill/Miadi#712).
+async function validateToken(request: Request): Promise<boolean> {
+  return isReaderToken(bearerToken(request))
 }
 
 export async function POST(request: NextRequest) {
@@ -49,7 +44,7 @@ export async function POST(request: NextRequest) {
     trace("session.newsession.received", { url: request.url })
 
     // Validate auth token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 }

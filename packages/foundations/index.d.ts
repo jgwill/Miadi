@@ -11,6 +11,10 @@ export interface FoundationEntry {
   generated: string | null;
   /** Whether the packet ships a source-ledger.yaml. */
   hasLedger: boolean;
+  /** The commit (12 hex) the packet's content was bundled from, when git was there to ask. */
+  commit?: string;
+  /** True when the packet had uncommitted changes at bundle time. */
+  dirty?: boolean;
 }
 
 export interface SkillEntry {

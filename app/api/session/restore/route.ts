@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
 import { trace } from "@/lib/tracer"
+import { requireApiAccess } from "@/lib/api-access"
 
 /**
  * Reconstruct a missing session controller from derivative keys.
  * Body: { sessionId, persona, mode, userId? }
  */
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true })
+  if (denied) return denied
   try {
     const body = await request.json()
     const { sessionId, persona, mode, userId } = body

@@ -1,0 +1,95 @@
+{
+  "name": "@miadi/ava8",
+  "version": "0.4.3",
+  "description": "The Ava8 symphony as a Miadi package — umbrella re-export of the ABC core, abcjs binding, React layer, atelier law and measurement, plus the ava8 CLI (render, tunebook, frames, midi, symphony, measure, verify, serve) and a standalone symphony server. ESM only.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ava8": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "example",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/ava8"
+  },
+  "homepage": "https://www.npmjs.com/package/@miadi/ava8",
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "miadi",
+    "ava8",
+    "abc-notation",
+    "abcjs",
+    "midi",
+    "music",
+    "symphony",
+    "cli",
+    "measurement",
+    "verification"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
+  },
+  "dependencies": {
+    "@miadi/ava8-abcjs": "workspace:*",
+    "@miadi/ava8-atelier": "workspace:*",
+    "@miadi/ava8-core": "workspace:*",
+    "@miadi/ava8-measure": "workspace:*",
+    "@miadi/ava8-react": "workspace:*",
+    "jsdom": "^29.1.1"
+  },
+  "optionalDependencies": {
+    "@upstash/redis": "^1.38.0"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5.4.0"
+  }
+}

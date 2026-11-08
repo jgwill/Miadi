@@ -1,0 +1,44 @@
+# Publish @miadi/foundations when a foundation packet is created or changed on main.
+#
+# Off until npm trusts this workflow and the repo variable is set. Both are
+# Guillaume's to run, once:
+#   npm trust github @miadi/foundations --file foundations-publish.yml --repo jgwill/Miadi --allow-publish
+#   gh variable set FOUNDATIONS_AUTO_PUBLISH --body true --repo jgwill/Miadi
+#
+# The script skips the publish when the registry already carries HEAD's packets,
+# so a local release by an agent followed by this run publishes once.
+# Ref: jgwill/Miadi#547
+name: Publish @miadi/foundations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "foundations/**"
+      - "packages/foundations/**"
+  workflow_dispatch:
+
+concurrency:
+  group: foundations-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: vars.FOUNDATIONS_AUTO_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: npm with trusted publishing (11.5.1 or later)
+        run: npm install -g npm@^11.5.1
+      - name: Publish if the packets changed
+        run: node packages/foundations/scripts/release.mjs

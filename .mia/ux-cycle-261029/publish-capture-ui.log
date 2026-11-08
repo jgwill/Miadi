@@ -1,0 +1,7 @@
+$ node ../../scripts/ops/guard-workspace-publish.mjs && npm run build
+
+> @miadi/capture-ui@0.2.0 build
+> ../../node_modules/.bin/tsc -p tsconfig.build.json
+
+📦 @miadi/capture-ui@0.2.0 → https://registry.npmjs.org/
+✅ Published package @miadi/capture-ui@0.2.0

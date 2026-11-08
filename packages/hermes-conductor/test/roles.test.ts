@@ -269,12 +269,15 @@ test("end-to-end: plan → assign → lock → review → ask human → restore 
       decision: "approve",
       message: "The protected change is acceptable."
     });
-    restored.resumeHumanSteering(requestId);
+    const responded = Board.open(plan(), store);
+    assert.equal(responded.getState().humanSteering[requestId]?.status, "responded");
+    responded.resumeHumanSteering(requestId);
 
-    assert.equal(restored.getState().status, "running");
-    assert.equal(restored.getState().humanSteering[requestId]?.status, "resumed");
-    assert.equal(restored.getTask(task.taskId)?.status, "done");
-    const taskEvents = restored.getState().terminalEvents.filter((event) => event.taskId === task.taskId);
+    const resumed = Board.open(plan(), store);
+    assert.equal(resumed.getState().status, "running");
+    assert.equal(resumed.getState().humanSteering[requestId]?.status, "resumed");
+    assert.equal(resumed.getTask(task.taskId)?.status, "done");
+    const taskEvents = resumed.getState().terminalEvents.filter((event) => event.taskId === task.taskId);
     assert.ok(taskEvents.some((event) => event.kind === "human_input_required"));
     assert.ok(taskEvents.some((event) => event.kind === "human_input_received"));
     assert.ok(taskEvents.some((event) => event.kind === "human_input_resumed"));

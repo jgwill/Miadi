@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access";
 import { NextRequest, NextResponse } from 'next/server';
 import { kv } from '@vercel/kv';
 
@@ -13,6 +14,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { executionId: string } }
 ) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   const { executionId } = params;
 
   if (!executionId) {

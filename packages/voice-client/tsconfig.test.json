@@ -1,0 +1,18 @@
+{
+  "//": "Standalone build for `npm test`. ESM rather than the CJS @miadi/voice uses, because this package's type-only import of @miadi/voice pulls its producer.ts into the program and that file uses import.meta, which CJS emit refuses. `npm test` compiles to a per-user mktemp dir, drops a {\"type\":\"module\"} package.json beside the output so Node reads the emitted .js as ESM, and runs node --test. Test files import with explicit .js specifiers so the emit resolves unchanged.",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "types": ["node"],
+    "rootDir": "./",
+    "outDir": "./.tmp-test",
+    "noEmit": false,
+    "incremental": false
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

@@ -13,7 +13,7 @@ export const forgeTools = {
     try {
       return await miadiApi.getForgeState();
     } catch (error: any) {
-      throw new Error(`Failed to get forge state: ${error.message}`);
+      throw error;
     }
   },
 
@@ -32,7 +32,7 @@ export const forgeTools = {
 
       return await miadiApi.updateForgeState(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to update forge state: ${error.message}`);
+      throw error;
     }
   },
 
@@ -43,7 +43,7 @@ export const forgeTools = {
     try {
       return await miadiApi.getGlyphMap();
     } catch (error: any) {
-      throw new Error(`Failed to get glyph map: ${error.message}`);
+      throw error;
     }
   }
 };

@@ -1,0 +1,47 @@
+{
+  "name": "@miadi/musical-composition",
+  "version": "0.1.4",
+  "description": "The musical composition domain: its vocabulary, and the law of a composition folder. List, create, update and delete compositions; attach and remove clips, texts, images, MIDI takes, movement takes and paired captures; every write of composition.json atomic.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
+  },
+  "dependencies": {
+    "@miadi/ava8-measure": "workspace:^",
+    "@miadi/node-service-kit": "workspace:^"
+  },
+  "devDependencies": {
+    "@miadi/movement-conductor": "workspace:*",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "musical-composition",
+    "studio",
+    "songwriting",
+    "gmtermux",
+    "etuaptmumk"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/musical-composition"
+  },
+  "license": "MIT"
+}

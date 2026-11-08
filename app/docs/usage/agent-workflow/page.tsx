@@ -1,4 +1,10 @@
-export default function AgentWorkflowUsage() {
+import { accessDoor } from "@/components/community/access-door"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("Agent API") }
+
+function AgentWorkflowUsage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-4 sm:p-6 md:p-8">
       <div className="max-w-4xl w-full bg-white dark:bg-gray-800 p-4 sm:p-6 md:p-8 rounded-lg shadow-md">
@@ -282,8 +288,8 @@ const story = await generateAgentStory({
             <div>
               <p className="font-medium dark:text-gray-300">Required Environment Variables:</p>
               <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300 text-sm">{`# Core Authentication
-ITERAX_TOKEN_WRITER=your_writer_token
-ITERAX_TOKEN=your_reader_token
+MIADI_API_TOKEN_WRITER=your_writer_token
+MIADI_API_TOKEN_READER=your_reader_token
 
 # Memory & Storage
 KV_REST_API_URL=your_redis_url  
@@ -301,7 +307,7 @@ GITHUB_WEBHOOK_SECRET=your_webhook_secret`}</pre>
             
             <div>
               <p className="font-medium dark:text-gray-300">API Authorization Header:</p>
-              <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer ITERAX_TOKEN_WRITER`}</pre>
+              <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded-md overflow-auto dark:text-gray-300">{`Authorization: Bearer MIADI_API_TOKEN_WRITER`}</pre>
             </div>
           </div>
         </section>
@@ -432,4 +438,12 @@ Each option now supports Spiral Agent personalities and enhanced capabilities!`}
       </div>
     </main>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function AgentWorkflowUsageDoor() {
+  const door = await accessDoor("signed-in", "The API usage guides are for the people who hold a token.")
+  if (door) return door
+  return <AgentWorkflowUsage />
 }

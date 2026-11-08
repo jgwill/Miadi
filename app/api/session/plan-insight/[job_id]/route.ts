@@ -6,12 +6,19 @@
  * to disk — no filesystem mount back into /src/_sessiondata required.
  *
  * Part of the Mighty Eagle pattern — jgwill/Miadi#354.
+ *
+ * Auth: Authorization: Bearer <MIADI_API_TOKEN_READER | MIADI_API_TOKEN_WRITER>
+ * — the same reader-tier gate the sibling POST enforces. Added 2026-08-13 for
+ * jgwill/Miadi#607 finding 1: this route echoes session-context lines that the
+ * background job read from the sessiondata filesystem, and it answered without
+ * any token through the public ngrok door.
  */
 
 import { NextRequest, NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
 import type { PlanInsightJob } from "@/lib/plan-insight/types"
+import { validateApiToken } from "@/lib/api-access"
 
 // ─── Redis ───────────────────────────────────────────────────────────────────
 
@@ -22,6 +29,14 @@ const redis = new Redis({
 
 const KEY_PREFIX_JOB = "plan-insight:job:"
 
+// ─── Auth ────────────────────────────────────────────────────────────────────
+// Identical to the sibling POST route's gate (../route.ts) — deliberately the
+// same mechanism, invented nowhere: a Bearer token of the reader tier (lib/api-access).
+
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
+}
+
 // ─── GET handler ─────────────────────────────────────────────────────────────
 
 export async function GET(
@@ -29,6 +44,13 @@ export async function GET(
   { params }: { params: Promise<{ job_id: string }> }
 ) {
   try {
+    if (!(await validateToken(request))) {
+      return NextResponse.json(
+        { error: "Unauthorized", message: "Invalid or missing bearer token" },
+        { status: 401 }
+      )
+    }
+
     const { job_id } = await params
 
     if (!job_id) {

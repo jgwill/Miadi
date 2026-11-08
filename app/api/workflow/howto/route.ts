@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { validateApiToken } from "@/lib/api-access"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -7,13 +8,8 @@ const redis = new Redis({
 })
 
 // Validate the token
-function validateToken(request: Request): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.ITERAX_TOKEN || token === process.env.THREEWAY_TOKEN
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 // HOWTO guides and procedures
@@ -36,7 +32,7 @@ const howtoGuides = {
       "GITHUB_WEBHOOK_SECRET - Secret key for webhook validation",
       "KV_REST_API_URL - Redis/Upstash URL",
       "KV_REST_API_TOKEN - Redis/Upstash token",
-      "ITERAX_TOKEN_WRITER - Writer authentication token"
+      "MIADI_API_TOKEN_WRITER - Writer authentication token"
     ],
     notes: [
       "The webhook will receive ALL GitHub events from your repository",
@@ -173,8 +169,8 @@ const howtoGuides = {
   "authentication": {
     title: "API Authentication",
     tokens: [
-      "ITERAX_TOKEN - Reader token (read-only operations)",
-      "ITERAX_TOKEN_WRITER - Writer token (all operations)"
+      "MIADI_API_TOKEN_READER - Reader token (read-only operations)",
+      "MIADI_API_TOKEN_WRITER - Writer token (all operations)"
     ],
     usage: [
       "Include in Authorization header: Bearer YOUR_TOKEN",
@@ -220,7 +216,7 @@ const howtoGuides = {
 export async function GET(request: Request) {
   try {
     // Validate the token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

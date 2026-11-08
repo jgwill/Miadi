@@ -29,7 +29,7 @@ domain-detection substrate:
 
 ### Component: `DesktopObserver`
 
-**File:** `hermes_navigator/desktop_observer.py`
+**File:** `tide_runtime/desktop_observer.py`
 
 Enumerates open windows and processes, emitting `WindowEvent` records.
 
@@ -96,9 +96,9 @@ context_snapshot_id reference to ContextSnapshot (populated by snapshot)
 
 ### Component: `SceneStore`
 
-**File:** `hermes_navigator/scene.py`
+**File:** `tide_runtime/scene.py`
 
-Async SQLite backend (`~/.hermes/scenes.db`) implementing:
+Async SQLite backend (`~/.miadi/navigator/scenes.db`) implementing:
 
 | Contract | Method | Description |
 |----------|--------|-------------|
@@ -117,7 +117,7 @@ Default windows by profile:
 
 ### Component: `SceneLauncher`
 
-**File:** `hermes_navigator/scene.py`
+**File:** `tide_runtime/scene.py`
 
 ACTIVE_CONTROLLER mode only. Executes scene activation by spawning windows:
 
@@ -150,7 +150,7 @@ tide scene list [--archived] [--format json|table]
 
 ## Configuration
 
-`NavigatorConfig` gains `scene_db_path` (default: `~/.hermes/scenes.db`).
+`NavigatorConfig` gains `scene_db_path` (default: `~/.miadi/navigator/scenes.db`).
 
 ---
 

@@ -1,0 +1,33 @@
+{
+ "provider": "copilot",
+ "case": "no_adapter",
+ "version": "GitHub Copilot CLI 1.0.107.",
+ "started_at": "2026-11-07T00:36:27.787Z",
+ "ended_at": "2026-11-07T00:38:01.839Z",
+ "pass": true,
+ "answer": {
+  "status": "unsupported",
+  "typed": false,
+  "forwarded": false,
+  "message": "The GitHub Copilot CLI session in pane %91 has no steering adapter loaded. Adapters load when a session starts, so one started before miadi-steering (Copilot extension) 0.1.0 cannot be steered. A session started now can. Nothing was typed.",
+  "ms": 41
+ },
+ "count": [
+  "step-1",
+  "step-2",
+  "step-3",
+  "step-4",
+  "step-5",
+  "step-6"
+ ],
+ "delivery": {
+  "state": "unsupported",
+  "note": "The GitHub Copilot CLI session in pane %91 has no steering adapter loaded. Adapters load when a session starts, so one started before miadi-steering (Copilot extension) 0.1.0 cannot be steered. A session started now can. Nothing was typed.",
+  "receipts": [
+   "authorized 2026-11-07T00:37:23.733Z connector",
+   "unsupported 2026-11-07T00:37:23.733Z connector"
+  ]
+ },
+ "typed_into_pane": false,
+ "transcript_path": null
+}

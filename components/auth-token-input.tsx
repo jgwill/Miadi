@@ -74,7 +74,7 @@ export function AuthTokenInput({ onAuthChange }: AuthTokenInputProps) {
             type="password"
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            placeholder="Enter ITERAX_TOKEN"
+            placeholder="Enter MIADI_API_TOKEN_READER"
             className="flex-1 text-sm border border-gray-300 dark:border-gray-700 rounded px-2 py-1 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
             onKeyDown={(e) => e.key === 'Enter' && handleSaveToken()}
           />

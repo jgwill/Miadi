@@ -1,0 +1,5 @@
+add @foundations/perplexity-research-external_research_contributor with its new corresponding issue as new deep-research-foundations you might have to adjust the files as I downloaded them there from https://www.perplexity.ai/search/40bbbaa0-a006-4985-a07d-142d6716c79a and it would imply envisionning proposing new capability to @packages/connector/ and new responsabily/permissions @app/me/ @app/api/identity/ etc that we will write the RISE framework specs and github issue to prepare delegating that
+
+We're basically on another computer right now, you know, just preparing the work that on the main system will implement.
+
+Basically, one of the thing that I want also to look is, do we create a service level user or something to impersonate and have that responsibility inside of the system? And given that we could replace the provider later on, it would be nice to have something that doesn't name this actual provider, but try to do an abstraction of what is it offering, which I think they did a good foundation in their work.

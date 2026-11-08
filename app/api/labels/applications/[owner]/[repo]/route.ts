@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
+import { requireApiAccess } from "@/lib/api-access";
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -10,6 +11,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ owner: string; repo: string }> }
 ) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const { owner, repo } = await params;
     const { searchParams } = new URL(request.url);

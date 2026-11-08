@@ -8,7 +8,7 @@
 
 ## 🎯 Desired Outcome Definition
 
-A real-time ceremonial interface that transforms development work into living story scenes across three interconnected narrative universes, enabling users to see themselves as protagonists embedded in meaningful narrative arcs.
+A real-time ceremonial interface that transforms development work into living story scenes across three interconnected narrative perspectives, enabling users to see themselves as protagonists embedded in meaningful narrative arcs.
 
 ---
 
@@ -18,14 +18,14 @@ A real-time ceremonial interface that transforms development work into living st
 ┌─────────────────────────────────────────────────────────────────────┐
 │                     LIVE STORY MONITOR                               │
 │  ┌─────────────────────────────────────────────────────────────┐    │
-│  │  HEADER: Universe Navigation Tabs + Status + Specs Button    │    │
+│  │  HEADER: Perspective Navigation Tabs + Status + Specs Button │    │
 │  │  [ENGINEER] [CEREMONY] [WEAVER]           ● System Online    │    │
 │  └─────────────────────────────────────────────────────────────┘    │
 │  ┌─────────────┐  ┌───────────────────────────────────────────┐    │
 │  │             │  │                                            │    │
 │  │  CONTEXT    │  │           NARRATIVE MIRROR                 │    │
 │  │  STREAM     │  │                                            │    │
-│  │             │  │  [Universe Badge] [Archetype]   [Actions]  │    │
+│  │             │  │  [Perspective Badge] [Archetype] [Actions] │    │
 │  │  - GitHub   │  │  Scene Title                               │    │
 │  │  - Langfuse │  │                                            │    │
 │  │  - Reflect  │  │  "You stand before the lattice of code..." │    │
@@ -57,14 +57,14 @@ A real-time ceremonial interface that transforms development work into living st
 - Terminal-style log feed with auto-scroll
 - Sources: GITHUB, LANGFUSE, REFLECTION, SYSTEM
 - Manual input for walking reflections
-- Color-coded by universe association
+- Color-coded by perspective association
 
 **See**: `02-context-stream.spec.md`
 
 ### 2. Narrative Mirror (Center Panel)
 **Purpose**: Immersive scene display with tension visualization
 
-- Universe badge and archetype label
+- Perspective badge and archetype label
 - Second-person narrative prose
 - Tension meter (0-100%)
 - Reflection seeds (guided questions)
@@ -72,7 +72,7 @@ A real-time ceremonial interface that transforms development work into living st
 
 **See**: `03-narrative-mirror.spec.md`
 
-### 3. Universe Navigation (Header)
+### 3. Perspective Navigation (Header)
 **Purpose**: Switch between three narrative perspectives
 
 - Tab bar with icons and labels
@@ -80,7 +80,7 @@ A real-time ceremonial interface that transforms development work into living st
 - Active state with glow indicator
 - Status indicator (System Online)
 
-**See**: `04-universe-navigation.spec.md`
+**See**: `04-perspective-navigation.spec.md`
 
 ---
 
@@ -90,7 +90,7 @@ A real-time ceremonial interface that transforms development work into living st
 \`\`\`typescript
 interface StoryScene {
   id: string;                    // Unique scene identifier
-  universe: UniverseType;        // 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE'
+  perspectiveType: PerspectiveType; // 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE'
   title: string;                 // Scene title
   narrativeText: string;         // Second-person narrative prose
   emotionalResonance: string;    // Emotional tone descriptor
@@ -108,7 +108,7 @@ interface ContextLog {
   timestamp: string;
   source: 'GITHUB' | 'LANGFUSE' | 'REFLECTION' | 'SYSTEM';
   content: string;
-  activeUniverse: UniverseType;
+  activePerspective: PerspectiveType;
 }
 \`\`\`
 
@@ -121,12 +121,12 @@ interface ContextLog {
 ### Flow 1: View Current Scene
 1. User opens `/live-story-monitor`
 2. Boot sequence displays (2.5s)
-3. Default scene loads (Engineer's World)
+3. Default scene loads (Engineer Perspective)
 4. Context stream shows recent logs
 5. User sees themselves in narrative
 
-### Flow 2: Switch Universe
-1. User clicks universe tab (e.g., Ceremony)
+### Flow 2: Switch Perspective
+1. User clicks perspective tab (e.g., Ceremony)
 2. Loading overlay appears (800ms)
 3. Scene changes to Ceremony perspective
 4. Theme colors shift to purple
@@ -135,7 +135,7 @@ interface ContextLog {
 ### Flow 3: Refresh Scene
 1. User clicks refresh button
 2. Loading overlay with sparkles (1200ms)
-3. New scene generated for current universe
+3. New scene generated for current perspective
 4. Tension level updates
 5. Toast notification: "Scene Remixed"
 
@@ -170,7 +170,7 @@ interface ContextLog {
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
 | `/api/live-story-monitor/stream` | GET (SSE) | Real-time context |
-| `/api/live-story-monitor/scene` | GET | Current scene by universe |
+| `/api/live-story-monitor/scene` | GET | Current scene by perspective |
 | `/api/live-story-monitor/refresh` | POST | Generate new scene |
 | `/api/live-story-monitor/archive` | POST | Save to Walkmemory™ |
 | `/api/live-story-monitor/reflect` | POST | Add manual reflection |
@@ -181,7 +181,7 @@ interface ContextLog {
 
 ## Theme System
 
-### Engineer's World (Cyan)
+### Engineer Perspective (Cyan)
 \`\`\`css
 --accent-bg: bg-cyan-500/20
 --accent-text: text-cyan-300
@@ -189,7 +189,7 @@ interface ContextLog {
 --icon: Code2
 \`\`\`
 
-### Ceremony World (Purple)
+### Ceremony Perspective (Purple)
 \`\`\`css
 --accent-bg: bg-purple-500/20
 --accent-text: text-purple-300
@@ -197,7 +197,7 @@ interface ContextLog {
 --icon: Feather
 \`\`\`
 
-### Story Engine World (Pink)
+### Story Engine Perspective (Pink)
 \`\`\`css
 --accent-bg: bg-pink-500/20
 --accent-text: text-pink-300
@@ -212,7 +212,7 @@ interface ContextLog {
 ### Application State
 \`\`\`typescript
 // Core State
-activeUniverse: UniverseType          // Current perspective
+activePerspective: PerspectiveType          // Current perspective
 currentScene: StoryScene              // Displayed scene
 lastArchivedSceneId: string | null    // Prevent repetition
 logs: ContextLog[]                    // Context stream entries
@@ -260,7 +260,7 @@ Duration: 2500ms, then transition with success toast.
 
 ### ✅ Structural Dynamics
 - Tension meter visualizes structural tension
-- Universe switching shows same event from different perspectives
+- Perspective switching shows same event from different perspectives
 - Archival honors ceremonial closure
 
 ### ✅ Advancing Patterns
@@ -279,7 +279,7 @@ Duration: 2500ms, then transition with success toast.
 
 - ❌ **Dashboard Fatigue**: Don't make it feel like a monitoring tool
 - ❌ **Generic AI Output**: Scenes must reference actual context
-- ❌ **Forced Transitions**: Universe switching should feel natural
+- ❌ **Forced Transitions**: Perspective switching should feel natural
 - ❌ **Data Overload**: Context stream should be readable, not overwhelming
 
 ---
@@ -290,7 +290,7 @@ Duration: 2500ms, then transition with success toast.
 
 **YES** if:
 - Three-panel layout implemented correctly
-- Universe switching changes theme and scene
+- Perspective switching changes theme and scene
 - Context stream shows real-time logs
 - Narrative Mirror displays immersive scenes
 - Tension meter animates smoothly

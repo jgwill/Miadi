@@ -14,7 +14,7 @@
 | **Spiral Memory** (8) | ✅ Working | YES | Depth-based descent and search |
 | **Ceremonial Diary** (9) | ⚠️ Partial | PARTIAL | Basic lifecycle works, ceremony phases limited |
 | **Storytelling** (8) | ✅ Working | YES | Session management and story generation |
-| **Live Story Monitor** (5) | ✅ Working | YES | Three-universe scene generation + archival |
+| **Live Story Monitor** (5) | ✅ Working | YES | Three-perspective scene generation + archival |
 | **STC Tools** (7) | ✅ Working | YES | Structural tension chart operations |
 | **Forge Tools** (3) | ✅ Working | YES | Forge state and glyph map |
 | **AI Tools** (2) | ✅ Working | YES | OpenAI + generic AI requests |
@@ -26,7 +26,7 @@
 | **Data Structures** (9) | ❔ Untested | NEEDS VALIDATION | Lattices, redstones, cluster |
 | **RAG Tools** (4) | ❔ Untested | NEEDS VALIDATION | Research queries |
 | **Database Intelligence** (3) | ❔ Untested | NEEDS VALIDATION | Analytics and health |
-| **Integration** (11) | ❔ Untested | NEEDS VALIDATION | GitHub, Flowise, multiverse, cache |
+| **Integration** (9) | ❔ Untested | NEEDS VALIDATION | GitHub, Flowise, cache |
 
 ---
 
@@ -34,12 +34,12 @@
 
 | Metric | Value |
 |--------|-------|
-| Total Tools | 107 |
+| Total Tools | 105 |
 | Categories | 17 |
 | Working ✅ | ~60 tools |
 | Partial ⚠️ | ~12 tools |
 | Broken ❌ | 3 tools |
-| Untested ❔ | ~32 tools |
+| Untested ❔ | ~30 tools |
 | Predefined Roles | 7 |
 
 ---

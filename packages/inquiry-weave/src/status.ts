@@ -15,7 +15,12 @@ import type { WeaveEnv } from "./env.js"
 import type { EpisodeIdentity } from "./episode.js"
 import type { ArtefactIdentity } from "./artefact.js"
 import { classifyFreshness, type Freshness } from "./sync.js"
-import { readArtefactWeave, readEpisodeWeave, type EpisodeIdentityBlock } from "./weave.js"
+import {
+  readArtefactWeave,
+  readEpisodeWeave,
+  type EpisodeIdentityBlock,
+  type RelatedIssue,
+} from "./weave.js"
 
 export interface InquiryStatus {
   artefact: string
@@ -23,6 +28,7 @@ export interface InquiryStatus {
   artefactExists: boolean
   issue?: string
   issue_url?: string
+  related_issues?: RelatedIssue[]
   freshness: Freshness
   diagnostics: string[]
 }
@@ -49,6 +55,7 @@ export interface ArtefactStatusReport {
   artefactDir: string
   issue?: string
   issue_url?: string
+  related_issues?: RelatedIssue[]
   episodes: ArtefactEpisodeStatus[]
   warnings: string[]
 }
@@ -111,6 +118,7 @@ export async function episodeStatus(
       artefactExists,
       issue: entry.issue,
       issue_url: entry.issue_url,
+      ...(entry.related_issues?.length ? { related_issues: entry.related_issues } : {}),
       freshness: freshness.state,
       diagnostics: freshness.diagnostics,
     })
@@ -185,6 +193,7 @@ export async function artefactStatus(
     artefactDir: artefact.dir,
     issue: weave.issue,
     issue_url: weave.issue_url,
+    ...(weave.related_issues?.length ? { related_issues: weave.related_issues } : {}),
     episodes,
     warnings,
   }

@@ -2,7 +2,7 @@
 """
 Audit Logger — append-only event trail for mode transitions and approval lifecycle.
 
-Events are written to ~/.hermes/audit/actions.ndjson as newline-delimited JSON.
+Events are written to <state root>/audit/actions.ndjson (MIADI_HOME, else ~/.miadi/navigator) as newline-delimited JSON.
 Each record contains: event type, timestamp, and event-specific payload.
 
 Covered events (from 07-mode-and-safety.spec.md):

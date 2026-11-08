@@ -1,0 +1,62 @@
+{
+  "name": "@miadi/ava8-atelier",
+  "version": "0.1.1",
+  "description": "The atelier's law, as data an agent cannot quietly ignore: a register plan whose void band is proven in a rendered score, spectral verdicts against thresholds that belong to a person, the provenance block without which a generator is not finished, and an append-only consent ledger with a single reader. No default bands: a band is a measurement of somebody's voice, so it is a required argument. ESM only, zero dependencies.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./provenance": {
+      "types": "./dist/provenance.d.ts",
+      "import": "./dist/provenance.js"
+    },
+    "./consent": {
+      "types": "./dist/consent.d.ts",
+      "import": "./dist/consent.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "ava8",
+    "atelier",
+    "register",
+    "provenance",
+    "consent",
+    "music",
+    "esm"
+  ],
+  "homepage": "https://www.npmjs.com/package/@miadi/ava8-atelier",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/ava8-atelier"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "license": "MIT"
+}

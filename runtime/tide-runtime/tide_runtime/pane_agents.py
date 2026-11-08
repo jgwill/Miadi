@@ -1,0 +1,367 @@
+# Ref: jgwill/Miadi#691
+"""Which agent runs, or ran, in each tmux pane.
+
+Two sources, in this order:
+
+1. The pane's process tree. Claude Code keeps ``~/.claude/sessions/<pid>.json`` for each
+   running process: session id, name, status. The pane's own process or its nearest
+   descendant with such a file is the running agent. The file is internal to Claude Code
+   (seen in 2.1.283), so every field is read defensively.
+2. The binding lines the capture hooks write (jgwill/binscripts#158):
+   ``<sessiondata>/data/terminal_bindings.jsonl``, one line per session start, end and
+   rename, with the tmux ``session:window.pane``. The last line for a pane on this tmux
+   server since it started says what the pane holds when Claude Code does not register it.
+   Its ``pid`` still running the agent's program in the pane means the agent is running:
+   this is how agents other than claude (hermes, pi) are seen. Otherwise ``session.end``
+   means the agent exited, and anything else means it was lost.
+3. A command line in the pane that names its session (``hermes --resume <id>``,
+   ``pi --session <id>``): a resumed hermes writes no binding line until its first turn.
+4. The note a restore leaves on a pane whose agent was not running (the pane option
+   ``@miadi-resume``), so an exited agent stays known across restores until it is resumed.
+
+The result is a plain dict so it travels in snapshots unchanged:
+``{kind, state, session_id, name, argv, launch_alias, cwd, ...}`` with ``state`` one of
+``running``, ``exited`` or ``lost``.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from tide_runtime.launchers import RESUME_RULES
+
+CLAUDE_SESSIONS_DIR = Path.home() / ".claude" / "sessions"
+_BINDINGS_TAIL_BYTES = 4 * 1024 * 1024
+_MAX_DEPTH = 6
+
+
+def sessiondata_root() -> Path:
+    """The capture root, resolved in the same order as the hooks' ``lib.sh``."""
+    for name in ("CLAUDE_SESSIONDATA_ROOT", "MIADI_SESSION_DIR", "MIADI_SESSIONDATA_ROOT", "SESSION_DATA_ROOT"):
+        value = os.environ.get(name)
+        if value:
+            return Path(value)
+    return Path("/src/_sessiondata")
+
+
+def bindings_path() -> Path:
+    return sessiondata_root() / "data" / "terminal_bindings.jsonl"
+
+
+def process_children(proc: Path = Path("/proc")) -> dict[int, list[int]]:
+    """Map each pid to its children, read once from ``/proc``."""
+    children: dict[int, list[int]] = {}
+    try:
+        entries = list(proc.iterdir())
+    except OSError:
+        return children
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text()
+            # The command name may hold spaces and parentheses; the fields after its
+            # closing parenthesis are "state ppid ...".
+            ppid = int(stat[stat.rindex(")") + 2:].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(ppid, []).append(int(entry.name))
+    return children
+
+
+def find_agent_pid(
+    pane_pid: int,
+    children: dict[int, list[int]],
+    sessions_dir: Path = CLAUDE_SESSIONS_DIR,
+) -> int | None:
+    """The pane's own process, or its nearest descendant, that Claude Code registered."""
+    if pane_pid <= 0:
+        return None
+    if (sessions_dir / f"{pane_pid}.json").is_file():
+        return pane_pid
+    frontier = [pane_pid]
+    for _ in range(_MAX_DEPTH):
+        following: list[int] = []
+        for pid in frontier:
+            for child in sorted(children.get(pid, [])):
+                if (sessions_dir / f"{child}.json").is_file():
+                    return child
+                following.append(child)
+        if not following:
+            return None
+        frontier = following
+    return None
+
+
+def in_pane(pid: int, pane_pid: int, children: dict[int, list[int]]) -> bool:
+    """Whether ``pid`` is the pane's own process or a descendant, as deep as agents are looked for."""
+    frontier = [pane_pid]
+    for _ in range(_MAX_DEPTH + 1):
+        if pid in frontier:
+            return True
+        frontier = [child for parent in frontier for child in children.get(parent, [])]
+        if not frontier:
+            return False
+    return False
+
+
+def runs_program(pid: int, program: str, proc: Path = Path("/proc")) -> bool:
+    """Whether ``pid`` runs ``program``: by its process name, or as the program an interpreter
+    runs (``python3 .../bin/hermes``). A pid reused by another program does not."""
+    try:
+        stat = (proc / str(pid) / "stat").read_text()
+    except OSError:
+        return False
+    if stat[stat.find("(") + 1:stat.rfind(")")] == program:
+        return True
+    for index, arg in enumerate(_cmdline(pid, proc)[:4]):
+        if index and arg.startswith("-"):
+            continue
+        if Path(arg).name == program:
+            return True
+        if index:
+            break
+    return False
+
+
+def _read_json(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _cmdline(pid: int, proc: Path) -> list[str]:
+    try:
+        raw = (proc / str(pid) / "cmdline").read_bytes()
+    except OSError:
+        return []
+    return [part.decode(errors="replace") for part in raw.split(b"\0") if part]
+
+
+def _environ_value(pid: int, name: str, proc: Path) -> str:
+    try:
+        raw = (proc / str(pid) / "environ").read_bytes()
+    except OSError:
+        return ""
+    prefix = name.encode() + b"="
+    for part in raw.split(b"\0"):
+        if part.startswith(prefix):
+            return part[len(prefix):].decode(errors="replace")
+    return ""
+
+
+def running_agent(pid: int, sessions_dir: Path = CLAUDE_SESSIONS_DIR, proc: Path = Path("/proc")) -> dict | None:
+    """The running agent registered under ``pid``, or None."""
+    data = _read_json(sessions_dir / f"{pid}.json")
+    if not data or not data.get("sessionId"):
+        return None
+    return {
+        "kind": "claude",
+        "state": "running",
+        "session_id": str(data["sessionId"]),
+        "name": str(data.get("name") or ""),
+        "name_source": str(data.get("nameSource") or ""),
+        "status": str(data.get("status") or ""),
+        "updated_at": data.get("updatedAt") or data.get("statusUpdatedAt"),
+        "pid": pid,
+        "cwd": str(data.get("cwd") or ""),
+        "argv": _cmdline(pid, proc),
+        "launch_alias": _environ_value(pid, "MIADI_LAUNCH_ALIAS", proc),
+    }
+
+
+def _epoch(timestamp: str) -> float | None:
+    try:
+        return datetime.fromisoformat(timestamp.replace("Z", "+00:00")).timestamp()
+    except (AttributeError, ValueError):
+        return None
+
+
+def load_bindings(path: Path, socket_path: str, since_epoch: float) -> dict[tuple[str, int, int], dict]:
+    """The last binding line per ``(session, window, pane)`` on one tmux server since it started."""
+    latest: dict[tuple[str, int, int], dict] = {}
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as handle:
+            if size > _BINDINGS_TAIL_BYTES:
+                handle.seek(size - _BINDINGS_TAIL_BYTES)
+                handle.readline()
+            raw = handle.read()
+    except OSError:
+        return latest
+    for line in raw.decode(errors="replace").splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        tmux = record.get("tmux") if isinstance(record, dict) else None
+        if not isinstance(tmux, dict):
+            continue
+        if socket_path and tmux.get("socket") != socket_path:
+            continue
+        at = _epoch(str(record.get("at") or ""))
+        if at is None or at < since_epoch:
+            continue
+        try:
+            key = (str(tmux["session"]), int(tmux["window"]), int(tmux["pane"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+        latest[key] = record
+    return latest
+
+
+def agent_from_binding(record: dict) -> dict:
+    """What a pane held, from its last binding line, when no agent runs in it any more."""
+    name = record.get("name")
+    if isinstance(name, dict):
+        name = name.get("name")
+    return {
+        "kind": str(record.get("agent") or "claude"),
+        "state": "exited" if record.get("event") == "session.end" else "lost",
+        "session_id": str(record.get("session_id") or ""),
+        "name": str(name or ""),
+        "argv": list(record.get("argv") or []),
+        "launch_alias": str(record.get("launch_alias") or ""),
+        "cwd": str(record.get("cwd") or ""),
+        "at": str(record.get("at") or ""),
+        "reason": str(record.get("source") or ""),
+    }
+
+
+def agent_from_command_line(
+    pane_pid: int, children: dict[int, list[int]], proc: Path = Path("/proc"),
+) -> dict | None:
+    """A running agent other than claude whose command line names its session."""
+    frontier = [pane_pid]
+    for _ in range(_MAX_DEPTH + 1):
+        for pid in frontier:
+            argv = _cmdline(pid, proc)
+            for kind, rule in RESUME_RULES.items():
+                if not runs_program(pid, rule.program, proc):
+                    continue
+                session_id = rule.session_of(argv)
+                if session_id:
+                    try:
+                        cwd = os.readlink(proc / str(pid) / "cwd")
+                    except OSError:
+                        cwd = ""
+                    return {
+                        "kind": kind,
+                        "state": "running",
+                        "session_id": session_id,
+                        "name": "",
+                        "pid": pid,
+                        "cwd": cwd,
+                        "argv": argv,
+                        "launch_alias": _environ_value(pid, "MIADI_LAUNCH_ALIAS", proc),
+                        "reason": "command line",
+                    }
+        frontier = [child for parent in frontier for child in children.get(parent, [])]
+        if not frontier:
+            return None
+    return None
+
+
+RESUME_NOTE_OPTION = "@miadi-resume"
+
+
+# Tools that are not agents but set @miadi-resume while they run, and the first word their command
+# must have: a pane option can be set by any process, so only these are ever started again.
+RESUMABLE_TOOLS = {"miadi-chronicle": "miadi-chronicle"}
+
+
+def tool_note(note: object) -> dict | None:
+    """A known tool's note, ``{kind, command}``, or None."""
+    if not isinstance(note, dict) or note.get("session_id"):
+        return None
+    kind, command = str(note.get("kind") or ""), str(note.get("command") or "").strip()
+    first = RESUMABLE_TOOLS.get(kind)
+    if not first or not command or command.split()[0] != first:
+        return None
+    return {"kind": kind, "command": command}
+
+
+def load_resume_notes(socket_path: str = "", tools: bool = False) -> dict[tuple[str, int, int], dict]:
+    """The agent each pane held, as a restore noted it on the pane, keyed by address; with
+    ``tools``, the known tools that noted themselves instead (``tool_note``)."""
+    command = ["tmux"] + (["-S", socket_path] if socket_path else []) + [
+        "list-panes", "-a", "-F",
+        "#{session_name}\t#{window_index}\t#{pane_index}\t#{" + RESUME_NOTE_OPTION + "}"]
+    try:
+        out = subprocess.run(command, capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    notes: dict[tuple[str, int, int], dict] = {}
+    for line in out.splitlines():
+        parts = line.rsplit("\t", 3)
+        if len(parts) != 4 or not parts[3]:
+            continue
+        try:
+            note = json.loads(parts[3])
+            key = (parts[0], int(parts[1]), int(parts[2]))
+        except ValueError:
+            continue
+        if tools:
+            found = tool_note(note)
+            if found:
+                notes[key] = found
+        elif isinstance(note, dict) and note.get("session_id"):
+            notes[key] = note
+    return notes
+
+
+class PaneAgentResolver:
+    """Resolve the agent of each pane for one collection. Build it once per snapshot."""
+
+    def __init__(
+        self,
+        socket_path: str = "",
+        server_start: float = 0.0,
+        *,
+        sessions_dir: Path = CLAUDE_SESSIONS_DIR,
+        bindings: Path | None = None,
+        proc: Path = Path("/proc"),
+        notes: dict[tuple[str, int, int], dict] | None = None,
+    ) -> None:
+        self._sessions_dir = sessions_dir
+        self._proc = proc
+        self._children = process_children(proc)
+        self._bindings = load_bindings(bindings or bindings_path(), socket_path, server_start)
+        self._notes = load_resume_notes(socket_path) if notes is None else notes
+        self._tools = load_resume_notes(socket_path, tools=True) if notes is None else {}
+
+    def tool_for(self, session: str, window: int | None, pane: int | None) -> dict | None:
+        """The known tool this pane runs that asked to come back (@miadi-resume), or None."""
+        return self._tools.get((session, window, pane))  # type: ignore[arg-type]
+
+    def agent_for(self, pane_pid: int, session: str, window: int | None, pane: int | None) -> dict | None:
+        pid = find_agent_pid(pane_pid, self._children, self._sessions_dir)
+        if pid is not None:
+            agent = running_agent(pid, self._sessions_dir, self._proc)
+            if agent:
+                return agent
+        if window is None or pane is None:
+            return None
+        record = self._bindings.get((session, window, pane))
+        agent = agent_from_binding(record) if record and record.get("session_id") else None
+        if agent is not None:
+            pid = record.get("pid")
+            if (agent["state"] == "lost" and isinstance(pid, int) and pane_pid > 0
+                    and in_pane(pid, pane_pid, self._children)
+                    and runs_program(pid, agent["kind"], self._proc)):
+                agent.update(state="running", pid=pid, updated_at=_epoch(agent["at"]))
+                return agent
+        if pane_pid > 0:
+            running = agent_from_command_line(pane_pid, self._children, self._proc)
+            if running is not None:
+                return running
+        if agent is not None:
+            return agent
+        note = self._notes.get((session, window, pane))
+        return dict(note) if note else None

@@ -1,25 +1,18 @@
 import { Redis } from "@upstash/redis"
+import { validateApiToken } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-function validateToken(request: Request, requireWriter = false): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
-  }
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+async function validateToken(request: Request, requireWriter = false): Promise<boolean> {
+  return validateApiToken(request, requireWriter)
 }
 
 export async function POST(request: Request) {
   try {
-    if (!validateToken(request, true)) {
+    if (!(await validateToken(request, true))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

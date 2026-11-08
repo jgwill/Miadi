@@ -39,8 +39,8 @@ See sections below.
 
 ### E — Export
 
-- Python module: `hermes_navigator/domain_detector.py`
-- Config: `~/.hermes/domains.yml`
+- Python module: `tide_runtime/domain_detector.py`
+- Config: `~/.miadi/navigator/domains.yml`
 - API surface: `detect_domain(pid|cwd|tmux_pane) → DomainMatch`
 
 ---
@@ -109,7 +109,7 @@ Confidence fixed at 50; used only when no higher-confidence signal is available.
 
 ## Domain Registry Format
 
-File: `~/.hermes/domains.yml`
+File: `~/.miadi/navigator/domains.yml`
 
 ```yaml
 domains:
@@ -162,7 +162,7 @@ models.
 ## Continuous Re-evaluation
 
 - **Polling mode:** daemon calls `detect_all_panes()` every N seconds (default: 5)
-- **inotify/fsevents mode (Phase 2):** watch `~/.hermes/domains.yml` for changes and reload
+- **inotify/fsevents mode (Phase 2):** watch `~/.miadi/navigator/domains.yml` for changes and reload
 - Pane-level detection result is cached for 30 seconds; invalidated on cwd change
 - Cache key: `(pane_id, cwd)` — cwd change triggers re-detection
 
@@ -212,7 +212,7 @@ William adds `export HERMES_DOMAIN=miadi` to his Miadi tmux session startup. Now
 
 ### Scenario B — Path-Only Minimal Config
 
-William has no tmux naming convention and no env vars set. He creates `~/.hermes/domains.yml` with just the `roots` fields. `tide detect --cwd ~/src/Miadi/lib` returns `miadi (PATH_PREFIX/70)`. Enough to work with. He can improve confidence later without changing the spec.
+William has no tmux naming convention and no env vars set. He creates `~/.miadi/navigator/domains.yml` with just the `roots` fields. `tide detect --cwd ~/src/Miadi/lib` returns `miadi (PATH_PREFIX/70)`. Enough to work with. He can improve confidence later without changing the spec.
 
 ### Scenario C — Ambiguity Resolution
 

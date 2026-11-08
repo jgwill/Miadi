@@ -1,20 +1,20 @@
 # Application Checklist
 
-## Phase 1: Multiverse Spec
+## Phase 1: Multi-domain Spec
 
-- [ ] Add the terminology section distinguishing operational universe from Engineer/Ceremony/Story interpretive universes.
-- [ ] Add Creative Advancement Scenarios for observer mode, universe focus, walking resume, and approval-gated action.
+- [ ] Add the terminology section distinguishing domain from Engineer/Ceremony/Story perspectives.
+- [ ] Add Creative Advancement Scenarios for observer mode, domain focus, walking resume, and approval-gated action.
 - [ ] Make R1+R4 the first proof slice.
-- [ ] Add `UniverseContextState` and `ApprovalProposal` references.
+- [ ] Add `DomainContextState` and `ApprovalProposal` references.
 - [ ] Clarify observer mode: read-only for shell/process/file effects, but local UI focus is allowed.
 - [ ] Move Telegram to a later frontend after session continuity and proposal queues are stable.
 
 ## Phase 2: Context Layer Spec
 
-- [ ] Add `UniverseContextState` as a Miadi-specific extension, not an AvaLangStack replacement.
-- [ ] Add fields for universe ID, terminals, branches, windows, sessions, and proposals.
-- [ ] Add a note about terminology collision with `ThreeUniverseState`.
-- [ ] Reference the schema in `schemas/universe-context-state.v1.schema.json`.
+- [ ] Add `DomainContextState` as a Miadi-specific extension, not an AvaLangStack replacement.
+- [ ] Add fields for domain ID, terminals, branches, windows, sessions, and proposals.
+- [ ] Add a note about terminology collision with `ThreePerspectiveState`.
+- [ ] Reference the schema in `schemas/domain-context-state.v1.schema.json`.
 
 ## Phase 3: Miadi-Agent Spec
 
@@ -41,17 +41,17 @@
 
 ## Phase 6: STC Spec
 
-- [ ] Add `MultiUniverseTensionMap`.
-- [ ] Add node types for operational universe, repository, branch, terminal group, agent session, chart, desired outcome, and action.
+- [ ] Add `MultiDomainTensionMap`.
+- [ ] Add node types for domain, repository, branch, terminal group, agent session, chart, desired outcome, and action.
 - [ ] Add edge types: `learns_from`, `parity_with`, `blocks`, `depends_on`, `continues`, `delegates_to`, `forks_from`.
 - [ ] Add acceptance criteria for linking desired outcomes across repos and agent sessions.
 
 ## Phase 7: Wiki
 
-- [ ] Add `Multiverse-Context-Layer.md`.
-- [ ] Add `Operational-and-Interpretive-Universes.md`.
+- [ ] Add `Multi-domain-Context-Layer.md`.
+- [ ] Add `Domains-and-Perspectives.md`.
 - [ ] Add `A2A-and-IA2A-Runtime-Handoff.md`.
-- [ ] Add `Universe-Context-State.md`.
+- [ ] Add `Domain-Context-State.md`.
 - [ ] Update `Home.md` links.
 - [ ] Update `Miadi-Rispecs-and-Context-Layer.md`.
 - [ ] Re-index the wiki in QMD.

@@ -111,7 +111,7 @@ async def test_reject_already_executed_is_noop(queue: ApprovalQueue) -> None:
 
 
 def test_execute_approved_uses_literal_flag(queue: ApprovalQueue) -> None:
-    """execute_approved must use '-l' for literal text, then a separate 'C-m' key."""
+    """execute_approved must use '-l' for literal text, then the actual Enter key."""
     action = _make_action(terminal_id="%1", command="git status")
     calls: list = []
 
@@ -123,8 +123,8 @@ def test_execute_approved_uses_literal_flag(queue: ApprovalQueue) -> None:
     # First call: ["tmux", "send-keys", "-l", "-t", pane, command]
     assert "-l" in calls[0], f"Expected -l flag in first call: {calls[0]}"
     assert action.command in calls[0]
-    # Second call: send Enter as 'C-m'
-    assert "C-m" in calls[1]
+    # Ctrl-M is not Enter when a TUI enables tmux extended keys.
+    assert calls[1] == ["tmux", "send-keys", "-t", action.terminal_id, "Enter"]
 
 
 def test_execute_approved_subprocess_no_shell(queue: ApprovalQueue) -> None:

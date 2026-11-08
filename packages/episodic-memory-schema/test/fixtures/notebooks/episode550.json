@@ -1,0 +1,33 @@
+{
+  "episode": "2026-10-01-episode-550-the-screenwalk-as-a-media-type",
+  "notebooks": [
+    {
+      "id": "0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea",
+      "url": "https://notebook.google.com/notebook/0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea",
+      "path": "captures/notebook-0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea",
+      "relation": "cites",
+      "made_by": "miadisabelle/deepdiver (tmux miadi-deepdiver, session 8a83dab6)",
+      "sources": [
+        "miadi-review:d64a2fdf-2dbe-48f9-8199-251e5d01a41f",
+        "miadi-review:6c3f477f-3606-47bf-871c-29bf66a3988e",
+        "miadi-review:b2558ceb-fdb7-4c8e-929e-6078a1978a08",
+        "miadi-review:6a2b5b59-b04c-4068-886f-01b1797da455",
+        "miadi-screenwalk:2610061207"
+      ],
+      "files": [
+        "manifest.json",
+        "asked.md",
+        "Screenwalk-Lifecycle-Process-Diagram-20261007T000621.png",
+        "keep/How-Screenwalks-Transform-Developer-Captures-20261007T000618.mp4",
+        "Mastering-the-Miadi-Screenwalk--From-Live-Recording-to-Chronicle-Episode-20261007T000613.md",
+        "Mastering-the-Miadi-Screenwalk--From-Live-Recording-to-Chronicle-Episode-20261007T000613.html",
+        "README.md",
+        "next-screenwalk.md"
+      ],
+      "added": "2026-10-07T17:23:39Z"
+    }
+  ],
+  "references": [
+    "https://notebook.google.com/notebook/0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea"
+  ]
+}

@@ -2,6 +2,13 @@
 
 All notable changes to the Miadi MCP Server will be documented in this file.
 
+## [1.5.0] - 2026-09-22 (Issue jgwill/Miadi#676)
+
+### Three perspectives, not three universes
+- **CHANGED**: the live story monitor tools take `perspective`; `universe` is still accepted.
+- **REMOVED**: `miadi-get-multiverse-state` and `miadi-sync-multiverse`. They only reached three echo-stub routes, which are deleted, and never returned data.
+- **CHANGED**: types and descriptions name the engineer, ceremony and story perspectives.
+
 ## [1.4.8] - 2026-06-07 (Issue jgwill/Miadi#408)
 
 ### 🔄 Scoped Package Rebirth

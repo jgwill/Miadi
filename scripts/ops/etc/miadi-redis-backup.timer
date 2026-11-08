@@ -1,0 +1,9 @@
+[Unit]
+Description=Miadi: a nightly Redis snapshot before miadi-data-backup (03:34) carries /srv/miadi to /g
+
+[Timer]
+OnCalendar=*-*-* 03:20
+Persistent=true
+
+[Install]
+WantedBy=timers.target

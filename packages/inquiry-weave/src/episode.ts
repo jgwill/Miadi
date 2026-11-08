@@ -7,10 +7,10 @@
  * "Kinship").
  */
 
-import { mkdir, readdir, writeFile } from "node:fs/promises"
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import { existsSync, statSync } from "node:fs"
 import { basename, isAbsolute, join, relative, resolve } from "node:path"
-import { stringify } from "yaml"
+import { parse, stringify } from "yaml"
 
 export interface EpisodeIdentity {
   number?: number
@@ -58,9 +58,27 @@ function identityFromDir(chronicleRoot: string, dir: string): EpisodeIdentity {
   }
 }
 
+/**
+ * Every directory-ish entry, symlinks included.
+ *
+ * `isDirectory()` is false for a symlink to a directory, so a symlinked episode
+ * was invisible to resolution while being a perfectly ordinary episode to every
+ * reader that opened it — and scaffolding then happily minted a SECOND directory
+ * carrying the same number, manufacturing the ambiguity that nothing can repair.
+ */
 async function listEpisodeDirs(chronicleRoot: string): Promise<string[]> {
   const entries = await readdir(chronicleRoot, { withFileTypes: true })
-  return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
+  return entries
+    .filter((entry) => {
+      if (entry.isDirectory()) return true
+      if (!entry.isSymbolicLink()) return false
+      try {
+        return statSync(join(chronicleRoot, entry.name)).isDirectory()
+      } catch {
+        return false // dangling link: nothing is there to be an episode
+      }
+    })
+    .map((entry) => entry.name)
 }
 
 /**
@@ -71,8 +89,16 @@ export async function resolveEpisode(
   ref: string,
 ): Promise<EpisodeIdentity> {
   const trimmed = ref.trim()
-  if (/^\d+$/.test(trimmed)) {
-    const wanted = Number(trimmed)
+  // `ep<NNN>` is the form the episode-addressing spec owns, and the one
+  // `voice_resolve_episode` documents itself as accepting. This resolver took a bare
+  // number or a path and rejected it outright — so an agent holding the canonical
+  // address got `episode not found` from the verb and fell back to hand-rolling the
+  // git and curl the verb exists to replace. Measured 2026-08-14 (ep325):
+  // `status --episode ep325` failed while `--episode 325` resolved the same vessel.
+  // Two resolvers in one platform must not disagree about the address.
+  const numeric = /^ep(\d+)$/i.exec(trimmed)?.[1] ?? trimmed
+  if (/^\d+$/.test(numeric)) {
+    const wanted = Number(numeric)
     const matches = (await listEpisodeDirs(chronicleRoot)).filter(
       (name) => parseEpisodeName(name).number === wanted,
     )
@@ -81,7 +107,7 @@ export async function resolveEpisode(
     }
     if (matches.length > 1) throw new AmbiguousEpisodeError(trimmed, matches.sort())
     throw new EpisodeResolutionError(
-      `no episode numbered ${trimmed} under ${chronicleRoot}`,
+      `no episode numbered ${numeric} under ${chronicleRoot}`,
     )
   }
   const candidates = [
@@ -95,6 +121,43 @@ export async function resolveEpisode(
     }
   }
   throw new EpisodeResolutionError(`episode not found: ${ref} (looked under ${chronicleRoot})`)
+}
+
+export const EPISODE_MANIFEST_BASENAME = "episode.yaml"
+
+/** Where an episode's manifest lives. Resolution is by directory; this is the file. */
+export function episodeManifestPath(episodeDir: string): string {
+  return join(episodeDir, EPISODE_MANIFEST_BASENAME)
+}
+
+/**
+ * Whether an episode directory carries its manifest.
+ *
+ * resolveEpisode() answers by DIRECTORY NAME alone, so a folder made by hand
+ * resolves — and holds its number — while lineage and app/chronicle read the
+ * manifest and find nothing. Note which consumers are NOT in that list: the
+ * medicine wheel derives its card from the directory name too, so registration
+ * succeeds on a manifest-less vessel and the wheel then reports it healthy.
+ * Consumers that need the manifest must ask this separately; the two questions
+ * are not the same question, and the wheel answering yes is not evidence.
+ */
+export function hasEpisodeManifest(episodeDir: string): boolean {
+  return existsSync(episodeManifestPath(episodeDir))
+}
+
+/**
+ * The repair sentence, in one place so every consumer says it identically.
+ * `mkepisode --adopt` (passages >= 0.2.0) writes the missing manifest in place,
+ * keeping the directory's own date, number and slug.
+ */
+export function missingManifestRemedy(episodeDir: string): string {
+  return (
+    `${episodeManifestPath(episodeDir)} is missing — the directory resolves by name but carries no manifest, ` +
+    `so lineage cannot be authored on it and /chronicle cannot render it. ` +
+    `(The medicine wheel is NOT a manifest reader: it derives a card from the directory name, ` +
+    `so this vessel can be registered and read healthy while staying unreadable to everything else.) ` +
+    `Give it a manifest in place with: mkepisode --adopt -n <number> -t <title> -g <goal> -r <reference>`
+  )
 }
 
 /** Max existing episode number + 1 — the only safe rule given wild duplicates. */
@@ -151,4 +214,28 @@ export async function scaffoldEpisode(
   }
   await writeFile(join(dir, "episode.yaml"), stringify(manifest), "utf8")
   return { number, slug: options.slug, date, name, dir, path: name }
+}
+
+/** Add provenance to a manifest this package just scaffolded. */
+export async function anchorScaffoldIssue(
+  episodeDir: string,
+  issue: string,
+): Promise<boolean> {
+  const manifestPath = join(episodeDir, "episode.yaml")
+  const parsed = parse(await readFile(manifestPath, "utf8")) as {
+    status?: unknown
+    issue_anchors?: unknown
+  }
+  if (parsed?.status !== "scaffold") return false
+  if (parsed.issue_anchors !== undefined && !Array.isArray(parsed.issue_anchors)) {
+    throw new EpisodeResolutionError(
+      `generated episode manifest has a non-list issue_anchors field: ${manifestPath}`,
+    )
+  }
+  const anchors = (parsed.issue_anchors ?? []) as unknown[]
+  if (anchors.includes(issue)) return false
+  anchors.push(issue)
+  parsed.issue_anchors = anchors
+  await writeFile(manifestPath, stringify(parsed), "utf8")
+  return true
 }

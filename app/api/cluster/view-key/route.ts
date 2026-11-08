@@ -1,5 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { smartGet } from "@/lib/redis-smart"
+import { isWriterRequest, validateApiToken } from "@/lib/api-access"
+import { isSecretKey } from "@/lib/scan-allowlist"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -8,20 +10,15 @@ const redis = new Redis({
 })
 
 // Validate the token
-function validateToken(request: Request): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 // GET endpoint to retrieve key content for cluster view
 export async function GET(request: Request) {
   try {
     // Validate the token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",
@@ -54,6 +51,13 @@ export async function GET(request: Request) {
           status: 400,
           headers: { "Content-Type": "application/json" },
         },
+      )
+    }
+
+    if (isSecretKey(key) && !(await isWriterRequest(request))) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden", message: "This key holds a credential; only the writer tier reads it." }),
+        { status: 403, headers: { "Content-Type": "application/json" } },
       )
     }
 

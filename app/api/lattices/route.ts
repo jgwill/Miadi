@@ -1,31 +1,21 @@
 import { Redis } from "@upstash/redis"
-import { formatLatticeKey } from "@/lib/lattice"
+import { formatLatticeKey, singularFallbackKey } from "@/lib/lattice"
 import { normalizeLatticeListPattern, stripLatticeListPrefix, buildLatticeKeyList } from "@/lib/lattice-listing"
+import { validateApiToken } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-function validateToken(request: Request, requireWriter = false): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) return false
-  const token = authHeader.substring(7)
-  if (requireWriter) {
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
-  }
-  return (
-    token === process.env.ITERAX_TOKEN ||
-    token === process.env.ITERAX_TOKEN_READER ||
-    token === process.env.ITERAX_TOKEN_WRITER ||
-    token === process.env.THREEWAY_TOKEN
-  )
+async function validateToken(request: Request, requireWriter = false): Promise<boolean> {
+  return validateApiToken(request, requireWriter)
 }
 
 // GET endpoint to retrieve Lattice content via gather/list operations
 export async function GET(request: Request) {
   try {
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
         { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },
@@ -97,7 +87,7 @@ export async function GET(request: Request) {
 // POST endpoint to collect multiple Lattices
 export async function POST(request: Request) {
   try {
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
         { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },
@@ -121,7 +111,9 @@ export async function POST(request: Request) {
         const selected = keys.slice(0, limit)
         const items = await Promise.all(
           selected.map(async (key) => {
-            const value = await redis.get(formatLatticeKey(key))
+            // Same lookup as GET /api/lattice/{key}: canonical plural, then singular legacy storage.
+            let value = await redis.get(formatLatticeKey(key))
+            if (value === null) value = await redis.get(singularFallbackKey(key))
             return { key, value }
           }),
         )

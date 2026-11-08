@@ -9,12 +9,11 @@ const redis = new Redis({
 // Notion sends HMAC-SHA256 of the raw body signed with the verification_token
 function validateNotionSignature(rawBody: string, signature: string | null): boolean {
   const secret = process.env.NOTION_WEBHOOK_SECRET
-  if (!signature || !secret) {
-    // Allow through in non-production for payload observation
-    return process.env.NODE_ENV !== "production"
-  }
-  const expected = `sha256=${crypto.createHmac("sha256", secret).update(rawBody).digest("hex")}`
-  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))
+  // Fail closed in every environment: dev mode serves the same public port. #662
+  if (!signature || !secret) return false
+  const expected = Buffer.from(`sha256=${crypto.createHmac("sha256", secret).update(rawBody).digest("hex")}`)
+  const presented = Buffer.from(signature)
+  return presented.length === expected.length && crypto.timingSafeEqual(expected, presented)
 }
 
 export async function POST(request: Request) {

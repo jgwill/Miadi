@@ -11,7 +11,7 @@
  * - Story synthesis and weaving
  * - Ceremonial diary export
  * 
- * @see rispecs/Storytelling_Integration.spec.md
+ * @see rispecs/storytelling/Storytelling_Integration.spec.md
  * @ceremonialAlignment North Direction (Siihasin - Assurance & Reflection)
  */
 

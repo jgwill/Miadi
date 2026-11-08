@@ -1,6 +1,17 @@
+import { writingHostRedirects, writingHostRewrites } from './lib/writing-host.mjs'
+import { explorerHostRewrites } from './lib/explorer-host.mjs'
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // scripts/ops/miadi-refresh.sh builds into .next-build so the .next that the
+  // running `next start` serves is never emptied mid-build. Unset, it is .next.
+  distDir: process.env.MIADI_NEXT_DIST_DIR || '.next',
   allowedDevOrigins: [
+    // The loopback and LAN addresses William types in dev mode. Without them
+    // Next 16 blocks the client bundle ("Blocked cross-origin request from
+    // 127.0.0.1") and a page in dev mode never hydrates (found 2026-09-05).
+    '127.0.0.1',
+    '192.168.2.47',
     'miadi.tail3b11eb.ts.net',
     'heartily-optimum-bobcat.ngrok-free.app',
   ],
@@ -12,13 +23,45 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  experimental: {
+    // Let the webpack pass resolve the `.js` specifiers inside
+    // @miadi/voice-client's SOURCE (its internal imports carry explicit `.js`
+    // for its dist/ESM story). This is the exact seam the publish route's
+    // header comment names as unset — set now so the app can consume
+    // `episodeOf`/`episodeVoices` from the package instead of re-implementing
+    // the binding rule (jgwill/Miadi#604). `.js` still resolves to real .js
+    // first; only a miss falls through to .ts. Turbopack resolves the TS
+    // `.js`→`.ts` convention natively and ignores this key.
+    extensionAlias: { '.js': ['.js', '.ts'] },
+  },
   images: {
     unoptimized: true,
+  },
+  async redirects() {
+    return [
+      // The engineer / ceremony / story readings of one event are perspectives,
+      // not universes; the page moved and the old URL keeps working (jgwill/Miadi#676).
+      {
+        source: '/docs/kids/three-universes',
+        destination: '/docs/kids/three-perspectives',
+        permanent: true,
+      },
+      // Nothing unless MIADI_WRITING_HOST names a host (Episode 567, S1).
+      ...writingHostRedirects(),
+    ]
+  },
+  async rewrites() {
+    // Nothing unless MIADI_WRITING_HOST or MIADI_EXPLORER_HOST names a host (Episode 567, S1; jgwill/Miadi#966).
+    return { beforeFiles: [...writingHostRewrites(), ...explorerHostRewrites()], afterFiles: [], fallback: [] }
   },
   transpilePackages: [
     '@miadi/inquiry-weave',
     '@miadi/episodic-memory-schema',
+    '@miadi/reference-ui',
   ],
+  // Read at runtime from node_modules, never bundled: the package finds its
+  // packets beside its own module file (import.meta.url), jgwill/Miadi#713.
+  serverExternalPackages: ['@miadi/foundations'],
 
 }
 

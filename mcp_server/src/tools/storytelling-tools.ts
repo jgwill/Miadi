@@ -1,4 +1,5 @@
 import { miadiApi } from '../api-client';
+import { fromFetchResponse, unsupportedResult } from '../api-error';
 
 /**
  * Storytelling Tools
@@ -64,7 +65,7 @@ export const storytellingTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/storytelling?action=begin`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           participant,
           agent,
@@ -74,7 +75,7 @@ export const storytellingTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -83,7 +84,7 @@ export const storytellingTools = {
         session: result.session
       };
     } catch (error: any) {
-      throw new Error(`Failed to begin storytelling session: ${error.message}`);
+      throw error;
     }
   },
 
@@ -99,7 +100,7 @@ export const storytellingTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/storytelling?action=outline`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           topic,
           context,
@@ -108,7 +109,7 @@ export const storytellingTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -117,7 +118,7 @@ export const storytellingTools = {
         outline: result.outline
       };
     } catch (error: any) {
-      throw new Error(`Failed to generate outline: ${error.message}`);
+      throw error;
     }
   },
 
@@ -131,12 +132,12 @@ export const storytellingTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/storytelling`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify(request)
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -145,7 +146,7 @@ export const storytellingTools = {
         story: result.story
       };
     } catch (error: any) {
-      throw new Error(`Failed to generate story: ${error.message}`);
+      throw error;
     }
   },
 
@@ -162,7 +163,7 @@ export const storytellingTools = {
     try {
       const response = await fetch(`${miadiApi.baseUrl}/api/storytelling?action=close`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           sessionId,
           reflection,
@@ -172,7 +173,7 @@ export const storytellingTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -181,7 +182,7 @@ export const storytellingTools = {
         session: result.session
       };
     } catch (error: any) {
-      throw new Error(`Failed to close storytelling session: ${error.message}`);
+      throw error;
     }
   },
 
@@ -200,12 +201,12 @@ export const storytellingTools = {
         `${miadiApi.baseUrl}/api/storytelling?context=${encodeURIComponent(topic)}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -216,7 +217,7 @@ export const storytellingTools = {
         narrativeThreads: result.threads || []
       };
     } catch (error: any) {
-      throw new Error(`Failed to get story context: ${error.message}`);
+      throw error;
     }
   },
 
@@ -238,7 +239,7 @@ export const storytellingTools = {
       
       const response = await fetch(`${miadiApi.baseUrl}/api/storytelling`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           topic: `Remix: ${newPerspective}`,
           style,
@@ -248,7 +249,7 @@ export const storytellingTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -257,34 +258,44 @@ export const storytellingTools = {
         story: result.story
       };
     } catch (error: any) {
-      throw new Error(`Failed to remix stories: ${error.message}`);
+      throw error;
     }
   },
 
   /**
    * Get active storytelling sessions
    */
-  getActiveSessions: async (participant?: string): Promise<StorytellingSession[]> => {
+  getActiveSessions: async (participant?: string, context?: string): Promise<any> => {
     try {
-      const queryParams = new URLSearchParams({ status: 'active' });
+      // /api/storytelling/sessions has never existed — the portal answers an
+      // HTML 404 page for it. The listing lives on /api/storytelling itself,
+      // and that route retrieves BY CONTEXT: without one it answers 400.
+      if (!context) {
+        return unsupportedResult(
+          'getActiveSessions',
+          'The portal lists stories by context, not by session state. Pass a context (topic) to retrieve its stories.',
+          ['/api/storytelling?context={topic}&participant={who} (GET)']
+        );
+      }
+      const queryParams = new URLSearchParams({ context });
       if (participant) queryParams.append('participant', participant);
 
       const response = await fetch(
-        `${miadiApi.baseUrl}/api/storytelling/sessions?${queryParams.toString()}`,
+        `${miadiApi.baseUrl}/api/storytelling?${queryParams.toString()}`,
         {
           method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
+          headers: miadiApi.authHeaders()
         }
       );
 
       if (!response.ok) {
         // If endpoint doesn't exist yet, return empty array
         if (response.status === 404) return [];
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
-      return result.sessions || [];
+      return result.sessions || result.stories || [];
     } catch (error: any) {
       if (error.message.includes('404')) return [];
       throw new Error(`Failed to get active sessions: ${error.message}`);
@@ -305,7 +316,7 @@ export const storytellingTools = {
 
       const response = await fetch(`${miadiApi.baseUrl}/api/memory/spiral`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: miadiApi.authHeaders(),
         body: JSON.stringify({
           key,
           value: JSON.stringify({
@@ -318,7 +329,7 @@ export const storytellingTools = {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+        throw await fromFetchResponse(response);
       }
 
       const result = await response.json() as any;
@@ -327,7 +338,7 @@ export const storytellingTools = {
         key: result.key || key
       };
     } catch (error: any) {
-      throw new Error(`Failed to store story in spiral: ${error.message}`);
+      throw error;
     }
   }
 };

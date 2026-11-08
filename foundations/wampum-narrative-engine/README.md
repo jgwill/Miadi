@@ -5,7 +5,10 @@
 **Date:** 2026-06-15
 **Method:** `deep-research-foundations` (Research Diamond, live-web-verified + local-source-grounded)
 **Primary local source:** `/workspace/repos/jgwill/pto-wampum-belt-sequencing-non-linear-storytelling2606`
-**Crosswalk:** `/workspace/repos/avadisabelle/holisticagnostic-narrative-context-protocol/foundations/`
+**Crosswalk:** `foundations/decolonization-protocol-extensions/`, `foundations/oral-tradition-storywork/`,
+`foundations/linguistic-relativity-indigenous-epistemology/` — carried into this repo 2026-09-20.
+*(This line formerly pointed at `/workspace/repos/avadisabelle/…/foundations/`, a path that no longer
+exists on this machine — which is why those packets are now carried rather than referenced.)*
 
 ---
 

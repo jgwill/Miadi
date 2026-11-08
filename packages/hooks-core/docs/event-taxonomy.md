@@ -49,7 +49,7 @@ approval lifecycle.
 
 | Canonical event | Emitting layer | Notes |
 |---|---|---|
-| `terminal.pane.observed` | `tide-runtime` sensor/harness | A tmux pane snapshot was captured with pane role, universe, window, command/output anchors, and redaction metadata when applicable. |
+| `terminal.pane.observed` | `tide-runtime` sensor/harness | A tmux pane snapshot was captured with pane role, domain, window, command/output anchors, and redaction metadata when applicable. |
 | `terminal.exec.proposed` | `tide-runtime` sensor/harness | A command or action was proposed for an isolated exec pane after observation and risk scoring. |
 | `terminal.exec.approved` | `tide-runtime` sensor/harness | A human or configured policy approved a proposed terminal action. This should carry approver/policy provenance. |
 | `terminal.exec.completed` | `tide-runtime` sensor/harness | The approved action completed and the exec pane was recaptured with exit status and output anchors. |

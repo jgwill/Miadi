@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * A2A v2 Health API
  *
@@ -12,7 +13,14 @@ import { NextResponse } from "next/server"
 import { A2ACoordinator } from "@/lib/a2a-v2"
 import { randomUUID } from "crypto"
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Gated 2026-07-30. All six a2a routes answered unauthenticated, and the inbox
+  // returned 200 from the open internet. `POST v2/send` was the sharpest: an
+  // anonymous caller could choose its own `from`, so a forged envelope could
+  // impersonate any module — and unlike a forged voice card, no human reads an
+  // envelope before a worker acts on it. Writes are writer-tier.
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   const sessionId = `health-${randomUUID()}`
 
   try {

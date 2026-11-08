@@ -6,7 +6,7 @@
  * Environment variables:
  *   PDE_ROOT_KEY                — Redis key prefix (default: "pde:decompositions")
  *   PDE_GITHUB_TRIGGER_SESSION  — If "true", triggers .github-hooks/pde-received hook
- *   THREEWAY_EH_TOKEN           — Bearer token for authentication
+ *   MIADI_API_TOKEN_WRITER      — Bearer token for authentication (a write needs the writer tier)
  *   EH_PDE_TTL                  — Redis TTL in seconds (default: 2592000 = 30 days)
  */
 
@@ -17,6 +17,8 @@ import { exec } from "child_process"
 import { promises as fs } from "fs"
 import { join } from "path"
 import type { PdeStoredEvent, StoredDecomposition, DecompositionResult } from "@/lib/pde-types"
+import { validateApiToken } from "@/lib/api-access"
+import { storePdeDecomposition } from "@/lib/pde-redis"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -30,25 +32,17 @@ interface PdeWebhookPayload {
   sentAt: string
 }
 
-function validateToken(request: NextRequest): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  const expectedToken = process.env.THREEWAY_EH_TOKEN
-  if (!expectedToken) {
-    console.warn("THREEWAY_EH_TOKEN not configured, skipping auth in non-production")
-    return process.env.NODE_ENV !== "production"
-  }
-  return token === expectedToken
+// A write: the writer token or a person whose role writes. The reader tier
+// once stored and overwrote decompositions here (jgwill/Miadi#712).
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request, true)
 }
 
 export async function POST(request: NextRequest) {
   try {
     trace("pde.webhook.received", { url: request.url })
 
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Invalid or missing bearer token" },
         { status: 401 }
@@ -92,19 +86,28 @@ export async function POST(request: NextRequest) {
       workflow: "pde-webhook",
     }
 
-    // Store in Redis with TTL
-    const pdeTTL = parseInt(process.env.EH_PDE_TTL || "2592000") // 30 days default
-    await redis.set(redisKey, JSON.stringify(storedPayload), { ex: pdeTTL })
-    trace("pde.webhook.stored", { redisKey, ttl: pdeTTL })
+    // Store through the shared writer rather than hand-rolling the writes.
+    //
+    // This route used to do redis.set plus lpush and never zadd the
+    // `pde:index:timestamp` sorted set. listPdeDecompositions reads exactly
+    // that zrange, so every webhook arrival was invisible to /api/pde/list —
+    // proven live: a record readable at GET /api/pde/<id> while list returned
+    // count 0. storePdeDecomposition writes all three, and derives its key and
+    // TTL from the same PDE_ROOT_KEY / EH_PDE_TTL this route did, so nothing
+    // else about the stored record changes.
+    const storedKey = await storePdeDecomposition(redis, storedPayload)
+    trace("pde.webhook.stored", { redisKey: storedKey })
 
-    // Push to PDE events queue
-    await redis.lpush("pde:events:queue", redisKey)
-    trace("pde.webhook.queued", { redisKey })
+    // A caller-supplied rootKey no longer picks the prefix — say so rather than
+    // discarding it silently.
+    if (rootKey && storedKey !== redisKey) {
+      trace("pde.webhook.rootkey.ignored", { requested: redisKey, effective: storedKey })
+    }
 
     // Execute hook if PDE_GITHUB_TRIGGER_SESSION is true
     const shouldTriggerHook = process.env.PDE_GITHUB_TRIGGER_SESSION === "true"
     if (shouldTriggerHook) {
-      executePdeHook(body, redisKey, storedPayload).then((hookResults) => {
+      executePdeHook(body, storedKey, storedPayload).then((hookResults) => {
         trace("pde.webhook.hooks.executed", {
           hooksRun: hookResults.length,
           successful: hookResults.filter((r) => r.success).length,
@@ -118,7 +121,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       message: "PDE decomposition received and stored",
       id: decomposition.id,
-      redisKey,
+      redisKey: storedKey,
       primaryAction: `${decomposition.result.primary.action} ${decomposition.result.primary.target}`,
       hookTriggered: shouldTriggerHook,
       timestamp: new Date().toISOString(),

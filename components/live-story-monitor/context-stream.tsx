@@ -79,8 +79,8 @@ export function ContextStream({ logs, onAddReflection, onEventClick }: ContextSt
     }
   };
 
-  const getColor = (universe: string) => {
-    switch (universe) {
+  const getColor = (perspective: string) => {
+    switch (perspective) {
       case 'ENGINEER': return 'text-cyan-400 border-cyan-400/20';
       case 'CEREMONY': return 'text-purple-400 border-purple-400/20';
       case 'STORY_ENGINE': return 'text-pink-400 border-pink-400/20';
@@ -88,8 +88,8 @@ export function ContextStream({ logs, onAddReflection, onEventClick }: ContextSt
     }
   };
 
-  const getBorderColor = (universe: string) => {
-    switch (universe) {
+  const getBorderColor = (perspective: string) => {
+    switch (perspective) {
       case 'ENGINEER': return 'border-l-cyan-500/50 hover:border-l-cyan-400';
       case 'CEREMONY': return 'border-l-purple-500/50 hover:border-l-purple-400';
       case 'STORY_ENGINE': return 'border-l-pink-500/50 hover:border-l-pink-400';
@@ -118,7 +118,7 @@ export function ContextStream({ logs, onAddReflection, onEventClick }: ContextSt
         {logs.map((log) => (
           <div 
             key={log.id} 
-            className={`border-l-2 pl-3 py-1.5 hover:bg-slate-900/50 transition-colors group cursor-pointer ${getBorderColor(log.activeUniverse)}`}
+            className={`border-l-2 pl-3 py-1.5 hover:bg-slate-900/50 transition-colors group cursor-pointer ${getBorderColor(log.activePerspective)}`}
             onClick={() => onEventClick?.(log)}
             role="button"
             tabIndex={0}
@@ -128,7 +128,7 @@ export function ContextStream({ logs, onAddReflection, onEventClick }: ContextSt
               <span className="text-slate-500 text-[10px]">{log.timestamp}</span>
               
               {/* Source badge */}
-              <span className={`px-1.5 py-0.5 rounded-sm text-[9px] uppercase tracking-wide border flex items-center gap-1 ${getColor(log.activeUniverse)}`}>
+              <span className={`px-1.5 py-0.5 rounded-sm text-[9px] uppercase tracking-wide border flex items-center gap-1 ${getColor(log.activePerspective)}`}>
                 {getIcon(log)}
                 {log.source}
               </span>

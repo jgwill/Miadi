@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
-import type { WebhookEventType } from "@/types/live-story-monitor";
+import type { PerspectiveType, WebhookEventType } from "@/types/live-story-monitor";
+import { requireApiAccess } from "@/lib/api-access";
 
 /**
  * Live Story Monitor - Stream API (Server-Sent Events)
@@ -22,7 +23,8 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 });
 
-export const runtime = 'edge';
+// Node, not edge: the access gate reads the identity store. #662
+export const runtime = 'nodejs';
 
 // Event type to emoji mapping
 const EVENT_EMOJIS: Record<string, string> = {
@@ -37,8 +39,8 @@ const EVENT_EMOJIS: Record<string, string> = {
   delete: '🗑️'
 };
 
-// Determine universe based on event type
-function getUniverse(eventType: string): string {
+// Determine the perspective an event is read from
+function getPerspective(eventType: string): PerspectiveType {
   switch (eventType) {
     case 'push':
     case 'pr':
@@ -115,6 +117,8 @@ function parseRedisKey(key: string): {
 }
 
 export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   const encoder = new TextEncoder();
   let lastSentKeys = new Set<string>();
   
@@ -126,7 +130,7 @@ export async function GET(request: Request) {
         timestamp: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
         source: 'SYSTEM',
         content: '🌐 Connected to narrative lattice. Streaming webhook events...',
-        activeUniverse: 'ENGINEER'
+        activePerspective: 'ENGINEER'
       };
       controller.enqueue(encoder.encode(`data: ${JSON.stringify(connectEvent)}\n\n`));
 
@@ -158,8 +162,8 @@ export async function GET(request: Request) {
               const { owner, repo, eventType, eventNumber, timestamp } = parseRedisKey(randomKey);
               const repoName = `${owner}/${repo}`;
               
-              // Determine universe based on event type
-              const universe = getUniverse(eventType);
+              // Determine the perspective this event is read from
+              const perspective = getPerspective(eventType);
               
               // Format content based on event type
               const content = formatContent(eventType, eventNumber, repoName, randomKey);
@@ -175,7 +179,7 @@ export async function GET(request: Request) {
                   }),
                   source: 'GITHUB' as const,
                   content,
-                  activeUniverse: universe,
+                  activePerspective: perspective,
                   eventType: eventType as WebhookEventType,
                   repository: repoName,
                   redisKey: randomKey,
@@ -213,7 +217,7 @@ export async function GET(request: Request) {
             timestamp: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
             source: 'SYSTEM',
             content: '⚠️ Stream connection unstable. Reconnecting...',
-            activeUniverse: 'ENGINEER'
+            activePerspective: 'ENGINEER'
           };
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(errorEvent)}\n\n`));
         }

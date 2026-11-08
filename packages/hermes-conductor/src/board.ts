@@ -173,14 +173,16 @@ export class Board extends EventEmitter<BoardEventMap> {
     };
 
     const kind = kindMap[status];
+    this.updateMetrics();
     if (kind) {
       this.emit_("agent", kind, `Task ${taskId} → ${status}${agentId ? ` (${agentId})` : ""}`, {
         taskId,
         status,
         agentId
       }, agentId, taskId);
+    } else {
+      this.persist_();
     }
-    this.updateMetrics();
   }
 
   recordCompletionArtifacts(taskId: string, artifacts: CompletionArtifact[]): void {

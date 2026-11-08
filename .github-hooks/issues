@@ -4,6 +4,11 @@
 
 PAYLOAD=$(cat)
 
+# Every write to the Miadi API needs the writer token, even from this machine, since
+# jgwill/Miadi#657 (2026-09-20). This hook inherits it from the server's environment.
+# Without it each chart call below answered 401 and, being silent, lost every write.
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
+
 # Extract issue information
 ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
 ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "No title"')
@@ -72,7 +77,10 @@ if [ -x "$MILESTONE_HANDLER" ] && { [ -n "$MILESTONE_TITLE" ] || [ "$WEBHOOK_ACT
   DISPATCH_REASON="has milestone '$MILESTONE_TITLE'"
   [ "$WEBHOOK_ACTION" = "demilestoned" ] && DISPATCH_REASON="demilestoned (leaving milestone)"
   echo "🎯 Issue #$ISSUE_NUMBER $DISPATCH_REASON - delegating to milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
-  (echo "$PAYLOAD" | "$MILESTONE_HANDLER" 2>&1) &
+  # The handler tees every line into the log. Its stdout goes nowhere, as in the milestone
+  # hook: once this hook exits the server closes its pipe, and a tee writing there died of
+  # SIGPIPE before reaching the log, so the child chain's lines were lost (dummass#35).
+  (echo "$PAYLOAD" | "$MILESTONE_HANDLER" >/dev/null 2>&1) &
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -86,6 +94,30 @@ STC_HANDLER="$SCRIPT_DIR/stc"
 # Check if workspace is configured for this repo
 WORKSPACE_CHECK=$(curl -s "http://localhost:3335/api/stc/workspaces?repository=${WEBHOOK_REPOSITORY}" 2>/dev/null)
 WORKSPACE_EXISTS=$(echo "$WORKSPACE_CHECK" | jq -r '.exists // false')
+
+# THE RECORD — every issue action lands on that issue's own chart, whether or not
+# it wakes a seat below. Recording and steering are separate decisions: a closed
+# issue resolves its chart without anyone being asked to look at it, and a new
+# issue gets its chart even when the steering allowlist says no seat is needed.
+# One chart per issue, written through coaia-narrative's own writer into
+# <workspace>/.coaia/<owner>-<repo>.issues.coaia-narrative.jsonl
+# (lib/stc/issue-charts.ts). jgwill/Miadi#679
+if [ "$WORKSPACE_EXISTS" = "true" ]; then
+  # Backgrounded and bounded: this hook runs under a 30 s limit, and the steering
+  # below must never wait on a chart write. The payload goes through stdin, not
+  # argv, so a long issue body cannot exceed the argument size limit.
+  (
+    RESPONSE=$(printf '%s' "$PAYLOAD" \
+      | jq -c --arg repo "$WEBHOOK_REPOSITORY" --arg act "$WEBHOOK_ACTION" --arg subj "${WEBHOOK_LABEL_NAME:-}" \
+          '{action: "issue-event", repository: $repo, eventAction: $act, subject: (if $subj == "" then null else $subj end), payload: .}' 2>/dev/null \
+      | curl -s -m 60 -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
+          -H "Content-Type: application/json" --data-binary @- 2>/dev/null)
+    RESULT=$(printf '%s' "$RESPONSE" | jq -c '{chartId, created, changes, error}' 2>/dev/null)
+    [ -n "$RESULT" ] || RESULT='{"error":"no answer from the charts API"}'
+    echo "📈 Issue chart #$ISSUE_NUMBER ($WEBHOOK_ACTION): $RESULT" >> "$WEBHOOK_OUTPUT_FILE"
+    echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.chart_recorded\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\",\"result\":$RESULT}}" >> "$LOG_FILE"
+  ) &
+fi
 
 # A session record is not a request. Repos like miadisabelle/chronicle-sessions
 # file one issue per agent session; twenty-plus exist, and three arrived within
@@ -106,9 +138,53 @@ if printf '%s' "$ISSUE_BODY_RAW" | grep -q '^## Session[[:space:]]*$' \
   IS_SESSION_RECORD=true
 fi
 
-if [ "$IS_SESSION_RECORD" = "true" ]; then
+# A seat's own issue does not steer that seat. Every issue event in a workspace
+# repository reaches @stcissue below, so on 2026-10-02 jgwill/Miadi#715, which the
+# seat had just opened about its own triage, came straight back to it as a new
+# mention. A seat signs what it posts with `<!-- miadi-seat:<bot> -->` (the steering
+# postamble in config/stc-steering.json says so). Like the session-record check
+# above, this matches a machine-written marker and changes no routing policy.
+IS_SEAT_AUTHORED=false
+if printf '%s' "$ISSUE_BODY_RAW" | grep -q '<!-- miadi-seat:stcissue -->'; then
+  IS_SEAT_AUTHORED=true
+fi
+
+# An action is not automatically a request.
+#
+# Every issues action that was not already special-cased above fell through to
+# the STC router, so `unpinned`, `closed`, `reopened`, `locked` and the rest each
+# woke a seat. On 2026-07-29 an *unpinned* event on a four-month-old issue steered
+# TWO seats — @stcissue and @stcgoal — into triaging something nobody was thinking
+# about. William, on seeing it: "I don't think we want to wake a seat for that."
+#
+# So this is an allowlist, not a denylist: a new action added by GitHub will be
+# ignored until someone decides it means something, rather than waking a seat by
+# default. Each entry is here because it is a person asking for attention:
+#
+#   opened    a new issue IS the request
+#   edited    the body changed; the ask may have changed with it
+#   assigned  someone was handed it
+#   pinned    a deliberate raise-hand — William used it as a signal on 2026-07-29
+#             and it worked, which is why the REMOVAL of the pin is not here
+#
+# `labeled` + actionnable and the milestone events are handled earlier and are
+# unaffected. Everything else is logged and dropped, so a seat is never woken by
+# bookkeeping.
+STEERING_ACTIONS="opened edited assigned pinned"
+ACTION_STEERS=false
+for a in $STEERING_ACTIONS; do
+  [ "$WEBHOOK_ACTION" = "$a" ] && ACTION_STEERS=true && break
+done
+
+if [ "$ACTION_STEERS" != "true" ]; then
+  echo "🚪 Action '$WEBHOOK_ACTION' is bookkeeping, not a request — no seat woken" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.action_not_steering\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+elif [ "$IS_SESSION_RECORD" = "true" ]; then
   echo "📄 Auto-filed session record — not steering a seat (shape match)" | tee -a "$WEBHOOK_OUTPUT_FILE"
   echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.session_record_skipped\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
+elif [ "$IS_SEAT_AUTHORED" = "true" ]; then
+  echo "🌿 Issue signed by the stcissue seat itself — not steering it back" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issues.seat_authored_skipped\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
 elif [ "$WORKSPACE_EXISTS" = "true" ] && [ -x "$STC_HANDLER" ]; then
   echo "🔧 STC Workspace found - invoking STC processing..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   

@@ -1,8 +1,8 @@
 import { Redis } from "@upstash/redis"
 import { ContentRenderer } from "@/components/content-renderer"
 import { notFound } from "next/navigation"
-import { extractTitle } from "@/lib/extract-title"
 import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
 
 // Import the scanSubkeys function and SubkeyNavigator component
 import { scanSubkeys, getParentKey } from "@/lib/scan-subkeys"
@@ -26,25 +26,7 @@ function formatRedstoneKey(key: string): string {
   return `redstones:${cleanKey}`
 }
 
-// Generate metadata for the page
-export async function generateMetadata({ params }: { params: { key: string } }): Promise<Metadata> {
-  const { key } = params
-  const redisKey = formatRedstoneKey(key)
-
-  try {
-    const content = await redis.get(redisKey)
-    const title = content ? extractTitle(content, key) : key
-
-    return {
-      title: `RedStone: ${title}`,
-    }
-  } catch (error) {
-    // If there's an error, just use the key as the title
-    return {
-      title: `RedStone: ${key}`,
-    }
-  }
-}
+export const metadata: Metadata = { title: pageTitle("RedStone") }
 
 // Update the RedstonePage component to include subkey scanning
 export default async function RedstonePage({ params }: { params: { key: string } }) {

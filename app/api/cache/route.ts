@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { CachedDataLoader } from "@/lib/data-cache"
 
@@ -9,6 +10,8 @@ import { CachedDataLoader } from "@/lib/data-cache"
  */
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url)
     const action = searchParams.get('action') || 'stats'
@@ -60,6 +63,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const body = await request.json()
     const action = body.action

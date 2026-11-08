@@ -1,0 +1,43 @@
+[Unit]
+# The Miadi connector (packages/connector, @miadi/connector): one remote MCP
+# service for ChatGPT and any MCP client, each person signed in with their Miadi
+# person token (jgwill/Miadi#815, #816). Installed as
+# ~/.config/systemd/user/miadi-connector.service:
+#
+#   install -m 0644 scripts/ops/etc/miadi-connector.user.service ~/.config/systemd/user/miadi-connector.service
+#   systemctl --user daemon-reload && systemctl --user enable --now miadi-connector
+#
+# It listens on loopback only. The Cloudflare tunnel `gaia`
+# (cloudflared-sanctuaireagentique.service) routes mcp.sanctuaireagentique.com
+# to it; nothing else reaches it.
+Description=Miadi connector (remote MCP, OAuth by Miadi person token)
+Documentation=https://github.com/jgwill/Miadi/tree/main/packages/connector
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=/a/src/Miadi-18
+# The workspace build, so a commit reaches the service with a build and a
+# restart: pnpm --filter @miadi/connector build && systemctl --user restart miadi-connector
+ExecStart=/usr/bin/node /a/src/Miadi-18/packages/connector/dist/bin.js
+# Jev and prompt store keys for the mission standard (jgwill/Miadi#939), in a file only this user reads.
+# The leading dash: a host without it runs on the built-in standard, and each report says so.
+EnvironmentFile=-%h/.config/miadi/connector.env
+Environment=MIADI_CONNECTOR_PUBLIC_URL=https://mcp.sanctuaireagentique.com
+Environment=MIADI_CONNECTOR_HOST=127.0.0.1
+Environment=MIADI_CONNECTOR_PORT=3337
+Environment=MIADI_CONNECTOR_MIADI_URL=http://127.0.0.1:3335
+Environment=MIADI_CONNECTOR_STATE_DIR=/srv/miadi/connector
+Environment=MIADI_PUBLIC_URL=https://miadi.sanctuaireagentique.com
+Environment=MIADI_INQUIRY_DIR=/a/src/IAIP/prototypes/artefacts
+Environment=MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM
+# MIADI_REVIEW_TOKEN is read from ~/.env by the connector itself (one literal
+# key, never sourced), as the miadi-review skill reads it.
+Restart=on-failure
+RestartSec=10
+UMask=0077
+
+[Install]
+WantedBy=default.target

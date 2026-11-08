@@ -1,23 +1,24 @@
 /**
  * Langfuse Tracing for Miadi-Code
- * Narrative-aware tracing across the three universes
+ * Narrative-aware tracing across the three perspectives
  */
 
 import { 
-  ThreeUniverseState, 
+  ThreePerspectiveState, 
   StoryBeat, 
-  Universe,
+  PerspectiveType,
   GLYPHS 
 } from '../types.js';
+import type { LangfuseExporter } from './langfuse-export.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // Narrative Event Types
 // ═══════════════════════════════════════════════════════════════════
 
 export const NARRATIVE_EVENT_TYPES = {
-  // Universe events
-  UNIVERSE_ANALYSIS: 'narrative.universe.analysis',
-  UNIVERSE_LEAD_DETERMINED: 'narrative.universe.lead',
+  // Perspective events
+  PERSPECTIVE_ANALYSIS: 'narrative.perspective.analysis',
+  PERSPECTIVE_LEAD_DETERMINED: 'narrative.perspective.lead',
   
   // Beat events
   BEAT_CREATED: 'narrative.beat.created',
@@ -50,7 +51,7 @@ export interface NarrativeTrace {
   storyId?: string;
   startTime: Date;
   events: NarrativeTraceEvent[];
-  universeStates: ThreeUniverseState[];
+  perspectiveStates: ThreePerspectiveState[];
   beats: StoryBeat[];
   metadata: Record<string, unknown>;
 }
@@ -72,7 +73,7 @@ export class NarrativeTracer {
   private traces: Map<string, NarrativeTrace> = new Map();
   private currentTraceId: string | null = null;
   private langfuseEnabled: boolean = false;
-  private langfuseClient: unknown = null;
+  private langfuseExporter: LangfuseExporter | null = null;
 
   constructor(config?: { langfusePublicKey?: string; langfuseSecretKey?: string; langfuseHost?: string }) {
     if (config?.langfusePublicKey && config?.langfuseSecretKey) {
@@ -83,8 +84,8 @@ export class NarrativeTracer {
   private async initLangfuse(config: { langfusePublicKey?: string; langfuseSecretKey?: string; langfuseHost?: string }): Promise<void> {
     try {
       // Dynamic import to avoid hard dependency
-      const { Langfuse } = await import('langfuse');
-      this.langfuseClient = new Langfuse({
+      const { createLangfuseExporter } = await import('./langfuse-export.js');
+      this.langfuseExporter = await createLangfuseExporter({
         publicKey: config.langfusePublicKey!,
         secretKey: config.langfuseSecretKey!,
         baseUrl: config.langfuseHost,
@@ -124,7 +125,7 @@ export class NarrativeTracer {
       storyId,
       startTime: new Date(),
       events: [],
-      universeStates: [],
+      perspectiveStates: [],
       beats: [],
       metadata: {
         isExternalTrace: isExternal,
@@ -168,7 +169,7 @@ export class NarrativeTracer {
     trace.metadata.metrics = metrics;
 
     // Flush to Langfuse if enabled
-    if (this.langfuseEnabled && this.langfuseClient) {
+    if (this.langfuseEnabled && this.langfuseExporter) {
       this.flushToLangfuse(trace);
     }
   }
@@ -196,13 +197,13 @@ export class NarrativeTracer {
     return eventId;
   }
 
-  logUniverseAnalysis(state: ThreeUniverseState): string {
+  logPerspectiveAnalysis(state: ThreePerspectiveState): string {
     const trace = this.currentTraceId ? this.traces.get(this.currentTraceId) : null;
     if (trace) {
-      trace.universeStates.push(state);
+      trace.perspectiveStates.push(state);
     }
 
-    const eventId = this.logEvent(NARRATIVE_EVENT_TYPES.UNIVERSE_ANALYSIS, {
+    const eventId = this.logEvent(NARRATIVE_EVENT_TYPES.PERSPECTIVE_ANALYSIS, {
       engineer: {
         intent: state.engineer.intent,
         confidence: state.engineer.confidence,
@@ -215,12 +216,12 @@ export class NarrativeTracer {
         intent: state.storyEngine.intent,
         confidence: state.storyEngine.confidence,
       },
-      leadUniverse: state.leadUniverse,
+      leadPerspective: state.leadPerspective,
       coherence: state.coherenceScore,
     });
 
-    this.logEvent(NARRATIVE_EVENT_TYPES.UNIVERSE_LEAD_DETERMINED, {
-      universe: state.leadUniverse,
+    this.logEvent(NARRATIVE_EVENT_TYPES.PERSPECTIVE_LEAD_DETERMINED, {
+      leadPerspective: state.leadPerspective,
       confidence: this.getLeadConfidence(state),
     }, eventId);
 
@@ -238,17 +239,17 @@ export class NarrativeTracer {
       narrativeFunction: beat.narrativeFunction,
       act: beat.act,
       phase: beat.phase,
-      leadUniverse: beat.leadUniverse,
+      leadPerspective: beat.leadPerspective,
       coherence: beat.coherence,
       emotionalTone: beat.emotionalTone,
     });
   }
 
-  logFlowRouting(intent: string, selectedFlows: string[], universe: Universe): string {
+  logFlowRouting(intent: string, selectedFlows: string[], perspectiveType: PerspectiveType): string {
     return this.logEvent(NARRATIVE_EVENT_TYPES.FLOW_ROUTED, {
       intent,
       selectedFlows,
-      universe,
+      perspectiveType,
     });
   }
 
@@ -257,7 +258,7 @@ export class NarrativeTracer {
   // ─────────────────────────────────────────────────────────────────
 
   private getGlyphForEventType(type: string): string {
-    if (type.includes('universe')) return GLYPHS.miadi;
+    if (type.includes('perspective')) return GLYPHS.miadi;
     if (type.includes('beat')) return GLYPHS.beat;
     if (type.includes('character')) return GLYPHS.mia;
     if (type.includes('theme')) return GLYPHS.storyEngine;
@@ -265,8 +266,8 @@ export class NarrativeTracer {
     return GLYPHS.info;
   }
 
-  private getLeadConfidence(state: ThreeUniverseState): number {
-    switch (state.leadUniverse) {
+  private getLeadConfidence(state: ThreePerspectiveState): number {
+    switch (state.leadPerspective) {
       case 'engineer': return state.engineer.confidence;
       case 'ceremony': return state.ceremony.confidence;
       case 'story_engine': return state.storyEngine.confidence;
@@ -274,7 +275,7 @@ export class NarrativeTracer {
   }
 
   private async flushToLangfuse(trace: NarrativeTrace): Promise<void> {
-    if (!this.langfuseEnabled || !this.langfuseClient) {
+    if (!this.langfuseEnabled || !this.langfuseExporter) {
       if (process.env.DEBUG) {
         console.log('[Langfuse] Not enabled, trace:', trace.id, 'Events:', trace.events.length);
       }
@@ -282,50 +283,8 @@ export class NarrativeTracer {
     }
 
     try {
-      const client = this.langfuseClient as { 
-        trace: (params: Record<string, unknown>) => { 
-          span: (params: Record<string, unknown>) => void;
-          update: (params: Record<string, unknown>) => void;
-        };
-        flush: () => Promise<void>;
-      };
-
-      // Create Langfuse trace with our trace ID
-      const langfuseTrace = client.trace({
-        id: trace.id,
-        name: `narrative-${trace.storyId || trace.sessionId}`,
-        sessionId: trace.sessionId,
-        metadata: {
-          ...trace.metadata,
-          source: 'miadi-code',
-          storyId: trace.storyId,
-          beatsCount: trace.beats.length,
-          eventsCount: trace.events.length,
-        },
-      });
-
-      // Log each event as a span
-      for (const event of trace.events) {
-        langfuseTrace.span({
-          name: event.type,
-          startTime: event.timestamp,
-          metadata: {
-            glyph: event.glyph,
-            parentId: event.parentId,
-            ...event.data,
-          },
-        });
-      }
-
-      // Update trace with final metrics
-      langfuseTrace.update({
-        output: {
-          universeStates: trace.universeStates.length,
-          beats: trace.beats.map(b => ({ id: b.id, function: b.narrativeFunction })),
-        },
-      });
-
-      await client.flush();
+      // Kept on this trace for the process only; the durable link is narrativeTraceId on the Langfuse trace
+      trace.metadata.langfuseTraceId = await this.langfuseExporter.export(trace);
 
       if (process.env.DEBUG) {
         console.log('[Langfuse] Flushed trace:', trace.id, 'Events:', trace.events.length);

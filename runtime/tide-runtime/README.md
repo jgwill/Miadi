@@ -1,14 +1,9 @@
 # ironsilk — Domain/Workspace Context Management
 <!-- Ref: jgwill/Miadi#265; jgwill/Miadi#401 -->
 
-> **Naming note** — `ironsilk` is the PyPI codename for this package during the
-> active refactoring phase of the platform. The underlying runtime was developed
-> as `tide-runtime` (now deprecated → https://pypi.org/project/tide-runtime/).
-> The repository runtime path is now `runtime/tide-runtime`, while the published
-> PyPI distribution remains `ironsilk` for this release line. `tide` is the
-> canonical CLI entry point. The Python import path (`tide_runtime`) is
-> unchanged until a deliberate import migration is planned.
-> Once the product name is confirmed, `ironsilk` will transition to the canonical name.
+> **Naming note** — This package is published on PyPI as `ironsilk`
+> (https://pypi.org/project/ironsilk/). Its command is `tide`, and its Python
+> import path is `tide_runtime`. The naming decision is tracked in jgwill/Miadi#359.
 >
 > **State-root note** — `~/.miadi/navigator` is the canonical default runtime
 > state root. `MIADI_HOME` is the preferred override. Workspace/project config
@@ -41,8 +36,14 @@ orientation across active development domains and many terminal surfaces.
 - **R5 — Approval Queue:** Proposed terminal actions flow through a review queue before execution
 - **R7 — Session Store:** Named persistent sessions resumable from desktop or Telegram (`/resume <name>`)
 - **R8 — Skill Interface:** Packaged as a Tide skill, callable from agent workflows
+- **Operator cockpit:** lists, peeks and steers tmux and herdr panes. Every send passes a steer gate (live target, controller posture, interactive terminal)
+- **Agent continuity:** names the agent in each tmux pane and brings the agents back after a tmux restore (`tide agents list`, `tide agents restore`, 0.9.35+)
 
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
+
+The TypeScript side of the same runtime (`@miadi/tide`, `@miadi/tide-contract` and
+Miadi's `/tide` cockpit) is described in
+[How tide helps the work](https://github.com/jgwill/Miadi/blob/main/runtime/tide-runtime/docs/how-tide-helps-the-work.md).
 
 ---
 
@@ -77,7 +78,10 @@ tide daemon
 tide service install --interval 15 --now
 
 # Release/install smoke gate
-tide doctor --release-target 0.9.7
+tide doctor --release-target 0.9.36
+
+# Which agent runs, or ran, in each tmux pane
+tide agents list
 
 # Operator cockpit: know/enter existing tmux work
 tide operator terminals
@@ -268,6 +272,94 @@ it does not attach, resume, or mutate terminals.
 target. It prints manual `tmux send-keys` suggestions only; Navigator does not
 send input, attach, resume, or require controller mode.
 
+`operator send` prints the guarded send for one target. With `--run` it types
+the message, and only when the steer gate passes: the target is a live pane,
+the mode is controller with an unexpired lease, and stdin is a terminal (or a
+reviewed service set `TIDE_ALLOW_NON_INTERACTIVE_RUN=1`). `@miadi/tide` applies
+the same three checks before its own sends.
+
+### Agents (tmux restore)
+
+```bash
+# Which agent runs, or ran, in each pane of the running tmux server
+tide agents list
+tide agents list --json
+
+# After tmux restored its panes: relaunch the agents tide last saw there
+tide agents restore --dry-run --force   # print the plan, touch nothing
+tide agents restore                     # what the tmux post-restore hook runs
+```
+
+The daemon records the agent in each pane every snapshot: its pid, session id,
+command line and launch alias, read from the pane's process tree,
+`~/.claude/sessions/<pid>.json` and the binding lines under
+`/src/_sessiondata/data/terminal_bindings.jsonl`. `agents restore` reads the
+last snapshot from before the running tmux server started. Agents that were
+running are relaunched with their launch alias and `--resume <id>`, 10 seconds
+apart, most recently active first, while 16 GiB of memory stays available.
+Agents that had exited get their command typed without Enter. Claude and hermes
+resume with `--resume <id>`, pi with `--session <id>`. It runs once per tmux server start
+(jgwill/Miadi#691, jgwill/gaia#89).
+
+### Drafts (unsent lines at a shell prompt)
+
+```bash
+tide drafts list            # each unsent draft: state, pane, age, length, where a mctgo draft goes
+tide drafts list --json     # the words too
+tide drafts observe         # read every shell prompt now (the daemon does it every 20 s)
+tide drafts restore --dry-run
+```
+
+A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
+drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it
+from the pane's screen every 20 seconds and keeps it in `<state root>/drafts/drafts.json` (0600).
+A pane is in view when a client whose terminal has focus shows it (tmux `client_flags`
+`focused`); on a server where no client ever reported focus, an attached session stands in. The
+daemon sets the tmux hooks `client-focus-out`, `client-session-changed` and `client-detached`
+(index 61) to touch `drafts/wake`, so it looks within a second of a person leaving a terminal.
+Its states are typing, parked (idle 300 s or out of view), sent, cleared, abandoned, restored and
+expired. Each change is one `tide.draft.<state>` line in `drafts/events.jsonl`, without the
+words; a `mctgo` draft's events carry `labels` (paths, packages, repositories, Miadi addresses,
+issues, team). A `mctgo` draft's words travel only in `tide.draft.versioned`, written when its
+text differs from its last version and it parks or is sent (Episode 548, D1 and D2). The actor
+is `MIADI_ACCOUNT_PERSON` once the account is bound (`~/.miadi/person.env`), else `user@host`. After tmux restarts, `tide agents restore` types each draft back at the prompt
+of the pane at its address, without Enter, once the pane shows an empty prompt, and recreates
+the session when the tmux save missed it. The prompt is `user@host:path$ ` with optional `(env)`
+prefixes; set `TIDE_PROMPT_PATTERN` (a Python regex) for another.
+
+### Clock (delayed resolution)
+
+```bash
+tide clock list          # every open delay, by date: waiting, due or owed, and whether announced
+tide clock list --json
+tide clock tick          # one tick now, as the daemon runs it every interval_seconds
+```
+
+The daemon reads `~/.miadi/navigator/clock.yml` at each tick. Without that file
+the clock does nothing.
+
+```yaml
+lead_minutes: 60            # the event fires this long before a delay's date
+interval_seconds: 60
+stores:                     # coaia-narrative stores: steps with metadata.delayedResolution
+  - /path/to/chart.jsonl
+session_inventory:          # folders of session records with status "suspended"
+  - ~/workspace/.mino/session-inventory
+circle:
+  url: http://127.0.0.1:3335
+  token_env: MIADI_CLOCK_TOKEN   # the variable holding a credential with create_circles
+witness:
+  seat: mino-261019-inventory    # its inbox defaults to clock/inbox/<seat>.jsonl
+```
+
+A delay is announced once, when its date minus `lead_minutes` has passed. A date
+already past is announced as `owed`. A delay that has ended is never announced. A chart
+step and the suspended session it names count as one delay. The event `clock.delay_due`
+goes to `audit/daemon.ndjson` and to the witness inbox. The clock then opens a one-time
+talking circle with `POST /api/circles`, holding the delay's follow-up prompt. Without a
+credential that carries `create_circles`, or when Miadi refuses it, the circle is written
+to `clock/circles-owed.jsonl` with the request that opens it.
+
 ### Context (R2)
 
 ```bash
@@ -317,8 +409,8 @@ requires `ACTIVE_CONTROLLER` mode and an interactive local terminal.
 
 ```bash
 tide doctor
-tide doctor --release-target 0.9.7 --strict
-tide doctor --release-target 0.9.7 --require-daemon --strict
+tide doctor --release-target 0.9.36 --strict
+tide doctor --release-target 0.9.36 --require-daemon --strict
 ```
 
 `doctor` checks package version, state/config shape, tmux availability, daemon
@@ -395,16 +487,18 @@ Navigator falls back to `~/.local/state/tide-runtime`. If `systemctl --user`
 is unavailable, keep using `tide daemon` in a terminal or a local process
 manager until the desktop session imports user services.
 
-### Desktop App / Overlay
+### Cockpits
 
-There is not yet a real floating Hermes window. The current working surfaces
-are:
+There is not yet a floating desktop window. The working surfaces are:
 
-- `tide context` — current daemon snapshot, including desktop windows
-- `tide focus <domain> --desktop` — matching terminal windows
-- `tide session ...` — named session continuity
-- `app/docs/miadi-agent/navigator` — an interactive docs/mock UI that shows the
-  intended overlay, approval queue, sessions, and Telegram continuity story
+- `tide studio` — the Textual cockpit: Explorer, presence rail of herdr agents,
+  focus pane with a controller-gated steer card
+- Miadi's `/tide` page — the web cockpit, on `@miadi/tide`: panes grouped by
+  domain, peek, steer, and annotating an agent's last reply from a phone or a desk
+- `tide context`, `tide focus <domain> --desktop`, `tide session ...` — the CLI views
+- `app/docs/miadi-agent/navigator` in Miadi — a design mock of the overlay,
+  approval queue and Telegram continuity (first commit c83c2a91, 2026-04-29).
+  It is not a running surface.
 
 The desktop overlay is specified in
 `rispecs/tide-runtime/05-ui-surface.spec.md`, but implementation remains the
@@ -464,22 +558,34 @@ tide --help
 ```
 runtime/tide-runtime/
 ├── tide_runtime/
-│   ├── __init__.py         # package init
-│   ├── models.py           # data models
-│   ├── config.py           # config management
-│   ├── domain_detector.py  # R1 — domain detection
-│   ├── context_engine.py   # R2 — always-on context
-│   ├── session_store.py    # R7 — named sessions (SQLite)
-│   ├── focus.py            # R4 — terminal focus
-│   ├── approval_queue.py   # R5 — action approval
-│   ├── daemon.py           # background daemon
-│   └── cli.py              # tide CLI
+│   ├── models.py             # data models
+│   ├── config.py, paths.py   # config and the MIADI_HOME state root
+│   ├── domain_detector.py    # R1 — domain detection
+│   ├── context_engine.py     # R2 — context (tmux, desktop windows, agents); snapshot index kept 7 days
+│   ├── sqlite_async.py       # async SQLite helpers
+│   ├── focus.py, desktop_focus.py, desktop_observer.py  # R4 — terminal and window focus
+│   ├── approval_queue.py     # R5 — action approval
+│   ├── session_store.py, tmux_session.py  # R7 — named sessions
+│   ├── scene.py              # workspaces (`scene` is the deprecated alias)
+│   ├── terminal_inventory.py, terminal_registry.py, terminal_checkpoint.py  # operator awareness
+│   ├── terminal_steer.py, terminal_send.py  # steer proposals and the gated send
+│   ├── herdr.py              # read/steer client for the herdr multiplexer
+│   ├── zellij_bridge.py      # Zellij plugin ingest
+│   ├── pane_agents.py        # which agent runs, or ran, in each pane
+│   ├── launchers.py          # launch aliases and per-kind resume rules
+│   ├── agent_restore.py      # `tide agents restore`
+│   ├── audit.py, release_gate.py, service.py, daemon.py
+│   ├── tui/                  # `tide studio`
+│   └── cli.py                # tide CLI
+├── docs/
+│   └── how-tide-helps-the-work.md  # the Python runtime and its TypeScript side
+├── foundations/              # inquiry artifacts behind the Studio slices
 ├── skills/
-│   └── navigator.skill.yml  # Tide skill manifest
+│   └── navigator.skill.yml   # Tide skill manifest
 ├── examples/
-│   ├── domains.yml        # example domain config
-│   └── config.yml           # example navigator config
+├── tests/
 ├── pyproject.toml
+├── RELEASE.md                # publishing (from gaia: upload as jgi)
 └── README.md
 ```
 
@@ -498,4 +604,14 @@ runtime/tide-runtime/
 - Threat Model: `rispecs/tide-runtime/08-threat-model.spec.md`
 - Telegram Bridge: `rispecs/tide-runtime/09-telegram-bridge.spec.md`
 - Domain Relational Graph: `rispecs/tide-runtime/10-domain-relational-graph.spec.md`
+- Zellij Augmentation: `rispecs/tide-runtime/11-zellij-augmentation.spec.md`
+- Tmux Focus Tracking: `rispecs/tide-runtime/12-tmux-focus-tracking.spec.md`
+- TmuxAI Observe/Act Harness: `rispecs/tide-runtime/13-tmuxai-observe-act-harness.spec.md`
+- Presence-First Studio: `rispecs/tide-runtime/14-presence-first-studio.spec.md`
+- Agent Continuity: `rispecs/tide-runtime/15-agent-continuity.spec.md`
+- Steering Clients And Cockpit: `rispecs/tide-runtime/16-steering-clients-and-cockpit.spec.md`
 - Status: `rispecs/tide-runtime/STATUS.md`
+
+Academic grounding for the multiplexing and workspace model lives in Miadi's
+`foundations/terminal-workspace-orchestration/`, `foundations/tide-runtime-tmuxai/`
+and `foundations/ai-native-terminal-multiplexer-integration-layer/`.

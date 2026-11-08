@@ -1,0 +1,191 @@
+/*
+ * @miadi/reference-ui — chips and cards for Miadi references.
+ *
+ * Colours are custom properties a host may override. Light values are
+ * Tailwind's 700 shades (800 for east: yellow-700 measured 4.47:1 on the hover
+ * surface), dark values its 300 shades. test/reference-ui.test.mjs holds every
+ * ink at 4.5:1 or better on the page, the card and the hover surface. Dark
+ * applies under a `.dark` ancestor or `[data-theme="dark"]`. A host that
+ * darkens by system preference (`@media (prefers-color-scheme: dark)` with
+ * `:root:not(.light)`, as shadcn-style hosts do) opts in with the class
+ * `mr-auto-dark` on `<html>`: following the preference unasked put dark inks
+ * on every light-only page whose reader's system is dark (jgwill/Miadi#713,
+ * V2). A `.light` region always keeps light inks.
+ */
+
+.mr-ref {
+  --mr-east: #854d0e;
+  --mr-south: #b91c1c;
+  --mr-west: #1d4ed8;
+  --mr-north: #374151;
+  --mr-foundation: #6d28d9;
+  --mr-artefact: #0f766e;
+  --mr-wheel: #0f766e;
+  --mr-muted: #4b5563;
+  --mr-card-bg: #f9fafb;
+  --mr-hover-bg: #f3f4f6;
+  --mr-title: #111827;
+  --mr-accent: var(--mr-east);
+}
+
+.dark .mr-ref,
+[data-theme="dark"] .mr-ref {
+  --mr-east: #fde047;
+  --mr-south: #fca5a5;
+  --mr-west: #93c5fd;
+  --mr-north: #e5e7eb;
+  --mr-foundation: #c4b5fd;
+  --mr-artefact: #5eead4;
+  --mr-wheel: #5eead4;
+  --mr-muted: #9ca3af;
+  --mr-card-bg: #111827;
+  --mr-hover-bg: #1f2937;
+  --mr-title: #f3f4f6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(.mr-auto-dark:not(.light):not([data-theme="light"])) .mr-ref {
+    --mr-east: #fde047;
+    --mr-south: #fca5a5;
+    --mr-west: #93c5fd;
+    --mr-north: #e5e7eb;
+    --mr-foundation: #c4b5fd;
+    --mr-artefact: #5eead4;
+    --mr-wheel: #5eead4;
+    --mr-muted: #9ca3af;
+    --mr-card-bg: #111827;
+    --mr-hover-bg: #1f2937;
+    --mr-title: #f3f4f6;
+  }
+}
+
+/* A light region inside a dark page keeps light inks. */
+.light .mr-ref,
+[data-theme="light"] .mr-ref {
+  --mr-east: #854d0e;
+  --mr-south: #b91c1c;
+  --mr-west: #1d4ed8;
+  --mr-north: #374151;
+  --mr-foundation: #6d28d9;
+  --mr-artefact: #0f766e;
+  --mr-wheel: #0f766e;
+  --mr-muted: #4b5563;
+  --mr-card-bg: #f9fafb;
+  --mr-hover-bg: #f3f4f6;
+  --mr-title: #111827;
+}
+
+/* …and a dark region inside a light page (an always-dark room) keeps dark inks. */
+.light .dark .mr-ref,
+.light [data-theme="dark"] .mr-ref,
+[data-theme="light"] [data-theme="dark"] .mr-ref {
+  --mr-east: #fde047;
+  --mr-south: #fca5a5;
+  --mr-west: #93c5fd;
+  --mr-north: #e5e7eb;
+  --mr-foundation: #c4b5fd;
+  --mr-artefact: #5eead4;
+  --mr-wheel: #5eead4;
+  --mr-muted: #9ca3af;
+  --mr-card-bg: #111827;
+  --mr-hover-bg: #1f2937;
+  --mr-title: #f3f4f6;
+}
+
+.mr-dir-east { --mr-accent: var(--mr-east); }
+.mr-dir-south { --mr-accent: var(--mr-south); }
+.mr-dir-west { --mr-accent: var(--mr-west); }
+.mr-dir-north { --mr-accent: var(--mr-north); }
+.mr-ref--foundation { --mr-accent: var(--mr-foundation); }
+.mr-ref--artefact { --mr-accent: var(--mr-artefact); }
+.mr-ref--wheel { --mr-accent: var(--mr-wheel); }
+
+/* `a.mr-ref` outranks a typography plugin's `.prose :where(a)`. */
+a.mr-ref,
+span.mr-ref {
+  color: var(--mr-accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.mr-ref--chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  vertical-align: baseline;
+  transition: background-color 120ms ease;
+}
+
+a.mr-ref--chip:hover { background-color: var(--mr-hover-bg); }
+
+/* A long name with no break point (a tmux session spelled with _ alone) wraps anywhere rather than run past a phone's edge. */
+.mr-ref--chip .mr-ref__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mr-ref__badge {
+  /* A long label wraps; the kind stays one word beside its glyph. */
+  flex: none;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.mr-ref--card {
+  display: block;
+  margin: 1rem 0;
+  border-left: 4px solid var(--mr-accent);
+  border-radius: 0.5rem;
+  background: var(--mr-card-bg);
+  padding: 0.75rem 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition: box-shadow 120ms ease;
+}
+
+a.mr-ref--card:hover { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); }
+
+.mr-ref--card .mr-ref__badge {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.mr-ref__title {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  color: var(--mr-title);
+}
+
+.mr-ref__meta {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--mr-muted);
+}
+
+.mr-ref--highlight.mr-ref--chip { box-shadow: 0 0 0 1px currentColor; }
+.mr-ref--highlight.mr-ref--card { box-shadow: 0 0 0 2px var(--mr-accent); }
+
+span.mr-ref--unresolved {
+  color: var(--mr-muted);
+  border-style: dashed;
+  font-weight: 400;
+}
+
+.mr-ref__note { font-size: 0.7rem; }
+
+/* Several references in one place: `miadi-chronicle:<ep>/foundations`. */
+.mr-ref-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}

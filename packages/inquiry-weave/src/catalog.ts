@@ -8,20 +8,24 @@
  * `chronicle_episode` node per episode — the exact nodes the app `/chronicle`
  * surface and forgewright read.
  *
- * This module owns the *catalog of episodes*. It never imports `@miadi/composition`
- * (a single composition is a single episode's concern); the dependency edge stays
- * `schema ← inquiry-weave ← composition`.
+ * This module owns the *catalog of episodes*. It never imports
+ * `@miadi/musical-composition-to-episode` (a single composition is a single episode's
+ * concern); the dependency edge stays
+ * `schema ← inquiry-weave ← musical-composition-to-episode`.
  */
 
 import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { parse } from "yaml"
 import {
+  linkEpisodeCaptures,
   observeChronicleManifest,
   observeEpisodeYamlManifest,
   type ChronicleManifest,
   type ChronicleManifestEntryInput,
+  type CompatibilityDiagnostic,
 } from "@miadi/episodic-memory-schema"
+import { buildEpisodeCaptureIndex } from "./captures.js"
 import { parseEpisodeName } from "./episode.js"
 import {
   registerChronicleRootNode,
@@ -47,6 +51,12 @@ export interface BuildCatalogOptions {
   fs?: CatalogFs
   /** When provided, stamps the manifest's `generatedAt`. */
   now?: () => Date
+  /**
+   * Also walk each episode's `captures/` folder and attach its bundles.
+   * Opt-in: a caller listing episode titles should not pay for a walk into
+   * folders it will not read.
+   */
+  captures?: boolean
 }
 
 /**
@@ -56,6 +66,13 @@ export interface BuildCatalogOptions {
  * (`YYYY-MM-DD-episode-NNN-slug` or any `episode-NNN`). Episodes without a
  * structured `episode.yaml` (the older `script.md` era) are still catalogued,
  * as name-only entries — the manifest tolerates both metadata eras.
+ *
+ * An episode.yaml that is *present but unreadable* (malformed YAML, permissions)
+ * is a different fact from one that was never written: the episode still
+ * catalogues by name, and a `chronicle.episode-yaml-unreadable` warning names
+ * the file. Degrading to name-only in silence loses a title and a whole lineage
+ * block with no trace — measured on episode 311, whose goal scalar had a key
+ * spliced into it.
  */
 export async function buildChronicleCatalog(
   chronicleRoot: string,
@@ -64,20 +81,29 @@ export async function buildChronicleCatalog(
   const fs = options.fs ?? nodeFs
   const entries = await fs.readdir(chronicleRoot)
   const inputs: ChronicleManifestEntryInput[] = []
+  const readDiagnostics: CompatibilityDiagnostic[] = []
 
   for (const entry of entries) {
     if (!entry.isDirectory()) continue
     const parsed = parseEpisodeName(entry.name)
     if (parsed.number === undefined) continue
 
+    const relativePath = `${entry.name}/${EPISODE_YAML}`
     let observation: ChronicleManifestEntryInput["observation"]
     try {
       const raw = await fs.readFile(join(chronicleRoot, entry.name, EPISODE_YAML))
-      observation = observeEpisodeYamlManifest(parse(raw), {
-        relativePath: `${entry.name}/${EPISODE_YAML}`,
-      })
-    } catch {
+      observation = observeEpisodeYamlManifest(parse(raw), { relativePath })
+    } catch (error) {
       observation = undefined
+      // A missing episode.yaml is the older era, not a fault. Anything else is.
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        readDiagnostics.push({
+          level: "warning",
+          code: "chronicle.episode-yaml-unreadable",
+          message: `episode.yaml is present but could not be observed (${String((error as Error).message).split("\n")[0]}); the episode is catalogued by name only, so its title, status and lineage are absent`,
+          path: relativePath,
+        })
+      }
     }
 
     inputs.push({
@@ -89,7 +115,24 @@ export async function buildChronicleCatalog(
     })
   }
 
-  return observeChronicleManifest(inputs, { series: options.series, now: options.now })
+  const manifest = observeChronicleManifest(inputs, { series: options.series, now: options.now })
+
+  // Capture bundles are attached the way story forms are: enumerated here,
+  // shaped by the schema, keyed on the episode folder. Opt-in, because a
+  // caller listing episode titles should not pay for a walk into every
+  // captures/ folder it will not read.
+  const withCaptures = options.captures === true
+    ? {
+        ...manifest,
+        episodes: linkEpisodeCaptures(
+          manifest.episodes,
+          await buildEpisodeCaptureIndex(chronicleRoot, { diagnostics: readDiagnostics }),
+        ),
+      }
+    : manifest
+
+  if (readDiagnostics.length === 0) return withCaptures
+  return { ...withCaptures, diagnostics: [...withCaptures.diagnostics, ...readDiagnostics] }
 }
 
 export interface RegisterChronicleManifestOptions {

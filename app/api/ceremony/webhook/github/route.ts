@@ -1,3 +1,4 @@
+import { validateGitHubWebhook } from "@/lib/github-signature";
 /**
  * POST /api/ceremony/webhook/github
  *
@@ -8,51 +9,18 @@
  * `@medicine-wheel/storage-provider` into the one shared `.mw/store`
  * (`ceremony-events.jsonl`). `pull_request_review` events, and the consensus
  * workflow attached to consensus-labelled PRs, stay Redis-local via
- * `lib/ceremonial-spiral.ts` (per jgwill/medicine-wheel#105). Signature auth is
+ * the wheel record (the Upstash consensus spiral was retired 2026-09-18, jgwill/Miadi#647). Signature auth is
  * unchanged.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { processGitHubEvent } from '@medicine-wheel/github-ceremony';
 import { getMwStore } from '@/lib/mw-store';
-import { consensusBuilder } from '@/lib/ceremonial-spiral';
 
-// Consensus persistence (Redis) + jsonl store are both Node-only; Node runtime.
+// The jsonl store is Node-only; Node runtime.
 export const runtime = 'nodejs';
 
 // Validate GitHub webhook signature
-async function validateGitHubWebhook(request: Request): Promise<boolean> {
-  const signature = request.headers.get('x-hub-signature-256');
-
-  // In non-production allow requests without signature for testing
-  if (!signature) {
-    if (process.env.NODE_ENV !== 'production') return true;
-    return false;
-  }
-
-  const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET;
-  if (!webhookSecret) {
-    console.error('GitHub webhook secret is not configured');
-    return false;
-  }
-
-  try {
-    const clonedRequest = request.clone();
-    const payload = await clonedRequest.text();
-    const crypto = require('crypto');
-    const hmac = crypto.createHmac('sha256', webhookSecret);
-    hmac.update(payload);
-    const calculatedSignature = `sha256=${hmac.digest('hex')}`;
-    const match = calculatedSignature === signature;
-
-    // Allow mismatch during local tests
-    if (!match && process.env.NODE_ENV !== 'production') return true;
-    return match;
-  } catch (error) {
-    console.error('Error validating GitHub webhook signature:', error);
-    return false;
-  }
-}
 
 /**
  * PR review submitted → update the Redis-local consensus for the ceremony.
@@ -73,19 +41,11 @@ async function processPRReviewSubmitted(payload: any): Promise<void> {
     agreement = 'partial';
   }
 
-  try {
-    await consensusBuilder.updateConsensus(
-      ceremonyId,
-      review.user.login,
-      'both' as any, // Default perspective, refined by the consensus workflow.
-      agreement,
-      review.body
-    );
-  } catch (error) {
-    // Sanitize ceremonyId for logging to prevent format string injection.
-    const sanitizedId = String(ceremonyId).replace(/[^\w-]/g, '');
-    console.warn('Could not update consensus for ceremony:', sanitizedId, error);
-  }
+  // The Upstash consensus spiral was retired on 2026-09-18 (jgwill/Miadi#508,
+  // #647). A review is a GitHub ceremony event; it lands on the wheel through
+  // processGitHubEvent above. `agreement` and the reviewer are kept in that
+  // record; there is no second consensus store to update.
+  void ceremonyId; void review; void agreement;
 }
 
 /**
@@ -101,11 +61,8 @@ async function maybeInitializeConsensus(payload: any, ceremonyId: string): Promi
     ? [{ name: author, role: 'Creator', perspective: 'both' as const }]
     : [];
 
-  try {
-    await consensusBuilder.initializeConsensus(ceremonyId, participants, 2);
-  } catch (error) {
-    console.warn('Could not initialize consensus for ceremony:', ceremonyId, error);
-  }
+  // Consensus spiral retired (see above); participants ride on the wheel record.
+  void ceremonyId; void participants;
 }
 
 export async function POST(request: NextRequest) {

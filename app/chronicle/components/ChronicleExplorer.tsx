@@ -1,28 +1,38 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import type { ChronicleEntryView } from "../lib/types"
+import type { OpenAttention } from "../lib/attention"
 import { PALETTE, FONT_MONO, DIRECTIONS, THEMES, DIRECTION_ORDER, type DirectionKey } from "../lib/theme"
 import { LineageWeb } from "./LineageWeb"
 import { Almanac } from "./Almanac"
 import { OperatorConsole } from "./OperatorConsole"
+import { BeginFromReview } from "./BeginFromReview"
+import { ChronicleAttention } from "./ChronicleAttention"
 
-type ViewKey = "lineage" | "almanac" | "console"
+type ViewKey = "lineage" | "almanac" | "console" | "attention"
 
 const VIEWS: Array<{ key: ViewKey; label: string; blurb: string }> = [
   { key: "lineage", label: "Lineage Web", blurb: "A living constellation — the spine is time, the threads are kinship." },
   { key: "almanac", label: "Directional Almanac", blurb: "Walkable by the Four Directions and by book arc." },
   { key: "console", label: "Operator Console", blurb: "Dense, filterable index — the working-tool take." },
+  {
+    key: "attention",
+    label: "Attention",
+    blurb: "Everything across the chronicle that waits on a human — newest asked first.",
+  },
 ]
 
 export function ChronicleExplorer({
   entries,
+  attention,
   generatedAt,
   collisions,
   series,
 }: {
   entries: ChronicleEntryView[]
+  attention: OpenAttention[]
   generatedAt?: string
   collisions: number
   series: string
@@ -45,6 +55,28 @@ export function ChronicleExplorer({
     )
   }, [entries, q, dir])
 
+  // A search selects what it found: the web lights the match's relations and the
+  // inspector shows it, not an episode chosen before the search. Picking a
+  // relative afterwards keeps that pick, since only a new result runs this.
+  useEffect(() => {
+    if (!q.trim() || filtered.length === 0) return
+    setSelected((current) => (filtered.some((e) => e.name === current) ? current : filtered[0].name))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered])
+
+  // The one search box serves both: episodes in the three index views, open
+  // ATTENTION items in the fourth.
+  const filteredAttention = useMemo(() => {
+    const query = q.trim().toLowerCase()
+    if (!query) return attention
+    return attention.filter(
+      (a) =>
+        a.question.toLowerCase().includes(query) ||
+        a.episode.toLowerCase().includes(query) ||
+        (a.unlocks ?? "").toLowerCase().includes(query),
+    )
+  }, [attention, q])
+
   const selectedEntry = useMemo(
     () => entries.find((e) => e.name === selected) ?? null,
     [entries, selected],
@@ -56,12 +88,14 @@ export function ChronicleExplorer({
     return {
       total: entries.length,
       voiced: entries.filter((e) => e.hasAudioHint).length,
+      booked: entries.filter((e) => e.books?.primary).length,
       arcs: 3,
       span,
     }
   }, [entries])
 
   const activeView = VIEWS.find((v) => v.key === view)!
+  const onAttention = view === "attention"
 
   return (
     <div style={{ maxWidth: 1440, margin: "0 auto", padding: "26px 22px 60px" }}>
@@ -84,13 +118,9 @@ export function ChronicleExplorer({
         <h1 style={{ margin: 0, fontSize: 30, fontWeight: 900, letterSpacing: "-0.01em" }}>The Chronicle</h1>
         <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.muted2 }}>{series}</span>
       </div>
-      <p style={{ margin: "10px 0 4px", maxWidth: 900, fontSize: 15, lineHeight: 1.6, color: PALETTE.textDim2 }}>
-        A native <b style={{ color: PALETTE.text }}>/chronicle</b> surface — the living lineage entered three ways. The
-        index is read straight from the episode folders (<b style={{ color: PALETTE.text }}>{counts.total}</b> episodes,
-        no hand-list), grouped by relation, by direction, and by book arc.
-      </p>
-      <p style={{ margin: "0 0 18px", fontSize: 12.5, color: PALETTE.muted }}>
-        {counts.total} episodes · {counts.arcs} books · {counts.voiced} voiced · {counts.span}
+      <p style={{ margin: "10px 0 18px", fontSize: 12.5, color: PALETTE.muted }}>
+        {counts.total} episodes · {counts.arcs} arcs · {counts.voiced} voiced · {counts.booked} with a book ·{" "}
+        {counts.span}
         {collisions > 0 && (
           <span style={{ color: PALETTE.muted2 }}>
             {"  ·  "}
@@ -99,30 +129,7 @@ export function ChronicleExplorer({
         )}
       </p>
 
-      {/* ---- weave-into quick links ---- */}
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
-        {[
-          ["Medicine Wheel", "/graph"],
-          ["Narrative Lattice", "/narrative-lattice"],
-          ["Ceremony", "/ceremony"],
-          ["Cluster Search", "/c"],
-        ].map(([label, href]) => (
-          <Link
-            key={href}
-            href={href}
-            style={{
-              fontFamily: FONT_MONO,
-              fontSize: 11.5,
-              color: PALETTE.muted,
-              border: `1px solid ${PALETTE.borderSubtle}`,
-              padding: "4px 10px",
-              borderRadius: 999,
-            }}
-          >
-            {label} →
-          </Link>
-        ))}
-      </div>
+      <BeginFromReview />
 
       {/* ---- controls: view tabs + search + direction chips ---- */}
       <div
@@ -134,7 +141,7 @@ export function ChronicleExplorer({
           marginBottom: 8,
         }}
       >
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {VIEWS.map((v) => {
             const active = v.key === view
             return (
@@ -154,9 +161,41 @@ export function ChronicleExplorer({
                 }}
               >
                 {v.label}
+                {v.key === "attention" && attention.length > 0 && (
+                  <span
+                    style={{
+                      marginLeft: 8,
+                      fontFamily: FONT_MONO,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: "1px 6px",
+                      borderRadius: 999,
+                      background: active ? PALETTE.bg : PALETTE.accent,
+                      color: active ? PALETTE.accent : PALETTE.bg,
+                    }}
+                  >
+                    {attention.length}
+                  </span>
+                )}
               </button>
             )
           })}
+          {/* The shelf is a fifth way in, and it is a page of its own — a tab
+              that says so with an arrow rather than pretending to be a view. */}
+          <Link
+            href="/chronicle/books"
+            style={{
+              padding: "7px 14px",
+              borderRadius: 8,
+              fontSize: 13,
+              fontWeight: 700,
+              background: "transparent",
+              color: PALETTE.faint,
+              border: `1px solid ${PALETTE.border}`,
+            }}
+          >
+            Book Shelf →
+          </Link>
         </div>
 
         <div style={{ position: "relative", flex: "1 1 260px", minWidth: 220 }}>
@@ -180,7 +219,14 @@ export function ChronicleExplorer({
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
+      <div
+        style={{
+          display: onAttention ? "none" : "flex",
+          gap: 6,
+          flexWrap: "wrap",
+          marginBottom: 16,
+        }}
+      >
         {(["all", ...DIRECTION_ORDER] as const).map((key) => {
           const active = dir === key
           const meta = key === "all" ? null : DIRECTIONS[key as DirectionKey]
@@ -211,19 +257,30 @@ export function ChronicleExplorer({
         })}
       </div>
 
-      <div style={{ fontSize: 13, color: PALETTE.muted, marginBottom: 14 }}>{activeView.blurb}</div>
+      {/* The attention panel states its own count and what to do with it. */}
+      {!onAttention && (
+        <div style={{ fontSize: 13, color: PALETTE.muted, marginBottom: 14 }}>{activeView.blurb}</div>
+      )}
 
       {/* ---- the active view ---- */}
       {view === "lineage" && (
-        <LineageWeb entries={filtered} selected={selected} onSelect={setSelected} />
+        // A search keeps its relatives on the web, from any direction: the web
+        // draws from every episode and marks what the search found.
+        <LineageWeb
+          entries={q.trim() ? entries : filtered}
+          found={q.trim() ? filtered : null}
+          selected={selected}
+          onSelect={setSelected}
+        />
       )}
       {view === "almanac" && <Almanac entries={filtered} selected={selected} onSelect={setSelected} />}
       {view === "console" && (
         <OperatorConsole entries={filtered} selected={selected} onSelect={setSelected} />
       )}
+      {onAttention && <ChronicleAttention items={filteredAttention} total={attention.length} />}
 
-      {/* ---- shared inspector ---- */}
-      {selectedEntry && <Inspector entry={selectedEntry} />}
+      {/* ---- shared inspector: an episode selection, not an attention item ---- */}
+      {!onAttention && selectedEntry && <Inspector entry={selectedEntry} />}
     </div>
   )
 }
@@ -265,28 +322,63 @@ function Inspector({ entry }: { entry: ChronicleEntryView }) {
           {entry.status && <span style={{ marginLeft: "auto", fontSize: 11, color: PALETTE.muted2 }}>{entry.status}</span>}
         </div>
         <h3 style={{ margin: "0 0 10px", fontSize: 20, fontWeight: 900, lineHeight: 1.15 }}>{entry.title}</h3>
+        {/* The episode's cover, when it names one (jgwill/Miadi#743). */}
+        {entry.cover && (
+          <Link href={`/chronicle/${encodeURIComponent(entry.name)}`} style={{ display: "block", marginBottom: 12 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={entry.cover} alt="" loading="lazy" decoding="async" data-cover style={{ display: "block", width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 8, border: `1px solid ${PALETTE.border}` }} />
+          </Link>
+        )}
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
           <Chip bg={`${dm.color}22`} border={`${dm.color}66`}>{`${dm.label} · ${dm.oj}`}</Chip>
           <Chip bg={`${tm.color}22`} border={`${tm.color}66`}>{tm.label}</Chip>
           <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.arc}</Chip>
           {entry.type && <Chip bg={PALETTE.card} border={PALETTE.border}>{entry.type}</Chip>}
+          {/* the marker: this episode has a published interactive book */}
+          {entry.books?.primary && (
+            <Chip bg={`${PALETTE.accent}22`} border={`${PALETTE.accent}66`}>
+              {`▤ Book${entry.books.count > 1 ? ` ×${entry.books.count}` : ""}`}
+            </Chip>
+          )}
         </div>
-        <Link
-          href={`/chronicle/${encodeURIComponent(entry.name)}`}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "10px 16px",
-            borderRadius: 8,
-            background: PALETTE.accent,
-            color: PALETTE.bg,
-            fontWeight: 800,
-            fontSize: 13.5,
-          }}
-        >
-          Open episode room →
-        </Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link
+            href={`/chronicle/${encodeURIComponent(entry.name)}`}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 8,
+              background: PALETTE.accent,
+              color: PALETTE.bg,
+              fontWeight: 800,
+              fontSize: 13.5,
+            }}
+          >
+            Open episode room →
+          </Link>
+          {/* a route handler serving raw HTML — a plain anchor, not the client router */}
+          {entry.books?.primary?.href && (
+            <a
+              href={entry.books.primary.href}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 16px",
+                borderRadius: 8,
+                background: "transparent",
+                color: PALETTE.accent,
+                border: `1px solid ${PALETTE.accent}66`,
+                fontWeight: 800,
+                fontSize: 13.5,
+              }}
+            >
+              Enter the book →
+            </a>
+          )}
+        </div>
       </div>
 
       <div style={{ flex: "1 1 300px", minWidth: 260 }}>
@@ -298,7 +390,7 @@ function Inspector({ entry }: { entry: ChronicleEntryView }) {
         )}
         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
           {entry.relations.map((r, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+            <div key={i} title={r.text} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
               <span style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted2, minWidth: 92 }}>{r.label}</span>
               {r.targetName ? (
                 <Link href={`/chronicle/${encodeURIComponent(r.targetName)}`} style={{ color: PALETTE.textDim }}>

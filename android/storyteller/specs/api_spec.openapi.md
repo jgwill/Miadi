@@ -162,7 +162,7 @@
     },
     "/api/live-story-monitor/scene": {
       "post": {
-        "summary": "Generate an immersive universe scene",
+        "summary": "Generate an immersive scene read from one perspective",
         "operationId": "generateMonitorScene",
         "requestBody": {
           "required": true,
@@ -170,9 +170,9 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["universe"],
                 "properties": {
-                  "universe": { "type": "string", "enum": ["ENGINEER", "CEREMONY", "STORY_ENGINE"] },
+                  "perspective": { "type": "string", "enum": ["ENGINEER", "CEREMONY", "STORY_ENGINE"] },
+                  "universe": { "type": "string", "enum": ["ENGINEER", "CEREMONY", "STORY_ENGINE"], "deprecated": true, "description": "Accepted alias of perspective" },
                   "context": { "type": "array", "items": { "type": "object" } },
                   "previousSceneId": { "type": "string" }
                 }

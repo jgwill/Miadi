@@ -1,0 +1,9 @@
+
+> @medicine-wheel/app@0.27.2 release:commit
+> node scripts/release-commit.mjs
+
+[main 4367e12] chore: release v0.27.2
+ 55 files changed, 162 insertions(+), 162 deletions(-)
+
+✅ Committed release v0.27.2
+   Push with: git push

@@ -1,10 +1,12 @@
 // Bundle the repo's foundations/ packets + the deep-research skills into the package.
-// Copies only text assets (*.md, *.yaml, *.yml), writes manifest.json. Idempotent.
+// Copies only text assets (*.md, *.yaml, *.yml, *.json), writes manifest.json. Idempotent.
+// JSON ships because a packet may carry the data its findings cite (lattice/example-679.lattice.json).
 // Best-effort for skills: a skill absent at build time is simply skipped, never fatal.
 import {
   readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync,
   existsSync, statSync, copyFileSync,
 } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join, relative, extname } from "node:path";
 
@@ -14,7 +16,7 @@ const REPO_FOUNDATIONS = join(PKG_ROOT, "..", "..", "foundations");
 const OUT_FOUNDATIONS = join(PKG_ROOT, "foundations");
 const OUT_SKILLS = join(PKG_ROOT, "skills");
 
-const TEXT_EXT = new Set([".md", ".yaml", ".yml"]);
+const TEXT_EXT = new Set([".md", ".yaml", ".yml", ".json"]);
 const DATE = process.env.FOUNDATIONS_BUNDLE_DATE || new Date().toISOString().slice(0, 10);
 
 function walkText(dir, base = dir, acc = []) {
@@ -33,6 +35,87 @@ function copyInto(srcRoot, outRoot, relPaths) {
     const dest = join(outRoot, rel);
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(join(srcRoot, rel), dest);
+  }
+}
+
+/**
+ * Read a ledger's top-level `fields:` list. Two shapes exist in the wild and
+ * both must answer with human-readable field names:
+ *
+ *   fields:                          fields:
+ *     - Release Engineering            - id: osc-networked-music
+ *     - Configuration Management       name: Open Sound Control & ...
+ *                                      file: ...
+ *
+ * The flat shape is the item text. The structured shape is the item's `name:`,
+ * falling back to its `id:` when a name is absent. Reading only the `- ` line of
+ * a structured entry yields "id: osc-networked-music", which is what this
+ * replaced — every packet using the structured shape reported one garbage field.
+ *
+ * Still deliberately YAML-free: this package ships zero runtime dependencies and
+ * the build stays consistent with that. If ledgers grow shapes beyond these two,
+ * that is the moment to take a real parser rather than a third branch here.
+ */
+function extractFields(ledgerText) {
+  const lines = ledgerText.split("\n");
+  const start = lines.findIndex((l) => /^fields:\s*$/.test(l));
+  if (start === -1) return [];
+
+  const fields = [];
+  let pending = null; // a structured entry awaiting its `name:`
+  let itemIndent = null; // depth of the list's own `- ` items
+  const flush = () => {
+    if (pending) fields.push(pending.name || pending.id);
+    pending = null;
+  };
+
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() === "") continue;
+    // A non-blank line at column 0 ends the block — the next top-level key.
+    if (!/^\s/.test(line)) break;
+
+    const item = line.match(/^(\s*)-\s*(.*)$/);
+    if (item) {
+      const indent = item[1].length;
+      if (itemIndent === null) itemIndent = indent;
+      // A deeper `- ` belongs to a sub-key of the current entry
+      // (`decisions_supported:` and friends) — not a field of its own.
+      if (indent > itemIndent) continue;
+      flush();
+      const text = item[2].trim();
+      const kv = text.match(/^id:\s*(.+)$/);
+      if (kv) pending = { id: kv[1].trim(), name: null };
+      else if (text) fields.push(text);
+      continue;
+    }
+    // Only the entry's own `name:` counts — a deeper one is a sub-key's.
+    if (pending && itemIndent !== null) {
+      const nameLine = line.match(/^(\s*)name:\s*(.+)$/);
+      if (nameLine && nameLine[1].length <= itemIndent + 2) {
+        pending.name = nameLine[2].trim().replace(/^["']|["']$/g, "");
+      }
+    }
+  }
+  flush();
+  return fields;
+}
+
+/**
+ * The commit a packet's content comes from, and whether the working tree held
+ * uncommitted changes to it when bundled. That names the content an episode
+ * read; the package version does not, since a bundle built from a working
+ * tree keeps the last release's number (jgwill/Miadi#713). Omitted when git is
+ * not there to ask.
+ */
+function packetSource(abs) {
+  const git = (args) => execFileSync("git", args, { cwd: abs, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  try {
+    const commit = git(["log", "-1", "--format=%H", "--", "."]).slice(0, 12);
+    if (!commit) return {};
+    return { commit, dirty: git(["status", "--porcelain", "--", "."]) !== "" };
+  } catch {
+    return {};
   }
 }
 
@@ -60,15 +143,9 @@ for (const name of readdirSync(REPO_FOUNDATIONS)) {
     const led = readFileSync(join(abs, "source-ledger.yaml"), "utf8");
     const gen = led.match(/^\s*generated:\s*([0-9-]+)/m);
     if (gen) generated = gen[1];
-    const fieldsBlock = led.match(/fields:\s*\n((?:\s*-\s*.+\n?)+)/);
-    if (fieldsBlock) {
-      fields = fieldsBlock[1]
-        .split("\n")
-        .map((l) => l.replace(/^\s*-\s*/, "").trim())
-        .filter(Boolean);
-    }
+    fields = extractFields(led);
   }
-  packets.push({ slug: name, files, fields, generated, hasLedger });
+  packets.push({ slug: name, files, fields, generated, hasLedger, ...packetSource(abs) });
 }
 packets.sort((a, b) => a.slug.localeCompare(b.slug));
 

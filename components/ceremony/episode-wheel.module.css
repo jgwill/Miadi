@@ -1,0 +1,299 @@
+/*
+ * EpisodeWheel — the same two tones as CeremonyList: `auto` follows the app
+ * theme, `night` is the chronicle room's fixed dark card (#242424). The
+ * chronicle accent (#d4a843) carries the primary action on night; on day the
+ * app's primary does. Inks are AA against their own ground.
+ */
+
+.root {
+  --ew-fg: hsl(var(--foreground));
+  --ew-dim: hsl(var(--foreground) / 0.8);
+  --ew-muted: hsl(var(--muted-foreground));
+  --ew-line: hsl(var(--border));
+  --ew-hover: hsl(var(--accent));
+  --ew-accent: hsl(var(--primary));
+  --ew-accent-ink: hsl(var(--primary-foreground));
+  --ew-on: #15803d;
+  --ew-off: #92400e;
+  --ew-error: #b91c1c;
+  color: var(--ew-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 13px;
+}
+
+:global(.dark) .root,
+.root[data-tone="night"] {
+  --ew-fg: #f4f4f5;
+  --ew-dim: #d4d4d8;
+  --ew-muted: #a1a1aa;
+  --ew-line: rgba(255, 255, 255, 0.1);
+  --ew-hover: rgba(255, 255, 255, 0.05);
+  --ew-on: #86efac;
+  --ew-off: #fcd34d;
+  --ew-error: #fca5a5;
+}
+
+.root[data-tone="night"] {
+  --ew-accent: #d4a843;
+  --ew-accent-ink: #151515;
+}
+
+.node {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nodeId {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  color: var(--ew-dim);
+  word-break: break-all;
+}
+
+.nodeState {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.on,
+.off {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.on {
+  color: var(--ew-on);
+}
+
+.off {
+  color: var(--ew-off);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ew-line);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ew-muted);
+}
+
+.quiet {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ew-muted);
+}
+
+.error {
+  margin: 0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11.5px;
+  color: var(--ew-error);
+  word-break: break-word;
+}
+
+.more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ew-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.more:hover {
+  color: var(--ew-fg);
+}
+
+.circles {
+  list-style: none;
+  margin: 0 -8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.circle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.circle:hover:not([data-gone]) {
+  background: var(--ew-hover);
+}
+
+.circle[data-gone] .circleName {
+  font-weight: 600;
+  font-style: italic;
+  color: var(--ew-muted);
+}
+
+.circle:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.smallButton:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--ew-accent);
+  outline-offset: 2px;
+}
+
+.circleIcon {
+  flex: none;
+  color: var(--ew-muted);
+}
+
+.circleBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.circleName {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.circleMeta {
+  font-size: 11.5px;
+  color: var(--ew-muted);
+}
+
+.chevron {
+  flex: none;
+  color: var(--ew-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ew-line);
+}
+
+.actions:empty {
+  display: none;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.primary {
+  color: var(--ew-accent-ink);
+  background: var(--ew-accent);
+  border: 1px solid var(--ew-accent);
+}
+
+.secondary {
+  color: var(--ew-fg);
+  background: transparent;
+  border: 1px solid var(--ew-line);
+}
+
+.secondary:hover {
+  background: var(--ew-hover);
+}
+
+.smallButton {
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ew-line);
+  background: transparent;
+  color: var(--ew-fg);
+  cursor: pointer;
+}
+
+.smallButton:disabled {
+  cursor: progress;
+  color: var(--ew-muted);
+}
+
+.lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ew-dim);
+}
+
+.lock .primary {
+  margin-top: 8px;
+}
+
+.lockIcon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--ew-accent);
+  border: 1px solid var(--ew-accent);
+}
+
+/* The episode's circle: its name, chosen among the variations of the default (jgwill/Miadi#867). */
+.mainCircle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.nameChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nameChoices .smallButton[aria-pressed="true"] {
+  border-color: var(--ew-accent);
+  color: var(--ew-fg);
+  cursor: default;
+}

@@ -1,0 +1,1460 @@
+meta:
+  packet: tracing-provider-vocabulary
+  address: miadi-foundation:tracing-provider-vocabulary
+  generated: '2026-10-13'
+  updated: '2026-10-19'
+  method: deep-research-foundations, five parallel lanes (2026-10-13) and one wave-2 lane (L6, 2026-10-19)
+  verification_status: mixed
+  verification_note: >-
+    Each lane checked DOIs on Crossref, ISBNs on Open Library and URLs by HTTP status on 2026-10-13. Claims about
+    content are from fetched pages or the lane's knowledge; each lane file says which in its Cautions.
+  question: >-
+    What should the layer of @miadi/tracing and @miadi/tracing-langfuse be called, and which vocabulary should its types
+    and a later ontology use?
+  tracking:
+    - jgwill/Miadi#769
+    - jgwill/medicine-wheel#161
+    - jgwill/medicine-wheel#159
+  counts:
+    total: 106
+    verified: 104
+    by_lane:
+      L1:
+        total: 16
+        verified: 15
+      L2:
+        total: 18
+        verified: 17
+      L3:
+        total: 20
+        verified: 20
+      L4:
+        total: 20
+        verified: 20
+      L5:
+        total: 16
+        verified: 16
+      L6:
+        total: 16
+        verified: 16
+sources:
+  - id: L1-prov-dm
+    lane: L1
+    field: provenance
+    title: 'PROV-DM: The PROV Data Model'
+    authors:
+      - Luc Moreau (ed.)
+      - Paolo Missier (ed.)
+    year: 2013
+    url: https://www.w3.org/TR/prov-dm/
+    doi: null
+    supports:
+      - L1-F1
+      - L1-F4
+      - L1-F5
+    verified: true
+    verified_how: HTTP 200, definitions of Entity, Activity, Bundle, Plan, Revision, Start read on the page
+  - id: L1-prov-o
+    lane: L1
+    field: provenance
+    title: 'PROV-O: The PROV Ontology'
+    authors:
+      - Timothy Lebo (ed.)
+      - Satya Sahoo (ed.)
+      - Deborah McGuinness (ed.)
+    year: 2013
+    url: https://www.w3.org/TR/prov-o/
+    doi: null
+    supports:
+      - L1-F4
+      - L1-F5
+    verified: true
+    verified_how: HTTP 200, specializationOf, qualification pattern, prov:value read on the page
+  - id: L1-prov-aq
+    lane: L1
+    field: provenance
+    title: 'PROV-AQ: Provenance Access and Query'
+    authors:
+      - Graham Klyne (ed.)
+      - Paul Groth (ed.)
+    year: 2013
+    url: https://www.w3.org/TR/prov-aq/
+    doi: null
+    supports:
+      - L1-F1
+    verified: true
+    verified_how: page fetched, has_provenance and provenance record definitions read
+  - id: L1-pav
+    lane: L1
+    field: provenance
+    title: 'PAV ontology: provenance, authoring and versioning'
+    authors:
+      - Paolo Ciccarese
+      - Stian Soiland-Reyes
+      - Khalid Belhajjame
+      - Alasdair J. G. Gray
+      - Carole Goble
+      - Tim Clark
+    year: 2013
+    url: https://pav-ontology.github.io/pav/
+    doi: 10.1186/2041-1480-4-37
+    supports:
+      - L1-F4
+    verified: true
+    verified_how: Crossref title and authors match, spec page HTTP 200, hasCurrentVersion and PROV sub-properties read
+  - id: L1-dqv
+    lane: L1
+    field: data quality
+    title: 'Data on the Web Best Practices: Data Quality Vocabulary'
+    authors:
+      - Riccardo Albertoni (ed.)
+      - Antoine Isaac (ed.)
+    year: 2016
+    url: https://www.w3.org/TR/vocab-dqv/
+    doi: null
+    supports:
+      - L1-F5
+    verified: true
+    verified_how: HTTP 200, Metric, QualityMeasurement, Dimension, qualityAssessment read, status WG Note
+  - id: L1-earl
+    lane: L1
+    field: evaluation reporting
+    title: Evaluation and Report Language (EARL) 1.0 Schema
+    authors:
+      - Shadi Abou-Zahra (ed.)
+    year: 2017
+    url: https://www.w3.org/TR/EARL10-Schema/
+    doi: null
+    supports:
+      - L1-F5
+    verified: true
+    verified_how: HTTP 200, Assertion, TestCriterion, OutcomeValue, mode read, status WG Note
+  - id: L1-oa-vocab
+    lane: L1
+    field: annotation
+    title: Web Annotation Vocabulary
+    authors:
+      - Robert Sanderson (ed.)
+      - Paolo Ciccarese (ed.)
+      - Benjamin Young (ed.)
+    year: 2017
+    url: https://www.w3.org/TR/annotation-vocab/
+    doi: null
+    supports:
+      - L1-F5
+    verified: true
+    verified_how: HTTP 200, oa:assessing definition read, W3C Recommendation
+  - id: L1-iso-15489-1
+    lane: L1
+    field: records management
+    title: 'ISO 15489-1:2016 Information and documentation, Records management, Part 1: Concepts and principles'
+    authors:
+      - ISO/TC 46/SC 11
+    year: 2016
+    url: https://www.iso.org/standard/62542.html
+    doi: null
+    supports:
+      - L1-F6
+      - candidate Evidence
+    verified: false
+    verified_how: >-
+      iso.org returns 403 to curl, table of contents (authenticity, reliability, integrity, useability) and an
+      introduction excerpt seen through search results only, clause 3 wording not read
+  - id: L1-mckemmish-2001
+    lane: L1
+    field: archival science
+    title: Placing records continuum theory and practice
+    authors:
+      - Sue McKemmish
+    year: 2001
+    url: https://doi.org/10.1007/BF02438901
+    doi: 10.1007/BF02438901
+    supports:
+      - L1-F7
+    verified: true
+    verified_how: >-
+      Crossref title, author, Archival Science 1(4) 333-359, dimension names checked in SAA Dictionary entry 'records
+      continuum' (HTTP 200), full text not read
+  - id: L1-interpares-2
+    lane: L1
+    field: archival science, diplomatics
+    title: InterPARES 2 Project Terminology Database (Glossary)
+    authors:
+      - InterPARES 2 Project
+      - Luciana Duranti (director)
+    year: 2008
+    url: http://www.interpares.org/ip2/ip2_terminology_db.cfm
+    doi: null
+    supports:
+      - L1-F4
+      - L1-F6
+      - L1-F9
+    verified: true
+    verified_how: >-
+      HTTP 200, entries record, archival bond, authenticity, reliability, trustworthiness, appraisal, provenance, status
+      of transmission, draft, capture read, year is approximate
+  - id: L1-rico-1.1
+    lane: L1
+    field: archival ontology
+    title: Records in Contexts Ontology (RiC-O) version 1.1
+    authors:
+      - International Council on Archives Expert Group on Archival Description
+    year: 2025
+    url: https://www.ica.org/standards/RiC/ontology
+    doi: null
+    supports:
+      - Cautions
+      - Ontology implications
+    verified: true
+    verified_how: HTTP 200, RDF downloaded, versionInfo 'Version 1.1 - 2025-05-22', class comments and PROV-O roadmap read
+  - id: L1-ieee-1849-2023
+    lane: L1
+    field: process mining
+    title: IEEE Standard for eXtensible Event Stream (XES) for Achieving Interoperability in Event Logs and Event Streams
+    authors:
+      - IEEE Computational Intelligence Society Standards Committee
+    year: 2023
+    url: https://doi.org/10.1109/IEEESTD.2023.10267858
+    doi: 10.1109/IEEESTD.2023.10267858
+    supports:
+      - L1-F2
+    verified: true
+    verified_how: >-
+      Crossref title matches, DOI resolves (HTTP 202 from doi.org). A standards.ieee.org project URL returned an
+      unrelated page, so the DOI is cited
+  - id: L1-xes-2.0
+    lane: L1
+    field: process mining
+    title: XES Standard Definition, version 2.0
+    authors:
+      - Christian W. Günther
+      - Eric Verbeek
+    year: 2014
+    url: https://xes-standard.org/_media/xes:xesstandarddefinition-2.0.pdf
+    doi: null
+    supports:
+      - L1-F2
+    verified: true
+    verified_how: PDF downloaded (HTTP 200), trace, event and concept extension text read
+  - id: L1-vdaalst-2016
+    lane: L1
+    field: process mining
+    title: 'Process Mining: Data Science in Action'
+    authors:
+      - Wil M. P. van der Aalst
+    year: 2016
+    url: https://doi.org/10.1007/978-3-662-49851-4
+    doi: 10.1007/978-3-662-49851-4
+    supports:
+      - Terms row fitness and precision
+    verified: true
+    verified_how: Crossref title and author match, conformance dimensions stated from the book's known content, chapter not reread
+  - id: L1-ocel-2.0
+    lane: L1
+    field: object-centric process mining
+    title: OCEL (Object-Centric Event Log) 2.0 Specification
+    authors:
+      - Alessandro Berti
+      - Istvan Koren
+      - Jan Niklas Adams
+      - Gyunam Park
+      - Benedikt Knopp
+      - Nina Graves
+      - Majid Rafiei
+      - Lukas Liß
+      - Leah Tacke Genannt Unterberg
+      - Yisong Zhang
+      - Christopher Schwanen
+      - Marco Pegoraro
+      - Wil M. P. van der Aalst
+    year: 2024
+    url: https://arxiv.org/abs/2403.01975
+    doi: 10.48550/arXiv.2403.01975
+    supports:
+      - L1-F3
+    verified: true
+    verified_how: DOI found in DataCite (arXiv DOIs are not in Crossref), PDF text read for E2O, O2O, qualifiers and case notion
+  - id: L1-openlineage
+    lane: L1
+    field: data lineage
+    title: OpenLineage specification 2-0-2 (object model, run cycle, facets)
+    authors:
+      - OpenLineage project
+      - LF AI and Data Foundation
+    year: 2024
+    url: https://openlineage.io/docs/spec/object-model
+    doi: null
+    supports:
+      - L1-F8
+    verified: true
+    verified_how: >-
+      HTTP 200 for object model, run cycle, facets pages, OpenLineage.json and DataQualityAssertionsDatasetFacet.json
+      read from GitHub main, year is approximate
+  - id: L2-sigelman-2010-dapper
+    lane: L2
+    field: distributed tracing
+    title: Dapper, a Large-Scale Distributed Systems Tracing Infrastructure
+    authors:
+      - Sigelman
+      - Barroso
+      - Burrows
+      - Stephenson
+      - Plakal
+      - Beaver
+      - Jaspan
+      - Shanbhag
+    year: 2010
+    url: https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/
+    doi: null
+    supports: trace tree, span, annotation as timestamped span record (Google Technical Report dapper-2010-1)
+    verified: true
+    verified_how: HTTP 200; PDF text read, sections 2.1 and 2.3
+  - id: L2-fonseca-2007-xtrace
+    lane: L2
+    field: distributed tracing
+    title: 'X-Trace: A Pervasive Network Tracing Framework'
+    authors:
+      - Fonseca
+      - Porter
+      - Katz
+      - Shenker
+      - Stoica
+    year: 2007
+    url: https://www.usenix.org/conference/nsdi-07/x-trace-pervasive-network-tracing-framework
+    doi: null
+    supports: task tree, X-Trace metadata, administrative domain slices
+    verified: true
+    verified_how: HTTP 200; PDF text read
+  - id: L2-majors-2022-obs-eng
+    lane: L2
+    field: observability
+    title: Observability Engineering
+    authors:
+      - Majors
+      - Fong-Jones
+      - Miranda
+    year: 2022
+    url: https://www.oreilly.com/library/view/observability-engineering/9781492076438/
+    doi: null
+    supports: critique of the three pillars framing, wide structured events
+    verified: false
+    verified_how: URL returns 403 to scripts; position read in secondary summaries only
+  - id: L2-otel-spec-2026
+    lane: L2
+    field: observability standard
+    title: OpenTelemetry Specification Overview; Deprecating Span Events API (blog, 2026)
+    authors:
+      - OpenTelemetry Authors
+    year: 2026
+    url: https://opentelemetry.io/docs/specs/otel/overview/
+    doi: null
+    supports: trace, span, span context, links, resource, baggage, signals; span events move to log-based events
+    verified: true
+    verified_how: HTTP 200 and read; blog read at https://opentelemetry.io/blog/2026/deprecating-span-events/index.md
+  - id: L2-otel-genai-semconv-2026
+    lane: L2
+    field: observability standard
+    title: Semantic Conventions for Generative AI (semantic-conventions-genai)
+    authors:
+      - OpenTelemetry Authors
+    year: 2026
+    url: https://github.com/open-telemetry/semantic-conventions-genai
+    doi: null
+    supports: Development status, operation names, conversation.id, prompt.name/version, gen_ai.evaluation.result
+    verified: true
+    verified_how: raw docs/gen-ai/*.md and registry read; GitHub API created_at 2026-05-05, no releases
+  - id: L2-openinference-semconv
+    lane: L2
+    field: LLM observability convention
+    title: OpenInference Semantic Conventions
+    authors:
+      - Arize AI
+    year: 2026
+    url: https://github.com/Arize-ai/openinference/blob/main/spec/semantic_conventions.md
+    doi: null
+    supports: span kinds incl. EVALUATOR, annotation.* and evaluation.* prefixes, annotator_kind
+    verified: true
+    verified_how: HTTP 200; raw spec read
+  - id: L2-langfuse-tracing-model
+    lane: L2
+    field: provider docs
+    title: Langfuse Observability Data Model; Observation Types
+    authors:
+      - Langfuse
+    year: 2026
+    url: https://langfuse.com/docs/observability/data-model
+    doi: null
+    supports: trace, observation, ten observation types, session, environment, user
+    verified: true
+    verified_how: HTTP 200 and read; types at /docs/observability/features/observation-types
+  - id: L2-langfuse-scores-datasets
+    lane: L2
+    field: provider docs
+    title: Langfuse Scores Data Model; Experiments Data Model; Annotation Queues
+    authors:
+      - Langfuse
+    year: 2026
+    url: https://langfuse.com/docs/evaluation/evaluation-methods/data-model
+    doi: null
+    supports: score, score data types, score config, source, dataset, dataset item, dataset run
+    verified: true
+    verified_how: HTTP 200 and read; also /docs/evaluation/experiments/data-model
+  - id: L2-langfuse-prompts
+    lane: L2
+    field: provider docs
+    title: Langfuse Prompt Management Data Model
+    authors:
+      - Langfuse
+    year: 2026
+    url: https://langfuse.com/docs/prompt-management/data-model
+    doi: null
+    supports: prompt, immutable versions, labels production and latest, generation link
+    verified: true
+    verified_how: HTTP 200 and read; link page /docs/prompt-management/features/link-to-traces
+  - id: L2-mlflow-genai-concepts
+    lane: L2
+    field: provider docs
+    title: 'MLflow GenAI Concepts: Feedback, Expectations, Scorers, Evaluation Datasets, Prompt Registry'
+    authors:
+      - MLflow Project
+    year: 2026
+    url: https://mlflow.org/docs/latest/genai/concepts/feedback/
+    doi: null
+    supports: Feedback, Expectation, Scorer, Evaluation Dataset, alias, session metadata
+    verified: true
+    verified_how: HTTP 200 with curl; HTML stripped and read
+  - id: L2-langsmith-concepts
+    lane: L2
+    field: provider docs
+    title: LangSmith Observability, Evaluation and Prompt Engineering Concepts
+    authors:
+      - LangChain
+    year: 2026
+    url: https://docs.langchain.com/langsmith/observability-concepts
+    doi: null
+    supports: run, trace, thread, project, feedback, dataset, example, experiment, commit tag
+    verified: true
+    verified_how: HTTP 200 and read; also evaluation-concepts and prompt-engineering-concepts
+  - id: L2-stevens-1946
+    lane: L2
+    field: measurement theory
+    title: On the Theory of Scales of Measurement
+    authors:
+      - Stevens
+    year: 1946
+    url: https://doi.org/10.1126/science.103.2684.677
+    doi: 10.1126/science.103.2684.677
+    supports: nominal, ordinal, interval, ratio scales
+    verified: true
+    verified_how: Crossref metadata
+  - id: L2-messick-1995
+    lane: L2
+    field: measurement validity
+    title: Validity of psychological assessment
+    authors:
+      - Messick
+    year: 1995
+    url: https://doi.org/10.1037/0003-066X.50.9.741
+    doi: 10.1037/0003-066X.50.9.741
+    supports: validity as a property of score inferences and use
+    verified: true
+    verified_how: Crossref metadata; content from prior knowledge
+  - id: L2-cohen-1960
+    lane: L2
+    field: annotation agreement
+    title: A Coefficient of Agreement for Nominal Scales
+    authors:
+      - Cohen
+    year: 1960
+    url: https://doi.org/10.1177/001316446002000104
+    doi: 10.1177/001316446002000104
+    supports: kappa
+    verified: true
+    verified_how: Crossref metadata
+  - id: L2-hayes-krippendorff-2007
+    lane: L2
+    field: annotation agreement
+    title: Answering the Call for a Standard Reliability Measure for Coding Data
+    authors:
+      - Hayes
+      - Krippendorff
+    year: 2007
+    url: https://doi.org/10.1080/19312450709336664
+    doi: 10.1080/19312450709336664
+    supports: alpha for any number of coders, levels, missing data
+    verified: true
+    verified_how: Crossref metadata; content from prior knowledge
+  - id: L2-zheng-2023-llm-judge
+    lane: L2
+    field: LLM evaluation
+    title: Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena
+    authors:
+      - Zheng
+      - Chiang
+      - Sheng
+      - Zhuang
+      - Wu
+      - Zhuang
+      - Lin
+      - Li
+      - Li
+      - Xing
+      - Zhang
+      - Gonzalez
+      - Stoica
+    year: 2023
+    url: https://proceedings.neurips.cc/paper_files/paper/2023/hash/91f18a1287b398d378ef22505bf41832-Abstract-Datasets_and_Benchmarks.html
+    doi: 10.48550/arXiv.2306.05685
+    supports: judge biases, above 80% agreement with humans
+    verified: true
+    verified_how: DataCite metadata; NeurIPS abstract read
+  - id: L2-vanderlee-2021
+    lane: L2
+    field: human evaluation of generated text
+    title: 'Human evaluation of automatically generated text: Current trends and best practice guidelines'
+    authors:
+      - van der Lee
+      - Gatt
+      - van Miltenburg
+      - Krahmer
+    year: 2021
+    url: https://doi.org/10.1016/j.csl.2020.101151
+    doi: 10.1016/j.csl.2020.101151
+    supports: variation in human evaluation practice, best practices; extends INLG 2019, doi 10.18653/v1/W19-8643
+    verified: true
+    verified_how: Crossref metadata for both; 2019 abstract read, 2021 text not read
+  - id: L2-howcroft-2020
+    lane: L2
+    field: human evaluation of generated text
+    title: 'Twenty Years of Confusion in Human Evaluation: NLG Needs Evaluation Sheets and Standardised Definitions'
+    authors:
+      - Howcroft
+      - Belz
+      - Clinciu
+      - Gkatzia
+      - Hasan
+      - Mahamood
+      - Mille
+      - van Miltenburg
+      - Santhanam
+      - Rieser
+    year: 2020
+    url: https://aclanthology.org/2020.inlg-1.23/
+    doi: 10.18653/v1/2020.inlg-1.23
+    supports: 165 papers, over 200 quality criterion names, evaluation sheets
+    verified: true
+    verified_how: Crossref metadata; ACL Anthology abstract read
+  - id: L3-S01
+    lane: L3
+    field: semiotics
+    title: Peirce's Theory of Signs (SEP)
+    authors:
+      - Albert Atkin
+    year: 2022
+    url: https://plato.stanford.edu/entries/peirce-semiotics/
+    doi: null
+    isbn: null
+    supports: index
+    verified: true
+    verified_how: HTTP 200, read
+  - id: L3-S02
+    lane: L3
+    field: philosophy of history
+    title: Time and Narrative vol. 3
+    authors:
+      - Paul Ricoeur
+    year: 1988
+    url: null
+    doi: null
+    isbn: '0226713350'
+    supports: trace, sign-effect
+    verified: true
+    verified_how: Open Library; pp. 120, 143 read in Řídký 2023, DOI 10.5195/errs.2023.524
+  - id: L3-S03
+    lane: L3
+    field: philosophy of history
+    title: Memory, History, Forgetting
+    authors:
+      - Paul Ricoeur
+    year: 2004
+    url: null
+    doi: null
+    isbn: '0226713415'
+    supports: testimony, archive, document
+    verified: true
+    verified_how: Open Library; contents via search
+  - id: L3-S04
+    lane: L3
+    field: history of knowledge
+    title: 'Morelli, Freud and Sherlock Holmes: Clues and Scientific Method'
+    authors:
+      - Carlo Ginzburg
+    year: 1980
+    url: null
+    doi: 10.1093/hwj/9.1.5
+    isbn: '0801834589'
+    supports: evidential paradigm
+    verified: true
+    verified_how: Crossref; Open Library; content via search
+  - id: L3-S05
+    lane: L3
+    field: historical method
+    title: The Historian's Craft
+    authors:
+      - Marc Bloch
+    year: 1953
+    url: https://www.ici-berlin.org/events/carlo-ginzburg/
+    doi: null
+    isbn: '0394705122'
+    supports: unintentional evidence
+    verified: true
+    verified_how: Open Library; content via ICI Berlin page
+  - id: L3-S06
+    lane: L3
+    field: philosophy
+    title: Jacques Derrida (SEP)
+    authors:
+      - Leonard Lawlor
+    year: 2021
+    url: https://plato.stanford.edu/entries/derrida/
+    doi: null
+    isbn: null
+    supports: caution
+    verified: true
+    verified_how: HTTP 200, read
+  - id: L3-S07
+    lane: L3
+    field: speech act theory
+    title: How to Do Things with Words
+    authors:
+      - J. L. Austin
+    year: 1975
+    url: https://plato.stanford.edu/entries/speech-acts/
+    doi: null
+    isbn: '0674411528'
+    supports: verdictive, felicity, fit
+    verified: true
+    verified_how: Open Library; content via SEP Speech Acts
+  - id: L3-S08
+    lane: L3
+    field: pragmatics
+    title: A classification of illocutionary acts
+    authors:
+      - John R. Searle
+    year: 1976
+    url: null
+    doi: 10.1017/S0047404500006837
+    isbn: null
+    supports: directive, declaration
+    verified: true
+    verified_how: Crossref, abstract read
+  - id: L3-S09
+    lane: L3
+    field: conversation analysis
+    title: A simplest systematics for the organization of turn-taking for conversation
+    authors:
+      - Harvey Sacks
+      - Emanuel A. Schegloff
+      - Gail Jefferson
+    year: 1974
+    url: https://conversationanalysis.org/mp-files/simplest-systematics-for-the-organization-of-turn-taking-for-conversation-language.pdf
+    doi: 10.2307/412243
+    isbn: null
+    supports: turn, adjacency pair, ceremonies
+    verified: true
+    verified_how: Crossref; PDF searched
+  - id: L3-S10
+    lane: L3
+    field: conversation analysis
+    title: Glossary of transcript symbols with an introduction
+    authors:
+      - Gail Jefferson
+    year: 2004
+    url: null
+    doi: 10.1075/pbns.125.02jef
+    isbn: null
+    supports: transcript
+    verified: true
+    verified_how: Crossref; text not read
+  - id: L3-S11
+    lane: L3
+    field: linguistic typology
+    title: Evidentiality
+    authors:
+      - Alexandra Y. Aikhenvald
+    year: 2004
+    url: null
+    doi: 10.1093/oso/9780199263882.001.0001
+    isbn: '0199263884'
+    supports: evidentiality
+    verified: true
+    verified_how: Crossref abstract; Open Library
+  - id: L3-S12
+    lane: L3
+    field: corpus linguistics
+    title: 'Corpus and Text: Basic Principles'
+    authors:
+      - John Sinclair
+    year: 2004
+    url: https://users.ox.ac.uk/~martinw/dlc/chapter1.htm
+    doi: null
+    isbn: null
+    supports: corpus, annotation
+    verified: true
+    verified_how: HTTP 200, read
+  - id: L3-S13
+    lane: L3
+    field: corpus linguistics
+    title: Representativeness in Corpus Design
+    authors:
+      - Douglas Biber
+    year: 1993
+    url: null
+    doi: 10.1093/llc/8.4.243
+    isbn: null
+    supports: representativeness
+    verified: true
+    verified_how: Crossref; definition via Lancaster unit A02
+  - id: L3-S14
+    lane: L3
+    field: text encoding
+    title: TEI P5 Guidelines 4.12.0, ch. 2 and 13
+    authors:
+      - TEI Consortium
+    year: 2026
+    url: https://tei-c.org/release/doc/tei-p5-doc/en/html/HD.html
+    doi: null
+    isbn: null
+    supports: header, apparatus, witness
+    verified: true
+    verified_how: HTTP 200, HD and TC read
+  - id: L3-S15
+    lane: L3
+    field: scholarly editing
+    title: Scholarly Editing in the Computer Age (3rd ed.)
+    authors:
+      - Peter L. Shillingsburg
+    year: 1996
+    url: https://lexiconse.uantwerpen.be/lexicon/version
+    doi: null
+    isbn: '0472066005'
+    supports: version, variant, copy-text
+    verified: true
+    verified_how: Open Library; Lexicon of Scholarly Editing
+  - id: L3-S16
+    lane: L3
+    field: scholarly editing
+    title: The Fluid Text
+    authors:
+      - John Bryant
+    year: 2002
+    url: null
+    doi: 10.3998/mpub.12024
+    isbn: '0472098152'
+    supports: fluid text
+    verified: true
+    verified_how: Crossref; Open Library; Lexicon
+  - id: L3-S17
+    lane: L3
+    field: genetic criticism
+    title: What is a Literary Draft? Toward a Functional Typology of Genetic Documentation
+    authors:
+      - Pierre-Marc de Biasi
+    year: 1996
+    url: https://lexiconse.uantwerpen.be/lexicon/geneticDossier
+    doi: 10.2307/2930337
+    isbn: null
+    supports: dossier, phases
+    verified: true
+    verified_how: Crossref; Lexicon
+  - id: L3-S18
+    lane: L3
+    field: genetic criticism
+    title: Éléments de critique génétique
+    authors:
+      - Almuth Grésillon
+    year: 1994
+    url: https://lexiconse.uantwerpen.be/lexicon/avantTexte
+    doi: null
+    isbn: '2130463800'
+    supports: témoin, version, stemma, avant-texte
+    verified: true
+    verified_how: Open Library; Lexicon
+  - id: L3-S19
+    lane: L3
+    field: terminology science
+    title: ISO 704:2022 Terminology work, Principles and methods
+    authors:
+      - ISO/TC 37
+    year: 2022
+    url: https://www.iso.org/standard/79077.html
+    doi: null
+    isbn: null
+    supports: method
+    verified: true
+    verified_how: abstract via listings; iso.org 403
+  - id: L3-S20
+    lane: L3
+    field: terminology science
+    title: ISO 1087:2019 Terminology work and terminology science, Vocabulary
+    authors:
+      - ISO/TC 37
+    year: 2019
+    url: https://www.iso.org/standard/62330.html
+    doi: null
+    isbn: null
+    supports: concept 3.2.7
+    verified: true
+    verified_how: ccn-scc.ca listing; NATO C3 registry
+  - id: L4-S1
+    lane: L4
+    field: dataset documentation
+    title: Datasheets for Datasets
+    authors: Gebru et al.
+    year: 2021
+    url: https://arxiv.org/abs/1803.09010
+    doi: 10.1145/3458723
+    supports: Motivation, splits, label per instance
+    verified: true
+    verified_how: Crossref; arXiv 200; PDF grepped
+  - id: L4-S2
+    lane: L4
+    field: NLP dataset documentation
+    title: Data Statements for Natural Language Processing
+    authors: Bender, Friedman
+    year: 2018
+    url: https://aclanthology.org/Q18-1041/
+    doi: 10.1162/tacl_a_00041
+    supports: Curation rationale, provenance appendix
+    verified: true
+    verified_how: Crossref; URL 200; PDF read
+  - id: L4-S3
+    lane: L4
+    field: dataset documentation
+    title: Data Cards
+    authors: Pushkarna, Zaldivar, Kjartansson
+    year: 2022
+    url: https://arxiv.org/abs/2204.01075
+    doi: 10.1145/3531146.3533231
+    supports: Intent across the lifecycle
+    verified: true
+    verified_how: Crossref; arXiv 200; abstract read
+  - id: L4-S4
+    lane: L4
+    field: model documentation
+    title: Model Cards for Model Reporting
+    authors: Mitchell et al.
+    year: 2019
+    url: https://arxiv.org/abs/1810.03993
+    doi: 10.1145/3287560.3287596
+    supports: Training and evaluation data sections
+    verified: true
+    verified_how: Crossref; arXiv 200; PDF grepped
+  - id: L4-S5
+    lane: L4
+    field: dataset accountability
+    title: Towards Accountability for Machine Learning Datasets
+    authors: Hutchinson et al.
+    year: 2021
+    url: https://arxiv.org/abs/2010.13561
+    doi: 10.1145/3442188.3445918
+    supports: Lifecycle documents, measuring instrument
+    verified: true
+    verified_how: Crossref; arXiv 200; PDF read
+  - id: L4-S6
+    lane: L4
+    field: data provenance
+    title: A large-scale audit of dataset licensing and attribution in AI
+    authors: Longpre et al.
+    year: 2024
+    url: https://arxiv.org/abs/2310.16787
+    doi: 10.1038/s42256-024-00878-8
+    supports: Licence omission and error rates
+    verified: true
+    verified_how: Crossref; arXiv 200
+  - id: L4-S7
+    lane: L4
+    field: dataset metadata
+    title: Croissant (paper and Format Specification 1.0)
+    authors: Akhtar et al.; MLCommons
+    year: 2024
+    url: https://docs.mlcommons.org/croissant/docs/croissant-spec.html
+    doi: 10.1145/3650203.3663326
+    supports: SemVer for datasets, splits, live datasets
+    verified: true
+    verified_how: Crossref; spec 200 and read
+  - id: L4-S8
+    lane: L4
+    field: catalog vocabularies
+    title: Data Catalog Vocabulary (DCAT) Version 3
+    authors: W3C
+    year: 2024
+    url: https://www.w3.org/TR/vocab-dcat-3/
+    doi: null
+    supports: Dataset, Catalog, version properties, adms:status
+    verified: true
+    verified_how: URL 200; definitions extracted
+  - id: L4-S9
+    lane: L4
+    field: catalog vocabularies
+    title: DCMI Metadata Terms
+    authors: DCMI Usage Board
+    year: 2020
+    url: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/
+    doi: null
+    supports: hasVersion, replaces, source
+    verified: true
+    verified_how: URL 200; definitions extracted
+  - id: L4-S10
+    lane: L4
+    field: bibliographic models
+    title: IFLA Library Reference Model
+    authors: Riva, Le Boeuf, Žumer
+    year: 2017
+    url: https://repository.ifla.org/handle/20.500.14598/40
+    doi: null
+    supports: Work, Expression, Item, Nomen, aggregates
+    verified: true
+    verified_how: URL 200; 2017-12 PDF read
+  - id: L4-S11
+    lane: L4
+    field: configuration management
+    title: Version models for software configuration management
+    authors: Conradi, Westfechtel
+    year: 1998
+    url: https://doi.org/10.1145/280277.280280
+    doi: 10.1145/280277.280280
+    supports: Revision, variant, intensional versioning
+    verified: true
+    verified_how: Crossref; abstract read
+  - id: L4-S12
+    lane: L4
+    field: configuration management
+    title: IEEE 828-2012 Configuration Management in Systems and Software Engineering
+    authors: IEEE
+    year: 2012
+    url: https://csrc.nist.gov/glossary/term/configuration_item
+    doi: 10.1109/IEEESTD.2012.6170935
+    supports: Configuration item
+    verified: true
+    verified_how: Crossref; text not read; NIST glossary 200
+  - id: L4-S13
+    lane: L4
+    field: SE terminology
+    title: IEEE 610.12-1990 Glossary of Software Engineering Terminology
+    authors: IEEE
+    year: 1990
+    url: https://sebokwiki.org/wiki/Baseline_(glossary)
+    doi: 10.1109/IEEESTD.1990.101064
+    supports: Baseline
+    verified: true
+    verified_how: Crossref; text not read; SEBoK 200
+  - id: L4-S14
+    lane: L4
+    field: versioning
+    title: Semantic Versioning 2.0.0
+    authors: Preston-Werner
+    year: 2013
+    url: https://semver.org/spec/v2.0.0.html
+    doi: null
+    supports: Immutable releases, pre-release labels
+    verified: true
+    verified_how: URL 200; text extracted
+  - id: L4-S15
+    lane: L4
+    field: web versioning
+    title: Memento (RFC 7089)
+    authors: Van de Sompel, Nelson, Sanderson
+    year: 2013
+    url: https://www.rfc-editor.org/rfc/rfc7089
+    doi: 10.17487/RFC7089
+    supports: Original Resource, Memento
+    verified: true
+    verified_how: Crossref; URL 200; s1.1 read
+  - id: L4-S16
+    lane: L4
+    field: prompts as programs
+    title: DSPy
+    authors: Khattab et al.
+    year: 2023
+    url: https://arxiv.org/abs/2310.03714
+    doi: null
+    supports: Demonstrations, metric-driven compiling
+    verified: true
+    verified_how: arXiv 200; abstract read
+  - id: L4-S17
+    lane: L4
+    field: prompt evolution
+    title: Prompting in the Wild
+    authors: Tafreshipour et al.
+    year: 2025
+    url: https://arxiv.org/abs/2412.17298
+    doi: null
+    supports: 1,262 changes, 21.9% documented
+    verified: true
+    verified_how: arXiv 200; abstract read
+  - id: L4-S18
+    lane: L4
+    field: prompts as programs
+    title: Prompts Are Programs Too!
+    authors: Liang, Lin, Rao, Myers
+    year: 2025
+    url: https://arxiv.org/abs/2409.12447
+    doi: null
+    supports: Prompt programming
+    verified: true
+    verified_how: arXiv 200; FSE 2025 listing
+  - id: L4-S19
+    lane: L4
+    field: corpus linguistics
+    title: 'Corpus and Text: Basic Principles'
+    authors: Sinclair
+    year: 2004
+    url: https://users.ox.ac.uk/~martinw/dlc/chapter1.htm
+    doi: null
+    supports: Corpus definition
+    verified: true
+    verified_how: URL 200; definition read
+  - id: L4-S20
+    lane: L4
+    field: provider docs
+    title: Langfuse Prompt Version Control
+    authors: Langfuse
+    year: 2026
+    url: https://langfuse.com/docs/prompt-management/features/prompt-version-control
+    doi: null
+    supports: Label behaviour
+    verified: true
+    verified_how: URL 200; read 2026-10-13
+  - id: L5-S1
+    lane: L5
+    field: ontology engineering
+    title: SKOS Reference (W3C Rec.)
+    authors: Miles; Bechhofer (eds.)
+    year: 2009
+    url: https://www.w3.org/TR/skos-reference/
+    doi: null
+    supports: labels per language, mappings, concepts as individuals
+    verified: true
+    verified_how: WebFetch, HTTP 200
+  - id: L5-S2
+    lane: L5
+    field: provenance
+    title: PROV-O (W3C Rec.)
+    authors: Lebo; Sahoo; McGuinness (eds.)
+    year: 2013
+    url: https://www.w3.org/TR/prov-o/
+    doi: null
+    supports: Plan, Bundle, Activity, wasRevisionOf, hadPlan, wasStartedBy
+    verified: true
+    verified_how: WebFetch; definitions read from w3.org/ns/prov-o
+  - id: L5-S3
+    lane: L5
+    field: provenance
+    title: PROV-AQ (W3C Note)
+    authors: Klyne; Groth (eds.)
+    year: 2013
+    url: https://www.w3.org/TR/prov-aq/
+    doi: null
+    supports: has_provenance
+    verified: true
+    verified_how: WebFetch, HTTP 200
+  - id: L5-S4
+    lane: L5
+    field: data quality
+    title: Data Quality Vocabulary (W3C Note)
+    authors: Albertoni; Isaac (eds.)
+    year: 2016
+    url: https://www.w3.org/TR/vocab-dqv/
+    doi: null
+    supports: Dimension, Metric, QualityMeasurement, isMeasurementOf
+    verified: true
+    verified_how: WebFetch; curl grep
+  - id: L5-S5
+    lane: L5
+    field: annotation
+    title: Web Annotation Vocabulary (W3C Rec.)
+    authors: Sanderson; Ciccarese; Young (eds.)
+    year: 2017
+    url: https://www.w3.org/TR/annotation-vocab/
+    doi: null
+    supports: assessing, questioning, new motivations
+    verified: true
+    verified_how: WebFetch, HTTP 200
+  - id: L5-S6
+    lane: L5
+    field: ontology engineering
+    title: SHACL (W3C Rec.)
+    authors: Knublauch; Kontokostas (eds.)
+    year: 2017
+    url: https://www.w3.org/TR/shacl/
+    doi: null
+    supports: constraints, later step
+    verified: true
+    verified_how: HTTP 200; status line read
+  - id: L5-S7
+    lane: L5
+    field: ontology engineering
+    title: Ontology Design Patterns
+    authors: Gangemi; Presutti
+    year: 2009
+    url: http://ontologydesignpatterns.org/wiki/Main_Page
+    doi: 10.1007/978-3-540-92673-3_10
+    supports: origin of content patterns
+    verified: true
+    verified_how: Crossref ok; text not read
+  - id: L5-S9
+    lane: L5
+    field: ontology engineering
+    title: Modular ontology modeling
+    authors: Shimizu; Hammar; Hitzler
+    year: 2023
+    url: https://www.cs.ksu.edu/~hitzler/pub2/momo22.pdf
+    doi: 10.3233/SW-222886
+    supports: ten steps, OWL last
+    verified: true
+    verified_how: Crossref ok; author PDF read
+  - id: L5-S10
+    lane: L5
+    field: Indigenous data governance
+    title: The CARE Principles for Indigenous Data Governance (with GIDA one-pagers, 2019)
+    authors: Carroll; Garba; Figueroa-Rodríguez; et al.
+    year: 2020
+    url: https://www.nnigovernance.arizona.edu/sites/default/files/resources/CARE%2520Principles_One%2520Pagers%2520FINAL_Oct_17_2019.pdf
+    doi: 10.5334/dsj-2020-043
+    supports: R, E1, E3
+    verified: true
+    verified_how: Crossref ok; one-pager PDF text extracted
+  - id: L5-S11
+    lane: L5
+    field: Indigenous data governance
+    title: The First Nations Principles of OCAP® (brochure)
+    authors: FNIGC
+    year: 2022
+    url: https://fnigc.ca/wp-content/uploads/2022/10/OCAP_Brochure_20220927_web.pdf
+    doi: null
+    supports: First Nations-specific, not a doctrine, PCAP
+    verified: true
+    verified_how: PDF text extracted; fnigc.ca pages 403
+  - id: L5-S12
+    lane: L5
+    field: Indigenous data governance
+    title: Traditional Knowledge and Biocultural Labels
+    authors: Local Contexts
+    year: 2026
+    url: https://localcontexts.org/labels/traditional-knowledge-labels/
+    doi: null
+    supports: Label categories
+    verified: true
+    verified_how: WebFetch of TK and BC pages
+  - id: L5-S13
+    lane: L5
+    field: Indigenous data governance
+    title: About Notices
+    authors: Local Contexts
+    year: 2026
+    url: https://localcontexts.org/notices/aboutnotices/
+    doi: null
+    supports: who applies Notices and Labels
+    verified: true
+    verified_how: WebFetch, HTTP 200
+  - id: L5-S14
+    lane: L5
+    field: Māori data sovereignty
+    title: 'Principles of Māori Data Sovereignty, Brief #1'
+    authors: Te Mana Raraunga
+    year: 2018
+    url: https://www.temanararaunga.maori.nz/s/TMR-Maori-Data-Sovereignty-Principles-Oct-2018.pdf
+    doi: null
+    supports: 2.1, 3.2, 5.2
+    verified: true
+    verified_how: PDF text extracted
+  - id: L5-S15
+    lane: L5
+    field: Indigenous data sovereignty
+    title: Data politics and Indigenous representation in Australian statistics (in Kukutai and Taylor, eds.)
+    authors: Walter
+    year: 2016
+    url: https://press-files.anu.edu.au/downloads/press/n2140/pdf/ch05.pdf
+    doi: 10.22459/CAEPR38.11.2016
+    supports: 5D data, pp. 86, 92
+    verified: true
+    verified_how: book DOI on Crossref; chapter PDF read
+  - id: L5-S16
+    lane: L5
+    field: Indigenous research paradigm
+    title: Research Is Ceremony
+    authors: Wilson
+    year: 2008
+    url: null
+    doi: null
+    supports: pp. 71, 77, 102, 116
+    verified: true
+    verified_how: page notes, /a/src/IAIP/sources/wilson-2008-research-is-ceremony/GUIDANCE.md
+  - id: L5-S17
+    lane: L5
+    field: Indigenous research methodology
+    title: Pulling Together in an Indigenous Cultural Revitalization Canoe
+    authors: Johnson; Musayett; Sparrow
+    year: 2021
+    url: https://ojs.library.ubc.ca/index.php/CJNE/article/view/196612
+    doi: 10.14288/cjne.v41i1.196612
+    supports: Musqueam witness protocol, pp. 26-27
+    verified: true
+    verified_how: DataCite DOI resolves; PDF read
+  - id: L6-S1
+    lane: L6
+    field: software engineering
+    title: 'Machine Learning Operations (MLOps): Overview, Definition, and Architecture'
+    authors:
+      - Dominik Kreuzberger
+      - Niklas Kühl
+      - Sebastian Hirschl
+    year: 2023
+    url: https://arxiv.org/abs/2205.02302
+    doi: 10.1109/ACCESS.2023.3262138
+    isbn: null
+    supports: MLOps definition; P4, P7, P8; CI/CD and serving components
+    verified: true
+    verified_how: Crossref (IEEE Access 11, 31866-31879); arXiv PDF read
+  - id: L6-S2
+    lane: L6
+    field: software engineering
+    title: Hidden Technical Debt in Machine Learning Systems
+    authors:
+      - D. Sculley
+      - Gary Holt
+      - Daniel Golovin
+      - Eugene Davydov
+      - Todd Phillips
+      - Dietmar Ebner
+      - Vinay Chaudhary
+      - Michael Young
+      - Jean-François Crespo
+      - Dan Dennison
+    year: 2015
+    url: https://proceedings.neurips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html
+    doi: null
+    isbn: null
+    supports: small fraction of ML code; monitoring in a changing world; no use of 'MLOps'
+    verified: true
+    verified_how: HTTP 200; PDF read, 0 matches for MLOps
+  - id: L6-S3
+    lane: L6
+    field: software engineering
+    title: 'Large Language Model Operations (LLMOps): Definition, Challenges, and Lifecycle Management'
+    authors:
+      - Josu Diaz-De-Arcaya
+      - Juan López-De-Armentia
+      - Raúl Miñón
+      - Iker Lasa Ojanguren
+      - Ana I. Torre-Bastida
+    year: 2024
+    url: null
+    doi: 10.23919/SpliTech61897.2024.10612341
+    isbn: null
+    supports: no agreed definition; reliance on non-peer-reviewed studies; eight stages
+    verified: true
+    verified_how: Crossref; abstract via Semantic Scholar; stages via L6-S5 table
+  - id: L6-S4
+    lane: L6
+    field: information systems
+    title: 'Transitioning from MLOps to LLMOps: Navigating the Unique Challenges of Large Language Models'
+    authors:
+      - Saurabh Pahune
+      - Zahid Akhtar
+    year: 2025
+    url: https://www.mdpi.com/2078-2489/16/2/87
+    doi: 10.3390/info16020087
+    isbn: null
+    supports: LLMOps definition; subcategory of MLOps; most cited
+    verified: true
+    verified_how: Crossref (64 citations); abstract via Semantic Scholar; MDPI returns 403 to scripts
+  - id: L6-S5
+    lane: L6
+    field: information systems
+    title: Towards a Standardized Business Process Model for LLMOps
+    authors:
+      - Maria Chernigovskaya
+      - Damanpreet Singh Walia
+      - Ksenia Neumann
+      - André Hardt
+      - Abdulrahman Nahhas
+      - Klaus Turowski
+    year: 2025
+    url: https://www.scitepress.org/Papers/2025/133777/133777.pdf
+    doi: 10.5220/0013377700003929
+    isbn: null
+    supports: extension of MLOps; scarcity; gray literature; table of stages by source incl. prompt tracking and lineage
+    verified: true
+    verified_how: Crossref; PDF read
+  - id: L6-S6
+    lane: L6
+    field: vendor (usage only)
+    title: 'Operationalizing Generative AI: How It Differs from MLOps (first published as FMOps/LLMOps)'
+    authors:
+      - Sokratis Kartakis
+      - Heiko Hotz
+      - Nicholas Moore
+      - Nishant Dhiman
+    year: 2023
+    url: https://aws.amazon.com/blogs/machine-learning/fmops-llmops-operationalize-generative-ai-and-differences-with-mlops/
+    doi: null
+    isbn: null
+    supports: vendor use from 2023-09-01; December 2025 rename to GenAIOps; prompt management and versioning
+    verified: true
+    verified_how: HTTP 200; page read; published_time 2023-09-01
+  - id: L6-S7
+    lane: L6
+    field: software engineering
+    title: >-
+      AgentOps: Enabling Observability of LLM Agents (v1: A Taxonomy of AgentOps for Enabling Observability of
+      Foundation Model based Agents)
+    authors:
+      - Liming Dong
+      - Qinghua Lu
+      - Liming Zhu
+    year: 2024
+    url: https://arxiv.org/abs/2411.05285
+    doi: null
+    isbn: null
+    supports: AgentOps definition; span types; duration and token metrics
+    verified: true
+    verified_how: arXiv abs v1 and v2 HTTP 200; v2 HTML read
+  - id: L6-S8
+    lane: L6
+    field: AIOps
+    title: 'A Survey on AgentOps: Categorization, Challenges, and Future Directions'
+    authors:
+      - Zexin Wang
+      - Jingjing Li
+      - Quan Zhou
+      - Haotian Si
+      - Yuanhao Liu
+      - Jianhui Li
+      - Gaogang Xie
+      - Fei Sun
+      - Dan Pei
+      - Changhua Pei
+    year: 2025
+    url: https://arxiv.org/abs/2508.02121
+    doi: null
+    isbn: null
+    supports: Agent System Operations; four stages; intra- and inter-agent anomalies
+    verified: true
+    verified_how: arXiv abs HTTP 200; abstract read
+  - id: L6-S9
+    lane: L6
+    field: observability standard
+    title: >-
+      Semantic Conventions for Generative AI: spans, metrics, token metrics, attribute registry (same source as L2
+      otel-genai-semconv-2026)
+    authors:
+      - OpenTelemetry Authors
+    year: 2026
+    url: https://github.com/open-telemetry/semantic-conventions-genai
+    doi: null
+    isbn: null
+    supports: >-
+      gen_ai.usage.* attributes; duration and time-to-first-chunk metrics; proxy for cost; no cost attribute;
+      Development status
+    verified: true
+    verified_how: >-
+      raw docs/gen-ai/gen-ai-spans.md, gen-ai-metrics.md, gen-ai-token-metrics.md, client-inference.md and registry read
+      2026-10-19
+  - id: L6-S10
+    lane: L6
+    field: FinOps
+    title: What is FinOps?
+    authors:
+      - FinOps Foundation Technical Advisory Council
+    year: 2026
+    url: https://www.finops.org/introduction/what-is-finops/
+    doi: null
+    isbn: null
+    supports: FinOps definition, updated March 2026; Linux Foundation project
+    verified: true
+    verified_how: HTTP 200; page read
+  - id: L6-S11
+    lane: L6
+    field: FinOps standard
+    title: FinOps Open Cost and Usage Specification (FOCUS) 1.4 and working draft
+    authors:
+      - FinOps Foundation FOCUS Working Group
+    year: 2026
+    url: https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec
+    doi: null
+    isbn: null
+    supports: cost and quantity columns; token glossary and AI model billing only in working draft
+    verified: true
+    verified_how: 'GitHub API: v1.4 released 2026-06-04; column files and glossary read on v1.4 and working_draft'
+  - id: L6-S12
+    lane: L6
+    field: ML evaluation
+    title: AI Agents That Matter
+    authors:
+      - Sayash Kapoor
+      - Benedikt Stroebl
+      - Zachary S. Siegel
+      - Nitya Nadgir
+      - Arvind Narayanan
+    year: 2024
+    url: https://arxiv.org/abs/2407.01502
+    doi: null
+    isbn: null
+    supports: cost and accuracy jointly optimized
+    verified: true
+    verified_how: arXiv abs HTTP 200; abstract read
+  - id: L6-S13
+    lane: L6
+    field: linguistics
+    title: Mood and Modality (2nd ed.)
+    authors:
+      - F. R. Palmer
+    year: 2001
+    url: https://doi.org/10.1017/CBO9781139167178
+    doi: 10.1017/CBO9781139167178
+    isbn: '9780521800358'
+    supports: modality as status of the proposition; realis/irrealis; propositional vs event modality
+    verified: true
+    verified_how: Crossref (2nd ed.); Open Library ISBN; Cambridge Core extracts of ch. 1, 2, 3, 6 read
+  - id: L6-S14
+    lane: L6
+    field: linguistics
+    title: 'Évidentialité, médiativité, modalité épistémique : une approche énonciative'
+    authors:
+      - Jean-Pierre Desclés
+      - Zlatka Guentchéva
+    year: 2024
+    url: https://hal.science/hal-04877914
+    doi: 10.1051/shsconf/202419112008
+    isbn: null
+    supports: French terms; constats perceptifs; contested relation of evidentiality and epistemic modality
+    verified: true
+    verified_how: Crossref; HAL PDF read
+  - id: L6-S15
+    lane: L6
+    field: linguistics
+    title: Les paradoxes du terme irréel
+    authors:
+      - Ernest Hounhouayenou-Toffa
+    year: 2016
+    url: https://shs.hal.science/halshs-01344507
+    doi: null
+    isbn: null
+    supports: irréel established in French grammar and narrower than irrealis; plan du fictif
+    verified: true
+    verified_how: HAL record and PDF read
+  - id: L6-S16
+    lane: L6
+    field: philosophy of language
+    title: The Logical Status of Fictional Discourse
+    authors:
+      - John R. Searle
+    year: 1975
+    url: https://doi.org/10.2307/468422
+    doi: 10.2307/468422
+    isbn: null
+    supports: fiction as pretended assertion
+    verified: true
+    verified_how: Crossref metadata only; text behind JSTOR, not reread

@@ -1,0 +1,1463 @@
+{
+ "generatedBy": "scripts/oracle.py, driven by scripts/regenerate-fixtures.mjs",
+ "oracle": "../../../../../../home/gmusic/salix/repos/miadi-orchestration-kit/claude-code/atelier-jerry/scripts",
+ "python": "3.13.5",
+ "numpy": "2.4.4",
+ "synthetic": "synthetic fixtures only \u2014 every byte measured here came out of a counter in regenerate-fixtures.mjs, never out of a recording",
+ "fixtures": {
+  "midi/atelier.mid": {
+   "note": "format 1, 480 tpb, four bars of 4/4 with a tempo change at bar 3. Melody above the singer's band in D dorian with one stray F#, bass below it, and a four-on-the-floor kit on channel 9 whose open hat (MIDI 46) sits inside the 45-53 void band on purpose.",
+   "structural": {
+    "read.format": 1,
+    "read.nTracks": 4,
+    "read.division": 480,
+    "read.unclosed": 0,
+    "read.noteCount": 45,
+    "read.notes": [
+     [
+      0,
+      480,
+      74,
+      70,
+      0,
+      1
+     ],
+     [
+      0,
+      1920,
+      38,
+      64,
+      1,
+      2
+     ],
+     [
+      0,
+      10,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      480,
+      960,
+      76,
+      70,
+      0,
+      1
+     ],
+     [
+      480,
+      490,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      480,
+      490,
+      38,
+      100,
+      9,
+      3
+     ],
+     [
+      960,
+      1440,
+      77,
+      70,
+      0,
+      1
+     ],
+     [
+      960,
+      970,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      960,
+      970,
+      46,
+      100,
+      9,
+      3
+     ],
+     [
+      1440,
+      1920,
+      79,
+      70,
+      0,
+      1
+     ],
+     [
+      1440,
+      1450,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      1440,
+      1450,
+      38,
+      100,
+      9,
+      3
+     ],
+     [
+      1920,
+      2400,
+      81,
+      70,
+      0,
+      1
+     ],
+     [
+      1920,
+      3840,
+      40,
+      64,
+      1,
+      2
+     ],
+     [
+      1920,
+      1930,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      2400,
+      2880,
+      79,
+      70,
+      0,
+      1
+     ],
+     [
+      2400,
+      2410,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      2400,
+      2410,
+      38,
+      100,
+      9,
+      3
+     ],
+     [
+      2880,
+      3360,
+      77,
+      70,
+      0,
+      1
+     ],
+     [
+      2880,
+      2890,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      2880,
+      2890,
+      46,
+      100,
+      9,
+      3
+     ],
+     [
+      3360,
+      3840,
+      76,
+      70,
+      0,
+      1
+     ],
+     [
+      3360,
+      3370,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      3360,
+      3370,
+      38,
+      100,
+      9,
+      3
+     ],
+     [
+      3840,
+      4800,
+      74,
+      70,
+      0,
+      1
+     ],
+     [
+      3840,
+      5760,
+      43,
+      64,
+      1,
+      2
+     ],
+     [
+      3840,
+      3850,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      4320,
+      4330,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      4320,
+      4330,
+      38,
+      100,
+      9,
+      3
+     ],
+     [
+      4800,
+      5040,
+      78,
+      70,
+      0,
+      1
+     ],
+     [
+      4800,
+      4810,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      4800,
+      4810,
+      46,
+      100,
+      9,
+      3
+     ],
+     [
+      5040,
+      5280,
+      72,
+      70,
+      0,
+      1
+     ],
+     [
+      5280,
+      5760,
+      74,
+      70,
+      0,
+      1
+     ],
+     [
+      5280,
+      5290,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      5280,
+      5290,
+      38,
+      100,
+      9,
+      3
+     ],
+     [
+      5760,
+      7680,
+      74,
+      70,
+      0,
+      1
+     ],
+     [
+      5760,
+      7680,
+      38,
+      64,
+      1,
+      2
+     ],
+     [
+      5760,
+      5770,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      6240,
+      6250,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      6240,
+      6250,
+      38,
+      100,
+      9,
+      3
+     ],
+     [
+      6720,
+      6730,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      6720,
+      6730,
+      46,
+      100,
+      9,
+      3
+     ],
+     [
+      7200,
+      7210,
+      36,
+      100,
+      9,
+      3
+     ],
+     [
+      7200,
+      7210,
+      38,
+      100,
+      9,
+      3
+     ]
+    ],
+    "read.trackNames": [
+     [
+      1,
+      "melodie"
+     ],
+     [
+      2,
+      "basse"
+     ],
+     [
+      3,
+      "batterie"
+     ]
+    ],
+    "read.tempoTicks": [
+     0,
+     3840
+    ],
+    "read.tempoUsec": [
+     500000,
+     666667
+    ],
+    "read.timeSignatures": [
+     [
+      0,
+      4,
+      4,
+      24,
+      8
+     ]
+    ],
+    "read.ticksPerBeat": 480,
+    "lastEndTick": 7680,
+    "registers.tracks": [
+     [
+      1,
+      72,
+      81,
+      13,
+      9,
+      [
+       0
+      ],
+      [
+       72,
+       74,
+       76,
+       77,
+       78,
+       79,
+       81
+      ]
+     ],
+     [
+      2,
+      38,
+      43,
+      4,
+      5,
+      [
+       1
+      ],
+      [
+       38,
+       40,
+       43
+      ]
+     ],
+     [
+      3,
+      36,
+      46,
+      28,
+      10,
+      [
+       9
+      ],
+      [
+       36,
+       38,
+       46
+      ]
+     ]
+    ],
+    "registers.overlaps": [
+     [
+      1,
+      2,
+      72,
+      43,
+      0,
+      []
+     ],
+     [
+      1,
+      3,
+      72,
+      46,
+      0,
+      []
+     ],
+     [
+      2,
+      3,
+      38,
+      43,
+      6,
+      [
+       38
+      ]
+     ]
+    ],
+    "band.45-53.count": 4,
+    "band.45-53.total": 45,
+    "band.45-53.empty": false,
+    "band.45-53.share": 0.08888888888888889,
+    "band.45-53.pitches": [
+     46
+    ],
+    "band.45-53.byTrack": [
+     [
+      3,
+      4
+     ]
+    ],
+    "band.45-53.melodicIntruders": [],
+    "band.45-53.voidBandHeld": true,
+    "pcs.totalTicks": 15360,
+    "pcs.ticks": [
+     240,
+     0,
+     7680,
+     0,
+     2880,
+     960,
+     240,
+     2880,
+     0,
+     480,
+     0,
+     0
+    ],
+    "pcs.events": [
+     1,
+     0,
+     6,
+     0,
+     3,
+     2,
+     1,
+     3,
+     0,
+     1,
+     0,
+     0
+    ],
+    "pcs.shares": [
+     0.015625,
+     0.0,
+     0.5,
+     0.0,
+     0.1875,
+     0.0625,
+     0.015625,
+     0.1875,
+     0.0,
+     0.03125,
+     0.0,
+     0.0
+    ],
+    "pcs.ranked": [
+     2,
+     4,
+     7,
+     5,
+     9,
+     0,
+     6,
+     1,
+     3,
+     8,
+     10,
+     11
+    ],
+    "mode.ddorian.allowed": [
+     0,
+     2,
+     4,
+     5,
+     7,
+     9,
+     11
+    ],
+    "mode.ddorian.insideTicks": 15120,
+    "mode.ddorian.totalTicks": 15360,
+    "mode.ddorian.purity": 0.984375,
+    "mode.ddorian.outsidePcs": [
+     6
+    ],
+    "mode.ddorian.outsideShares": [
+     0.015625
+    ],
+    "drums.count": 28,
+    "drums.byPitch": [
+     [
+      36,
+      [
+       [
+        0,
+        4
+       ],
+       [
+        2,
+        4
+       ],
+       [
+        4,
+        4
+       ],
+       [
+        6,
+        4
+       ]
+      ]
+     ],
+     [
+      38,
+      [
+       [
+        2,
+        4
+       ],
+       [
+        6,
+        4
+       ]
+      ]
+     ],
+     [
+      46,
+      [
+       [
+        4,
+        4
+       ]
+      ]
+     ]
+    ],
+    "drums.names": [
+     [
+      36,
+      "kick"
+     ],
+     [
+      38,
+      "snare"
+     ],
+     [
+      46,
+      "hat open"
+     ]
+    ],
+    "drums.fourOnTheFloor": [
+     [
+      36,
+      true
+     ]
+    ],
+    "drums.hits": [
+     [
+      0,
+      0,
+      0,
+      0.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      480,
+      0,
+      2,
+      2.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      480,
+      0,
+      2,
+      2.0,
+      8.0,
+      "4/4",
+      38,
+      3
+     ],
+     [
+      960,
+      0,
+      4,
+      4.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      960,
+      0,
+      4,
+      4.0,
+      8.0,
+      "4/4",
+      46,
+      3
+     ],
+     [
+      1440,
+      0,
+      6,
+      6.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      1440,
+      0,
+      6,
+      6.0,
+      8.0,
+      "4/4",
+      38,
+      3
+     ],
+     [
+      1920,
+      1,
+      0,
+      0.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      2400,
+      1,
+      2,
+      2.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      2400,
+      1,
+      2,
+      2.0,
+      8.0,
+      "4/4",
+      38,
+      3
+     ],
+     [
+      2880,
+      1,
+      4,
+      4.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      2880,
+      1,
+      4,
+      4.0,
+      8.0,
+      "4/4",
+      46,
+      3
+     ],
+     [
+      3360,
+      1,
+      6,
+      6.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      3360,
+      1,
+      6,
+      6.0,
+      8.0,
+      "4/4",
+      38,
+      3
+     ],
+     [
+      3840,
+      2,
+      0,
+      0.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      4320,
+      2,
+      2,
+      2.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      4320,
+      2,
+      2,
+      2.0,
+      8.0,
+      "4/4",
+      38,
+      3
+     ],
+     [
+      4800,
+      2,
+      4,
+      4.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      4800,
+      2,
+      4,
+      4.0,
+      8.0,
+      "4/4",
+      46,
+      3
+     ],
+     [
+      5280,
+      2,
+      6,
+      6.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      5280,
+      2,
+      6,
+      6.0,
+      8.0,
+      "4/4",
+      38,
+      3
+     ],
+     [
+      5760,
+      3,
+      0,
+      0.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      6240,
+      3,
+      2,
+      2.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      6240,
+      3,
+      2,
+      2.0,
+      8.0,
+      "4/4",
+      38,
+      3
+     ],
+     [
+      6720,
+      3,
+      4,
+      4.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      6720,
+      3,
+      4,
+      4.0,
+      8.0,
+      "4/4",
+      46,
+      3
+     ],
+     [
+      7200,
+      3,
+      6,
+      6.0,
+      8.0,
+      "4/4",
+      36,
+      3
+     ],
+     [
+      7200,
+      3,
+      6,
+      6.0,
+      8.0,
+      "4/4",
+      38,
+      3
+     ]
+    ]
+   },
+   "numeric": {
+    "read.tempoBpm": [
+     120.0,
+     89.9999550000225
+    ],
+    "lastEndSeconds": 9.333336,
+    "secondsAtBar3": 4.0
+   }
+  },
+  "midi/intruder.mid": {
+   "note": "The same shape with one melodic note at MIDI 50. Its only job is to make the void-band check FAIL, so the corpus contains both verdicts.",
+   "structural": {
+    "read.format": 1,
+    "read.nTracks": 3,
+    "read.division": 480,
+    "read.unclosed": 0,
+    "read.noteCount": 4,
+    "read.notes": [
+     [
+      0,
+      480,
+      74,
+      70,
+      0,
+      1
+     ],
+     [
+      0,
+      10,
+      46,
+      100,
+      9,
+      2
+     ],
+     [
+      480,
+      960,
+      50,
+      70,
+      0,
+      1
+     ],
+     [
+      960,
+      1440,
+      77,
+      70,
+      0,
+      1
+     ]
+    ],
+    "read.trackNames": [
+     [
+      1,
+      "melodie"
+     ],
+     [
+      2,
+      "batterie"
+     ]
+    ],
+    "read.tempoTicks": [
+     0
+    ],
+    "read.tempoUsec": [
+     500000
+    ],
+    "read.timeSignatures": [
+     [
+      0,
+      4,
+      4,
+      24,
+      8
+     ]
+    ],
+    "read.ticksPerBeat": 480,
+    "band.45-53.count": 2,
+    "band.45-53.total": 4,
+    "band.45-53.empty": false,
+    "band.45-53.share": 0.5,
+    "band.45-53.pitches": [
+     46,
+     50
+    ],
+    "band.45-53.byTrack": [
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ],
+    "band.45-53.melodicIntruders": [
+     50
+    ],
+    "band.45-53.voidBandHeld": false
+   },
+   "numeric": {
+    "read.tempoBpm": [
+     120.0
+    ]
+   }
+  },
+  "midi/meters.mid": {
+   "note": "4/4, then 7/8, then 3/4, kick only. Pins bar arithmetic across a meter change and the two exact ties \u2014 eighth 2.5 rounds to slot 2 and 3.5 to slot 4, because Python rounds half to even and Math.round does not.",
+   "structural": {
+    "read.format": 0,
+    "read.nTracks": 1,
+    "read.division": 480,
+    "read.unclosed": 0,
+    "read.noteCount": 9,
+    "read.notes": [
+     [
+      0,
+      10,
+      36,
+      100,
+      9,
+      0
+     ],
+     [
+      600,
+      610,
+      36,
+      100,
+      9,
+      0
+     ],
+     [
+      840,
+      850,
+      36,
+      100,
+      9,
+      0
+     ],
+     [
+      1920,
+      1930,
+      36,
+      100,
+      9,
+      0
+     ],
+     [
+      3380,
+      3390,
+      36,
+      100,
+      9,
+      0
+     ],
+     [
+      3840,
+      3850,
+      36,
+      100,
+      9,
+      0
+     ],
+     [
+      5520,
+      5530,
+      36,
+      100,
+      9,
+      0
+     ],
+     [
+      7200,
+      7210,
+      36,
+      100,
+      9,
+      0
+     ],
+     [
+      8640,
+      8650,
+      36,
+      100,
+      9,
+      0
+     ]
+    ],
+    "read.trackNames": [],
+    "read.tempoTicks": [],
+    "read.tempoUsec": [],
+    "read.timeSignatures": [
+     [
+      0,
+      4,
+      4,
+      24,
+      8
+     ],
+     [
+      3840,
+      7,
+      8,
+      24,
+      8
+     ],
+     [
+      7200,
+      3,
+      4,
+      24,
+      8
+     ]
+    ],
+    "read.ticksPerBeat": 480,
+    "drums.count": 9,
+    "drums.byPitch": [
+     [
+      36,
+      [
+       [
+        0,
+        6
+       ],
+       [
+        2,
+        1
+       ],
+       [
+        4,
+        1
+       ],
+       [
+        6,
+        1
+       ]
+      ]
+     ]
+    ],
+    "drums.names": [
+     [
+      36,
+      "kick"
+     ]
+    ],
+    "drums.fourOnTheFloor": [
+     [
+      36,
+      true
+     ]
+    ],
+    "drums.hits": [
+     [
+      0,
+      0,
+      0,
+      0.0,
+      8.0,
+      "4/4",
+      36,
+      0
+     ],
+     [
+      600,
+      0,
+      2,
+      2.5,
+      8.0,
+      "4/4",
+      36,
+      0
+     ],
+     [
+      840,
+      0,
+      4,
+      3.5,
+      8.0,
+      "4/4",
+      36,
+      0
+     ],
+     [
+      1920,
+      1,
+      0,
+      0.0,
+      8.0,
+      "4/4",
+      36,
+      0
+     ],
+     [
+      3380,
+      1,
+      6,
+      6.083333333333333,
+      8.0,
+      "4/4",
+      36,
+      0
+     ],
+     [
+      3840,
+      2,
+      0,
+      0.0,
+      7.0,
+      "7/8",
+      36,
+      0
+     ],
+     [
+      5520,
+      3,
+      0,
+      0.0,
+      7.0,
+      "7/8",
+      36,
+      0
+     ],
+     [
+      7200,
+      4,
+      0,
+      0.0,
+      6.0,
+      "3/4",
+      36,
+      0
+     ],
+     [
+      8640,
+      5,
+      0,
+      0.0,
+      6.0,
+      "3/4",
+      36,
+      0
+     ]
+    ]
+   },
+   "numeric": {
+    "read.tempoBpm": []
+   }
+  },
+  "midi/rising.mid": {
+   "note": "Three notes rising, compared against mirrored.mid (same multiset, different order) and altered.mid (a flattened third). The three verdicts a change can get.",
+   "structural": {
+    "read.format": 0,
+    "read.nTracks": 1,
+    "read.division": 480,
+    "read.unclosed": 0,
+    "read.noteCount": 3,
+    "read.notes": [
+     [
+      0,
+      480,
+      60,
+      64,
+      0,
+      0
+     ],
+     [
+      480,
+      960,
+      64,
+      64,
+      0,
+      0
+     ],
+     [
+      960,
+      1440,
+      67,
+      64,
+      0,
+      0
+     ]
+    ],
+    "read.trackNames": [],
+    "read.tempoTicks": [],
+    "read.tempoUsec": [],
+    "read.timeSignatures": [],
+    "read.ticksPerBeat": 480,
+    "same.rising.countA": 3,
+    "same.rising.countB": 3,
+    "same.rising.noteForNote": true,
+    "same.rising.multiset": true,
+    "same.rising.firstDivergence": null,
+    "same.rising.multisetDelta": [],
+    "same.mirrored.countA": 3,
+    "same.mirrored.countB": 3,
+    "same.mirrored.noteForNote": false,
+    "same.mirrored.multiset": true,
+    "same.mirrored.firstDivergence": [
+     0,
+     60,
+     67
+    ],
+    "same.mirrored.multisetDelta": [],
+    "same.altered.countA": 3,
+    "same.altered.countB": 3,
+    "same.altered.noteForNote": false,
+    "same.altered.multiset": false,
+    "same.altered.firstDivergence": [
+     1,
+     64,
+     63
+    ],
+    "same.altered.multisetDelta": [
+     [
+      63,
+      1
+     ],
+     [
+      64,
+      -1
+     ]
+    ]
+   },
+   "numeric": {
+    "read.tempoBpm": []
+   }
+  },
+  "midi/hanging.mid": {
+   "note": "Running status, note-on velocity 0 as a note-off, two notes that never end, a sysex in both forms, and two alien chunks skipped by their declared length.",
+   "structural": {
+    "read.format": 1,
+    "read.nTracks": 1,
+    "read.division": 480,
+    "read.unclosed": 2,
+    "read.noteCount": 6,
+    "read.notes": [
+     [
+      0,
+      144,
+      60,
+      80,
+      0,
+      0
+     ],
+     [
+      48,
+      144,
+      62,
+      80,
+      0,
+      0
+     ],
+     [
+      96,
+      144,
+      64,
+      80,
+      0,
+      0
+     ],
+     [
+      168,
+      468,
+      55,
+      30,
+      0,
+      0
+     ],
+     [
+      268,
+      768,
+      55,
+      90,
+      0,
+      0
+     ],
+     [
+      768,
+      769,
+      48,
+      55,
+      0,
+      0
+     ]
+    ],
+    "read.trackNames": [],
+    "read.tempoTicks": [],
+    "read.tempoUsec": [],
+    "read.timeSignatures": [],
+    "read.ticksPerBeat": 480
+   },
+   "numeric": {
+    "read.tempoBpm": []
+   }
+  },
+  "midi/smpte.mid": {
+   "note": "SMPTE division: ticksPerBeat is null and drumPositions must refuse rather than invent a bar number. Seconds are still recoverable \u2014 frames x subframes is a clock.",
+   "structural": {
+    "read.format": 0,
+    "read.nTracks": 1,
+    "read.division": 59176,
+    "read.unclosed": 0,
+    "read.noteCount": 2,
+    "read.notes": [
+     [
+      0,
+      100,
+      60,
+      64,
+      0,
+      0
+     ],
+     [
+      100,
+      140,
+      36,
+      100,
+      9,
+      0
+     ]
+    ],
+    "read.trackNames": [],
+    "read.tempoTicks": [],
+    "read.tempoUsec": [],
+    "read.timeSignatures": [],
+    "read.ticksPerBeat": null,
+    "drums.refused": true
+   },
+   "numeric": {
+    "read.tempoBpm": [],
+    "tickToSeconds.1000": 1.0
+   }
+  }
+ }
+}

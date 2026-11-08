@@ -1,0 +1,27 @@
+before opened evalMs=24 {"stalls":[744,595,300,907,380,434,534,468,262,300,418],"history":2,"errors":[],"blocks":19,"marks":1,"nodes":976}
+before tapped 4 parts evalMs=6 {"stalls":[237,484],"history":6,"errors":[],"blocks":19,"marks":1,"nodes":975}
+before reply beside #2 evalMs=5 {"stalls":[],"history":7,"errors":[],"blocks":19,"marks":1,"nodes":975}
+before typed evalMs=4 {"stalls":[],"history":7,"errors":[],"blocks":19,"marks":1,"nodes":975}
+before marked evalMs=4 {"stalls":[227,412],"history":7,"errors":[],"blocks":19,"marks":1,"nodes":978}
+before tap #4 took 97ms
+before tap #5 took 91ms
+before tap #6 took 105ms
+before idle 20s evalMs=7 {"stalls":[409],"history":10,"errors":[],"blocks":19,"marks":1,"nodes":978}
+after opened evalMs=15 {"stalls":[202,337,392,279,250],"history":2,"errors":[],"blocks":19,"partsShare":90,"noteIn":"bottom","deliverVisible":true,"marks":1,"nodes":963}
+after tapped 4 parts evalMs=6 {"stalls":[399],"history":6,"errors":[],"blocks":19,"partsShare":90,"noteIn":"3","deliverVisible":true,"marks":1,"nodes":974}
+after reply beside #2 evalMs=6 {"stalls":[],"history":7,"errors":[],"blocks":19,"partsShare":91,"noteIn":"2","deliverVisible":true,"marks":1,"nodes":974}
+after typed evalMs=15 {"stalls":[],"history":7,"errors":[],"blocks":19,"partsShare":91,"noteIn":"2","deliverVisible":true,"marks":1,"nodes":974}
+after marked evalMs=6 {"stalls":[239,444],"history":7,"errors":[],"blocks":19,"partsShare":82,"noteIn":"2","deliverVisible":true,"marks":1,"nodes":977}
+after tap #4 took 109ms
+after tap #5 took 127ms
+after tap #6 took 120ms
+after idle 20s evalMs=6 {"stalls":[449],"history":10,"errors":[],"blocks":19,"partsShare":82,"noteIn":"6","deliverVisible":true,"marks":1,"nodes":977}
+after2 opened evalMs=16 {"stalls":[480,286,331,299,249],"history":2,"errors":[],"blocks":19,"partsShare":90,"noteIn":"bottom","deliverVisible":true,"marks":1,"nodes":963}
+after2 tapped 4 parts evalMs=7 {"stalls":[400],"history":6,"errors":[],"blocks":19,"partsShare":90,"noteIn":"3","deliverVisible":true,"marks":1,"nodes":974}
+after2 reply beside #2 evalMs=5 {"stalls":[],"history":7,"errors":[],"blocks":19,"partsShare":91,"noteIn":"2","deliverVisible":true,"marks":1,"nodes":974}
+after2 typed evalMs=6 {"stalls":[],"history":7,"errors":[],"blocks":19,"partsShare":91,"noteIn":"2","deliverVisible":true,"marks":1,"nodes":974}
+after2 marked evalMs=7 {"stalls":[217,392],"history":7,"errors":[],"blocks":19,"partsShare":82,"noteIn":"2","deliverVisible":true,"marks":1,"nodes":977}
+after2 tap #4 took 112ms
+after2 tap #5 took 115ms
+after2 tap #6 took 90ms
+after2 idle 20s evalMs=6 {"stalls":[388],"history":10,"errors":[],"blocks":19,"partsShare":82,"noteIn":"6","deliverVisible":true,"marks":1,"nodes":977}

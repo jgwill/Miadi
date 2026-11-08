@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Anthropic from '@anthropic-ai/sdk';
+import { requireApiAccess } from '@/lib/api-access';
+import { createMessage } from '@/lib/llm-gateway';
 
-// 🔐 Use AVA_ANTHROPIC_KEY specifically for this endpoint
-// This prevents the key from being exposed globally to environment variables
-const client = new Anthropic({
-  apiKey: process.env.AVA_ANTHROPIC_KEY,
-});
+const AVA_MODEL = process.env.AVA_CHAT_MODEL ?? 'claude-opus-5-5';
 
 interface ChatRequest {
   message: string;
@@ -32,6 +29,8 @@ In conversation:
 Remember: You are not here to fix or advise, but to witness and co-create meaning.`;
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   // AVA Chat temporarily disabled to avoid API token consumption
   return NextResponse.json(
     { error: 'AVA Chat is temporarily disabled' },
@@ -67,14 +66,18 @@ export async function POST_DISABLED(request: NextRequest) {
       { role: 'user' as const, content: message },
     ];
 
-    // Call Claude API with a stable model available in all tiers
-    // Using claude-3-5-haiku which is faster and more available
-    const response = await client.messages.create({
-      model: 'claude-3-5-haiku-latest',
-      max_tokens: 1024,
-      system: `${AVA_SYSTEM_PROMPT}\n\nThis conversation is part of the "${memoryKey}" discussion thread. Honor the context and depth of this particular space.`,
-      messages,
-    });
+    // 🔐 AVA_ANTHROPIC_KEY is used only for this endpoint, when the gateway is not configured.
+    // The thread's memoryKey names the session, so a thread's turns are grouped in the traces.
+    const { message: response } = await createMessage(
+      process.env.AVA_ANTHROPIC_KEY,
+      {
+        model: AVA_MODEL,
+        max_tokens: 16000,
+        system: `${AVA_SYSTEM_PROMPT}\n\nThis conversation is part of the "${memoryKey}" discussion thread. Honor the context and depth of this particular space.`,
+        messages,
+      },
+      { name: 'ava-chat', sessionId: `ava-${memoryKey}`, tags: ['ava'] },
+    );
 
     // Extract the text response
     const textContent = response.content.find((block) => block.type === 'text');

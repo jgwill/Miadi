@@ -1,0 +1,821 @@
+{
+  "1": {
+    "appreciation": "signpost",
+    "narrative_function": "evaluation",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "resistance",
+      "temporal": "expression"
+    }
+  },
+  "2": {
+    "appreciation": "event",
+    "narrative_function": "evaluation",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "resistance",
+      "temporal": "expression"
+    }
+  },
+  "3": {
+    "appreciation": "event",
+    "narrative_function": "evaluation",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "power",
+      "temporal": "expression"
+    }
+  },
+  "4": {
+    "appreciation": "event",
+    "narrative_function": "reaction",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "potential",
+      "temporal": "expression"
+    }
+  },
+  "5": {
+    "appreciation": "event",
+    "narrative_function": "instinct",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "experimentation"
+    }
+  },
+  "6": {
+    "appreciation": "event",
+    "narrative_function": "memory",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "potential",
+      "temporal": "integration"
+    }
+  },
+  "7": {
+    "appreciation": "event",
+    "narrative_function": "perception",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "8": {
+    "appreciation": "event",
+    "narrative_function": "expression",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "expression"
+    }
+  },
+  "9": {
+    "appreciation": "event",
+    "narrative_function": "discovery",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  },
+  "10": {
+    "appreciation": "event",
+    "narrative_function": "senses",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "11": {
+    "appreciation": "event",
+    "narrative_function": "fate",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "potential",
+      "temporal": "integration"
+    }
+  },
+  "12": {
+    "appreciation": "event",
+    "narrative_function": "memory",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "13": {
+    "appreciation": "event",
+    "narrative_function": "feeling",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "14": {
+    "appreciation": "event",
+    "narrative_function": "learning",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  },
+  "15": {
+    "appreciation": "event",
+    "narrative_function": "theory",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "16": {
+    "appreciation": "event",
+    "narrative_function": "appraisal",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "resistance",
+      "temporal": "expression"
+    }
+  },
+  "17": {
+    "appreciation": "event",
+    "narrative_function": "investigation",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  },
+  "18": {
+    "appreciation": "signpost",
+    "narrative_function": "learning",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "19": {
+    "appreciation": "event",
+    "narrative_function": "acceptance",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "20": {
+    "appreciation": "event",
+    "narrative_function": "faith",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "potential",
+      "temporal": "transcendence"
+    }
+  },
+  "21": {
+    "appreciation": "event",
+    "narrative_function": "reaction",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "22": {
+    "appreciation": "event",
+    "narrative_function": "preconditions",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "23": {
+    "appreciation": "event",
+    "narrative_function": "situation",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "resistance",
+      "temporal": "expression"
+    }
+  },
+  "24": {
+    "appreciation": "event",
+    "narrative_function": "simulation",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "25": {
+    "appreciation": "progression",
+    "narrative_function": "simulation",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "26": {
+    "appreciation": "event",
+    "narrative_function": "simulation",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "27": {
+    "appreciation": "event",
+    "narrative_function": "failure",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "power",
+      "temporal": "expression"
+    }
+  },
+  "28": {
+    "appreciation": "event",
+    "narrative_function": "desire",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  },
+  "29": {
+    "appreciation": "event",
+    "narrative_function": "revelation",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "30": {
+    "appreciation": "event",
+    "narrative_function": "understanding",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "31": {
+    "appreciation": "event",
+    "narrative_function": "proven",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "32": {
+    "appreciation": "event",
+    "narrative_function": "thought",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "experimentation"
+    }
+  },
+  "33": {
+    "appreciation": "signpost",
+    "narrative_function": "expression",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "expression"
+    }
+  },
+  "34": {
+    "appreciation": "event",
+    "narrative_function": "listening",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "current",
+      "temporal": "transcendence"
+    }
+  },
+  "35": {
+    "appreciation": "event",
+    "narrative_function": "appraisal",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  },
+  "36": {
+    "appreciation": "event",
+    "narrative_function": "work",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "37": {
+    "appreciation": "event",
+    "narrative_function": "state_of_being",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "38": {
+    "appreciation": "event",
+    "narrative_function": "effect",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "39": {
+    "appreciation": "event",
+    "narrative_function": "test",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "40": {
+    "appreciation": "event",
+    "narrative_function": "knowledge",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "41": {
+    "appreciation": "event",
+    "narrative_function": "release",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "expression"
+    }
+  },
+  "42": {
+    "appreciation": "event",
+    "narrative_function": "choice",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "43": {
+    "appreciation": "event",
+    "narrative_function": "love",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "44": {
+    "appreciation": "event",
+    "narrative_function": "intelligence",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "45": {
+    "appreciation": "event",
+    "narrative_function": "principle",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "46": {
+    "appreciation": "event",
+    "narrative_function": "truth",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "expression"
+    }
+  },
+  "47": {
+    "appreciation": "progression",
+    "narrative_function": "truth",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "48": {
+    "appreciation": "event",
+    "narrative_function": "acceptance",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "49": {
+    "appreciation": "event",
+    "narrative_function": "appraisal",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "50": {
+    "appreciation": "event",
+    "narrative_function": "re-evaluation",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "resistance",
+      "temporal": "expression"
+    }
+  },
+  "51": {
+    "appreciation": "event",
+    "narrative_function": "worry",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "52": {
+    "appreciation": "event",
+    "narrative_function": "declaration",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "expression"
+    }
+  },
+  "53": {
+    "appreciation": "event",
+    "narrative_function": "threat",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "resistance",
+      "temporal": "expression"
+    }
+  },
+  "54": {
+    "appreciation": "signpost",
+    "narrative_function": "proaction",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "55": {
+    "appreciation": "event",
+    "narrative_function": "effect",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "56": {
+    "appreciation": "event",
+    "narrative_function": "reaction",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "57": {
+    "appreciation": "event",
+    "narrative_function": "climax",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "potential",
+      "temporal": "expression"
+    }
+  },
+  "58": {
+    "appreciation": "event",
+    "narrative_function": "delay",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "resistance",
+      "temporal": "expression"
+    }
+  },
+  "59": {
+    "appreciation": "event",
+    "narrative_function": "reaction",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "power",
+      "temporal": "expression"
+    }
+  },
+  "60": {
+    "appreciation": "event",
+    "narrative_function": "truth",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "61": {
+    "appreciation": "event",
+    "narrative_function": "acceptance",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "62": {
+    "appreciation": "event",
+    "narrative_function": "connection",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "63": {
+    "appreciation": "event",
+    "narrative_function": "wisdom",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "64": {
+    "appreciation": "event",
+    "narrative_function": "validation",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "potential",
+      "temporal": "integration"
+    }
+  },
+  "65": {
+    "appreciation": "event",
+    "narrative_function": "desire",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  },
+  "66": {
+    "appreciation": "event",
+    "narrative_function": "sharing",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "67": {
+    "appreciation": "event",
+    "narrative_function": "confession",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "current",
+      "temporal": "expression"
+    }
+  },
+  "68": {
+    "appreciation": "event",
+    "narrative_function": "understanding",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "69": {
+    "appreciation": "event",
+    "narrative_function": "healing",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "70": {
+    "appreciation": "event",
+    "narrative_function": "peace",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "current",
+      "temporal": "transcendence"
+    }
+  },
+  "71": {
+    "appreciation": "event",
+    "narrative_function": "magic",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "72": {
+    "appreciation": "event",
+    "narrative_function": "communication",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "potential",
+      "temporal": "integration"
+    }
+  },
+  "73": {
+    "appreciation": "event",
+    "narrative_function": "rest",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "74": {
+    "appreciation": "event",
+    "narrative_function": "recording",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "expression"
+    }
+  },
+  "75": {
+    "appreciation": "event",
+    "narrative_function": "responsiveness",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "current",
+      "temporal": "transcendence"
+    }
+  },
+  "76": {
+    "appreciation": "progression",
+    "narrative_function": "understanding",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "potential",
+      "temporal": "integration"
+    }
+  },
+  "77": {
+    "appreciation": "event",
+    "narrative_function": "wisdom",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "78": {
+    "appreciation": "event",
+    "narrative_function": "validation",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "79": {
+    "appreciation": "event",
+    "narrative_function": "gratitude",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "80": {
+    "appreciation": "event",
+    "narrative_function": "integration",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "81": {
+    "appreciation": "event",
+    "narrative_function": "closure",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "power",
+      "temporal": "integration"
+    }
+  },
+  "82": {
+    "appreciation": "event",
+    "narrative_function": "reset",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "potential",
+      "temporal": "transcendence"
+    }
+  },
+  "83": {
+    "appreciation": "event",
+    "narrative_function": "commitment",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "resistance",
+      "temporal": "experimentation"
+    }
+  },
+  "84": {
+    "appreciation": "event",
+    "narrative_function": "planning",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  },
+  "85": {
+    "appreciation": "event",
+    "narrative_function": "honesty",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "resistance",
+      "temporal": "expression"
+    }
+  },
+  "86": {
+    "appreciation": "event",
+    "narrative_function": "commitment",
+    "tones": {
+      "abstraction": "justification",
+      "spatial": "current",
+      "temporal": "expression"
+    }
+  },
+  "87": {
+    "appreciation": "event",
+    "narrative_function": "play",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "88": {
+    "appreciation": "event",
+    "narrative_function": "beginning",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  },
+  "89": {
+    "appreciation": "event",
+    "narrative_function": "blessing",
+    "tones": {
+      "abstraction": "opinion",
+      "spatial": "power",
+      "temporal": "transcendence"
+    }
+  },
+  "90": {
+    "appreciation": "event",
+    "narrative_function": "cycle",
+    "tones": {
+      "abstraction": "action",
+      "spatial": "current",
+      "temporal": "integration"
+    }
+  },
+  "91": {
+    "appreciation": "event",
+    "narrative_function": "possibility",
+    "tones": {
+      "abstraction": "situation",
+      "spatial": "potential",
+      "temporal": "experimentation"
+    }
+  }
+}

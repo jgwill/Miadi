@@ -1,7 +1,7 @@
 {
   "name": "@miadi/inquiry-weave",
-  "version": "0.6.1",
-  "description": "Relate and sync IAIP inquiry artefacts, their GitHub issues, and miadi-chronicle episodes. Creates vessels and relations only \u2014 never inquiry content.",
+  "version": "0.18.11",
+  "description": "Relate and sync IAIP inquiry artefacts, their GitHub issues, and miadi-chronicle episodes. Creates vessels and relations only — never inquiry content.",
   "publishConfig": {
     "access": "public"
   },
@@ -11,25 +11,37 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./references": {
+      "types": "./dist/references.d.ts",
+      "import": "./dist/references.js",
+      "default": "./dist/references.js"
+    },
+    "./readings": {
+      "types": "./dist/readings.d.ts",
+      "import": "./dist/readings.js",
+      "default": "./dist/readings.js"
     },
     "./package.json": "./package.json"
   },
   "bin": {
-    "inquiry-weave": "dist/bin.js"
+    "inquiry-weave": "dist/bin.js",
+    "inquiry-weave-mcp": "dist/mcp-server.js"
   },
   "files": [
     "dist",
-    "README.md",
-    "rispecs"
+    "README.md"
   ],
   "scripts": {
-    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && ../../node_modules/.bin/tsc -p tsconfig.build.json",
     "test": "npm run build && node --test test/*.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@miadi/episodic-memory-schema": "workspace:*",
+    "@miadi/episodic-memory-schema": "workspace:^",
     "yaml": "^2.5.0"
   },
   "devDependencies": {

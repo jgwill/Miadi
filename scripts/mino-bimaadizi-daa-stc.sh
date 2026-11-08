@@ -48,12 +48,24 @@ PAYLOAD=$(cat)
 
 # Extract identifiers for dedup
 EVENT_TYPE=$(echo "$PAYLOAD" | jq -r '.eventType // "unknown"')
-ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
 REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
 BOT_NAME=$(echo "$PAYLOAD" | jq -r '.stcBotName // "unknown"')
 
-# Create unique guard key
-GUARD_KEY="${REPO_FULL_NAME//\//_}_${ISSUE_NUMBER}_${BOT_NAME}_${EVENT_TYPE}"
+# THE SUBJECT — the surface the matter arrived on. Everything below that used to
+# read `.issue.number` now reads the subject's identity, so a commit-borne
+# mention is guarded, logged and keyed as a COMMIT rather than as issue zero.
+# For an issue-shaped payload every derived value is unchanged.
+# shellcheck source=../.github-hooks/lib/stc-subject.sh
+. "$REPO_ROOT/.github-hooks/lib/stc-subject.sh" 2>/dev/null || true
+stc_subject_load "$PAYLOAD"
+ISSUE_NUMBER="$STC_SUBJECT_ISSUE_NUMBER"
+
+# Create unique guard key. The discriminator is the subject's identity — an
+# issue number for an issue, a short sha for a commit. Using ISSUE_NUMBER here
+# would have collapsed every commit in a push onto the single key "…_0_…" and
+# the 30s guard would have swallowed all but the first.
+GUARD_DISCRIMINATOR="${STC_SUBJECT_KIND}-${STC_SUBJECT_ID}"
+GUARD_KEY="${REPO_FULL_NAME//\//_}_${GUARD_DISCRIMINATOR//\//_}_${BOT_NAME}_${EVENT_TYPE}"
 GUARD_FILE="$RECURSION_GUARD_DIR/$GUARD_KEY"
 
 # Check for active recursion (processed in last 30 seconds)
@@ -85,14 +97,16 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "🤖 Bot: @$BOT_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "📁 Repository: $REPO_FULL_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔔 Event: $EVENT_TYPE" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🔢 Issue: #$ISSUE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔢 Subject: $STC_SUBJECT_LABEL" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "⏰ Timestamp: $(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-# Extract more context
-ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "Untitled"')
+# Extract more context. The subject's title and body come from whatever surface
+# carried the matter; `.issue.body` is still read directly because only a GitHub
+# issue has one, and for every other surface it is correctly empty.
+ISSUE_TITLE="${STC_SUBJECT_TITLE:-Untitled}"
 ISSUE_BODY=$(echo "$PAYLOAD" | jq -r '.issue.body // ""' | head -c 2000)
-COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 500)
+COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 500)
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # STATE CLASSIFICATION (vai pattern - what IS)
@@ -207,17 +221,25 @@ echo "$LOG_ENTRY" >> "$LOG_FILE"
 # STORE IN REDIS (if API available)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-REDIS_KEY="stc:${REPO_FULL_NAME//\//:}:${BOT_NAME}:${ISSUE_NUMBER}"
+# The subject's typed identity, not a bare number. `${ISSUE_NUMBER}` here meant
+# every commit-borne mention in a repository would overwrite the same key "…:0".
+# An issue keeps its bare-number key exactly as before, so nothing is migrated.
+if [ "$STC_SUBJECT_KIND" = "issue" ]; then
+  REDIS_DISCRIMINATOR="$STC_SUBJECT_ID"
+else
+  REDIS_DISCRIMINATOR="${STC_SUBJECT_KIND}-${STC_SUBJECT_ID}"
+fi
+REDIS_KEY="stc:${REPO_FULL_NAME//\//:}:${BOT_NAME}:${REDIS_DISCRIMINATOR}"
 
 # /api/memory requires a writer token; without it this call returned 401 and the
 # state was silently lost. Resolve the token the same way scripts/stc-triage-key.sh does.
-MEM_TOKEN="${ITERAX_TOKEN_WRITER:-}"
+MEM_TOKEN="${MIADI_API_TOKEN_WRITER:-}"
 if [ -z "$MEM_TOKEN" ] && [ -f "$REPO_ROOT/.env" ]; then
-  MEM_TOKEN=$(grep -E '^ITERAX_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
+  MEM_TOKEN=$(grep -E '^MIADI_API_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
 fi
 
 if [ -z "$MEM_TOKEN" ]; then
-  echo "   ⚠️ No ITERAX_TOKEN_WRITER — skipping memory store for $REDIS_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "   ⚠️ No MIADI_API_TOKEN_WRITER — skipping memory store for $REDIS_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
 else
   MEM_CODE=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -X POST "http://localhost:3335/api/memory" \
     -H "Content-Type: application/json" \
@@ -241,9 +263,10 @@ fi
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔗 Delegating to main STC handler..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-# Pass to main STC hook with recursion flag
+# Pass to main STC hook with recursion flag. The stc hook writes each of its own
+# lines to the log; a second tee here wrote every one of them twice.
 export STC_MINO_BIMAADIZI_PROCESSED=true
-echo "$PAYLOAD" | "$REPO_ROOT/.github-hooks/stc" "$BOT_NAME" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "$PAYLOAD" | "$REPO_ROOT/.github-hooks/stc" "$BOT_NAME" 2>>"$WEBHOOK_OUTPUT_FILE"
 
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "✅ Mino-Bimaadizi-Daa processing complete" | tee -a "$WEBHOOK_OUTPUT_FILE"

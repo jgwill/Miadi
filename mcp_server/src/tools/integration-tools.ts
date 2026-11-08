@@ -6,7 +6,6 @@ import { miadiApi } from '../api-client';
  * MCP tools for various system integrations:
  * - GitHub: Labels, hooks, narrative templates
  * - Flowise: Chatflow integration
- * - Multiverse: Cross-universe narrative
  * - Cache: System cache management
  */
 
@@ -45,7 +44,7 @@ export const integrationTools = {
     try {
       return await miadiApi.getGitHubLabels(repo);
     } catch (error: any) {
-      throw new Error(`Failed to get GitHub labels: ${error.message}`);
+      throw error;
     }
   },
 
@@ -59,7 +58,7 @@ export const integrationTools = {
       }
       return await miadiApi.upsertGitHubLabel(label);
     } catch (error: any) {
-      throw new Error(`Failed to upsert GitHub label: ${error.message}`);
+      throw error;
     }
   },
 
@@ -74,7 +73,7 @@ export const integrationTools = {
     try {
       return await miadiApi.getWebhooks();
     } catch (error: any) {
-      throw new Error(`Failed to get webhooks: ${error.message}`);
+      throw error;
     }
   },
 
@@ -88,7 +87,7 @@ export const integrationTools = {
       }
       return await miadiApi.configureWebhook(config);
     } catch (error: any) {
-      throw new Error(`Failed to configure webhook: ${error.message}`);
+      throw error;
     }
   },
 
@@ -103,7 +102,7 @@ export const integrationTools = {
     try {
       return await miadiApi.getNarrativeTemplates();
     } catch (error: any) {
-      throw new Error(`Failed to get narrative templates: ${error.message}`);
+      throw error;
     }
   },
 
@@ -117,7 +116,7 @@ export const integrationTools = {
       }
       return await miadiApi.upsertNarrativeTemplate(template);
     } catch (error: any) {
-      throw new Error(`Failed to upsert narrative template: ${error.message}`);
+      throw error;
     }
   },
 
@@ -139,33 +138,7 @@ export const integrationTools = {
       }
       return await miadiApi.executeFlowiseChatflow(chatflowId, question, sessionId);
     } catch (error: any) {
-      throw new Error(`Failed to execute Flowise chatflow: ${error.message}`);
-    }
-  },
-
-  // ============================================================================
-  // Multiverse Integration
-  // ============================================================================
-
-  /**
-   * Get multiverse narrative state
-   */
-  getMultiverseState: async (): Promise<any> => {
-    try {
-      return await miadiApi.getMultiverseState();
-    } catch (error: any) {
-      throw new Error(`Failed to get multiverse state: ${error.message}`);
-    }
-  },
-
-  /**
-   * Synchronize across multiverse
-   */
-  syncMultiverse: async (data: any): Promise<any> => {
-    try {
-      return await miadiApi.syncMultiverse(data);
-    } catch (error: any) {
-      throw new Error(`Failed to sync multiverse: ${error.message}`);
+      throw error;
     }
   },
 
@@ -180,7 +153,7 @@ export const integrationTools = {
     try {
       return await miadiApi.getCacheStats();
     } catch (error: any) {
-      throw new Error(`Failed to get cache stats: ${error.message}`);
+      throw error;
     }
   },
 
@@ -191,7 +164,7 @@ export const integrationTools = {
     try {
       return await miadiApi.clearCache(pattern);
     } catch (error: any) {
-      throw new Error(`Failed to clear cache: ${error.message}`);
+      throw error;
     }
   }
 };

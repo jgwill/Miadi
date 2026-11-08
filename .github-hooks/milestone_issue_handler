@@ -11,6 +11,12 @@
 # NOT this handler. This handler owns PDE priming and chain lifecycle.
 
 PAYLOAD=$(cat)
+
+# Every write to the Miadi API needs the writer token, even from this machine, since
+# jgwill/Miadi#657 (2026-09-20). This hook inherits it from the server's environment.
+# Without it each milestone-chain and chart write below answered 401 and, being silent,
+# left the chain unregistered while miaco still decomposed.
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Source shared miaco binary resolver (HF2)
@@ -19,6 +25,12 @@ if [ -f "$SCRIPT_DIR/handlers/resolve_miaco_bin.sh" ]; then
 fi
 if ! type resolve_miaco_bin >/dev/null 2>&1; then
     echo "⚠️  resolve_miaco_bin helper missing or broken — miaco discovery will fail" >> "$WEBHOOK_OUTPUT_FILE"
+fi
+
+# Source the chain that follows a decomposition (memory, routing, settle, apply), so an
+# issue's child walks the same path as the milestone's root (C6 to C9 of episode 549)
+if [ -f "$SCRIPT_DIR/handlers/milestone_chain_helpers.sh" ]; then
+    source "$SCRIPT_DIR/handlers/milestone_chain_helpers.sh"
 fi
 
 # Source engine binary resolver — resolves nvm-managed bins for PATH-restricted
@@ -37,6 +49,7 @@ ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "No title"')
 ISSUE_BODY=$(echo "$PAYLOAD" | jq -r '.issue.body // ""')
 ISSUE_LABELS=$(echo "$PAYLOAD" | jq -r '[.issue.labels[].name] | join(", ") // "none"')
 MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.title // ""')
+MILESTONE_SENDER=$(echo "$PAYLOAD" | jq -r '.sender.login // ""')
 MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.milestone.number // 0')
 MILESTONE_DUE=$(echo "$PAYLOAD" | jq -r '.issue.milestone.due_on // ""')
 REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown/unknown"')
@@ -67,6 +80,7 @@ if [ "$WEBHOOK_ACTION" = "demilestoned" ]; then
     echo "🔓 Detaching issue #$ISSUE_NUMBER from milestone #$OLD_MS_NUMBER ($OLD_MS_TITLE)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     DETACH_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"detach-child\",
         \"repository\": \"$REPO_FULL_NAME\",
@@ -167,6 +181,7 @@ ROOT_PDE_ID="milestone-root-${REPO_OWNER}-${REPO_NAME}-${MILESTONE_NUMBER}"
 echo "🔗 Registering milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 CHAIN_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
   -H "Content-Type: application/json" \
+  -H "$MIADI_AUTH_HEADER" \
   -d "{
     \"action\": \"get-or-create\",
     \"repository\": \"$REPO_FULL_NAME\",
@@ -197,6 +212,7 @@ fi
 echo "📊 Initializing milestone subchart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 CHART_INIT=$(curl -s -X POST "${MIADI_API}/api/stc/charts" \
   -H "Content-Type: application/json" \
+  -H "$MIADI_AUTH_HEADER" \
   -d "{
     \"action\": \"initialize\",
     \"repository\": \"$REPO_FULL_NAME\",
@@ -220,6 +236,7 @@ CHILD_PDE_ID="milestone-child-${REPO_OWNER}-${REPO_NAME}-${MILESTONE_NUMBER}-iss
 echo "🌱 Attaching issue #$ISSUE_NUMBER to milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 ATTACH_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
   -H "Content-Type: application/json" \
+  -H "$MIADI_AUTH_HEADER" \
   -d "{
     \"action\": \"attach-child\",
     \"repository\": \"$REPO_FULL_NAME\",
@@ -428,9 +445,25 @@ Structural tension: current_reality vs desired_state"
         # Resolve synthetic child ID → real miaco UUID
         RESOLVE_RESPONSE=$(curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
             -H "Content-Type: application/json" \
+            -H "$MIADI_AUTH_HEADER" \
             -d "{\"action\":\"resolve-child\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"oldChildPdeId\":\"$CHILD_PDE_ID\",\"newChildPdeId\":\"$CHILD_UUID\"}")
         RESOLVED=$(echo "$RESOLVE_RESPONSE" | jq -r '.resolved // false')
         echo "   ✅ Child PDE resolved: $CHILD_UUID (resolved=$RESOLVED)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        # C6 to C9: the child is recorded in the milestone's episode and on the wheel, then
+        # memory is asked within the root's subject and the milestone's circle and episode,
+        # routing sorts what is open, an agent settles from the files what is not the
+        # author's, and the child PDE is revised.
+        if type milestone_memory_step >/dev/null 2>&1; then
+            milestone_circle_of "$REPO_FULL_NAME" "$MILESTONE_NUMBER"
+            milestone_pde_record_step "$WORKSPACE_PATH" "$CHILD_UUID" "$REPO_FULL_NAME" "$MILESTONE_NUMBER" \
+                "#${ISSUE_NUMBER} ${ISSUE_TITLE}" "$MILESTONE_EPISODE" "$MILESTONE_CIRCLE" "$WEBHOOK_OUTPUT_FILE"
+            if milestone_memory_step "$MIACO_BIN" "$WORKSPACE_PATH" "$CHILD_UUID" "$CHILD_PROMPT" "$WEBHOOK_OUTPUT_FILE" \
+                "$REPO_FULL_NAME" "pde:${CHAIN_ROOT_PDE}" ${MILESTONE_CIRCLE:+"$MILESTONE_CIRCLE"} ${MILESTONE_EPISODE:+"$MILESTONE_EPISODE"}; then
+                milestone_routing_step "$WORKSPACE_PATH" "$CHILD_UUID" "$MILESTONE_TITLE" "$CHILD_PROMPT" "$WEBHOOK_OUTPUT_FILE"
+                milestone_settle_step "$MIACO_BIN" "$WORKSPACE_PATH" "$CHILD_UUID" "$WEBHOOK_OUTPUT_FILE"
+                milestone_apply_step "$MIACO_BIN" "$WORKSPACE_PATH" "$CHILD_UUID" "$WEBHOOK_OUTPUT_FILE"
+            fi
+        fi
     fi
 elif [ "$ATTACH_NEW_CHILD" != "true" ]; then
     echo "   ℹ️  Re-attach (not a new child) — skipping child decomposition" | tee -a "$WEBHOOK_OUTPUT_FILE"

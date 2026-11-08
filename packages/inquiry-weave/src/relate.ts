@@ -5,7 +5,7 @@
 
 import { appendBackLink, type ArtefactIdentity } from "./artefact.js"
 import type { EpisodeIdentity } from "./episode.js"
-import { parseIssueRef, issueUrlFromRef, readLegacyHch } from "./legacy-hch.js"
+import { parseIssueRef, issueUrlFromRef } from "./issue-ref.js"
 import {
   newArtefactWeave,
   newEpisodeWeave,
@@ -18,7 +18,7 @@ import {
   WeaveError,
 } from "./weave.js"
 
-export type IssueSeedSource = "flag" | "created" | "artefact-weave" | "legacy-hch"
+export type IssueSeedSource = "flag" | "created" | "artefact-weave"
 
 export interface RelateInput {
   artefact: ArtefactIdentity
@@ -27,8 +27,6 @@ export interface RelateInput {
   issue?: string
   issueUrl?: string
   issueSource?: IssueSeedSource
-  /** Repo assumed when legacy .hch knows only an issue id. */
-  fallbackRepo: string
   now?: () => Date
   dryRun?: boolean
 }
@@ -69,17 +67,6 @@ export async function relate(input: RelateInput): Promise<RelateResult> {
     issueSource = "artefact-weave"
   }
   if (!issue) {
-    const seed = await readLegacyHch(input.artefact.dir, input.fallbackRepo)
-    if (seed) {
-      diagnostics.push(...seed.diagnostics)
-      if (seed.issue) {
-        issue = seed.issue
-        issueUrl = seed.issue_url
-        issueSource = "legacy-hch"
-      }
-    }
-  }
-  if (!issue) {
     diagnostics.push(
       "no GitHub issue is woven yet — pass --issue owner/repo#N or use 'inquire' to create one",
     )
@@ -110,6 +97,7 @@ export async function relate(input: RelateInput): Promise<RelateResult> {
       artefact: input.artefact.name,
       issue,
       issue_url: issueUrl,
+      ...(artefactWeave.related_issues?.length ? { related_issues: artefactWeave.related_issues } : {}),
       related_at: relatedAt,
     })
     await writeEpisodeWeave(input.episode.dir, episodeWeave)
@@ -117,6 +105,7 @@ export async function relate(input: RelateInput): Promise<RelateResult> {
     backLinkAppended = await appendBackLink(input.artefact.dir, {
       episodeAbsPath: input.episode.dir,
       issue,
+      related: artefactWeave.related_issues,
     })
   }
 

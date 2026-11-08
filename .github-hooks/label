@@ -1,7 +1,7 @@
 #!/bin/bash
 # .github-hooks/label
 # Triggered AFTER API route has updated Redis (labels:registry, labels:index, etc.)
-# Responsibility: Side-effects (logging, notifications, multiverse cascade)
+# Responsibility: Side-effects (logging, notifications, three-perspective cascade)
 # See: 76792563-963c-4d00-ab09-124eac8b47cb/ARCHITECTURE.md for responsibility model
 
 PAYLOAD=$(cat)
@@ -37,11 +37,11 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.label\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"action\":\"$WEBHOOK_ACTION\",\"label\":\"$WEBHOOK_LABEL_NAME\",\"sender\":\"$WEBHOOK_SENDER\"}}" >> "$LOG_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# MULTIVERSE CASCADE (actionnable label trigger)
+# THREE-PERSPECTIVE CASCADE (actionnable label trigger)
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 if [[ "$WEBHOOK_LABEL_NAME" == "actionnable" ]]; then
-  echo "🚀 ACTIONNABLE label detected - initiating multiverse cascade" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "🚀 ACTIONNABLE label detected - initiating three-perspective cascade" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
   # Cascade trigger log
   echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.label.actionnable\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"action\":\"$WEBHOOK_ACTION\",\"cascade\":\"initiated\"}}" >> "$LOG_FILE"
@@ -49,22 +49,22 @@ if [[ "$WEBHOOK_LABEL_NAME" == "actionnable" ]]; then
   # Determine API base URL
   MIADI_API="${MIADI_API:-http://localhost:3335}"
 
-  # 🔧 Engineer World: Trigger CI/CD pipeline
+  # 🔧 Engineer perspective: Trigger CI/CD pipeline
   # curl -s -X POST "$MIADI_API/api/ci/trigger" \
   #   -H "Content-Type: application/json" \
   #   -d "{\"repository\":\"$WEBHOOK_REPOSITORY\",\"label\":\"$WEBHOOK_LABEL_NAME\",\"action\":\"$WEBHOOK_ACTION\"}" &
 
-  # 🕯️ Ceremony World: Log relational accountability
+  # 🕯️ Ceremony perspective: Log relational accountability
   # curl -s -X POST "$MIADI_API/api/ceremony/log" \
   #   -H "Content-Type: application/json" \
   #   -d "{\"event\":\"label_actionnable\",\"actor\":\"$WEBHOOK_SENDER\",\"repository\":\"$WEBHOOK_REPOSITORY\"}" &
 
-  # 📖 Story Engine: Create narrative beat
+  # 📖 Story Engine perspective: Create narrative beat
   # curl -s -X POST "$MIADI_API/api/story/beat" \
   #   -H "Content-Type: application/json" \
   #   -d "{\"beat\":\"The Catalyst of Action\",\"trigger\":\"actionnable_label\",\"repository\":\"$WEBHOOK_REPOSITORY\"}" &
 
-  echo "✅ Multiverse cascade endpoints queued (background)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "✅ Three-perspective cascade endpoints queued (background)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 fi
 
 exit 0

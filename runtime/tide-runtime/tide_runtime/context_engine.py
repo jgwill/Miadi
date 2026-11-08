@@ -21,7 +21,9 @@ from pathlib import Path
 
 from tide_runtime.desktop_observer import DesktopObserver
 from tide_runtime.models import ContextSnapshot, TerminalContext, WindowEvent
+from tide_runtime.pane_agents import PaneAgentResolver
 from tide_runtime.paths import get_config_dir
+from tide_runtime.secret_sanitizer import sanitize_secrets
 from tide_runtime.domain_detector import DomainDetector
 
 _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
@@ -103,6 +105,13 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
             pid=t["pid"],
             cwd=t["cwd"],
             tmux_pane=t["tmux_pane"],
+            # Snapshots written before these fields existed simply lack them.
+            session_name=t.get("session_name", ""),
+            window_name=t.get("window_name", ""),
+            window_index=t.get("window_index"),
+            pane_index=t.get("pane_index"),
+            agent=t.get("agent"),
+            tool=t.get("tool"),
             domain_id=t.get("domain_id"),
             domain_confidence=t.get("domain_confidence", 0),
             recent_commands=t.get("recent_commands", []),
@@ -157,6 +166,7 @@ class ContextEngine:
         self._store_path.mkdir(parents=True, exist_ok=True)
         self._desktop_observer = desktop_observer or DesktopObserver()
         self._latest_snapshot: ContextSnapshot | None = None
+        self._agent_resolver: PaneAgentResolver | None = None
 
     @property
     def _index_path(self) -> Path:
@@ -175,23 +185,39 @@ class ContextEngine:
                 text=True,
                 timeout=1,
             )
-            return _extract_commands(result.stdout, limit)
+            return _extract_commands(sanitize_secrets(result.stdout), limit)
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
             return []
 
     def _get_pane_info(self, pane_id: str) -> dict | None:
-        """Get pid, cwd, and is_active for a pane."""
+        """Get pid, cwd, is_active, and the session/window names for a pane.
+
+        The two names are appended to the format string this call ALREADY makes,
+        so they cost nothing: one tmux round-trip per pane before, one after.
+        They are the only human-readable identity a pane has — the cockpit used
+        to render a bare "%42" and leave the operator guessing which of several
+        identical rows to open.
+
+        `maxsplit=6` matters: a window name is user-set and may itself contain
+        "|", and it is the LAST field, so capping the split lets it keep any
+        separator it carries instead of losing everything after the first one.
+
+        The window and pane indexes ride the same round-trip. They are the address a
+        restore finds again, because tmux renumbers pane ids every time its server
+        starts (jgwill/Miadi#691).
+        """
         try:
             result = subprocess.run(
                 [
                     "tmux", "display-message", "-p", "-t", pane_id,
-                    "#{pane_pid}|#{pane_current_path}|#{pane_active}",
+                    "#{pane_pid}|#{pane_current_path}|#{pane_active}"
+                    "|#{window_index}|#{pane_index}|#{session_name}|#{window_name}",
                 ],
                 capture_output=True,
                 text=True,
                 timeout=1,
             )
-            parts = result.stdout.strip().split("|")
+            parts = result.stdout.strip().split("|", 6)
             if len(parts) < 3:
                 return None
             pid_str, cwd, active = parts[0], parts[1], parts[2]
@@ -199,6 +225,13 @@ class ContextEngine:
                 "pid": int(pid_str) if pid_str.isdigit() else -1,
                 "cwd": cwd,
                 "is_active": active == "1",
+                # A tmux too old to know these formats, or a truncated reply,
+                # degrades to "" rather than failing the whole pane — a pane
+                # without a title is still a pane worth showing.
+                "window_index": int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None,
+                "pane_index": int(parts[4]) if len(parts) > 4 and parts[4].isdigit() else None,
+                "session_name": parts[5] if len(parts) > 5 else "",
+                "window_name": parts[6] if len(parts) > 6 else "",
             }
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError, ValueError):
             return None
@@ -209,16 +242,50 @@ class ContextEngine:
         if not info:
             return None
         match = self._detector.detect(cwd=info["cwd"], tmux_pane=pane_id)
+        agent = tool = None
+        resolver = self._agent_resolver
+        if resolver is not None:
+            try:
+                agent = resolver.agent_for(
+                    info["pid"], info.get("session_name", ""),
+                    info.get("window_index"), info.get("pane_index"),
+                )
+            except Exception:  # an agent that cannot be read never costs the pane
+                agent = None
+            try:
+                tool = resolver.tool_for(info.get("session_name", ""), info.get("window_index"), info.get("pane_index"))
+            except Exception:
+                tool = None
         return TerminalContext(
             pid=info["pid"],
             cwd=info["cwd"],
             tmux_pane=pane_id,
+            session_name=info.get("session_name", ""),
+            window_name=info.get("window_name", ""),
+            window_index=info.get("window_index"),
+            pane_index=info.get("pane_index"),
+            agent=agent,
+            tool=tool,
             domain_id=match.domain_id if match else None,
             domain_confidence=match.confidence if match else 0,
             recent_commands=self.get_recent_commands(pane_id),
             is_active=info["is_active"],
             captured_at=captured_at,
         )
+
+    def _build_agent_resolver(self) -> PaneAgentResolver | None:
+        """One resolver per collection: the process tree and the binding lines, read once."""
+        try:
+            result = subprocess.run(
+                ["tmux", "display-message", "-p", "#{socket_path}|#{start_time}"],
+                capture_output=True,
+                text=True,
+                timeout=2,
+            )
+            socket_path, _, start = result.stdout.strip().partition("|")
+            return PaneAgentResolver(socket_path, float(start or 0))
+        except Exception:
+            return None
 
     def collect_terminal_snapshot(self) -> list[TerminalContext]:
         """Collect current state of all tmux panes (parallel per-pane)."""
@@ -233,8 +300,17 @@ class ContextEngine:
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
             return []
 
+        # No panes is a NORMAL state, not a failure: tmux is installed but its
+        # server is not running, which is every host before the first session is
+        # created. `ThreadPoolExecutor(max_workers=0)` raises ValueError, so
+        # without this guard "no sessions yet" crashed the whole collection and
+        # took `tide context` and the daemon poll down with it.
+        if not pane_ids:
+            return []
+
         captured_at = datetime.now(timezone.utc).isoformat()
         terminals: list[TerminalContext] = []
+        self._agent_resolver = self._build_agent_resolver()
 
         with ThreadPoolExecutor(max_workers=min(len(pane_ids), 64)) as pool:
             futures = {pool.submit(self._collect_pane, pid, captured_at): pid for pid in pane_ids}
@@ -360,10 +436,55 @@ class ContextEngine:
                         payload,
                     ),
                 )
+                self._prune_index(conn)
         except (OSError, sqlite3.Error):
             # latest.json and log.ndjson remain the authoritative write path.
             # Index failures should degrade lookup, not collection.
             return
+
+    def _prune_index(self, conn: sqlite3.Connection) -> None:
+        """Bound the snapshot index, because nothing else ever did.
+
+        This index is append-only and had no retention of any kind. Measured on a
+        live host 2026-07-30: 16 KB per snapshot at a 60s interval is 23 MB/day
+        and 8.4 GB/year, and the store found there had reached **4.2 GiB** at the
+        older 15s interval — a list of open terminals, kept forever, that nobody
+        went looking for until they were looking for something else.
+
+        Two bounds, and the floor is the one that matters. Age alone would empty
+        the index the first time the daemon woke after a fortnight off, deleting
+        the snapshots it had just written; so the newest ``keep_min`` rows survive
+        whatever the dates say. Defaults hold roughly a week at 60s.
+
+            TIDE_INDEX_KEEP_DAYS   default 7    · 0 disables pruning entirely
+            TIDE_INDEX_KEEP_MIN    default 200  · never fewer than this many rows
+
+        Deliberately no VACUUM here: it takes an exclusive lock and rewrites the
+        file, which is not something a collector should do inside a tick. Freed
+        pages are reused by subsequent inserts, so the file stops growing without
+        ever pausing collection. Reclaiming the space on disk is a maintenance
+        job's business — scripts/ops/tide-store-prune.sh in the platform repo.
+        """
+        try:
+            keep_days = float(os.environ.get("TIDE_INDEX_KEEP_DAYS", "7"))
+            keep_min = int(os.environ.get("TIDE_INDEX_KEEP_MIN", "200"))
+        except ValueError:
+            keep_days, keep_min = 7.0, 200
+        if keep_days <= 0:
+            return
+
+        cutoff = datetime.now(timezone.utc).timestamp() - keep_days * 86400
+        conn.execute(
+            """
+            DELETE FROM context_snapshots
+             WHERE timestamp_epoch < ?
+               AND snapshot_id NOT IN (
+                   SELECT snapshot_id FROM context_snapshots
+                    ORDER BY timestamp_epoch DESC
+                    LIMIT ?)
+            """,
+            (cutoff, keep_min),
+        )
 
     def _snapshot_from_index_payload(self, payload: str) -> ContextSnapshot | None:
         try:

@@ -194,7 +194,7 @@ panel from the right when there are pending items.
 │ Proposed Action                               [1 of 3]   │
 │ ────────────────────────────────────────────────────     │
 │ Switch tmux to pane %14 in domain miadi                │
-│ (currently: vim hermes_navigator/daemon.py)              │
+│ (currently: vim tide_runtime/daemon.py)              │
 │                                                          │
 │ [✓ Approve]   [✗ Reject]   [✎ Edit]                      │
 └──────────────────────────────────────────────────────────┘
@@ -280,7 +280,7 @@ Everywhere else, the UI/UX is the primary communication channel.
 │                                └──────────────────────────┘  │
 │                                                              │
 │  IPC / Unix socket → tide daemon (Python, always-on)      │
-│                    → context snapshots in ~/.hermes/         │
+│                    → context snapshots in ~/.miadi/navigator/         │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -317,5 +317,5 @@ are future shell adapters and must be optional so tmux focus remains testable.
 | `07-mode-and-safety.spec.md` | Approval and mode-state behavior |
 | `09-telegram-bridge.spec.md` | R6b walking interface |
 | `10-domain-relational-graph.spec.md` | Fourth quadrant / learning relation model |
-| `runtime/tide-runtime/hermes_navigator/cli.py` | CLI the UI drives via daemon socket |
+| `runtime/tide-runtime/tide_runtime/cli.py` | CLI the UI drives via daemon socket |
 | `jgwill/Miadi#265` | Tracking issue |

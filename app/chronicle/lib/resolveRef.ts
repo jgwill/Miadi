@@ -139,3 +139,15 @@ export function resolveChronicleUri(
   if (!parsed) return null
   return { parsed, resolution: resolveChronicleRef(parsed, entries) }
 }
+
+/**
+ * The room a bare episode number opens. `/chronicle/120` is the address people
+ * hold (miadi-chronicle://120) and the room route reads a folder name. A duplicate
+ * number opens its earliest folder, as every other reference does. Null when the
+ * segment did not match as a number, so a folder named only with digits keeps its
+ * own room and never redirects to itself.
+ */
+export function episodeNumberRoute(segment: string, entries: ChronicleEntryView[]): string | null {
+  const match = matchSegment(segment, entries)
+  return match?.matchedBy === "number" ? (toRef(segment, match).route ?? null) : null
+}

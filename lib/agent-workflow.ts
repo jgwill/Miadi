@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { writerToken } from "@/lib/api-tokens"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -24,7 +25,7 @@ export async function registerAgentForEvents(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.ITERAX_TOKEN_WRITER || ""}`,
+        Authorization: `Bearer ${writerToken() ?? ""}`,
       },
       body: JSON.stringify({
         agentId,
@@ -61,7 +62,7 @@ export async function checkAgentEvents(agentId: string): Promise<any[]> {
     // Make a request to our API
     const response = await fetch(`/api/workflow/agent-notify?agentId=${encodeURIComponent(agentId)}`, {
       headers: {
-        Authorization: `Bearer ${process.env.ITERAX_TOKEN_WRITER || ""}`,
+        Authorization: `Bearer ${writerToken() ?? ""}`,
       },
     })
 

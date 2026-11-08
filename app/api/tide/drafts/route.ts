@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from "next/server"
+import { requireApiAccess } from "@/lib/api-access"
+import { projectDrafts, seatedAddresses } from "@/lib/tide-drafts"
+import { draftReach, isDraftAuthor, observerOf, openableFor, withdrawerOf } from "@/lib/tide-drafts-access"
+import { listDrafts, TideError } from "@miadi/tide"
+
+export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
+
+/**
+ * The drafts tide holds, for the "Drafts being prepared" card on /tide
+ * (jgwill/Miadi#691, Episode 548 S2).
+ *
+ *   GET /api/tide/drafts            mctgo drafts: sessions being prepared on a team
+ *   GET /api/tide/drafts?shell=1    shell drafts too (the author's listing only)
+ *
+ * Answers { drafts, reach, shell, shell_count?, withdraw, ready }. Each draft is
+ * lib/tide-drafts.ts's projection for the caller's reach: never the words.
+ * `withdraw` and `ready` say whether this caller's POST to …/<id>/withdraw, and to
+ * …/<id>/ready and …/<id>/unready, would be admitted (one gate, a named person).
+ * `words` says whether this caller is the drafts' author, who alone reads a draft's
+ * words through …/<id>/words (Episode 548 PT1). The listing never carries them.
+ * Gate: the reader tier, as /api/tide/terminals, then a named person's draft
+ * permissions (lib/tide-drafts-access.ts): 403 for a person who holds neither.
+ *   502  tide could not be asked
+ */
+const json = (body: unknown, status = 200) =>
+  NextResponse.json(body, { status, headers: { "cache-control": "no-store" } })
+
+export async function GET(req: NextRequest) {
+  const denied = await requireApiAccess(req)
+  if (denied) return denied
+
+  let raws: unknown[]
+  try {
+    raws = await listDrafts()
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "tide drafts list failed"
+    return json({ error: message }, err instanceof TideError ? 502 : 500)
+  }
+
+  const reached = await draftReach(req)
+  if (reached === "none") {
+    return json({ error: `reading drafts being prepared needs "Read drafts being prepared" (tide_drafts_read) or "Decide on drafts being prepared" (tide_drafts_write), given in /admin` }, 403)
+  }
+  const reach = reached
+  const openable = reach === "observer" ? await openableFor(await observerOf(req), seatedAddresses(raws)) : undefined
+  const listing = projectDrafts(raws, { reach, shell: req.nextUrl.searchParams.get("shell") === "1", openable })
+  const acts = reach === "author" && "person" in (await withdrawerOf(req))
+  return json({ ...listing, withdraw: acts, ready: acts, words: await isDraftAuthor(req) })
+}

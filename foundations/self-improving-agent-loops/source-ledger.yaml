@@ -1,0 +1,146 @@
+meta:
+  packet: self-improving-agent-loops
+  generated: 2026-10-08
+  method: deep-research-foundations, one Sonnet-class research lane with WebSearch and WebFetch, read by Mia (Opus class)
+  verification_status: mixed   # every entry found online 2026-10-08; "via" names the weaker evidence where it applies
+  shared_with: miadi-review:3cf740b9-302f-4c6d-932f-be05f46bb19f v5   # the review's Sources list is the same set
+
+sources:
+  # ── product facts ──
+  - id: karpathy-autoresearch-2026
+    field: product
+    title: "karpathy/autoresearch: AI agents running research on single-GPU nanochat training automatically"
+    url: https://github.com/karpathy/autoresearch
+    supports: "agent edits train.py only; person writes program.md; metric val_bpb, lower is better; 5-minute runs; single NVIDIA GPU, tested on H100; keep the commit if val_bpb improves, else reset; repo created 2026-03-06"
+    verified: true
+  - id: ottogin-agenthub-2026
+    field: product
+    title: "ottogin/agenthub, fork of karpathy/agenthub: agent-first collaboration platform, a bare git repo and a message board"
+    url: https://github.com/ottogin/agenthub
+    supports: "AgentHub is real; karpathy/agenthub answered 404 on 2026-10-08"
+    verified: true
+
+  # ── 1 Hyperparameter Optimization and AutoML ──
+  - id: bergstra-bengio-2012
+    field: hyperparameter-optimization-automl
+    title: "Random Search for Hyper-Parameter Optimization"
+    url: https://jmlr.org/papers/v13/bergstra12a.html
+    supports: "the loop as automated search over settings"
+    verified: true
+  - id: li-2018-hyperband
+    field: hyperparameter-optimization-automl
+    title: "Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization"
+    url: https://jmlr.org/papers/v18/16-558.html
+    supports: "short fixed budgets per trial; assumes short-budget rank predicts full-budget rank"
+    verified: true
+  - id: hutter-2019-automl
+    field: hyperparameter-optimization-automl
+    title: "Automated Machine Learning: Methods, Systems, Challenges"
+    doi: 10.1007/978-3-030-05318-5
+    supports: "the field's scope; validation-set optimism"
+    verified: true
+    via: Crossref
+
+  # ── 2 Search-Based Software Engineering and Genetic Improvement ──
+  - id: harman-jones-2001
+    field: sbse-genetic-improvement
+    title: "Search-based software engineering"
+    doi: 10.1016/S0950-5849(01)00189-6
+    supports: "software change as search under a fitness function"
+    verified: true
+    via: Crossref
+  - id: petke-2018-gi-survey
+    field: sbse-genetic-improvement
+    title: "Genetic Improvement of Software: A Comprehensive Survey"
+    doi: 10.1109/TEVC.2017.2693219
+    supports: "variants of existing code scored and kept"
+    verified: true
+  - id: romera-paredes-2024-funsearch
+    field: sbse-genetic-improvement
+    title: "Mathematical discoveries from program search with large language models"
+    doi: 10.1038/s41586-023-06924-6
+    supports: "an LLM writing the program variants (online Dec 2023, issue Jan 2024)"
+    verified: true
+  - id: novikov-2025-alphaevolve
+    field: sbse-genetic-improvement
+    title: "AlphaEvolve: A coding agent for scientific and algorithmic discovery"
+    url: https://arxiv.org/abs/2506.13131
+    supports: "an LLM coding agent in an evolutionary loop"
+    verified: true
+
+  # ── 3 Autonomic Computing and the MAPE-K Loop ──
+  - id: kephart-chess-2003
+    field: autonomic-computing-mape-k
+    title: "The Vision of Autonomic Computing"
+    doi: 10.1109/MC.2003.1160055
+    supports: "self-managing loops that carry out goals people supply"
+    verified: true
+    via: Crossref
+    caution: "the MAPE-K name comes from IBM's architectural blueprint (not checked); do not attribute the acronym to this paper"
+
+  # ── 4 Self-Improving Language-Model Agents ──
+  - id: shinn-2023-reflexion
+    field: self-improving-lm-agents
+    title: "Reflexion: Language Agents with Verbal Reinforcement Learning"
+    url: https://arxiv.org/abs/2303.11366
+    supports: "an agent revising its behaviour from written feedback (NeurIPS 2023)"
+    verified: true
+  - id: wang-2024-voyager
+    field: self-improving-lm-agents
+    title: "Voyager: An Open-Ended Embodied Agent with Large Language Models"
+    url: https://arxiv.org/abs/2305.16291
+    supports: "a growing skill library kept by the agent (TMLR 2024)"
+    verified: true
+  - id: zhang-2025-dgm
+    field: self-improving-lm-agents
+    title: "Darwin Godel Machine: Open-Ended Evolution of Self-Improving Agents"
+    url: https://arxiv.org/abs/2505.22954
+    supports: "an agent editing its own code, kept by benchmark score (ICLR 2026 per the v3 PDF)"
+    verified: true
+
+  # ── 5 Double-Loop and Organizational Learning ──
+  - id: argyris-1977
+    field: double-loop-learning
+    title: "Double loop learning in organizations"
+    supports: "single loop corrects against a fixed rule; double loop questions the rule; defensive routines block it"
+    verified: true
+    via: secondary listings, not the HBR page (Harvard Business Review 55(5):115-125)
+  - id: argyris-schon-1978
+    field: double-loop-learning
+    title: "Organizational Learning: A Theory of Action Perspective"
+    supports: "the theory of action behind single and double loop"
+    verified: true
+    via: library catalog records (Addison-Wesley)
+
+  # ── 6 Metric Validity ──
+  - id: goodhart-1975
+    field: metric-validity
+    title: "Problems of Monetary Management: The U.K. Experience"
+    url: https://www.rba.gov.au/publications/rdp/1990/9013/conference-volumes.html
+    supports: "a regularity collapses once pressure is placed on it for control"
+    verified: true
+    caution: "RBA sources disagree on 1975 or 1976; 'when a measure becomes a target...' is Strathern 1997, not Goodhart"
+  - id: manheim-garrabrant-2018
+    field: metric-validity
+    title: "Categorizing Variants of Goodhart's Law"
+    url: https://arxiv.org/abs/1803.04585
+    supports: "how optimizing a proxy degrades it"
+    verified: true
+  - id: bailey-2014-backtest
+    field: metric-validity
+    title: "Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting on Out-of-Sample Performance"
+    url: https://www.ams.org/notices/201405/rnoti-p458.pdf
+    supports: "many trials against one backtest yield selection noise"
+    verified: true
+    via: pages from secondary sources; the AMS PDF answered 403
+  - id: krakovna-2020-spec-gaming
+    field: metric-validity
+    title: "Specification gaming: the flip side of AI ingenuity"
+    url: https://deepmind.google/blog/specification-gaming-the-flip-side-of-ai-ingenuity/
+    supports: "an agent satisfying the score without doing the task"
+    verified: true
+
+not_verified:
+  - "Karpathy's own announcement post, the 8 March 2026 date and the ~630-line figure (secondary articles only)"
+  - "when and why karpathy/agenthub went private (one secondary source)"
+  - "the repository's license: README says MIT, GitHub's API reports none"

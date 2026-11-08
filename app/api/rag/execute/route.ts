@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access";
 /**
  * RAG Execute API Route
  * 
@@ -43,6 +44,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { trace } from '@/lib/tracer';
 import { Redis } from '@upstash/redis';
+import { existsSync } from 'fs';
+import nodePath from 'path';
 
 // ============================================================================
 // Type Definitions
@@ -98,10 +101,15 @@ const FLOWISE_CHATFLOW_ID = process.env.FLOWISE_CHATFLOW_ID || '';
 // ============================================================================
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   const traceId = crypto.randomUUID();
   
-  return trace('rag.execute', async (span) => {
-    try {
+  // lib/tracer.ts trace() is a fire-and-forget logger, not a span wrapper.
+  // Called as one, the handler body never ran and this route answered 500 with
+  // an empty body. The body now runs directly; trace() logs beside it.
+  const traceAttrs: Record<string, unknown> = {};
+  try {
       // Parse request body
       const body: RAGExecuteRequest = await request.json();
       
@@ -157,11 +165,30 @@ export async function POST(request: NextRequest) {
       
       await redis.setex(contextKey, 86400, JSON.stringify(queryContext));
       
-      // Execute RAG query asynchronously via bash script
+      // Execute RAG query asynchronously via bash script.
+      // The path used to be hardcoded to /home/runner/work/Miadi/Miadi/… — a
+      // GitHub Actions checkout directory that exists on no real host. Resolve
+      // it from this process's own working directory, and say so plainly when
+      // the script is absent rather than spawning into nothing.
       const flowiseUrl = body.flowiseUrl || DEFAULT_FLOWISE_URL;
-      const scriptPath = '/home/runner/work/Miadi/Miadi/scripts/rag/flowise-query.sh';
-      
-      // Build script arguments
+      const scriptPath = process.env.RAG_QUERY_SCRIPT
+        || nodePath.join(process.cwd(), 'scripts', 'rag', 'flowise-query.sh');
+
+      if (!existsSync(scriptPath)) {
+        return NextResponse.json(
+          {
+            error: 'RAG worker unavailable',
+            message: `The query script is not present at ${scriptPath}. Set RAG_QUERY_SCRIPT to its location.`,
+            uuid,
+          },
+          { status: 503 }
+        );
+      }
+
+      // Build script arguments. They are passed as an ARRAY — the previous
+      // version quoted them into one string and split it on spaces again, which
+      // tore every multi-word argument (the query itself, both lenses, both
+      // prompts) into separate argv entries.
       const scriptArgs = [
         uuid,
         sessionId,
@@ -174,23 +201,28 @@ export async function POST(request: NextRequest) {
         body.rephraserPrompt || '',
         body.responderPrompt || '',
         maxDuration.toString(),
-      ].map(arg => `"${arg.replace(/"/g, '\\"')}"`).join(' ');
-      
-      // Execute script in background (fire and forget)
+      ];
+
+      // Execute script in background (fire and forget).
+      // Named `child`, not `process`: a `const process` here shadows the global
+      // one for the whole block, and every process.env / process.cwd read above
+      // it would hit the temporal dead zone.
       const { spawn } = require('child_process');
-      const process = spawn('bash', [scriptPath, ...scriptArgs.split(' ')], {
+      const child = spawn('bash', [scriptPath, ...scriptArgs], {
         detached: true,
         stdio: 'ignore',
       });
-      process.unref();
-      
+      child.on('error', (spawnError: Error) => {
+        console.error('RAG worker failed to start:', spawnError.message);
+      });
+      child.unref();
+
       // Log to span
-      span.setAttribute('rag.uuid', uuid);
-      span.setAttribute('rag.traceId', traceId);
-      span.setAttribute('rag.sessionId', sessionId);
-      span.setAttribute('rag.query', body.query);
-      span.setAttribute('rag.ceremonialPhase', ceremonialPhase);
-      
+      traceAttrs['rag.uuid'] = uuid;
+      traceAttrs['rag.traceId'] = traceId;
+      traceAttrs['rag.sessionId'] = sessionId;
+      traceAttrs['rag.query'] = body.query;
+      traceAttrs['rag.ceremonialPhase'] = ceremonialPhase;
       // Return response
       const response: RAGExecuteResponse = {
         uuid,
@@ -210,15 +242,16 @@ export async function POST(request: NextRequest) {
       
     } catch (error: any) {
       console.error('RAG execute error:', error);
-      span.setAttribute('error', true);
-      span.setAttribute('error.message', error.message);
-      
+      traceAttrs['error'] = true;
+      traceAttrs['error.message'] = error.message;
       return NextResponse.json(
         { error: 'Failed to execute RAG query', details: error.message },
         { status: 500 }
       );
     }
-  }, { traceId });
+  finally {
+    trace('rag.execute', traceAttrs);
+  }
 }
 
 // ============================================================================

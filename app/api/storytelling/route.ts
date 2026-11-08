@@ -25,6 +25,7 @@ import {
   type StoryPrompt,
 } from '@/lib/storytelling-service';
 import { trace } from '@/lib/tracer';
+import { requireApiAccess } from '@/lib/api-access';
 
 // ============================================================================
 // Type Definitions
@@ -62,6 +63,8 @@ interface SessionRequest {
 // ============================================================================
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     trace('api.storytelling.req', { url: request.url });
 
@@ -271,6 +274,8 @@ async function handleCloseSession(
 // ============================================================================
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     trace('api.storytelling.get.req', { url: request.url });
 

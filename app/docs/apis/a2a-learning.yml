@@ -17,14 +17,14 @@ info:
     GitHub Event → Miadi Webhook → Agent A (analysis) → A2A Message → Agent B (reflection) → Story Beat
     \`\`\`
 
-    ## Three-Universe Processing
+    ## Three-Perspective Processing
 
-    Every webhook event is processed through **three simultaneous lenses**:
+    Every webhook event is read from **three perspectives at once**:
 
-    | Universe | Persona | Perspective |
-    |----------|---------|-------------|
+    | Perspective | Persona | Focus |
+    |-------------|---------|-------|
     | Engineer | Mia | Technical precision, structural integrity |
-    | Ceremony | Ava8 | Relational accountability, K'é protocol |
+    | Ceremony | Ava8 | Relational accountability, session lineage protocol |
     | Story Engine | Miette | Narrative structure, character arcs |
 
     A2A enables these perspectives to communicate their analyses and build coherent story beats.
@@ -81,7 +81,7 @@ paths:
         Optionally include a `traceId` to correlate this message with a distributed trace.
         
         **Common message types:**
-        - `analysis_complete` — Agent finished three-universe analysis
+        - `analysis_complete` — Agent finished three-perspective analysis
         - `session_inheritance` — Parent session passing context to child
         - `story_beat_ready` — Beat available for episode assembly
         - `ceremony_complete` — Ceremony phase transition
@@ -102,7 +102,7 @@ paths:
                   type: analysis_complete
                   payload:
                     beatId: beat-2026-03-03-001
-                    leadUniverse: engineer
+                    leadPerspective: engineer
                     coherenceScore: 0.87
                   traceId: trace-abc123
               session_inheritance:
@@ -381,7 +381,7 @@ paths:
     post:
       summary: Send session inheritance to child session
       description: |
-        The K'é protocol for session continuity: parent session acknowledges
+        The session lineage protocol for session continuity: parent session acknowledges
         spawning a child and passes narrative context via A2A.
         
         This transforms session creation from a technical restart into narrative continuation.
@@ -426,7 +426,7 @@ paths:
         '500': { $ref: '#/components/responses/ServerError' }
       x-openai-isConsequential: false
 
-  # ── Multiverse Coordination (Planned Phase 3) ──────────────────────────────
+  # ── Agent Coordination (Planned Phase 3) ───────────────────────────────────
 
   /api/a2a/broadcast:
     post:
@@ -437,7 +437,7 @@ paths:
         
         **Status**: Phase 3 (planned)
       operationId: broadcastA2AMessage
-      tags: [Multiverse Coordination]
+      tags: [Agent Coordination]
       requestBody:
         required: true
         content:
@@ -481,7 +481,7 @@ paths:
         
         **Status**: Phase 3 (planned)
       operationId: initiateA2AConversation
-      tags: [Multiverse Coordination]
+      tags: [Agent Coordination]
       requestBody:
         required: true
         content:
@@ -534,7 +534,7 @@ paths:
         
         **Status**: Phase 2 (planned)
       operationId: listA2AAgents
-      tags: [Multiverse Coordination]
+      tags: [Agent Coordination]
       responses:
         '200':
           description: Agent registry
@@ -557,7 +557,7 @@ paths:
         
         **Status**: Phase 2 (planned)
       operationId: registerA2AAgent
-      tags: [Multiverse Coordination]
+      tags: [Agent Coordination]
       requestBody:
         required: true
         content:
@@ -568,7 +568,7 @@ paths:
               properties:
                 agentId: { type: string }
                 name: { type: string }
-                universe:
+                perspectiveType:
                   type: string
                   enum: [engineer, ceremony, story_engine]
                 capabilities:
@@ -748,7 +748,7 @@ components:
       properties:
         agentId: { type: string }
         name: { type: string }
-        universe:
+        perspectiveType:
           type: string
           enum: [engineer, ceremony, story_engine]
         capabilities:
@@ -767,6 +767,6 @@ tags:
   - name: Trace Correlation
     description: Distributed trace initialization and retrieval (Phase 2)
   - name: Session Handoff
-    description: K'é protocol parent→child session inheritance (Phase 2)
-  - name: Multiverse Coordination
+    description: Session lineage protocol, parent→child session inheritance (Phase 2)
+  - name: Agent Coordination
     description: Broadcast, conversations, agent registry (Phase 3)

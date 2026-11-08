@@ -1,0 +1,14 @@
+{
+  "review_id": "8031484c-fab8-4061-8cb1-094306ad4002",
+  "mode": "append",
+  "base_version": 3,
+  "base_sha256": "2088fc4422dc00a4de48705615e36c34654f93133d8e45e7877211203f763c8b",
+  "sections": [
+    { "heading": "Academic Fields", "after": "Summary", "file": "additions/academic-fields.md" },
+    { "heading": "Candidate Narrative Beats", "after": "End-results and Core Aspect", "file": "additions/candidate-narrative-beats.md" },
+    { "heading": "Sources", "at": "end", "file": "additions/sources.md" }
+  ],
+  "must_carry": [
+    { "version": 4, "paragraph_regex": "^\\*\\*Beat [A-D] " }
+  ]
+}

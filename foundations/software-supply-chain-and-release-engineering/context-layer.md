@@ -41,5 +41,5 @@ grounds both gradeable contributions.
 - jgwill/Miadi#521 — release-age scope-glob + `scripts/ops/` layer (the work this grounds).
 - jgwill/Miadi#520 — fresh-clone reproducibility (workspace pre-build + glob dep).
 - jgwill/Miadi#515 — prod/dev switch mechanism + BUILD_ID gate.
-- `scripts/ops/README.md`, `scripts/ops/CLAUDE.md` — the operational contract.
+- `scripts/ops/README.md`, `scripts/ops/AGENTS.md` — the operational contract.
 - `@miadi/episodic-memory-schema` — shared provenance vocabulary (PROV-DM, OAIS).

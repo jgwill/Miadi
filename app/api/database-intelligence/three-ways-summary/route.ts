@@ -5,6 +5,7 @@ import {
   categorizeDatabaseKeys,
   intelligenceErrorMessage,
 } from "@/lib/database-intelligence"
+import { requireApiAccess } from "@/lib/api-access"
 
 // Initialize Redis client
 const redis = new Redis({
@@ -12,7 +13,9 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN || "",
 })
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireApiAccess(request)
+  if (denied) return denied
   try {
     // Get database keys for analysis
     const keyScan = await boundedRedisKeyScan(redis)

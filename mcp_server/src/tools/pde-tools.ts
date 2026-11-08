@@ -2,6 +2,7 @@ import axios from 'axios';
 import { z } from 'zod';
 import type { ToolDefinition } from '../tool-registry';
 import { logToolUsage, createMCPResponse } from '../utils';
+import { miadiApi, attachErrorNormalizer } from '../api-client';
 
 /**
  * PDE (Prompt Decomposition Engine) Tools — Category 18
@@ -18,14 +19,11 @@ import { logToolUsage, createMCPResponse } from '../utils';
 
 const PDE_API_BASE = process.env.EH_API_URL || 'http://localhost:3335';
 
-const pdeClient = axios.create({
+const pdeClient = attachErrorNormalizer(axios.create({
   baseURL: PDE_API_BASE,
-  headers: {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${process.env.EH_TOKEN || ''}`,
-  },
+  headers: miadiApi.authHeaders(),
   timeout: 15000,
-});
+}));
 
 // ---------------------------------------------------------------------------
 // Tool implementations
@@ -43,7 +41,7 @@ export const pdeTools = {
       const res = await pdeClient.get('/api/pde/list', { params });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to list PDE decompositions: ${error.message}`);
+      throw error;
     }
   },
 
@@ -56,7 +54,7 @@ export const pdeTools = {
       const res = await pdeClient.get(`/api/pde/${encodeURIComponent(id)}`);
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to get PDE decomposition: ${error.message}`);
+      throw error;
     }
   },
 
@@ -80,7 +78,7 @@ export const pdeTools = {
       });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to store PDE decomposition: ${error.message}`);
+      throw error;
     }
   },
 
@@ -95,7 +93,7 @@ export const pdeTools = {
       });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to get PDE validation: ${error.message}`);
+      throw error;
     }
   },
 
@@ -115,7 +113,7 @@ export const pdeTools = {
       });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to store PDE validation: ${error.message}`);
+      throw error;
     }
   },
 
@@ -128,7 +126,7 @@ export const pdeTools = {
       const res = await pdeClient.get(`/api/pde/review/${encodeURIComponent(id)}`);
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to get PDE review package: ${error.message}`);
+      throw error;
     }
   },
 };
@@ -187,7 +185,7 @@ export function getPdeToolDefinitions(): ToolDefinition[] {
     {
       name: 'miadi-pde-get-validation',
       category: 'pde',
-      description: 'Get structural validation for a PDE decomposition (reactive patterns, three-universe analysis)',
+      description: 'Get structural validation for a PDE decomposition (reactive patterns, three-perspective analysis)',
       schema: {
         id: z.string().describe('The UUID of the decomposition to get validation for'),
       },
@@ -203,7 +201,7 @@ export function getPdeToolDefinitions(): ToolDefinition[] {
       description: 'Store structural validation results for a PDE decomposition',
       schema: {
         id: z.string().describe('The UUID of the decomposition to validate'),
-        validation: z.object({}).passthrough().describe('StructuralValidation object with reactiveScore, threeUniverseAnalysis, etc.'),
+        validation: z.object({}).passthrough().describe('StructuralValidation object with reactiveScore, threePerspectiveAnalysis, etc.'),
       },
       handler: async (args: any) => {
         logToolUsage('miadi-pde-store-validation', args);

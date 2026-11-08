@@ -71,6 +71,66 @@ test("indexes stories by episode and links them onto chronicle entries", () => {
   assert.equal(ep14.stories, undefined)
 })
 
+test("a story number shared by two episode folders links to neither and names both candidates", () => {
+  const library = observeStoryLibrary([
+    "Episode_011___Doubled.html",
+    "Episode_040___Portal.html",
+  ])
+  const chronicle = observeChronicleManifest([
+    { name: "2026-03-01-episode-011-first", number: 11 },
+    { name: "2026-05-02-episode-011-second", number: 11 },
+    { name: "2026-06-08-episode-040-portal", number: 40 },
+  ])
+
+  const diagnostics = []
+  const linked = linkStoryForms(chronicle.episodes, library, { diagnostics })
+
+  // the ambiguous number links to NO episode — never a silent first match
+  for (const episode of linked.filter((e) => e.number === 11)) {
+    assert.equal(episode.stories, undefined)
+  }
+  // the unambiguous link is unaffected
+  assert.equal(linked.find((e) => e.number === 40).stories.length, 1)
+
+  const ambiguity = diagnostics.filter((d) => d.code === "story-library.episode-link-ambiguous")
+  assert.equal(ambiguity.length, 1)
+  assert.equal(ambiguity[0].level, "warning")
+  assert.equal(ambiguity[0].path, "Episode_011___Doubled.html")
+  assert.match(ambiguity[0].message, /2026-03-01-episode-011-first/)
+  assert.match(ambiguity[0].message, /2026-05-02-episode-011-second/)
+})
+
+test("ambiguity refuses the link even without a diagnostics sink (fail-open, no throw)", () => {
+  const library = observeStoryLibrary(["Episode_011___Doubled.html"])
+  const chronicle = observeChronicleManifest([
+    { name: "2026-03-01-episode-011-first", number: 11 },
+    { name: "2026-05-02-episode-011-second", number: 11 },
+  ])
+
+  const linked = linkStoryForms(chronicle.episodes, library)
+  for (const episode of linked) {
+    assert.equal(episode.stories, undefined)
+  }
+})
+
+test("one ambiguity diagnostic per ambiguous story on the same number", () => {
+  const library = observeStoryLibrary([
+    "Episode_011___Doubled.html",
+    "episode-011-doubled-build.html",
+  ])
+  const chronicle = observeChronicleManifest([
+    { name: "2026-03-01-episode-011-first", number: 11 },
+    { name: "2026-05-02-episode-011-second", number: 11 },
+  ])
+
+  const diagnostics = []
+  linkStoryForms(chronicle.episodes, library, { diagnostics })
+  const ambiguity = diagnostics.filter((d) => d.code === "story-library.episode-link-ambiguous")
+  assert.equal(ambiguity.length, 2)
+  const paths = ambiguity.map((d) => d.path).sort()
+  assert.deepEqual(paths, ["Episode_011___Doubled.html", "episode-011-doubled-build.html"])
+})
+
 test("empty library reports an info diagnostic; invalid entries warn", () => {
   const empty = observeStoryLibrary([])
   assert.equal(empty.stories.length, 0)

@@ -10,7 +10,7 @@
     "intent": { "type": "string", "minLength": 1 },
     "instructions": { "type": "string", "minLength": 1 },
     "workdir": { "type": "string" },
-    "universeId": { "type": "string" },
+    "domainId": { "type": "string" },
     "continuity": { "$ref": "session-continuity-payload.v1.schema.json" },
     "constraints": {
       "type": "object",
@@ -18,7 +18,7 @@
       "properties": {
         "allowedActions": {
           "type": "array",
-          "items": { "enum": ["read_files", "write_files", "run_commands", "spawn_subagents", "send_terminal_input", "focus_universe", "use_mcp_tools"] }
+          "items": { "enum": ["read_files", "write_files", "run_commands", "spawn_subagents", "send_terminal_input", "focus_domain", "use_mcp_tools"] }
         },
         "requiresApprovalFor": {
           "type": "array",

@@ -1,5 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { smartGet, RedisDataType } from "@/lib/redis-smart"
+import { isWriterRequest, validateApiToken } from "@/lib/api-access"
+import { isSecretKey } from "@/lib/scan-allowlist"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -8,20 +10,8 @@ const redis = new Redis({
 })
 
 // Reuse the validateToken function from memory API
-function validateToken(request: Request): boolean {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  // For metadata operations, either token is valid (read-only)
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 // Helper function to infer type from key pattern
@@ -45,7 +35,7 @@ function inferTypeFromKey(key: string): string {
 export async function GET(request: Request) {
   try {
     // Validate the token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",
@@ -78,6 +68,13 @@ export async function GET(request: Request) {
           status: 400,
           headers: { "Content-Type": "application/json" },
         },
+      )
+    }
+
+    if (isSecretKey(key) && !(await isWriterRequest(request))) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden", message: "This key holds a credential; only the writer tier reads it." }),
+        { status: 403, headers: { "Content-Type": "application/json" } },
       )
     }
 

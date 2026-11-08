@@ -1,0 +1,22 @@
+# package `@miadi/songbird`
+
+## Relations — issues, repos, episodes, grounding
+
+`README.md` is published to npm with the package, so it describes behaviour only.
+Pointers into this repo's issues and other repos live here (jgwill/Miadi#685).
+
+- Lifted from miadisabelle/gmtermux `web/lib/songbird-capture.js` and the pure half of
+  `web/lib/songbird-take-card.js` (gmtermux #51, #52, #53, #56, #57), as P5 of the
+  composition reuse map in jgwill/eury `rispecs/gmtermux-migration/composition-reuse-map.md`.
+  Work ticket: jgwill/Miadi#776.
+- Consumes `@miadi/ava8-core` (MIDI writer, quantiser) and `@miadi/ava8-measure/voice`
+  (`keyOf`, `NOTE_NAMES`). The transcription itself (`pitchFrames`, `segmentNotes`) is the
+  host's `analyze`, which a server answers with `@miadi/ava8-measure/voice` over
+  `@miadi/capture-service`'s `decodeMonoF32`.
+- Domain law: `packages/musical-composition/README.md`, "Songbird belongs here".
+
+### Tests
+
+`npm test` builds, then runs `node --test test/*.test.mjs` against `dist/`. The gmtermux
+tests songbird-capture, songbird-chain and songbird-take-card are ported with fetch
+mocked; the import route's naming test and the pixel views stay with gmtermux.

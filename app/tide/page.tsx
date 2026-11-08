@@ -1,10 +1,243 @@
 "use client"
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
-import { PaneInspector, type InspectorTarget } from "@/components/tide/pane-inspector"
+import { AlarmClock, AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, type LucideIcon } from "lucide-react"
+import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
+import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
+import { chromeRoom, isIOS } from "@/lib/tide-viewport"
+import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
+import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
+import { CompanionGlyphs, CompanionOpener, useFactoryAgents } from "@/components/tide/companion-opener"
+import type { TeamsAnswer } from "@/components/tide/team-badge"
+import { TeamStart, TEAM_START_CSS } from "@/components/tide/team-start"
+import { useSessionMissions } from "@/components/tide/mission-badge"
+import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
+import { EMPTY_VIEW, readCockpitTab, readInspectorView, writeCockpitTab, writeInspectorView, type CockpitTab, type InspectorView } from "@/lib/tide-view-url"
+
+/**
+ * The cockpit's own CSS, injected once alongside the two component sheets.
+ *
+ * Why a stylesheet in a page of inline styles: the phone needs media queries,
+ * `-webkit-overflow-scrolling`, `env(safe-area-inset-*)` and `::-webkit-scrollbar`,
+ * and none of those can be expressed in a React style object. The rule is that
+ * anything with a mobile variant moves here in FULL — desktop values included —
+ * so a class never has to fight an inline style with `!important`. Values below
+ * reproduce the desktop appearance exactly; only the 760px block is new.
+ *
+ * 760px is the breakpoint: below it the cockpit is one column with the detail
+ * panel as a bottom sheet. pane-card and pane-inspector share that number.
+ */
+const TIDE_PAGE_CSS = `
+/* min-height: a search that leaves two cards makes the page shorter than the
+   screen, and the site's light body showed as a white band below the list. */
+.tide-root { position: relative; min-height: 100vh; min-height: 100dvh; background: #0e0e0e; color: #f0f0f0; font-family: system-ui, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+.tide-sentinel { position: absolute; top: 0; left: 0; width: 1px; pointer-events: none; }
+.tide-sentinel--top { height: 8px; }
+.tide-sentinel--fold { height: 120px; }
+
+/* Sticky at every width: the tabs are the cockpit's navigation, and a person low in the list reaches them too. */
+.tide-head { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid #222; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: #111; }
+.tide-head__docs { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 4px; border-radius: 6px; color: #959595; text-decoration: none; font-size: 12px; font-family: monospace; }
+.tide-head__title { display: flex; align-items: center; gap: 8px; }
+.tide-head__name { font-family: monospace; font-size: 14px; font-weight: 700; }
+.tide-head__spacer { flex: 1; }
+.tide-head__ts { font-family: monospace; font-size: 11px; color: #959595; }
+.tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid #404040; color: #d0d0d0; border-radius: 8px; cursor: pointer; }
+.tide-head__refresh:disabled { cursor: default; }
+.tide-head__spin { animation: tide-head-spin 1s linear infinite; }
+@keyframes tide-head-spin { to { transform: rotate(360deg) } }
+.tide-head__glyphs { display: inline-flex; align-items: center; }
+.tide-head__break { display: none; }
+
+/* What the left column shows: the panes, the drafts, or a new session. The inspector stays beside it. */
+.tide-tabs { display: inline-flex; align-items: stretch; gap: 2px; flex-shrink: 0; }
+.tide-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; color: #d0d0d0; font-family: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.tide-tab[aria-selected="true"] { color: #d4a843; border-bottom-color: #d4a843; }
+.tide-tab__count { font-family: monospace; font-size: 11px; color: #959595; }
+.tide-tab__armed { display: inline-flex; align-items: center; gap: 3px; font-family: monospace; font-size: 11px; color: #d4a843; }
+
+.tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
+.tide-fault { margin: 8px 24px; padding: 8px 12px; border-radius: 8px; font-family: monospace; font-size: 12px; }
+
+.tide-summary { padding: 12px 24px; border-bottom: 1px solid #1a1a1a; }
+.tide-summary__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tide-summary__bar { height: 6px; border-radius: 3px; flex-shrink: 0; }
+
+.tide-chiprail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+
+.tide-chip { flex: 0 0 auto; display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-family: monospace; font-size: 11px; white-space: nowrap; }
+
+.tide-find { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.tide-find__label { font-family: monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #959595; flex-shrink: 0; }
+/* min-width: 0 on a flex child that is an input is not optional — an input
+   carries an intrinsic default size and without it this row overflows the
+   360px column instead of the field shrinking. */
+.tide-find__input {
+  flex: 1 1 auto; min-width: 0;
+  background: #161616; border: 1px solid #2a2a2a; border-radius: 8px;
+  color: #f0f0f0; font-family: monospace; font-size: 12px; padding: 7px 10px;
+  -webkit-appearance: none; appearance: none;
+}
+.tide-find__input::placeholder { color: #959595; }
+/* The clear button beside the field already clears it and states the match
+   count. The browser's own blue cancel mark was a second clear control. */
+.tide-find__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.tide-find__input:focus { outline: none; border-color: #d4a84360; background: #1a1a1a; }
+.tide-find__clear {
+  flex-shrink: 0; background: #1a1a1a; border: 1px solid #333; color: #959595;
+  border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  font-family: monospace; font-size: 11px; white-space: nowrap;
+}
+
+.tide-herdr { margin-top: 24px; }
+.tide-herdr__head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid #1a1a1a; }
+
+.tide-grid { display: grid; grid-template-columns: var(--tide-cols, minmax(0, 1fr)); gap: 0; }
+.tide-list { width: 100%; padding: 16px 24px; border-right: var(--tide-list-border, none); max-width: var(--tide-list-max, none); margin: var(--tide-list-margin, 0); }
+/* A pane picked low in the list opened above the fold (jgwill/Miadi#936), for two reasons. The grid
+   stretched the panel to the list's full height, so it had nowhere to stick: align-self. And the
+   site's layout wraps every page in overflow: hidden, a scroll container that never scrolls, so a
+   sticky box inside it stays put: clip cuts the same overflow without being one. */
+/* z-index over the header's: a sticky box is a stacking context, so its full-screen inspector and menus
+   can only rise above the header if the box does. Beside the list it sits under the header and never meets it. */
+.tide-detail { padding: 16px 24px; position: sticky; top: var(--tide-head-h, 62px); align-self: start; z-index: 31; }
+:has(> .tide-root) { overflow: clip; }
+.tide-scrim, .tide-sheet-handle { display: none; }
+/* The list folded away beside an open pane (the bar's ⇤): the conversation takes the width. Desktop only. */
+@media (min-width: 761px) { .tide-grid.is-list-collapsed .tide-list { display: none; } }
+
+@media (max-width: 760px) {
+  .tide-head {
+    position: sticky; top: 0; z-index: 30;
+    padding: 8px 12px; gap: 8px; row-gap: 4px; flex-wrap: wrap;
+    background: rgba(17, 17, 17, .95);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  /* Two deliberate lines instead of one squeezed one: the live row is
+     name · transport · refresh, and the reference row below it carries the
+     docs link and the snapshot time. \`__break\` is the forced wrap. */
+  .tide-head__title { order: 1; }
+  .tide-head__transport { order: 2; }
+  /* The word goes first: name, glyph, transport and refresh must share one line at 400px. */
+  .tide-head__transport-word { display: none; }
+  .tide-head__glyphs { order: 2; }
+  .tide-head__spacer { order: 3; }
+  .tide-head__refresh { order: 4; width: 44px; height: 44px; }
+  .tide-head__break { display: block; order: 5; flex: 0 0 100%; height: 0; }
+  /* Last, directly above what they choose. */
+  .tide-tabs { order: 8; flex: 0 0 100%; display: flex; }
+  .tide-tab { flex: 1 1 0; min-width: 0; padding: 0 4px; }
+  .tide-head__docs { order: 6; }
+  .tide-head__ts { order: 7; margin-left: auto; align-self: center; }
+  /* Condensed: the reference row folds away once the list is scrolled. It
+     comes back at the top — nothing is permanently out of reach, which is the
+     line between condensing a header and removing something to aim at. */
+  .tide-head.is-condensed { padding-top: 5px; padding-bottom: 5px; }
+  .tide-head.is-condensed .tide-head__docs,
+  .tide-head.is-condensed .tide-head__ts,
+  .tide-head.is-condensed .tide-head__break { display: none; }
+  .tide-head.is-condensed .tide-head__name { font-size: 12px; }
+
+  .tide-banner { margin: 10px 12px; }
+  .tide-fault { margin: 6px 12px; }
+
+  .tide-summary { padding: 8px 12px; }
+  .tide-summary__row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tide-summary__row::-webkit-scrollbar { display: none; }
+  .tide-summary__bar { height: 4px; }
+
+  /* One 44px rail instead of two or three wrapped rows of 28px chips: bigger
+     targets in less vertical space, and the overflow scrolls inside the rail
+     rather than pushing the page sideways. */
+  .tide-chiprail { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin-bottom: 10px; }
+  .tide-chiprail::-webkit-scrollbar { display: none; }
+  .tide-chip { min-height: 44px; padding: 0 14px; font-size: 12px; }
+
+  /* The find row wraps on a phone rather than squeezing: the field gets the
+     full width on its own line and the clear button keeps a 44px target. 16px
+     on the input is the iOS rule — anything smaller and Safari zooms the page
+     on focus, which on this surface means losing the list you were searching. */
+  .tide-find { flex-wrap: wrap; row-gap: 6px; margin-bottom: 10px; }
+  .tide-find__input { flex: 1 1 100%; order: 2; min-height: 44px; font-size: 16px; }
+  .tide-find__label { order: 1; }
+  .tide-find__clear { order: 3; min-height: 44px; margin-left: auto; }
+
+  .tide-herdr { margin-top: 16px; }
+  .tide-herdr__head { margin-bottom: 8px; padding-top: 10px; flex-wrap: wrap; row-gap: 2px; }
+  .tide-herdr__hint { flex-basis: 100%; }
+
+  .tide-grid { grid-template-columns: minmax(0, 1fr); }
+  .tide-list { padding: 12px; border-right: none; max-width: none; margin: 0; }
+
+  /* The detail panel stops competing with the list for 390px and becomes a
+     sheet over it. \`position: fixed\` takes it out of the grid entirely, so the
+     list keeps the full width underneath. */
+  .tide-detail {
+    /* A shell, not a scroller (review a425d070, second pass): the sheet holds the
+       handle and the inspector, and only the conversation inside scrolls. When the
+       whole sheet scrolled, dragging the agent's words moved everything, and the
+       composer rode up and down with it. Sized to the visible viewport
+       (--tide-vvtop, --tide-vvh, set by useVisibleViewport below), so Safari's
+       toolbar and the keyboard cannot push the composer out of reach. */
+    position: fixed; left: 0; right: 0; bottom: auto; z-index: 50;
+    top: calc(var(--tide-vvtop, 0px) + 8px);
+    height: calc(100vh - 8px);
+    height: calc(var(--tide-vvh, 100dvh) - 8px);
+    display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none;
+    padding: 0;
+    background: #0e0e0e; border-top: 1px solid #3a3a3a;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -14px 40px rgba(0, 0, 0, .7);
+    animation: tide-sheet-in .18s ease-out;
+  }
+  /* While typing, the visible viewport ends above the keyboard's AutoFill
+     pills, and the strip they float on showed the list behind the sheet. A
+     second shadow in the composer's colour paints that strip (jgwill/Miadi#838). */
+  html[data-tide-keyboard] .tide-detail { box-shadow: 0 -14px 40px rgba(0, 0, 0, .7), 0 160px 0 0 #151515; }
+  /* Page behind an open sheet stays still: a drag that reached the list
+     scrolled it and moved Safari's toolbar, which resized the sheet. */
+  html.tide-sheet-open, html.tide-sheet-open body { overflow: hidden; overscroll-behavior: none; }
+  .tide-scrim {
+    display: block; position: fixed; inset: 0; z-index: 40;
+    border: 0; padding: 0; background: rgba(0, 0, 0, .55);
+    animation: tide-fade .18s ease-out;
+  }
+  /* The handle drags — the gesture is components/sheet (DragSheet), and the
+     phase styling it needs rides in with DRAG_SHEET_CSS below. What is here is
+     only what the grabber LOOKS like on this surface.
+
+     A rounded bar at the top of a bottom sheet is a promise every phone has
+     already made, so the old tap-only button read as a dead end: thumbs pulled
+     it, nothing moved, and the list looked unreachable. 20px: the top edge of
+     the sheet is where a thumb pulls from, and every pixel above the bar is a
+     pixel the conversation does not get (jgwill/Miadi#838). While the keyboard
+     is up the sheet is not closed by a drag, so the grabber steps aside.
+     \`touch-action: none\` because the gesture is ours — the browser must not
+     scroll the sheet or pull-to-refresh the page out from under it. */
+  .tide-sheet-handle {
+    display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    position: relative; z-index: 3;
+    width: 100%; height: 20px; padding: 0; border: 0;
+    background: #0e0e0e; cursor: grab;
+    touch-action: none; -webkit-tap-highlight-color: transparent;
+  }
+  .tide-sheet-handle:active { cursor: grabbing; }
+  .tide-sheet-handle span {
+    width: 44px; height: 4px; border-radius: 2px; background: #5a5a5a;
+    transition: background .15s ease, width .15s ease;
+  }
+  .tide-sheet-handle:active span { background: #8a8a8a; width: 56px; }
+  html[data-tide-keyboard] .tide-sheet-handle { display: none; }
+}
+
+@keyframes tide-sheet-in { from { transform: translateY(16px); opacity: .5 } to { transform: none; opacity: 1 } }
+@keyframes tide-fade { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .tide-detail, .tide-scrim, .tide-head__spin { animation: none; }
+}
+`
 
 interface ContextSnapshot {
   snapshot_id: string
@@ -27,6 +260,173 @@ interface HerdrInventoryData {
   panes?: Array<Partial<HerdrPaneData>>
 }
 
+/**
+ * GET /api/tide/terminals wire shape — LIVE tmux, read at request time.
+ * Deliberately NOT /api/tide/context: that route serves the navigator daemon's
+ * last written snapshot, and the daemon died 2026-06-13, so its terminals list
+ * is a corpse ~47 days old. A pane created after that date can never appear in
+ * it, which is why every tmux deep link missed. `pane_id` carries the `%`.
+ */
+interface TerminalRow {
+  session_name: string
+  /** tmux #{window_name}. Optional on the wire: an older tide binary omits it. */
+  window_name?: string
+  pane_id: string
+  cwd: string
+  command?: string
+  pane_active?: boolean
+  pid?: number
+  domain_id?: string | null
+  domain_confidence?: number
+}
+
+/** Why a tide fetch did not produce usable data. The kind decides the wording. */
+interface TideFault {
+  kind: "auth" | "server" | "network" | "malformed"
+  status: number | null
+  message: string
+}
+
+type TideFetchResult<T> =
+  // `headers` rides along on success because freshness is not part of the body:
+  // /api/tide/terminals answers a BARE ARRAY (the arrival resolver checks
+  // Array.isArray), so the age of the inventory it served can only travel in
+  // headers. A cockpit that shows a cached list without its age is telling a
+  // half-truth, which is the class of defect this whole surface exists to end.
+  | { ok: true; data: T; headers: Headers }
+  | ({ ok: false; body: unknown } & TideFault)
+
+/**
+ * Every tide fetch goes through here, and the reason is the whole bug class this
+ * cockpit kept meeting: `res.json()` RESOLVES on a 401, because the gate answers
+ * JSON. Parsing without reading `res.ok` hands the renderer a body shaped like
+ * {error, message}, and the first property access off it throws.
+ *
+ * Status is classified BEFORE the body is trusted, and the raw body is returned
+ * alongside the fault so a caller with a contract for a non-2xx — the herdr
+ * route's documented 503 carrying `available: false` — can still honour it.
+ */
+async function tideFetch<T>(url: string, init?: RequestInit): Promise<TideFetchResult<T>> {
+  let res: Response
+  try {
+    res = await fetch(url, init)
+  } catch (e) {
+    return {
+      ok: false, body: null, kind: "network", status: null,
+      message: `could not reach the portal — ${e instanceof Error ? e.message : "network error"}`,
+    }
+  }
+  let body: unknown = null
+  try { body = await res.json() } catch { body = null }
+  const serverMsg =
+    body && typeof body === "object" && typeof (body as { error?: unknown }).error === "string"
+      ? (body as { error: string }).error
+      : null
+
+  if (res.status === 401 || res.status === 403) {
+    return {
+      ok: false, body, kind: "auth", status: res.status,
+      message: "locked — this cockpit needs an operator credential",
+    }
+  }
+  if (!res.ok) {
+    return {
+      ok: false, body, kind: res.status >= 500 ? "server" : "malformed", status: res.status,
+      message: `${url} answered ${res.status}${serverMsg ? ` · ${serverMsg}` : ""}`,
+    }
+  }
+  if (serverMsg) {
+    return { ok: false, body, kind: "server", status: res.status, message: serverMsg }
+  }
+  if (body === null || typeof body !== "object") {
+    return { ok: false, body, kind: "malformed", status: res.status, message: `${url} did not answer JSON` }
+  }
+  return { ok: true, data: body as T, headers: res.headers }
+}
+
+/**
+ * Freshness of the tmux inventory, read from the headers
+ * `app/api/tide/terminals/route.ts` sets. THREE STATES, and the cockpit must
+ * never collapse them:
+ *   • fresh       — collected just now.
+ *   • stale       — a cached snapshot, age shown, a refresh running behind it.
+ *   • unavailable — `terminalsFault` is set; this object is null and NOTHING is
+ *                   known about any pane. Never rendered as "gone".
+ *
+ * Why a cache exists at all: `tide operator terminals` needs ~115s on this host
+ * because it makes 1 + 2×N tmux server round-trips for N panes (~1.1s each here,
+ * 41 sessions), re-asking tmux per pane for session/window/env that its own bulk
+ * `list-panes -a -F` call already returned. Measured 2026-08-07.
+ */
+interface TerminalsMeta {
+  freshness: "fresh" | "stale"
+  ageMs: number
+  collectedAt: string | null
+  collectionMs: number | null
+  panes: number
+}
+
+function readTerminalsMeta(h: Headers, rows: number): TerminalsMeta | null {
+  const freshness = h.get("x-tide-inventory-freshness")
+  if (freshness !== "fresh" && freshness !== "stale") return null
+  const num = (name: string) => {
+    const v = Number(h.get(name))
+    return Number.isFinite(v) ? v : null
+  }
+  return {
+    freshness,
+    ageMs: num("x-tide-inventory-age-ms") ?? 0,
+    collectedAt: h.get("x-tide-inventory-collected-at"),
+    collectionMs: num("x-tide-collection-ms"),
+    panes: num("x-tide-inventory-panes") ?? rows,
+  }
+}
+
+/** "just now" / "4m ago" — an age a person reads, not a millisecond count. */
+function ageWords(ms: number): string {
+  if (ms < 45_000) return "just now"
+  const mins = Math.round(ms / 60_000)
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.floor(mins / 60)
+  return `${hours}h ${mins % 60}m ago`
+}
+
+/**
+ * A live tmux row rendered as the pane shape the cards and inspector already
+ * speak. `tmux_pane` keeps its `%` — PaneInspector strips it before calling the
+ * peek and steer routes, which now accept either spelling.
+ */
+function terminalToPane(t: TerminalRow): PaneData {
+  return {
+    tmux_pane: t.pane_id,
+    // These two were on the wire all along and were dropped right here. The
+    // live inventory has carried session_name since the deep-link fix, and
+    // window_name since the runtime started collecting it; the cockpit simply
+    // never read them, which is why every card said "%22" and nothing else.
+    session_name: t.session_name,
+    window_name: t.window_name,
+    pid: t.pid ?? 0,
+    cwd: t.cwd,
+    domain_id: t.domain_id ?? null,
+    domain_confidence: t.domain_confidence ?? 0,
+    is_active: t.pane_active ?? false,
+    recent_commands: t.command ? [t.command] : [],
+    captured_at: new Date().toISOString(),
+  }
+}
+
+/** A context body is a snapshot only if it carries the array the renderer maps. */
+function isContextSnapshot(v: unknown): v is ContextSnapshot {
+  const o = v as ContextSnapshot | null
+  return !!o && Array.isArray(o.terminals)
+}
+
+/** Health is health only if it carries the object the badge reads. */
+function isHealthData(v: unknown): v is HealthData {
+  const o = v as HealthData | null
+  return !!o && typeof o.transport === "object" && o.transport !== null
+}
+
 interface HealthData {
   ok: boolean
   transport: {
@@ -46,52 +446,65 @@ interface HealthData {
  * the daemon is actually answering, before reading context or steering a pane.
  */
 function TransportBadge({ health }: { health: HealthData | null }) {
-  if (!health) return null
+  // `!health?.transport`, not `!health`. This line rendered the whole cockpit as
+  // a 500 for anyone arriving from off-host: /api/tide/health answers 401 with a
+  // JSON body, res.json() RESOLVES on it, and the old code cast {error, message}
+  // to HealthData and read .transport.effective off undefined — a TypeError in
+  // render, caught by app/error.tsx, which shows "Something went wrong" and hides
+  // the cause outside development. The classifier in tideFetch is the real fix;
+  // this guard is the second wall, because a type assertion over res.json() is a
+  // promise the compiler cannot keep.
+  if (!health?.transport) return null
   const onSocket = health.transport.effective === "socket"
   const color = onSocket ? "#4a9e5c" : "#d4a843"
   const label = onSocket ? "socket" : "cli"
   const detail = onSocket
     ? `daemon live · ${health.transport.socketPath}`
-    : health.daemon.error ?? `CLI fallback · ${health.transport.socketPath}`
+    : health.daemon?.error ?? `CLI fallback · ${health.transport.socketPath}`
   return (
     <span
-      title={`transport: ${health.transport.effective} (selected ${health.transport.selected}, fallback ${health.transport.fallback})\ndaemon ok: ${health.daemon.ok}\n${detail}`}
+      className="tide-head__transport"
+      title={`transport: ${health.transport.effective} (selected ${health.transport.selected}, fallback ${health.transport.fallback})\ndaemon ok: ${health.daemon?.ok ?? "unknown"}\n${detail}`}
       style={{
         display: "inline-flex", alignItems: "center", gap: 6,
         padding: "3px 9px", borderRadius: 999,
         border: `1px solid ${color}55`, background: `${color}12`,
-        fontFamily: "monospace", fontSize: 11, color,
+        fontFamily: "monospace", fontSize: 11, color, whiteSpace: "nowrap",
       }}
     >
       <span style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0 }} />
-      transport: {label}
+      <span className="tide-head__transport-word">transport: </span>{label}
       {!onSocket && <span style={{ color: "#686868", fontSize: 9 }}>daemon down</span>}
     </span>
   )
 }
 
 function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
-  const entries = Object.entries(summary).sort((a, b) => b[1] - a[1])
+  const entries = Object.entries(summary ?? {}).sort((a, b) => b[1] - a[1])
   const total = entries.reduce((s, [, n]) => s + n, 0)
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+    <div className="tide-summary__row">
       {entries.map(([id, count]) => {
         const color = domainColor(id === "unknown" ? null : id)
         return (
-          <div key={id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <div style={{
-              width: Math.max(24, (count / total) * 160), height: 6,
-              background: color, borderRadius: 3, opacity: id === "unknown" ? 0.3 : 1,
-            }} />
-            <span style={{ fontFamily: "monospace", fontSize: 11, color }}>
-              {id} <span style={{ color: "#555" }}>{count}</span>
+          <div key={id} style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+            {/* `min(…px, 22vw)` caps the bar on a phone without a media query
+                and without touching the desktop reading: at any width past
+                ~730px the pixel term always wins, so the 160px scale is
+                unchanged there. */}
+            <div
+              className="tide-summary__bar"
+              style={{
+                width: `min(${Math.max(24, (count / total) * 160)}px, 22vw)`,
+                background: color, opacity: id === "unknown" ? 0.3 : 1,
+              }}
+            />
+            <span style={{ fontFamily: "monospace", fontSize: 11, color, whiteSpace: "nowrap" }}>
+              {id} <span style={{ color: "#959595" }}>{count}</span>
             </span>
           </div>
         )
       })}
-      <span style={{ fontFamily: "monospace", fontSize: 11, color: "#444", marginLeft: 4 }}>
-        / {total} total
-      </span>
     </div>
   )
 }
@@ -102,10 +515,11 @@ function panesWithDrift(
 ): PaneData[] {
   if (!current) return []
 
-  const previousByPane = new Map(previous?.terminals.map(pane => [pane.tmux_pane, pane]) ?? [])
-  const currentPaneIds = new Set(current.terminals.map(pane => pane.tmux_pane))
+  const currentTerms = Array.isArray(current.terminals) ? current.terminals : []
+  const previousByPane = new Map(previous?.terminals?.map(pane => [pane.tmux_pane, pane]) ?? [])
+  const currentPaneIds = new Set(currentTerms.map(pane => pane.tmux_pane))
 
-  const livePanes = current.terminals.map(pane => {
+  const livePanes = currentTerms.map(pane => {
     const prior = previousByPane.get(pane.tmux_pane)
     let drift: PaneDrift | undefined
     if (previous) {
@@ -130,6 +544,111 @@ function panesWithDrift(
   return [...livePanes, ...stalePanes]
 }
 
+/**
+ * The visible part of the viewport as CSS variables on <html>, while a pane is
+ * open: --tide-vvh (its height), --tide-vvtop (its offset), `data-tide-keyboard`
+ * when the on-screen keyboard is up, and `data-tide-room` for what floats over
+ * the bottom of the page (lib/tide-viewport.ts). The phone sheet and full screen
+ * size themselves with them, so the composer sits just above the keyboard or
+ * Safari's bar, with no empty band under it (jgwill/Miadi#838).
+ *
+ * A focused field on a touch screen is the keyboard: on iOS 26 the heights
+ * alone never said so, and the conversation lost all its room to the composer.
+ */
+function useVisibleViewport(active: boolean) {
+  useEffect(() => {
+    const vv = typeof window === "undefined" ? null : window.visualViewport
+    if (!active || !vv) return
+    const root = document.documentElement
+    const touch = window.matchMedia("(pointer: coarse)")
+    const ios = isIOS(navigator.userAgent, navigator.maxTouchPoints)
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true
+    const typingNow = () => {
+      const el = document.activeElement
+      if (!touch.matches || !(el instanceof HTMLElement) || !el.closest(".tide-detail, .tide-inspector")) return false
+      return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit"].includes(el.type))
+    }
+    let frame = 0
+    const apply = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const room = chromeRoom({
+          innerHeight: window.innerHeight,
+          screenHeight: window.screen.height,
+          vvHeight: vv.height,
+          typing: typingNow(),
+          ios,
+          standalone,
+        })
+        root.style.setProperty("--tide-vvh", `${Math.round(vv.height)}px`)
+        root.style.setProperty("--tide-vvtop", `${Math.round(vv.offsetTop)}px`)
+        root.toggleAttribute("data-tide-keyboard", room.keyboard)
+        if (room.bottom === "none") root.removeAttribute("data-tide-room")
+        else root.setAttribute("data-tide-room", room.bottom)
+      })
+    }
+    apply()
+    vv.addEventListener("resize", apply)
+    vv.addEventListener("scroll", apply)
+    document.addEventListener("focusin", apply)
+    document.addEventListener("focusout", apply)
+    return () => {
+      cancelAnimationFrame(frame)
+      vv.removeEventListener("resize", apply)
+      vv.removeEventListener("scroll", apply)
+      document.removeEventListener("focusin", apply)
+      document.removeEventListener("focusout", apply)
+      root.style.removeProperty("--tide-vvh")
+      root.style.removeProperty("--tide-vvtop")
+      root.removeAttribute("data-tide-keyboard")
+      root.removeAttribute("data-tide-room")
+    }
+  }, [active])
+}
+
+/**
+ * Beside the list (desktop), the inspector ends at the bottom of the window
+ * wherever the panel starts: below the header and any banner at first, at the
+ * top once the page has scrolled and the column sticks. `--tide-avail` on the
+ * detail column is the height left, so the composer always sits at the bottom
+ * of the screen, as a chat input does (jgwill/Miadi#817).
+ */
+function useDetailFit(active: boolean) {
+  useEffect(() => {
+    if (!active) return
+    let frame = 0
+    const fit = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>(".tide-detail")
+        if (!el) return
+        const top = Math.max(0, el.getBoundingClientRect().top)
+        // 16px: the column's own top padding; 16px left under the panel.
+        el.style.setProperty("--tide-avail", `${Math.max(420, Math.round(window.innerHeight - top - 32))}px`)
+      })
+    }
+    fit()
+    document.addEventListener("scroll", fit, { capture: true, passive: true })
+    window.addEventListener("resize", fit)
+    const watch = new ResizeObserver(fit)
+    watch.observe(document.body)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener("scroll", fit, { capture: true })
+      window.removeEventListener("resize", fit)
+      watch.disconnect()
+    }
+  }, [active])
+}
+
+const TABS: { id: CockpitTab; word: string; icon: LucideIcon }[] = [
+  { id: "panes", word: "Panes", icon: LayoutList },
+  { id: "drafts", word: "Drafts", icon: CircleDashed },
+  { id: "new", word: "New session", icon: AppWindow },
+]
+
 export default function TideLivePage() {
   const [snapshots, setSnapshots] = useState<{
     current: ContextSnapshot | null
@@ -139,42 +658,392 @@ export default function TideLivePage() {
   const previousSnapshot = snapshots.previous
   const [health, setHealth] = useState<HealthData | null>(null)
   const [herdr, setHerdr] = useState<HerdrInventoryData | null>(null)
+  const [terminals, setTerminals] = useState<TerminalRow[] | null>(null)
+  const [terminalsMeta, setTerminalsMeta] = useState<TerminalsMeta | null>(null)
+  const [healthFault, setHealthFault] = useState<TideFault | null>(null)
+  const [herdrFault, setHerdrFault] = useState<TideFault | null>(null)
+  const [terminalsFault, setTerminalsFault] = useState<TideFault | null>(null)
   const [loading, setLoading] = useState(false)
+  // Whether the first inventory read has happened: only it may honour the link's `fresh=1`.
+  const freshSpent = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
+  // Each session's team, from the orchestration kit's teams.json (jgwill/Miadi#817).
+  const [teams, setTeams] = useState<TeamsAnswer | null>(null)
+  const loadTeams = useCallback(() => {
+    tideFetch<TeamsAnswer>("/api/tide/teams").then(r => {
+      if (r.ok && r.data && typeof r.data.sessions === "object") setTeams(r.data)
+    })
+  }, [])
+  // The missions each session works on, for the bar's way to /missions (jgwill/Miadi#868).
+  const { missions } = useSessionMissions()
+  // The companions in the header, and whose opener is shown (none by default).
+  const agents = useFactoryAgents()
+  const [openSeat, setOpenSeat] = useState<string | null>(null)
+  const [listCollapsed, setListCollapsed] = useState(false)
+  // What the left column shows, in the URL beside the open pane (lib/tide-view-url.ts).
+  const [tab, setTab] = useState<CockpitTab>("panes")
+  const [newTeam, setNewTeam] = useState<string | null>(null)
+  const [draftCount, setDraftCount] = useState<number | null>(null)
+  // Drafts armed to send at a moment. With the card behind a tab, the tab has to say so.
+  const [draftsArmed, setDraftsArmed] = useState(0)
+  const onDraftCount = useCallback((count: number, armed: number) => {
+    setDraftCount(count)
+    setDraftsArmed(armed)
+  }, [])
+  const [draftsReload, setDraftsReload] = useState(0)
+  // Each tab keeps where it was: a short tab shrinks the page, and the list would lose its place.
+  const tabScroll = useRef<Partial<Record<CockpitTab, number>>>({})
+  const chooseTab = useCallback((next: CockpitTab) => {
+    // The panels are in the list's column: a folded list would show nothing under the tab.
+    setListCollapsed(false)
+    setTab(was => {
+      tabScroll.current[was] = window.scrollY
+      return next
+    })
+  }, [])
+  useEffect(() => {
+    window.scrollTo(0, tabScroll.current[tab] ?? 0)
+  }, [tab])
+  useEffect(() => {
+    const linked = readCockpitTab(new URLSearchParams(window.location.search))
+    setTab(linked.tab)
+    setNewTeam(linked.team)
+  }, [])
+  useVisibleViewport(selected !== null)
+  useDetailFit(selected !== null)
+  // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
+  //
+  // William's requirement was "immediately" — arriving must be enough, with no
+  // pane picker and no second lookup. So this resolves the query against panes
+  // already in state and opens the inspector, which already renders a steering
+  // textarea and auto-peeks 40 live screen lines.
+  //
+  // `label` is the authority and `pane` is the hint: a herdr pane id does not
+  // survive a restart, a label does, and only a third of panes carry one. When
+  // the label misses we fall back to the pane id — and when THAT misses we leave
+  // nothing selected rather than selecting a neighbour, because a reused pane
+  // belongs to someone else now.
+  //
+  // Read from window.location rather than useSearchParams: this is a client
+  // component and reading location in an effect avoids forcing a Suspense
+  // boundary around the whole cockpit for one optional parameter.
+  // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
+  //
+  // "Immediately" is the acceptance criterion — arriving is meant to be enough.
+  // So this resolves the query against panes already in state and opens the
+  // inspector, which already renders a steering textarea and auto-peeks live
+  // screen lines. `label` is the authority and `pane` is the hint: a herdr pane id
+  // does not survive a restart, a label does, and only a third of panes carry one.
+  //
+  // THREE MISS STATES, not one. The first version conflated two and dropped the
+  // third: both branches early-returned on an empty list *before* setting
+  // steerApplied, so when /api/tide/herdr answers `available: false` the effect
+  // retried forever, no message was ever set, and he stared at a cockpit that
+  // said nothing about why he was there. Found by the design lane, not by me.
+  //   A  the named pane is not in a loaded inventory  → "that pane is not here"
+  //   B  the label resolves to a DIFFERENT id than the link carried → say both
+  //   C  herdr is not answering at all → nothing is known to be gone
+  //   D  we were REFUSED the lookup → nothing is known, and it is not the herd's
+  //      fault. Added 2026-07-30 after William tapped a card from his phone and
+  //      met a bare 500: a 401 was being read as `available: false` and rendered
+  //      as "herdr is not answering… reload once herdr is back", sending him to
+  //      wait on a machine that was never down.
+  //   D2 the inventory itself could not be COLLECTED → same class as C, and it
+  //      was the live defect on 2026-08-07: /api/tide/terminals answered 500
+  //      (an 8s timeout on a command that legitimately needs ~114s), the fetch
+  //      set `terminals` to `[]` so the arrival would not hang forever, and an
+  //      empty-because-unreadable inventory then rendered as "That pane is not
+  //      here." for a pane that was alive. An inventory we could not read is not
+  //      an inventory that came back empty — the same distinction the herdr
+  //      branch already makes, missing on the tmux side.
+  const [steerFrom, setSteerFrom] = useState<string | null>(null)
+  const [steerMiss, setSteerMiss] = useState<{
+    kind: "gone" | "unavailable" | "drifted" | "locked"
+    addr: string
+    resolved?: string
+    /** Which inventory could not answer — the wording differs, and naming the
+     *  wrong one sends a person to restart a service that was never involved. */
+    source?: "herdr" | "tmux"
+  } | null>(null)
+  const [steerApplied, setSteerApplied] = useState(false)
+  // What the open pane shows (full screen, annotating, the part in focus), kept in
+  // the URL beside it. `linkedView` is what the arriving link asked for, handed to
+  // the inspector of that pane only, once (lib/tide-view-url.ts). A ref, not state:
+  // a tap on a reply part changes it, and as state every tap re-rendered all the
+  // panes of the list, a quarter to half a second each in WebKit (2026-10-30).
+  const paneView = useRef<InspectorView>(EMPTY_VIEW)
+  const [linkedView, setLinkedView] = useState<{ pane: string; view: InspectorView } | null>(null)
+
+  // Any 401/403 on a surface an arrival depends on. Checked BEFORE the mux
+  // branches, because it explains them: an inventory we were refused is not an
+  // inventory that came back empty.
+  const locked =
+    healthFault?.kind === "auth" || herdrFault?.kind === "auth" || terminalsFault?.kind === "auth"
+
+  useEffect(() => {
+    if (steerApplied) return
+    const q = new URLSearchParams(window.location.search)
+    const mux = q.get("mux")
+    if (!mux) { setSteerApplied(true); return }
+
+    const label = q.get("label")
+    const paneId = q.get("pane")
+    const addr = [label && `label ${label}`, paneId, q.get("session") && `session ${q.get("session")}`]
+      .filter(Boolean)
+      .join(" · ")
+
+    if (locked) { setSteerMiss({ kind: "locked", addr }); setSteerApplied(true); return }
+
+    if (mux === "herdr") {
+      // `herdr === null` means the fetch has not resolved yet — wait. Anything
+      // else means it answered, and an answer of "unavailable" is state C.
+      if (herdr === null) return
+      if (!herdr.available) {
+        setSteerMiss({ kind: "unavailable", addr, source: "herdr" }); setSteerApplied(true); return
+      }
+      const panes = (herdr.panes ?? []).filter(
+        (pn): pn is HerdrPaneData => typeof pn.pane_id === "string",
+      )
+      const byLabel = label ? panes.find(pn => pn.label === label) : undefined
+      const byId = paneId ? panes.find(pn => pn.pane_id === paneId) : undefined
+      const hit = byLabel ?? byId
+      if (!hit) {
+        setSteerMiss({ kind: "gone", addr, source: "herdr" }); setSteerApplied(true); return
+      }
+      setSelected({ kind: "herdr", pane: hit })
+      setLinkedView({ pane: hit.pane_id, view: readInspectorView(q) })
+      paneView.current = readInspectorView(q)
+      setSteerFrom(q.get("from"))
+      // State B: the durable label won, and it points somewhere else now. herdr's
+      // client deliberately does not re-validate a label-resolved id, so this is
+      // the seam where a stale label overrides a correct one. Say it rather than
+      // resolve it quietly.
+      if (byLabel && paneId && byLabel.pane_id !== paneId) {
+        setSteerMiss({ kind: "drifted", addr, resolved: byLabel.pane_id, source: "herdr" })
+      }
+      setSteerApplied(true)
+      return
+    }
+
+    if (mux === "tmux") {
+      // Three defects lived here, and each made a tmux arrival miss on its own.
+      //
+      // The source was snapshots.current.terminals — the navigator daemon's last
+      // written file, and that daemon died 2026-06-13. Pane %118 was born on
+      // 07-24 and could never appear in it. /api/tide/terminals reads live tmux.
+      //
+      // The `%` was stripped from the wrong operand: `t.tmux_pane` carries it on
+      // the wire ("%3", "%118"), so `"%118" === "118"` was false for every link
+      // ever published. Both sides are normalised now.
+      //
+      // And `session` was never on the context wire at all — the
+      // `as unknown as { session?: string }` cast existed to silence a compiler
+      // that was right. The live rows carry `session_name`.
+      // State D2, checked BEFORE the list, because it explains the list. The
+      // fetch turns any failure into `[]` so this effect cannot wait forever —
+      // which means an empty `terminals` is ambiguous and only the fault can
+      // disambiguate it. Auth faults are already handled above as `locked`.
+      if (terminalsFault) {
+        setSteerMiss({ kind: "unavailable", addr, source: "tmux" }); setSteerApplied(true); return
+      }
+      if (terminals === null) return
+      const session = q.get("session")
+      const norm = (s: string) => s.replace(/^%/, "")
+      const hit =
+        (paneId ? terminals.find(t => norm(t.pane_id) === norm(paneId)) : undefined) ??
+        (session ? terminals.find(t => t.session_name === session && t.pane_active) : undefined) ??
+        (session ? terminals.find(t => t.session_name === session) : undefined)
+      if (!hit) { setSteerMiss({ kind: "gone", addr, source: "tmux" }); setSteerApplied(true); return }
+      const pane = terminalToPane(hit)
+      setSelected({ kind: "tmux", pane })
+      setLinkedView({ pane: pane.tmux_pane, view: readInspectorView(q) })
+      paneView.current = readInspectorView(q)
+      setSteerFrom(q.get("from"))
+      // Same disclosure the herdr branch makes: the link named one address and a
+      // different one answered. Say both rather than resolve it quietly.
+      if (paneId && norm(hit.pane_id) !== norm(paneId)) {
+        setSteerMiss({
+          kind: "drifted", addr, source: "tmux",
+          resolved: `${hit.session_name} · ${hit.pane_id}`,
+        })
+      }
+      setSteerApplied(true)
+    }
+  }, [herdr, terminals, terminalsFault, locked, steerApplied])
+
+  // The open pane lives in the URL, in the grammar a voice card already links
+  // with (mux, session, pane, label), so a pane can be bookmarked, opened on
+  // another device, or survive a reload: the arrival effect above reads it back.
+  // replaceState, not pushState, so opening panes does not stack history. Held
+  // until the incoming link has been applied, or it would be stripped unread.
+  // History.prototype is called directly: Next wraps history.replaceState with a
+  // second native call, and WebKit throws past 100 calls in 10s.
+  const urlInputs = useRef({ selected, steerApplied, tab, newTeam })
+  urlInputs.current = { selected, steerApplied, tab, newTeam }
+  const writeUrl = useCallback(() => {
+    const { selected, steerApplied, tab, newTeam } = urlInputs.current
+    if (!steerApplied) return
+    const url = new URL(window.location.href)
+    const q = url.searchParams
+    const before = q.toString()
+    const linkedPane = q.get("pane")
+    for (const k of ["mux", "session", "pane", "label"]) q.delete(k)
+    if (selected?.kind === "tmux") {
+      q.set("mux", "tmux")
+      if (selected.pane.session_name) q.set("session", selected.pane.session_name)
+      q.set("pane", selected.pane.tmux_pane)
+    } else if (selected?.kind === "herdr") {
+      q.set("mux", "herdr")
+      q.set("pane", selected.pane.pane_id)
+      if (selected.pane.label) q.set("label", selected.pane.label)
+    }
+    writeInspectorView(q, selected ? paneView.current : EMPTY_VIEW)
+    writeCockpitTab(q, tab, newTeam)
+    // `from` names the voice message that linked here; it stops being true
+    // once a different pane is open, or none.
+    if (!selected || q.get("pane") !== linkedPane) q.delete("from")
+    // `fresh` asked the first read for a live inventory; once the link is applied it is spent.
+    q.delete("fresh")
+    if (q.toString() !== before) History.prototype.replaceState.call(window.history, window.history.state, "", url)
+  }, [])
+  useEffect(() => { writeUrl() }, [selected, steerApplied, tab, newTeam, writeUrl])
+  const onPaneView = useCallback((view: InspectorView) => {
+    paneView.current = view
+    writeUrl()
+  }, [writeUrl])
+  // From a session's team badge. On a phone or in full screen the inspector covers the tab, so it closes.
+  const openNewSession = useCallback((team: string) => {
+    setNewTeam(team)
+    chooseTab("new")
+    if (paneView.current.full || window.matchMedia("(max-width: 760px)").matches) setSelected(null)
+  }, [chooseTab])
+
+  // The link's view belongs to the pane it named: once another pane, or none, is
+  // open, it is spent, so reopening a pane later starts from the conversation.
+  const selectedKey = selected ? (selected.kind === "tmux" ? selected.pane.tmux_pane : selected.pane.pane_id) : null
+  useEffect(() => {
+    if (linkedView && linkedView.pane !== selectedKey) setLinkedView(null)
+  }, [selectedKey, linkedView])
+
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
+  // Free-text find. The domain chips answer "which project", this answers
+  // "which of the thirteen panes in it" — the question a pane id cannot.
+  const [query, setQuery] = useState("")
+
+  // Condensed sticky header.
+  //
+  // Scroll is NOT on the window here: app/layout.tsx wraps every page in
+  // `<div className="flex-1 overflow-y-auto">`, so `window.scrollY` never moves
+  // and a scroll listener on window would never fire. An IntersectionObserver
+  // against the viewport reports correctly whatever element is doing the
+  // scrolling, so it is the one mechanism that cannot be wrong about this.
+  //
+  // Two sentinels, absolutely positioned so they cost no layout: the header
+  // folds once the fold sentinel (120px) has scrolled out, and unfolds only when
+  // the top one (8px) is back in view. Folding takes 40px off the header. With a
+  // single 40px sentinel that change crossed its own threshold, and on an iPhone
+  // a drag near the top folded and unfolded the header until the list jumped back
+  // to the top (2026-10-30). The class is set on the node, never through React
+  // state, so a fold does not re-render the list.
+  const headRef = useRef<HTMLDivElement | null>(null)
+  const nearTop = useRef<HTMLDivElement | null>(null)
+  const pastFold = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const head = headRef.current, top = nearTop.current, fold = pastFold.current
+    if (!head || !top || !fold || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target === top && entry.isIntersecting) head.classList.remove("is-condensed")
+        if (entry.target === fold && !entry.isIntersecting) head.classList.add("is-condensed")
+      }
+    })
+    io.observe(top)
+    io.observe(fold)
+    return () => io.disconnect()
+  }, [])
+
+  // The inspector sticks under the header, whose height changes as it wraps or condenses.
+  useEffect(() => {
+    const head = headRef.current
+    if (!head || typeof ResizeObserver === "undefined") return
+    const fit = () => document.documentElement.style.setProperty("--tide-head-h", `${head.offsetHeight}px`)
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(head)
+    return () => watch.disconnect()
+  }, [])
 
   const loadContext = useCallback(async () => {
     setLoading(true)
     setError(null)
     // Health and context refresh together: the operator always sees which
     // transport served this snapshot. Health never blocks the context view.
-    fetch("/api/tide/health")
-      .then(r => r.json())
-      .then((h: HealthData) => setHealth(h))
-      .catch(() => setHealth(null))
-    // herdr inventory refreshes alongside, also non-blocking. The route always
-    // answers 200 — `available: false` (herdr not running) just hides the section.
-    fetch("/api/tide/herdr")
-      .then(r => r.json())
-      .then((h: HerdrInventoryData) => setHerdr(h))
-      .catch(() => setHerdr(null))
-    try {
-      const r = await fetch("/api/tide/context")
-      const data = await r.json()
-      if (data.error) throw new Error(data.error)
-      setSnapshots(prev => ({ current: data, previous: prev.current }))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "failed to load context")
-    } finally {
-      setLoading(false)
+    tideFetch<HealthData>("/api/tide/health").then(r => {
+      if (r.ok && isHealthData(r.data)) { setHealth(r.data); setHealthFault(null) }
+      else {
+        setHealth(null)
+        setHealthFault(r.ok
+          ? { kind: "malformed", status: 200, message: "health answered an unrecognised shape" }
+          : r)
+      }
+    })
+    // herdr inventory refreshes alongside, also non-blocking. The route has a
+    // REAL contract for a non-2xx: 503 herdr_binary_unresolved still carries
+    // `available: false`, and that is a fact about the herd worth keeping. A 401
+    // carries no such fact and must never be read as one — being refused a look
+    // is not the same as looking and finding nothing.
+    tideFetch<HerdrInventoryData>("/api/tide/herdr").then(r => {
+      if (r.ok) { setHerdr(r.data); setHerdrFault(null); return }
+      const b = r.body as HerdrInventoryData | null
+      if (r.kind !== "auth" && b && typeof b.available === "boolean") {
+        setHerdr(b); setHerdrFault(null); return
+      }
+      setHerdr(null); setHerdrFault(r)
+    })
+    // The live tmux inventory a tmux-declared arrival resolves against. On
+    // failure this becomes [] rather than null, because null means "not resolved
+    // yet" to the arrival effect and a failed fetch must not make it wait forever
+    // — the same defect the three miss states were written to end.
+    // `fresh=1` comes with a pane /missions has just resumed (jgwill/Miadi#868): the cached
+    // inventory cannot hold it yet, so the first read waits for a live one. Read here, in the
+    // mount effect, never during render: on a client-side arrival (router.push) Next writes the
+    // new URL in an insertion effect, after the render and before this effect.
+    const fresh = !freshSpent.current && new URLSearchParams(window.location.search).get("fresh") === "1"
+    freshSpent.current = true
+    tideFetch<TerminalRow[]>(`/api/tide/terminals${fresh ? "?fresh=1" : ""}`).then(r => {
+      if (r.ok && Array.isArray(r.data)) {
+        setTerminals(r.data)
+        setTerminalsFault(null)
+        setTerminalsMeta(readTerminalsMeta(r.headers, r.data.length))
+      } else {
+        setTerminals([])
+        setTerminalsFault(r.ok ? null : r)
+        // An inventory we could not read has no age. Clearing this is what stops
+        // the previous snapshot's freshness line from vouching for a failed read.
+        setTerminalsMeta(null)
+      }
+    })
+    loadTeams()
+    const r = await tideFetch<ContextSnapshot>("/api/tide/context")
+    if (r.ok && isContextSnapshot(r.data)) {
+      setSnapshots(prev => ({ current: r.data, previous: prev.current }))
+    } else {
+      setSnapshots(prev => ({ current: null, previous: prev.current }))
+      setError(r.ok ? "the context route answered an unrecognised shape" : r.message)
     }
-  }, [])
+    setLoading(false)
+  }, [loadTeams])
 
   useEffect(() => { loadContext() }, [loadContext])
 
-  const driftPanes = panesWithDrift(snapshot, previousSnapshot)
+  // Titles are grafted AFTER drift is computed: drift compares cwd/domain/pid,
+  // and a pane that merely learned its own name has not moved.
+  const driftPanes = withPaneTitles(panesWithDrift(snapshot, previousSnapshot), terminals)
+
+  // What the operator typed into the find box, normalised once for both lists.
+  const needle = query.trim().toLowerCase()
 
   const grouped = snapshot
     ? Object.entries(
@@ -191,11 +1060,19 @@ export default function TideLivePage() {
       })
     : []
 
-  const visibleGroups = grouped.filter(([id]) => {
-    if (id === "unknown" && !showUnknown) return false
-    if (domainFilter && id !== domainFilter) return false
-    return true
-  })
+  const visibleGroups = grouped
+    .filter(([id]) => isGroupVisible(id, { showUnknown, domainFilter, needle }))
+    // A search that hid whole domains would hide the count too. Panes are
+    // filtered inside their group and a group emptied by the search drops out,
+    // so what remains is always "these panes, in these domains".
+    .map(([id, panes]): [string, PaneData[]] => [
+      id,
+      needle ? panes.filter(p => paneSearchText(p).includes(needle)) : panes,
+    ])
+    .filter(([, panes]) => panes.length > 0)
+
+  /** How many panes the search is hiding — said out loud, never silently. */
+  const tmuxMatchCount = visibleGroups.reduce((n, [, panes]) => n + panes.length, 0)
 
   // herdr panes grouped by workspace (labels from the workspaces list).
   // Rows without a pane_id cannot be peeked or steered — dropped up front.
@@ -217,101 +1094,391 @@ export default function TideLivePage() {
     )
     return Object.entries(byWorkspace)
       .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
-      .map(([id, ps]) => ({ id, label: labels.get(id), panes: ps }))
+      .map(([id, ps]) => ({
+        id,
+        label: labels.get(id),
+        // One box, both inventories. A find that silently skipped half the
+        // cockpit would be worse than no find at all.
+        panes: needle ? ps.filter(p => herdrPaneSearchText(p).includes(needle)) : ps,
+      }))
+      .filter(g => g.panes.length > 0)
   })()
 
+  const herdrMatchCount = herdrGroups.reduce((n, g) => n + g.panes.length, 0)
+
   return (
-    <div style={{
-      background: "#0e0e0e", color: "#f0f0f0", fontFamily: "system-ui, sans-serif",
-    }}>
+    <div className="tide-root">
+      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}\n${DRAFTS_CARD_CSS}\n${TEAM_START_CSS}`}</style>
+      <div ref={nearTop} className="tide-sentinel tide-sentinel--top" aria-hidden="true" />
+      <div ref={pastFold} className="tide-sentinel tide-sentinel--fold" aria-hidden="true" />
+
       {/* Header */}
-      <div style={{
-        borderBottom: "1px solid #222", padding: "12px 24px",
-        display: "flex", alignItems: "center", gap: 16,
-        background: "#111",
-      }}>
-        <Link href="/docs/miadi-agent/tide" style={{ color: "#555", textDecoration: "none", fontSize: 12, fontFamily: "monospace" }}>
-          ← tide docs
+      <div ref={headRef} className="tide-head">
+        <Link href="/docs/miadi-agent/tide" className="tide-head__docs miadi-press">
+          <ArrowLeft size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+          tide docs
         </Link>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843" }} />
-          <span style={{ fontFamily: "monospace", fontSize: 14, fontWeight: 700 }}>tide · cockpit</span>
+        <div className="tide-head__title">
+          <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843", flexShrink: 0 }} />
+          <span className="tide-head__name">tide · cockpit</span>
         </div>
-        <div style={{ flex: 1 }} />
+        <span className="tide-head__glyphs">
+          <CompanionGlyphs agents={agents} open={openSeat} onToggle={key => setOpenSeat(v => (v === key ? null : key))} />
+        </span>
+        <div className="tide-tabs" role="tablist" aria-label="What the cockpit shows">
+          {TABS.map(({ id, word, icon: Icon }) => {
+            const count = id === "panes" ? (snapshot ? driftPanes.length : null) : id === "drafts" ? draftCount : null
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`tide-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`tide-panel-${id}`}
+                className="tide-tab miadi-press"
+                onClick={() => chooseTab(id)}
+                onKeyDown={e => {
+                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+                  const at = TABS.findIndex(t => t.id === id)
+                  const to = TABS[(at + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length].id
+                  chooseTab(to)
+                  document.getElementById(`tide-tab-${to}`)?.focus()
+                }}
+              >
+                <Icon size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                {word}
+                {count !== null && <span className="tide-tab__count">{count}</span>}
+                {id === "drafts" && draftsArmed > 0 && (
+                  <span className="tide-tab__armed" title={`${draftsArmed} armed to send at a moment`} aria-label={`${draftsArmed} armed to send`}>
+                    <AlarmClock size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                    {draftsArmed}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <div className="tide-head__spacer" />
         <TransportBadge health={health} />
         {snapshot && (
-          <span style={{ fontFamily: "monospace", fontSize: 10, color: "#444" }}>
+          <span className="tide-head__ts">
             {new Date(snapshot.timestamp).toLocaleTimeString()}
           </span>
         )}
         <button
-          onClick={loadContext}
-          disabled={loading}
-          style={{
-            background: "#1a1a1a", border: "1px solid #333", color: "#d4a843",
-            borderRadius: 6, padding: "6px 14px", cursor: "pointer", fontFamily: "monospace", fontSize: 12,
+          onClick={() => {
+            void loadContext()
+            setDraftsReload(n => n + 1)
           }}
+          disabled={loading}
+          className="tide-head__refresh miadi-press"
+          title="Read the panes and the drafts again"
+          aria-label="Read the panes and the drafts again"
         >
-          {loading ? "loading…" : "↺ refresh"}
+          <RotateCw size={15} strokeWidth={1.9} aria-hidden className={loading ? "tide-head__spin" : undefined} style={{ flex: "0 0 auto" }} />
         </button>
+        {/* Forces the phone header's second line; display:none above 760px. */}
+        <span className="tide-head__break" aria-hidden="true" />
       </div>
 
+      {openSeat && <CompanionOpener seat={openSeat} />}
+
       {error && (
-        <div style={{ margin: "16px 24px", padding: "10px 14px", background: "#2a1a1a", border: "1px solid #5a1a1a", borderRadius: 8, color: "#ef4444", fontFamily: "monospace", fontSize: 12 }}>
+        <div className="tide-banner" style={{ background: "#2a1a1a", border: "1px solid #5a1a1a", color: "#ef4444" }}>
           {error}
         </div>
       )}
 
-      {/* Domain summary bar */}
-      {snapshot && (
-        <div style={{ padding: "12px 24px", borderBottom: "1px solid #1a1a1a" }}>
-          <DomainSummaryBar summary={snapshot.domain_summary} />
+      {/* A fault that produces no arrival miss is still worth saying out loud —
+          otherwise a refused inventory renders as an empty herd, which is the
+          same lie one section over. */}
+      {[healthFault, herdrFault, terminalsFault].filter((f): f is TideFault => f !== null).map((f, i) => (
+        <div
+          key={`${f.kind}-${i}`}
+          role="status"
+          aria-live="polite"
+          className="tide-fault"
+          style={{
+            background: f.kind === "auth" ? "#1a1508" : "#2a1a1a",
+            border: `1px solid ${f.kind === "auth" ? "#4a3a1a" : "#5a1a1a"}`,
+            color: f.kind === "auth" ? "#d8d0c0" : "#ef4444",
+          }}
+        >
+          {f.message}
+        </div>
+      ))}
+
+      {/* THE THIRD STATE. `terminalsFault` covers "unavailable" in red above and
+          a fresh inventory needs no notice, but a CACHED one does: every claim
+          the cockpit makes about a tmux pane — including "that pane is not
+          here" — is only as current as this snapshot. Saying the age is what
+          keeps a cache from becoming the quiet lie the 500 already was. */}
+      {terminalsMeta?.freshness === "stale" && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="tide-fault"
+          style={{ background: "#141a20", border: "1px solid #24384a", color: "#8fb0c8" }}
+        >
+          tmux inventory is cached — {terminalsMeta.panes} pane
+          {terminalsMeta.panes === 1 ? "" : "s"}, collected {ageWords(terminalsMeta.ageMs)}
+          {terminalsMeta.collectionMs !== null
+            ? ` (it took ${(terminalsMeta.collectionMs / 1000).toFixed(0)}s)`
+            : ""}
+          . A refresh is running behind this page; reload to pick it up.
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: selected ? "minmax(0,1fr) minmax(0,1fr)" : "1fr", gap: 0 }}>
+      {/* Domain summary bar */}
+      {/* Counted from the panes the list shows, so it agrees with the tab and the group headings.
+          `domain_summary` also counts desktop windows, which nothing here lists. */}
+      {snapshot && tab === "panes" && (
+        <div className="tide-summary">
+          <DomainSummaryBar
+            summary={driftPanes.reduce<Record<string, number>>((counts, t) => {
+              const id = t.domain_id ?? "unknown"
+              counts[id] = (counts[id] ?? 0) + 1
+              return counts
+            }, {})}
+          />
+        </div>
+      )}
+
+      {/* Layout comes from CSS custom properties rather than a literal
+          `gridTemplateColumns`, so the 760px block can collapse to one column
+          without an inline style to out-shout. */}
+      <div
+        className={selected && listCollapsed ? "tide-grid is-list-collapsed" : "tide-grid"}
+        style={{
+          "--tide-cols": selected && !listCollapsed ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)",
+          "--tide-list-border": selected ? "1px solid #1a1a1a" : "none",
+          "--tide-list-max": selected ? "none" : "860px",
+          "--tide-list-margin": selected ? "0" : "0 auto",
+        } as CSSProperties}
+      >
 
         {/* Left: pane list */}
-        <div style={{ padding: "16px 24px", borderRight: selected ? "1px solid #1a1a1a" : "none", maxWidth: selected ? "none" : 860, margin: selected ? 0 : "0 auto", width: "100%" }}>
+        <div className="tide-list">
+
+          {/* Sessions being prepared, and the author's way to withdraw one (jgwill/Miadi#691). */}
+          <DraftsCard active={tab === "drafts"} reload={draftsReload} onCount={onDraftCount} />
+
+          {/* A session on a team, started from here (jgwill/Miadi#936). */}
+          <TeamStart active={tab === "new"} team={newTeam} onTeam={setNewTeam} />
+
+          {/* Kept mounted when another tab shows: a few hundred panes are slow to draw again in WebKit. */}
+          <div id="tide-panel-panes" role="tabpanel" aria-labelledby="tide-tab-panes" hidden={tab !== "panes"}>
 
           {/* Filter row */}
           {snapshot && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14, alignItems: "center" }}>
+            <div className="tide-chiprail">
               <button
                 onClick={() => setDomainFilter(null)}
+                className="tide-chip"
                 style={{
                   background: !domainFilter ? "#d4a843" : "#1a1a1a",
                   color: !domainFilter ? "#1a1a1a" : "#959595",
-                  border: "1px solid #333", borderRadius: 999,
-                  padding: "3px 10px", cursor: "pointer", fontFamily: "monospace", fontSize: 11,
+                  border: "1px solid #333",
                 }}
               >all</button>
               {Object.keys(snapshot.domain_summary).filter(d => d !== "unknown").map(id => (
                 <button key={id}
                   onClick={() => setDomainFilter(id)}
+                  className="tide-chip"
                   style={{
                     background: domainFilter === id ? domainColor(id) + "30" : "#1a1a1a",
                     color: domainFilter === id ? domainColor(id) : "#959595",
                     border: `1px solid ${domainFilter === id ? domainColor(id) + "80" : "#333"}`,
-                    borderRadius: 999,
-                    padding: "3px 10px", cursor: "pointer", fontFamily: "monospace", fontSize: 11,
                   }}
                 >{id}</button>
               ))}
               <button
                 onClick={() => setShowUnknown(v => !v)}
+                className="tide-chip"
                 style={{
                   background: showUnknown ? "#33333330" : "#1a1a1a",
-                  color: "#555", border: "1px solid #2a2a2a", borderRadius: 999,
-                  padding: "3px 10px", cursor: "pointer", fontFamily: "monospace", fontSize: 11,
+                  color: "#959595", border: "1px solid #2a2a2a",
                 }}
               >{showUnknown ? "hide" : "show"} unknown</button>
+            </div>
+          )}
+
+          {/* Find. The domain chips narrow to a project; this narrows to a pane
+              BY NAME, which is the whole point of putting names on the cards —
+              a title you can read but not search is still thirteen rows to
+              scroll. Matches title, pane id, cwd, domain and last command, so
+              the habits people already have (typing a path, typing "%22") keep
+              working. Not debounced: the list is in memory and a few hundred
+              string compares per keystroke is nothing. */}
+          {snapshot && (
+            <div className="tide-find">
+              <label className="tide-find__label" htmlFor="tide-find">find</label>
+              <input
+                id="tide-find"
+                type="search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="session, window, path, %pane…"
+                autoComplete="off"
+                spellCheck={false}
+                className="tide-find__input"
+              />
+              {needle && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className="tide-find__clear"
+                  aria-label="Clear the search"
+                >
+                  {/* The count is the honesty: a filtered list that does not say
+                      it is filtered is how a live pane reads as a gone pane. */}
+                  {tmuxMatchCount + herdrMatchCount} match
+                  {tmuxMatchCount + herdrMatchCount === 1 ? "" : "es"} · clear ✕
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* A search that matches nothing must say so. Otherwise the cockpit
+              renders an empty column, which is indistinguishable from an
+              inventory that came back empty — the exact lie the fault banners
+              above exist to prevent. */}
+          {snapshot && needle && tmuxMatchCount + herdrMatchCount === 0 && (
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                padding: "14px 16px", marginBottom: 16, borderRadius: 8,
+                border: "1px solid #2a2a2a", background: "#161616",
+                fontFamily: "monospace", fontSize: 12, color: "#8a8a8a", lineHeight: 1.6,
+              }}
+            >
+              No pane matches <span style={{ color: "#d4a843" }} translate="no">{query.trim()}</span>.
+              {domainFilter && ` The search is limited to the ${domainFilter} domain; choose “all” to search every pane.`}
+              {" "}This filters the panes already loaded; it does not ask tmux again.
             </div>
           )}
 
           {loading && !snapshot && (
             <div style={{ textAlign: "center", padding: "60px 0", color: "#444", fontFamily: "monospace", fontSize: 13 }}>
               running tide context…
+            </div>
+          )}
+
+          {/* Arrival notice. He tapped a promise on his phone and arrived here; the
+              honest answer belongs in the document flow, above the inventory —
+              not a toast (it auto-dismisses, and he came FOR this answer) and not
+              a modal (there is nothing to confirm). Focus is deliberately NOT
+              moved: he may want the herd list, not the notice. */}
+          {steerMiss && (
+            <div
+              role="status"
+              aria-live="polite"
+              style={{
+                marginBottom: 16, padding: "12px 14px",
+                border: "1px solid #4a3a1a", borderRadius: 8, background: "#1a1508",
+                fontSize: 13, lineHeight: 1.6, color: "#d8d0c0",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ color: "#e8dcc0" }}>
+                    {steerMiss.kind === "locked"
+                      ? "Locked — this cockpit needs an operator credential."
+                      : steerMiss.kind === "unavailable"
+                        ? steerMiss.source === "tmux"
+                          ? "The tmux inventory could not be read."
+                          : "herdr is not answering on this host."
+                        : steerMiss.kind === "drifted"
+                          ? "The label moved."
+                          : "That pane is not here."}
+                  </strong>
+                  <div style={{ marginTop: 6 }}>
+                    This message named{" "}
+                    <span style={{ fontFamily: "monospace", color: "#f0e6d0" }} translate="no">
+                      {steerMiss.addr || "an address"}
+                    </span>
+                    {steerMiss.kind === "drifted" && steerMiss.resolved ? (
+                      <>
+                        {" "}— the label now resolves to{" "}
+                        <span style={{ fontFamily: "monospace", color: "#f0e6d0" }} translate="no">
+                          {steerMiss.resolved}
+                        </span>
+                        . The pane opened is the one the label points at now, not the one the link
+                        carried. Read the screen before you send.
+                      </>
+                    ) : steerMiss.kind === "locked" ? (
+                      <>
+                        {" "}— and the portal refused to look it up from this address. Nothing is
+                        known about that pane: it is not gone, it is not quiet, it was never asked
+                        about. Open this from the host itself, or arrive over a network the portal
+                        already trusts.
+                      </>
+                    ) : steerMiss.kind === "unavailable" && steerMiss.source === "tmux" ? (
+                      <>
+                        {" "}— and the portal could not enumerate tmux, so <em>nothing is known to be
+                        gone</em>. That pane may well be alive and holding your reply; the list simply
+                        did not answer. The red line above says why. Reload to try the inventory again.
+                      </>
+                    ) : steerMiss.kind === "unavailable" ? (
+                      <>
+                        {" "}— and nothing could be looked up, so <em>nothing is known to be gone</em>.
+                        Reload once herdr is back.
+                      </>
+                    ) : (
+                      <>
+                        {steerMiss.source === "tmux" && terminalsMeta ? (
+                          <>
+                            {" "}— absent from a tmux inventory of {terminalsMeta.panes} panes
+                            collected {ageWords(terminalsMeta.ageMs)}
+                            {terminalsMeta.freshness === "stale" ? ", which is a cached snapshot" : ""}.
+                          </>
+                        ) : (
+                          "."
+                        )}{" "}
+                        Nothing was selected. A pane id that has been reused belongs to someone else
+                        now, so the cockpit will not choose a neighbour for you.
+                      </>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                    <button
+                      onClick={() => { setSteerMiss(null); setSteerApplied(false); loadContext() }}
+                      style={{
+                        minHeight: 44, padding: "0 14px", background: "#2a2210",
+                        color: "#f0e6d0", border: "1px solid #5a4a24", borderRadius: 6,
+                        cursor: "pointer", fontFamily: "monospace", fontSize: 12,
+                      }}
+                    >
+                      {steerMiss.source === "tmux" ? "Reload the inventory" : "Reload the herd"}
+                    </button>
+                    {steerFrom && (
+                      <a
+                        href={`/voice#${steerFrom}`}
+                        style={{
+                          minHeight: 44, display: "inline-flex", alignItems: "center",
+                          padding: "0 14px", background: "transparent", color: "#c8bca0",
+                          border: "1px solid #3a3020", borderRadius: 6,
+                          textDecoration: "none", fontFamily: "monospace", fontSize: 12,
+                        }}
+                      >
+                        Back to the message
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSteerMiss(null)}
+                  aria-label="Dismiss this notice"
+                  style={{
+                    minWidth: 44, minHeight: 44, background: "transparent",
+                    color: "#8a8070", border: "none", cursor: "pointer", fontSize: 18,
+                  }}
+                >
+                  ×
+                </button>
+              </div>
             </div>
           )}
 
@@ -333,11 +1500,11 @@ export default function TideLivePage() {
 
           {/* herdr section — only when the herdr CLI answered (available: true). */}
           {herdrGroups.length > 0 && (
-            <div style={{ marginTop: 24 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, paddingTop: 12, borderTop: "1px solid #1a1a1a" }}>
-                <div style={{ width: 8, height: 8, borderRadius: "50%", background: HERDR_ACCENT }} />
+            <div className="tide-herdr">
+              <div className="tide-herdr__head">
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: HERDR_ACCENT, flexShrink: 0 }} />
                 <span style={{ fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: HERDR_ACCENT }}>herdr</span>
-                <span style={{ fontFamily: "monospace", fontSize: 10, color: "#555" }}>
+                <span className="tide-herdr__hint" style={{ fontFamily: "monospace", fontSize: 10, color: "#555" }}>
                   session-scoped ids · labels survive restarts
                 </span>
               </div>
@@ -359,16 +1526,35 @@ export default function TideLivePage() {
               ))}
             </div>
           )}
+          </div>
         </div>
 
-        {/* Right: inspector */}
+        {/* Right on a desktop, a bottom sheet on a phone — same component, same
+            state, same close path. The scrim and the handle are display:none
+            above 760px, so the desktop column is exactly what it was. */}
         {selected && (
-          <div style={{ padding: "16px 24px", position: "sticky", top: 0 }}>
+          <DragSheet
+            onClose={() => setSelected(null)}
+            className="tide-detail"
+            scrimClassName="tide-scrim"
+            handleClassName="tide-sheet-handle"
+            handleLabel="Drag down or press to close pane details"
+            scrimLabel="Close pane details"
+            lockClassName="tide-sheet-open"
+          >
             <PaneInspector
               target={selected}
               onClose={() => setSelected(null)}
+              teams={teams}
+              missions={missions}
+              onTeamsChanged={loadTeams}
+              onNewSession={openNewSession}
+              listCollapsed={listCollapsed}
+              onToggleList={() => setListCollapsed(v => !v)}
+              initialView={linkedView && linkedView.pane === selectedKey ? linkedView.view : null}
+              onViewChange={onPaneView}
             />
-          </div>
+          </DragSheet>
         )}
       </div>
     </div>

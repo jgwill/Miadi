@@ -11,3 +11,15 @@
 
 
 ## `/workspace/repos/jgwill/pto-wampum-belt-sequencing-non-linear-storytelling2606`
+
+## Relations — issues, repos, episodes, grounding
+
+`README.md` is published to npm with the package, so it describes behaviour and configuration
+only. Pointers into this repo's issues, episodes and other repos live here. Convention:
+jgwill/Miadi#685.
+
+- `SPEC.md` (in this folder, no longer shipped): the gateway's desired outcome, minimal
+  contract, components and first implementation slice.
+- The first slice: jgwill/Miadi#485, lineage jgwill/Miadi#484. Its acceptance story is
+  miadi-chronicle episode 128: an episode 128 `_codex_*` line through `codexAdapter` →
+  `httpSink` → ledger, replay answers `duplicate, attempts: 2` (`test/gateway.test.ts`).

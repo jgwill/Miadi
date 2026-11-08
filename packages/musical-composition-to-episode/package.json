@@ -1,0 +1,57 @@
+{
+  "name": "@miadi/musical-composition-to-episode",
+  "version": "0.3.11",
+  "description": "Legacy gmtermux musical compositions and chronicle episodes, related in both directions. A musical composition is the songwriting layer — key, capo, tempo, sections, chords — with its clips and transcriptions; this package resolves one by portable ref (aureon/ava002) under $MIADI_STUDIO_DIR, weaves its provenance into an episode without ever rewriting the composition, and reads the link back, reporting honestly when a recorded provenance names a place this host cannot reach. Transitional: it migrates the frozen era-1 trees and authors nothing new.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "musical-composition-to-episode": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@miadi/episodic-memory-schema": "workspace:^",
+    "@miadi/inquiry-weave": "workspace:^",
+    "yaml": "^2.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "musical-composition-to-episode",
+    "musical-composition",
+    "migration",
+    "gmtermux",
+    "miadi-chronicle",
+    "passages",
+    "episodic-memory",
+    "etuaptmumk",
+    "studio"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/musical-composition-to-episode"
+  },
+  "license": "MIT"
+}

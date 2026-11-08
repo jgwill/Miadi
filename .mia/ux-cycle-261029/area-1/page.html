@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><title>Area 1: Where you sit</title></head><body>
+<h1>Area 1: the "Where you sit" rail on the home page</h1>
+<h2>Enhancements</h2>
+<div id="E1">Each circle row in the rail shows a second line under its name: the person's role when they facilitate, whether a ceremony is open now, and when the circle was last active ("you facilitate · ceremony open · 2h ago").</div>
+<div id="E2">On a pointer device, hovering a circle row opens a hover card with the circle's intention, direction, public or private, how many people sit in it, its open ceremonies (each a link), the episode it was opened for, the latest turn (speaker and the first words), and its address miadi-circle://&lt;id&gt;.</div>
+<div id="E3">Below 1024px the rail's rows move to the top of the wall as a horizontally scrolling strip of compact cards (name + the second line), replacing the name-only chip strip; tapping a card opens a bottom drawer with the same detail as the hover card plus an "Open the circle" button. The duplicate rail rendered after the feed is removed on phones.</div>
+<div id="E4">The rail is built as one reusable component (a slice of the relational web: places of kind circle, ceremony or episode, each with a name, a one-line summary and a detail panel), fed by a pure view-model function in lib/ with unit tests, so other pages can show where a person sits with the same rows, hover card and drawer.</div>
+<div id="E5">The home's right rail "Open ceremonies" and "Episodes in motion" cards use the same slice component, so ceremonies and episodes get the same second line and hover/drawer detail.</div>
+<div id="E6">/me lists the person's circles with the same slice rows (role, open ceremony, last active, hover/drawer detail), keeping its Leave button.</div>
+<div id="E7">Long circle names show on two lines instead of one, and a shared prefix such as "Follow-up at the date:" is shown as a small label above the distinguishing part, so rows that start the same can be told apart.</div>
+<div id="E8">The slice component and its view model are moved into a new published npm package so other hosts can render where a person sits. This needs a new package name.</div>
+<div id="E9">Each circle row shows an unread dot when the circle had activity since the person last opened it, which needs a new per-person last-seen record on the wheel.</div>
+</body></html>

@@ -6,16 +6,44 @@ export interface DocsNavLink {
 }
 
 export interface DocsNavSection {
-  id: "miadi-agent" | "mighty-eagle"
+  id: "steering" | "miadi-agent" | "mighty-eagle" | "asterion" | "chronicle" | "practice"
   label: string
   glyph: string
   rootHref: string
+  /**
+   * Extra path prefixes this section owns.
+   *
+   * The nav mounts on `rootHref` alone, so a link that lives outside that
+   * subtree used to make the whole bar vanish on arrival — /docs/stcbot is
+   * listed under The Seat and had no nav at all. A section says which other
+   * roots belong to it rather than the matcher guessing.
+   */
+  also?: string[]
   tagline: string
   accent: "amber" | "emerald"
   links: DocsNavLink[]
 }
 
 export const DOCS_SECTIONS: DocsNavSection[] = [
+  {
+    id: "steering",
+    label: "The Seat",
+    glyph: "🌿",
+    rootHref: "/docs/mino-ritual",
+    also: ["/docs/stcbot"],
+    tagline: "relational software factory",
+    accent: "emerald",
+    links: [
+      { href: "/docs/mino-ritual", label: "The Ritual", desc: "Four movements walked sunwise" },
+      {
+        href: "/docs/mino-ritual/wheel",
+        label: "The Wheel",
+        badge: "measured",
+        desc: "The steering day as a state machine — 14 states, 24 events",
+      },
+      { href: "/docs/stcbot", label: "STC Steering", desc: "How a mention becomes keystrokes in a pane" },
+    ],
+  },
   {
     id: "miadi-agent",
     label: "Miadi-Agent",
@@ -47,6 +75,58 @@ export const DOCS_SECTIONS: DocsNavSection[] = [
       { href: "/docs/mighty-eagle/yaupon", label: "Yaupon", badge: "spec 05", desc: "The Termux herd-mate on Ilex" },
       { href: "/docs/mighty-eagle/substrate", label: "Substrate", badge: "spec 06", desc: "Load-bearing packages and policies" },
       { href: "/docs/mighty-eagle/trail", label: "Issue Trail", desc: "The commits and issues of the phase" },
+    ],
+  },
+  {
+    id: "asterion",
+    label: "Asterion",
+    glyph: "✶",
+    rootHref: "/docs/asterion",
+    tagline: "charts, events and threads, as copies",
+    accent: "emerald",
+    links: [
+      { href: "/docs/asterion", label: "Overview", desc: "What Asterion is, where it lives, what feeds it" },
+      { href: "/docs/asterion/coaia-narrative", label: "coaia-narrative", badge: "bridge", desc: "How a chart an agent writes reaches Asterion" },
+      { href: "/docs/asterion/threads", label: "Threads", badge: "decided", desc: "A concern a reader follows, kept by one source" },
+    ],
+  },
+  {
+    id: "chronicle",
+    label: "The Chronicle",
+    glyph: "🌀",
+    rootHref: "/docs/chronicle-address",
+    also: ["/docs/attention"],
+    tagline: "episodic memory, addressed",
+    accent: "emerald",
+    links: [
+      {
+        href: "/docs/chronicle-address",
+        label: "Addressing",
+        badge: "v1.2",
+        desc: "miadi-chronicle: — one reference, every door it opens",
+      },
+      {
+        href: "/docs/attention",
+        label: "Attention",
+        badge: "loop",
+        desc: "What needs a human, stored inside the episode",
+      },
+      { href: "/chronicle", label: "The Episodes", desc: "The chronicle itself" },
+      { href: "/articles", label: "Articles", desc: "Prose that resolves chronicle references in place" },
+    ],
+  },
+  {
+    id: "practice",
+    label: "Film-Media",
+    glyph: "🎬",
+    rootHref: "/docs/capture",
+    also: ["/docs/voice", "/docs/webweave"],
+    tagline: "knowledge practice",
+    accent: "amber",
+    links: [
+      { href: "/docs/capture", label: "Capture", badge: "family", desc: "A take, durable before it belongs to anything" },
+      { href: "/docs/voice", label: "Voice", badge: "layer", desc: "Speaking out loud, with the way back declared" },
+      { href: "/docs/webweave", label: "Webweave", desc: "The terminal↔Simplenote bridge" },
     ],
   },
 ]

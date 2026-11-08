@@ -20,13 +20,13 @@ The MultiChartContextManager empowers users to create complex, nested structural
 - Charts can have parent/child relationships via `parentChart` and `parentActionStep` metadata
 - Current implementation handles one active chart at a time
 - No unified context manager for multi-chart navigation
-- Three-universe analysis applies to single charts, not chart hierarchies
+- Three-perspective analysis applies to single charts, not chart hierarchies
 - STC workspace integration pending (per SPEC.md)
 
 **Desired Structural State:**
 - MultiChartContextManager maintains awareness of entire chart hierarchy
 - Users can zoom in/out of chart levels seamlessly
-- Three-universe analysis can operate at any hierarchy level
+- Three-perspective analysis can operate at any hierarchy level
 - Cross-chart dependencies tracked and honored
 - Ceremonies cascade through hierarchy (parent completion triggers child review)
 - Visual representation available via coaia-visualizer integration
@@ -59,8 +59,8 @@ interface MultiChartContextManager {
   cascadeProgress(chartId: string): Promise<void>;
   checkHierarchyObligations(): ObligationReport;
   
-  // Three-Universe Integration
-  analyzeAtLevel(level: 'master' | 'current' | 'detail'): UniverseAnalysis;
+  // Three-Perspective Integration
+  analyzeAtLevel(level: 'master' | 'current' | 'detail'): PerspectiveAnalysis;
   
   // Persistence
   saveState(): Promise<void>;
@@ -166,20 +166,20 @@ interface CascadeResult {
 
 ---
 
-## Three-Universe Hierarchical Analysis
+## Three-Perspective Hierarchical Analysis
 
 ### Level-Aware Analysis
 
 \`\`\`typescript
-interface HierarchicalUniverseAnalysis {
-  // Engineer Universe at hierarchy level
+interface HierarchicalPerspectiveAnalysis {
+  // Engineer Perspective at hierarchy level
   engineer: {
     atMaster: string;     // "Project requires X components"
     atCurrent: string;    // "Current task needs Y implementation"
     atDetail: string;     // "Specific step involves Z"
   };
   
-  // Ceremony Universe at hierarchy level
+  // Ceremony Perspective at hierarchy level
   ceremony: {
     atMaster: string;     // "Project honors these relationships"
     atCurrent: string;    // "Current phase maintains these obligations"
@@ -198,7 +198,7 @@ interface HierarchicalUniverseAnalysis {
 function analyzePromptHierarchically(
   prompt: string, 
   manager: MultiChartContextManager
-): HierarchicalUniverseAnalysis {
+): HierarchicalPerspectiveAnalysis {
   const path = manager.getHierarchyPath();
   
   return {
@@ -383,7 +383,7 @@ interface Obligation {
 ✅ Tree rendering displays full hierarchy with progress
 ✅ Dependencies enforced across charts
 ✅ Ceremonies cascade through hierarchy on completion
-✅ Three-universe analysis operates at configurable levels
+✅ Three-perspective analysis operates at configurable levels
 ✅ coaia-visualizer integration for visual hierarchy navigation
 ✅ State persistence across sessions
 

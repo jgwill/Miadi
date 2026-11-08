@@ -5,14 +5,14 @@
 ## Shared language
 
 - **tide-runtime** — new name for **hermes-navigator**; the always-on,
-  context-aware multiverse terminal runtime (Python under
+  context-aware multi-domain terminal runtime (Python under
   `runtime/tide-runtime`, specs under `rispecs/tide-runtime`).
 - **miadi-agent** — the Hermes-derived execution runtime/service identity
   (`runtime/hermes-agent`, boundary `#250`). tide-runtime is its terminal/
   context-sensing surface.
 - **TmuxAI** — Go terminal assistant that lives inside tmux, reads pane content,
   and acts in a dedicated exec pane. Reference fork, not a dependency.
-- **universe / multiverse** — tide-runtime's unit of context: a development
+- **domain / multi-domain** — tide-runtime's unit of context: a development
   space (Miadi, Aureon, Medicine Wheel) spanning many tmux windows/panes.
 - **scaffolding / harness** — emerging academic vocabulary: scaffolding =
   preparing the agent's system prompt + tool schemas; harness = runtime
@@ -38,7 +38,7 @@ Out of scope: narrative protocol (NCP) internals, Miadi product UI, payment.
 - Primary external source: TmuxAI README (live-fetched 2026-06-05).
 - Internal substrate (codex branch `codex/identify-infrastructure-for-context-
   aware-terminal-managemen-2026-04-30`): Survey of Terminal Session Management &
-  AI-Enabled Agents (2026), hermes-navigator v1.1 master spec, multiverse
+  AI-Enabled Agents (2026), hermes-navigator v1.1 master spec, multi-domain
   context research.
 - Ecosystem comparators surveyed: tmuxp, Tmuxinator, Teamocil, WezTerm,
   iTerm2, Aider, Goose, OpenCode, Warp.

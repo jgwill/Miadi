@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * STC Triage read path — the return road.
  *
@@ -69,6 +70,8 @@ function parseKey(key: string): Omit<TriageEntry, 'value' | 'raw' | 'ttlSeconds'
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   const { searchParams } = new URL(request.url);
   const repository = searchParams.get('repository');
   const bot = searchParams.get('bot');

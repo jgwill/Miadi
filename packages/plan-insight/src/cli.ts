@@ -1,6 +1,7 @@
 import type { PerspectiveEpisode } from "./record"
 import {
   PerspectiveRegistrationError,
+  mwUrlFromEnv,
   registerPerspectiveSession,
   resolvePerspectiveSessionDirectory,
   type RegisterTransport,
@@ -24,7 +25,8 @@ const USAGE = `Usage: plan-insight-register [register] --session <dir|id> [flags
 Flags:
   --session <dir|id>    Perspective session directory or session id
   --episode <path>      Episode relation; repeatable
-  --mw-url <url>        Medicine-wheel URL (default: $MW_API_URL)
+  --mw-url <url>        Medicine-wheel URL (default: $MIADI_CHRONICLE_MW_URL,
+                        then the legacy $MW_API_URL_OVERRIDE / $MW_API_URL)
   --dry-run             Project and print without network traffic
   --with-excerpts       Include bounded user-input excerpts
   --json                Print JSON
@@ -114,7 +116,7 @@ export async function runRegisterCli(
         : env.MIADI_EPISODE_KEY
           ? [env.MIADI_EPISODE_KEY]
           : []
-    const mwUrl = args.mwUrl ?? env.MW_API_URL
+    const mwUrl = args.mwUrl ?? mwUrlFromEnv(env)
     const result = await registerPerspectiveSession(sessionDir, {
       source: {
         system:

@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * GET /api/hooks/list
  * List installed GitHub webhook hooks
@@ -6,7 +7,9 @@
 import { NextResponse } from 'next/server';
 import { GitHubWebhookHooks } from '@/lib/github-webhook-hooks';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const hooks = await GitHubWebhookHooks.listHooks();
     const hooksDir = GitHubWebhookHooks.getHooksDirectory();

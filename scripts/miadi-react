@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# scripts/miadi-react
+# Reactions on GitHub issues and comments, as the Miadi pipeline stores them.
+#
+# GitHub sends no webhook for reactions, so Miadi reads them from the Reactions
+# API: on every issue/comment webhook event for that thread, on `poll`, and on
+# `scan`. They live in Redis under reactions:* (lib/github-reactions.ts).
+#
+#   miadi-react scan  owner/repo#N        read the thread from GitHub now, store, print
+#   miadi-react show  owner/repo#N        print what is stored, without asking GitHub
+#   miadi-react events [owner/repo#N] [--limit N]   added/removed reactions, newest first
+#   miadi-react watch                     threads on the poll list, most recently active first
+#   miadi-react poll [--days 7] [--max 40] [--quiet]   rescan every thread active in the window
+#
+# Add --json to any command for the raw API answer.
+# A thread can also be a GitHub URL: https://github.com/owner/repo/issues/N
+#
+# Agents learn this tool, and the open choices for handing a reaction to a
+# tmux lane, from the skill jgwill/miadi-orchestration-kit → skills/miadi-react (jgwill/miadi-orchestration-kit#57).
+#
+# Ref: jgwill/Miadi#688
+
+set -uo pipefail
+
+SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
+REPO_ROOT="$(dirname "$(dirname "$SCRIPT_PATH")")"
+BASE_URL="${MIADI_BASE_URL:-http://127.0.0.1:3335}"
+API="$BASE_URL/api/github/reactions"
+
+usage() { sed -n '9,16p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'; }
+
+# Loopback needs no token; the tailnet front does.
+TOKEN="${MIADI_API_TOKEN_WRITER:-}"
+if [ -z "$TOKEN" ] && [ -r "$REPO_ROOT/.env" ]; then
+  TOKEN=$(grep -E '^MIADI_API_TOKEN_WRITER=' "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')
+fi
+AUTH=()
+[ -n "$TOKEN" ] && AUTH=(-H "Authorization: Bearer $TOKEN")
+
+JSON=0; QUIET=0; LIMIT=30; DAYS=7; MAX=40; ARGS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --json) JSON=1 ;;
+    --quiet) QUIET=1 ;;
+    --limit) LIMIT="${2:-30}"; shift ;;
+    --days) DAYS="${2:-7}"; shift ;;
+    --max) MAX="${2:-40}"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) ARGS+=("$1") ;;
+  esac
+  shift
+done
+CMD="${ARGS[0]:-}"
+THREAD="${ARGS[1]:-}"
+
+call() { # method, url, [body]
+  local out code
+  if [ -n "${3:-}" ]; then
+    out=$(curl -sS -m 120 -w '\n%{http_code}' -X "$1" "${AUTH[@]}" -H 'Content-Type: application/json' -d "$3" "$2")
+  else
+    out=$(curl -sS -m 30 -w '\n%{http_code}' -X "$1" "${AUTH[@]}" "$2")
+  fi || { echo "⚠  cannot reach $BASE_URL — is Miadi up?" >&2; exit 1; }
+  code="${out##*$'\n'}"; out="${out%$'\n'*}"
+  if [ "$code" != "200" ]; then
+    echo "⚠  $1 $2 → $code $(printf '%s' "$out" | jq -r '.error // .message // .' 2>/dev/null)" >&2
+    exit 1
+  fi
+  printf '%s' "$out"
+}
+
+need_thread() {
+  [ -n "$THREAD" ] || { echo "usage: miadi-react $CMD owner/repo#N" >&2; exit 2; }
+}
+
+enc() { jq -rn --arg v "$1" '$v|@uri'; }
+
+print_thread() { # stored-thread JSON
+  jq -r '
+    (.meta // {}) as $m
+    | "\(.thread) — \($m.title // "(never scanned)")",
+      (if $m.url then "  \($m.url)" else empty end),
+      (if $m.scanned_at then "  scanned \($m.scanned_at) · \(.reactions | length) reaction(s)" else empty end),
+      (.reactions[] | "  \(if .subject == "issue" then "issue" else "comment \(.comment_id)" end | . + (" " * (20 - length)))\(.emoji) \(.content)\t\(.user)\t\(.created_at)")
+  '
+}
+
+print_events() {
+  jq -r '.events[] | "\(.at)  \(if .type == "reaction.added" then "+" else "-" end) \(.emoji) \(.content)\t\(.user)\t\(.repository)#\(.issue)\(if .comment_id then " comment \(.comment_id)" else "" end)"'
+}
+
+case "$CMD" in
+  scan)
+    need_thread
+    body=$(jq -cn --arg t "$THREAD" '{thread: $t}')
+    result=$(call POST "$API" "$body")
+    if [ "$JSON" = 1 ]; then printf '%s\n' "$result"; exit 0; fi
+    printf '%s' "$result" | jq -r '
+      if .skipped then "⏳ \(.thread): another scan holds it — try again in a moment"
+      elif .baseline then "📌 \(.thread): first scan, \(.total) reaction(s) recorded as the baseline"
+      else "🔎 \(.thread): \(.total) reaction(s), \(.added | length) added, \(.removed | length) removed" end'
+    call GET "$API?thread=$(enc "$THREAD")" | print_thread
+    ;;
+  show)
+    need_thread
+    result=$(call GET "$API?thread=$(enc "$THREAD")")
+    if [ "$JSON" = 1 ]; then printf '%s\n' "$result"; else printf '%s' "$result" | print_thread; fi
+    ;;
+  events)
+    url="$API?events=1&limit=$LIMIT"
+    [ -n "$THREAD" ] && url="$url&thread=$(enc "$THREAD")"
+    result=$(call GET "$url")
+    if [ "$JSON" = 1 ]; then printf '%s\n' "$result"; else printf '%s' "$result" | print_events; fi
+    ;;
+  watch)
+    result=$(call GET "$API?limit=$LIMIT")
+    if [ "$JSON" = 1 ]; then printf '%s\n' "$result"; else printf '%s' "$result" | jq -r '.watch[] | "\(.last_activity)  \(.thread)"'; fi
+    ;;
+  poll)
+    body=$(jq -cn --argjson d "$DAYS" --argjson m "$MAX" '{poll: true, days: $d, max: $m}')
+    result=$(call POST "$API" "$body")
+    if [ "$JSON" = 1 ]; then printf '%s\n' "$result"; exit 0; fi
+    printf '%s' "$result" | jq -r --argjson quiet "$QUIET" '
+      [.scanned[] | select((.added | length) + (.removed | length) > 0)] as $changed
+      | (if $quiet == 1 then empty else "🔁 \(.scanned | length) thread(s) active since \(.since), \($changed | length) changed, \(.errors | length) error(s)" end),
+        ($changed[] | "  \(.thread): +\(.added | length) -\(.removed | length)  \([.added[] | "\(.emoji)\(.user)"] | join(" "))"),
+        (.errors[] | "  ⚠  \(.thread): \(.error)")'
+    ;;
+  ""|help) usage ;;
+  *) echo "unknown command '$CMD'" >&2; usage >&2; exit 2 ;;
+esac

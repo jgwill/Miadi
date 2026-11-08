@@ -11,6 +11,13 @@ File contracts mirrored here (source of truth in the mightyeagle repo):
   correlationId.
 - hooksSink line shape (packages/hermes-conductor/src/hooksSink.ts):
   {...event, captured_at, captured_by}.
+- Session root precedence (packages/hermes-conductor/src/env.ts, v0.2.0):
+  MIADI_CONDUCTOR_SESSION_ROOT → CONDUCTOR_SESSION_ROOT → MIADI_SESSIONDATA_ROOT.
+- API tokens (lib/api-tokens.ts): Bearer MIADI_API_TOKEN_READER for reads,
+  MIADI_API_TOKEN_WRITER for writes. Steer routes refuse loopback without one.
+- Medicine-wheel precedence (packages/inquiry-weave/src/env.ts):
+  MIADI_CHRONICLE_MW_URL is the variable of record; MW_API_URL_OVERRIDE and
+  MW_API_URL are legacy fallbacks.
 """
 
 import json
@@ -20,13 +27,35 @@ import shutil
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
-SESSION_ROOT = os.environ.get("CONDUCTOR_SESSION_ROOT", "/src/_sessiondata")
-MIADI_API_URL = os.environ.get("MIADI_API_URL", "http://localhost:3335")
-MW_API_URL = os.environ.get("MW_API_URL", "http://127.0.0.1:8040")
+def _first_env(*names: str, default: str) -> str:
+    """First non-empty variable among names, else default."""
+    for name in names:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return default
+
+
+SESSION_ROOT = _first_env(
+    "MIADI_CONDUCTOR_SESSION_ROOT", "CONDUCTOR_SESSION_ROOT", "MIADI_SESSIONDATA_ROOT",
+    default="/src/_sessiondata",
+)
+MIADI_API_URL = _first_env("MIADI_API_URL", default="http://localhost:3335")
+MW_API_URL = _first_env(
+    "MIADI_CHRONICLE_MW_URL", "MW_API_URL_OVERRIDE", "MW_API_URL",
+    default="http://127.0.0.1:8040",
+).rstrip("/")
 CAPTURED_BY = "mightyeagle_hermes"
+# A dev-mode Miadi (gaia) compiles routes on first hit; parallel tool calls
+# were measured stalling past 8 s on it.
+API_TIMEOUT = 30
+MEMORY_SCOPE_FIELDS = {
+    "ceremonies", "subject_id", "circle_id", "episode_path", "participant", "exclude_ceremonies",
+}
 
 # Read-only path prefixes reachable through miadi_api_read (webhook tier).
 API_READ_PREFIXES = (
@@ -161,12 +190,17 @@ def event_append(
     return {"appended": True, "session_id": session_id, "event": event}
 
 
-def http_json(method: str, url: str, body: dict | None = None, timeout: int = 8) -> dict:
+def api_token(readonly: bool) -> str:
+    """The Miadi API token for a tier; the read tier never carries the writer token."""
+    return os.environ.get("MIADI_API_TOKEN_READER" if readonly else "MIADI_API_TOKEN_WRITER", "").strip()
+
+
+def http_json(method: str, url: str, body: dict | None = None, timeout: int = 8, token: str = "") -> dict:
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(
-        url, data=data, method=method,
-        headers={"Content-Type": "application/json", "User-Agent": "mightyeagle-miadi-plugin/0.1"},
-    )
+    headers = {"Content-Type": "application/json", "User-Agent": "mightyeagle-miadi-plugin/0.2.3"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             text = resp.read().decode(errors="replace")
@@ -187,13 +221,64 @@ def api(path: str, method: str = "GET", body: dict | None = None, readonly: bool
     if readonly:
         if method != "GET":
             return {"error": "read tier allows GET only"}
-        if not any(path.startswith(p) for p in API_READ_PREFIXES):
+        if not _read_path_allowed(path):
             return {"error": f"path not in read allowlist", "allowed_prefixes": list(API_READ_PREFIXES)}
-    return http_json(method, MIADI_API_URL + path, body)
+    return http_json(method, MIADI_API_URL + path, body, timeout=API_TIMEOUT, token=api_token(readonly))
+
+
+def _read_path_allowed(path: str) -> bool:
+    """Allowlist check on whole segments of the decoded route.
+
+    The server resolves dot-segments (measured: /api/health/%2e%2e/lattices
+    reaches the lattices gate), so a raw startswith() let the read tier carry
+    its token to any route.
+    """
+    route = urllib.parse.urlsplit(path).path
+    decoded = route
+    while True:
+        once = urllib.parse.unquote(decoded)
+        if once == decoded:
+            break
+        decoded = once
+    if "\\" in decoded or any(seg in (".", "..") for seg in decoded.split("/")):
+        return False
+    return any(route == p or route.startswith(p + "/") for p in API_READ_PREFIXES)
+
+
+def memory_query(
+    mode: str,
+    text: str,
+    scope: dict,
+    *,
+    limit: int = 12,
+    peer: str | None = None,
+    reasoning_level: str | None = None,
+) -> dict:
+    """Ask or search the wheel's memory inside an explicit relational scope."""
+    if mode not in {"ask", "search"}:
+        return {"error": "mode must be ask or search"}
+    if not isinstance(scope, dict) or not any(scope.get(key) for key in MEMORY_SCOPE_FIELDS):
+        return {
+            "error": "an explicit non-empty memory scope is required; the whole wheel is never the default",
+            "scope_fields": sorted(MEMORY_SCOPE_FIELDS),
+        }
+    unknown = sorted(set(scope) - MEMORY_SCOPE_FIELDS)
+    if unknown:
+        return {"error": "unknown memory scope fields", "unknown": unknown}
+    text = str(text or "").strip()
+    if not text:
+        return {"error": "question is required" if mode == "ask" else "query is required"}
+    key = "question" if mode == "ask" else "query"
+    body = {key: text, "scope": scope, "limit": max(1, min(int(limit), 50))}
+    if mode == "ask" and peer:
+        body["peer"] = peer
+    if mode == "ask" and reasoning_level:
+        body["reasoning_level"] = reasoning_level
+    return http_json("POST", f"{MW_API_URL}/api/memory/{mode}", body, timeout=API_TIMEOUT)
 
 
 def episode_register(record: dict, mw_url: str | None = None) -> dict:
-    """POST a MedicineWheelWeaveRecord-shaped record to /api/inquiry-weaves."""
+    """POST a MedicineWheelWeaveRecord-shaped record to /api/inquiry-weaves (no Miadi token: another service)."""
     base = (mw_url or MW_API_URL).rstrip("/")
     return http_json("POST", base + "/api/inquiry-weaves", record)
 
@@ -285,6 +370,17 @@ def herdr_route(
     except (subprocess.SubprocessError, KeyError, json.JSONDecodeError) as e:
         return {"error": f"herdr tab create failed: {e}"}
 
+    # `tab create --label` names the tab only; tide re-resolves panes by label
+    # (hermes-conductor 0.1.2, #494), so the root pane gets the label too.
+    try:
+        subprocess.run(
+            ["herdr", "pane", "rename", pane_id, tab_label],
+            capture_output=True, text=True, timeout=10, check=True,
+        )
+        pane_labeled = True
+    except subprocess.SubprocessError:
+        pane_labeled = False
+
     cmd_parts = []
     if cwd:
         cmd_parts.append(f"cd {shlex.quote(cwd)}")
@@ -313,6 +409,7 @@ def herdr_route(
         "tab_id": tab_id,
         "pane_id": pane_id,
         "label": tab_label,
+        "pane_labeled": pane_labeled,
         "episode": episode,
         "session_id": session_id,
         "cwd": cwd,

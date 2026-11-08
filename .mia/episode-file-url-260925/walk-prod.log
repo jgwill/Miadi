@@ -1,0 +1,20 @@
+✔ room opens with no file: (no query)
+✔ click script.md → ?file=script.md&mode=preview
+✔ Source → ?file=script.md&mode=source
+✔ a mode switch replaces the history entry
+✔ click images/prompt.md → ?file=images/prompt.md&mode=preview
+✔ opening another file adds a history entry
+✔ reload lands on images/prompt.md in preview
+✔ the viewer is scrolled into view after reload
+✔ Back → script.md in source
+✔ Back address → ?file=script.md&mode=source
+✔ Forward → images/prompt.md
+✔ a shared link opens source-ledger.md on a phone-width page
+✔ …in source mode
+✔ signed in, script.md opens editable in source (contenteditable=true)
+✔ token kept beside mode: ?token=<token>&file=script.md&mode=preview
+✔ Back refused: source-ledger.md still open with the draft
+✔ Back refused: address → ?token=<token>&file=source-ledger.md&mode=source
+✔ Back refused: script.md's entry is kept (new entry after it)
+✔ Back accepted: script.md, draft dropped
+all checks passed

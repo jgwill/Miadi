@@ -1,20 +1,16 @@
 import { Redis } from "@upstash/redis"
+import { smartGet } from "@/lib/redis-smart"
 import { trace } from "@/lib/tracer"
+import { isWriterRequest, validateApiToken } from "@/lib/api-access"
+import { isSecretKey } from "@/lib/scan-allowlist"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-function validateToken(request: Request): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  return (
-    token === process.env.ITERAX_TOKEN_WRITER || token === process.env.ITERAX_TOKEN || token === process.env.THREEWAY_TOKEN
-  )
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 // Helper: safely extract nested value from object using dot-notation path
@@ -27,7 +23,7 @@ function getNestedValue(obj: any, path: string): any {
 export async function POST(request: Request) {
   try {
     trace("collect.req", { url: request.url })
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return new Response(
         JSON.stringify({ error: "Unauthorized", message: "Invalid or missing authentication token" }),
         { status: 401, headers: { "Content-Type": "application/json", "WWW-Authenticate": "Bearer" } },
@@ -45,11 +41,15 @@ export async function POST(request: Request) {
       )
     }
 
-    const selected = keys.slice(0, limit)
+    // Credential-holding keys are left out unless the caller writes (jgwill/Miadi#712).
+    const writer = await isWriterRequest(request)
+    const selected = keys.slice(0, limit).filter((key) => writer || !isSecretKey(key))
     const items = await Promise.all(
       selected.map(async (key) => {
-        const value = await redis.get(key)
-        return { key, value }
+        // A hash, list, set or sorted set answers GET with WRONGTYPE and failed the
+        // whole request (stc:mention:* are hashes); read each key as what it is.
+        const { type, value } = await smartGet(redis, key)
+        return { key, type, value }
       })
     )
 

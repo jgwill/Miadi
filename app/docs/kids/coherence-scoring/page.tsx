@@ -10,7 +10,7 @@ interface ScenarioVote {
   miaVote: number
   ava8Vote: number
   miettevVote: number
-  leadUniverse: string
+  leadPerspective: string
   explanation: string
 }
 
@@ -32,9 +32,9 @@ export default function CoherenceScoringPage() {
       miaVote: 95,
       ava8Vote: 98,
       miettevVote: 100,
-      leadUniverse: "Ceremony",
+      leadPerspective: "Ceremony",
       explanation:
-        "All three universes strongly agree. Mia sees: urgent technical threat. Ava8 sees: trustworthy reporter. Miette sees: climactic moment in the story.",
+        "All three perspectives strongly agree. Mia sees: urgent technical threat. Ava8 sees: trustworthy reporter. Miette sees: climactic moment in the story.",
     },
     {
       title: "Feature Request from Spammer",
@@ -42,9 +42,9 @@ export default function CoherenceScoringPage() {
       miaVote: 15,
       ava8Vote: 8,
       miettevVote: 20,
-      leadUniverse: "Engineer",
+      leadPerspective: "Engineer",
       explanation:
-        "All three universes disagree strongly. Mia: low priority feature. Ava8: relationship red flag. Miette: this isn't part of our story.",
+        "All three perspectives disagree strongly. Mia: low priority feature. Ava8: relationship red flag. Miette: this isn't part of our story.",
     },
     {
       title: "Beginner Contribution with Typo",
@@ -52,7 +52,7 @@ export default function CoherenceScoringPage() {
       miaVote: 70,
       ava8Vote: 88,
       miettevVote: 82,
-      leadUniverse: "Ceremony",
+      leadPerspective: "Ceremony",
       explanation:
         "Mia: small technical change (70). Ava8: high confidence—first-time contributor deserves nurturing (88). Miette: new protagonist entering story (82). Ceremony leads because relationship matters.",
     },
@@ -62,7 +62,7 @@ export default function CoherenceScoringPage() {
       miaVote: 92,
       ava8Vote: 95,
       miettevVote: 88,
-      leadUniverse: "Engineer",
+      leadPerspective: "Engineer",
       explanation:
         "All high but Engineer leads. Mia: solid technical decision (92). Ava8: trusted voice (95). Miette: evolution of system (88). Consensus, so Engineer executes.",
     },
@@ -72,16 +72,16 @@ export default function CoherenceScoringPage() {
       miaVote: 65,
       ava8Vote: 45,
       miettevVote: 78,
-      leadUniverse: "Story",
+      leadPerspective: "Story",
       explanation:
-        "Disagreement! Mia: technically sound (65). Ava8: concerns about impact on other users (45). Miette: this is the turning point in the narrative (78). Story world leads—need to understand what this change MEANS.",
+        "Disagreement! Mia: technically sound (65). Ava8: concerns about impact on other users (45). Miette: this is the turning point in the narrative (78). Story perspective leads—need to understand what this change MEANS.",
     },
   ]
 
   const coherenceScore =
     Math.round(((miaVote + ava8Vote + miettevVote) / 3 / 100) * 100) / 100
 
-  const getLeadUniverse = (): string => {
+  const getLeadPerspective = (): string => {
     const votes = [
       { name: "Engineer", score: miaVote },
       { name: "Ceremony", score: ava8Vote },
@@ -121,7 +121,7 @@ export default function CoherenceScoringPage() {
             Coherence Scoring System 🎯
           </h1>
           <p className="text-xl text-gray-700 dark:text-gray-300">
-            Watch how three universes vote on decisions and calculate their agreement!
+            Watch how three perspectives vote on decisions and calculate their agreement!
           </p>
         </header>
 
@@ -302,7 +302,7 @@ export default function CoherenceScoringPage() {
                 </div>
               </motion.div>
 
-              {/* Vote Summary and Lead Universe */}
+              {/* Vote Summary and Lead Perspective */}
               <motion.div
                 className="space-y-6"
                 initial={{ opacity: 0, x: 20 }}
@@ -365,7 +365,7 @@ export default function CoherenceScoringPage() {
                   </div>
                 </div>
 
-                {/* Lead Universe Badge */}
+                {/* Lead Perspective Badge */}
                 <motion.div
                   className="bg-gradient-to-r from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 rounded-lg p-6 border-2 border-amber-300 dark:border-amber-700"
                   initial={{ scale: 0.95 }}
@@ -373,12 +373,12 @@ export default function CoherenceScoringPage() {
                 >
                   <p className="text-sm text-gray-700 dark:text-gray-300 mb-2">DECISION LEAD</p>
                   <p className="text-2xl font-bold text-amber-700 dark:text-amber-300">
-                    {getLeadUniverse() === "Engineer" && "🔧 Engineer World"}
-                    {getLeadUniverse() === "Ceremony" && "🟣 Ceremony World"}
-                    {getLeadUniverse() === "Story" && "🌸 Story World"}
+                    {getLeadPerspective() === "Engineer" && "🔧 Engineer Perspective"}
+                    {getLeadPerspective() === "Ceremony" && "🟣 Ceremony Perspective"}
+                    {getLeadPerspective() === "Story" && "🌸 Story Perspective"}
                   </p>
                   <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
-                    This universe's perspective takes priority for decision-making
+                    This perspective takes priority for decision-making
                   </p>
                 </motion.div>
               </motion.div>
@@ -424,9 +424,9 @@ export default function CoherenceScoringPage() {
             </p>
             <div className="flex gap-4 mt-4">
               <div className="flex-1 bg-white dark:bg-gray-800 p-3 rounded text-center">
-                <p className="text-sm font-bold text-gray-600 dark:text-gray-400">Lead Universe</p>
+                <p className="text-sm font-bold text-gray-600 dark:text-gray-400">Lead Perspective</p>
                 <p className="text-lg font-bold text-indigo-700 dark:text-indigo-300">
-                  {scenarios[selectedScenario].leadUniverse}
+                  {scenarios[selectedScenario].leadPerspective}
                 </p>
               </div>
               <div className="flex-1 bg-white dark:bg-gray-800 p-3 rounded text-center">
@@ -457,15 +457,15 @@ export default function CoherenceScoringPage() {
               </p>
             </div>
             <div>
-              <p className="font-bold text-amber-700 dark:text-amber-300 mb-2">⚖️ Lead Universe</p>
+              <p className="font-bold text-amber-700 dark:text-amber-300 mb-2">⚖️ Lead Perspective</p>
               <p className="text-gray-700 dark:text-gray-300">
-                Whichever universe is highest/most confident takes decision priority. Changes based on agreement strength.
+                Whichever perspective is highest/most confident takes decision priority. Changes based on agreement strength.
               </p>
             </div>
             <div>
               <p className="font-bold text-amber-700 dark:text-amber-300 mb-2">✅ Decisions</p>
               <p className="text-gray-700 dark:text-gray-300">
-                High coherence = all three agree, execute fast. Low coherence = need dialogue between universes.
+                High coherence = all three agree, execute fast. Low coherence = need dialogue between perspectives.
               </p>
             </div>
           </div>

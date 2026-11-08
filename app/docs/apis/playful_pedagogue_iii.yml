@@ -2,12 +2,12 @@ openapi: 3.1.0
 info:
   title: Miadi Narrative Intelligence API — Playful Pedagogue III
   description: |
-    Narrative-driven API for the Miadi three-universe platform.
+    Narrative-driven API for the Miadi three-perspective platform.
     
     This spec covers the core operational surface:
     - **Memory Operations**: Redis key storage, scanning, gathering, collecting
     - **Forge State**: System-wide forge open/closed flag
-    - **Live Story Monitor**: Three-universe scene generation and archiving
+    - **Live Story Monitor**: Three-perspective scene generation and archiving
     - **Narrative Bridge**: Webhook→beat pipeline, narrative position, story arcs
     - **Spiral Memory**: Layered memory descent, pattern search, review queue
     - **Storytelling**: Session-based story generation with AI
@@ -303,9 +303,9 @@ paths:
     post:
       summary: Generate a narrative scene
       description: |
-        Generate an immersive narrative scene from developer context through one of
-        three universe lenses: ENGINEER (The Builder), CEREMONY (The Keeper), or
-        STORY_ENGINE (The Weaver).
+        Generate an immersive narrative scene from developer context, read from one of
+        three perspectives: ENGINEER (The Builder), CEREMONY (The Keeper), or
+        STORY_ENGINE (The Weaver). `universe` is accepted as an alias of `perspective`.
       operationId: generateScene
       tags: [Live Story Monitor]
       requestBody:
@@ -314,7 +314,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/SceneRequest' }
             example:
-              universe: ENGINEER
+              perspective: ENGINEER
               contextLogs:
                 - type: action
                   content: "Refactored webhook handler"
@@ -374,9 +374,9 @@ paths:
           in: query
           description: Number of events to return
           schema: { type: integer, default: 20 }
-        - name: universe
+        - name: perspective
           in: query
-          description: Filter by universe
+          description: Filter by perspective
           schema:
             type: string
             enum: [ENGINEER, CEREMONY, STORY_ENGINE]
@@ -399,9 +399,9 @@ paths:
 
   /api/narrative-bridge/analyze:
     post:
-      summary: Analyze a webhook event through three-universe lenses
+      summary: Analyze a webhook event from three perspectives
       description: |
-        Transforms a raw GitHub webhook payload into a three-universe analysis
+        Transforms a raw GitHub webhook payload into a three-perspective analysis
         (engineer, ceremony, story_engine) with intent, confidence, and suggested flows.
       operationId: analyzeWebhookEvent
       tags: [Narrative Bridge]
@@ -421,10 +421,10 @@ paths:
                   additionalProperties: {}
       responses:
         '200':
-          description: Three-universe analysis
+          description: Three-perspective analysis
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ThreeUniverseAnalysis' }
+              schema: { $ref: '#/components/schemas/ThreePerspectiveAnalysis' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '500': { $ref: '#/components/responses/ServerError' }
       x-openai-isConsequential: false
@@ -432,7 +432,7 @@ paths:
   /api/narrative-bridge/create-beat:
     post:
       summary: Create a story beat from an analysis
-      description: Convert a three-universe analysis into a persisted story beat for episode assembly.
+      description: Convert a three-perspective analysis into a persisted story beat for episode assembly.
       operationId: createNarrativeBeat
       tags: [Narrative Bridge]
       requestBody:
@@ -444,7 +444,7 @@ paths:
               required: [event_id, analysis, raw_payload]
               properties:
                 event_id: { type: string }
-                analysis: { $ref: '#/components/schemas/ThreeUniverseAnalysis' }
+                analysis: { $ref: '#/components/schemas/ThreePerspectiveAnalysis' }
                 raw_payload:
                   type: object
                   additionalProperties: {}
@@ -475,7 +475,7 @@ paths:
                   act: { type: integer, minimum: 1, maximum: 3 }
                   phase: { type: string }
                   recentBeats: { type: integer }
-                  leadUniverse:
+                  leadPerspective:
                     type: string
                     enum: [engineer, ceremony, story_engine]
                   timestamp: { type: string, format: date-time }
@@ -881,15 +881,15 @@ paths:
 
   /api/database-intelligence/three-ways-summary:
     get:
-      summary: Get three-universe database summary
+      summary: Get three-perspective database summary
       description: |
-        Returns a summary of Redis database state interpreted through the three
-        universes: Engineer (stats), Ceremony (relational health), Story Engine (narrative shape).
+        Returns a summary of Redis database state read from the three
+        perspectives: Engineer (stats), Ceremony (relational health), Story Engine (narrative shape).
       operationId: getThreeWaysSummary
       tags: [Database Intelligence]
       responses:
         '200':
-          description: Three-universe database summary
+          description: Three-perspective database summary
           content:
             application/json:
               schema:
@@ -940,7 +940,7 @@ paths:
               to: miette
               type: analysis_complete
               payload:
-                result: "Three-universe analysis done"
+                result: "Three-perspective analysis done"
                 beatId: "beat-2026-03-03-001"
               traceId: "trace-abc123"
       responses:
@@ -1108,7 +1108,7 @@ components:
       type: object
       properties:
         id: { type: string }
-        universe:
+        perspectiveType:
           type: string
           enum: [ENGINEER, CEREMONY, STORY_ENGINE]
         archetype: { type: string }
@@ -1118,26 +1118,31 @@ components:
 
     SceneRequest:
       type: object
-      required: [universe, contextLogs]
+      required: [contextLogs]
       properties:
+        perspective:
+          type: string
+          enum: [ENGINEER, CEREMONY, STORY_ENGINE]
         universe:
           type: string
           enum: [ENGINEER, CEREMONY, STORY_ENGINE]
+          deprecated: true
+          description: Accepted alias of perspective
         contextLogs:
           type: array
           items: { $ref: '#/components/schemas/ContextLog' }
         task: { type: string }
 
-    ThreeUniverseAnalysis:
+    ThreePerspectiveAnalysis:
       type: object
       properties:
         engineer:
-          $ref: '#/components/schemas/UniversePerspective'
+          $ref: '#/components/schemas/PerspectiveReading'
         ceremony:
-          $ref: '#/components/schemas/UniversePerspective'
+          $ref: '#/components/schemas/PerspectiveReading'
         story_engine:
-          $ref: '#/components/schemas/UniversePerspective'
-        lead_universe:
+          $ref: '#/components/schemas/PerspectiveReading'
+        lead_perspective:
           type: string
           enum: [engineer, ceremony, story_engine]
         coherence_score:
@@ -1145,7 +1150,7 @@ components:
           minimum: 0
           maximum: 1
 
-    UniversePerspective:
+    PerspectiveReading:
       type: object
       properties:
         intent: { type: string }
@@ -1231,6 +1236,6 @@ tags:
   - name: Ceremonial Diary
     description: Ceremony logs, intentions, reflections, walking entries
   - name: Database Intelligence
-    description: Three-universe database health and summary
+    description: Three-perspective database health and summary
   - name: A2A Messaging
     description: Agent-to-agent message passing via Redis queues

@@ -8,7 +8,7 @@ This document outlines the planned features, enhancements, and architectural goa
 - [x] **Configuration System**: Load and save configuration from `~/.config/miadi-code/config.json`
 - [x] **Engine Runner**: Abstracted engine execution logic
 - [x] **Session Management**: Remember and resume previous sessions
-- [x] **Three-Universe Processor**: Initial implementation of Engineer, Ceremony, and Story Engine perspectives
+- [x] **Three-Perspective Processor**: Initial implementation of Engineer, Ceremony, and Story Engine perspectives
 - [x] **Multi-Engine Support**: Gemini, Claude, Copilot, Ollama engines
 - [x] **Engine Feature Detection**: Capability matrix for feature gating
 
@@ -160,7 +160,7 @@ Only after Claude implementation is proven stable:
 
 - [ ] **Narrative Beat Generation**
   - Auto-create beats from interactions
-  - Multi-universe beat capture
+  - Multi-perspective beat capture
   - Story arc tracking
 
 - [ ] **LangGraph State Machine**
@@ -188,7 +188,7 @@ Only after Claude implementation is proven stable:
 
 ### 📝 Planned
 
-- [ ] **Formalize Universe State**: Structured state object for Three-Universe processor
+- [ ] **Formalize Perspective State**: Structured state object for Three-Perspective processor
 - [ ] **Plugin Architecture**: Enable community extensions
 - [ ] **Agent Swarm**: Multi-agent collaboration framework
 

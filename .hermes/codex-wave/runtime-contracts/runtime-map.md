@@ -277,7 +277,7 @@ Transcript-inquiry as a session pack:
 - `qmd_enrichment`: QMD search/query output refs.
 - `four_questions`: structural-thinking questions with source tracing.
 - `issue_draft`: draft GitHub issue body and labels/milestone if known.
-- `stc_seed`: desired outcome, current reality, action steps, parent chart/action refs, and universe/ceremony/story notes.
+- `stc_seed`: desired outcome, current reality, action steps, parent chart/action refs, and engineer/ceremony/story perspective notes.
 - `parent_context_decision`: why this run inherits, summarizes, forks, or starts fresh.
 
 ## Provider-neutral orchestration implications

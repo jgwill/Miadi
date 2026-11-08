@@ -1,11 +1,16 @@
-import { getAllArticles } from './lib/parseArticles';
+import { getAllArticles, isDraft } from './lib/parseArticles';
+import { currentMayWrite } from '@/lib/session';
 import { ArticleGrid } from './components/ArticleGrid';
 import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
-export default function ArticlesPage() {
-  const articles = getAllArticles();
+export default async function ArticlesPage() {
+  // Drafts and the writing door are for the people who may save an article
+  // (/api/articles takes the write tier); a visitor sees the published shelf
+  // (jgwill/Miadi#712).
+  const mayWrite = await currentMayWrite();
+  const articles = getAllArticles().filter((article) => mayWrite || !isDraft(article));
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
@@ -16,12 +21,14 @@ export default function ArticlesPage() {
             Narrative-technical research — themed by Four Directions
           </p>
         </div>
-        <Link
-          href="/articles/new"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-        >
-          + New Article
-        </Link>
+        {mayWrite ? (
+          <Link
+            href="/articles/new"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            + New Article
+          </Link>
+        ) : null}
       </div>
 
       {/* Direction legend */}

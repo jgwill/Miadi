@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server"
 import { CapabilityResolver } from "@/lib/capability-resolver"
 import { CachedDataLoader } from "@/lib/data-cache"
 import type { CapabilityResolveRequest, CapabilityResolveResponse } from "@/types/agent-system"
+import { requireApiAccess } from "@/lib/api-access"
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request)
+  if (denied) return denied
   try {
     const body: CapabilityResolveRequest = await request.json()
     

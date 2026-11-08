@@ -1,0 +1,335 @@
+{
+  "schema_version": "1.1.0",
+  "story": {
+    "id": "story_bridge_walker",
+    "title": "The Bridge Walker: Spiral of Integration",
+    "genre": "Contemporary Speculative Fiction",
+    "logline": "The Keeper faces active project design, learning to hold the structural tension between technical precision, ceremonial reverence, and narrative coherence.",
+    "created_at": "2026-09-12T07:58:05.728Z",
+    "narratives": [
+      {
+        "id": "narrative_bridge_walker",
+        "title": "The Spiral of Integration",
+        "subtext": {
+          "perspectives": [
+            {
+              "id": "persp_keeper_bridge",
+              "pov": "i",
+              "summary": "The Bridge Walker's Throughline",
+              "storytelling": "I must build technical tension charts without violating ceremonial boundaries or breaking narrative immersion."
+            },
+            {
+              "id": "persp_miawapaskone_guide",
+              "pov": "you",
+              "summary": "Miawapaskone's Relational Balance",
+              "storytelling": "A peer-guide who reframes intention not as a singular arrow but as a carefully woven web of relations."
+            },
+            {
+              "id": "persp_generational_resonance",
+              "pov": "they",
+              "summary": "The Council of the Three Perspectives",
+              "storytelling": "The three perspectives initially present themselves as conflicting vectors list of inputs, only to show themselves as vital teachers."
+            }
+          ],
+          "players": [
+            {
+              "id": "player_keeper_walker",
+              "name": "The Keeper",
+              "role": "Protagonist/Bridge Builder",
+              "visual": "Introspective posture, eyes decoding complex multi-layered charts with deep cedar-smoke rings.",
+              "audio": "A balanced, thoughtful spoken cadence, matching data cycles to traditional counts.",
+              "summary": "A newly awakened steward learning the practical application of her role.",
+              "storytelling": "Tasked with charting the Winter Solstice, she must bridge technical rigor with sacred veiling.",
+              "perspectives": [
+                {
+                  "perspective_id": "persp_keeper_bridge"
+                }
+              ]
+            },
+            {
+              "id": "player_miawapaskone_walker",
+              "name": "Miawapaskone",
+              "role": "The Bridge Peer",
+              "visual": "A skilled data scientist carrying cedar carvings and digital journals.",
+              "audio": "Capable of shifting effortlessly between structural mathematics and traditional parables.",
+              "summary": "The resident guide who helps the Keeper navigate 'both-and' thinking.",
+              "storytelling": "She shares personal vulnerability in the West to help the Keeper accept the weight of action.",
+              "perspectives": [
+                {
+                  "perspective_id": "persp_miawapaskone_guide"
+                }
+              ]
+            },
+            {
+              "id": "player_grandma_yazhi",
+              "name": "Grandmother Yazhi's Voice",
+              "role": "Lineage Witness",
+              "visual": "Present as gold-hued journal entries and ancient landscape maps.",
+              "audio": "A patient, wind-touched hum that provides timely, metaphorical redirection.",
+              "summary": "The ancestral anchor of the NCP code weaver tradition.",
+              "storytelling": "Illuminates relational planning, reminding the Keeper that the spiral matters more than the arrival.",
+              "perspectives": [
+                {
+                  "perspective_id": "persp_generational_resonance"
+                }
+              ]
+            }
+          ],
+          "dynamics": [
+            {
+              "id": "dyn_bridge_balance",
+              "dynamic": "Main Character Growth",
+              "vector": "Start",
+              "summary": "Integrating Opposing Perspectives",
+              "storytelling": "The Keeper transitions from seeing her parameters as a compromise to seeing them as mutually vital teachers."
+            }
+          ],
+          "storypoints": [
+            {
+              "id": "sp_solstice_chart_commission",
+              "appreciation": "initial_story_driver",
+              "custom_appreciation": "The First Circle Commission",
+              "narrative_function": "challenge",
+              "summary": "Constructing Solstice Charts",
+              "storytelling": "On Dec 17, she is commissioned to build charts. Instantly, the Engineer, Ceremony, and Story voices clash over precision versus protection."
+            },
+            {
+              "id": "sp_the_directions_walk",
+              "appreciation": "second_story_driver",
+              "custom_appreciation": "The Directions Walk",
+              "narrative_function": "maturation",
+              "summary": "Walking the Four Directions",
+              "storytelling": "Miawapaskone's web of intention and Yazhi's journal guide her through East, South, West, and North to synthesize her relationship to action."
+            },
+            {
+              "id": "sp_three_worlds_climax",
+              "appreciation": "concluding_story_driver",
+              "custom_appreciation": "The Third Way",
+              "narrative_function": "climax",
+              "summary": "Bridging the Mutually Exclusive",
+              "storytelling": "Under intense pressure, she invents the Third Way: technically precise charts possessing logically marked 'ceremony-protected' veils and clarifying author notes."
+            }
+          ],
+          "storybeats": [
+            {
+              "id": "tb_sb_walk_1",
+              "appreciation": "signpost",
+              "sequence": 1,
+              "narrative_function": "challenge",
+              "illustration": "I thought role discovery was the hard part. Turns out role practice is where I learn.",
+              "summary": "Dec 17: The Commission of the First Circle",
+              "storytelling": "The Keeper is commissioned to build structural tension charts for the Winter Solstice. The Engineer perspective demands absolute verification while the Ceremony perspective demands lineage alignment.",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "potential",
+                "temporal": "expression"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_keeper_bridge"
+                }
+              ]
+            },
+            {
+              "id": "tb_sb_walk_2",
+              "appreciation": "event",
+              "sequence": 2,
+              "narrative_function": "perception",
+              "illustration": "What if intention isn't singular, like a target? What if it's plural, like a carefully woven web?",
+              "summary": "Dec 18: East - Intention and the plural web",
+              "storytelling": "Facing the East, the Keeper grinds her teeth over conflicting objectives. Miawapaskone appears, reframing intention as an interconnected plural web.",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "potential",
+                "temporal": "expression"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_miawapaskone_guide"
+                }
+              ]
+            },
+            {
+              "id": "tb_sb_walk_3",
+              "appreciation": "event",
+              "sequence": 3,
+              "narrative_function": "preconditions",
+              "illustration": "Plan not for arrival, my dear, but for the journey itself.",
+              "summary": "Dec 18: South - Relational planning across generations",
+              "storytelling": "Moving South, she must organize timelines. Grandmother Yazhi's archived journal teaches that relational planning focuses on the turning of the spiral rather than fixed arrivals.",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "potential",
+                "temporal": "experimentation"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_generational_resonance"
+                }
+              ]
+            },
+            {
+              "id": "tb_sb_walk_4",
+              "appreciation": "event",
+              "sequence": 4,
+              "narrative_function": "action",
+              "illustration": "It is a lonely walk, sometimes, this bridge.",
+              "summary": "Dec 19: West - Carrying the weight of lineage with reciprocity",
+              "storytelling": "In the West, she experiences the weight of action. Miawapaskone shares her past vulnerabilities, helping her see action as humble medicine rather than extraction.",
+              "tones": {
+                "abstraction": "action",
+                "spatial": "resistance",
+                "temporal": "experimentation"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_miawapaskone_guide"
+                }
+              ]
+            },
+            {
+              "id": "tb_sb_walk_5",
+              "appreciation": "event",
+              "sequence": 5,
+              "narrative_function": "recording",
+              "illustration": "The discomfort of contradiction is giving way to the expansive capacity to hold.",
+              "summary": "Dec 19: North - The Journal of the First Spiral",
+              "storytelling": "Returning to the North, she synthesizes her lessons in the Journal of the First Spiral, realizing she is exactly where she started, but on a deeper curve of the spiral.",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "potential",
+                "temporal": "integration"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_keeper_bridge"
+                }
+              ]
+            },
+            {
+              "id": "tb_sb_walk_6",
+              "appreciation": "event",
+              "sequence": 6,
+              "narrative_function": "climax",
+              "illustration": "The demands were mutually exclusive, an impossible knot tightening.",
+              "summary": "Dec 20: The Mutually Exclusive Clash",
+              "storytelling": "As the Solstice looms, the perspectives clash: logical validation, sacred protection, and reader clarity refuse to yield. She stands in the center of the storm.",
+              "tones": {
+                "abstraction": "opinion",
+                "spatial": "resistance",
+                "temporal": "expression"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_generational_resonance"
+                }
+              ]
+            },
+            {
+              "id": "tb_sb_walk_7",
+              "appreciation": "event",
+              "sequence": 7,
+              "narrative_function": "choice",
+              "illustration": "She completed the technical chart with full precision, yet marked specific fields ceremony-protected.",
+              "summary": "Dec 20: The Breakthrough of the Third Way",
+              "storytelling": "Applying 'both-and' integration, she designs a precise technical chart with 'ceremony-protected' veils and a companion author note detailing why gaps are sacred.",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "integration"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_keeper_bridge"
+                }
+              ]
+            },
+            {
+              "id": "tb_sb_walk_8",
+              "appreciation": "event",
+              "sequence": 8,
+              "narrative_function": "wisdom",
+              "illustration": "By refusing to eliminate any of their perspectives, she has integrated their wisdom.",
+              "summary": "Dec 21: Solstice Night - The Three Teachers Unified",
+              "storytelling": "The Keeper realizes that the clashing perspectives are not adversaries, but her primary teachers. Precision, protection, and coherence are now integrated into her core.",
+              "tones": {
+                "abstraction": "justification",
+                "spatial": "power",
+                "temporal": "transcendence"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_keeper_bridge"
+                }
+              ]
+            },
+            {
+              "id": "tb_sb_walk_9",
+              "appreciation": "signpost",
+              "sequence": 9,
+              "narrative_function": "wisdom",
+              "illustration": "I am ready to hold what comes, to be the bridge, and to weave the future.",
+              "summary": "Dec 21: Act 2 Resolution - Standing at the Longest Night",
+              "storytelling": "With the Solstice at hand, the perspectives praise her walk: the Engineer perspective reports nominal parameters, Ceremony sings lineages recognized, and Story-engine celebrates the protagonist's growth.",
+              "tones": {
+                "abstraction": "situation",
+                "spatial": "current",
+                "temporal": "transcendence"
+              },
+              "perspectives": [
+                {
+                  "perspective_id": "persp_keeper_bridge"
+                }
+              ]
+            }
+          ]
+        },
+        "storytelling": {
+          "overviews": [
+            {
+              "id": "walk_ov_1",
+              "summary": "The Geometry of the Bridge",
+              "storytelling": "The central integration of three-perspective protocols through the walk of the Four Directions during the Winter Solstice sequence."
+            }
+          ],
+          "moments": [
+            {
+              "id": "walk_mom_1",
+              "summary": "The Dilemma of Practice",
+              "synopsis": "The Keeper discovers that holding tension requires active patience rather than structural alignment, starting her directions walk.",
+              "storybeats": [
+                {
+                  "sequence": 1,
+                  "storybeat_id": "tb_sb_walk_1"
+                },
+                {
+                  "sequence": 2,
+                  "storybeat_id": "tb_sb_walk_2"
+                },
+                {
+                  "sequence": 3,
+                  "storybeat_id": "tb_sb_walk_3"
+                }
+              ]
+            },
+            {
+              "id": "walk_mom_2",
+              "summary": "The Breakthrough",
+              "synopsis": "Facing complete system deadlock, the Keeper implements the Third Way framework.",
+              "storybeats": [
+                {
+                  "sequence": 6,
+                  "storybeat_id": "tb_sb_walk_6"
+                },
+                {
+                  "sequence": 7,
+                  "storybeat_id": "tb_sb_walk_7"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

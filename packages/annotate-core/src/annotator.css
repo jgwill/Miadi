@@ -1,0 +1,409 @@
+/*
+ * @miadi/annotate-core — the annotator's stylesheet. Colours come from CSS
+ * custom properties the renderer sets on `.annotate` from the theme, so a host
+ * restyles it by passing a theme (or overriding the properties), never by
+ * fighting a selector. Breakpoint 760px: below it controls are touch-sized and
+ * inputs are 16px so iOS does not zoom on focus.
+ */
+
+.annotate {
+  /* The thread sits beside its block when the annotator is wide, whatever the window. */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--annotate-text);
+  font-family: var(--annotate-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.annotate-head,
+.annotate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.annotate-title,
+.annotate-caption {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--annotate-muted);
+}
+
+.annotate-meta,
+.annotate-target,
+.annotate-by,
+.annotate-signed,
+.annotate-hint,
+.annotate-quiet {
+  font-size: 10px;
+  color: var(--annotate-muted);
+}
+
+.annotate-signed span {
+  color: var(--annotate-text);
+}
+
+.annotate-hint {
+  color: var(--annotate-accent);
+}
+
+.annotate-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.annotate-block {
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--annotate-surface);
+  border: 1px solid var(--annotate-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--annotate-text);
+}
+
+.annotate-block:hover {
+  border-color: color-mix(in srgb, var(--annotate-border) 60%, var(--annotate-text));
+}
+
+.annotate-block.is-selected {
+  border-color: var(--annotate-accent);
+  background: var(--annotate-selected);
+}
+
+.annotate-block pre {
+  margin: 0;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.annotate-block-kind {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--annotate-muted);
+  margin-bottom: 4px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* A block and its thread side by side, as a chat app opens a thread beside a
+   message. In an annotator narrower than 560px the thread goes under its block. */
+.annotate-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 32%);
+  gap: 8px;
+  align-items: start;
+}
+
+.annotate-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--annotate-border);
+  font-size: 11px;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.annotate-reactions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.annotate-react {
+  min-width: 40px;
+}
+
+.annotate-thread-count {
+  font-size: 10px;
+  color: var(--annotate-muted);
+}
+
+.annotate-thread-mark {
+  word-break: break-word;
+}
+
+/* Someone writing on this part, elsewhere: the host's presence feed. */
+.annotate-thread-presence {
+  font-size: 11px;
+  color: var(--annotate-muted);
+  word-break: break-word;
+}
+
+.annotate-thread-presence-who {
+  color: var(--annotate-accent);
+}
+
+.annotate-reply {
+  align-self: flex-start;
+  color: var(--annotate-muted);
+}
+
+.annotate-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.annotate-quote {
+  font-size: 10px;
+  color: var(--annotate-accent);
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.annotate-note,
+.annotate-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--annotate-surface);
+  border: 1px solid var(--annotate-border);
+  border-radius: 8px;
+  color: var(--annotate-text-strong);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 8px 10px;
+  outline: none;
+}
+
+.annotate-note {
+  resize: vertical;
+}
+
+.annotate-input {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.annotate-author-id {
+  width: 160px;
+}
+
+.annotate-author-name {
+  width: 120px;
+}
+
+.annotate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  border: 1px solid var(--annotate-border);
+  background: none;
+  color: var(--annotate-text);
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--annotate-accent) 24%, transparent);
+  touch-action: manipulation;
+}
+
+.annotate-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.annotate-btn-small {
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
+.annotate-btn-accent {
+  color: var(--annotate-accent);
+}
+
+.annotate-btn-primary {
+  background: var(--annotate-accent);
+  border-color: var(--annotate-accent);
+  color: var(--annotate-on-accent);
+  font-weight: 700;
+}
+
+/* The one button pressed on every mark, by thumb. */
+.annotate-btn-mark {
+  min-width: 104px;
+}
+
+/* Drawn by the stylesheet, not the platform: iOS Safari ignores a background on a
+   native select and showed a white control on the dark annotator. */
+select.annotate-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--annotate-surface);
+  background-image: linear-gradient(45deg, transparent 50%, var(--annotate-muted) 50%),
+    linear-gradient(135deg, var(--annotate-muted) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 24px;
+  color: var(--annotate-text);
+}
+
+.annotate-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.annotate-check input {
+  accent-color: var(--annotate-accent);
+  width: 16px;
+  height: 16px;
+}
+
+.annotate-box {
+  background: var(--annotate-panel);
+  border: 1px solid var(--annotate-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.annotate-mark {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.annotate-mark-author {
+  color: var(--annotate-accent);
+}
+
+.annotate-mark-author.is-unsigned,
+.annotate-mark-by,
+.annotate-mark-quote {
+  color: var(--annotate-muted);
+}
+
+.annotate-review,
+.annotate-redeliver {
+  margin: 0;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.annotate-redeliver {
+  word-break: break-all;
+  color: var(--annotate-success);
+}
+
+.annotate-ok {
+  color: var(--annotate-success);
+  font-size: 11px;
+}
+
+.annotate-held {
+  color: var(--annotate-accent);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.annotate-notice {
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--annotate-success) 45%, transparent);
+  background: var(--annotate-success-surface);
+  color: var(--annotate-success);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.annotate-error {
+  padding: 8px 10px;
+  background: var(--annotate-danger-surface);
+  border: 1px solid color-mix(in srgb, var(--annotate-danger) 45%, transparent);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--annotate-danger);
+}
+
+.annotate-footer {
+  font-size: 10px;
+  color: var(--annotate-muted);
+  word-break: break-all;
+}
+
+.annotate-btn:focus-visible,
+.annotate-block:focus-visible,
+.annotate-note:focus-visible,
+.annotate-input:focus-visible,
+.annotate-check input:focus-visible {
+  outline: 2px solid var(--annotate-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .annotate-btn {
+    min-height: 44px;
+  }
+  .annotate-note,
+  .annotate-input {
+    font-size: 16px;
+  }
+}
+
+@container (max-width: 560px) {
+  .annotate-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .annotate-thread {
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annotate-blocks {
+    scroll-behavior: auto;
+  }
+}
+
+/* Inline, the note box is under its block and spans the part, thread column included. */
+.annotate-part > .annotate-composer {
+  grid-column: 1 / -1;
+  padding: 8px 0 4px;
+  border-top: 1px dashed var(--annotate-border);
+}
+
+.annotate-review-box > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.annotate-review-box[open] > summary {
+  margin-bottom: 4px;
+}

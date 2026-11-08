@@ -68,12 +68,32 @@ export function Pill({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Renders a full jgwill/Miadi#NNN reference as a link to the issue.
- * A bare #NNN is never rendered — the owner/repo prefix is the whole point.
+ * Renders an owner/repo#NNN reference as a link to that issue, in that repository.
+ *
+ * The owner/repo prefix is the whole point, so it is honoured rather than assumed:
+ * `miadisabelle/workspace#63` links to miadisabelle/workspace, not to this repo.
+ * A bare `#NNN` carries no repository and is rendered as inert text — a number
+ * without an owner resolves against whichever repository the reader happens to be
+ * standing in, which is how a reference silently points at the wrong door.
  */
 export function IssuePill({ issue: issueRef, label }: { issue: string; label?: string }) {
-  const number = issueRef.split("#")[1] ?? ""
-  const href = `https://github.com/jgwill/Miadi/issues/${number}`
+  const match = issueRef.match(/^([\w.-]+)\/([\w.-]+)#(\d+)$/)
+
+  if (!match) {
+    return (
+      <span
+        title="No owner/repo prefix — this reference cannot be resolved to a repository."
+        className="inline-flex items-center gap-2 rounded-full border border-dashed border-neutral-700 px-2.5 py-1 font-mono text-xs text-neutral-500"
+      >
+        <span>{issueRef}</span>
+        {label && <span className="text-neutral-600">{label}</span>}
+      </span>
+    )
+  }
+
+  const [, owner, repo, number] = match
+  const href = `https://github.com/${owner}/${repo}/issues/${number}`
+
   return (
     <a
       href={href}

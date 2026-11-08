@@ -1,0 +1,71 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import { accessDoor } from "@/components/community/access-door"
+import { episodeHiddenFromReader } from "@/lib/chronicle-audience"
+import { pageTitle } from "@/lib/page-title"
+import { currentMayWrite } from "@/lib/session"
+import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
+import { getEpisodeRoom } from "../../lib/episodeRoom"
+import { readEpisodeDrawings } from "../../lib/drawings"
+import { companionLinks, readEpisodeCompanion } from "../../lib/episodeCompanion"
+import { companionHandoff } from "../../lib/handoff"
+import { companionStateDir, readCompanionPresence } from "../../lib/companionPresence"
+import { EpisodeConversation } from "../../components/EpisodeCompanion"
+import { PALETTE, FONT_SANS } from "../../lib/theme"
+
+export const dynamic = "force-dynamic"
+
+/**
+ * The whole conversation an episode held with its companion seat: the person's takes
+ * and the seat's replies in order, each with its playback, the seat, and the forks it
+ * drove. The room's Companion card links here (jgwill/Miadi#781).
+ */
+
+export async function generateMetadata({ params }: { params: Promise<{ episode: string }> }): Promise<Metadata> {
+  const episode = decodeURIComponent((await params).episode)
+  // An episode for the community keeps its name from a visitor, as its room does (jgwill/Miadi#712).
+  if (await episodeHiddenFromReader(episode)) return {}
+  const room = await getEpisodeRoom(episode, { episodeVoices: async () => [] })
+  if (!room) return {}
+  return { title: pageTitle(room.number !== undefined ? `E${String(room.number).padStart(3, "0")} Talk` : "Conversation") }
+}
+
+export default async function EpisodeConversationPage({ params }: { params: Promise<{ episode: string }> }) {
+  const episode = decodeURIComponent((await params).episode)
+
+  // The room's own door: an episode for the community asks a visitor to sign in (jgwill/Miadi#712).
+  if (await episodeHiddenFromReader(episode)) {
+    const door = await accessDoor("signed-in", "This episode is shared with the community; it is not public yet.")
+    if (door) return door
+  }
+
+  const room = await getEpisodeRoom(episode)
+  if (!room) notFound()
+
+  const mayWrite = await currentMayWrite()
+  const voicesRead = !room.ledgerUnread
+  const { thread, forks, takesWithheld } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite, voicesRead })
+  const links = mayWrite ? await companionLinks(episode, room.number, thread) : []
+  const handoff = mayWrite ? await companionHandoff(episode, room.number, thread, readCompanionPresence(companionStateDir(), room.name)) : null
+  const title = `E${room.number ?? ""} ${room.title ?? episode}`.trim()
+  // The drawings the room's board draws: a mark on one of them opens there.
+  const drawingFiles = thread.marks > 0 ? (readEpisodeDrawings(episode)?.drawings.map((d) => d.file) ?? []) : []
+
+  return (
+    <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
+      <EpisodeConversation
+        episode={episode}
+        thread={thread}
+        mayWrite={mayWrite}
+        links={links}
+        seats={COMPANION_SEATS}
+        forks={forks}
+        takesWithheld={takesWithheld}
+        voicesRead={voicesRead}
+        title={title}
+        drawingFiles={drawingFiles}
+        handoff={handoff}
+      />
+    </main>
+  )
+}

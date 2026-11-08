@@ -1,0 +1,7 @@
+# @miadi/jeremyai
+
+Private workspace package. Package metadata says `private: true`.
+
+Do not recommend registry installation.
+
+Use only inside the Miadi workspace as a melodic resonator layer over `@miadi/ava8`; it renders from ABC and keeps catalog, lineage, and consent metadata.

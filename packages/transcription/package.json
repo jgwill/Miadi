@@ -1,0 +1,58 @@
+{
+  "name": "@miadi/transcription",
+  "version": "0.3.6",
+  "description": "Read a capture's transcriptions by form and intent: label-grammar parsing, prose segmentation, and the semantic-correction advisory that warns and never rewrites. Reads both shapes \u2014 the episode-capture folder the recorder writes today and the legacy gmtermux composition manifest \u2014 into one routed decomposition unit. Reading only: producing words from audio belongs to @miadi/capture-service.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "miadi-transcription": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "miadi",
+    "transcription",
+    "composition",
+    "gmtermux",
+    "segmentation",
+    "intent",
+    "structural-tension",
+    "capture",
+    "episode-capture",
+    "decomposition"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/transcription"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@miadi/episodic-memory-schema": "workspace:^"
+  }
+}

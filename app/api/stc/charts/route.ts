@@ -1,9 +1,13 @@
+import { requireApiAccess } from "@/lib/api-access"
 /**
  * STC Workspace Charts API
  * Manage coaia-narrative charts in workspaces
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+// Every chart action is written through coaia-narrative's writer
+// (lib/stc/workspace-charts.ts); the git side is lib/stc/chart-commit.ts. P4,
+// jgwill/Miadi#679. A request may name the chart in its file with `chartId`.
 import {
   initializeWorkspaceChart,
   getWorkspaceChart,
@@ -13,22 +17,25 @@ import {
   addChartObservation,
   addChartActionStep,
   addChartNarrativeBeat,
-  autoCommitChartChanges,
   syncSTCFilesToChart,
-  isAutoCommitEnabled,
   updateChartDesiredOutcome,
   updateChartCurrentReality,
   deleteChartCurrentReality,
   updateChartActionStep,
   deleteChartActionStep,
   toggleChartActionStep,
+  completeChartActionStep,
   telescopeChartActionStep,
-} from '@/lib/stc/chart-manager';
+} from '@/lib/stc/workspace-charts';
+import { autoCommitChartChanges, isAutoCommitEnabled } from '@/lib/stc/chart-commit';
+import { recordIssueEvent, recordSubIssueEvent } from '@/lib/stc/issue-charts';
 
 /**
  * GET /api/stc/charts - List charts or get specific chart
  */
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(request.url);
     const repository = searchParams.get('repository');
@@ -80,6 +87,8 @@ export async function GET(request: NextRequest) {
  * Actions: initialize, add-observation, add-action, add-beat, commit, sync
  */
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     const body = await request.json();
     const { action, repository, name } = body;
@@ -92,9 +101,43 @@ export async function POST(request: NextRequest) {
     }
 
     switch (action) {
+      // One chart per GitHub issue, written through coaia-narrative/writer
+      // (lib/stc/issue-charts.ts). Replaces the one-line-per-event observation
+      // the issue bot used to append to the workspace chart. #679
+      case 'issue-event': {
+        if (!body.payload || typeof body.payload !== 'object') {
+          return NextResponse.json({ error: 'Missing required field: payload (the webhook body)' }, { status: 400 });
+        }
+        const result = await recordIssueEvent(repository, body.payload, {
+          action: typeof body.eventAction === 'string' && body.eventAction ? body.eventAction : undefined,
+          subject: typeof body.subject === 'string' && body.subject ? body.subject : null,
+          actor: typeof body.actor === 'string' && body.actor ? body.actor : null,
+        });
+        if (!result.success) {
+          return NextResponse.json({ success: false, error: result.error }, { status: result.status });
+        }
+        return NextResponse.json(result);
+      }
+
+      // A GitHub sub-issue link: the sub-issue's chart telescoped under its parent's.
+      case 'sub-issue-event': {
+        if (!body.payload || typeof body.payload !== 'object') {
+          return NextResponse.json({ error: 'Missing required field: payload (the webhook body)' }, { status: 400 });
+        }
+        const result = await recordSubIssueEvent(
+          repository,
+          body.payload,
+          typeof body.eventAction === 'string' && body.eventAction ? body.eventAction : undefined
+        );
+        if (!result.success) {
+          return NextResponse.json({ success: false, error: result.error }, { status: result.status });
+        }
+        return NextResponse.json(result);
+      }
+
       case 'initialize': {
         const opts = body.options || {};
-        const result = initializeWorkspaceChart(repository, {
+        const result = await initializeWorkspaceChart(repository, {
           chartName: name,
           desiredOutcome: opts.desiredOutcome || body.desiredOutcome,
           currentReality: opts.currentReality || body.currentReality,
@@ -119,7 +162,7 @@ export async function POST(request: NextRequest) {
           );
         }
         
-        const result = addChartObservation(repository, body.observation, name);
+        const result = await addChartObservation(repository, body.observation, name, body.chartId);
         
         if (!result.success) {
           return NextResponse.json({ error: result.error }, { status: 500 });
@@ -147,10 +190,11 @@ export async function POST(request: NextRequest) {
           );
         }
         
-        const result = addChartActionStep(repository, body.title, {
+        const result = await addChartActionStep(repository, body.title, {
           chartName: name,
           dueDate: body.dueDate,
           currentReality: body.currentReality,
+          chartId: body.chartId,
         });
         
         if (!result.success) {
@@ -180,17 +224,19 @@ export async function POST(request: NextRequest) {
           );
         }
         
-        const result = addChartNarrativeBeat(
+        const result = await addChartNarrativeBeat(
           repository,
           {
             title: body.title,
             act: body.act,
             type_dramatic: body.type_dramatic,
             description: body.description,
-            universes: body.universes,
+            perspective_types: body.perspective_types,
+            universes: body.universes, // accepted alias of perspective_types
             lessons: body.lessons,
           },
-          name
+          name,
+          body.chartId
         );
         
         if (!result.success) {
@@ -226,7 +272,7 @@ export async function POST(request: NextRequest) {
       }
 
       case 'sync': {
-        const result = syncSTCFilesToChart(repository);
+        const result = await syncSTCFilesToChart(repository);
         
         if (!result.success) {
           return NextResponse.json({ error: result.error }, { status: 500 });
@@ -246,7 +292,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        const result = updateChartDesiredOutcome(repository, body.text, name);
+        const result = await updateChartDesiredOutcome(repository, body.text, name, body.chartId);
         if (!result.success) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
@@ -265,7 +311,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        const result = updateChartCurrentReality(repository, body.index, body.text, name);
+        const result = await updateChartCurrentReality(repository, body.index, body.text, name, body.chartId);
         if (!result.success) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
@@ -284,7 +330,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        const result = deleteChartCurrentReality(repository, body.index, name);
+        const result = await deleteChartCurrentReality(repository, body.index, name, body.chartId);
         if (!result.success) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
@@ -303,7 +349,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        const result = updateChartActionStep(repository, body.actionId, body.text, name);
+        const result = await updateChartActionStep(repository, body.actionId, body.text, name);
         if (!result.success) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
@@ -322,7 +368,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        const result = deleteChartActionStep(repository, body.actionId, name);
+        const result = await deleteChartActionStep(repository, body.actionId, name);
         if (!result.success) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
@@ -334,6 +380,28 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: true, message: 'Action step deleted', autoCommitted: shouldCommitDA });
       }
 
+      // @miadi/code's completeAction sends this, with actionStepName (0.1.5 and
+      // earlier). It completes the step; it never toggles one back to pending.
+      case 'complete-action': {
+        const actionId = body.actionStepName || body.actionId;
+        if (!actionId) {
+          return NextResponse.json(
+            { error: 'Missing required field: actionStepName (or actionId)' },
+            { status: 400 }
+          );
+        }
+        const result = await completeChartActionStep(repository, actionId, name);
+        if (!result.success) {
+          return NextResponse.json({ error: result.error }, { status: 500 });
+        }
+        const shouldCommitCA = body.autoCommit === true ||
+          (body.autoCommit !== false && isAutoCommitEnabled(repository));
+        if (shouldCommitCA) {
+          autoCommitChartChanges(repository, `[coaia] Complete action: ${actionId}`);
+        }
+        return NextResponse.json({ success: true, completed: true, message: 'Action completed', autoCommitted: shouldCommitCA });
+      }
+
       case 'toggle-action': {
         if (!body.actionId) {
           return NextResponse.json(
@@ -341,7 +409,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        const result = toggleChartActionStep(repository, body.actionId, name);
+        const result = await toggleChartActionStep(repository, body.actionId, name);
         if (!result.success) {
           return NextResponse.json({ error: result.error }, { status: 500 });
         }
@@ -360,7 +428,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        const result = telescopeChartActionStep(
+        const result = await telescopeChartActionStep(
           repository,
           body.actionId,
           body.currentReality || 'Starting work on this action step',
@@ -384,7 +452,7 @@ export async function POST(request: NextRequest) {
 
       default:
         return NextResponse.json(
-          { error: `Unknown action: ${action}. Valid actions: initialize, add-observation, add-action, add-beat, update-desired-outcome, update-current-reality, delete-current-reality, update-action, delete-action, toggle-action, telescope-action, commit, sync` },
+          { error: `Unknown action: ${action}. Valid actions: initialize, add-observation, add-action, add-beat, update-desired-outcome, update-current-reality, delete-current-reality, update-action, delete-action, toggle-action, complete-action, telescope-action, commit, sync` },
           { status: 400 }
         );
     }

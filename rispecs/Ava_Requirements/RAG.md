@@ -3,7 +3,7 @@
 ## RISE Framework Specification
 
 **Version**: 1.0.0  
-**Status**: Draft  
+**Status**: Draft, contains outdated stuff but parts of this AI Companion needs are still valid
 **Phase**: Nindokendaan (Two-Eyed Research)  
 **Owner**: Ava (Digital Companion)
 

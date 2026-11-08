@@ -1,50 +1,33 @@
-import { getArticleBySlug, getArticleSlugs } from '../lib/parseArticles';
+import { getArticleBySlug, getArticleSlugs, isDraft } from '../lib/parseArticles';
+import { currentMayWrite } from '@/lib/session';
 import { notFound } from 'next/navigation';
-import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
+import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import Link from 'next/link';
-import { getManifest } from '@/app/chronicle/lib/getManifest';
-import { enrichManifest } from '@/app/chronicle/lib/inference';
-import {
-  isMiadiChronicleUri,
-  parseMiadiChronicleUri,
-  transformDirectives,
-} from '@/app/chronicle/lib/dsl';
-import { resolveChronicleRef } from '@/app/chronicle/lib/resolveRef';
-import type { ChronicleEntryView } from '@/app/chronicle/lib/types';
-import { ChronicleRef } from '../components/ChronicleRef';
+import { prepareReferences } from '@/app/chronicle/lib/references';
+import type { Metadata } from 'next';
+import { pageTitle } from '@/lib/page-title';
+
+export const metadata: Metadata = { title: pageTitle('Article') };
 
 export const dynamic = 'force-dynamic';
 
 /**
- * miadi-chronicle:// DSL wiring (rispecs/miadi-chronicle-dsl/SPEC.md):
- * 1. transformDirectives folds `{{ uri | opts }}` into standard links.
- * 2. The catalog is loaded once per request; the `a` override resolves each
- *    scheme-matching href synchronously from the markdown AST, so every link
- *    form (inline, autolink, reference-style, entity-decoded) gets a chip.
- * 3. urlTransform must whitelist the scheme — react-markdown's default
- *    strips protocols it does not know, which would blank every href.
+ * Chronicle, ceremony and circle references are rendered by the shared
+ * reference layer (app/chronicle/lib/references.tsx, SPEC §2–3, §7, §9):
+ * the directive pre-pass, the scheme allowance in urlTransform, and the `a`
+ * override that resolves each href from what was loaded for this reader.
  */
-const urlTransform = (url: string) =>
-  isMiadiChronicleUri(url) ? url : defaultUrlTransform(url);
-
 export default async function ArticleDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const article = getArticleBySlug(slug);
   if (!article) notFound();
+  // A draft is not on the public shelf (jgwill/Miadi#712).
+  const mayWrite = await currentMayWrite();
+  if (isDraft(article) && !mayWrite) notFound();
 
-  const content = transformDirectives(article.content);
-
-  let entries: ChronicleEntryView[] = [];
-  if (/miadi-chronicle:/i.test(content)) {
-    try {
-      entries = enrichManifest(await getManifest());
-    } catch {
-      // Missing/unreadable chronicle root (e.g. a host without the vessel):
-      // an empty catalog degrades every reference to an unresolved chip
-      // instead of failing the page.
-    }
-  }
+  const references = await prepareReferences([article.content]);
+  const content = references.transform(article.content);
 
   const DIRECTION_COLORS: Record<string, string> = {
     east: 'border-yellow-400 text-yellow-600 dark:text-yellow-400',
@@ -56,9 +39,19 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <Link href="/articles" className="text-sm text-muted-foreground hover:underline mb-4 inline-block">
-        ← Back to Articles
-      </Link>
+      <div className="flex items-center justify-between mb-4">
+        <Link href="/articles" className="text-sm text-muted-foreground hover:underline">
+          ← Back to Articles
+        </Link>
+        {mayWrite ? (
+          <Link
+            href={`/articles/${slug}/edit`}
+            className="text-sm px-3 py-1.5 rounded-lg border hover:bg-muted transition-colors"
+          >
+            ✏️ Edit
+          </Link>
+        ) : null}
+      </div>
 
       <div className={`border-l-4 ${dirClass} pl-6 mb-8`}>
         <h1 className="text-3xl font-bold mb-2">{article.title}</h1>
@@ -80,25 +73,8 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
       <article className="prose prose-lg dark:prose-invert max-w-none">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
-          urlTransform={urlTransform}
-          components={{
-            a: ({ node: _node, ...props }) => {
-              const { href, children } = props;
-              if (isMiadiChronicleUri(href)) {
-                const parsed = parseMiadiChronicleUri(href!);
-                if (parsed) {
-                  return (
-                    <ChronicleRef parsed={parsed} resolution={resolveChronicleRef(parsed, entries)}>
-                      {children}
-                    </ChronicleRef>
-                  );
-                }
-              }
-              // Spread, don't rebuild: `[t](url "title")` titles and GFM
-              // footnote back-ref attributes must survive the override.
-              return <a {...props} />;
-            },
-          }}
+          urlTransform={references.urlTransform}
+          components={{ a: references.a }}
         >
           {content}
         </ReactMarkdown>

@@ -48,7 +48,7 @@ version: "1.0.0"
 compatible_with: ["hermes.navigator.daemon.v1"]
 description: "Domain/Workspace context management — domain detection, focus, and session continuity"
 issue: "jgwill/Miadi#265"
-runtime: "hermes_navigator.cli"
+runtime: "tide_runtime.cli"
 entry_point: "runtime/tide-runtime"
 
 mode_gated:
@@ -242,7 +242,7 @@ PENDING → approved? → APPROVED → execute() → EXECUTED
 
 Actions expire after 10 minutes if not resolved (configurable).
 
-Lifecycle events append to `~/.hermes/audit/actions.ndjson`. Rejected, expired,
+Lifecycle events append to `~/.miadi/navigator/audit/actions.ndjson`. Rejected, expired,
 executed, and failed actions are terminal states and cannot be replayed by
 changing their status back to pending.
 
@@ -257,7 +257,7 @@ changing their status back to pending.
 
 **Safety rule:** `ACTIVE_CONTROLLER` mode must be explicitly enabled. It does not activate automatically, even if a skill call requests it. A mode error is returned to the caller.
 
-**Persistence:** Mode is stored in `~/.hermes/config.yml`. It survives daemon restarts.
+**Persistence:** Mode is stored in `~/.miadi/navigator/config.yml`. It survives daemon restarts.
 
 Recommended safety policy: controller mode downgrades to observer on daemon
 restart unless `persist_controller_across_restart: true` is explicitly set.

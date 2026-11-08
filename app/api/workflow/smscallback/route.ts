@@ -3,6 +3,7 @@
 
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
+import { smsIntakeDenied, urlWithoutSecret } from "@/lib/sms-intake"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -142,14 +143,18 @@ export interface AgentFriendlySMSEvent {
 
 // Handle both GET and POST for SMS/MMS callbacks from DID services
 async function handleSMSCallback(request: Request) {
+  // Only the configured provider may deliver (jgwill/Miadi#712).
+  const denied = smsIntakeDenied(request)
+  if (denied) return denied
+
   try {
-    const url = new URL(request.url)
+    const url = new URL(urlWithoutSecret(request))
     const searchParams = url.searchParams
 
     trace("sms.callback.received", { 
       searchParams: Object.fromEntries(searchParams), 
       method: request.method,
-      url: request.url,
+      url: url.toString(),
       paramCount: searchParams.size,
       hasBody: request.method === 'POST'
     })
@@ -222,9 +227,8 @@ async function handleSMSCallback(request: Request) {
 
     // Log all received data for debugging
     trace("sms.raw.request.debug", {
-      url: request.url,
+      url: url.toString(),
       method: request.method,
-      headers: Object.fromEntries(request.headers),
       searchParams: Object.fromEntries(searchParams),
       allParams: {
         // Try different parameter name variations

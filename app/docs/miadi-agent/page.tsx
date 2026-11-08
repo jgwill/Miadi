@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Miadi-Agent — Docs",
+  title: pageTitle("Miadi-Agent"),
   description: "Agentic runtime for the Miadi service boundary",
 }
 
@@ -12,11 +13,11 @@ flowchart TD
   subgraph Surfaces["Access surfaces"]
     direction LR
     Term["Standard terminal<br/>(local CLI)"]
-    Nav["Hermes Navigator<br/>(multiverse UI)"]
+    Nav["Hermes Navigator<br/>(multi-domain UI)"]
     TG["Telegram bot<br/>(mobile / remote)"]
   end
   Agent{{"Miadi-Agent<br/>orchestrator · session handles"}}
-  subgraph Universes["Domains (project contexts)"]
+  subgraph Domains["Domains (project contexts)"]
     direction LR
     Repos[("GitHub repos")]
     Issues[("Issues · project boards")]
@@ -115,8 +116,9 @@ const OWNERSHIP = [
 ]
 
 const NAV_ITEMS = [
-  { href: "/docs/miadi-agent/navigator", label: "Hermes Navigator", badge: "UI", desc: "Domain context surface — 8-section interactive docs" },
-  { href: "/docs/miadi-agent/tide", label: "Tide Cockpit", badge: "Live", desc: "Operator room for tide context, terminal inventory, peek, and reviewed steering" },
+  { href: "/docs/miadi-agent/tide", label: "Tide Cockpit", badge: "Live", desc: "ironsilk runtime, contract, client and /tide — read, answer and review agents in their panes, restore them after a reboot" },
+  { href: "/docs/miadi-agent/teams", label: "Teams", badge: "Live", desc: "Which team each agent session belongs to, read live from the kit's teams.json, and mct new to start a tmux session on one" },
+  { href: "/docs/miadi-agent/navigator", label: "Tide Navigator (design mock)", badge: "Mock", desc: "Design mock of the overlay, sessions, approvals and Telegram — not a running surface" },
   { href: "/docs/miadi-agent/terminal-ios", label: "Terminal iOS Compatibility", badge: "Mobile", desc: "xterm.js iOS fixes — keyboard, viewport, paste, renderer fallback" },
   { href: "/docs/miadi-agent/storyweaver", label: "Storyweaver Portal", badge: "Kit", desc: "13 agents · 9 skills · RISE pipeline — narrative orchestration kit" },
 ]
@@ -267,7 +269,7 @@ export default function MiadiAgentDocsPage() {
         </div>
 
         {/* System landscape */}
-        <Section id="system-landscape" eyebrow="System landscape" title="User · Surfaces · Agent · Universes">
+        <Section id="system-landscape" eyebrow="System landscape" title="User · Surfaces · Agent · Domains">
           <p className="text-base text-neutral-300 leading-relaxed mb-5">
             One picture before the architecture: the user reaches the Miadi-Agent through several access surfaces.
             The agent holds <em className="text-neutral-100">session handles</em> — the gold-weighted threads — and

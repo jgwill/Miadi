@@ -11,6 +11,11 @@
 **Survey Artefact:** `f44563e6-c4fd-49ab-a12f-2d72a5c9028c`
 **Date:** 2026-05-19
 
+> **State-root note (2026-09-29):** the daemon, `domains.yml` and `daemon.sock` live under
+> `MIADI_HOME` (default `~/.miadi/navigator`). The Zellij ingest script and
+> `tide_runtime/zellij_bridge.py` still use `~/.hermes/zellij-events.ndjson` (`HERMES_HOME`,
+> `HERMES_EVENTS_FILE`). Moving the Zellij event file to the state root is migration debt.
+
 ---
 
 ## Core Creative Intent
@@ -32,13 +37,13 @@ This spec is grounded in:
 
 - `rispecs/tide-runtime/00-tide-runtime-master.spec.md`
 - `rispecs/tide-runtime/05-ui-surface.spec.md`
-- `runtime/tide-runtime/hermes_navigator/domain_detector.py`
-- `runtime/tide-runtime/hermes_navigator/context_engine.py`
-- `runtime/tide-runtime/hermes_navigator/daemon.py`
-- `runtime/tide-runtime/hermes_navigator/approval_queue.py`
+- `runtime/tide-runtime/tide_runtime/domain_detector.py`
+- `runtime/tide-runtime/tide_runtime/context_engine.py`
+- `runtime/tide-runtime/tide_runtime/daemon.py`
+- `runtime/tide-runtime/tide_runtime/approval_queue.py`
 - survey artefact `f44563e6-c4fd-49ab-a12f-2d72a5c9028c`
-- `runtime/tide-runtime/hermes_navigator/tui/app.py` — Textual TUI (659 lines, delivered; `tide studio` registered in `cli.py` line 2521)
-- `runtime/tide-runtime/hermes_navigator/zellij_bridge.py` — Python bridge (`ZellijEventBridge`, delivered)
+- `runtime/tide-runtime/tide_runtime/tui/app.py` — Textual TUI (659 lines, delivered; `tide studio` registered in `cli.py` line 2521)
+- `runtime/tide-runtime/tide_runtime/zellij_bridge.py` — Python bridge (`ZellijEventBridge`, delivered)
 - `runtime/hermes-navigator-plugin/` — Rust WASM scaffold (partial; ingest script + KDL layout outstanding)
 - RISE critique: `.pde/2605190203--6f129af3-0c46-473f-a55e-391d35f801e3/RISE-CRITIQUE-ZELLIJ.md`
 
@@ -134,7 +139,7 @@ Terminal emulator (Kitty / Konsole / foot)
       +-- hermes-status layout      <-- HermesNavPlugin renders here
 ```
 
-Both windows talk to the **single Tide Runtime daemon** via `~/.hermes/`.
+Both windows talk to the **single Tide Runtime daemon** via `~/.miadi/navigator/`.
 The daemon integrates tmux-polled context and Zellij-pushed events into one
 `ContextSnapshot`.
 
@@ -149,11 +154,11 @@ cd runtime/hermes-navigator-plugin
 cargo build --release --target wasm32-wasi
 
 # 3. Install
-cp target/wasm32-wasi/release/hermes_navigator_plugin.wasm \
+cp target/wasm32-wasi/release/tide_runtime_plugin.wasm \
    ~/.config/zellij/plugins/
 
 # 4. Reload without restarting Zellij
-# In any Zellij pane: Ctrl-g then :reload-plugin hermes_navigator_plugin
+# In any Zellij pane: Ctrl-g then :reload-plugin tide_runtime_plugin
 ```
 
 **Typical incremental compile time:** 5-15 s for a small plugin (cold: 60-90 s).
@@ -197,7 +202,7 @@ Tide Runtime already has a coherent runtime spine:
 - **domain detection** today driven by pane cwd, git remote, tmux naming, and
   environment signals
 - **observer/controller safety model** via `NavigatorMode` and `ApprovalQueue`
-- **Python daemon with Unix socket IPC** via `~/.hermes/daemon.sock`
+- **Python daemon with Unix socket IPC** via `~/.miadi/navigator/daemon.sock`
 - **desktop/UI line** already specified in `05-ui-surface.spec.md` as the
   R6a primary desktop surface (`tide studio` direction), separate from the
   tmux substrate
@@ -245,7 +250,7 @@ See sections below.
 This spec exports as:
 
 - Rust plugin: `runtime/hermes-navigator-plugin/` (spike scaffold produced)
-- Python bridge: `runtime/tide-runtime/hermes_navigator/zellij_bridge.py` (spike scaffold produced)
+- Python bridge: `runtime/tide-runtime/tide_runtime/zellij_bridge.py` (spike scaffold produced)
 - Derived daemon snapshot: `~/.hermes/context-snapshot.json`
 - Local event ingress (Phase 1): `~/.hermes/zellij-events.ndjson` (append-only file via `run_command`)
 - Local event ingress (Phase 2, deferred): `~/.hermes/zellij-events.sock` (Unix domain socket)
@@ -533,7 +538,7 @@ Suggested enhanced render using Zellij ribbons:
 
 ## Component 2 — `ZellijEventBridge`
 
-**Target file:** `runtime/tide-runtime/hermes_navigator/zellij_bridge.py`
+**Target file:** `runtime/tide-runtime/tide_runtime/zellij_bridge.py`
 
 ### Purpose
 
@@ -544,7 +549,7 @@ high-confidence substrate adapter.
 ### Public types
 
 > **RISE note (v0.3):** Implementation class is `ZellijEventBridge` (not `HermesZellijBridge`).
-> File: `runtime/tide-runtime/hermes_navigator/zellij_bridge.py`.
+> File: `runtime/tide-runtime/tide_runtime/zellij_bridge.py`.
 
 ```python
 from __future__ import annotations
@@ -553,7 +558,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 
-from hermes_navigator.models import DomainMatch
+from tide_runtime.models import DomainMatch
 
 @dataclass
 class ZellijEvent:
@@ -708,7 +713,7 @@ layout:
       borderless: true
       size: 2
       plugin:
-        location: file:~/.config/zellij/plugins/hermes_navigator_plugin.wasm
+        location: file:~/.config/zellij/plugins/tide_runtime_plugin.wasm
         configuration:
           ingest_script: tide-zellij-ingest
           snapshot_path: ~/.hermes/context-snapshot.json
@@ -725,7 +730,7 @@ layout {
     pane split_direction="vertical" {
         pane
         pane size=2 borderless=true {
-            plugin location="file:~/.config/zellij/plugins/hermes_navigator_plugin.wasm" {
+            plugin location="file:~/.config/zellij/plugins/tide_runtime_plugin.wasm" {
                 ingest_script "tide-zellij-ingest"
                 snapshot_path "~/.hermes/context-snapshot.json"
             }
@@ -751,9 +756,9 @@ Zellij is an augmentation surface, not a fork in system identity.
 
 1. **tmux and Zellij may run simultaneously** in different terminal windows/tabs
 2. **one Tide Runtime daemon** serves both
-3. **one domain registry** (`~/.hermes/domains.yml`) governs both
+3. **one domain registry** (`~/.miadi/navigator/domains.yml`) governs both
 4. **one approval queue** remains authoritative
-5. **one daemon query socket** (`~/.hermes/daemon.sock`) remains the public
+5. **one daemon query socket** (`~/.miadi/navigator/daemon.sock`) remains the public
    interface for CLI, `tide studio`, and Telegram
 6. **one Zellij event ingress** (`~/.hermes/zellij-events.ndjson` Phase 1; `.sock` Phase 2) feeds the daemon
 
@@ -895,7 +900,7 @@ _CONFIDENCE = {
 
 **Deliverables**
 
-- `hermes_navigator/zellij_bridge.py` ✅ (`ZellijEventBridge`, `ZellijEvent`, `run_forever`)
+- `tide_runtime/zellij_bridge.py` ✅ (`ZellijEventBridge`, `ZellijEvent`, `run_forever`)
 - `ZellijEvent` parser + `ZellijEventStream` ✅
 - `DomainMatch(signal_type="ZELLIJ_EVENT", confidence=85)` mapping ✅
 - `ContextEngine.ingest_external_match(source, surface_id, match, metadata)` method ❌ **MISSING — bridge silently no-ops without it**

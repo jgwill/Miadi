@@ -8,7 +8,7 @@
 **Issue:** jgwill/Miadi#404
 
 This packet grounds the next implementation wave of **tide-runtime** (the new
-name for **hermes-navigator**, the context-aware multiverse terminal runtime)
+name for **hermes-navigator**, the context-aware multi-domain terminal runtime)
 against **TmuxAI** (`github.com/alvinunreal/tmuxai`) and the wider 2026
 terminal-agent ecosystem.
 

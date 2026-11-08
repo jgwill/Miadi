@@ -77,7 +77,7 @@ Each episode carries **continuity fields** that build series narrative:
 
 ### C. Ceremonial Framework Integration
 
-Built on **Sean Wilson's Indigenous Research** methodology with Four Directions + Five-Phase spiral:
+Our framework of Four Directions + Five-Phase spiral, inspired by **Shawn Wilson's *Research Is Ceremony*** (the directions and phases below are ours, not Wilson's):
 
 **Four Directions** (navigation):
 - EAST (Mitakuye): Philosophical inquiry, vision

@@ -32,10 +32,10 @@ echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "🔑 Redis Key: $WEBHOOK_STRUCTURED_KEY" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🎭 Three Universe Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🔧 Engineer's World: New agent workspace initialized" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🟣 Ceremony World: Creative intention set, journey beginning" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🌸 Story Engine World: New chapter opening in the narrative" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎭 Three Perspective Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🔧 Engineer Perspective: New agent workspace initialized" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🟣 Ceremony Perspective: Creative intention set, journey beginning" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌸 Story Engine Perspective: New chapter opening in the narrative" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 LOG_FILE="/a/src/logs.miadi.log"
@@ -44,7 +44,7 @@ echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.newsession
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # NARRATIVE INTELLIGENCE PROCESSING
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Process through three-universe analysis (async, non-blocking)
+# Process through three-perspective analysis (async, non-blocking)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -x "$SCRIPT_DIR/narrative_processor.sh" ]; then
   echo "🌌 Invoking narrative intelligence..." | tee -a "$WEBHOOK_OUTPUT_FILE"

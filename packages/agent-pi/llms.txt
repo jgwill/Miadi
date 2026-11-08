@@ -1,0 +1,7 @@
+# packages/agent-pi
+
+Workspace/spec area. No package metadata was confirmed in this PR snapshot.
+
+Do not claim `pnpm add @miadi/agent-pi` unless a package manifest or registry package confirms it.
+
+Use this area for the conceptual plan/interpretation loop for agent participation and bounded agency.

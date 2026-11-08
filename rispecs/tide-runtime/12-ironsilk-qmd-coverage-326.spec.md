@@ -1,5 +1,9 @@
 # IronSilk QMD Coverage Pass for Tide Runtime #326
 
+> **History note (2026-09-29):** this records the 0.7.0 surface under the `hnavig` command,
+> as the lines below state. Today `pyproject.toml` names the distribution `ironsilk` and
+> declares one command, `tide`, which has every `hnavig <verb>` listed below (`tide --help`).
+
 Refs: jgwill/Miadi#326, jgwill/Miadi#300, jgwill/Miadi#294, jgwill/Miadi#250.
 
 Codename IronSilk names the Tide Runtime operator lineage that lets a

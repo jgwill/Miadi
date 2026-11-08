@@ -3,7 +3,14 @@
   "$id": "https://gmusic.local/schemas/assembly-voice/voice-message.schema.json",
   "title": "Assembly Voice Message",
   "type": "object",
-  "required": ["id", "timestamp", "text", "lang", "persona", "listened"],
+  "required": [
+    "id",
+    "timestamp",
+    "text",
+    "lang",
+    "persona",
+    "listened"
+  ],
   "properties": {
     "id": {
       "type": "string"
@@ -18,17 +25,26 @@
     },
     "lang": {
       "type": "string",
-      "enum": ["fr", "en"]
+      "enum": [
+        "fr",
+        "en"
+      ]
     },
     "persona": {
       "type": "string"
     },
     "audio_file": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "description": "Relative path such as audio/file.mp3. May be null for non-TTS messages."
     },
     "pwd": {
-      "type": ["string", "null"]
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "listened": {
       "type": "boolean"
@@ -41,6 +57,156 @@
     },
     "metadata": {
       "type": "object",
+      "additionalProperties": true
+    },
+    "episode_binding": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The episode this voice belongs to. Added 2026-08-13 (jgwill/Miadi#604), ruled by rispecs/voice-episode-binding/voice-episode-binding.spec.md § The Binding Record. Top-level, never a metadata entry, so a publisher's metadata cannot override where its voice lives. Written as an explicit null when unbound — absence and 'belongs to no episode' are different facts. Absent only on records that predate the field; metadata.episode remains the backfill-read for those. NOT in the top-level required list, for the same reason origin is not: pre-existing records must keep validating.",
+      "required": [
+        "schemaVersion",
+        "episode",
+        "nodeId",
+        "method",
+        "reason",
+        "attested",
+        "boundAt"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "episode": {
+          "type": "string",
+          "description": "Chronicle folder name, YYYY-MM-DD-episode-NNN-slug. The true key — never the number, which collides."
+        },
+        "nodeId": {
+          "type": "string",
+          "description": "chronicle:<episode>. Stamped by the server, never caller-supplied."
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "explicit-ref",
+            "voice-record-binding",
+            "session-origin",
+            "cwd",
+            "wheel-search",
+            "unresolved"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "description": "What was actually matched, in words a human can check. Never omitted."
+        },
+        "attested": {
+          "type": "string",
+          "enum": [
+            "declared",
+            "resolved",
+            "created"
+          ],
+          "description": "Who decided. Server's verdict, not the publisher's claim."
+        },
+        "boundAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the binding was made. Distinct from the record's timestamp."
+        },
+        "segment": {
+          "type": "string",
+          "description": "Segment stem (chapter-01, part-2a, interlude-01) when the voice belongs to a part of the episode. Grammar owned by segment-grammar.ts."
+        }
+      }
+    },
+    "origin": {
+      "type": "object",
+      "description": "Return address declared by the publisher, with serverHost/reach/attested stamped by the server. Added 2026-07-29 so a listener can answer the agent that published a message instead of guessing from global config. Permitted by this schema's own additionalProperties:true; documented here so it stops being invisible. NOT in the top-level `required` list, and deliberately so: since 2026-08-04 every publish path REFUSES a record without one (see checkOriginInput in src/origin.ts), but ~100 records predate that rule and must keep validating and rendering. Required on write, optional on read — the asymmetry is the point, not an oversight.",
+      "required": [
+        "schemaVersion",
+        "user",
+        "host",
+        "target",
+        "serverHost",
+        "reach",
+        "attested"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "user": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "target": {
+          "type": "object",
+          "description": "Discriminated on multiplexer. tmux carries session (durable); herdr carries workspace+pane and label, where label is the handle that survives a herdr restart and pane is not.",
+          "properties": {
+            "multiplexer": {
+              "type": "string",
+              "enum": [
+                "tmux",
+                "herdr",
+                "none"
+              ]
+            },
+            "session": {
+              "type": "string"
+            },
+            "window": {
+              "type": "string"
+            },
+            "pane": {
+              "type": "string"
+            },
+            "workspace": {
+              "type": "string"
+            },
+            "tab": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "agent": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "multiplexer"
+          ]
+        },
+        "serverHost": {
+          "type": "string",
+          "description": "Stamped by the server. Never accepted from the caller."
+        },
+        "reach": {
+          "type": "string",
+          "enum": [
+            "steerable",
+            "other-host",
+            "not-multiplexed",
+            "unknown"
+          ],
+          "description": "The server's verdict on answerability, not the publisher's claim."
+        },
+        "attested": {
+          "type": "string",
+          "enum": [
+            "self-declared",
+            "server"
+          ],
+          "description": "self-declared means nothing verified the publisher's claim about its own location. A listener must be shown this."
+        }
+      },
       "additionalProperties": true
     }
   },

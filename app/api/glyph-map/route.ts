@@ -1,8 +1,11 @@
+import { requireApiAccess } from "@/lib/api-access"
 import { NextResponse } from "next/server"
 import fs from "fs"
 import path from "path"
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     // Path to the GlyphMap.json file
     const filePath = path.join(process.cwd(), "data", "GlyphMap.json")

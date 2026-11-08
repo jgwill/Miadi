@@ -1,0 +1,2809 @@
+═══════════════════════════════════════════════════════════
+  Miadi refresh — mode: prod   prefix: /etc/jgwill
+═══════════════════════════════════════════════════════════
+→ Installing...
+Scope: all 54 workspace projects
+Already up to date
+Done in 2s using pnpm v11.24.0
+→ Building (server still serving; nothing has been stopped yet)...
+$ node packages/foundations/scripts/bundle.mjs && next build
+bundle: 23 packet(s), 150 file(s), 1 skill(s) → generated 2026-10-04
+▲ Next.js 16.3.5 (Turbopack)
+- Environments: .env.local, .env
+✓ Running next.config.mjs took 52ms
+- Experiments (use with caution):
+  · extensionAlias
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+✓ Compiled successfully in 8.3min
+  Skipping validation of types
+  Finished TypeScript config validation in 42ms ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/114) ...
+  Generating static pages using 11 workers (28/114) 
+  Generating static pages using 11 workers (56/114) 
+  Generating static pages using 11 workers (85/114) 
+✓ Generating static pages using 11 workers (114/114) in 573ms
+Turbopack build encountered 88 warnings:
+./lib/pde/tree-reader.ts:311:56
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 35552 files in [project]/
+  [90m309 |[0m ...Auto(folderPathOrUuid: string, baseDir: string = [32m'.pde'[0m): [33mPromise[0m<[33mPDETreeNode[0m> {
+  [90m310 |[0m ...uid.startsWith([32m'/'[0m) || folderPathOrUuid.includes([32m'.pde'[0m);
+[33m[1m>[0m [90m311 |[0m ...ute(baseDir) ? baseDir : path.resolve(process.cwd(), baseDir);
+  [90m    |[0m                             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m312 |[0m ...
+  [90m313 |[0m ...[90mectly[0m
+  [90m314 |[0m ...
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/pde/tree-reader.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/pde/tree-reader.ts
+    ./app/api/pde/consume/route.ts
+
+
+./lib/pde/tree-reader.ts:317:9
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 35552 files in [project]/
+  [90m315 |[0m     [36mconst[0m absPath = path.isAbsolute(folderPathOrUuid)
+  [90m316 |[0m       ? folderPathOrUuid
+[33m[1m>[0m [90m317 |[0m       : path.resolve(process.cwd(), folderPathOrUuid);
+  [90m    |[0m         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m318 |[0m     [36mtry[0m {
+  [90m319 |[0m       [36mreturn[0m [36mawait[0m readTree(absPath);
+  [90m320 |[0m     } [36mcatch[0m {
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/pde/tree-reader.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/pde/tree-reader.ts
+    ./app/api/pde/consume/route.ts
+
+
+./lib/stc/steering.ts:523:59
+Warning: The file pattern ('/ROOT/' <dynamic> | '/ROOT' <dynamic>) matches 35552 files in [project]/
+  [90m521 |[0m
+  [90m522 |[0m   [36mconst[0m helper = config.defaults.triageHelper;
+[33m[1m>[0m [90m523 |[0m   [36mconst[0m triageHelper = path.isAbsolute(helper) ? helper : path.join(process.cwd(), helper);
+  [90m    |[0m                                                           [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m524 |[0m
+  [90m525 |[0m   [36mreturn[0m {
+  [90m526 |[0m     bot,
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc/steering.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc/steering.ts
+    ./app/api/stc/triage/route.ts
+
+
+./lib/claude-code-executor.ts:170:25
+Warning: The file pattern ('/ROOT/aetherial-mcp-config.json' | <dynamic> | '/ROOT/mcp-config-agent-session-insights.all.json') matches 17776 files in [project]/
+  [90m168 |[0m     [36mfor[0m ([36mconst[0m { name, path } [36mof[0m configFiles) {
+  [90m169 |[0m       [36mtry[0m {
+[33m[1m>[0m [90m170 |[0m         [36mconst[0m content = readFileSync(path, [32m'utf-8'[0m);
+  [90m    |[0m                         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m171 |[0m         [36mconst[0m config: [33mMCPConfig[0m = [33mJSON[0m.parse(content);
+  [90m172 |[0m         [36mthis[0m.mcpConfigs.set(name, config);
+  [90m173 |[0m         console.log([32m`✅ Loaded MCP config: [0m${name[32m}`[0m);
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/claude-code-executor.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/claude-code-executor.ts
+    ./app/api/agent/stream/[executionId]/route.ts
+
+
+./app/chronicle/lib/episodeRoom.ts:278:24
+Warning: The file pattern ('null' | <dynamic> '/' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | <dynamic>) matches 35510 files in [project]/
+  [90m276 |[0m   [36mlet[0m names: string[]
+  [90m277 |[0m   [36mtry[0m {
+[33m[1m>[0m [90m278 |[0m     [36mconst[0m stat = [36mawait[0m fs.stat(dir)
+  [90m    |[0m                        [33m[1m^^^^^^^^^^^^[0m
+  [90m279 |[0m     [36mif[0m (!stat.isDirectory()) [36mreturn[0m [36mnull[0m
+  [90m280 |[0m     names = [36mawait[0m fs.readdir(dir)
+  [90m281 |[0m   } [36mcatch[0m {
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/chronicle/[episode]/audio/[file]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/episodeRoom.ts:280:19
+Warning: The file pattern ('null' | <dynamic> '/' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | <dynamic>) matches 70488 files in [project]/
+  [90m278 |[0m     [36mconst[0m stat = [36mawait[0m fs.stat(dir)
+  [90m279 |[0m     [36mif[0m (!stat.isDirectory()) [36mreturn[0m [36mnull[0m
+[33m[1m>[0m [90m280 |[0m     names = [36mawait[0m fs.readdir(dir)
+  [90m    |[0m                   [33m[1m^^^^^^^^^^^^^^^[0m
+  [90m281 |[0m   } [36mcatch[0m {
+  [90m282 |[0m     [36mreturn[0m [36mnull[0m
+  [90m283 |[0m   }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/chronicle/[episode]/audio/[file]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/storyShelf.ts:193:24
+Warning: The file pattern ('null' | <dynamic> '/' <dynamic> | '/home/mia/Documents/Twine/Stories/' <dynamic> | <dynamic> | '/home/mia/Documents/Twine/Stories' <dynamic>) matches 17776 files in [project]/
+  [90m191 |[0m
+  [90m192 |[0m   [36mtry[0m {
+[33m[1m>[0m [90m193 |[0m     [36mconst[0m stat = [36mawait[0m fs.stat(abs)
+  [90m    |[0m                        [33m[1m^^^^^^^^^^^^[0m
+  [90m194 |[0m     [36mif[0m (!stat.isFile()) [36mreturn[0m [36mnull[0m
+  [90m195 |[0m     [36mif[0m (stat.size > [33mMAX_STORY_BYTES[0m) [36mreturn[0m [36mnull[0m
+  [90m196 |[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/books/[story]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/lib/getManifest.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/storyShelf.ts:198:30
+Warning: The file pattern ('null' | <dynamic> '/' <dynamic> | '/home/mia/Documents/Twine/Stories/' <dynamic> | <dynamic> | '/home/mia/Documents/Twine/Stories' <dynamic>) matches 17776 files in [project]/
+  [90m196 |[0m
+  [90m197 |[0m     [36mconst[0m realRoot = [36mawait[0m fs.realpath(storiesRoot())
+[33m[1m>[0m [90m198 |[0m     [36mconst[0m realTarget = [36mawait[0m fs.realpath(abs)
+  [90m    |[0m                              [33m[1m^^^^^^^^^^^^^^^^[0m
+  [90m199 |[0m     [36mconst[0m prefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep
+  [90m200 |[0m     [36mif[0m (!realTarget.startsWith(prefix)) [36mreturn[0m [36mnull[0m
+  [90m201 |[0m     [36mif[0m (![33mHTML_EXT[0m.has(path.extname(realTarget).toLowerCase())) [36mreturn[0m [36mnull[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/books/[story]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/lib/getManifest.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/v/file-loader.ts:152:25
+Warning: The file pattern ('null' | <dynamic> '/index.html' | <dynamic> 'index.html' | <dynamic>) matches 17776 files in [project]/
+  [90m150 |[0m
+  [90m151 |[0m   [36mtry[0m {
+[33m[1m>[0m [90m152 |[0m     [36mconst[0m stats = [36mawait[0m fs.stat(filePath)
+  [90m    |[0m                         [33m[1m^^^^^^^^^^^^^^^^^[0m
+  [90m153 |[0m
+  [90m154 |[0m     [36mif[0m (!stats.isFile()) {
+  [90m155 |[0m       [36mreturn[0m { kind: [32m"error"[0m, message: [32m"The requested path is not a file."[0m, status: [35m400[0m }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./app/v/file-loader.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/v/file-loader.ts
+    ./app/v/asset/[...path]/route.ts
+
+  #3 [Server Component]:
+    ./app/v/file-loader.ts
+    ./app/e/file-editor.ts
+    ./app/e/edit-page.tsx
+    ./app/e/page.tsx
+
+
+./app/v/file-loader.ts:158:27
+Warning: The file pattern ('null' | <dynamic> '/index.html' | <dynamic> 'index.html' | <dynamic>) matches 17776 files in [project]/
+  [90m156 |[0m     }
+  [90m157 |[0m
+[33m[1m>[0m [90m158 |[0m     [36mconst[0m content = [36mawait[0m fs.readFile(filePath, [32m"utf8"[0m)
+  [90m    |[0m                           [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m159 |[0m     [36mconst[0m kind = extension === [32m".html"[0m || extension === [32m".htm"[0m ? [32m"html"[0m : [32m"markdown"[0m
+  [90m160 |[0m
+  [90m161 |[0m     [36mreturn[0m { kind, filePath, content }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./app/v/file-loader.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/v/file-loader.ts
+    ./app/v/asset/[...path]/route.ts
+
+  #3 [Server Component]:
+    ./app/v/file-loader.ts
+    ./app/e/file-editor.ts
+    ./app/e/edit-page.tsx
+    ./app/e/page.tsx
+
+
+./lib/pde/fs-store.ts:137:17
+Warning: The file pattern ('null' | <dynamic>) matches 17776 files in [project]/
+  [90m135 |[0m     [36mlet[0m entries: fs.[33mDirent[0m[] = []
+  [90m136 |[0m     [36mtry[0m {
+[33m[1m>[0m [90m137 |[0m       entries = fs.readdirSync(chronicle, { withFileTypes: [36mtrue[0m })
+  [90m    |[0m                 [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m138 |[0m     } [36mcatch[0m (e) {
+  [90m139 |[0m       console.warn([32m`[pde/fs-store] cannot read MIADI_CHRONICLE_ROOT [0m${chronicle[32m}: [0m${[33mStrin.[0m..
+  [90m140 |[0m     }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/pde/fs-store.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/pde/fs-store.ts
+    ./app/api/pde/consume/route.ts
+
+
+./packages/tide/src/annotate.ts:727:32
+Warning: The file pattern ('null' | <dynamic>) matches 17776 files in [project]/
+  [90m725 |[0m   [36mconst[0m file = [36mawait[0m findStoreFile(doc, storeRoot)
+  [90m726 |[0m   [36mif[0m (!file) [36mreturn[0m []
+[33m[1m>[0m [90m727 |[0m   [36mconst[0m rec = [33mJSON[0m.parse([36mawait[0m readFile(file, [32m"utf8"[0m)) [36mas[0m [33mStoreRecord[0m
+  [90m    |[0m                                [33m[1m^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m728 |[0m   [36mconst[0m text = (v: unknown) => ([36mtypeof[0m v === [32m"string"[0m ? v : [32m""[0m)
+  [90m729 |[0m   [36mreturn[0m (rec.annotations ?? [])
+  [90m730 |[0m     .map(a => ({
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/tide/annotate/marks/route.ts
+
+
+./packages/tide/src/annotate.ts:768:57
+Warning: The file pattern ('null' | <dynamic>) matches 17776 files in [project]/
+  [90m766 |[0m ...veStoreRoot()
+  [90m767 |[0m ...ndStoreFile(doc, storeRoot)
+[33m[1m>[0m [90m768 |[0m ...e ? recordIds([33mJSON[0m.parse([36mawait[0m readFile(before, [32m"utf8"[0m)) [36mas[0m [33mStoreRecord[0m) : [36mnew[0m [33mSet[0m<str...
+  [90m    |[0m                                   [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m769 |[0m ...
+  [90m770 |[0m ...ldMarkArgv(bin, doc, { ...input, kind }, occurrence), { timeoutMs: [35m20[0m_000 })
+  [90m771 |[0m ... exitError([32m"plannotator-tui --annotate"[0m, r)
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/tide/annotate/marks/route.ts
+
+
+./packages/tide/src/annotate.ts:775:32
+Warning: The file pattern ('null' | <dynamic>) matches 17776 files in [project]/
+  [90m773 |[0m   [36mconst[0m store = before ?? ([36mawait[0m findStoreFile(doc, storeRoot))
+  [90m774 |[0m   [36mif[0m (!store) [36mthrow[0m [36mnew[0m [33mTideError[0m([32m"the mark was written but its record was not found in t...[0m
+[33m[1m>[0m [90m775 |[0m   [36mconst[0m rec = [33mJSON[0m.parse([36mawait[0m readFile(store, [32m"utf8"[0m)) [36mas[0m [33mStoreRecord[0m
+  [90m    |[0m                                [33m[1m^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m776 |[0m   [36mconst[0m fresh = [36mnew[0m [33mSet[0m([...recordIds(rec)].filter(id => !idsBefore.has(id)))
+  [90m777 |[0m   [36mconst[0m attribution: [33mMarkAttribution[0m = input.basis ? { basis: input.basis, by: input.by ?..[36m.[0m
+  [90m778 |[0m   [36mconst[0m stamped = stampAuthor(rec, fresh, input.author, attribution)
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/tide/annotate/marks/route.ts
+
+
+./lib/plan-insight/readSessionContext.ts:185:22
+Warning: The file pattern ('null/_claude_user_inputs.jsonl' | <dynamic> '/_claude_user_inputs.jsonl' | 'null_claude_user_inputs.jsonl' | <dynamic> '_claude_user_inputs.jsonl' | 'null/hooks.jsonl' | <dynamic> '/hooks.jsonl' | 'nullhooks.jsonl' | <dynamic> 'hooks.jsonl' | 'null/context.jsonl' | <dynamic> '/context.jsonl' | 'nullcontext.jsonl' | <dynamic> 'context.jsonl' | 'null/' <dynamic> | <dynamic> '/' <dynamic> | 'null' <dynamic> | <dynamic>) matches 35510 files in [project]/
+  [90m183 |[0m
+  [90m184 |[0m   [36mfor[0m ([36mconst[0m fileName [36mof[0m [33mCONTEXT_FILES[0m) {
+[33m[1m>[0m [90m185 |[0m     [36mconst[0m filePath = join(realFolder, fileName)
+  [90m    |[0m                      [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m186 |[0m     [36mconst[0m lines = [36mawait[0m tryReadJsonl(filePath, [33mMAX_LINES_PER_FILE[0m)
+  [90m187 |[0m
+  [90m188 |[0m     [36mif[0m (lines === [36mnull[0m) {
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/plan-insight/readSessionContext.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/plan-insight/readSessionContext.ts
+    ./app/api/session/plan-insight/route.ts
+
+
+./packages/musical-composition-to-episode/dist/studio.js:75:27
+Warning: The file pattern (<dynamic> '/' <dynamic> '/' <dynamic> | '/srv/miadi/episodes/miadi-studio/' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | '/srv/miadi/episodes/miadi-studio' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | '/srv/miadi/episodes/miadi-studio/' <dynamic> | <dynamic> | '/srv/miadi/episodes/miadi-studio' <dynamic>) matches 70488 files in [project]/
+  [90m73 |[0m     [36mconst[0m matches = [];
+  [90m74 |[0m     [36mfor[0m ([36mconst[0m agent [36mof[0m [36mawait[0m listAgents(studio.studioRoot)) {
+[33m[1m>[0m [90m75 |[0m         [36mconst[0m candidate = join(studio.studioRoot, agent, trimmed);
+  [90m   |[0m                           [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m76 |[0m         [36mif[0m ([36mawait[0m isDirectory(candidate))
+  [90m77 |[0m             matches.push(candidate);
+  [90m78 |[0m     }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./packages/musical-composition-to-episode/dist/index.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/musical-composition-to-episode/dist/studio.js:106:38
+Warning: The file pattern (<dynamic> '/' <dynamic> '/' <dynamic> | '/srv/miadi/episodes/miadi-studio/' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | '/srv/miadi/episodes/miadi-studio' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | '/srv/miadi/episodes/miadi-studio/' <dynamic> | <dynamic> | '/srv/miadi/episodes/miadi-studio' <dynamic>) matches 70488 files in [project]/
+  [90m104 |[0m         }
+  [90m105 |[0m         [36mfor[0m ([36mconst[0m slug [36mof[0m entries)
+[33m[1m>[0m [90m106 |[0m             refs.push([36mawait[0m describe(join(shelf, slug), studio.studioRoot));
+  [90m    |[0m                                      [33m[1m^^^^^^^^^^^^^^^^^[0m
+  [90m107 |[0m     }
+  [90m108 |[0m     [36mreturn[0m refs;
+  [90m109 |[0m }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./packages/musical-composition-to-episode/dist/index.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/inquiry-weave/dist/chronicle-terminal.js:597:27
+Warning: The file pattern (<dynamic> '/' <dynamic> '/' <dynamic> | 'undefined/' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | 'undefined' <dynamic> '/' <dynamic> | <dynamic> '/' <dynamic> | 'undefined/' <dynamic> | <dynamic> | 'undefined' <dynamic>) matches 70488 files in [project]/
+  [90m595 |[0m ....foundationsRoot ?? readFoundationsRoot();
+  [90m596 |[0m ...
+[33m[1m>[0m [90m597 |[0m ...= join(root, parsed.slug, ...(parsed.file ? parsed.file.split([32m"/"[0m) : [[32m"README.md"[0m]));
+  [90m    |[0m      [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m598 |[0m ...(candidate)) {
+  [90m599 |[0m ...date;
+  [90m600 |[0m ... kind: [32m"readme"[0m, label: parsed.file ? [32m"file·packet"[0m : [32m"file·readme"[0m, url: fileUrl(cand...
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/inquiry-weave/dist/chronicle-terminal.js
+    ./app/api/rag/execute/route.ts
+
+  #2 [App Route]:
+    ./packages/inquiry-weave/dist/chronicle-terminal.js
+    ./packages/inquiry-weave/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/reviews/route.ts
+
+  #3 [Server Component]:
+    ./packages/inquiry-weave/dist/chronicle-terminal.js
+    ./packages/inquiry-weave/dist/index.js
+    ./app/chronicle/lib/attention.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./lib/stc-bot-detector.ts:370:20
+Warning: The file pattern (<dynamic> '/' <dynamic> | '/ROOT/.stc/commit-mention-ledger/' <dynamic> | <dynamic> | '/ROOT/.stc/commit-mention-ledger' <dynamic>) matches 35538 files in [project]/
+  [90m368 |[0m     [36mconst[0m id = createHash([32m'sha1'[0m).update([32m`[0m${repository[32m}|[0m${ref[32m}|[0m${bot[32m}`[0m).digest([32m'hex'[0m).sli...
+  [90m369 |[0m     [36mtry[0m {
+[33m[1m>[0m [90m370 |[0m       fs.mkdirSync(path.join(dir, id));
+  [90m    |[0m                    [33m[1m^^^^^^^^^^^^^^^^^^[0m
+  [90m371 |[0m     } [36mcatch[0m (error: any) {
+  [90m372 |[0m       [36mif[0m (error?.code === [32m'EEXIST'[0m) [36mreturn[0m [36mfalse[0m;
+  [90m373 |[0m       [36mthrow[0m error;
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc-bot-detector.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc-bot-detector.ts
+    ./app/api/workflow/webhook/route.ts
+
+
+./packages/musical-composition-to-episode/dist/studio.js:94:23
+Warning: The file pattern (<dynamic> '/' <dynamic> | '/srv/miadi/episodes/miadi-studio/' <dynamic> | <dynamic> | '/srv/miadi/episodes/miadi-studio' <dynamic>) matches 35510 files in [project]/
+  [90m92 |[0m     [36mconst[0m refs = [];
+  [90m93 |[0m     [36mfor[0m ([36mconst[0m agent [36mof[0m [36mawait[0m listAgents(studio.studioRoot)) {
+[33m[1m>[0m [90m94 |[0m         [36mconst[0m shelf = join(studio.studioRoot, agent);
+  [90m   |[0m                       [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m95 |[0m         [36mlet[0m entries;
+  [90m96 |[0m         [36mtry[0m {
+  [90m97 |[0m             entries = ([36mawait[0m readdir(shelf, { withFileTypes: [36mtrue[0m }))
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./packages/musical-composition-to-episode/dist/index.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/musical-composition-to-episode/dist/studio.js:97:30
+Warning: The file pattern (<dynamic> '/' <dynamic> | '/srv/miadi/episodes/miadi-studio/' <dynamic> | <dynamic> | '/srv/miadi/episodes/miadi-studio' <dynamic>) matches 35510 files in [project]/
+  [90m 95 |[0m         [36mlet[0m entries;
+  [90m 96 |[0m         [36mtry[0m {
+[33m[1m>[0m [90m 97 |[0m             entries = ([36mawait[0m readdir(shelf, { withFileTypes: [36mtrue[0m }))
+  [90m    |[0m                              [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m 98 |[0m                 .filter((entry) => entry.isDirectory() && !entry.name.startsWith([32m"."[0m))
+  [90m 99 |[0m                 .map((entry) => entry.name)
+  [90m100 |[0m                 .sort();
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./packages/musical-composition-to-episode/dist/index.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./lib/github-org-webhook.ts:21:10
+Warning: The file pattern (<dynamic> '/' <dynamic> | '/srv/miadi/org-events/' <dynamic> | <dynamic> | '/srv/miadi/org-events' <dynamic>) matches 35510 files in [project]/
+  [90m19 |[0m [36mexport[0m [36mfunction[0m orgEventsDir(org: string): string {
+  [90m20 |[0m   [36mconst[0m root = process.env.[33mMIADI_ORG_EVENTS_DIR[0m?.trim() || [32m"/srv/miadi/org-events"[0m;
+[33m[1m>[0m [90m21 |[0m   [36mreturn[0m join(root, org.toLowerCase());
+  [90m   |[0m          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m22 |[0m }
+  [90m23 |[0m
+  [90m24 |[0m [36mexport[0m [36mtype[0m [33mOrgDeliveryHeaders[0m = {
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/github-org-webhook.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/github-org-webhook.ts
+    ./app/api/workflow/webhook/org/[org]/route.ts
+
+
+./app/api/view-roots/route.ts:85:23
+Warning: The file pattern (<dynamic> '/CLAUDE.local.md' | <dynamic> 'CLAUDE.local.md' | <dynamic> '/.env' | <dynamic> '.env' | <dynamic> '/' <dynamic> | <dynamic>) matches 35514 files in [project]/
+  [90m83 |[0m   [36mfor[0m ([36mconst[0m secret [36mof[0m [[32m"CLAUDE.local.md"[0m, [32m".env"[0m]) {
+  [90m84 |[0m     [36mtry[0m {
+[33m[1m>[0m [90m85 |[0m       [36mawait[0m fs.access(path.join(real, secret));
+  [90m   |[0m                       [33m[1m^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m86 |[0m       [36mreturn[0m [32m`refused: [0m${real[32m} contains [0m${secret[32m}`[0m;
+  [90m87 |[0m     } [36mcatch[0m {
+  [90m88 |[0m       [90m/* absent is what we want */[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import trace:
+  App Route:
+    ./app/api/view-roots/route.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+
+./lib/stc/chart-manager.ts:1233:9
+Warning: The file pattern (<dynamic> '/STC.md' | <dynamic> 'STC.md' | <dynamic> '/STCGOAL.md' | <dynamic> 'STCGOAL.md' | <dynamic> '/STCISSUE.md' | <dynamic> 'STCISSUE.md' | <dynamic> '/STCMASTERY.md' | <dynamic> 'STCMASTERY.md' | <dynamic> '/' <dynamic> | <dynamic>) matches 17776 files in [project]/
+  [90m1231 |[0m   [36mfor[0m ([36mconst[0m stcFile [36mof[0m stcFiles) {
+  [90m1232 |[0m     [36mconst[0m filePath = path.join(workspacePath, stcFile);
+[33m[1m>[0m [90m1233 |[0m     [36mif[0m (fs.existsSync(filePath)) {
+  [90m     |[0m         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m1234 |[0m       [36mtry[0m {
+  [90m1235 |[0m         [36mconst[0m content = fs.readFileSync(filePath, [32m'utf-8'[0m);
+  [90m1236 |[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/stc/jsonl/route.ts
+
+
+./lib/stc/chart-manager.ts:1235:25
+Warning: The file pattern (<dynamic> '/STC.md' | <dynamic> 'STC.md' | <dynamic> '/STCGOAL.md' | <dynamic> 'STCGOAL.md' | <dynamic> '/STCISSUE.md' | <dynamic> 'STCISSUE.md' | <dynamic> '/STCMASTERY.md' | <dynamic> 'STCMASTERY.md' | <dynamic> '/' <dynamic> | <dynamic>) matches 17776 files in [project]/
+  [90m1233 |[0m     [36mif[0m (fs.existsSync(filePath)) {
+  [90m1234 |[0m       [36mtry[0m {
+[33m[1m>[0m [90m1235 |[0m         [36mconst[0m content = fs.readFileSync(filePath, [32m'utf-8'[0m);
+  [90m     |[0m                         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m1236 |[0m         
+  [90m1237 |[0m         [90m// Extract key sections from markdown[0m
+  [90m1238 |[0m         [36mconst[0m sections: [33mRecord[0m<string, string> = {};
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/stc/jsonl/route.ts
+
+
+./lib/stc/chart-manager.ts:1232:22
+Warning: The file pattern (<dynamic> '/STC.md' | <dynamic> 'STC.md' | <dynamic> '/STCGOAL.md' | <dynamic> 'STCGOAL.md' | <dynamic> '/STCISSUE.md' | <dynamic> 'STCISSUE.md' | <dynamic> '/STCMASTERY.md' | <dynamic> 'STCMASTERY.md' | <dynamic> '/' <dynamic> | <dynamic>) matches 35510 files in [project]/
+  [90m1230 |[0m   
+  [90m1231 |[0m   [36mfor[0m ([36mconst[0m stcFile [36mof[0m stcFiles) {
+[33m[1m>[0m [90m1232 |[0m     [36mconst[0m filePath = path.join(workspacePath, stcFile);
+  [90m     |[0m                      [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m1233 |[0m     [36mif[0m (fs.existsSync(filePath)) {
+  [90m1234 |[0m       [36mtry[0m {
+  [90m1235 |[0m         [36mconst[0m content = fs.readFileSync(filePath, [32m'utf-8'[0m);
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/stc/jsonl/route.ts
+
+
+./packages/episode-vessel/dist/ceremony.js:198:17
+Warning: The file pattern (<dynamic> '/ceremonies/' <dynamic> '/files.json' | <dynamic> 'ceremonies/' <dynamic> '/files.json' | <dynamic> '/ceremonies' <dynamic> '/files.json' | <dynamic> 'ceremonies' <dynamic> '/files.json' | <dynamic> '/ceremonies/' <dynamic> 'files.json' | <dynamic> 'ceremonies/' <dynamic> 'files.json' | <dynamic> '/ceremonies' <dynamic> 'files.json' | <dynamic> 'ceremonies' <dynamic> 'files.json' | <dynamic>) matches 17776 files in [project]/
+  [90m196 |[0m         relativePath: resolved.filesRelative,
+  [90m197 |[0m         attachments: readAttachments(resolved),
+[33m[1m>[0m [90m198 |[0m         exists: fs.existsSync(resolved.filesPath),
+  [90m    |[0m                 [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m199 |[0m     };
+  [90m200 |[0m }
+  [90m201 |[0m /**
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:92:10
+Warning: The file pattern (<dynamic> '/ceremonies/' <dynamic> '/notes.md' | <dynamic> 'ceremonies/' <dynamic> '/notes.md' | <dynamic> '/ceremonies' <dynamic> '/notes.md' | <dynamic> 'ceremonies' <dynamic> '/notes.md' | <dynamic> '/ceremonies/' <dynamic> 'notes.md' | <dynamic> 'ceremonies/' <dynamic> 'notes.md' | <dynamic> '/ceremonies' <dynamic> 'notes.md' | <dynamic> 'ceremonies' <dynamic> 'notes.md' | <dynamic>) matches 17776 files in [project]/
+  [90m90 |[0m [36mexport[0m [36mfunction[0m readCeremonyNote(episodePath, ceremonyId, options = {}) {
+  [90m91 |[0m     [36mconst[0m resolved = ceremonyPaths(episodePath, ceremonyId, options);
+[33m[1m>[0m [90m92 |[0m     [36mif[0m (!fs.existsSync(resolved.notesPath)) {
+  [90m   |[0m          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m93 |[0m         [36mreturn[0m { ceremonyId: resolved.id, relativePath: resolved.notesRelative, content: [32m".[0m..
+  [90m94 |[0m     }
+  [90m95 |[0m     [36mconst[0m stat = fs.lstatSync(resolved.notesPath);
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:99:18
+Warning: The file pattern (<dynamic> '/ceremonies/' <dynamic> '/notes.md' | <dynamic> 'ceremonies/' <dynamic> '/notes.md' | <dynamic> '/ceremonies' <dynamic> '/notes.md' | <dynamic> 'ceremonies' <dynamic> '/notes.md' | <dynamic> '/ceremonies/' <dynamic> 'notes.md' | <dynamic> 'ceremonies/' <dynamic> 'notes.md' | <dynamic> '/ceremonies' <dynamic> 'notes.md' | <dynamic> 'ceremonies' <dynamic> 'notes.md' | <dynamic>) matches 17776 files in [project]/
+  [90m 97 |[0m         [36mthrow[0m [36mnew[0m [33mEpisodePathError[0m([32m"Ceremony note is not a safe readable file"[0m);
+  [90m 98 |[0m     }
+[33m[1m>[0m [90m 99 |[0m     [36mconst[0m real = fs.realpathSync(resolved.notesPath);
+  [90m    |[0m                  [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m100 |[0m     [36mif[0m (!isContained(resolved.episodeDir, real)) {
+  [90m101 |[0m         [36mthrow[0m [36mnew[0m [33mEpisodePathError[0m([32m"Ceremony note escapes its episode"[0m);
+  [90m102 |[0m     }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:124:9
+Warning: The file pattern (<dynamic> '/ceremonies/' <dynamic> '/notes.md' | <dynamic> 'ceremonies/' <dynamic> '/notes.md' | <dynamic> '/ceremonies' <dynamic> '/notes.md' | <dynamic> 'ceremonies' <dynamic> '/notes.md' | <dynamic> '/ceremonies/' <dynamic> 'notes.md' | <dynamic> 'ceremonies/' <dynamic> 'notes.md' | <dynamic> '/ceremonies' <dynamic> 'notes.md' | <dynamic> 'ceremonies' <dynamic> 'notes.md' | <dynamic>) matches 17776 files in [project]/
+  [90m122 |[0m [36mexport[0m [36mfunction[0m seedCeremonyNote(episodePath, ceremonyId, markdown, options = {}) {
+  [90m123 |[0m     [36mconst[0m resolved = ceremonyPaths(episodePath, ceremonyId, options);
+[33m[1m>[0m [90m124 |[0m     [36mif[0m (fs.existsSync(resolved.notesPath)) {
+  [90m    |[0m         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m125 |[0m         [36mreturn[0m {
+  [90m126 |[0m             written: [36mfalse[0m,
+  [90m127 |[0m             relativePath: resolved.notesRelative,
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:151:9
+Warning: The file pattern (<dynamic> '/ceremonies/' <dynamic> '/notes.md' | <dynamic> 'ceremonies/' <dynamic> '/notes.md' | <dynamic> '/ceremonies' <dynamic> '/notes.md' | <dynamic> 'ceremonies' <dynamic> '/notes.md' | <dynamic> '/ceremonies/' <dynamic> 'notes.md' | <dynamic> 'ceremonies/' <dynamic> 'notes.md' | <dynamic> '/ceremonies' <dynamic> 'notes.md' | <dynamic> 'ceremonies' <dynamic> 'notes.md' | <dynamic>) matches 17776 files in [project]/
+  [90m149 |[0m     }
+  [90m150 |[0m     [36mconst[0m resolved = ceremonyPaths(episodePath, ceremonyId, options);
+[33m[1m>[0m [90m151 |[0m     [36mif[0m (fs.existsSync(resolved.notesPath)) {
+  [90m    |[0m         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m152 |[0m         [36mconst[0m stat = fs.lstatSync(resolved.notesPath);
+  [90m153 |[0m         [36mif[0m (stat.isSymbolicLink() || !stat.isFile()) {
+  [90m154 |[0m             [36mthrow[0m [36mnew[0m [33mEpisodePathError[0m([32m"Ceremony note must be a regular file"[0m);
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:156:44
+Warning: The file pattern (<dynamic> '/ceremonies/' <dynamic> '/notes.md' | <dynamic> 'ceremonies/' <dynamic> '/notes.md' | <dynamic> '/ceremonies' <dynamic> '/notes.md' | <dynamic> 'ceremonies' <dynamic> '/notes.md' | <dynamic> '/ceremonies/' <dynamic> 'notes.md' | <dynamic> 'ceremonies/' <dynamic> 'notes.md' | <dynamic> '/ceremonies' <dynamic> 'notes.md' | <dynamic> 'ceremonies' <dynamic> 'notes.md' | <dynamic>) matches 17776 files in [project]/
+  [90m154 |[0m ... [33mEpisodePathError[0m([32m"Ceremony note must be a regular file"[0m);
+  [90m155 |[0m ...
+[33m[1m>[0m [90m156 |[0m ...Revision = revisionOf(fs.readFileSync(resolved.notesPath, [32m"utf8"[0m), stat);
+  [90m    |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m157 |[0m ...expectedRevision) {
+  [90m158 |[0m ... [33mEpisodeConflictError[0m([32m"These notes already exist. Read them and save with their revisi...[0m
+  [90m159 |[0m ...
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/inquiry-weave/dist/git-landing.js:76:13
+Warning: The file pattern (<dynamic> '/rebase-merge' | <dynamic> 'rebase-merge' | <dynamic> '/rebase-apply' | <dynamic> 'rebase-apply' | <dynamic> '/MERGE_HEAD' | <dynamic> 'MERGE_HEAD' | <dynamic> '/CHERRY_PICK_HEAD' | <dynamic> 'CHERRY_PICK_HEAD' | <dynamic> '/' <dynamic> | <dynamic>) matches 17776 files in [project]/
+  [90m74 |[0m     [36mconst[0m dir = gitDir.ok ? (gitDir.out.startsWith([32m"/"[0m) ? gitDir.out : join(gitRoot, gitDi...
+  [90m75 |[0m     [36mfor[0m ([36mconst[0m marker [36mof[0m [[32m"rebase-merge"[0m, [32m"rebase-apply"[0m, [32m"MERGE_HEAD"[0m, [32m"CHERRY_PICK_HEAD"[0m...
+[33m[1m>[0m [90m76 |[0m         [36mif[0m (existsSync(join(dir, marker))) {
+  [90m   |[0m             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m77 |[0m             [36mreturn[0m {
+  [90m78 |[0m                 ok: [36mfalse[0m,
+  [90m79 |[0m                 branch: branch.out,
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./app/api/rag/execute/route.ts
+
+  #2 [App Route]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./packages/inquiry-weave/dist/mint.js
+    ./app/api/chronicle/episodes/[ref]/land/route.ts
+
+  #3 [Server Component]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./packages/inquiry-weave/dist/index.js
+    ./lib/foundations.ts
+    ./app/foundations/[slug]/page.tsx
+
+
+./packages/inquiry-weave/dist/git-landing.js:76:24
+Warning: The file pattern (<dynamic> '/rebase-merge' | <dynamic> 'rebase-merge' | <dynamic> '/rebase-apply' | <dynamic> 'rebase-apply' | <dynamic> '/MERGE_HEAD' | <dynamic> 'MERGE_HEAD' | <dynamic> '/CHERRY_PICK_HEAD' | <dynamic> 'CHERRY_PICK_HEAD' | <dynamic> '/' <dynamic> | <dynamic>) matches 35510 files in [project]/
+  [90m74 |[0m     [36mconst[0m dir = gitDir.ok ? (gitDir.out.startsWith([32m"/"[0m) ? gitDir.out : join(gitRoot, gitDi...
+  [90m75 |[0m     [36mfor[0m ([36mconst[0m marker [36mof[0m [[32m"rebase-merge"[0m, [32m"rebase-apply"[0m, [32m"MERGE_HEAD"[0m, [32m"CHERRY_PICK_HEAD"[0m...
+[33m[1m>[0m [90m76 |[0m         [36mif[0m (existsSync(join(dir, marker))) {
+  [90m   |[0m                        [33m[1m^^^^^^^^^^^^^^^^^[0m
+  [90m77 |[0m             [36mreturn[0m {
+  [90m78 |[0m                 ok: [36mfalse[0m,
+  [90m79 |[0m                 branch: branch.out,
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./app/api/rag/execute/route.ts
+
+  #2 [App Route]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./packages/inquiry-weave/dist/mint.js
+    ./app/api/chronicle/episodes/[ref]/land/route.ts
+
+  #3 [Server Component]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./packages/inquiry-weave/dist/index.js
+    ./lib/foundations.ts
+    ./app/foundations/[slug]/page.tsx
+
+
+./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts:89:34
+Warning: The file pattern (<dynamic> '/undefined' | <dynamic> 'undefined' | <dynamic> '/' <dynamic> | <dynamic>) matches 35510 files in [project]/
+  [90m87 |[0m ...[90m Judge the resolved location, not the spelling: `a/../ceremonies/x` is[0m
+  [90m88 |[0m ...[90m still a ceremony's file.[0m
+[33m[1m>[0m [90m89 |[0m ...[36mnst[0m inside = path.relative(path.join(options.root, episode), resolved.path).split(path....
+  [90m   |[0m                               [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m90 |[0m ... (isOutsideTheRoom(inside) && !([36mawait[0m mayWrite(request))) {
+  [90m91 |[0m ...[36mreturn[0m noStore({ error: [32m"not_in_the_room"[0m, message: [32m"Ceremony notes and captures are no...[0m
+  [90m92 |[0m ...
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import trace:
+  App Route:
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+
+./lib/data-cache.ts:179:29
+Warning: The file pattern (<dynamic> | '/ROOT/data/capabilities.json') matches 17777 files in [project]/
+  [90m177 |[0m     [36mreturn[0m [36mthis[0m.cache.get([32m'capabilities'[0m, [36masync[0m () => {
+  [90m178 |[0m       [36mconst[0m capabilitiesPath = path.join(process.cwd(), [32m'data'[0m, [32m'capabilities.json'[0m)
+[33m[1m>[0m [90m179 |[0m       [36mconst[0m content = [36mawait[0m fs.readFile(capabilitiesPath, [32m'utf-8'[0m)
+  [90m    |[0m                             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m180 |[0m       [36mreturn[0m [33mJSON[0m.parse(content)
+  [90m181 |[0m     })
+  [90m182 |[0m   }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/session/start/route.ts
+
+
+./lib/data-cache.ts:168:29
+Warning: The file pattern (<dynamic> | '/ROOT/data/modes.json') matches 17777 files in [project]/
+  [90m166 |[0m     [36mreturn[0m [36mthis[0m.cache.get([32m'modes'[0m, [36masync[0m () => {
+  [90m167 |[0m       [36mconst[0m modesPath = path.join(process.cwd(), [32m'data'[0m, [32m'modes.json'[0m)
+[33m[1m>[0m [90m168 |[0m       [36mconst[0m content = [36mawait[0m fs.readFile(modesPath, [32m'utf-8'[0m)
+  [90m    |[0m                             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m169 |[0m       [36mreturn[0m [33mJSON[0m.parse(content)
+  [90m170 |[0m     })
+  [90m171 |[0m   }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/session/start/route.ts
+
+
+./lib/data-cache.ts:157:29
+Warning: The file pattern (<dynamic> | '/ROOT/data/personas.json') matches 17777 files in [project]/
+  [90m155 |[0m     [36mreturn[0m [36mthis[0m.cache.get([32m'personas'[0m, [36masync[0m () => {
+  [90m156 |[0m       [36mconst[0m personasPath = path.join(process.cwd(), [32m'data'[0m, [32m'personas.json'[0m)
+[33m[1m>[0m [90m157 |[0m       [36mconst[0m content = [36mawait[0m fs.readFile(personasPath, [32m'utf-8'[0m)
+  [90m    |[0m                             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m158 |[0m       [36mreturn[0m [33mJSON[0m.parse(content)
+  [90m159 |[0m     })
+  [90m160 |[0m   }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/session/start/route.ts
+
+
+./app/api/rag/execute/route.ts:177:12
+Warning: The file pattern (<dynamic> | '/ROOT/scripts/rag/flowise-query.sh') matches 17777 files in [project]/
+  [90m175 |[0m         || nodePath.join(process.cwd(), [32m'scripts'[0m, [32m'rag'[0m, [32m'flowise-query.sh'[0m);
+  [90m176 |[0m
+[33m[1m>[0m [90m177 |[0m       [36mif[0m (!existsSync(scriptPath)) {
+  [90m    |[0m            [33m[1m^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m178 |[0m         [36mreturn[0m [33mNextResponse[0m.json(
+  [90m179 |[0m           {
+  [90m180 |[0m             error: [32m'RAG worker unavailable'[0m,
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import trace:
+  App Route:
+    ./app/api/rag/execute/route.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+
+./app/chronicle/lib/storyShelf.ts:170:16
+Warning: The file pattern (<dynamic> | '/home/mia/Documents/Twine/Stories') matches 17776 files in [project]/
+  [90m168 |[0m   [36mif[0m (![33mHTML_EXT[0m.has(path.extname(name).toLowerCase())) [36mreturn[0m [36mnull[0m
+  [90m169 |[0m
+[33m[1m>[0m [90m170 |[0m   [36mconst[0m root = path.resolve(storiesRoot())
+  [90m    |[0m                [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m171 |[0m   [36mconst[0m target = path.resolve(root, name)
+  [90m172 |[0m   [36mconst[0m prefix = root.endsWith(path.sep) ? root : root + path.sep
+  [90m173 |[0m   [36mif[0m (!target.startsWith(prefix)) [36mreturn[0m [36mnull[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/books/[story]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/lib/getManifest.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/storyShelf.ts:197:28
+Warning: The file pattern (<dynamic> | '/home/mia/Documents/Twine/Stories') matches 17776 files in [project]/
+  [90m195 |[0m     [36mif[0m (stat.size > [33mMAX_STORY_BYTES[0m) [36mreturn[0m [36mnull[0m
+  [90m196 |[0m
+[33m[1m>[0m [90m197 |[0m     [36mconst[0m realRoot = [36mawait[0m fs.realpath(storiesRoot())
+  [90m    |[0m                            [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m198 |[0m     [36mconst[0m realTarget = [36mawait[0m fs.realpath(abs)
+  [90m199 |[0m     [36mconst[0m prefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep
+  [90m200 |[0m     [36mif[0m (!realTarget.startsWith(prefix)) [36mreturn[0m [36mnull[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/books/[story]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/lib/getManifest.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/musical-composition-to-episode/dist/linked.js:44:26
+Warning: The file pattern (<dynamic> | '/srv/miadi/episodes/miadi-chronicle') matches 17776 files in [project]/
+  [90m42 |[0m     [36mlet[0m entries;
+  [90m43 |[0m     [36mtry[0m {
+[33m[1m>[0m [90m44 |[0m         entries = ([36mawait[0m readdir(chronicleRoot, { withFileTypes: [36mtrue[0m }))
+  [90m   |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m45 |[0m             .filter((entry) => entry.isDirectory() && !entry.name.startsWith([32m"."[0m))
+  [90m46 |[0m             .map((entry) => entry.name)
+  [90m47 |[0m             .sort();
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/linked.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/linked.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/api/pde/milestone-chain/route.ts:528:28
+Warning: The file pattern (<dynamic> | 'null') matches 17776 files in [project]/
+  [90m526 |[0m           ]
+  [90m527 |[0m
+[33m[1m>[0m [90m528 |[0m           [36mconst[0m steerRaw = execFileSync(miacoBin!, steerArgs, {
+  [90m    |[0m                            [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m529 |[0m             encoding: [32m"utf8"[0m,
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m530 |[0m             timeout: [35m60[0m_000,
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m531 |[0m             cwd: retryWorkdir,
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m532 |[0m           })
+  [90m    |[0m [33m[1m^^^^^^^^^^^^[0m
+  [90m533 |[0m
+  [90m534 |[0m           [90m// Two-pass UUID extraction: JSON line first, then unanchored regex over full o...[0m
+  [90m535 |[0m           [90m// UUID_EXTRACT_RE (unanchored) is required here — UUID_VALIDATOR_RE anchors at.[0m..
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import trace:
+  App Route:
+    ./app/api/pde/milestone-chain/route.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+
+./lib/pde/steer-runner.ts:234:17
+Warning: The file pattern (<dynamic> | <dynamic> '/miaco' | <dynamic> 'miaco' | 'null') matches 17776 files in [project]/
+  [90m232 |[0m   running.set(uuid, job.id)
+  [90m233 |[0m
+[33m[1m>[0m [90m234 |[0m   [36mconst[0m child = spawn(bin, args, {
+  [90m    |[0m                 [33m[1m^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m235 |[0m     cwd: workdir,
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m236 |[0m     stdio: [[32m"ignore"[0m, [32m"pipe"[0m, [32m"pipe"[0m],
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m237 |[0m     env: { ...process.env, [33mPATH[0m: childPath(bin) },
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m238 |[0m   })
+  [90m    |[0m [33m[1m^^^^[0m
+  [90m239 |[0m
+  [90m240 |[0m   [36mlet[0m stdout = [32m""[0m
+  [90m241 |[0m   [36mlet[0m stderr = [32m""[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/pde/steer-runner.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/pde/steer-runner.ts
+    ./app/api/pde/[uuid]/steer/route.ts
+
+
+./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts:89:34
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m87 |[0m ...[90m Judge the resolved location, not the spelling: `a/../ceremonies/x` is[0m
+  [90m88 |[0m ...[90m still a ceremony's file.[0m
+[33m[1m>[0m [90m89 |[0m ...[36mnst[0m inside = path.relative(path.join(options.root, episode), resolved.path).split(path....
+  [90m   |[0m                               [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m90 |[0m ... (isOutsideTheRoom(inside) && !([36mawait[0m mayWrite(request))) {
+  [90m91 |[0m ...[36mreturn[0m noStore({ error: [32m"not_in_the_room"[0m, message: [32m"Ceremony notes and captures are no...[0m
+  [90m92 |[0m ...
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  App Route:
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+
+./app/api/pde/milestone-chain/route.ts:528:28
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m526 |[0m           ]
+  [90m527 |[0m
+[33m[1m>[0m [90m528 |[0m           [36mconst[0m steerRaw = execFileSync(miacoBin!, steerArgs, {
+  [90m    |[0m                            [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m529 |[0m             encoding: [32m"utf8"[0m,
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m530 |[0m             timeout: [35m60[0m_000,
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m531 |[0m             cwd: retryWorkdir,
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m532 |[0m           })
+  [90m    |[0m [33m[1m^^^^^^^^^^^^[0m
+  [90m533 |[0m
+  [90m534 |[0m           [90m// Two-pass UUID extraction: JSON line first, then unanchored regex over full o...[0m
+  [90m535 |[0m           [90m// UUID_EXTRACT_RE (unanchored) is required here — UUID_VALIDATOR_RE anchors at.[0m..
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: child_process.execFileSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  App Route:
+    ./app/api/pde/milestone-chain/route.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+
+./app/api/rag/execute/route.ts:177:12
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m175 |[0m         || nodePath.join(process.cwd(), [32m'scripts'[0m, [32m'rag'[0m, [32m'flowise-query.sh'[0m);
+  [90m176 |[0m
+[33m[1m>[0m [90m177 |[0m       [36mif[0m (!existsSync(scriptPath)) {
+  [90m    |[0m            [33m[1m^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m178 |[0m         [36mreturn[0m [33mNextResponse[0m.json(
+  [90m179 |[0m           {
+  [90m180 |[0m             error: [32m'RAG worker unavailable'[0m,
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  App Route:
+    ./app/api/rag/execute/route.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+
+./app/api/view-roots/route.ts:85:23
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m83 |[0m   [36mfor[0m ([36mconst[0m secret [36mof[0m [[32m"CLAUDE.local.md"[0m, [32m".env"[0m]) {
+  [90m84 |[0m     [36mtry[0m {
+[33m[1m>[0m [90m85 |[0m       [36mawait[0m fs.access(path.join(real, secret));
+  [90m   |[0m                       [33m[1m^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m86 |[0m       [36mreturn[0m [32m`refused: [0m${real[32m} contains [0m${secret[32m}`[0m;
+  [90m87 |[0m     } [36mcatch[0m {
+  [90m88 |[0m       [90m/* absent is what we want */[0m
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  App Route:
+    ./app/api/view-roots/route.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+
+./app/chronicle/lib/episodeRoom.ts:280:19
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m278 |[0m     [36mconst[0m stat = [36mawait[0m fs.stat(dir)
+  [90m279 |[0m     [36mif[0m (!stat.isDirectory()) [36mreturn[0m [36mnull[0m
+[33m[1m>[0m [90m280 |[0m     names = [36mawait[0m fs.readdir(dir)
+  [90m    |[0m                   [33m[1m^^^^^^^^^^^^^^^[0m
+  [90m281 |[0m   } [36mcatch[0m {
+  [90m282 |[0m     [36mreturn[0m [36mnull[0m
+  [90m283 |[0m   }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readdir(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/chronicle/[episode]/audio/[file]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/episodeRoom.ts:278:24
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m276 |[0m   [36mlet[0m names: string[]
+  [90m277 |[0m   [36mtry[0m {
+[33m[1m>[0m [90m278 |[0m     [36mconst[0m stat = [36mawait[0m fs.stat(dir)
+  [90m    |[0m                        [33m[1m^^^^^^^^^^^^[0m
+  [90m279 |[0m     [36mif[0m (!stat.isDirectory()) [36mreturn[0m [36mnull[0m
+  [90m280 |[0m     names = [36mawait[0m fs.readdir(dir)
+  [90m281 |[0m   } [36mcatch[0m {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.stat(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/chronicle/[episode]/audio/[file]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/episodeRoom.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/storyShelf.ts:197:28
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m195 |[0m     [36mif[0m (stat.size > [33mMAX_STORY_BYTES[0m) [36mreturn[0m [36mnull[0m
+  [90m196 |[0m
+[33m[1m>[0m [90m197 |[0m     [36mconst[0m realRoot = [36mawait[0m fs.realpath(storiesRoot())
+  [90m    |[0m                            [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m198 |[0m     [36mconst[0m realTarget = [36mawait[0m fs.realpath(abs)
+  [90m199 |[0m     [36mconst[0m prefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep
+  [90m200 |[0m     [36mif[0m (!realTarget.startsWith(prefix)) [36mreturn[0m [36mnull[0m
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.realpath(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/books/[story]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/lib/getManifest.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/storyShelf.ts:198:30
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m196 |[0m
+  [90m197 |[0m     [36mconst[0m realRoot = [36mawait[0m fs.realpath(storiesRoot())
+[33m[1m>[0m [90m198 |[0m     [36mconst[0m realTarget = [36mawait[0m fs.realpath(abs)
+  [90m    |[0m                              [33m[1m^^^^^^^^^^^^^^^^[0m
+  [90m199 |[0m     [36mconst[0m prefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep
+  [90m200 |[0m     [36mif[0m (!realTarget.startsWith(prefix)) [36mreturn[0m [36mnull[0m
+  [90m201 |[0m     [36mif[0m (![33mHTML_EXT[0m.has(path.extname(realTarget).toLowerCase())) [36mreturn[0m [36mnull[0m
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.realpath(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/books/[story]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/lib/getManifest.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/storyShelf.ts:193:24
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m191 |[0m
+  [90m192 |[0m   [36mtry[0m {
+[33m[1m>[0m [90m193 |[0m     [36mconst[0m stat = [36mawait[0m fs.stat(abs)
+  [90m    |[0m                        [33m[1m^^^^^^^^^^^^[0m
+  [90m194 |[0m     [36mif[0m (!stat.isFile()) [36mreturn[0m [36mnull[0m
+  [90m195 |[0m     [36mif[0m (stat.size > [33mMAX_STORY_BYTES[0m) [36mreturn[0m [36mnull[0m
+  [90m196 |[0m
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.stat(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/books/[story]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/lib/getManifest.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/chronicle/lib/storyShelf.ts:170:16
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m168 |[0m   [36mif[0m (![33mHTML_EXT[0m.has(path.extname(name).toLowerCase())) [36mreturn[0m [36mnull[0m
+  [90m169 |[0m
+[33m[1m>[0m [90m170 |[0m   [36mconst[0m root = path.resolve(storiesRoot())
+  [90m    |[0m                [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m171 |[0m   [36mconst[0m target = path.resolve(root, name)
+  [90m172 |[0m   [36mconst[0m prefix = root.endsWith(path.sep) ? root : root + path.sep
+  [90m173 |[0m   [36mif[0m (!target.startsWith(prefix)) [36mreturn[0m [36mnull[0m
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.resolve(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/books/[story]/route.ts
+
+  #3 [Server Component]:
+    ./app/chronicle/lib/storyShelf.ts
+    ./app/chronicle/lib/getManifest.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./app/v/file-loader.ts:158:27
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m156 |[0m     }
+  [90m157 |[0m
+[33m[1m>[0m [90m158 |[0m     [36mconst[0m content = [36mawait[0m fs.readFile(filePath, [32m"utf8"[0m)
+  [90m    |[0m                           [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m159 |[0m     [36mconst[0m kind = extension === [32m".html"[0m || extension === [32m".htm"[0m ? [32m"html"[0m : [32m"markdown"[0m
+  [90m160 |[0m
+  [90m161 |[0m     [36mreturn[0m { kind, filePath, content }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./app/v/file-loader.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/v/file-loader.ts
+    ./app/v/asset/[...path]/route.ts
+
+  #3 [Server Component]:
+    ./app/v/file-loader.ts
+    ./app/e/file-editor.ts
+    ./app/e/edit-page.tsx
+    ./app/e/page.tsx
+
+
+./app/v/file-loader.ts:152:25
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m150 |[0m
+  [90m151 |[0m   [36mtry[0m {
+[33m[1m>[0m [90m152 |[0m     [36mconst[0m stats = [36mawait[0m fs.stat(filePath)
+  [90m    |[0m                         [33m[1m^^^^^^^^^^^^^^^^^[0m
+  [90m153 |[0m
+  [90m154 |[0m     [36mif[0m (!stats.isFile()) {
+  [90m155 |[0m       [36mreturn[0m { kind: [32m"error"[0m, message: [32m"The requested path is not a file."[0m, status: [35m400[0m }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.stat(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./app/v/file-loader.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./app/v/file-loader.ts
+    ./app/v/asset/[...path]/route.ts
+
+  #3 [Server Component]:
+    ./app/v/file-loader.ts
+    ./app/e/file-editor.ts
+    ./app/e/edit-page.tsx
+    ./app/e/page.tsx
+
+
+./lib/claude-code-executor.ts:170:25
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m168 |[0m     [36mfor[0m ([36mconst[0m { name, path } [36mof[0m configFiles) {
+  [90m169 |[0m       [36mtry[0m {
+[33m[1m>[0m [90m170 |[0m         [36mconst[0m content = readFileSync(path, [32m'utf-8'[0m);
+  [90m    |[0m                         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m171 |[0m         [36mconst[0m config: [33mMCPConfig[0m = [33mJSON[0m.parse(content);
+  [90m172 |[0m         [36mthis[0m.mcpConfigs.set(name, config);
+  [90m173 |[0m         console.log([32m`✅ Loaded MCP config: [0m${name[32m}`[0m);
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFileSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/claude-code-executor.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/claude-code-executor.ts
+    ./app/api/agent/stream/[executionId]/route.ts
+
+
+./lib/data-cache.ts:157:29
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m155 |[0m     [36mreturn[0m [36mthis[0m.cache.get([32m'personas'[0m, [36masync[0m () => {
+  [90m156 |[0m       [36mconst[0m personasPath = path.join(process.cwd(), [32m'data'[0m, [32m'personas.json'[0m)
+[33m[1m>[0m [90m157 |[0m       [36mconst[0m content = [36mawait[0m fs.readFile(personasPath, [32m'utf-8'[0m)
+  [90m    |[0m                             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m158 |[0m       [36mreturn[0m [33mJSON[0m.parse(content)
+  [90m159 |[0m     })
+  [90m160 |[0m   }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/session/start/route.ts
+
+
+./lib/data-cache.ts:168:29
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m166 |[0m     [36mreturn[0m [36mthis[0m.cache.get([32m'modes'[0m, [36masync[0m () => {
+  [90m167 |[0m       [36mconst[0m modesPath = path.join(process.cwd(), [32m'data'[0m, [32m'modes.json'[0m)
+[33m[1m>[0m [90m168 |[0m       [36mconst[0m content = [36mawait[0m fs.readFile(modesPath, [32m'utf-8'[0m)
+  [90m    |[0m                             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m169 |[0m       [36mreturn[0m [33mJSON[0m.parse(content)
+  [90m170 |[0m     })
+  [90m171 |[0m   }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/session/start/route.ts
+
+
+./lib/data-cache.ts:179:29
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m177 |[0m     [36mreturn[0m [36mthis[0m.cache.get([32m'capabilities'[0m, [36masync[0m () => {
+  [90m178 |[0m       [36mconst[0m capabilitiesPath = path.join(process.cwd(), [32m'data'[0m, [32m'capabilities.json'[0m)
+[33m[1m>[0m [90m179 |[0m       [36mconst[0m content = [36mawait[0m fs.readFile(capabilitiesPath, [32m'utf-8'[0m)
+  [90m    |[0m                             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m180 |[0m       [36mreturn[0m [33mJSON[0m.parse(content)
+  [90m181 |[0m     })
+  [90m182 |[0m   }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/data-cache.ts
+    ./app/api/session/start/route.ts
+
+
+./lib/github-org-webhook.ts:21:10
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m19 |[0m [36mexport[0m [36mfunction[0m orgEventsDir(org: string): string {
+  [90m20 |[0m   [36mconst[0m root = process.env.[33mMIADI_ORG_EVENTS_DIR[0m?.trim() || [32m"/srv/miadi/org-events"[0m;
+[33m[1m>[0m [90m21 |[0m   [36mreturn[0m join(root, org.toLowerCase());
+  [90m   |[0m          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m22 |[0m }
+  [90m23 |[0m
+  [90m24 |[0m [36mexport[0m [36mtype[0m [33mOrgDeliveryHeaders[0m = {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/github-org-webhook.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/github-org-webhook.ts
+    ./app/api/workflow/webhook/org/[org]/route.ts
+
+
+./lib/pde/fs-store.ts:137:17
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m135 |[0m     [36mlet[0m entries: fs.[33mDirent[0m[] = []
+  [90m136 |[0m     [36mtry[0m {
+[33m[1m>[0m [90m137 |[0m       entries = fs.readdirSync(chronicle, { withFileTypes: [36mtrue[0m })
+  [90m    |[0m                 [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m138 |[0m     } [36mcatch[0m (e) {
+  [90m139 |[0m       console.warn([32m`[pde/fs-store] cannot read MIADI_CHRONICLE_ROOT [0m${chronicle[32m}: [0m${[33mStrin.[0m..
+  [90m140 |[0m     }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readdir(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/pde/fs-store.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/pde/fs-store.ts
+    ./app/api/pde/consume/route.ts
+
+
+./lib/pde/steer-runner.ts:234:17
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m232 |[0m   running.set(uuid, job.id)
+  [90m233 |[0m
+[33m[1m>[0m [90m234 |[0m   [36mconst[0m child = spawn(bin, args, {
+  [90m    |[0m                 [33m[1m^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m235 |[0m     cwd: workdir,
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m236 |[0m     stdio: [[32m"ignore"[0m, [32m"pipe"[0m, [32m"pipe"[0m],
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m237 |[0m     env: { ...process.env, [33mPATH[0m: childPath(bin) },
+  [90m    |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+[33m[1m>[0m [90m238 |[0m   })
+  [90m    |[0m [33m[1m^^^^[0m
+  [90m239 |[0m
+  [90m240 |[0m   [36mlet[0m stdout = [32m""[0m
+  [90m241 |[0m   [36mlet[0m stderr = [32m""[0m
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: child_process.spawn(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/pde/steer-runner.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/pde/steer-runner.ts
+    ./app/api/pde/[uuid]/steer/route.ts
+
+
+./lib/pde/tree-reader.ts:311:56
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m309 |[0m ...Auto(folderPathOrUuid: string, baseDir: string = [32m'.pde'[0m): [33mPromise[0m<[33mPDETreeNode[0m> {
+  [90m310 |[0m ...uid.startsWith([32m'/'[0m) || folderPathOrUuid.includes([32m'.pde'[0m);
+[33m[1m>[0m [90m311 |[0m ...ute(baseDir) ? baseDir : path.resolve(process.cwd(), baseDir);
+  [90m    |[0m                             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m312 |[0m ...
+  [90m313 |[0m ...[90mectly[0m
+  [90m314 |[0m ...
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.resolve(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/pde/tree-reader.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/pde/tree-reader.ts
+    ./app/api/pde/consume/route.ts
+
+
+./lib/pde/tree-reader.ts:317:9
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m315 |[0m     [36mconst[0m absPath = path.isAbsolute(folderPathOrUuid)
+  [90m316 |[0m       ? folderPathOrUuid
+[33m[1m>[0m [90m317 |[0m       : path.resolve(process.cwd(), folderPathOrUuid);
+  [90m    |[0m         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m318 |[0m     [36mtry[0m {
+  [90m319 |[0m       [36mreturn[0m [36mawait[0m readTree(absPath);
+  [90m320 |[0m     } [36mcatch[0m {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.resolve(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/pde/tree-reader.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/pde/tree-reader.ts
+    ./app/api/pde/consume/route.ts
+
+
+./lib/plan-insight/readSessionContext.ts:185:22
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m183 |[0m
+  [90m184 |[0m   [36mfor[0m ([36mconst[0m fileName [36mof[0m [33mCONTEXT_FILES[0m) {
+[33m[1m>[0m [90m185 |[0m     [36mconst[0m filePath = join(realFolder, fileName)
+  [90m    |[0m                      [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m186 |[0m     [36mconst[0m lines = [36mawait[0m tryReadJsonl(filePath, [33mMAX_LINES_PER_FILE[0m)
+  [90m187 |[0m
+  [90m188 |[0m     [36mif[0m (lines === [36mnull[0m) {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/plan-insight/readSessionContext.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/plan-insight/readSessionContext.ts
+    ./app/api/session/plan-insight/route.ts
+
+
+./lib/stc-bot-detector.ts:370:20
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m368 |[0m     [36mconst[0m id = createHash([32m'sha1'[0m).update([32m`[0m${repository[32m}|[0m${ref[32m}|[0m${bot[32m}`[0m).digest([32m'hex'[0m).sli...
+  [90m369 |[0m     [36mtry[0m {
+[33m[1m>[0m [90m370 |[0m       fs.mkdirSync(path.join(dir, id));
+  [90m    |[0m                    [33m[1m^^^^^^^^^^^^^^^^^^[0m
+  [90m371 |[0m     } [36mcatch[0m (error: any) {
+  [90m372 |[0m       [36mif[0m (error?.code === [32m'EEXIST'[0m) [36mreturn[0m [36mfalse[0m;
+  [90m373 |[0m       [36mthrow[0m error;
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc-bot-detector.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc-bot-detector.ts
+    ./app/api/workflow/webhook/route.ts
+
+
+./lib/stc/chart-manager.ts:1233:9
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m1231 |[0m   [36mfor[0m ([36mconst[0m stcFile [36mof[0m stcFiles) {
+  [90m1232 |[0m     [36mconst[0m filePath = path.join(workspacePath, stcFile);
+[33m[1m>[0m [90m1233 |[0m     [36mif[0m (fs.existsSync(filePath)) {
+  [90m     |[0m         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m1234 |[0m       [36mtry[0m {
+  [90m1235 |[0m         [36mconst[0m content = fs.readFileSync(filePath, [32m'utf-8'[0m);
+  [90m1236 |[0m
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/stc/jsonl/route.ts
+
+
+./lib/stc/chart-manager.ts:1235:25
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m1233 |[0m     [36mif[0m (fs.existsSync(filePath)) {
+  [90m1234 |[0m       [36mtry[0m {
+[33m[1m>[0m [90m1235 |[0m         [36mconst[0m content = fs.readFileSync(filePath, [32m'utf-8'[0m);
+  [90m     |[0m                         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m1236 |[0m         
+  [90m1237 |[0m         [90m// Extract key sections from markdown[0m
+  [90m1238 |[0m         [36mconst[0m sections: [33mRecord[0m<string, string> = {};
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFileSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/stc/jsonl/route.ts
+
+
+./lib/stc/chart-manager.ts:1232:22
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m1230 |[0m   
+  [90m1231 |[0m   [36mfor[0m ([36mconst[0m stcFile [36mof[0m stcFiles) {
+[33m[1m>[0m [90m1232 |[0m     [36mconst[0m filePath = path.join(workspacePath, stcFile);
+  [90m     |[0m                      [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m1233 |[0m     [36mif[0m (fs.existsSync(filePath)) {
+  [90m1234 |[0m       [36mtry[0m {
+  [90m1235 |[0m         [36mconst[0m content = fs.readFileSync(filePath, [32m'utf-8'[0m);
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc/chart-manager.ts
+    ./app/api/stc/jsonl/route.ts
+
+
+./lib/stc/steering.ts:523:59
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m521 |[0m
+  [90m522 |[0m   [36mconst[0m helper = config.defaults.triageHelper;
+[33m[1m>[0m [90m523 |[0m   [36mconst[0m triageHelper = path.isAbsolute(helper) ? helper : path.join(process.cwd(), helper);
+  [90m    |[0m                                                           [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m524 |[0m
+  [90m525 |[0m   [36mreturn[0m {
+  [90m526 |[0m     bot,
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./lib/stc/steering.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./lib/stc/steering.ts
+    ./app/api/stc/triage/route.ts
+
+
+./packages/episode-vessel/dist/ceremony.js:92:10
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m90 |[0m [36mexport[0m [36mfunction[0m readCeremonyNote(episodePath, ceremonyId, options = {}) {
+  [90m91 |[0m     [36mconst[0m resolved = ceremonyPaths(episodePath, ceremonyId, options);
+[33m[1m>[0m [90m92 |[0m     [36mif[0m (!fs.existsSync(resolved.notesPath)) {
+  [90m   |[0m          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m93 |[0m         [36mreturn[0m { ceremonyId: resolved.id, relativePath: resolved.notesRelative, content: [32m".[0m..
+  [90m94 |[0m     }
+  [90m95 |[0m     [36mconst[0m stat = fs.lstatSync(resolved.notesPath);
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:124:9
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m122 |[0m [36mexport[0m [36mfunction[0m seedCeremonyNote(episodePath, ceremonyId, markdown, options = {}) {
+  [90m123 |[0m     [36mconst[0m resolved = ceremonyPaths(episodePath, ceremonyId, options);
+[33m[1m>[0m [90m124 |[0m     [36mif[0m (fs.existsSync(resolved.notesPath)) {
+  [90m    |[0m         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m125 |[0m         [36mreturn[0m {
+  [90m126 |[0m             written: [36mfalse[0m,
+  [90m127 |[0m             relativePath: resolved.notesRelative,
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:151:9
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m149 |[0m     }
+  [90m150 |[0m     [36mconst[0m resolved = ceremonyPaths(episodePath, ceremonyId, options);
+[33m[1m>[0m [90m151 |[0m     [36mif[0m (fs.existsSync(resolved.notesPath)) {
+  [90m    |[0m         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m152 |[0m         [36mconst[0m stat = fs.lstatSync(resolved.notesPath);
+  [90m153 |[0m         [36mif[0m (stat.isSymbolicLink() || !stat.isFile()) {
+  [90m154 |[0m             [36mthrow[0m [36mnew[0m [33mEpisodePathError[0m([32m"Ceremony note must be a regular file"[0m);
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:198:17
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m196 |[0m         relativePath: resolved.filesRelative,
+  [90m197 |[0m         attachments: readAttachments(resolved),
+[33m[1m>[0m [90m198 |[0m         exists: fs.existsSync(resolved.filesPath),
+  [90m    |[0m                 [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m199 |[0m     };
+  [90m200 |[0m }
+  [90m201 |[0m /**
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:156:44
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m154 |[0m ... [33mEpisodePathError[0m([32m"Ceremony note must be a regular file"[0m);
+  [90m155 |[0m ...
+[33m[1m>[0m [90m156 |[0m ...Revision = revisionOf(fs.readFileSync(resolved.notesPath, [32m"utf8"[0m), stat);
+  [90m    |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m157 |[0m ...expectedRevision) {
+  [90m158 |[0m ... [33mEpisodeConflictError[0m([32m"These notes already exist. Read them and save with their revisi...[0m
+  [90m159 |[0m ...
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFileSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/episode-vessel/dist/ceremony.js:99:18
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m 97 |[0m         [36mthrow[0m [36mnew[0m [33mEpisodePathError[0m([32m"Ceremony note is not a safe readable file"[0m);
+  [90m 98 |[0m     }
+[33m[1m>[0m [90m 99 |[0m     [36mconst[0m real = fs.realpathSync(resolved.notesPath);
+  [90m    |[0m                  [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m100 |[0m     [36mif[0m (!isContained(resolved.episodeDir, real)) {
+  [90m101 |[0m         [36mthrow[0m [36mnew[0m [33mEpisodePathError[0m([32m"Ceremony note escapes its episode"[0m);
+  [90m102 |[0m     }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.realpathSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./app/api/pde/milestone-chain/route.ts
+
+  #2 [App Route]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/files/route.ts
+
+  #3 [Server Component]:
+    ./packages/episode-vessel/dist/ceremony.js
+    ./packages/episode-vessel/dist/index.js
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/inquiry-weave/dist/chronicle-terminal.js:597:27
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m595 |[0m ....foundationsRoot ?? readFoundationsRoot();
+  [90m596 |[0m ...
+[33m[1m>[0m [90m597 |[0m ...= join(root, parsed.slug, ...(parsed.file ? parsed.file.split([32m"/"[0m) : [[32m"README.md"[0m]));
+  [90m    |[0m      [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m598 |[0m ...(candidate)) {
+  [90m599 |[0m ...date;
+  [90m600 |[0m ... kind: [32m"readme"[0m, label: parsed.file ? [32m"file·packet"[0m : [32m"file·readme"[0m, url: fileUrl(cand...
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/inquiry-weave/dist/chronicle-terminal.js
+    ./app/api/rag/execute/route.ts
+
+  #2 [App Route]:
+    ./packages/inquiry-weave/dist/chronicle-terminal.js
+    ./packages/inquiry-weave/dist/index.js
+    ./app/api/chronicle/episodes/[ref]/reviews/route.ts
+
+  #3 [Server Component]:
+    ./packages/inquiry-weave/dist/chronicle-terminal.js
+    ./packages/inquiry-weave/dist/index.js
+    ./app/chronicle/lib/attention.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/inquiry-weave/dist/git-landing.js:76:13
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m74 |[0m     [36mconst[0m dir = gitDir.ok ? (gitDir.out.startsWith([32m"/"[0m) ? gitDir.out : join(gitRoot, gitDi...
+  [90m75 |[0m     [36mfor[0m ([36mconst[0m marker [36mof[0m [[32m"rebase-merge"[0m, [32m"rebase-apply"[0m, [32m"MERGE_HEAD"[0m, [32m"CHERRY_PICK_HEAD"[0m...
+[33m[1m>[0m [90m76 |[0m         [36mif[0m (existsSync(join(dir, marker))) {
+  [90m   |[0m             [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m77 |[0m             [36mreturn[0m {
+  [90m78 |[0m                 ok: [36mfalse[0m,
+  [90m79 |[0m                 branch: branch.out,
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./app/api/rag/execute/route.ts
+
+  #2 [App Route]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./packages/inquiry-weave/dist/mint.js
+    ./app/api/chronicle/episodes/[ref]/land/route.ts
+
+  #3 [Server Component]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./packages/inquiry-weave/dist/index.js
+    ./lib/foundations.ts
+    ./app/foundations/[slug]/page.tsx
+
+
+./packages/inquiry-weave/dist/git-landing.js:76:24
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m74 |[0m     [36mconst[0m dir = gitDir.ok ? (gitDir.out.startsWith([32m"/"[0m) ? gitDir.out : join(gitRoot, gitDi...
+  [90m75 |[0m     [36mfor[0m ([36mconst[0m marker [36mof[0m [[32m"rebase-merge"[0m, [32m"rebase-apply"[0m, [32m"MERGE_HEAD"[0m, [32m"CHERRY_PICK_HEAD"[0m...
+[33m[1m>[0m [90m76 |[0m         [36mif[0m (existsSync(join(dir, marker))) {
+  [90m   |[0m                        [33m[1m^^^^^^^^^^^^^^^^^[0m
+  [90m77 |[0m             [36mreturn[0m {
+  [90m78 |[0m                 ok: [36mfalse[0m,
+  [90m79 |[0m                 branch: branch.out,
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./app/api/rag/execute/route.ts
+
+  #2 [App Route]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./packages/inquiry-weave/dist/mint.js
+    ./app/api/chronicle/episodes/[ref]/land/route.ts
+
+  #3 [Server Component]:
+    ./packages/inquiry-weave/dist/git-landing.js
+    ./packages/inquiry-weave/dist/index.js
+    ./lib/foundations.ts
+    ./app/foundations/[slug]/page.tsx
+
+
+./packages/musical-composition-to-episode/dist/linked.js:44:26
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m42 |[0m     [36mlet[0m entries;
+  [90m43 |[0m     [36mtry[0m {
+[33m[1m>[0m [90m44 |[0m         entries = ([36mawait[0m readdir(chronicleRoot, { withFileTypes: [36mtrue[0m }))
+  [90m   |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m45 |[0m             .filter((entry) => entry.isDirectory() && !entry.name.startsWith([32m"."[0m))
+  [90m46 |[0m             .map((entry) => entry.name)
+  [90m47 |[0m             .sort();
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readdir(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/linked.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/linked.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/musical-composition-to-episode/dist/studio.js:97:30
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m 95 |[0m         [36mlet[0m entries;
+  [90m 96 |[0m         [36mtry[0m {
+[33m[1m>[0m [90m 97 |[0m             entries = ([36mawait[0m readdir(shelf, { withFileTypes: [36mtrue[0m }))
+  [90m    |[0m                              [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m 98 |[0m                 .filter((entry) => entry.isDirectory() && !entry.name.startsWith([32m"."[0m))
+  [90m 99 |[0m                 .map((entry) => entry.name)
+  [90m100 |[0m                 .sort();
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readdir(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./packages/musical-composition-to-episode/dist/index.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/musical-composition-to-episode/dist/studio.js:75:27
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m73 |[0m     [36mconst[0m matches = [];
+  [90m74 |[0m     [36mfor[0m ([36mconst[0m agent [36mof[0m [36mawait[0m listAgents(studio.studioRoot)) {
+[33m[1m>[0m [90m75 |[0m         [36mconst[0m candidate = join(studio.studioRoot, agent, trimmed);
+  [90m   |[0m                           [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m76 |[0m         [36mif[0m ([36mawait[0m isDirectory(candidate))
+  [90m77 |[0m             matches.push(candidate);
+  [90m78 |[0m     }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./packages/musical-composition-to-episode/dist/index.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/musical-composition-to-episode/dist/studio.js:94:23
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m92 |[0m     [36mconst[0m refs = [];
+  [90m93 |[0m     [36mfor[0m ([36mconst[0m agent [36mof[0m [36mawait[0m listAgents(studio.studioRoot)) {
+[33m[1m>[0m [90m94 |[0m         [36mconst[0m shelf = join(studio.studioRoot, agent);
+  [90m   |[0m                       [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m95 |[0m         [36mlet[0m entries;
+  [90m96 |[0m         [36mtry[0m {
+  [90m97 |[0m             entries = ([36mawait[0m readdir(shelf, { withFileTypes: [36mtrue[0m }))
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./packages/musical-composition-to-episode/dist/index.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/musical-composition-to-episode/dist/studio.js:106:38
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m104 |[0m         }
+  [90m105 |[0m         [36mfor[0m ([36mconst[0m slug [36mof[0m entries)
+[33m[1m>[0m [90m106 |[0m             refs.push([36mawait[0m describe(join(shelf, slug), studio.studioRoot));
+  [90m    |[0m                                      [33m[1m^^^^^^^^^^^^^^^^^[0m
+  [90m107 |[0m     }
+  [90m108 |[0m     [36mreturn[0m refs;
+  [90m109 |[0m }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  App Route:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  Server Component:
+    ./packages/musical-composition-to-episode/dist/studio.js
+    ./packages/musical-composition-to-episode/dist/index.js
+    ./app/chronicle/lib/compositions.ts
+    ./app/chronicle/[episode]/page.tsx
+
+
+./packages/tide/src/annotate.ts:727:32
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m725 |[0m   [36mconst[0m file = [36mawait[0m findStoreFile(doc, storeRoot)
+  [90m726 |[0m   [36mif[0m (!file) [36mreturn[0m []
+[33m[1m>[0m [90m727 |[0m   [36mconst[0m rec = [33mJSON[0m.parse([36mawait[0m readFile(file, [32m"utf8"[0m)) [36mas[0m [33mStoreRecord[0m
+  [90m    |[0m                                [33m[1m^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m728 |[0m   [36mconst[0m text = (v: unknown) => ([36mtypeof[0m v === [32m"string"[0m ? v : [32m""[0m)
+  [90m729 |[0m   [36mreturn[0m (rec.annotations ?? [])
+  [90m730 |[0m     .map(a => ({
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/tide/annotate/marks/route.ts
+
+
+./packages/tide/src/annotate.ts:768:57
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m766 |[0m ...veStoreRoot()
+  [90m767 |[0m ...ndStoreFile(doc, storeRoot)
+[33m[1m>[0m [90m768 |[0m ...e ? recordIds([33mJSON[0m.parse([36mawait[0m readFile(before, [32m"utf8"[0m)) [36mas[0m [33mStoreRecord[0m) : [36mnew[0m [33mSet[0m<str...
+  [90m    |[0m                                   [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m769 |[0m ...
+  [90m770 |[0m ...ldMarkArgv(bin, doc, { ...input, kind }, occurrence), { timeoutMs: [35m20[0m_000 })
+  [90m771 |[0m ... exitError([32m"plannotator-tui --annotate"[0m, r)
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/tide/annotate/marks/route.ts
+
+
+./packages/tide/src/annotate.ts:775:32
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m773 |[0m   [36mconst[0m store = before ?? ([36mawait[0m findStoreFile(doc, storeRoot))
+  [90m774 |[0m   [36mif[0m (!store) [36mthrow[0m [36mnew[0m [33mTideError[0m([32m"the mark was written but its record was not found in t...[0m
+[33m[1m>[0m [90m775 |[0m   [36mconst[0m rec = [33mJSON[0m.parse([36mawait[0m readFile(store, [32m"utf8"[0m)) [36mas[0m [33mStoreRecord[0m
+  [90m    |[0m                                [33m[1m^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m776 |[0m   [36mconst[0m fresh = [36mnew[0m [33mSet[0m([...recordIds(rec)].filter(id => !idsBefore.has(id)))
+  [90m777 |[0m   [36mconst[0m attribution: [33mMarkAttribution[0m = input.basis ? { basis: input.basis, by: input.by ?..[36m.[0m
+  [90m778 |[0m   [36mconst[0m stamped = stampAuthor(rec, fresh, input.author, attribution)
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/chronicle/episodes/[ref]/files/[...path]/route.ts
+
+  #2 [App Route]:
+    ./packages/tide/src/annotate.ts
+    ./app/api/tide/annotate/marks/route.ts
+
+
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /admin
+├ ƒ /admin/ai-models
+├ ƒ /admin/forge-toggle
+├ ƒ /admin/openai-models
+├ ƒ /admin/scan
+├ ƒ /admin/workflows
+├ ƒ /api
+├ ƒ /api/a2a/health
+├ ƒ /api/a2a/v2/health
+├ ƒ /api/a2a/v2/inbox
+├ ƒ /api/a2a/v2/send
+├ ƒ /api/a2a/v2/worker-stopped
+├ ƒ /api/admin/config/capabilities
+├ ƒ /api/admin/config/modes
+├ ƒ /api/admin/config/personas
+├ ƒ /api/agent-info
+├ ƒ /api/agent/execute
+├ ƒ /api/agent/status/[executionId]
+├ ƒ /api/agent/stream/[executionId]
+├ ƒ /api/ai
+├ ƒ /api/ai/models
+├ ƒ /api/articles
+├ ƒ /api/articles/commit
+├ ƒ /api/ava/chat
+├ ƒ /api/ava/consultations
+├ ƒ /api/cache
+├ ƒ /api/capabilities/resolve
+├ ƒ /api/ceremonial-diary
+├ ƒ /api/ceremony/[id]
+├ ƒ /api/ceremony/[id]/close
+├ ƒ /api/ceremony/[id]/diary
+├ ƒ /api/ceremony/[id]/memory
+├ ƒ /api/ceremony/[id]/turns
+├ ƒ /api/ceremony/[id]/turns/[beatId]/witness
+├ ƒ /api/ceremony/list
+├ ƒ /api/ceremony/webhook/github
+├ ƒ /api/chatbot/list
+├ ƒ /api/chatbot/register
+├ ƒ /api/chronicle/attention
+├ ƒ /api/chronicle/episodes
+├ ƒ /api/chronicle/episodes/[ref]
+├ ƒ /api/chronicle/episodes/[ref]/audience
+├ ƒ /api/chronicle/episodes/[ref]/files
+├ ƒ /api/chronicle/episodes/[ref]/files/[...path]
+├ ƒ /api/chronicle/episodes/[ref]/foundations
+├ ƒ /api/chronicle/episodes/[ref]/inquiry
+├ ƒ /api/chronicle/episodes/[ref]/land
+├ ƒ /api/chronicle/episodes/[ref]/lineage
+├ ƒ /api/chronicle/episodes/[ref]/register
+├ ƒ /api/chronicle/episodes/[ref]/reviews
+├ ƒ /api/chronicle/episodes/[ref]/wheel
+├ ƒ /api/chronicle/open
+├ ƒ /api/chronicle/resolve
+├ ƒ /api/circles
+├ ƒ /api/circles/[id]
+├ ƒ /api/circles/[id]/ceremonies
+├ ƒ /api/circles/[id]/invite
+├ ƒ /api/circles/[id]/join
+├ ƒ /api/circles/[id]/members
+├ ƒ /api/cluster/search
+├ ƒ /api/cluster/view-key
+├ ƒ /api/cluster/visualize
+├ ƒ /api/collect-memory
+├ ƒ /api/cues/detect
+├ ƒ /api/database-intelligence/health
+├ ƒ /api/database-intelligence/stats
+├ ƒ /api/database-intelligence/three-ways-summary
+├ ƒ /api/e/file
+├ ƒ /api/flowise/[chatflowid]/[...path]
+├ ƒ /api/forge-state
+├ ƒ /api/foundations
+├ ƒ /api/foundations/[slug]
+├ ƒ /api/gather-memory
+├ ƒ /api/github-narrative/narrative-templates
+├ ƒ /api/github/reactions
+├ ƒ /api/glyph-map
+├ ƒ /api/health
+├ ƒ /api/hooks/list
+├ ƒ /api/identity/analytics
+├ ƒ /api/identity/audit
+├ ƒ /api/identity/config
+├ ƒ /api/identity/invitations
+├ ƒ /api/identity/invitations/[code]
+├ ƒ /api/identity/login
+├ ƒ /api/identity/me
+├ ƒ /api/identity/people
+├ ƒ /api/identity/people/[id]
+├ ƒ /api/identity/people/[id]/circles
+├ ƒ /api/identity/people/[id]/role
+├ ƒ /api/identity/people/[id]/tokens
+├ ƒ /api/identity/register
+├ ƒ /api/identity/stats
+├ ƒ /api/identity/tokens
+├ ƒ /api/labels/applications/[owner]/[repo]
+├ ƒ /api/labels/cross-repo/[label]
+├ ƒ /api/labels/registry/[owner]/[repo]
+├ ƒ /api/labels/renames/[owner]/[repo]
+├ ƒ /api/labels/usage/[owner]/[repo]
+├ ƒ /api/lattice/[key]
+├ ƒ /api/lattices
+├ ƒ /api/live-story-monitor/archive
+├ ƒ /api/live-story-monitor/scene
+├ ƒ /api/live-story-monitor/stream
+├ ƒ /api/memory
+├ ƒ /api/memory/meta
+├ ƒ /api/memory/spiral
+├ ƒ /api/memory/ttl
+├ ƒ /api/mobile-payload
+├ ƒ /api/ncp/agent
+├ ƒ /api/ncp/projects
+├ ƒ /api/ncp/projects/[projectId]
+├ ƒ /api/ncp/session
+├ ƒ /api/ncp/terminology
+├ ƒ /api/ncp/validate
+├ ƒ /api/notion/webhook
+├ ƒ /api/openai
+├ ƒ /api/openai/config
+├ ƒ /api/pde/[uuid]
+├ ƒ /api/pde/[uuid]/steer
+├ ƒ /api/pde/consume
+├ ƒ /api/pde/decompose
+├ ƒ /api/pde/list
+├ ƒ /api/pde/milestone-chain
+├ ƒ /api/pde/review/[uuid]
+├ ƒ /api/pde/validate
+├ ƒ /api/pde/webhook
+├ ƒ /api/pr/[owner]/[repo]/[number]/cycle-complete
+├ ƒ /api/pr/[owner]/[repo]/[number]/feedback
+├ ƒ /api/pr/[owner]/[repo]/[number]/item-complete
+├ ƒ /api/pr/[owner]/[repo]/[number]/next-item
+├ ƒ /api/rag/execute
+├ ƒ /api/rag/results/[uuid]
+├ ƒ /api/rag/status/[uuid]
+├ ƒ /api/redstones
+├ ƒ /api/redstones/[key]
+├ ƒ /api/scan
+├ ƒ /api/session/content
+├ ƒ /api/session/current
+├ ƒ /api/session/end
+├ ƒ /api/session/list
+├ ƒ /api/session/newsession
+├ ƒ /api/session/plan-insight
+├ ƒ /api/session/plan-insight/[job_id]
+├ ƒ /api/session/restore
+├ ƒ /api/session/start
+├ ƒ /api/session/switch-mode
+├ ƒ /api/session/switch-persona
+├ ƒ /api/session/voice
+├ ƒ /api/session/walking
+├ ƒ /api/spiral-agents/agents/capabilities
+├ ƒ /api/stc/charts
+├ ƒ /api/stc/files/[...path]
+├ ƒ /api/stc/jsonl
+├ ƒ /api/stc/mentions
+├ ƒ /api/stc/stats
+├ ƒ /api/stc/steer
+├ ƒ /api/stc/steering
+├ ƒ /api/stc/store-mention
+├ ƒ /api/stc/triage
+├ ƒ /api/stc/workspaces
+├ ƒ /api/storytelling
+├ ƒ /api/tide/annotate/deliver
+├ ƒ /api/tide/annotate/mark
+├ ƒ /api/tide/annotate/marks
+├ ƒ /api/tide/annotate/resolve
+├ ƒ /api/tide/companion
+├ ƒ /api/tide/context
+├ ƒ /api/tide/detect
+├ ƒ /api/tide/health
+├ ƒ /api/tide/herdr
+├ ƒ /api/tide/peek
+├ ƒ /api/tide/steer
+├ ƒ /api/tide/terminals
+├ ƒ /api/token-usage
+├ ƒ /api/v/raw
+├ ƒ /api/view-roots
+├ ƒ /api/voice/agents
+├ ƒ /api/voice/audio/[...key]
+├ ƒ /api/voice/messages
+├ ƒ /api/voice/messages/[id]
+├ ƒ /api/voice/messages/[id]/listened
+├ ƒ /api/voice/messages/listen-all
+├ ƒ /api/voice/messages/unlistened
+├ ƒ /api/voice/publish
+├ ƒ /api/voice/review
+├ ƒ /api/voice/stream
+├ ƒ /api/workflow
+├ ƒ /api/workflow/agent-notify
+├ ƒ /api/workflow/delete
+├ ƒ /api/workflow/engine
+├ ƒ /api/workflow/howto
+├ ƒ /api/workflow/langfuse/webhook
+├ ƒ /api/workflow/list
+├ ƒ /api/workflow/notify
+├ ƒ /api/workflow/payload-summary
+├ ƒ /api/workflow/qstash
+├ ƒ /api/workflow/smscallback
+├ ƒ /api/workflow/smswebhook
+├ ƒ /api/workflow/story-generate
+├ ƒ /api/workflow/update
+├ ƒ /api/workflow/webhook
+├ ƒ /api/workflow/webhook/org/[org]
+├ ƒ /articles
+├ ƒ /articles/[slug]
+├ ƒ /articles/[slug]/edit
+├ ƒ /articles/new
+├ ƒ /ava
+├ ƒ /ava/consultations
+├ ƒ /c
+├ ƒ /c/[term]
+├ ƒ /c/admin
+├ ƒ /ceremony
+├ ƒ /ceremony/[id]
+├ ƒ /ceremony/ceremonies
+├ ƒ /ceremony/new
+├ ƒ /chatbot
+├ ƒ /chatbot/[uuid]
+├ ƒ /chronicle
+├ ƒ /chronicle/[episode]
+├ ƒ /chronicle/[episode]/audio/[file]
+├ ƒ /chronicle/[episode]/book/[story]
+├ ƒ /chronicle/books
+├ ƒ /chronicle/books/[story]
+├ ƒ /circles
+├ ƒ /circles/[id]
+├ ƒ /circles/new
+├ ƒ /consultation-peek
+├ ƒ /docs
+├ ƒ /docs/apis
+├ ƒ /docs/apis/gpt
+├ ƒ /docs/attention
+├ ƒ /docs/capture
+├ ƒ /docs/chronicle-address
+├ ƒ /docs/key-navigation-components
+├ ƒ /docs/kids
+├ ƒ /docs/kids/agent-playground
+├ ƒ /docs/kids/agent-powers
+├ ƒ /docs/kids/agent-workflow
+├ ƒ /docs/kids/api-magic
+├ ƒ /docs/kids/coherence-scoring
+├ ƒ /docs/kids/create-your-agent
+├ ƒ /docs/kids/cross-attention-narrative
+├ ƒ /docs/kids/mobile
+├ ƒ /docs/kids/narrative-bridge-interactive
+├ ƒ /docs/kids/narrative-lattice-interactive
+├ ƒ /docs/kids/newsessionuuid-explained
+├ ƒ /docs/kids/stc-bots
+├ ƒ /docs/kids/story-live-monitor
+├ ƒ /docs/kids/three-perspectives
+├ ƒ /docs/miadi-agent
+├ ƒ /docs/miadi-agent/navigator
+├ ƒ /docs/miadi-agent/storyweaver
+├ ƒ /docs/miadi-agent/terminal-ios
+├ ƒ /docs/miadi-agent/terminal-ios/demo
+├ ƒ /docs/miadi-agent/terminal-ios/tmux
+├ ƒ /docs/miadi-agent/tide
+├ ƒ /docs/mighty-eagle
+├ ƒ /docs/mighty-eagle/delegation
+├ ƒ /docs/mighty-eagle/ingress
+├ ƒ /docs/mighty-eagle/substrate
+├ ƒ /docs/mighty-eagle/tools
+├ ƒ /docs/mighty-eagle/topology
+├ ƒ /docs/mighty-eagle/trail
+├ ƒ /docs/mighty-eagle/yaupon
+├ ƒ /docs/mino-ritual
+├ ƒ /docs/mino-ritual/wheel
+├ ƒ /docs/stcbot
+├ ƒ /docs/story-studio
+├ ƒ /docs/usage
+├ ƒ /docs/usage/agent-workflow
+├ ƒ /docs/usage/openai
+├ ƒ /docs/usage/workflow
+├ ƒ /docs/voice
+├ ƒ /docs/webweave
+├ ƒ /e
+├ ƒ /e/[...path]
+├ ƒ /foundations
+├ ƒ /foundations/[slug]
+├ ƒ /foundations/[slug]/[...file]
+├ ƒ /lattice/[key]
+├ ƒ /lattices/[key]
+├ ƒ /live-story-monitor
+├ ƒ /me
+├ ƒ /ncp
+├ ƒ /ncp/studio/[projectId]
+├ ƒ /ncp/terminology
+├ ƒ /pde
+├ ƒ /pde/[uuid]
+├ ƒ /pde/[uuid]/ceremony
+├ ƒ /pde/workbench
+├ ƒ /redstones/[key]
+├ ƒ /register
+├ ƒ /stc-config
+├ ƒ /stc-monitor
+├ ƒ /stc-steering
+├ ƒ /storytelling
+├ ƒ /tide
+├ ƒ /token-usage
+├ ƒ /v
+├ ƒ /v/[...path]
+├ ƒ /v/asset/[...path]
+├ ƒ /view-roots
+├ ƒ /voice
+└ ƒ /voice/[id]
+
+
+ƒ Proxy (Middleware)
+
+ƒ  (Dynamic)  server-rendered on demand
+
+✓ Finished writing to filesystem cache in 28.2s
+✓ Build complete (BUILD_ID: cz4rjAFCmL9HpWXH0RiIs)
+→ Restarting miadi-server...
+→ Waiting for health (up to 60s)...
+✓ Healthy: http://localhost:3335/api/health

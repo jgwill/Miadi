@@ -180,7 +180,7 @@ fallback becomes observable, not silent.
     contract as the next layer.
   - **`branch-1-operator-cockpit.plan.md`** — the executed plan (Slice 1 typed client ✅, Slice 2 daemon
     socket ✅, Slice 3 `/api/tide/health` ✅).
-- **`rispecs/tide-runtime/00-tide-runtime-master.spec.md`** — v1 multiverse focus contract (this repo).
+- **`rispecs/tide-runtime/00-tide-runtime-master.spec.md`** — v1 multi-domain focus contract (this repo).
 - Full RISE spec family (`01`–`10`: domain detection, context engine, session store, skill contract,
   UI surface, daemon lifecycle, mode & safety, threat model, telegram bridge, domain relational graph)
   lives in the **runtime** repo under its own `rispecs/tide-runtime/`.
