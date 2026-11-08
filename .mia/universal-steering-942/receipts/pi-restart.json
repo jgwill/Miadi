@@ -1,0 +1,51 @@
+{
+ "provider": "pi",
+ "case": "restart",
+ "version": "1.4.0",
+ "session_id": "01a1b371-8b21-729d-af74-c5e9f871f023",
+ "started_at": "2026-11-07T00:38:33.643Z",
+ "ended_at": "2026-11-07T00:39:40.918Z",
+ "pass": true,
+ "before_drop": [
+  "step-1"
+ ],
+ "count": [
+  "step-1",
+  "PIVOT-942"
+ ],
+ "steps_after_correction": 0,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:39:18.089Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:60801338-a792-4c01-a910-c5da06dbed0d",
+   "state": "emitted",
+   "hook_event": "pi.sendUserMessage steer"
+  },
+  {
+   "at": "2026-11-07T00:39:20.709Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:60801338-a792-4c01-a910-c5da06dbed0d",
+   "state": "in_model_request",
+   "hook_event": "context"
+  }
+ ],
+ "inbox": {
+  "pending": 0,
+  "claimed": 1,
+  "expired": 0,
+  "withdrawn": 0,
+  "rejected": 0
+ },
+ "pending_while_dead": 1,
+ "killed_pid": 3300872,
+ "adapter": {
+  "provider": "pi",
+  "adapter": "@miadi/pi-session-observability",
+  "adapter_version": "0.1.2",
+  "contract": "miadi.steering/1",
+  "pane": "%95",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": "/tmp/steer-probe-pi-IIn8Le/pi-agent/sessions/--tmp-steer-probe-pi-IIn8Le-w--/2026-11-07T00-38-45-285Z_01a1b371-8b21-729d-af74-c5e9f871f023.jsonl"
+}

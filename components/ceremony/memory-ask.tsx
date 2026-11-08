@@ -1,48 +1,29 @@
 "use client";
 
 /**
- * Ask the wheel's memory from inside a ceremony. Every turn and diary entry
- * already reaches Honcho through the chronicle wheel; this asks it a question
- * and lets the reader choose how far the answer may reach: this ceremony, its
- * circle, or every circle they sit in. The route decides which ceremonies that
- * is and Honcho reads nothing else. jgwill/Miadi#690
+ * Talk with the wheel's memory from inside a ceremony. Every turn and diary
+ * entry already reaches the memory through the chronicle wheel; here a person
+ * asks it a question, reads the answer, and replies to it in a conversation the
+ * wheel keeps (jgwill/medicine-wheel#174). A new conversation chooses how far it
+ * reaches: this ceremony, its circle, what is held about its subject, or every
+ * circle the reader sits in; its replies keep that reach. The holder may share a
+ * conversation in this ceremony, so the people who read it read it too.
+ * jgwill/Miadi#690
+ *
+ * The conversation is drawn by components/memory/memory-conversation.tsx, which
+ * the home page and the Author's Desk share.
  */
 
-import { useState } from "react";
-import Link from "next/link";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useState } from "react";
+import { BrainCircuit } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
+import { MemoryConversationPanel } from "@/components/memory/memory-conversation";
 import { api } from "@/lib/community/client";
-import { WhenLabel } from "./ceremony-parts";
+import type { MemoryScope } from "@/components/memory/memory-answer";
 
-export type MemoryScope = "ceremony" | "circle" | "subject" | "mine";
-
-export interface MemorySource {
-  id: string;
-  kind: string;
-  speaker: string;
-  /** Whose words: a person, an agent holding a seat, or the wheel's own record (jgwill/medicine-wheel#152). */
-  speaker_kind?: "person" | "agent" | "wheel" | null;
-  content: string;
-  created_at: string | null;
-  /** `wheel` when the wheel matched its own records, else the memory provider that returned it. */
-  provider?: string;
-  ceremony: { id: string; title: string; timestamp: string } | null;
-}
-
-export interface MemoryAnswer {
-  mode: "dialectic" | "search" | "matched" | "empty";
-  answer: string | null;
-  note?: string | null;
-  scope: MemoryScope;
-  reached: number;
-  sources: MemorySource[];
-}
+export type { MemoryAnswer, MemoryScope, MemorySource } from "@/components/memory/memory-answer";
 
 export interface MemoryAskProps {
   ceremonyId: string;
@@ -50,6 +31,8 @@ export interface MemoryAskProps {
   inCircle: boolean;
   /** What the ceremony is held about (a review, a PDE); with one, "everything held about it" is offered. */
   subject?: { id: string; name: string } | null;
+  /** Whether the reader may ask the memory. Without it they read the conversations shared in this ceremony, when there are some. */
+  canAsk?: boolean;
 }
 
 const REACH: { value: MemoryScope; label: string; hint: string }[] = [
@@ -59,102 +42,56 @@ const REACH: { value: MemoryScope; label: string; hint: string }[] = [
   { value: "mine", label: "All my circles", hint: "every circle you sit in" },
 ];
 
-/** A projected turn reads "[direction] title\ndescription\n\nprose"; show what was said. */
-function said(content: string): string {
-  return content.replace(/^\[[a-z]+\]\s[^\n]*\n/, "").trim();
-}
-
-export function MemoryAsk({ ceremonyId, inCircle, subject }: MemoryAskProps) {
-  const [question, setQuestion] = useState("");
+export function MemoryAsk({ ceremonyId, inCircle, subject, canAsk = true }: MemoryAskProps) {
   const [scope, setScope] = useState<MemoryScope>("ceremony");
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<MemoryAnswer | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function ask(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    const r = await api<MemoryAnswer>(`/api/ceremony/${encodeURIComponent(ceremonyId)}/memory`, { method: "POST", json: { question, scope } });
-    setBusy(false);
-    if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
-    setResult(r.data);
-  }
-
-  const reachLabel = result?.scope === "subject" && subject ? `everything held about ${subject.name}` : REACH.find((r) => r.value === result?.scope)?.label.toLowerCase();
+  const extra = useCallback(() => ({ scope }), [scope]);
   const offered = REACH.filter((r) => r.value !== "subject" || subject);
+  // A reader who may not ask sees the card only when a conversation is shared here.
+  const [shared, setShared] = useState<number | null>(canAsk ? null : -1);
+  useEffect(() => {
+    if (canAsk) return;
+    let live = true;
+    void api<{ conversations: unknown[] }>(`/api/circles/memory/conversations?ceremony=${encodeURIComponent(ceremonyId)}`).then((r) => live && setShared(r.ok ? r.data.conversations.length : 0));
+    return () => { live = false; };
+  }, [canAsk, ceremonyId]);
+  if (!canAsk && (shared === null || shared <= 0)) return null;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Ask the circle&apos;s memory</CardTitle>
-        <CardDescription>Every turn and diary entry reaches the wheel&apos;s memory. Choose how far the answer may reach.</CardDescription>
+        <CardTitle className="flex items-center gap-2"><BrainCircuit className="size-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />Talk with the circle&apos;s memory</CardTitle>
+        <CardDescription>{canAsk ? <>Every turn and diary entry reaches the wheel&apos;s memory. Ask it, then reply to its answer; your conversations stay here.</> : <>Conversations with the wheel&apos;s memory that were shared in this ceremony.</>}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={ask} className="space-y-3">
-          <RadioGroup value={scope} onValueChange={(v) => setScope(v as MemoryScope)} className="flex flex-wrap gap-x-5 gap-y-2" aria-label="How far the answer may reach">
-            {offered.map((r) => {
-              const disabled = r.value === "circle" && !inCircle;
-              const label = r.value === "subject" && subject ? `About ${subject.name}` : r.label;
-              return (
-                <div key={r.value} className="flex items-center gap-2">
-                  <RadioGroupItem id={`reach-${r.value}`} value={r.value} disabled={disabled} />
-                  <Label htmlFor={`reach-${r.value}`} className={disabled ? "text-muted-foreground" : undefined} title={r.hint}>{label}</Label>
-                </div>
-              );
-            })}
-          </RadioGroup>
-          <div className="space-y-1.5">
-            <Label htmlFor="memory-question">Your question</Label>
-            <Textarea id="memory-question" required rows={2} maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What is still unresolved? What did each of us commit to?" />
-          </div>
-          <Button type="submit" variant="secondary" disabled={busy || !question.trim()}>{busy ? "The memory is thinking…" : "Ask"}</Button>
-        </form>
-
-        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-
-        {result && (
-          <div className="space-y-3" aria-live="polite">
-            {result.mode === "empty" ? (
-              <p className="text-sm text-muted-foreground">No ceremony you sit in falls within that reach, so nothing was asked.</p>
-            ) : (
-              <>
-                {result.mode === "dialectic" && result.answer && (
-                  <div className="prose prose-sm dark:prose-invert max-w-none rounded-md border p-3">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{result.answer}</ReactMarkdown>
-                  </div>
-                )}
-                {result.mode === "search" && (
-                  <p className="text-sm text-muted-foreground">The memory cannot yet keep its reasoning within {reachLabel}, so it was not asked to reason. Here is what was said closest to your question.</p>
-                )}
-                {result.mode === "matched" && (
-                  <p className="text-sm text-muted-foreground">The memory did not answer{result.note ? ` (${result.note})` : ""}. Here are the words recorded on the wheel that are closest to your question.</p>
-                )}
-                {result.sources.length > 0 && result.sources.every((s) => s.speaker_kind === "agent" || s.speaker_kind === "wheel") && (
-                  <p className="text-xs text-muted-foreground">Every source of this answer is what an agent said or the wheel recorded; no person's words are among them.</p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  Reached {result.reached} {result.reached === 1 ? "ceremony" : "ceremonies"} ({reachLabel}).
-                  {result.sources.length > 0 ? " Closest words:" : " Nothing said there is close to your question."}
-                </p>
-                {result.sources.length > 0 && (
-                  <ul className="space-y-2">
-                    {result.sources.map((s) => (
-                      <li key={s.id} className="rounded-md border p-3 text-sm">
-                        <p className="mb-1 text-xs text-muted-foreground">
-                          {s.speaker}{s.speaker_kind === "agent" && <span title="Software holds this seat"> · agent</span>} · {s.kind === "beat" ? "turn" : s.kind}
-                          {s.created_at && <> · <WhenLabel iso={s.created_at} /></>}
-                          {s.ceremony && s.ceremony.id !== ceremonyId && <> · <Link href={`/ceremony/${encodeURIComponent(s.ceremony.id)}`} className="underline">{s.ceremony.title}</Link></>}
-                        </p>
-                        <p className="line-clamp-4 whitespace-pre-wrap">{said(s.content)}</p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-          </div>
-        )}
+      <CardContent>
+        <MemoryConversationPanel
+          ask={`/api/ceremony/${encodeURIComponent(ceremonyId)}/memory`}
+          listQuery={`?ceremony=${encodeURIComponent(ceremonyId)}`}
+          extra={extra}
+          here={ceremonyId}
+          shareIn={{ id: ceremonyId, title: "this ceremony" }}
+          canStart={canAsk}
+          placeholder="What is still unresolved? What did each of us commit to?"
+          starter={
+            <fieldset className="space-y-2">
+              <legend className="mb-1.5 text-xs font-medium text-muted-foreground">A new conversation reaches</legend>
+              <RadioGroup value={scope} onValueChange={(v) => setScope(v as MemoryScope)} className="grid gap-1.5 sm:grid-cols-2" aria-label="How far a new conversation reaches">
+                {offered.map((r) => {
+                  const disabled = r.value === "circle" && !inCircle;
+                  const label = r.value === "subject" && subject ? `About ${subject.name}` : r.label;
+                  return (
+                    <div key={r.value} className={`flex min-h-[34px] items-start gap-2 py-1 ${r.value === "subject" ? "sm:col-span-2" : ""}`}>
+                      <RadioGroupItem id={`reach-${r.value}`} value={r.value} disabled={disabled} className="mt-0.5" />
+                      <Label htmlFor={`reach-${r.value}`} className={`min-w-0 leading-snug ${disabled ? "text-muted-foreground" : ""}`}>
+                        <span className="block">{label}</span>
+                        <span className="block text-xs font-normal text-muted-foreground">{disabled ? "this ceremony is held in no circle" : r.hint}</span>
+                      </Label>
+                    </div>
+                  );
+                })}
+              </RadioGroup>
+            </fieldset>
+          }
+        />
       </CardContent>
     </Card>
   );

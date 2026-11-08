@@ -277,3 +277,23 @@
   color: var(--ew-accent);
   border: 1px solid var(--ew-accent);
 }
+
+/* The episode's circle: its name, chosen among the variations of the default (jgwill/Miadi#867). */
+.mainCircle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.nameChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nameChoices .smallButton[aria-pressed="true"] {
+  border-color: var(--ew-accent);
+  color: var(--ew-fg);
+  cursor: default;
+}

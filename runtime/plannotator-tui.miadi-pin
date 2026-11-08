@@ -14,11 +14,9 @@ issue: jgwill/gaia#87
 date: 2026-09-25
 note: >-
   Same shape as hermes-agent.miadi-pin: the pin lives in the parent repo and
-  `update = none` keeps a plain clone from fetching it. The installed binary
-  does not come from this checkout today. jgwill/gaia
-  linux_migration/11-plannotator-annotate.sh --system builds the fork into
-  /usr/local/bin and records the commit in /usr/local/share/plannotator-tui/SOURCE,
-  and 11-plannotator-fork-sync.sh keeps the fork in step with upstream. This
-  path is the candidate home of that source in a full miadi-factory install
-  (jgwill/gaia#87, Phase 6); move the pin when the fork is synced and the
-  install is rebuilt.
+  `update = none` keeps a plain clone from fetching it. The kit's
+  packages/miadi/deb/prep/miadi-tide.sh builds this exact submodule commit and
+  installs it with the review loop from packages/tide/scripts. Provenance is
+  /usr/share/miadi-tide/SOURCE. Build and runtime need no Gaia checkout. Move
+  the gitlink and pin together when updating the fork, then build, test,
+  publish and install miadi-tide. Ref: jgwill/Miadi#851.

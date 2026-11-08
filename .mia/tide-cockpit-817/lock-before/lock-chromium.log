@@ -1,0 +1,15 @@
+chromium-1440 conversation scrolled on drag: true (8498 → 8178 → 8498)
+chromium-1440 composer did not move: true | bar did not move: true
+chromium-1440 composer inside the viewport: true
+chromium-1440 send button stays while typing: true
+chromium-1440 annotate is full screen: false
+chromium-1440 annotate note box did not move: true | note box in view: true
+chromium-1440 back from annotate restores the mode: true
+chromium-390 conversation scrolled on drag: false (12422 → 12422 → 12422)
+chromium-390 composer did not move: true | bar did not move: true
+chromium-390 sheet is not a scroller: false | sheet scrollTop 0 → 0
+chromium-390 composer inside the viewport: true
+chromium-390 send button stays while typing: false
+chromium-390 annotate is full screen: false
+chromium-390 annotate note box did not move: true | note box in view: 
+chromium-390 back from annotate restores the mode: true

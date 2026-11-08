@@ -97,6 +97,7 @@ export async function relate(input: RelateInput): Promise<RelateResult> {
       artefact: input.artefact.name,
       issue,
       issue_url: issueUrl,
+      ...(artefactWeave.related_issues?.length ? { related_issues: artefactWeave.related_issues } : {}),
       related_at: relatedAt,
     })
     await writeEpisodeWeave(input.episode.dir, episodeWeave)
@@ -104,6 +105,7 @@ export async function relate(input: RelateInput): Promise<RelateResult> {
     backLinkAppended = await appendBackLink(input.artefact.dir, {
       episodeAbsPath: input.episode.dir,
       issue,
+      related: artefactWeave.related_issues,
     })
   }
 

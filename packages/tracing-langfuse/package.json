@@ -1,0 +1,55 @@
+{
+  "name": "@miadi/tracing-langfuse",
+  "version": "0.3.0",
+  "description": "Langfuse as a Miadi tracing provider: one Langfuse project per domain (ceremony, story, eng) read through <DOMAIN>_LANGFUSE_PUBLIC_KEY, _SECRET_KEY and _BASE_URL, answering the @miadi/tracing provider contract with metadata only. LangfuseWriter is the separate write door: a prompt's text at a label or version, new prompt versions, labels, and one trace per call sent as an OTLP span. The app consumes @miadi/tracing; this package is what sits behind it.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@langfuse/client": "^6.0.2",
+    "@miadi/tracing": "workspace:^"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "miadi",
+    "tracing",
+    "langfuse",
+    "provider",
+    "observability"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/tracing-langfuse"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  }
+}

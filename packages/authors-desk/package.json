@@ -1,0 +1,66 @@
+{
+  "name": "@miadi/authors-desk",
+  "version": "0.5.0",
+  "private": true,
+  "description": "The Author's Desk as a library: six writing surfaces where the author's text is kept revision by revision and never overwritten, an agent's suggestion is a separate record the author decides on, Backstage material is cited by address and never copied, and Onstage stages author-approved revisions into three acts with an optional doorway back to the research. Types, a validator for a desk and for a change between two saves, and the three decision paths as pure functions. No route, no storage, no fetch.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./ncp": {
+      "types": "./dist/ncp.d.ts",
+      "import": "./dist/ncp.js",
+      "default": "./dist/ncp.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "rispecs",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@miadi/inquiry-weave": "workspace:^"
+  },
+  "peerDependencies": {
+    "@miadi/ncp-story-studio": ">=0.8.1"
+  },
+  "peerDependenciesMeta": {
+    "@miadi/ncp-story-studio": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@miadi/ncp-story-studio": "workspace:^",
+    "@miadi/ncp-wampum-bridge": "workspace:^",
+    "@miadi/wampum-narrative-engine": "workspace:^"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/authors-desk"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "authors-desk",
+    "authorship",
+    "human-in-the-loop",
+    "provenance",
+    "miadi-chronicle"
+  ],
+  "license": "MIT"
+}

@@ -10,6 +10,13 @@ the chronicle or its grounding:
 | `miadi-chronicle:550/foundations/<topic>` | a foundation packet an episode wrote itself |
 | `miadi-foundation:<slug>[/<file>][#place]` | a distributed foundation packet, or one file in it |
 | `miadi-ceremony:<id>`, `miadi-circle:<id>` | a ceremony or circle; its page asks the reader for a seat |
+| `miadi-notebook:<uuid>` | a Deep Diver notebook an episode holds |
+| `miadi-review:<uuid>` | a Miadi review; the resolve door also names the episodes holding it |
+| `miadi-prototype:<slug>` | a prototype made from an episode |
+| `miadi-tracing:<domain>/<resource>/<id>[@<v>]` | a trace, prompt, session, dataset or score config (`miadi-trace:<domain>/<id>` and `miadi-prompt:<domain>/<name>[@<v>]` are accepted) |
+| `rise://<owner>/<repo>/<path>[@<commit>]` | a specification file |
+| `miadi-capability:<owner>/<repo>/<kind>/<name>` | one thing a git repository provides: a package, a CLI, a skill (Episode 568); its page names what its files say and, for a package, what consumes it |
+| `miadi-tmux:<account>@<host>:<session>` | a tmux session; the open door sends a person who runs that host to it in the cockpit, and the terminal click moves to it when it is on the same server (jgwill/Miadi#968) |
 
 `//` after the scheme is accepted on input and dropped on output. Rendering options
 travel in `mc.*` query parameters (`mc.show=card`, `mc.label=…`, `mc.highlight=true`),
@@ -72,7 +79,22 @@ Every text is escaped. The React components produce the same markup.
 A resolver is `(uri) => Promise<ResolveAnswer | null>`. `createRemoteResolver`
 calls `GET <origin>/api/chronicle/resolve?uri=…`. A host that holds its own catalog
 builds views directly with `episodeReferenceView`, `foundationReferenceView`,
-`episodeFoundationView` and `wheelReferenceView`.
+`episodeFoundationView`, `artefactReferenceView` and `wheelReferenceView`.
+
+A review address answers `holders` too: every episode the reader may see that holds
+the review, with the relation and the version it used. `referenceHolders(answer)`
+returns them with every field checked, so a review page can show where it is used:
+
+```ts
+const holders = referenceHolders(await resolver(`miadi-review:${id}`))
+const line = holders.map((h) => `miadi-chronicle:${h.number ?? h.episode}`).join(" · ")
+// prepare `line` with prepareReferenceViews like any other markdown
+```
+
+An artefact or spec chip points at the front's open door
+(`/api/chronicle/open?uri=…`), which redirects to the notebook, the published
+prototype, the room holding a trace, the review's page, or the specification file. The chip never
+carries a provider URL, a project id or an editing address.
 
 ## Styling
 

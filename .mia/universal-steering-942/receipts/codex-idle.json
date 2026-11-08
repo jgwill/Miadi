@@ -1,0 +1,99 @@
+{
+ "provider": "codex",
+ "case": "idle",
+ "version": "codex-cli 0.166.0",
+ "session_id": "01a1b36c-836c-74d1-8725-4fe9c4ca8ec2",
+ "started_at": "2026-11-07T00:32:54.088Z",
+ "ended_at": "2026-11-07T00:34:33.290Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "codex_hook_inbox",
+  "typed": false,
+  "forwarded": true,
+  "ms": 46
+ },
+ "before_drop": [
+  "begun"
+ ],
+ "count": [
+  "begun",
+  "PIVOT-942"
+ ],
+ "steps_after_correction": 0,
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "codex",
+  "behavior": "expected_action_seen",
+  "note": "Codex CLI's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:34:02.352Z connector",
+   "forwarded_to_runtime 2026-11-07T00:34:02.346Z connector",
+   "queued_at_runtime 2026-11-07T00:34:02.346Z runtime_inbox",
+   "seat_woken 2026-11-07T00:34:04.376Z factory_runner",
+   "runtime_hook_emitted 2026-11-07T00:34:14.680Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:34:14.745Z codex_rollout",
+   "acknowledged 2026-11-07T00:34:17.180Z codex_rollout",
+   "behavior_adjusted 2026-11-07T00:34:17.525Z codex_rollout"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:34:17.525Z",
+    "tool": "exec",
+    "input": "text(await tools.exec_command({cmd:\"echo PIVOT-942 >> count.txt\",max_output_tokens:1000}));\n"
+   }
+  ]
+ },
+ "delivery_at_once": {
+  "state": "queued_at_runtime",
+  "provider": "codex",
+  "continuation": "runner_wakes_idle_seat",
+  "note": "The seat went idle before a continuation carried it. The factory runner's next pass, within minutes, prompts the seat, and the correction arrives with that prompt. Nobody has to send it again.",
+  "receipts": [
+   "authorized 2026-11-07T00:34:02.352Z connector",
+   "forwarded_to_runtime 2026-11-07T00:34:02.346Z connector",
+   "queued_at_runtime 2026-11-07T00:34:02.346Z runtime_inbox"
+  ]
+ },
+ "delivery_matches": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:34:04.376Z",
+   "source": "factory_runner",
+   "steer": "session_steer_request:72627409-1d06-4c28-8a03-6fac890ea57a",
+   "state": "woken",
+   "via": "codex queue"
+  },
+  {
+   "at": "2026-11-07T00:34:14.680Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:72627409-1d06-4c28-8a03-6fac890ea57a",
+   "state": "emitted",
+   "hook_event": "UserPromptSubmit"
+  }
+ ],
+ "inbox": {
+  "pending": 0,
+  "claimed": 1,
+  "expired": 0,
+  "withdrawn": 0,
+  "rejected": 0
+ },
+ "runner_pass": [
+  {
+   "session_id": "01a1b36c-836c-74d1-8725-4fe9c4ca8ec2",
+   "sent": true,
+   "via": "codex queue",
+   "waiting": 1
+  }
+ ],
+ "adapter": {
+  "provider": "codex",
+  "adapter": "miadi-steering (Codex hooks)",
+  "adapter_version": "0.1.0",
+  "contract": "miadi.steering/1",
+  "pane": "%81",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": "/tmp/steer-probe-codex-SnY5Uy/codex-home/sessions/2026/11/06/rollout-2026-11-06T19-33-15-01a1b36c-836c-74d1-8725-4fe9c4ca8ec2.jsonl"
+}

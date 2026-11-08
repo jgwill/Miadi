@@ -46,6 +46,8 @@ mkdir -p "$ROOT/2026-09-27-episode-548-before-choosing-a-broker" \
          "$ROOT/2026-01-01-episode-077-one" "$ROOT/2026-02-02-episode-077-two"
 got=$(MIADI_CHRONICLE_ROOT="$ROOT" episodes_named_in "The teams: T2 is led by the episode 548 session.")
 [ "$got" = "2026-09-27-episode-548-before-choosing-a-broker" ] && _ok "'episode 548' resolves to its folder" || _fail "'episode 548' gave: $got"
+got=$(MIADI_CHRONICLE_ROOT="$ROOT" episodes_named_in "Part of miadi-chronicle://548.")
+[ "$got" = "2026-09-27-episode-548-before-choosing-a-broker" ] && _ok "'miadi-chronicle://548' resolves to its folder" || _fail "'miadi-chronicle://548' gave: $got"
 got=$(MIADI_CHRONICLE_ROOT="$ROOT" episodes_named_in "see ep45 and 2026-09-27-episode-548-before-choosing-a-broker")
 [ "$(printf '%s\n' "$got" | wc -l)" -eq 2 ] && _ok "ep45 (zero-padded folder) and a full folder name both resolve" || _fail "ep45 + folder gave: $got"
 got=$(MIADI_CHRONICLE_ROOT="$ROOT" episodes_named_in "episode 77 is on disk twice")

@@ -51,12 +51,12 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test && npm run build"
   },
   "dependencies": {
-    "@miadi/ava8": "^0.4.1",
-    "@miadi/ava8-abcjs": "^0.4.1",
+    "@miadi/ava8": "^0.4.3",
+    "@miadi/ava8-abcjs": "^0.4.2",
     "@miadi/ava8-atelier": "^0.1.1",
-    "@miadi/ava8-core": "^0.4.1",
-    "@miadi/ava8-measure": "^0.1.1",
-    "@miadi/ava8-react": "^0.4.1",
+    "@miadi/ava8-core": "^0.4.2",
+    "@miadi/ava8-measure": "^0.1.3",
+    "@miadi/ava8-react": "^0.4.2",
     "@miadi/ava8-score-editor": "^1.2.0"
   },
   "devDependencies": {

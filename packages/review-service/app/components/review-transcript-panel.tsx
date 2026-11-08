@@ -6,27 +6,35 @@ import { Button } from "@/components/ui/button"
 import { fetchReviewTranscript } from "@/app/review/manage/actions"
 import { showReviewToast } from "@/components/review-save-toast"
 import { cn } from "@/lib/utils"
+import { transcriptLabels, type SpeakerNames } from "@/lib/transcript-parser"
+import { saveSpeakerNames } from "@/app/review/manage/workflow-actions"
 
 type ReviewTranscriptPanelProps = {
+  initialSpeakers?: SpeakerNames | null
   reviewId: string
   active: boolean
   onSelectEdit: () => void
   onSelectTranscript: () => void
   initialTranscript: string | null
   initialSource: string | null
+  onTranscriptSaved?: () => void
 }
 
 const tabClass =
   "inline-flex min-h-9 items-center gap-1.5 border-b-2 px-3 font-mono text-xs uppercase tracking-widest outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring"
 
 export function ReviewTranscriptPanel({
+  initialSpeakers,
   reviewId,
   active,
   onSelectEdit,
   onSelectTranscript,
   initialTranscript,
   initialSource,
+  onTranscriptSaved,
 }: ReviewTranscriptPanelProps) {
+  const [names, setNames] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(initialSpeakers ?? {}).map(([label, value]) => [label, value.name])))
+  const [savingNames, startSavingNames] = useTransition()
   const [transcript, setTranscript] = useState(initialTranscript)
   const [source, setSource] = useState(initialSource)
   const [error, setError] = useState<string | null>(null)
@@ -42,6 +50,7 @@ export function ReviewTranscriptPanel({
         if (result.ok) {
           setTranscript(result.transcript)
           setSource(result.source)
+          onTranscriptSaved?.()
           showReviewToast("success", "Transcript saved")
         } else {
           setError(result.error)
@@ -108,12 +117,12 @@ export function ReviewTranscriptPanel({
         </button>
       </div>
 
-      {active && (
-        <div
+      <div
           id="review-tabpanel-transcript"
           role="tabpanel"
           aria-labelledby="review-tab-transcript"
           aria-busy={isTranscribing}
+          hidden={!active}
           className="flex flex-col gap-3"
         >
           {transcript ? (
@@ -148,6 +157,19 @@ export function ReviewTranscriptPanel({
                   </Button>
                 </div>
               </div>
+              {transcriptLabels(transcript).length > 0 && <details className="rounded-lg border border-border p-3">
+                <summary className="min-h-11 cursor-pointer py-2">Name speakers</summary>
+                <div className="flex flex-col gap-3">
+                  {transcriptLabels(transcript).map((label) => <label key={label} className="flex flex-col gap-1 text-sm">{label}<input value={names[label] ?? ""} onChange={(event) => setNames((previous) => ({ ...previous, [label]: event.target.value }))} maxLength={60} className="min-h-11 rounded-md border border-border bg-background px-3 text-base" /></label>)}
+                  <button type="button" disabled={savingNames} className="min-h-11 rounded-md border border-border px-3" onClick={() => startSavingNames(async () => {
+                    const form = new FormData()
+                    form.set("id", reviewId)
+                    for (const label of transcriptLabels(transcript)) form.set(`speaker:${label}`, names[label] ?? "")
+                    try { await saveSpeakerNames(form); showReviewToast("success", "Speaker names saved") }
+                    catch (error) { showReviewToast("error", error instanceof Error ? error.message : "Could not save names") }
+                  })}>Save names</button>
+                </div>
+              </details>}
               <pre className="h-[560px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-card p-4 font-sans text-sm leading-relaxed text-foreground">
                 {transcript}
               </pre>
@@ -183,7 +205,6 @@ export function ReviewTranscriptPanel({
             </div>
           )}
         </div>
-      )}
     </>
   )
 }

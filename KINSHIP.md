@@ -20,7 +20,7 @@
 * Local type mirrors at `lib/coaia/` provide runtime independence
 * STC bots (.github-hooks/stc/) consume coaia-narrative schema through local mirrors
 * stc-monitor (app/stc-monitor/) displays charts via API endpoints that use coaia-narrative tools
-* Related rispecs: `rispecs/coaia-narrative-integration.spec.md`, `rispecs/coaia-narrative-integration.kin.md`
+* Related rispecs: `rispecs/coaia-narrative-integration/coaia-narrative-integration.spec.md`, `rispecs/coaia-narrative-integration/coaia-narrative-integration.kin.md`
 
 ## Coordination ground — `/workspace/JGWILL.md` (`jgwill/workspace`)
 

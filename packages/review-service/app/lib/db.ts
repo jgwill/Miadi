@@ -35,6 +35,23 @@ export type ReviewRow = {
   transcript?: string | null
   transcript_source?: string | null
   transcript_updated_at?: string | null
+  kind?: string | null
+  workflow_kind?: string | null
+  workflow_version?: number | null
+  workflow_requested_at?: string | null
+  workflow_requested_by?: string | null
+  workflow_status?: string | null
+  workflow_at?: string | null
+  kind_suggestion?: string | null
+  kind_suggestion_confidence?: number | null
+  kind_suggestion_by?: string | null
+  kind_suggestion_at?: string | null
+  transcript_speakers?: Record<string, { name: string; by: string; at: string }> | null
+  diver_ready_version?: number | null
+  diver_ready_at?: string | null
+  diver_ready_by?: string | null
+  diver_webhook_status?: string | null
+  diver_webhook_at?: string | null
 }
 
 export type ReviewVersionRow = {

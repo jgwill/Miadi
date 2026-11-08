@@ -94,7 +94,7 @@ export function isArtifactOrigin(value: unknown): value is ArtifactOrigin {
 }
 
 /**
- * What a capture records about itself, per `gmtermux/rispecs/recording.spec.md`:
+ * What a capture records about itself, per `gmtermux/rispecs/composition-recorder/recording.spec.md`:
  * "the filename, the instants it started and stopped, its duration in seconds,
  * its size, and the device that made it."
  *

@@ -36,7 +36,11 @@ export const INTERPRETER_AGENTS: readonly InterpreterAgent[] = [
 //   file_stem     — a synthetic-ledger filename declared the meaning (see read.ts)
 //   fallback      — the interpreter's own FALLBACK_EVENT_MAP (documented, not hooks-core)
 //   unmapped      — nothing claimed it; canonical_event is null and the raw name is kept
-export type MappingSource = "record_native" | "file_stem" | "fallback" | "unmapped";
+//   side_ledger   — not a hook event: a ledger the capture keeps beside the hook stream
+//                   (the binding line, the files-written index, the publication index).
+//                   canonical_event is null and native_event is the ledger's stem; the
+//                   projection reads these records for what they are. Since 0.5.0.
+export type MappingSource = "record_native" | "file_stem" | "fallback" | "unmapped" | "side_ledger";
 
 // Where `at` came from. `inferred_file_mtime` is an UPPER BOUND, not the real
 // event time: it is the last write to the file the record lives in.
@@ -87,6 +91,12 @@ export type ReadReport = {
   truncated_files: string[];
   /** native event names no map claimed, with counts — the honest residue. */
   unmapped_native_events: Record<string, number>;
+  /**
+   * Records read from side ledgers, by stem (`terminal_binding`, `files_written`,
+   * `publications`). They are not hook events and are not counted as unmapped, and they
+   * take no part in `ordering`. Since 0.5.0.
+   */
+  side_ledgers?: Record<string, number>;
   /** agents seen, in first-seen order. */
   agents: InterpreterAgent[];
   /**

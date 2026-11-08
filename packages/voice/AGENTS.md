@@ -14,6 +14,8 @@ jgwill/Miadi#685.
 - jgwill/Miadi#457: the channel adapter (`AssemblyVoiceAdapter`, `assembly.voice.ready`).
 - jgwill/Miadi#604: the voice-to-episode read path (`episode_binding`, per
   `voice-episode-binding.spec.md` § The Binding Record).
+- jgwill/Miadi#920: the dialogue publish (`produceDialogue`, `POST /api/voice/dialogue`): several
+  personas in order, joined into one track, from the Episode 569 two-voice test.
 - jgwill/Miadi#676: Tushell persona. jgwill/Miadi#525, #527, #528, #545: the voice portal on
   :3335; adding a persona also needs the Python engine maps.
 - The origin rule (why every message carries its return address): William, 2026-07-29, in

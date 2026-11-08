@@ -11,6 +11,31 @@
  */
 
 export {
+  canonicalCapabilityRef,
+  canonicalTmuxRef,
+  capabilityCitation,
+  capabilityOpenRoute,
+  capabilityPageRoute,
+  extractCapabilityUris,
+  extractTmuxUris,
+  isCapabilityUri,
+  isTmuxUri,
+  parseCapabilityUri,
+  parseTmuxUri,
+  tmuxCitation,
+  tmuxCockpitRoute,
+  tmuxHostMatches,
+  tmuxOpenRoute,
+  artefactNodeId,
+  artefactOpenRoute,
+  canonicalArtefactRef,
+  canonicalRiseRef,
+  extractArtefactUris,
+  extractRiseUris,
+  isArtefactUri,
+  isRiseUri,
+  parseArtefactUri,
+  parseRiseUri,
   MIADI_CHRONICLE_SCHEME,
   OPTION_PREFIX,
   isMiadiChronicleUri,
@@ -34,6 +59,10 @@ export {
 } from "@miadi/inquiry-weave/references"
 
 export type {
+  ParsedArtefactUri,
+  ParsedCapabilityUri,
+  ParsedTmuxUri,
+  ParsedRiseUri,
   ParsedChronicleUri,
   ParsedWheelRef,
   WheelRefKind,

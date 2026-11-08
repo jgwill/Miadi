@@ -5,7 +5,7 @@
 **Method:** `deep-research-foundations`, quick look (no parallel lanes), asked through `/miadi-review apply`
 **Verification:** mixed. 12 sources: 4 DOIs resolved on Crossref, 5 ISBNs on Open Library, 3 pages fetched (HTTP 200), all on 2026-10-06. Claims about their content are written from knowledge, not re-read. See [`source-ledger.yaml`](./source-ledger.yaml).
 **Grounds:** one recurring shape in the Miadi factory: a domain offered to another product through a contract and a package that carries it across.
-**Tracking:** jgwill/Miadi#591 (relational software factory inquiry) · miadisabelle/asterion#1 (integration through published packages) · miadisabelle/asterion#10 (threads)
+**Tracking:** jgwill/Miadi#591 (relational software factory inquiry) · miadisabelle/asterion#1 (integration through published packages) · miadisabelle/asterion#10 (threads) · miadisabelle/asterion#11 (circle projection) · miadisabelle/asterion#22 (a ceremony is a room)
 
 ## The shape, and its name
 
@@ -22,7 +22,7 @@ The witness seat chose this name (N1) on 2026-10-06, on Guillaume's behalf after
 |---|---|---|---|---|
 | charts into Asterion | coaia-narrative, a `.jsonl` chart memory | `coaia-narrative/contract` (`CONTRACT_VERSION` 2) | `app/lib/asterion/coaia-projection.mjs` in miadisabelle/asterion, fed by `asterion-bridge.ts` in coaia-narrative and by a registry sync | built (asterion `78cdb9b`, `23471ab`, coaia-narrative 0.18.0 to 0.20.0) |
 | the wheel into Honcho | medicine wheel: beats, ceremonies | `@medicine-wheel/ontology-core` types | `@medicine-wheel/honcho` (`projectBeat`, `projectCeremony`, `memoryProjectionNode` for the way back) | built (0.17.x, consumed by Miadi) |
-| circles and ceremonies into Asterion | Miadi circles and ceremonies on the wheel | `@medicine-wheel/community-identity` schemas, `@medicine-wheel/client` | none yet | drafted in tmux `asterion-miadi-circle-threads`, 2026-10-06 |
+| circles and ceremonies into Asterion | Miadi circles and ceremonies on the wheel | `@medicine-wheel/community-identity`, `@medicine-wheel/client`, `@medicine-wheel/consent-lifecycle` | `app/lib/asterion/circle-projection.mjs` in miadisabelle/asterion, fed by `app/scripts/circle-sync.mjs` | built (asterion `524b0bd`, `db394de`, 2026-10-06), asked for in session `87910eaa`. It maps a ceremony to one thread, which is being changed to a room whose turns form a discussion and whose concerns are threads (F4). No circle is projected until its facilitator consents |
 
 ## Read in this order
 

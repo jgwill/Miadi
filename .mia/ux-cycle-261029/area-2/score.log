@@ -1,0 +1,32 @@
+after your go E10  do_after_go     p=0.36 top=0.52 2128 tokens paid (estimated ~1927)
+after your go E11  do_after_go     p=0.28 top=0.46 2136 tokens paid (estimated ~1938)
+after your go E12  do_now          p=0.68 top=0.76 2128 tokens paid (estimated ~1929)
+needs you     E13  do_after_go     p=0.13 top=0.35 2168 tokens paid (estimated ~1966)
+after your go E14  do_now          p=0.32 top=0.49 2127 tokens paid (estimated ~1925)
+needs you     E15  needs_decision  p=0.47 top=0.60 2148 tokens paid (estimated ~1937)
+after your go E16  do_now          p=0.23 top=0.42 2105 tokens paid (estimated ~1900)
+after your go E17  do_after_go     p=0.23 top=0.42 2103 tokens paid (estimated ~1900)
+after your go E18  do_after_go     p=0.32 top=0.49 2111 tokens paid (estimated ~1906)
+after your go E19  do_now          p=0.32 top=0.49 2106 tokens paid (estimated ~1902)
+act_at 0.8 on obvious_now's 4 options is a top probability of 0.85
+ledger /home/mia/.miadi/decisions/proposal-score.jsonl
+his answer on each 'needs you' card is a ruling on its obvious_now decision:
+  LANE_CHECK_LEDGER=/home/mia/.miadi/decisions/proposal-score.jsonl node /workspace/repos/jgwill/smcraft/examples/decision-gate/lane-check/lane-check.mjs rule prop-E13-obvious_now-20261029134216 --by Guillaume --verdict <act|hold|deepen|return|defer|no> --words "<his words>"
+  LANE_CHECK_LEDGER=/home/mia/.miadi/decisions/proposal-score.jsonl node /workspace/repos/jgwill/smcraft/examples/decision-gate/lane-check/lane-check.mjs rule prop-E15-obvious_now-20261029134216 --by Guillaume --verdict <act|hold|deepen|return|defer|no> --words "<his words>"
+
+| code | band | obvious_now | p | why |
+|---|---|---|---|---|
+| E10 | after your go | do_after_go | 0.36 | obvious_now do_after_go 0.36 |
+| E11 | after your go | do_after_go | 0.28 | obvious_now do_after_go 0.28 |
+| E12 | after your go | do_now | 0.68 | obvious_now do_now 0.68 below act_at 0.8 |
+| E13 | needs you | do_after_go | 0.13 | foreign_repo 0.40: uncertain, so it errs toward the person |
+| E14 | after your go | do_now | 0.32 | obvious_now do_now 0.32 below act_at 0.8 |
+| E15 | needs you | needs_decision | 0.47 | foreign_repo 0.50, outside_audience 0.50: the Decision Gate's D1 rule, never settled by the number |
+| E16 | after your go | do_now | 0.23 | obvious_now do_now 0.23 below act_at 0.8 |
+| E17 | after your go | do_after_go | 0.23 | obvious_now do_after_go 0.23 |
+| E18 | after your go | do_after_go | 0.32 | obvious_now do_after_go 0.32 |
+| E19 | after your go | do_now | 0.32 | obvious_now do_now 0.32 below act_at 0.8 |
+
+would do now: none
+after your go: E10, E11, E12, E14, E16, E17, E18, E19
+needs you: E13, E15

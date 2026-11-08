@@ -8,6 +8,7 @@ from tide_runtime.launchers import (
     infer_launcher,
     parse_aliases,
     parse_function_templates,
+    RESUME_RULES,
     resume_argv,
     strip_resume_flags,
 )
@@ -90,6 +91,32 @@ def test_strip_resume_flags_drops_every_way_of_choosing_a_conversation() -> None
         "--model", "haiku"]
 
 
+def test_a_first_prompt_after_double_dash_is_not_sent_again_on_resume() -> None:
+    # mct new --remote --prompt: claude … -n <session> --remote-control <session> -- "<prompt>"
+    args = ["--plugin-dir", "/kit/a", "-n", "t1-x", "--remote-control", "t1-x", "--", "Read app/tide/AGENTS.md", "-c"]
+    assert strip_resume_flags(args) == ["--plugin-dir", "/kit/a", "-n", "t1-x", "--remote-control", "t1-x"]
+    agent = {"session_id": "s", "argv": ["claude", "--model", "haiku", "--", "primer"]}
+    assert resume_argv(agent, [])[0] == ["claude", "--model", "haiku", "--resume", "s"]
+
+
+def test_a_second_command_typed_onto_the_same_line_is_never_resumed() -> None:
+    # t5-presession-draft-audience-2610310555, 2026-11-05 and 2026-11-06: a kept draft typed back,
+    # then the resume typed after it. claude read the second "claudeissue" as a first prompt.
+    sid = "d7ffa698-340e-4ab0-b9cd-c70f87857486"
+    own = ["--plugin-dir", "/k", "-n", "t5", "--remote-control", "t5", "--dangerously-skip-permissions"]
+    launchers = [*_launchers(), *build_launchers(
+        parse_aliases("alias claudeissue='MIADI_LAUNCH_ALIAS=x MIADI_SESSION_ISSUE=1 claude '"), {})]
+    once = ["claude", *own, "--resume", sid, "claudeissue", *own, "--resume", sid]
+    twice = ["claude", *own, "--resume", sid, "claudeissue", *own, "--resume", f"{sid}claudeissue", *own,
+             "claudeissue", *own, "--resume", sid]
+    for argv in (once, twice):
+        agent = {"session_id": sid, "launch_alias": "claudeissue", "argv": argv}
+        assert resume_argv(agent, launchers)[0] == ["claudeissue", *own, "--resume", sid]
+    # A name flag keeps its value, whatever it is.
+    agent = {"session_id": "s", "argv": ["claude", "-n", "claudeyolo", "--model", "haiku"]}
+    assert resume_argv(agent, _launchers())[0] == ["claude", "-n", "claudeyolo", "--model", "haiku", "--resume", "s"]
+
+
 HERMES = ["/home/mia/.hermes/hermes-agent/venv/bin/python3", "/home/mia/.hermes/hermes-agent/venv/bin/hermes"]
 PI = ["/home/mia/.nvm/versions/node/v24.18.0/bin/node", "/home/mia/.nvm/versions/node/v24.18.0/bin/pi"]
 
@@ -126,3 +153,30 @@ def test_pi_opens_its_session_again_with_its_flags_and_without_old_messages() ->
 def test_a_kind_without_a_rule_resumes_with_nothing() -> None:
     command, how = resume_argv({"kind": "codex", "session_id": "s", "argv": ["codex", "resume", "s"]}, [])
     assert command == [] and how == "no resume rule for codex"
+
+
+def test_a_running_command_line_names_the_session_it_holds() -> None:
+    hermes, pi = RESUME_RULES["hermes"], RESUME_RULES["pi"]
+    assert hermes.session_of([*HERMES, "chat", "--yolo", "--resume", "20261005_1"]) == "20261005_1"
+    assert hermes.session_of([*HERMES, "-r", "20261005_2"]) == "20261005_2"
+    assert hermes.session_of([*HERMES, "--resume=20261005_3"]) == "20261005_3"
+    assert hermes.session_of([*HERMES, "chat"]) == ""
+    assert hermes.session_of([*HERMES, "gateway", "run", "--resume", "x"]) == ""
+    assert pi.session_of([*PI, "--session-dir", "/s", "--session", "01a0"]) == "01a0"
+
+
+def test_a_briefing_an_earlier_restore_gave_is_never_sent_again() -> None:
+    from tide_runtime.interrupted import Work, briefing
+    from tide_runtime.launchers import strip_resume_flags
+
+    said = [
+        briefing(Work("sid", "2026-10-31T11:20:00Z", "If that is, I would expand", None, None)),
+        briefing(Work("sid", "2026-10-31T11:20:00Z", "<task-notification> done", None, None)),
+        # What releases before 0.9.73 wrote: agents still run with it on their command line.
+        'gaia powered off while you were working on my request of 2026-10-31 07:20: "x". Check it, then finish it.',
+    ]
+    for line in said:
+        args = ["--plugin-dir", "/k", "-n", "t2", line, "--resume", "9641541e-8103-47fa-90f0-98e526ac54f7",
+                "--dangerously-skip-permissions"]
+        assert strip_resume_flags(args) == ["--plugin-dir", "/k", "-n", "t2", "--dangerously-skip-permissions"]
+    assert strip_resume_flags(["-n", "t2", "a prompt of the person's"]) == ["-n", "t2", "a prompt of the person's"]

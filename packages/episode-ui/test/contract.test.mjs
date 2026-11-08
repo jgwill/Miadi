@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { createRequire } from "node:module"
 
 import {
   CeremonyAttachments,
@@ -23,7 +24,11 @@ import {
 } from "@miadi/episode-vessel/permissions"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const srcDir = path.join(here, "..", "src")
+// The workspace's source lives in `@medicine-wheel/episode-ui`, which this
+// package re-exports (jgwill/medicine-wheel#166). The contract is asserted on
+// that source, which the package ships beside its build.
+const require = createRequire(import.meta.url)
+const srcDir = path.join(path.dirname(require.resolve("@medicine-wheel/episode-ui/package.json")), "src")
 
 test("every component is exported and is a function", () => {
   for (const [name, component] of Object.entries({
@@ -81,6 +86,7 @@ test("the helpers a host renders with", () => {
   assert.equal(iconFor({ name: "notes.md", kind: "text" }), "📘")
   assert.equal(iconFor({ name: "take.m4a", kind: "media" }), "🎙")
   assert.equal(iconFor({ name: "proposal.html", kind: "document" }), "🖼")
+  assert.equal(iconFor({ name: "still.png", kind: "image" }), "🏞")
 
   const vars = themeVars(DEFAULT_THEME)
   assert.equal(vars["--episode-accent"], DEFAULT_THEME.accent)

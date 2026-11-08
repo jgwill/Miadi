@@ -83,6 +83,12 @@ export interface EpisodeCaptureAudio {
   bytes?: number
   sha256?: string
   mimetype?: string
+  /**
+   * How long the audio plays, in seconds, measured from the file. Absent when
+   * nobody measured it; never the wall-clock time between start and stop,
+   * which counts the pauses a joined take no longer holds.
+   */
+  durationSeconds?: number
 }
 
 /** One language rendering produced from the audio. */
@@ -229,6 +235,7 @@ export function observeEpisodeCapture(
         sha256: audio.sha256,
         bytes: audio.bytes,
         mimetype: audio.mimetype,
+        durationSeconds: asDuration(audio.durationSeconds),
         sourceFilename: asString(isRecord(record.source) ? record.source.filename : undefined),
         inbox: asString(isRecord(record.source) ? record.source.inbox : undefined),
       }),
@@ -379,6 +386,11 @@ function pruned<T extends Record<string, unknown>>(value: T): Record<string, unk
   return out
 }
 
+/** A duration the descriptor can stand behind: a finite number of seconds, zero or more. */
+function asDuration(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined
+}
+
 function asString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined
 }
@@ -404,6 +416,8 @@ export interface CaptureManifestEntry {
   bytes?: number
   sha256?: string
   mimetype?: string
+  /** How long the take plays, when the descriptor records a measured duration. */
+  durationSeconds?: number
   /** Language tags of the transcriptions present, in manifest order. */
   languages: string[]
   transcribedAt?: string
@@ -433,6 +447,9 @@ export function captureManifestEntry(
     ...(descriptor.audio?.bytes === undefined ? {} : { bytes: descriptor.audio.bytes }),
     ...(descriptor.audio?.sha256 === undefined ? {} : { sha256: descriptor.audio.sha256 }),
     ...(descriptor.audio?.mimetype === undefined ? {} : { mimetype: descriptor.audio.mimetype }),
+    ...(asDuration(descriptor.audio?.durationSeconds) === undefined
+      ? {}
+      : { durationSeconds: asDuration(descriptor.audio?.durationSeconds) }),
     languages: outputs
       .map((output) => output.language)
       .filter((language): language is string => typeof language === "string"),

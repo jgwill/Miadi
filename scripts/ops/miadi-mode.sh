@@ -60,31 +60,24 @@ switch_to_dev() {
 
 switch_to_prod() {
     echo "→ Switching to production mode..."
-    set_mode "prod"
 
-    echo "→ Building project..."
-    cd "$PROJECT_DIR"
-    if ! sudo -u "$USER_NAME" pnpm build; then
-        echo "✗ Build failed"
+    # miadi-refresh.sh builds into .next-build while the server keeps serving
+    # .next, sets the mode flag only after the build succeeds, and swaps the
+    # build in while the server is stopped. A `pnpm build` here wrote straight
+    # into the .next the live server reads, and every page but / answered
+    # "Internal Server Error" for the whole build (2026-10-25, #731).
+    # It runs as the service owner with the owner's pnpm: under sudo, PATH finds
+    # the system pnpm, whose install wants to purge node_modules.
+    if [[ "$(id -un)" != "$USER_NAME" ]]; then
+        echo "✗ Run this as ${USER_NAME}: the build installs with ${USER_NAME}'s pnpm"
         exit 1
     fi
-
-    echo "→ Restarting server..."
-    sudo -u "$USER_NAME" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-        systemctl --user stop miadi-server 2>/dev/null || true
-    sleep 1
-
-    sudo -u "$USER_NAME" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-        systemctl --user start miadi-server
-
-    sleep 2
-    if sudo -u "$USER_NAME" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-        systemctl --user is-active --quiet miadi-server; then
-        echo "✓ Mode: prod (pnpm start)"
-    else
-        echo "✗ Failed to start server"
+    if ! "${SCRIPT_DIR}/miadi-refresh.sh" --no-update --build \
+        --set-mode prod --user "$USER_NAME" --project-dir "$PROJECT_DIR"; then
+        echo "✗ Switch to prod failed (see the refresh output above)"
         exit 1
     fi
+    echo "✓ Mode: prod (pnpm start)"
 }
 
 show_status() {

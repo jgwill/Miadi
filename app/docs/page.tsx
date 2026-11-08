@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { FACTORY_GROUND, TRANSCRIBED_FROM } from "./_data"
 import { ASTERION } from "./mino-ritual/wheel/_data"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "Docs — Miadi",
+  title: pageTitle("Docs"),
   description:
     "Miadi — relational software factory: film-media as knowledge practice, chronicle episodic memory system.",
 }
@@ -91,6 +92,14 @@ const SURFACES: DocsSurface[] = [
     href: "/docs/asterion",
     label: "Asterion",
     desc: "The website and database that show the factory's charts, events and threads. Every record is a copy that names where it came from, and a person's words from a circle enter only with their yes.",
+    accent: "emerald",
+    group: "factory",
+  },
+
+  {
+    href: "/docs/fire-in-the-forge",
+    label: "The fire in the forge",
+    desc: "A fire a firekeeper lights or banks: lit, agents are steered by GitHub; banked, they are not and everything is still recorded. The reflection that named it on 2026-10-08, with its citations, and the three phases it opens.",
     accent: "emerald",
     group: "factory",
   },

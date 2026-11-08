@@ -57,6 +57,40 @@ DEFAULT_VOICES = {
 }
 
 
+# Local fallback engine: Piper (piper-tts), one voice per language. The models live
+# in MIADI_PIPER_VOICES_DIR, fetched with `python3 -m piper.download_voices <name>`.
+PIPER_VOICES_DIR = Path(os.environ.get("MIADI_PIPER_VOICES_DIR", str(Path.home() / ".local/share/piper-voices")))
+PIPER_VOICE_BY_LANG = {
+    "en": "en_US-amy-medium",
+    "fr": "fr_FR-siwis-medium",
+}
+
+
+def render_with_piper(text: str, lang: str, out_path: Path) -> str:
+    """Render text to out_path (mp3) with Piper and ffmpeg. Returns the voice used."""
+    import shutil
+    import subprocess
+    import tempfile
+    import wave
+
+    from piper import PiperVoice
+
+    name = PIPER_VOICE_BY_LANG.get(lang, PIPER_VOICE_BY_LANG["en"])
+    model = PiperVoice.load(str(PIPER_VOICES_DIR / f"{name}.onnx"))
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg not found")
+    with tempfile.TemporaryDirectory() as tmp:
+        wav_path = Path(tmp) / "speech.wav"
+        with wave.open(str(wav_path), "wb") as wav_file:
+            model.synthesize_wav(text, wav_file)
+        subprocess.run(
+            [ffmpeg, "-loglevel", "error", "-y", "-i", str(wav_path), "-codec:a", "libmp3lame", "-q:a", "4", str(out_path)],
+            check=True,
+        )
+    return f"piper:{name}"
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Generate Assembly Voice TTS via Edge-TTS.")
     parser.add_argument("--text", required=True, help="Text to speak")
@@ -91,8 +125,19 @@ async def amain() -> int:
     filename = f"{now.strftime('%Y%m%d_%H%M%S')}_{lang}.mp3"
     out_path = AUDIO_DIR / filename
 
-    communicate = edge_tts.Communicate(args.text, voice)
-    await communicate.save(out_path)
+    try:
+        communicate = edge_tts.Communicate(args.text, voice)
+        await communicate.save(out_path)
+    except Exception as edge_error:
+        # Edge-TTS is refused at times by the speech service itself (HTTP 403 since
+        # 2026-10-10, rany2/edge-tts#490). Render locally with Piper instead, still
+        # free and keyless. The original error is raised when Piper cannot run.
+        try:
+            voice = render_with_piper(args.text, lang, out_path)
+        except Exception as piper_error:
+            print(f"piper fallback failed: {type(piper_error).__name__}: {piper_error}", file=sys.stderr)
+            raise edge_error
+        print(f"WARN edge-tts failed ({type(edge_error).__name__}); rendered locally with {voice}", file=sys.stderr)
 
     manifest = read_manifest()
     entry = {

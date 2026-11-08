@@ -16,6 +16,8 @@ from tide_runtime.terminal_inventory import (
     TerminalInventory,
     TerminalTarget,
     attach_commands,
+    PaneCapture,
+    capture_pane,
     capture_target,
 )
 from tide_runtime.domain_detector import DomainDetector
@@ -96,6 +98,83 @@ def test_capture_target_uses_resolved_pane() -> None:
     ]
 
 
+def _tmux(alternate: str, screen: str, attached: int = 1, pane_height: int = 32, window_height: int = 32):
+    def run(command, **_kwargs):
+        if command[1] == "display-message":
+            return MagicMock(returncode=0, stdout=f"{alternate} {attached} {pane_height} {window_height}\n")
+        return MagicMock(returncode=0, stdout=screen)
+    return run
+
+
+def _commands(run: MagicMock) -> list[list[str]]:
+    return [call.args[0] for call in run.call_args_list]
+
+
+def test_capture_pane_on_the_alternate_screen_reads_the_screen_only() -> None:
+    with patch("tide_runtime.terminal_inventory.subprocess.run", side_effect=_tmux("1", "tui screen\n")) as run:
+        capture = capture_pane(_target(), "7", lines=150)
+
+    assert capture == PaneCapture("tui screen", alternate_screen=True)
+    assert run.call_args.args[0] == ["tmux", "capture-pane", "-p", "-t", "%7"]
+    assert not any(command[1] == "resize-window" for command in _commands(run))
+
+
+def test_capture_pane_grows_a_detached_full_screen_pane_before_reading_it() -> None:
+    tmux = _tmux("1", "tui screen\n", attached=0, pane_height=30, window_height=32)
+    with patch("tide_runtime.terminal_inventory.subprocess.run", side_effect=tmux) as run, \
+            patch("tide_runtime.terminal_inventory.time.sleep"):
+        capture = capture_pane(_target(), "7", lines=150)
+
+    assert capture == PaneCapture("tui screen", alternate_screen=True)
+    commands = _commands(run)
+    assert ["tmux", "resize-window", "-t", "%7", "-y", "152"] in commands
+    assert ["tmux", "set-option", "-w", "-u", "-t", "%7", "window-size"] in commands
+    assert commands[-1] == ["tmux", "capture-pane", "-p", "-t", "%7"]
+
+
+def test_capture_pane_leaves_a_detached_pane_that_is_already_tall_enough() -> None:
+    tmux = _tmux("1", "tui screen\n", attached=0, pane_height=150, window_height=150)
+    with patch("tide_runtime.terminal_inventory.subprocess.run", side_effect=tmux) as run:
+        capture_pane(_target(), "7", lines=150)
+
+    assert not any(command[1] == "resize-window" for command in _commands(run))
+
+
+def test_capture_pane_on_the_normal_screen_reads_history() -> None:
+    with patch("tide_runtime.terminal_inventory.subprocess.run", side_effect=_tmux("0", "shell\n")) as run:
+        capture = capture_pane(_target(), "7", lines=150)
+
+    assert capture == PaneCapture("shell", alternate_screen=False)
+    assert run.call_args.args[0] == ["tmux", "capture-pane", "-p", "-t", "%7", "-S", "-150"]
+
+
+def test_cli_operator_peek_json_reports_the_alternate_screen(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_HOME", str(tmp_path))
+
+    with patch(
+        "tide_runtime.cli.TerminalInventory._tmux_rows",
+        return_value=[_TARGET_ROW],
+    ), patch("tide_runtime.cli.capture_pane", return_value=PaneCapture("tui", alternate_screen=True)):
+        result = CliRunner().invoke(main, ["operator", "peek", "7", "--format", "json"])
+
+    assert result.exit_code == 0
+    data = json.loads(result.output)
+    assert data["content"] == "tui"
+    assert data["alternate_screen"] is True
+
+
+def test_find_target_detects_the_domain_of_matching_panes_only() -> None:
+    other = ["$8", "8", "@8", "bash", "%8", "/tmp", "0", "0", "42", "bash"]
+    detector = MagicMock()
+    detector.detect.return_value = None
+    inventory = TerminalInventory(detector)
+    with patch.object(inventory, "_tmux_rows", return_value=[other, _TARGET_ROW]):
+        found = inventory.find_target("%7")
+
+    assert found is not None and found.pane_id == "%7"
+    assert detector.detect.call_count == 1
+
+
 def test_cli_operator_terminals_json(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
@@ -112,13 +191,16 @@ def test_cli_operator_terminals_json(tmp_path: Path, monkeypatch) -> None:
     assert payload[0]["attach_command"] == "tmux attach -t 7"
 
 
+_TARGET_ROW = ["$7", "7", "@7", "node", "%7", "/usr/local/src/miadi-integrated-nexus", "1", "1", "1262335", "node"]
+
+
 def test_cli_operator_attach_prints_commands(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("MIADI_HOME", str(tmp_path))
 
     runner = CliRunner()
     with patch(
-        "tide_runtime.cli.TerminalInventory.list_targets",
-        return_value=[_target()],
+        "tide_runtime.cli.TerminalInventory._tmux_rows",
+        return_value=[_TARGET_ROW],
     ):
         result = runner.invoke(main, ["operator", "attach", "7"])
 
@@ -177,9 +259,9 @@ def test_cli_operator_peek_prints_scrollback(tmp_path: Path, monkeypatch) -> Non
 
     runner = CliRunner()
     with patch(
-        "tide_runtime.cli.TerminalInventory.list_targets",
-        return_value=[_target()],
-    ), patch("tide_runtime.cli.capture_target", return_value="scrollback"):
+        "tide_runtime.cli.TerminalInventory._tmux_rows",
+        return_value=[_TARGET_ROW],
+    ), patch("tide_runtime.cli.capture_pane", return_value=PaneCapture("scrollback")):
         result = runner.invoke(main, ["operator", "peek", "7", "--lines", "20"])
 
     assert result.exit_code == 0

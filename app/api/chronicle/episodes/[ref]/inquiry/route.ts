@@ -1,8 +1,11 @@
 /**
  * GET  /api/chronicle/episodes/{ref}/inquiry — the inquiries the episode holds
- * (its inquiry/weave.yaml), and for a caller who may write, the artefact
+ * (its inquiry/weave.yaml), and for a caller who may manage inquiries (a
+ * writer, or "What episodes hold → Inquiries", jgwill/Miadi#830), the artefact
  * folders on the shelf that could be woven into it. An inquiry whose weave
- * records no thread may carry a `suggested_issue`. jgwill/Miadi#722.
+ * records no issue may carry a `suggested_issue`. `capabilities.weave` says
+ * whether the caller may weave; `attach` repeats it for clients written
+ * before 2026-10-06. jgwill/Miadi#722.
  *
  * POST /api/chronicle/episodes/{ref}/inquiry — relate and sync an inquiry
  * artefact that already exists on the server's shelf (by bare directory name),
@@ -20,7 +23,7 @@ import {
   resolveEpisode,
   weaveEpisodeInquiry,
 } from "@miadi/inquiry-weave";
-import { mayWrite, requireApiAccess } from "@/lib/api-access";
+import { mayHold, requireHolding } from "@/lib/chronicle-holdings";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 import {
@@ -57,7 +60,7 @@ interface ShelfItem {
 }
 
 /**
- * A thread to suggest for an inquiry whose weave records none. The `hch` CLI
+ * An issue to suggest for an inquiry whose weave records none. The `hch` CLI
  * leaves `.hch/issue_<N>.env` beside the issue it created. That file is a
  * side effect of one tool, not a record: some folders hold two, many name no
  * repository. So it is offered only when exactly one names a GitHub issue,
@@ -135,7 +138,7 @@ export async function GET(request: Request, context: RefRouteContext) {
     const status = await episodeStatus(env, episode);
     const woven = await Promise.all(
       status.inquiries.map(async (i) => {
-        // A thread the shelf folder's .weave.yaml records (`inquiry-weave issue`
+        // An issue the shelf artefact's .weave.yaml records (`inquiry-weave issue`
         // writes it there) comes first; a sync or a record carries it here.
         // Then a CLI's side file, in the episode's copy before the shelf's.
         const shelfWeave = i.issue ? undefined : await readArtefactWeave(i.artefactDir).catch(() => undefined);
@@ -159,13 +162,13 @@ export async function GET(request: Request, context: RefRouteContext) {
         };
       }),
     );
-    const attach = await mayWrite(request);
+    const attach = await mayHold(request, "inquiry");
     const shelf = attach ? await listShelf(env.inquiryRoot, query, limit, new Set(woven.map((w) => w.artefact))) : undefined;
     return noStore({
       episode: { path: episode.name, number: episode.number },
       woven,
       count: woven.length,
-      capabilities: { attach },
+      capabilities: { weave: attach, attach },
       ...(shelf ? { shelf } : {}),
     });
   } catch (error) {
@@ -174,7 +177,7 @@ export async function GET(request: Request, context: RefRouteContext) {
 }
 
 export async function POST(request: Request, context: RefRouteContext) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireHolding(request, "inquiry");
   if (denied) return denied;
   const read = await readJsonBody(request);
   if ("denied" in read) return read.denied;

@@ -106,6 +106,34 @@ export const SYNTHETIC_LEDGER_STEMS: Record<string, CanonicalEvent> = {
   accepted_redirection: "approval.accepted_redirection"
 };
 
+/**
+ * Ledgers the session-observability capture keeps beside the hook stream, by file stem.
+ * Their records are not hook events: each is read by the projection for what it is.
+ *
+ *   terminal_binding  `_terminal_binding.jsonl`: one line per session start, end, rename
+ *                     or observation, with the pane, team and episode at that moment
+ *                     (jgwill/miadi-orchestration-kit#56). The same lines as the root's
+ *                     data/terminal_bindings.jsonl, for this session only.
+ *   files_written     `_claude_files_written.jsonl`: one line per file a tool call
+ *                     created, changed or moved, with its copy under written/
+ *                     (jgwill/miadi-orchestration-kit#82, kit 0.1.11).
+ *   publications      `_claude_publications.jsonl`: one line per Artifact page, GitHub
+ *                     issue, comment or pull request, commit, push or npm release
+ *                     (kit 0.1.12).
+ *   memory            `_claude_memory.jsonl`: one line per memory file Claude wrote under
+ *                     <config>/projects/<key>/memory/, with its frontmatter fields
+ *                     (jgwill/miadi-orchestration-kit#111, kit 0.1.25). Read since 0.9.0.
+ *
+ * Before 0.5.0 they were read as hook records nobody claimed and counted in
+ * `unmapped_native_events`.
+ */
+export const SIDE_LEDGER_STEMS: ReadonlySet<string> = new Set([
+  "terminal_binding",
+  "files_written",
+  "publications",
+  "memory"
+]);
+
 /** Tool names that mean "an intention was surfaced before it became code". */
 export const PLAN_TOOL_NAMES: readonly string[] = [
   "ExitPlanMode",
@@ -219,6 +247,7 @@ function mapCanonical(
   nativeEvent: string | null,
   stem: string
 ): { canonical: CanonicalEvent | null; source: MappingSource } {
+  if (SIDE_LEDGER_STEMS.has(stem)) return { canonical: null, source: "side_ledger" };
   const stemOverride = SYNTHETIC_LEDGER_STEMS[stem];
   if (stemOverride) return { canonical: stemOverride, source: "file_stem" };
   if (!nativeEvent) return { canonical: null, source: "unmapped" };
@@ -237,8 +266,12 @@ function mapCanonical(
 
 function deriveTime(
   record: Record<string, unknown>,
-  fileMtime: string
+  fileMtime: string,
+  side = false
 ): { at: string | null; source: TimeSource; inferred: boolean } {
+  // The binding line stamps its records `at`; only side ledgers are read for that key.
+  const sideAt = side ? str(record["at"]) : null;
+  if (sideAt) return { at: sideAt, source: "record_field", inferred: false };
   const capturedAt = str(record["captured_at"]);
   if (capturedAt) return { at: capturedAt, source: "captured_at", inferred: false };
   const timestamp = str(record["timestamp"]);
@@ -359,6 +392,7 @@ export async function readSession(
     duplicates_collapsed: 0,
     truncated_files: [],
     unmapped_native_events: {},
+    side_ledgers: {},
     agents: [],
     ordering: "file-append-order"
   };
@@ -422,9 +456,10 @@ export async function readSession(
 
     const counters = { lines: 0, malformed: 0, multiline: 0, truncated: false };
     for await (const { record, line } of streamRecords(file, maxBytes, maxPendingLines, counters)) {
-      const nativeEvent = deriveNativeEvent(record, stem, agent);
+      const side = SIDE_LEDGER_STEMS.has(stem);
+      const nativeEvent = side ? stem : deriveNativeEvent(record, stem, agent);
       const { canonical, source } = mapCanonical(agent, nativeEvent, stem);
-      const time = deriveTime(record, mtime);
+      const time = deriveTime(record, mtime, side);
 
       // Dedupe on the payload AND the event it resolved to, never on the bytes
       // alone. Measured on hermes session 20260606_173606_b9883f: the SAME
@@ -447,7 +482,10 @@ export async function readSession(
         seen.add(key);
       }
 
-      if (!canonical && nativeEvent) {
+      if (side) {
+        const sides = (report.side_ledgers ??= {});
+        sides[stem] = (sides[stem] ?? 0) + 1;
+      } else if (!canonical && nativeEvent) {
         report.unmapped_native_events[nativeEvent] =
           (report.unmapped_native_events[nativeEvent] ?? 0) + 1;
       }
@@ -494,7 +532,14 @@ export async function readSession(
   // simply not recoverable, and inventing one would be exactly the failure of
   // upgrading a guess into a claim. So the reader states which case it is in
   // and only re-sorts when the producers actually stamped their records.
-  const stampedCount = events.filter((e) => e.at && !e.at_inferred).length;
+  // Side ledgers are stamped by the capture, not by the producer of the hook stream, so
+  // their stamps never make the stream look ordered. They still count as unstamped
+  // records, as they did before 0.5.0: on hermes, leaving the binding line out turned
+  // `mixed` into `producer-timestamps`, and the ordered branch of deriveState then
+  // trusted a newest record that 29 open tool calls contradicted (review, 2026-10-11).
+  const stampedCount = events.filter(
+    (e) => e.mapping_source !== "side_ledger" && e.at && !e.at_inferred
+  ).length;
   const ordering: EventOrdering =
     events.length === 0 || stampedCount === 0
       ? "file-append-order"

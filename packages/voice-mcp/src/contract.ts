@@ -17,6 +17,8 @@ import type {
   ListEpisodeVoicesResult,
   PlayEpisodeResult,
   PublishToEpisodeInput,
+  PublishDialogueInput,
+  PublishDialogueResult,
   PublishToEpisodeResult,
 } from "./types.js";
 
@@ -212,6 +214,9 @@ export interface VoiceMcpHandlers {
   /** 3 — Publish voice already bound to an episode. */
   publishToEpisode(input: PublishToEpisodeInput): Promise<PublishToEpisodeResult>;
 
+  /** 3b — Publish a dialogue: several personas in order, joined into one track (jgwill/Miadi#920). */
+  publishDialogue(input: PublishDialogueInput): Promise<PublishDialogueResult>;
+
   /** 4 — Mint the vessel when no existing episode fits, and report its gate. */
   createEpisode(input: CreateEpisodeInput): Promise<CreateEpisodeResult>;
 
@@ -246,6 +251,9 @@ export function createScaffoldHandlers(): VoiceMcpHandlers {
         "voice-mcp.spec.md § Tool 3 · voice_publish_to_episode, and " +
           "[voice-episode-binding spec § Enforcement decision table]",
       );
+    },
+    async publishDialogue() {
+      throw new NotImplementedError("voice_publish_dialogue", "jgwill/Miadi#920");
     },
     async createEpisode() {
       throw new NotImplementedError(

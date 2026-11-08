@@ -6,7 +6,7 @@
 only. Pointers into this repo's issues, episodes and other repos live here. Convention:
 jgwill/Miadi#685.
 
-- Vocabulary law: `rispecs/capture-vocabulary.spec.md` (captures, takes, belongings, inbox).
+- Vocabulary law: `rispecs/capture/capture-vocabulary.spec.md` (captures, takes, belongings, inbox).
 - Hosts in view: miadisabelle/forgewright, the studio app, the Miadi app.
 - "Frozen before the first await" is the Songbird rule; belonging timing (freeze at start /
   declare at stop / defer to inbox) is the timing ruling of the vocabulary law.

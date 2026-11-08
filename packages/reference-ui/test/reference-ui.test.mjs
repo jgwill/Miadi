@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { findTextReferences, parseMiadiChronicleUri, parseFoundationUri, resolveChronicleRef } from "@miadi/inquiry-weave/references"
 import {
   createRemoteResolver,
+  referenceHolders,
   episodeReferenceView,
   referenceKey,
   safeHref,
@@ -248,3 +249,150 @@ test("a missing front renders unresolved chips and never throws (reported on #71
     assert.equal(lookupView(prepared.views, "miadi-chronicle:550").kind, "unresolved")
   }
 })
+
+// ── Artefacts: notebook, prototype, tracing (jgwill/Miadi#769) ───────────────
+
+test("an artefact chip points at the host's open door and carries its holder; the address names no location", async () => {
+  const { parseArtefactUri } = await import("@miadi/inquiry-weave/references")
+  const { artefactReferenceView } = await import("../dist/index.js")
+  const nb = parseArtefactUri("miadi-notebook:0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea")
+  const view = artefactReferenceView(nb, { kind: "notebook", id: nb.id, exists: true, title: "The screenwalk, studied", episode: { name: "2026-10-01-episode-550-x", number: 550 } }, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=miadi-notebook%3A0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea")
+  const html = renderReferenceHtml(view)
+  assert.match(html, /mr-ref--artefact mr-art-notebook/)
+  assert.match(html, /▤ notebook · ep 550/)
+  assert.match(html, /mr-ref__label">The screenwalk, studied</)
+  assert.doesNotMatch(html, /notebook\.google\.com/)
+
+  const tr = parseArtefactUri("miadi-prompt:ceremony/miadi-ep120-fork-voice-layer-ingestion-261009@2")
+  const chip = artefactReferenceView(tr, { kind: "tracing", id: tr.id, exists: true, episode: { name: "ep120", number: 120 } })
+  assert.match(renderReferenceHtml(chip), /⌁ prompt · ceremony · ep 120/)
+  assert.doesNotMatch(renderReferenceHtml(chip), /cloud\.langfuse\.com|project\//)
+  const card = artefactReferenceView({ ...tr, options: { show: "card" } }, { kind: "tracing", id: tr.id, exists: true })
+  assert.match(renderReferenceHtml(card), /mr-ref--card[\s\S]*miadi-ep120-fork-voice-layer-ingestion-261009 · v2/)
+
+  const missing = artefactReferenceView(parseArtefactUri("miadi-prototype:nope"), { kind: "prototype", id: "nope", exists: false })
+  assert.equal(missing.kind, "unresolved")
+  assert.match(renderReferenceHtml(missing), /▣/)
+})
+
+test("a resolver's artefact answer makes the view, and two artefact addresses never share a key", () => {
+  const uri = "miadi-prototype:miadi-factory-interface-analysis"
+  const view = viewFromAnswer(uri, { ok: true, artefact: { kind: "prototype", id: "miadi-factory-interface-analysis", exists: true, title: "Miadi Factory Interface Analysis", episode: { name: "ep120", number: 120 } } })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.title, "Miadi Factory Interface Analysis")
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "prototype", id: "other", exists: true } }).kind, "unresolved", "an answer about another artefact does not resolve this one")
+  assert.notEqual(referenceKey("miadi-trace:ceremony/94e83f1094c14cc1aeaf3d3b2d94e120"), referenceKey("miadi-tracing:eng/trace/94e83f1094c14cc1aeaf3d3b2d94e120"))
+  assert.equal(referenceKey("miadi-trace:ceremony/94e83f1094c14cc1aeaf3d3b2d94e120"), referenceKey("miadi-tracing://ceremony/trace/94e83f1094c14cc1aeaf3d3b2d94e120"), "an alias keys like its canonical form")
+})
+
+test("a miadi-pde: chip opens through the door, names the episode holding it, and shows the decomposition's title", () => {
+  const uri = "miadi-pde:a9a728ee-505f-4ceb-ba49-50a2c3a16e3d"
+  const view = viewFromAnswer(uri, { ok: true, artefact: { kind: "pde", id: "a9a728ee-505f-4ceb-ba49-50a2c3a16e3d", exists: true, title: "teach academic foundations", episode: { name: "2026-06-10-episode-044-teaching-academic-foundations-of-miaco", number: 44 } } }, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "pde")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent(uri))
+  assert.match(renderReferenceHtml(view), /⋔ PDE · ep 044[\s\S]*teach academic foundations/)
+  const missing = viewFromAnswer(uri, { ok: false, artefact: { kind: "pde", id: "a9a728ee-505f-4ceb-ba49-50a2c3a16e3d", exists: false } })
+  assert.equal(missing.kind, "unresolved")
+  assert.match(renderReferenceHtml(missing), /⋔[\s\S]*a9a728ee/)
+  assert.equal(referenceKey("miadi-pde://A9A728EE-505F-4CEB-BA49-50A2C3A16E3D"), referenceKey(uri), "case and // key like the canonical form")
+})
+
+test("a rise:// spec chip opens through the door and keys by repository, path and commit", () => {
+  const uri = "rise://jgwill/llms-txt/llms-rise-framework.txt@27cf18f"
+  const view = viewFromAnswer(uri, { ok: true, artefact: { kind: "rise", id: "jgwill/llms-txt/llms-rise-framework.txt", exists: true, title: "RISE Framework for LLMs, v1.3.0", episode: { name: "ep552", number: 552 } } }, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "rise")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent(uri))
+  assert.match(renderReferenceHtml(view), /▧ spec · ep 552[\s\S]*RISE Framework for LLMs, v1\.3\.0/)
+  assert.notEqual(referenceKey(uri), referenceKey("rise://jgwill/llms-txt/llms-rise-framework.txt"))
+  assert.equal(viewFromAnswer("rise://jgwill/Miadi/.git/config", null), null)
+})
+
+test("a miadi-review: chip opens through the door and names the review; its holders are read field by field", () => {
+  const id = "4346d23a-5d83-408f-ab3f-1ac369cb1beb"
+  const uri = `miadi-review://${id}`
+  const answer = {
+    ok: true,
+    artefact: { kind: "review", id, exists: true, title: "Architecting the Inquiry-to-Publication Agentic Bridge", episode: { name: "2026-10-10-episode-552-what-an-episode-holds", number: 552 } },
+    holders: [
+      { episode: "2026-10-10-episode-552-what-an-episode-holds", number: 552, relation: "discusses", version: 3 },
+      { episode: "2026-08-27-episode-340-reviews-become-choices", number: 340, relation: "Not Kebab", version: -1 },
+      { episode: "2026-06-21-episode-076-plan-to-episode-pipeline", number: 76, relation: "decision-is-become-obvious-as-you-have-your-discussion-with-your-agent-adequate", version: 8 },
+      { episode: "../../etc", number: 1 },
+      "ep 9",
+    ],
+  }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "review")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent(`miadi-review:${id}`))
+  assert.match(renderReferenceHtml(view), /▥ review · ep 552[\s\S]*Architecting the Inquiry-to-Publication Agentic Bridge/)
+  assert.equal(viewFromAnswer("miadi-review:3cf740b9", answer), null, "a short prefix is not an address")
+  assert.match(renderReferenceHtml(viewFromAnswer(uri, null)), /▥[\s\S]*4346d23a[\s\S]*unresolved/)
+  assert.deepEqual(referenceHolders(answer), [
+    { episode: "2026-10-10-episode-552-what-an-episode-holds", number: 552, relation: "discusses", version: 3 },
+    { episode: "2026-08-27-episode-340-reviews-become-choices", number: 340 },
+    { episode: "2026-06-21-episode-076-plan-to-episode-pipeline", number: 76, relation: "decision-is-become-obvious-as-you-have-your-discussion-with-your-agent-adequate", version: 8 },
+  ])
+  assert.deepEqual(referenceHolders(null), [])
+  assert.equal(referenceKey(`miadi-review:${id.toUpperCase()}`), referenceKey(uri))
+})
+
+test("a miadi-capability: chip opens through the door, shows the kind and the repository, and keys by its parts", () => {
+  const uri = "miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check"
+  const answer = { ok: true, artefact: { kind: "capability", id: "jgwill/medicine-wheel/skill/fire-keeper-check", exists: true, title: "fire-keeper-check", release: "0.27.4", statement: "Before an action, read the Fire Keeper status of its inquiry" } }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "capability")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent("miadi-capability:jgwill/medicine-wheel/skill/fire-keeper-check"))
+  assert.deepEqual([view.capabilityKind, view.repository, view.release], ["skill", "jgwill/medicine-wheel", "0.27.4"])
+  const html = renderReferenceHtml(view)
+  assert.match(html, /⬡ skill/)
+  assert.match(html, /fire-keeper-check/)
+  assert.equal(referenceUrlTransform(() => "")(uri), uri, "the markdown filter lets the scheme through")
+  // one key for both spellings, another for another capability
+  assert.equal(referenceKey(uri), referenceKey("miadi-capability:jgwill/medicine-wheel/skill/fire-keeper-check"))
+  assert.notEqual(referenceKey(uri), referenceKey("miadi-capability:jgwill/medicine-wheel/skill/ceremony-guide"))
+  // an answer for another id, or none, is an unresolved chip
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "capability", id: "jgwill/medicine-wheel/cli/mw", exists: true } }).kind, "unresolved")
+  const unresolved = viewFromAnswer(uri, null)
+  assert.equal(unresolved.kind, "unresolved")
+  assert.match(renderReferenceHtml(unresolved), /⬡/)
+})
+
+test("a miadi-tmux: chip opens through the door, shows the session, and keys by its parts (jgwill/Miadi#968)", () => {
+  const uri = "miadi-tmux://mia@gaia:t8-a"
+  const answer = { ok: true, artefact: { kind: "tmux", id: "mia@gaia:t8-a", exists: true, title: "t8-a" } }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "tmux")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent("miadi-tmux:mia@gaia:t8-a"))
+  const html = renderReferenceHtml(view)
+  assert.match(html, /❯ tmux/)
+  assert.match(html, /t8-a/)
+  assert.equal(referenceUrlTransform(() => "")(uri), uri, "the markdown filter lets the scheme through")
+  assert.equal(referenceKey(uri), referenceKey("miadi-tmux:mia@gaia:t8-a"))
+  assert.notEqual(referenceKey(uri), referenceKey("miadi-tmux:mia@ilex:t8-a"))
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "tmux", id: "mia@ilex:t8-a", exists: true } }).kind, "unresolved")
+  const unresolved = viewFromAnswer(uri, null)
+  assert.equal(unresolved.kind, "unresolved")
+  assert.match(renderReferenceHtml(unresolved), /❯/)
+})
+
+test("a tmux session this front does not open says where it lives, not that it failed (jgwill/Miadi#968, critic U12)", () => {
+  const uri = "miadi-tmux://jgi@ilex:t1-witness"
+  const view = viewFromAnswer(uri, { ok: false, artefact: { kind: "tmux", id: "jgi@ilex:t1-witness", exists: false, title: "t1-witness" } })
+  assert.equal(view.kind, "unresolved")
+  assert.equal(view.href, undefined)
+  const html = renderReferenceHtml(view)
+  assert.match(html, /❯ tmux/)
+  assert.match(html, /jgi@ilex/)
+  assert.doesNotMatch(html, /\(unresolved\)/)
+  assert.match(view.reason, /Open it as jgi on ilex/)
+  // a front that did not answer still reads as unresolved
+  assert.match(renderReferenceHtml(viewFromAnswer(uri, null)), /\(unresolved\)/)
+})
+

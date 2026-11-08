@@ -1,0 +1,16 @@
+{
+ "stem": "screenwalk-261005-001",
+ "video": "https://youtu.be/O75cmSQNWSE",
+ "title": "miadi-screenwalk-mino-261005-staging-fork1-261005-001-from-passive-answer-to-grounded-proposals",
+ "review": "miadi-review:6c3f477f-3606-47bf-871c-29bf66a3988e",
+ "session": "00b0a513-406d-42a9-9016-34fec5433b98 (fork of the Mino witness seat 176e7fa6, tmux pane %109)",
+ "transcriptions": [
+  {
+   "file": "transcription-gemini.txt",
+   "source": "Gemini via packages/review-service/skills/miadi-review/scripts/transcribe-video.mjs --speaker William, 2026-10-05",
+   "coverage": "William's voice is present at 01:54, 04:49, 13:17 and 25:04, and his words match what reached the session. The opening of the 25:04 passage ('Good work these proposal should be in the most adequate existing talking circle ceremony or a new one') falls in a range marked silent (24:41-25:04), and 'Expect also a Miadi-review of this screenwalk' is not heard. The other silent ranges are the seat working.",
+   "complete": false
+  }
+ ],
+ "finding": "The microphone was on for this screenwalk. The fix after 2026-10-04 holds."
+}

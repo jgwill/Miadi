@@ -1,0 +1,8 @@
+webkit-iphone conversation scrolled (by script): true (13696 → 13376 → 13696)
+webkit-iphone composer did not move: true | bar did not move: true
+webkit-iphone sheet is not a scroller: true | sheet scrollTop 0 → 0
+webkit-iphone composer inside the viewport: true
+webkit-iphone send button stays while typing: true
+webkit-iphone annotate is full screen: true
+webkit-iphone annotate note box did not move: true | note box in view: true
+webkit-iphone back from annotate restores the mode: true

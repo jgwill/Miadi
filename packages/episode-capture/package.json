@@ -1,6 +1,6 @@
 {
   "name": "@miadi/episode-capture",
-  "version": "0.1.3",
+  "version": "0.1.6",
   "description": "The association ceremony for a capture: bind a take to a chronicle episode as a durable bundle. Copies the audio into captures/<tlid>/ with a verified digest, writes each transcription output beside it, and emits capture.json (miadi.episode-capture.v1) plus the artifact references a registry needs. Requireable and importable, so a phone, a service and a test all perform the same ceremony.",
   "publishConfig": {
     "access": "public"

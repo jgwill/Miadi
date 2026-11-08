@@ -20,6 +20,24 @@ const CLOSED: Record<Exclude<PublicInvitation["state"], "open">, string> = {
   exhausted: "This code has been used.",
 };
 
+const listNames = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+/** The circle a code opens, or every circle when it opens several (jgwill/Miadi#736): "A", "A and B", "A, B and C". */
+function CircleNames({ invitation, plain = false }: { invitation: PublicInvitation; plain?: boolean }) {
+  const names = invitation.circle_names ?? [invitation.circle_name];
+  return (
+    <>
+      {names.length > 1 ? "the circles " : ""}
+      {names.map((n, i) => (
+        <span key={`${i}-${n}`}>
+          {i > 0 ? (i === names.length - 1 ? " and " : ", ") : ""}
+          {plain ? n : <strong>{n}</strong>}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export default function RegisterPage() {
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", code: "" });
@@ -63,16 +81,17 @@ export default function RegisterPage() {
 
   const invitation = preview?.invitation ?? null;
   const closed = invitation && invitation.state !== "open" ? CLOSED[invitation.state] : preview?.error ? preview.error.replace(/\.?$/, ".") : null;
-  const signInFirst = !me && !newcomer && (existing || Boolean(invitation?.known_address));
+  const signInFirst = !me && !newcomer && !invitation?.activates && (existing || Boolean(invitation?.known_address));
 
   // Take the seat as the person signed in on this browser: their token stays, no second person is made.
   async function accept() {
     setBusy(true);
-    const r = await api<{ circle: { name: string }; person: { name: string }; already?: boolean }>(`/api/identity/invitations/${encodeURIComponent(form.code.trim())}`, { method: "POST" });
+    const r = await api<{ circle: { name: string }; circles?: { name: string }[]; person: { name: string }; already?: boolean }>(`/api/identity/invitations/${encodeURIComponent(form.code.trim())}`, { method: "POST" });
     setBusy(false);
     if (!r.ok) return toast.error(r.data.error ?? "Could not accept the invitation");
-    setDone({ circle: r.data.circle.name, name: r.data.person.name });
-    if (r.data.already) toast.info(`You were already seated in ${r.data.circle.name}`);
+    const seatedIn = listNames((r.data.circles ?? [r.data.circle]).map((c) => c.name));
+    setDone({ circle: seatedIn, name: r.data.person.name });
+    if (r.data.already) toast.info(`You were already seated in ${seatedIn}`);
     window.dispatchEvent(new Event("miadi:identity"));
   }
 
@@ -102,7 +121,7 @@ export default function RegisterPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const r = await api<{ token: string; circle: { name: string }; person: { name: string } }>("/api/identity/register", { method: "POST", json: { name: form.name, code: form.code, ...(form.email ? { email: form.email } : {}) } });
+    const r = await api<{ token: string; circle: { name: string }; circles?: { name: string }[]; person: { name: string } }>("/api/identity/register", { method: "POST", json: { name: form.name, code: form.code, ...(form.email ? { email: form.email } : {}) } });
     setBusy(false);
     if (r.status === 409 && (r.data as { existing_person?: boolean }).existing_person) {
       setExisting(true);
@@ -110,7 +129,7 @@ export default function RegisterPage() {
       return toast.error(r.data.error ?? "That address already has a place on the wheel");
     }
     if (!r.ok || !r.data.token) return toast.error(r.data.error ?? "Could not register");
-    setDone({ token: r.data.token, circle: r.data.circle?.name ?? "", name: r.data.person?.name ?? form.name });
+    setDone({ token: r.data.token, circle: listNames((r.data.circles ?? (r.data.circle ? [r.data.circle] : [])).map((c) => c.name)), name: r.data.person?.name ?? form.name });
     setTokenOpen(true);
     window.dispatchEvent(new Event("miadi:identity"));
   }
@@ -135,14 +154,14 @@ export default function RegisterPage() {
           <CardContent className="space-y-4">
             {invitation && invitation.state === "open" && (
               <p className="rounded-md border p-3 text-sm" role="status">
-                {invitation.invited_by_name ? `${invitation.invited_by_name} invites you` : "You are invited"} to <strong>{invitation.circle_name}</strong>{invitation.role === "facilitator" ? " as its facilitator" : ""}.
+                {invitation.invited_by_name ? `${invitation.invited_by_name} invites you` : "You are invited"} to <CircleNames invitation={invitation} />{invitation.role === "facilitator" ? (invitation.circle_names ? " as their facilitator" : " as its facilitator") : ""}.
                 {invitation.expires_at && <span className="text-muted-foreground"> The code is open until {new Date(invitation.expires_at).toLocaleString()}.</span>}
               </p>
             )}
             {closed && <p className="rounded-md border border-destructive/50 p-3 text-sm text-destructive" role="alert">{closed} Ask whoever invited you for a fresh one.</p>}
             {me ? (
               <div className="space-y-3">
-                <p className="text-sm">You are signed in as <strong>{me.name}</strong>. Accepting seats you in {invitation?.circle_name ?? "the circle"} as yourself.</p>
+                <p className="text-sm">You are signed in as <strong>{me.name}</strong>. Accepting seats you in {invitation ? <CircleNames invitation={invitation} plain /> : "the circle"} as yourself.</p>
                 {codeField}
                 <div className="flex flex-wrap items-center gap-3">
                   <Button onClick={accept} disabled={busy || invitation?.state !== "open"}>{busy ? "Taking your seat…" : `Take my seat as ${me.name}`}</Button>

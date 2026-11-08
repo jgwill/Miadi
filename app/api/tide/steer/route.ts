@@ -1,8 +1,10 @@
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
-import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
+import { requireApiAccess, isWriterRequest, personAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
-import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate } from "@miadi/tide"
+import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate, sendPaneKey, buildPaneKeyPlan, isPaneKey, PANE_KEYS } from "@miadi/tide"
 import { normalizeSteerMessage } from "@/lib/tide-steer-message"
+import { identityOf, may } from "@/lib/identity"
+import { notHeld } from "@/lib/tide-annotate-access"
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer`: enforced in EVERY
@@ -61,9 +63,12 @@ function humanConsentGate() {
  *   pane         tmux: numeric pane index (without `%`)   required (tmux)
  *                herdr: session-scoped pane id ("w1:p2")  required unless paneLabel
  *   message      literal text to type into the pane       required, ≤2000 chars
- *   submit       send Enter (C-m / Enter) after the text  optional, default true
+ *   submit       send Enter after the text  optional, default true
  *   preview      build the command plan but DO NOT send   optional, default false
  *   multiplexer  "tmux" (default when absent) | "herdr"   optional
+ *   key          one key instead of a message: Up | Down | optional
+ *                Enter, pressed once (tmux only); Enter
+ *                needs tide_submit for a signed-in person
  *   paneLabel    herdr only: durable pane label, resolved optional
  *                to the current pane id at execution time
  *                (survives herdr restarts)
@@ -122,10 +127,51 @@ export async function POST(req: NextRequest) {
     multiplexer?: unknown
     paneLabel?: unknown
     session?: unknown
+    key?: unknown
   }
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
-  const { pane, message, submit, preview, multiplexer, paneLabel, session } = body
+  const { pane, message, submit, preview, multiplexer, paneLabel, session, key } = body
+
+  // Pressing Enter in a pane is `tide_submit` for a signed-in person, the
+  // permission that already covers Enter after delivered marks. The cockpit
+  // hides the toggle from a person without it (jgwill/Miadi#817), and this
+  // refuses the same act from anywhere else. Typing the text without Enter
+  // stays open to them, and requests without a person (writer token, tailnet,
+  // loopback) are judged by the gate above as before.
+  // The person is found the way the gate found them: a token that resolves to
+  // nobody (a stray bearer beside the /me cookie) falls back to `personAccess`,
+  // so it cannot skip the check. A system token is the writer: no person to ask.
+  // A single key presses Enter only when it is Enter: the arrows move through an
+  // agent's choices and confirm nothing.
+  const pressesEnter = preview !== true && (key !== undefined ? key === "Enter" : submit !== false)
+  if (pressesEnter) {
+    const presented = await identityOf(req).catch(() => null)
+    const person = presented
+      ? (presented.system ? null : presented)
+      : ((await personAccess(req).catch(() => null))?.identity ?? null)
+    if (person && !(await may(person, "tide_submit"))) return notHeld(person, "tide_submit")
+  }
+
+  // One key, to answer an agent's question from the cockpit: move through its
+  // choices with Up and Down, confirm with Enter (jgwill/Miadi#817). Exactly one
+  // press, tmux panes only, and only these three keys (`PANE_KEYS`).
+  if (key !== undefined) {
+    if (!isPaneKey(key)) return NextResponse.json({ error: `key must be one of ${PANE_KEYS.join(", ")}` }, { status: 400 })
+    if (message !== undefined) return NextResponse.json({ error: "send a key or a message, not both" }, { status: 400 })
+    if (multiplexer === "herdr") return NextResponse.json({ error: "keys are sent to tmux panes only" }, { status: 400 })
+    if (typeof pane !== "string" || !/^%?\d+$/.test(pane)) {
+      return NextResponse.json({ error: "pane must be a tmux pane index (118) or pane id (%118)" }, { status: 400 })
+    }
+    try {
+      if (preview === true) return NextResponse.json({ mode: "preview", result: buildPaneKeyPlan(pane, key) })
+      const result = await sendPaneKey(pane, key, { gate: humanConsentGate() })
+      return NextResponse.json({ mode: "sent", result })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "tide key failed"
+      return NextResponse.json({ error: msg }, { status: 500 })
+    }
+  }
 
   if (multiplexer !== undefined && multiplexer !== "tmux" && multiplexer !== "herdr") {
     return NextResponse.json({ error: `multiplexer must be "tmux" or "herdr"` }, { status: 400 })

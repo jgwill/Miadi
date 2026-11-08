@@ -1,126 +1,13 @@
 # @miadi/episode-vessel
 
-Read and write the files of a Miadi episode folder, safely.
+From 0.5.0 this package re-exports [`@medicine-wheel/episode-vessel`](https://www.npmjs.com/package/@medicine-wheel/episode-vessel),
+with the same entry points: `.`, `./permissions` and `./http`. Code that imports `@miadi/episode-vessel` keeps working, and gets
+exactly what `@medicine-wheel/episode-vessel` provides.
 
-In the Miadi stack, an episode is the folder a piece of work is filed under: the notes,
-recordings, reviews and ceremony records that belong to it. This package holds the rules for
-that folder: what it contains, what may be read, what may be written, and how a write is kept
-from overwriting someone else's. It has no HTTP, no React and no service URL, so a phone
-process, a Next.js route handler and a test open an episode the same way.
-
-Works with:
-
-- `@miadi/episode-ui`: the browser workspace for an episode's files, built on this package.
-- `@miadi/episode-capture`: writes the `captures/` part of the folder, which this package
-  lists but never edits.
+The code moved to jgwill/medicine-wheel (`src/episode-vessel`) so that dependencies run one way: the
+medicine-wheel suite is the foundation, and Miadi consumes it. Read the documentation there.
 
 ```bash
-npm i @miadi/episode-vessel
+npm i @miadi/episode-vessel            # existing consumers
+npm i @medicine-wheel/episode-vessel   # new code
 ```
-
-```js
-import { listEpisodeFiles, readEpisodeText, writeEpisodeText } from "@miadi/episode-vessel"
-
-// Episodes live under MIADI_CHRONICLE_ROOT, or pass { root }
-const files = listEpisodeFiles("2026-09-17-episode-349-miadi-conducts-a-ceremony-its-circle-can-enter")
-const note = readEpisodeText(episode, "review-claude-1-260918.md")
-writeEpisodeText(episode, "review-claude-1-260918.md", edited, note.revision.sha256)
-```
-
-The build is ESM. `require()` of it works on Node 24.
-
-## What it guarantees
-
-- **Containment.** An episode is one folder name directly beneath the chronicle
-  root — never a path, never a traversal, never a symlink. A file inside it is a
-  relative path with no `.`, `..` or dot-prefixed segment, resolving after
-  symlink resolution to a real file still inside that folder.
-- **A bounded listing.** Depth 3, 200 files, dotfiles and `episode.yaml`
-  excluded. The host's `include(relativePath, kind)` hook runs *before* a file
-  consumes the cap, so a hundred capture files cannot hide one artefact.
-- **No lost write.** `writeEpisodeText` takes the sha256 the caller was shown.
-  If the file moved, nothing is written and `EpisodeConflictError` carries the
-  revision on disk. The write itself is a temp file created with `wx`, the
-  revision re-checked, then `rename` — a reader never sees half a file.
-
-## Kinds
-
-| kind | extensions | previewed | editable |
-|---|---|---|---|
-| `text` | md, txt, yaml, yml, json | yes, to 512 KiB | yes, unless the path says otherwise |
-| `document` | html, htm, pdf, csv | **no** | no |
-| `media` | m4a mp3 wav opus aac amr mp4 webm mov mid ogg | by byte range, by the host | no |
-
-`document` is listed and downloadable but never rendered inline. A vessel's HTML
-is written by agents; serving it into a page's own origin would make every
-artefact a script the reader did not ask for. A host that wants to show it does
-so in a sandbox of its own choosing, deliberately.
-
-Never editable through a browser: `episode.yaml` (the vessel's identity),
-guidance documents (`AGENTS.md`, `CLAUDE.md`, …), anything under `captures/`
-(bundles carry verified digests — that is `@miadi/episode-capture`'s work) and
-anything under `ceremonies/` (which has its own verbs).
-
-Guidance documents **are** listed, marked `guidance: true`. Hiding a file that
-exists is the worse error.
-
-## Ceremonies
-
-`ceremonies/<id>/` holds two files, and the two verbs that write `notes.md` are
-different on purpose:
-
-- `seedCeremonyNote` — write-once. The minted record of who opened the ceremony.
-  If the circle has already written, it is not overwritten; the reason comes
-  back and a correction goes beside it.
-- `writeCeremonyNote(content, { expectedRevision })` — the circle's working
-  notes, overwritten under the same guard as any other text file.
-
-`listCeremonyFiles` / `attachFileToCeremony` / `detachFileFromCeremony` keep
-`files.json`: which artefacts of this vessel the ceremony was held about. The
-file must already exist in the same vessel — a ceremony cannot be told it was
-held about something that is not there.
-
-A ceremony id is either form the wheel emits: a UUID
-(`603bfaa1-958d-42a1-bbdf-a25fc2cfdaae`) or a minted id
-(`ceremony:1789863312388:mgj2x`). Both are accepted.
-
-## Permissions
-
-`@miadi/episode-vessel/permissions` is a role → capability map as plain data. No
-identity, no token, no session, no dependency.
-
-```js
-import { capabilitiesFor } from "@miadi/episode-vessel/permissions"
-const can = capabilitiesFor(person.role, { grants: communityConfig.role_grants })
-```
-
-**The capability object decides what is offered. The host's gate decides what is
-allowed.** A surface rendering an edit button for a role without `edit` is a
-bug; a route writing because the client claimed a capability is a
-vulnerability. Both checks exist and neither replaces the other.
-
-## Search and `.miadiignore`
-
-`searchVessels(query, { root, limit, engine, episodes })` finds literal text,
-case-insensitive, across every vessel's text files (the same extensions and
-512 KiB cap as `listEpisodeFiles`). It uses `rg` when it is on PATH and a Node
-walk otherwise. Both walk in the same order, so a capped result is the same
-first N hits from either one.
-
-```ts
-const { hits, truncated, engine } = await searchVessels("talking circle", { root })
-// hits: [{ episodePath, file, line, text }]
-```
-
-A `.miadiignore` at the chronicle root, and optionally one inside a vessel,
-hides paths from `listEpisodeFiles` and `searchVessels`. Same syntax as
-`.gitignore`. The root file is matched against `<episode>/<path>`, a vessel's
-own file against the path inside it. An ignored file still opens when it is
-asked for by name. `listEpisodeFiles(ep, { respectIgnore: false })` shows
-everything.
-
-## Configuration
-
-| variable | used for |
-|---|---|
-| `MIADI_CHRONICLE_ROOT` | the folder that holds the episode folders. Every verb that opens an episode also takes `{ root }`. With neither, it throws `EpisodePathError` (`NO_ROOT`). |

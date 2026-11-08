@@ -1,9 +1,9 @@
-import { requireApiAccess } from "@/lib/api-access"
+import { peekDenied } from "@/lib/tide-annotate-access"
 import { NextRequest, NextResponse } from "next/server"
 import { peek, HERDR_PANE_ID_PATTERN } from "@miadi/tide"
 
 export async function GET(req: NextRequest) {
-  const denied = await requireApiAccess(req, { write: true, readOnly: true });
+  const denied = await peekDenied(req);
   if (denied) return denied;
   const pane = req.nextUrl.searchParams.get("pane")
   const lines = req.nextUrl.searchParams.get("lines") ?? "30"

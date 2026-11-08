@@ -13,14 +13,14 @@ import { DIRECTION_COLORS, type DirectionName } from "@medicine-wheel/ontology-c
 import { formatWhen } from "@/lib/ceremony-view"
 import { episodeWheelHref } from "@/lib/episode-wheel"
 
-const chip = "inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-full bg-secondary text-xs"
+const chip = "inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs"
 
 /** A direction's colour dot, and its name unless `dotOnly`. */
 export function DirectionMark({ direction, dotOnly = false }: { direction: string; dotOnly?: boolean }) {
   const color = DIRECTION_COLORS[direction as DirectionName]
   return (
     <span className="inline-flex items-center gap-1 capitalize" title={dotOnly ? direction : undefined}>
-      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color ?? "currentColor" }} aria-hidden="true" />
+      <span className="w-2 h-2 rounded-full shrink-0 ring-1 ring-inset ring-black/25 dark:ring-white/30" style={{ backgroundColor: color ?? "currentColor" }} aria-hidden="true" />
       {dotOnly ? <span className="sr-only">{direction}</span> : direction}
     </span>
   )

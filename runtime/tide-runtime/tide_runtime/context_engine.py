@@ -23,6 +23,7 @@ from tide_runtime.desktop_observer import DesktopObserver
 from tide_runtime.models import ContextSnapshot, TerminalContext, WindowEvent
 from tide_runtime.pane_agents import PaneAgentResolver
 from tide_runtime.paths import get_config_dir
+from tide_runtime.secret_sanitizer import sanitize_secrets
 from tide_runtime.domain_detector import DomainDetector
 
 _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
@@ -110,6 +111,7 @@ def _dict_to_snapshot(raw: dict) -> "ContextSnapshot":
             window_index=t.get("window_index"),
             pane_index=t.get("pane_index"),
             agent=t.get("agent"),
+            tool=t.get("tool"),
             domain_id=t.get("domain_id"),
             domain_confidence=t.get("domain_confidence", 0),
             recent_commands=t.get("recent_commands", []),
@@ -183,7 +185,7 @@ class ContextEngine:
                 text=True,
                 timeout=1,
             )
-            return _extract_commands(result.stdout, limit)
+            return _extract_commands(sanitize_secrets(result.stdout), limit)
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
             return []
 
@@ -240,7 +242,7 @@ class ContextEngine:
         if not info:
             return None
         match = self._detector.detect(cwd=info["cwd"], tmux_pane=pane_id)
-        agent = None
+        agent = tool = None
         resolver = self._agent_resolver
         if resolver is not None:
             try:
@@ -250,6 +252,10 @@ class ContextEngine:
                 )
             except Exception:  # an agent that cannot be read never costs the pane
                 agent = None
+            try:
+                tool = resolver.tool_for(info.get("session_name", ""), info.get("window_index"), info.get("pane_index"))
+            except Exception:
+                tool = None
         return TerminalContext(
             pid=info["pid"],
             cwd=info["cwd"],
@@ -259,6 +265,7 @@ class ContextEngine:
             window_index=info.get("window_index"),
             pane_index=info.get("pane_index"),
             agent=agent,
+            tool=tool,
             domain_id=match.domain_id if match else None,
             domain_confidence=match.confidence if match else 0,
             recent_commands=self.get_recent_commands(pane_id),

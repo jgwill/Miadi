@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, membersOf, membershipEdge, personFromNode, publicInvitation } from "@medicine-wheel/community-identity";
+import { circleFromNode, invitationCircles, personFromNode, publicInvitation } from "@medicine-wheel/community-identity";
 import { audit, invitations, personByEmail, requireIdentity, wheelFailure } from "@/lib/identity";
+import { closedReason, named, seatIn, seatPlan } from "@/lib/invitation-seats";
+import { proposalByActivationCode } from "@/lib/account-proposals";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -18,13 +20,17 @@ export async function GET(_request: Request, context: RouteContext) {
   try {
     const invitation = await invitations().get(code);
     if (!invitation) return NextResponse.json({ error: "Unknown invitation code" }, { status: 404 });
-    const [circleNode, inviterNode] = await Promise.all([wheel().nodes.get(invitation.circle_id), wheel().nodes.get(invitation.invited_by).catch(() => null)]);
-    const circle = circleFromNode(circleNode);
+    const [circleNodes, inviterNode] = await Promise.all([Promise.all(invitationCircles(invitation).map((id) => wheel().nodes.get(id))), wheel().nodes.get(invitation.invited_by).catch(() => null)]);
+    // A code that opens several circles names those still standing (jgwill/Miadi#736).
+    const circles = circleNodes.map(circleFromNode).filter((c): c is NonNullable<typeof c> => c !== null);
+    const circle = circles[0];
     if (!circle) return NextResponse.json({ error: "The circle behind this code no longer exists" }, { status: 404 });
     const inviter = inviterNode ? personFromNode(inviterNode) : null;
-    const known = invitation.intended_email ? (await personByEmail(invitation.intended_email)) !== null : false;
+    // A code from an approved proposal activates the person it prepared: that address is theirs, not someone to sign in as.
+    const activates = proposalByActivationCode(invitation.code) !== null;
+    const known = !activates && invitation.intended_email ? (await personByEmail(invitation.intended_email)) !== null : false;
     return NextResponse.json(
-      { invitation: { ...publicInvitation(invitation, { circle_name: circle.name, ...(inviter ? { invited_by_name: inviter.name } : {}) }), known_address: known }, circle_active: circle.active },
+      { invitation: { ...publicInvitation(invitation, { circle_name: circle.name, circle_names: circles.map((c) => c.name), ...(inviter ? { invited_by_name: inviter.name } : {}) }), known_address: known, ...(activates ? { activates: true } : {}) }, circle_active: circles.some((c) => c.active) },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (err) {
@@ -47,20 +53,30 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const invitation = await invitations().get(code);
     if (!invitation) return NextResponse.json({ error: "Unknown invitation code" }, { status: 404 });
-    const circle = circleFromNode(await wheel().nodes.get(invitation.circle_id));
-    if (!circle) return NextResponse.json({ error: "The circle behind this code no longer exists" }, { status: 404 });
-    if (!circle.active) return NextResponse.json({ error: "That circle is inactive" }, { status: 409 });
-    const members = membersOf(circle.id, (await wheel().edges.list({ limit: "all" })).items);
-    const seat = members.find((m) => m.person_id === me.id);
-    if (seat) return NextResponse.json({ person: me, circle: { id: circle.id, name: circle.name }, role_in_circle: seat.role, already: true }, { headers: { "cache-control": "no-store" } });
-    if (circle.capacity !== undefined && members.length >= circle.capacity) return NextResponse.json({ error: "The circle is full" }, { status: 409 });
+    // An activation code seats only the person it prepared (jgwill/Miadi#887).
+    const activation = proposalByActivationCode(invitation.code);
+    if (activation && activation.outcome?.person_id !== me.id) {
+      return NextResponse.json({ error: `This code activates the place prepared for ${activation.name}; sign out to activate it` }, { status: 409 });
+    }
+    // Every circle the code opens; seated already everywhere spends nothing (jgwill/Miadi#736).
+    const plan = await seatPlan(invitation, me.id);
+    if (!plan.open.length && plan.already.length) {
+      const [first] = plan.already;
+      return NextResponse.json({ person: me, circle: { id: first.circle.id, name: first.circle.name }, circles: named(plan.already.map((a) => a.circle)), role_in_circle: first.role, already: true }, { headers: { "cache-control": "no-store" } });
+    }
+    if (!plan.open.length) {
+      const { error, status } = closedReason(plan);
+      return NextResponse.json({ error }, { status });
+    }
     const accepted = await invitations().accept(code, me.id);
     if (!accepted.ok) return NextResponse.json({ error: `Invitation ${accepted.reason}` }, { status: 409 });
-    const edge = membershipEdge(me.id, circle.id, accepted.record.role);
-    await wheel().edges.create({ from_id: edge.from_id, to_id: edge.to_id, relationship_type: edge.relationship_type, strength: edge.strength, ceremony_honored: edge.ceremony_honored, obligations: edge.obligations });
-    await audit(gate.identity, "invitation.accepted", { type: "invitation", id: accepted.record.code }, { circle_id: circle.id, role: accepted.record.role, as: "existing person" }, request);
-    await audit(gate.identity, "circle.joined", { type: "circle", id: circle.id }, { role: accepted.record.role }, request);
-    return NextResponse.json({ person: me, circle: { id: circle.id, name: circle.name }, role_in_circle: accepted.record.role }, { status: 201, headers: { "cache-control": "no-store" } });
+    await seatIn(me.id, plan.open, accepted.record.role);
+    for (const circle of plan.open) {
+      await audit(gate.identity, "invitation.accepted", { type: "invitation", id: accepted.record.code }, { circle_id: circle.id, role: accepted.record.role, as: "existing person" }, request);
+      await audit(gate.identity, "circle.joined", { type: "circle", id: circle.id }, { role: accepted.record.role }, request);
+    }
+    const [circle] = plan.open;
+    return NextResponse.json({ person: me, circle: { id: circle.id, name: circle.name }, circles: named(plan.open), role_in_circle: accepted.record.role, ...(plan.closed.length ? { not_seated: plan.closed } : {}) }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/invitations/[code] accept");
   }

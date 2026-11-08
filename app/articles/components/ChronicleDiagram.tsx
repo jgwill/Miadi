@@ -7,6 +7,8 @@
  * span-based markup — it renders inside a paragraph, like ChronicleInventory.
  * A resolved episode whose diagram is missing renders as an INVITATION, not
  * an error: naming a missing diagram is how an episode's first one is born.
+ * The marks people and agents left on the drawing (smcraft Spec 83) are
+ * counted under it; they are read and answered on the loom.
  */
 
 import Link from "next/link"
@@ -45,7 +47,10 @@ export function ChronicleDiagram({ parsed, resolution, diagram }: ChronicleDiagr
 
   const dirClass = DIRECTION_CLASSES[target.direction ?? ""] ?? DIRECTION_CLASSES.east
   const epBadge = target.number !== undefined ? `ep ${String(target.number).padStart(3, "0")}` : target.name
-  const canvasUrl = `${process.env.STATELOOM_CANVAS_URL ?? "http://127.0.0.1:4598"}/?doc=${encodeURIComponent(diagram.path)}`
+  // The loom's address as a browser reaches it. Unset, there is no link to a loom: one on
+  // 127.0.0.1 opens only on the host, and the room draws the diagram for everyone else.
+  const loom = process.env.STATELOOM_CANVAS_URL?.trim().replace(/\/$/, "")
+  const canvasUrl = loom ? `${loom}/?doc=${encodeURIComponent(diagram.path)}` : null
 
   return (
     <span
@@ -68,6 +73,13 @@ export function ChronicleDiagram({ parsed, resolution, diagram }: ChronicleDiagr
             ? `${diagram.counts.states} states · ${diagram.counts.events} events · ${diagram.counts.transitions} transitions`
             : "not yet drawn — naming it is how an episode's first diagram is born"}
         </span>
+        {diagram.marks && diagram.marks.total > 0 && (
+          <span className="mt-0.5 block text-xs text-gray-500" data-miadi-diagram-marks={diagram.marks.total}>
+            {diagram.marks.total} mark{diagram.marks.total === 1 ? "" : "s"} on the drawing
+            {diagram.marks.waiting > 0 && ` · ${diagram.marks.waiting} waiting for an agent`}
+            {diagram.marks.questions > 0 && ` · ${diagram.marks.questions} question${diagram.marks.questions === 1 ? "" : "s"} for a person`}
+          </span>
+        )}
       </span>
 
       <span className="block border-t border-gray-200 px-4 py-2 dark:border-gray-800">
@@ -78,7 +90,12 @@ export function ChronicleDiagram({ parsed, resolution, diagram }: ChronicleDiagr
       </span>
 
       <span className="block border-t border-gray-200 px-4 py-2 dark:border-gray-800">
-        {diagram.found && (
+        {diagram.found && target.route && (
+          <Link href={`${target.route}#diagrams`} className={`mr-4 text-xs no-underline hover:underline ${dirClass}`}>
+            see it drawn, with its marks →
+          </Link>
+        )}
+        {diagram.found && canvasUrl && (
           <a
             href={canvasUrl}
             className={`mr-4 text-xs no-underline hover:underline ${dirClass}`}

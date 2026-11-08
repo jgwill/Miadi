@@ -1,0 +1,3 @@
+# Review versions are fixtures: keep their bytes, CRLF included (v2 and v3 are CRLF).
+fixtures/*.md -text
+out/**/*.md -text

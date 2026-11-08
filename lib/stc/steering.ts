@@ -30,6 +30,9 @@ import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
 
+import { readForgeOpen } from '../forge-state';
+import { PANE_FORMAT, panesHolding, parsePaneListing, pickPane } from './agent-pane';
+import { holdSteer, listHeld } from './held-steers';
 import { chartForSteer } from './steer-charts';
 import { resolveWorkspace } from './workspace-resolver';
 
@@ -56,7 +59,7 @@ export interface SteerTarget {
   flattenNewlines: boolean;
   maxChars: number;
   /** Which pane in the session holds the agent, by its running command
-   *  (`pane_current_command`, e.g. "claude"). `tmux send-keys -t <session>`
+   *  (`pane_current_command`, or a process below it, e.g. "claude"). `tmux send-keys -t <session>`
    *  addresses whatever pane happens to be ACTIVE — in a seat that also keeps
    *  editors open, a steer can land in nvim and be silently typed into a
    *  buffer. Naming the command pins dispatch to the agent regardless of focus.
@@ -145,6 +148,8 @@ export interface SteerResult {
   dispatchId: string;
   timestamp: string;
   source: string;
+  /** The id this steer is held under while the fire is banked (lib/stc/held-steers.ts). */
+  held?: string;
   error?: string;
 }
 
@@ -175,6 +180,8 @@ export interface DispatchRecord {
   session: string;
   chars: number;
   unresolved: string[];
+  /** Held while the fire was banked, under this id. */
+  held?: string;
   error?: string;
 }
 
@@ -657,20 +664,28 @@ export function prepareForTmux(text: string, target: SteerTarget): { sendText: s
   return { sendText: out, warnings };
 }
 
+/** A session target that names exactly `session`. tmux matches `-t name` as a
+ *  prefix, so a seat named `stcbot` was "alive" while only `stcbot-OFFLINE`
+ *  existed, and its steers were typed into whatever conversation ran there
+ *  (2026-10-07, jgwill/Miadi#725). `=` asks for the exact name. */
+export function exactSession(session: string): string {
+  return session.startsWith('=') ? session : `=${session}`;
+}
+
 export async function tmuxSessionAlive(session: string): Promise<boolean> {
   try {
-    await execFileAsync('tmux', ['has-session', '-t', session], { timeout: 5000 });
+    await execFileAsync('tmux', ['has-session', '-t', exactSession(session)], { timeout: 5000 });
     return true;
   } catch {
     return false;
   }
 }
 
-/** Find the pane in `session` whose running command is `paneCommand`.
- *  Returns a pane id (`%118`) to address, or null when no pane matches — the
- *  caller then falls back to the session and says so in `warnings`, because a
- *  steer that lands nowhere is worse than one that lands in the active pane.
- *  An active match wins over an inactive one; otherwise the first listed. */
+/** Find the pane in `session` that holds `paneCommand`: its current command,
+ *  or a process below it when the agent was started through a shell function
+ *  or wrapper (lib/stc/agent-pane.ts says why). Returns a pane id (`%118`) to
+ *  address, or the reason none was found. An active match wins over an
+ *  inactive one; otherwise the first listed. */
 export async function resolveTmuxPane(
   session: string,
   paneCommand: string,
@@ -678,16 +693,18 @@ export async function resolveTmuxPane(
   try {
     const { stdout } = await execFileAsync(
       'tmux',
-      ['list-panes', '-s', '-t', session, '-F', '#{pane_id} #{pane_active} #{pane_current_command}'],
+      ['list-panes', '-s', '-t', exactSession(session), '-F', PANE_FORMAT],
       { timeout: 5000 },
     );
-    const matches = stdout
-      .split('\n')
-      .map((line) => line.trim().split(/\s+/))
-      .filter((parts) => parts.length >= 3 && parts[2] === paneCommand)
-      .map((parts) => ({ id: parts[0], active: parts[1] === '1' }));
-    if (!matches.length) return { reason: 'no-match' };
-    return { pane: (matches.find((p) => p.active) ?? matches[0]).id };
+    const panes = parsePaneListing(stdout);
+    const matches = await panesHolding(panes, paneCommand, async () =>
+      (await execFileAsync('ps', ['-e', '-o', 'pid=,ppid=,comm='], { timeout: 5000 })).stdout,
+    );
+    const pane = pickPane(matches);
+    if (!pane) {
+      return { reason: 'no-match', detail: `its panes run: ${panes.map((p) => p.command).join(', ') || 'nothing'}` };
+    }
+    return { pane };
   } catch (error) {
     // "tmux could not be asked" and "tmux answered, nothing matched" had the same
     // return value, so a caller could not tell an unknown from a no. The warning
@@ -860,6 +877,20 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
 
   const alive = await tmuxSessionAlive(target.session);
 
+  // A webhook event steers only while the forge is open (Forge:Open = 1). A
+  // steer sent by hand from the console or the API is not held by it. A closed
+  // forge holds back only the send: the chart is still drafted and noted, as
+  // everything the webhook stores still is, without naming a seat it never reached.
+  let forgeClosed: string | undefined;
+  if (source === 'webhook') {
+    const forge = await readForgeOpen();
+    if (!forge.open) {
+      forgeClosed = forge.error
+        ? `the forge state could not be read (${forge.error}), so the forge counts as closed — nothing was sent`
+        : 'the fire is banked (Forge:Open is not 1) — webhook events do not steer while it is, nothing was sent';
+    }
+  }
+
   // The chartId is born in the pipeline, not in a seat's hands. Drafting
   // failure never fails a dispatch — and is never papered over either: the
   // prompt's chartClause states plainly that no chart exists.
@@ -888,7 +919,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
         commentBody: input.commentBody,
         eventType: input.eventType,
         author: input.author,
-        seat: seatError ? null : target.session,
+        seat: seatError || forgeClosed ? null : target.session,
       });
       if (drafted) {
         input.chartId = drafted.chartId;
@@ -923,12 +954,13 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
       resolvedPane = resolution.pane;
     } else if (resolution.reason === 'unreachable') {
       unresolvedTarget =
-        `tmux could not be asked which pane runs "${target.paneCommand}" in session ` +
+        `could not establish which pane runs "${target.paneCommand}" in session ` +
         `"${target.session}" (${resolution.detail ?? 'no detail'}). Nothing was sent — ` +
         `nothing is known about where it would have landed.`;
     } else {
       unresolvedTarget =
-        `no pane running "${target.paneCommand}" in session "${target.session}". ` +
+        `no pane running "${target.paneCommand}" in session "${target.session}"` +
+        `${resolution.detail ? ` (${resolution.detail})` : ''}. ` +
         `Nothing was sent: the session's active pane is whatever has focus, which is ` +
         `not the target that was named.`;
     }
@@ -980,6 +1012,42 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     result.error = 'steering is disabled in config/stc-steering.json';
   } else if (!tpl.enabled) {
     result.error = `template "${bot}" is disabled`;
+  } else if (forgeClosed) {
+    result.error = forgeClosed;
+    // Nothing is sent, but the prompt is kept for the seat to take when a
+    // person asks it to (lib/stc/held-steers.ts). A failed hold never fails the
+    // webhook: it is said in the refusal.
+    if (!dryRun && !seatError) {
+      const held = await holdSteer(
+        {
+          id: dispatchId,
+          heldAt: timestamp,
+          bot,
+          repository: vars.repository,
+          subjectKind: vars.subjectKind || undefined,
+          subjectId: debounceDiscriminator || undefined,
+          subject: `${vars.subject} ${vars.number}`.trim(),
+          title: vars.issueTitle !== ABSENT ? vars.issueTitle : undefined,
+          author: vars.author !== ABSENT ? vars.author : undefined,
+          eventType: input.eventType || undefined,
+          action: input.action || undefined,
+          mentionId: input.mentionId || undefined,
+          triageKey: vars.triageKey,
+          chartId: input.chartId || undefined,
+          steerKey,
+          prompt: sendText,
+        },
+        DEBOUNCE_MS,
+      );
+      if (held.held) {
+        result.held = held.id;
+        result.error = `${forgeClosed}; held as ${held.id} for the seat to take (scripts/stc-held.sh list)`;
+      } else if (held.coalescedWith) {
+        result.error = `${forgeClosed}; the same subject is already held as ${held.coalescedWith}`;
+      } else {
+        result.error = `${forgeClosed}; it could not be held either (${held.error})`;
+      }
+    }
   } else if (seatError) {
     result.error = seatError;
   } else if (dryRun) {
@@ -1039,6 +1107,7 @@ export async function steer(input: SteerInput): Promise<SteerResult> {
     session: resolvedPane ? `${target.session}:${resolvedPane}` : target.session,
     chars: sendText.length,
     unresolved,
+    held: result.held,
     error: result.error,
   });
 
@@ -1060,9 +1129,15 @@ export async function steeringStatus() {
   const pane = resolution && 'pane' in resolution ? resolution.pane : null;
   const paneUnresolvedReason =
     resolution && !('pane' in resolution) ? resolution.reason : undefined;
+  const forge = await readForgeOpen();
+  const heldCount = await listHeld().then((h) => h.length).catch(() => null);
   return {
     enabled: config.enabled,
     version: config.version,
+    // Webhook events steer only while this is open (see steer()). While it is
+    // banked they are held, and `held` counts what waits for the seat.
+    forge: { open: forge.open, ...(forge.error ? { error: forge.error } : {}) },
+    held: heldCount,
     target: {
       ...config.target,
       alive,

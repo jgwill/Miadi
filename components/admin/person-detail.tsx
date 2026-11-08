@@ -19,14 +19,19 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, relTime, ROLE_GLYPH, ROLE_LABELS, ROLES, type AuditRecord, type Circle, type PersonDetail as Detail, type Role } from "@/lib/community/client";
-import { PERMISSION_CATALOG } from "@/lib/community/permissions";
+import { EPISODE_HOLDINGS_PERMISSION, PERMISSION_CATALOG, permissionTitle, type PermissionEntry } from "@/lib/community/permissions";
 
 type Props = { personId: string | null; meId: string; refreshKey?: number; onChanged: () => void; onClosed?: () => void };
+
+/** Additional permissions outside what episodes hold, then the one for all of it, then each kind (jgwill/Miadi#830). */
+const OWN_PERMISSIONS = PERMISSION_CATALOG.filter((perm) => perm.group !== "episode");
+const ALL_HOLDINGS = PERMISSION_CATALOG.find((perm) => perm.id === EPISODE_HOLDINGS_PERMISSION)!;
+const HOLDING_KINDS = PERMISSION_CATALOG.filter((perm) => perm.group === "episode" && perm.id !== EPISODE_HOLDINGS_PERMISSION);
 
 export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(false);
-  const [profile, setProfile] = useState({ name: "", email: "" });
+  const [profile, setProfile] = useState({ name: "", email: "", github_handle: "" });
   const [issuing, setIssuing] = useState(false);
   const [seatIn, setSeatIn] = useState("");
   const [circles, setCircles] = useState<Circle[]>([]);
@@ -42,7 +47,7 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
     setLoading(false);
     if (!r.ok) return toast.error(r.data.error ?? "Could not read the person");
     setDetail(r.data);
-    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "" });
+    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "" });
     setActivity(a.ok ? a.data.records : []);
     setArmed(false);
   }, [path, personId]);
@@ -115,6 +120,23 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
   const rolePerms = person.role_permissions ?? [];
   const openCircles = circles.filter((c) => c.active && !seatedIds.has(c.id));
 
+  /** One permission's switch. Held through the role, or through `coveredBy` when that is given, it is on and cannot be turned off here. */
+  function grantRow(perm: PermissionEntry, coveredBy?: PermissionEntry) {
+    const byRole = rolePerms.includes("*") || rolePerms.includes(perm.id);
+    const given = grants.includes(perm.id);
+    const covered = !byRole && !given && coveredBy !== undefined && grants.includes(coveredBy.id);
+    const next = given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id];
+    return (
+      <li key={perm.id} className="flex items-start gap-2">
+        <Switch id={`pd-grant-${perm.id}`} checked={byRole || given || covered} disabled={byRole || covered} onCheckedChange={() => patch({ grants: next }, given ? `${person.name} no longer has "${permissionTitle(perm)}"` : `${person.name} may now: ${permissionTitle(perm)}`)} />
+        <div className="leading-tight">
+          <Label htmlFor={`pd-grant-${perm.id}`}>{perm.label}{byRole && <span className="ml-1 text-xs font-normal text-muted-foreground">(from role)</span>}{covered && <span className="ml-1 text-xs font-normal text-muted-foreground">(with full management)</span>}{perm.reserved && <span className="ml-1 text-xs font-normal text-muted-foreground">(feature not built yet)</span>}</Label>
+          <p className="text-xs text-muted-foreground">{perm.description}</p>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <Card data-person-detail={person.id}>
       <CardHeader className="pb-2">
@@ -132,10 +154,12 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
         <p className="text-xs"><code className="text-muted-foreground">{person.id}</code> · since {new Date(person.created_at).toLocaleDateString()}</p>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        <form onSubmit={(e) => { e.preventDefault(); void patch({ name: profile.name, email: profile.email }, "Profile saved"); }} className="space-y-2">
+        <form onSubmit={(e) => { e.preventDefault(); void patch({ name: profile.name, email: profile.email, github_handle: profile.github_handle.trim() }, "Profile saved"); }} className="space-y-2">
           <div className="space-y-1.5"><Label htmlFor="pd-name">Name</Label><Input id="pd-name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
           <div className="space-y-1.5"><Label htmlFor="pd-email">Email</Label><Input id="pd-email" type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} placeholder="none" /></div>
-          <Button type="submit" size="sm" variant="secondary" disabled={profile.name === person.name && profile.email === (person.email ?? "")}>Save profile</Button>
+          <div className="space-y-1.5"><Label htmlFor="pd-github">GitHub handle</Label><Input id="pd-github" value={profile.github_handle} onChange={(e) => setProfile({ ...profile, github_handle: e.target.value })} placeholder="none" autoComplete="off" spellCheck={false} className="font-mono" /></div>
+          <p className="text-xs"><span className="text-muted-foreground">Local accounts:</span> <span className="font-mono">{person.local_accounts?.length ? person.local_accounts.map((a) => `${a.user}@${a.host}`).join(", ") : "none"}</span></p>
+          <Button type="submit" size="sm" variant="secondary" disabled={profile.name === person.name && profile.email === (person.email ?? "") && profile.github_handle.trim() === (person.github_handle ?? "")}>Save profile</Button>
         </form>
 
         <div className="space-y-1.5">
@@ -161,20 +185,12 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
           <summary className="cursor-pointer text-sm font-medium">Additional permissions{grants.length > 0 && <span className="ml-1 text-xs font-normal text-muted-foreground">({grants.length} given)</span>}</summary>
           <p className="pt-1 text-xs text-muted-foreground">On top of the {ROLE_LABELS[person.role]} role, for {person.name} only. Managing people stays with admins.</p>
           <ul className="mt-2 space-y-2">
-            {PERMISSION_CATALOG.map((perm) => {
-              const byRole = rolePerms.includes("*") || rolePerms.includes(perm.id);
-              const given = grants.includes(perm.id);
-              const next = given ? grants.filter((g) => g !== perm.id) : [...grants, perm.id];
-              return (
-                <li key={perm.id} className="flex items-start gap-2">
-                  <Switch id={`pd-grant-${perm.id}`} checked={byRole || given} disabled={byRole} onCheckedChange={() => patch({ grants: next }, given ? `${person.name} no longer has "${perm.label}"` : `${person.name} may now: ${perm.label}`)} />
-                  <div className="leading-tight">
-                    <Label htmlFor={`pd-grant-${perm.id}`}>{perm.label}{byRole && <span className="ml-1 text-xs font-normal text-muted-foreground">(from role)</span>}</Label>
-                    <p className="text-xs text-muted-foreground">{perm.description}</p>
-                  </div>
-                </li>
-              );
-            })}
+            {grantRow(ALL_HOLDINGS)}
+            <li>
+              <p className="text-xs font-medium text-muted-foreground">What episodes hold, one kind at a time</p>
+              <ul className="mt-1.5 space-y-2 border-l pl-3">{HOLDING_KINDS.map((perm) => grantRow(perm, ALL_HOLDINGS))}</ul>
+            </li>
+            {OWN_PERMISSIONS.map((perm) => grantRow(perm))}
           </ul>
         </details>
 

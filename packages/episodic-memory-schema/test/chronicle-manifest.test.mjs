@@ -64,3 +64,13 @@ test("observeChronicleManifest flags episode-number collisions as info", () => {
   assert.ok(collision, "expected a collision diagnostic")
   assert.equal(collision.level, "info")
 })
+
+test("an episode's cover comes from episode.yaml cover:", () => {
+  const observation = { sourceMetadata: { title: "T" }, unmappedFields: { cover: "images/cover.webp" }, relations: [], diagnostics: [] }
+  const manifest = observeChronicleManifest([
+    { name: "2026-10-01-episode-550-x", number: 550, observation },
+    { name: "2026-10-02-episode-551-y", number: 551, observation: { ...observation, unmappedFields: {} } },
+  ])
+  assert.equal(manifest.episodes[0].cover, "images/cover.webp")
+  assert.equal("cover" in manifest.episodes[1], false)
+})

@@ -11,9 +11,10 @@ import {
   PIN,
 } from "./_lib/phase-data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "MightyEagle · The Phase — Docs",
+  title: pageTitle("MightyEagle"),
   description:
     "The phase in which runtime/hermes-agent stopped being a named boundary and became a running herd.",
 }

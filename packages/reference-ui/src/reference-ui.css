@@ -19,6 +19,7 @@
   --mr-west: #1d4ed8;
   --mr-north: #374151;
   --mr-foundation: #6d28d9;
+  --mr-artefact: #0f766e;
   --mr-wheel: #0f766e;
   --mr-muted: #4b5563;
   --mr-card-bg: #f9fafb;
@@ -34,6 +35,7 @@
   --mr-west: #93c5fd;
   --mr-north: #e5e7eb;
   --mr-foundation: #c4b5fd;
+  --mr-artefact: #5eead4;
   --mr-wheel: #5eead4;
   --mr-muted: #9ca3af;
   --mr-card-bg: #111827;
@@ -48,6 +50,7 @@
     --mr-west: #93c5fd;
     --mr-north: #e5e7eb;
     --mr-foundation: #c4b5fd;
+    --mr-artefact: #5eead4;
     --mr-wheel: #5eead4;
     --mr-muted: #9ca3af;
     --mr-card-bg: #111827;
@@ -64,6 +67,7 @@
   --mr-west: #1d4ed8;
   --mr-north: #374151;
   --mr-foundation: #6d28d9;
+  --mr-artefact: #0f766e;
   --mr-wheel: #0f766e;
   --mr-muted: #4b5563;
   --mr-card-bg: #f9fafb;
@@ -80,6 +84,7 @@
   --mr-west: #93c5fd;
   --mr-north: #e5e7eb;
   --mr-foundation: #c4b5fd;
+  --mr-artefact: #5eead4;
   --mr-wheel: #5eead4;
   --mr-muted: #9ca3af;
   --mr-card-bg: #111827;
@@ -92,6 +97,7 @@
 .mr-dir-west { --mr-accent: var(--mr-west); }
 .mr-dir-north { --mr-accent: var(--mr-north); }
 .mr-ref--foundation { --mr-accent: var(--mr-foundation); }
+.mr-ref--artefact { --mr-accent: var(--mr-artefact); }
 .mr-ref--wheel { --mr-accent: var(--mr-wheel); }
 
 /* `a.mr-ref` outranks a typography plugin's `.prose :where(a)`. */
@@ -117,7 +123,16 @@ span.mr-ref {
 
 a.mr-ref--chip:hover { background-color: var(--mr-hover-bg); }
 
+/* A long name with no break point (a tmux session spelled with _ alone) wraps anywhere rather than run past a phone's edge. */
+.mr-ref--chip .mr-ref__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .mr-ref__badge {
+  /* A long label wraps; the kind stays one word beside its glyph. */
+  flex: none;
+  white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 

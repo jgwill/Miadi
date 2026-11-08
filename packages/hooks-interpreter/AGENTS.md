@@ -12,6 +12,21 @@ jgwill/Miadi#685.
   CommonJS for that reason (verified on Node v24.18.0).
 - jgwill/binscripts#158: put `TMUX_PANE` into hook event data, which would let `pane` identify
   an occupant.
+- jgwill/Miadi#679 (F17) and jgwill/Miadi#746: `sessions` is the one join from a session id to
+  its live pane, team, episode and inventory record. The binding line now records the pane
+  (jgwill/miadi-orchestration-kit#56), so a session with a binding line no longer needs
+  `pane`'s cwd heuristic. `observeEpisodeSessions` moved here from
+  `@miadi/episodic-memory-schema` (Episode 552, jgwill/Miadi#769) so the line has one reader.
+- jgwill/miadi-orchestration-kit#82 and the kit's plugin `miadi-session-observability`
+  0.1.11 and 0.1.12: the side ledgers 0.5.0 reads. `_claude_files_written.jsonl` with the
+  `written/` copies (0.1.11), `_claude_publications.jsonl` (0.1.12). Before 0.5.0 the binding
+  line's per-session copy and the files-written index were read as unmapped hook records, and
+  the binding line was used only to decide whether a session was closed.
+- jgwill/Miadi#886 and jgwill/miadi-orchestration-kit#111: `memory` and `memories` (0.9.0)
+  read what Claude memorized, from the kit's `_claude_memory.jsonl` (plugin 0.1.25) or, for
+  sessions captured before it, from the files-written lines whose path is a memory file. The
+  `memory.write` canonical event in `@miadi/hooks-core` and its publication to a hub are still
+  open there (Episode 548 for the broker).
 - The deterministic aspects follow `lib/plan-insight/generatePerspective.ts` in this repo.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.

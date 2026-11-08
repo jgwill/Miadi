@@ -21,7 +21,7 @@ import {
 } from "@miadi/ncp-story-studio/schema"
 import type { AgentTurn, PersonaId } from "@miadi/ncp-story-studio/agents"
 import { apiKey, liveDisabled, takeTurn, type AgentAnswer } from "./agent-turn"
-import { NOT_AUTHORIZED, canRead, canWrite } from "./auth"
+import { NOT_AUTHORIZED, canAskLive, canRead, canWrite } from "./auth"
 import { resolveStore } from "./store"
 
 export interface ActionResult<T = undefined> {
@@ -182,15 +182,17 @@ export async function importDocument(input: {
 /**
  * One agent turn about a story. It answers for real by default; it stays a dry
  * run — the prompt that would have been sent, costing nothing — when live calls
- * are turned off, when no key is configured, or when this browser has no writer
- * credential. That last one is what keeps a publicly reachable port from
- * spending someone else's money.
+ * are turned off, when no key is configured, or when this browser carries
+ * neither the writer credential nor a person holding `ncp_agent`. That last one
+ * is what keeps a publicly reachable port from spending someone else's money.
  */
 export async function askAgent(input: {
   projectId: string
   message: string
   history?: AgentTurn[]
   personas?: PersonaId[]
+  /** The conversation this turn belongs to. */
+  sessionId?: string
   /** False asks for the prompt instead of an answer. */
   live?: boolean
 }): Promise<ActionResult<AgentAnswer>> {
@@ -209,8 +211,8 @@ export async function askAgent(input: {
     ? "live calls are turned off here (NCP_AGENT_DISABLED)"
     : !apiKey()
       ? "no key is configured (NCP_ANTHROPIC_KEY or ANTHROPIC_API_KEY)"
-      : !(await canWrite())
-        ? "asking for real needs the writer credential — use \u201Cenable editing\u201D"
+      : !(await canAskLive())
+        ? "asking for real needs \u201CAsk the story agents\u201D (an admin gives it in /admin \u2192 Additional permissions) or the writer credential"
         : undefined
 
   try {
@@ -221,6 +223,7 @@ export async function askAgent(input: {
         message: input.message,
         history: input.history,
         personas: input.personas,
+        sessionId: input.sessionId,
         wantsLive: input.live !== false,
         blocked,
       }),

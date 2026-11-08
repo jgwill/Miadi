@@ -12,12 +12,16 @@
 
 import {
   checkEpisodeNumber,
+  landEpisode,
   mintEpisode,
   previewAllocation,
   type LineageEdgeRequest,
 } from "@miadi/inquiry-weave";
 import { requireApiAccess } from "@/lib/api-access";
 import { openReviewCeremony, PERSON_REQUIRED, reviewPerson } from "@/lib/review-ceremony";
+import { episodeAuthor, mainCircleNames, NO_AUTHOR, openEpisodeMainCircle, type MainCircleHold } from "@/lib/episode-main-circle";
+import { actsAsFactory } from "@/lib/miadi-factory";
+import { titleOf } from "@/lib/episode-title";
 import {
   capabilities,
   doorContext,
@@ -41,7 +45,12 @@ const USAGE = {
       review: "optional: a review URL, its /json form, miadi-review:<uuid> or the uuid — the episode is born from it and holds it as POST …/reviews would, talking circle included for a person",
       reviewRelation: "optional kebab-case contribution, default discusses",
       intention: "optional: what the review's talking circle holds, in the person's words",
-      circle_id: "optional: hold the review's talking circle in this circle",
+      circle_id: "optional: hold the review's talking circle in this circle (default: the episode's main circle)",
+      mainCircle: "default true: the episode is born with its main circle and main ceremony, opened by the person (x-miadi-person-token beside the writer token, or the bearer or cookie of the person); with the writer token alone, by the Miadi Factory for the episode's author (jgwill/Miadi#867, K12)",
+      author: "optional: the episode's author, by person id or exact name, whom the Factory seats as the circle's facilitator; absent, MIADI_EPISODE_AUTHOR",
+      circle_name: "optional: the main circle's name; absent, the default of mainCircle.names, which the person may choose from later",
+      circle_intention: "optional: what the main ceremony holds, in the person's words; absent, the episode's goal",
+      spirits: ["optional: agent-spirits seated in the main circle, by person id or exact name; absent, MIADI_EPISODE_SPIRITS"],
       number: "optional; absent → allocated max+1 over disk ∪ origin/main ∪ wheel (never fills a hole)",
       date: "optional YYYY-MM-DD",
       status: "optional, default vessel",
@@ -60,6 +69,8 @@ const USAGE = {
   "POST /api/chronicle/episodes/{ref}/register": "{ land?, dryRun? } — redeem a registration receipt",
   "GET /api/chronicle/episodes/{ref}/reviews": "the reviews the episode holds, their ceremonies, and whether a review moved past the version used (public; ?live=0 skips the service)",
   "POST /api/chronicle/episodes/{ref}/reviews": "{ review, relation?, obligations?, intention?, circle_id?, ceremony?, land?, dryRun? } — the review enters the episode and the wheel, and a person's talking circle about it opens (jgwill/Miadi#682)",
+  "GET /api/chronicle/episodes/{ref}/circle": "the episode's main circle, its main ceremony and the name variations (a signed-in reader)",
+  "POST /api/chronicle/episodes/{ref}/circle": "{ name?, intention?, spirits?, land?, dryRun? } — open the main circle and ceremony of an episode that has none (jgwill/Miadi#867)",
   "GET /api/chronicle/episodes/{ref}/wheel": "the episode on the medicine wheel: registered?, and for a signed-in reader its ceremonies, its circles, and where they may open a new one (jgwill/medicine-wheel#141)",
   auth: "every POST needs the writer token (Authorization: Bearer, x-miadi-token, or ?token=); GETs are public",
   ref: "an episode number, epNNN, or the directory name — never a path",
@@ -118,6 +129,20 @@ function lineageFromBody(value: unknown): LineageEdgeRequest[] | undefined {
   });
 }
 
+/**
+ * The episode's references. A mint that weaves an inquiry and names no
+ * reference rests on that inquiry: its shelf address and its issue. The
+ * connector's approved inquiry-to-episode request and /research's "Start an
+ * episode" send only the inquiry, and were refused with identity_required
+ * (jgwill/Miadi#884).
+ */
+function referencesOf(given: unknown, inquiry: { artefact: string; issue?: string } | undefined): string[] {
+  const listed = Array.isArray(given) ? given.map(String).map((r) => r.trim()).filter(Boolean) : []
+  if (listed.length > 0 || !inquiry?.artefact) return listed
+  const issue = inquiry.issue?.match(/^([\w.-]+)\/([\w.-]+)#(\d+)$/)
+  return [`inquiry-artefact:${inquiry.artefact}`, ...(issue ? [`https://github.com/${issue[1]}/${issue[2]}/issues/${issue[3]}`] : inquiry.issue ? [inquiry.issue] : [])]
+}
+
 export async function POST(request: Request) {
   const denied = await requireApiAccess(request, { write: true });
   if (denied) return denied;
@@ -135,13 +160,36 @@ export async function POST(request: Request) {
       : undefined;
 
   const review = optionalString(body.review);
-  const person = review && optionalBoolean(body.ceremony, true) ? await reviewPerson(request) : null;
+  const reviewCircle = Boolean(review) && optionalBoolean(body.ceremony, true);
+  const wantsMain = optionalBoolean(body.mainCircle, true);
+  const person = reviewCircle || wantsMain ? await reviewPerson(request) : null;
+  const spirits = Array.isArray(body.spirits) ? body.spirits.filter((s): s is string => typeof s === "string") : undefined;
+  // The episode's main circle opens once: inside a review's hold (so the review is talked about in it), else after the mint. #867
+  let main: MainCircleHold | undefined;
+  const openMain = async (identity: { name: string; number?: number }, title?: string) => {
+    main = await openEpisodeMainCircle(person, {
+      episodePath: identity.name,
+      episodeNumber: identity.number,
+      title,
+      goal: optionalString(body.goal),
+      name: optionalString(body.circle_name),
+      intention: optionalString(body.circle_intention),
+      spirits,
+      author: optionalString(body.author),
+      request,
+    }).catch((error: unknown): MainCircleHold => ({
+      state: "owed",
+      reason: error instanceof Error ? error.message : String(error),
+      names: mainCircleNames({ path: identity.name, number: identity.number, title }),
+    }));
+    return main;
+  };
 
   try {
     const result = await mintEpisode(doorContext(), {
       title: typeof body.title === "string" ? body.title : "",
       goal: typeof body.goal === "string" ? body.goal : "",
-      references: Array.isArray(body.references) ? body.references.map(String) : [],
+      references: referencesOf(body.references, inquiry),
       number: body.number === undefined || body.number === null ? undefined : (body.number as number),
       date: optionalString(body.date),
       status: optionalString(body.status),
@@ -150,18 +198,19 @@ export async function POST(request: Request) {
       review,
       reviewRelation: optionalString(body.reviewRelation) ?? optionalString(body.relation),
       ceremony: optionalBoolean(body.ceremony, true),
-      hold:
-        review && optionalBoolean(body.ceremony, true)
-          ? ({ identity, review: held }) =>
-              openReviewCeremony(person, {
-                episodePath: identity.name,
-                episodeNumber: identity.number,
-                review: held,
-                intention: optionalString(body.intention),
-                circleId: optionalString(body.circle_id),
-                request,
-              })
-          : undefined,
+      hold: reviewCircle
+        ? async ({ identity, review: held }) => {
+            const opened = wantsMain ? await openMain(identity, optionalString(body.title) ?? held.title) : undefined;
+            return openReviewCeremony(person, {
+              episodePath: identity.name,
+              episodeNumber: identity.number,
+              review: held,
+              intention: optionalString(body.intention),
+              circleId: optionalString(body.circle_id) ?? (opened && opened.state !== "owed" ? opened.circle.id : undefined),
+              request,
+            });
+          }
+        : undefined,
       register: optionalBoolean(body.register, true),
       land: optionalBoolean(body.land, true),
       dryRun: optionalBoolean(body.dryRun, false),
@@ -172,7 +221,30 @@ export async function POST(request: Request) {
         ? { expect: "opens", reason: `as ${person.person.name}, in a circle opened for this episode or a new review circle; seat rules are checked when it opens` }
         : { expect: "owed", reason: PERSON_REQUIRED };
     }
-    return noStore(result, result.dryRun ? 200 : 201);
+    if (!wantsMain) return noStore(result, result.dryRun ? 200 : 201);
+    if (result.dryRun) {
+      const names = mainCircleNames({ path: result.identity.name, number: result.identity.number, title: optionalString(body.title) });
+      const author = actsAsFactory(person) ? await episodeAuthor(optionalString(body.author)) : null;
+      const wouldOpenMainCircle = author
+        ? { expect: "opens", reason: `as Miadi Factory, for ${author.name}, facilitator of the episode's main circle`, names }
+        : person && !person.person.id.startsWith("system:")
+          ? { expect: "opens", reason: `as ${person.person.name}, facilitator of the episode's main circle`, names }
+          : { expect: "owed", reason: actsAsFactory(person) ? NO_AUTHOR : PERSON_REQUIRED, names };
+      return noStore({ ...result, wouldOpenMainCircle }, 200);
+    }
+    const title = optionalString(body.title) ?? (await titleOf(result.identity.dir).catch(() => undefined)) ?? undefined;
+    if (!main && (result.registration.state === "registered" || result.registration.state === "already-registered")) await openMain(result.identity, title);
+    if (!main) {
+      main = { state: "owed", reason: "the episode is not on the wheel yet; POST …/register, then POST …/circle", names: mainCircleNames({ path: result.identity.name, number: result.identity.number, title }) };
+    }
+    // The main ceremony's note is not one of the vessel files the mint lands, whether it was written
+    // inside a review's hold or after the mint, so it is landed now.
+    let mainLanding: Awaited<ReturnType<typeof landEpisode>> | null = null;
+    if (main.state !== "owed" && main.note?.written && optionalBoolean(body.land, true)) {
+      mainLanding = await landEpisode(doorContext(), result.identity.name, { subject: `ep${result.identity.number ?? ""}: the main circle opens (${main.circle.name})` }).catch(() => null);
+      if (!mainLanding?.ok) result.owedActions.push(`POST /api/chronicle/episodes/${result.identity.name}/land (the main ceremony's note)`);
+    }
+    return noStore({ ...result, mainCircle: main, ...(mainLanding ? { mainCircleLanding: mainLanding.landing } : {}) }, 201);
   } catch (error) {
     return errorResponse(error);
   }

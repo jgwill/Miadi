@@ -146,6 +146,9 @@ manifests. Provider shims own CLI/API invocation details and capability
 declarations. The `jgwill/miadi-orchestration-kit` repository owns reusable
 recipes, parity rules, handoff templates, and cross-provider workflow
 composition. Check it for existing work before building orchestration here.
+It is checked out at `$MIADI_ORCHESTRATION_KIT_ROOT`
+(`/workspace/repos/jgwill/miadi-orchestration-kit`), plugins under `claude/`,
+skills under `skills/`. Go there directly; never `find /` for it.
 
 Do not let Miadi routes become a hidden runtime. Do not let provider-specific
 behavior leak into product persistence. Do not promote A2A from historical
@@ -201,6 +204,7 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 
 | skill | load when |
 |---|---|
+| `skills/miadi-ui-signature` | before writing or changing any interface (page, card, row, button, bar, artifact page): the signature, and the UI gate the Stop hook runs (`scripts/ui-gate/`) |
 | `skills/miadi-package-truth` | before touching any `packages/*/package.json` dependency |
 | `skills/miadi-service-ops` | refreshing deps, restarting, rebuilding, touching `scripts/ops/` |
 | `skills/chronicle-medicine-wheel` | writing episode nodes, weaving inquiries, any medicine-wheel work |
@@ -209,9 +213,40 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 | `skills/miadi-factory-delivery` | after any publish (npm, PyPI, apt): `scripts/ops/miadi-delivery.sh` carries it to :3335, the kit plugins' MCP pins, global CLIs, the ilex wheel, the tide daemon and the apt hosts, and lists what is held (jgwill/Miadi#724) |
 | `skills/chronicle-episode-kit-plugin` | publishing `@miadi/inquiry-weave`, `@miadi/voice-mcp` or `@medicine-wheel/mcp`, editing the kit plugin's `.mcp.json`, moving `MWCV`, or an agent lacks the chronicle's MCP tools |
 | `skills/miadi-python-env` | before running any python in the Miadi ecosystem: resolves the interpreter and makes a fallback visible |
+| `skills/miadi-annotation-ownership` | Tide, chronicle-tui marks, tan, or apt annotation work: trace the shared backend and avoid retired Gaia runtime paths |
 | `skills/deep-research-foundations` | creating or maintaining a `foundations/<topic>/` packet |
 | `skills/deep-research` | multi-agent research that produces a research document, not a quick lookup |
 | `skills/discrepancy-becomes-skill` | what was asked and what was done disagree: turn the discrepancy into a skill in the same turn |
 | `skills/software-development/swarm-conductor` | coordinating a multi-pane agent swarm across herdr and tmux |
 | `skills/software-development/miadi-python-typescript-parity-rise` | evolving a feature that has a Python parity route and a TypeScript app surface |
 | `skills/creative/miadi-narrative-clustering-314` | jgwill/Miadi#314 narrative clustering, Story Forms, Story Beats |
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+---
+examples of useless details to remove from output
+---
+# 01
+```
+🧠: My reply already says the version bumps and the article were not written in this session; they only shipped because the build includes what is on disk.
+```
+
+---
+FUTURE actions for Identity of Miadi Factory
+---
+## Its own Github handle 'miadifactory' for some github actions and owning some action
+* `MIADI_FACTORY_GITHUB_USER` and `MIADI_FACTORY_GITHUB_TOKEN` were created for the account miadi@sanctuaireagentique.com (same that we send email from, alias of miadi@jgwill.com)
+* **status:** done for the Factory's identity, ahead for its GitHub actions (2026-10-28, jgwill/Miadi#867, f566a4df). Done: the Factory is a person on the chronicle wheel, `node:agent:1793203576790:qed8et` "Miadi Factory" (miadi@sanctuaireagentique.com, GitHub `miadifactory`), named to a host by `MIADI_FACTORY_PERSON`; the writer token with no person acts as it, and it holds every episode Root Circle. Ahead: no app code calls GitHub with `MIADI_FACTORY_GITHUB_TOKEN` yet, and that token's scopes are wider than a factory account needs. Why it was asked: some agents are wondering who owns some actions, shall not always be 'Guillaume' as admin but something at the factory level, a service-level access or something
+
+## Calendar events and live timeline of Miadi Factory's actions
+* Would also be a calendar within miadi@sanctuaireagentique.com when we will plan events relating to actions and what we'd do in the factory.
+* **status & Intent:** ahead, nothing started (2026-10-28); the Factory's seat on the wheel now carries miadi@sanctuaireagentique.com, the account this calendar would live in; intent to work with calendar events with the STC process that needs discussion and potential adjustments on how Delaying resolution will be applied with a planned calendar events that will be well designed in time.  Would sync with an Event that we would create in Facebook page to post activities as we resolve the narrative of what is happenning (the public facing of what we expesose would be on the Wall of The Event matching what we maintain in our calendar and invite our users who desires it. ; we would need to consider extending the user's / agent's profile to contains a potential relation to Google ACcount (or it might not be needed)...
+* * We would have to think about a sets of events that we compose from what is hapenning inside the factory, have a broker for potentially publishing inside of it as well as having them available in my Author's desk (expecting that by having them on my Author's Desk, I will relate to them for Fiction Writing which will give them values for being used for the Event Wall...

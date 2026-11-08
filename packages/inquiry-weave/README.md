@@ -53,23 +53,88 @@ aliases for older environments.
 everywhere. `MW_API_URL_OVERRIDE` and `MW_API_URL` are legacy fallbacks, read
 only when it is unset.
 
-## Give an inquiry folder its thread, before any episode
+## Words
+
+- **artefact**: a folder on the shelf (`MIADI_INQUIRY_DIR`) where research is saved.
+- **inquiry**: what an artefact pursues. It is followed in one GitHub **issue**,
+  recorded in the artefact's `.weave.yaml`.
+- **weave**: make an artefact part of an episode. The episode keeps a copy under
+  `inquiry/<artefact>/`, both sides record the weave, and the wheel registers it.
+  `weave` (CLI), the episode door and the room's Inquiries card all do it. `relate`
+  is its first half (the records without the copy). `promote` is its older name.
+
+## Open a folder as an inquiry: two issues, the weave, both pushes
+
+```bash
+cd "$MIADI_INQUIRY_DIR/ep295-a-question-261021-…"
+inquiry-weave open --actions-file actions.md --actions-label enhancement --dry-run
+inquiry-weave open --actions-file actions.md --actions-label enhancement
+```
+
+`open` turns a folder of documents with no issue into:
+
+1. **the inquiry issue**: the folder's documents as its body, titled by their
+   first `# heading`, labelled `inquiry` (`--label` replaces it, `--title` names it);
+2. **the actions issue**: the text of `--actions-file` (its first line
+   `# <title>` is the title), labelled by its type with `--actions-label`. Whoever
+   read the folder writes it; this package never does. Its `## Related` section
+   gets the inquiry issue as its first line, and the inquiry issue gets a last
+   line naming the actions issue. Each issue that does not already name the
+   episode ends with `Woven into miadi-chronicle://<N> (<episode folder>)`, and the
+   output's `woven:` line names the episode and both issues;
+3. both recorded in the artefact's `.weave.yaml`: `issue` (the inquiry) and
+   `related_issues` (`kind: actions`). `relate`, `status`, `register` and the
+   episode door carry `related_issues` to the episode's `inquiry/weave.yaml` and
+   the wheel;
+4. the weave through the episode door: relate, sync, register, and the chronicle
+   landed on `main`. The episode is `--episode <ref>`, else the one the folder is
+   already woven into, else the number of its `ep<N>-` prefix.
+   `--new-episode "<title>"` mints one (`--goal` optional, the issues are its
+   references);
+5. the folder committed (path-limited) and pushed in the shelf's own repository.
+   `--no-land` leaves both repositories as they are.
+
+Exit `0` when both landings pushed, `1` with each owed landing named. Running it
+again reuses the recorded issues and creates nothing twice. `--artefact` defaults
+to the working directory.
+
+## Save a research report as an artefact
+
+```js
+import { saveResearchArtefact } from "@miadi/inquiry-weave"
+
+const saved = await saveResearchArtefact({
+  inquiryRoot, repo, title: "Decolonizing Data", markdown,
+  owner: { person_id, name },          // resolved by the caller's server, never from a request body
+  visibility: "private",               // or "circle" with `circle`; "published" is refused
+})
+// saved.artefact, saved.issue_url, saved.shelf.state === "landed"
+```
+
+Creates a folder `<slug>-<YYMMDD>-<uuid>` on the shelf holding `report.md` exactly as given,
+records `owner`, `visibility` and `source` (kind, sha256, bytes, saved_at) in its `.weave.yaml`,
+opens its inquiry issue (the report as body, or its opening when longer than an issue holds),
+and commits and pushes the folder in the shelf's repository. The same owner saving the same
+bytes gets the folder already saved. The folder is woven into an episode afterwards like any
+other artefact. A `.weave.yaml` with no `visibility` reads as `private` (`artefactVisibility`).
+
+## Give an artefact its issue, before any episode
 
 ```bash
 cd "$MIADI_INQUIRY_DIR/a-question"
 inquiry-weave issue            # --title, --body/--body-file, --repo, --dry-run
 ```
 
-Creates the GitHub issue the folder is followed in (its thread) in
-`MIADI_INQUIRY_GITHUB_REPO` and records it in the folder's `.weave.yaml` with no
-episode. When the folder is later attached to an episode (the room's Inquiries
-card, the door, or `relate`), the thread comes with it. A folder whose
+Creates the GitHub issue the artefact's inquiry is followed in, in
+`MIADI_INQUIRY_GITHUB_REPO`, and records it in the artefact's `.weave.yaml` with no
+episode. When the artefact is later woven into an episode (the room's Inquiries
+card, the door, `weave` or `relate`), the issue comes with it. An artefact whose
 `.weave.yaml` already names its issue is left as it is. `--issue owner/repo#N`
-records an issue that already exists. A folder whose `.hch/issue_<N>.env` (left by
+records an issue that already exists. An artefact whose `.hch/issue_<N>.env` (left by
 `issue_add`) names an issue is refused with that issue named, so it is recorded with
 `--issue` rather than duplicated. `--force` creates another anyway.
 
-The thread is then read and answered by the folder alone, with no issue number:
+The issue is then read and answered by the artefact alone, with no issue number:
 
 ```bash
 inquiry-weave issue view                     # title, state, body, comments, episodes woven
@@ -81,7 +146,7 @@ inquiry-weave issue comment --body "…"       # or --body-file notes.md; --dry-
 | `issue_add "<title>" "<body>"` | `issue [--title] [--body]` | `.weave.yaml` `issue`, `issue_url` |
 | `issue_info <id>` / `iuit` | `issue view` | reads `.weave.yaml` |
 | `issue_comment <id> "<body>"` | `issue comment --body` | the comment on GitHub |
-| `iut`, `iutg` (all issues of a repo) | MCP `inquiry_list_threads` | the IAIP app at `MIADI_INQUIRY_THREADS_BASE` |
+| `iut`, `iutg` (all issues of a repo) | MCP `inquiry_list_issues` | the IAIP app at `MIADI_INQUIRY_ISSUES_BASE` |
 
 The shell functions leave `.hch/` side files that no reader treats as a record.
 
@@ -195,6 +260,11 @@ opening GitHub.
 ## Command surface
 
 ```text
+inquiry-weave open     [--artefact <path>] [--episode <ref> | --new-episode <title> [--goal <text>]]
+                       [--title <text>] [--label <a,b>]
+                       [--actions-file <path> --actions-label <a,b> [--actions-title <t>]]
+                       [--no-land] [--dry-run]
+inquiry-weave issue    [create|view|comment] [--artefact <path>] [--label <a,b>] …
 inquiry-weave inquire  (--episode <ref> | --new-episode <slug>)
                        (--artefact <path> | --slug <new-artefact-slug>)
                        [--title <text>] [--body <text> | --body-file <path>]
@@ -258,13 +328,34 @@ the next authoring. `MIADI_EPISODE_DOOR=http` sends the MCP's episode tools
 through the app at `MIADI_INQUIRY_API_BASE` even on a host that holds the
 chronicle.
 
-## Inquiry threads over MCP
+To read an episode's lineage for a page:
 
-`inquiry_list_threads` and `inquiry_get_thread` read the threads (the GitHub issues an
-inquiry is followed in) from the app that serves `/api/inquiry`, the IAIP app. Set
-`MIADI_INQUIRY_THREADS_BASE` to it, for example `http://127.0.0.1:9946`. The episode tools
+```ts
+import { readEpisodeLineage, resolveLineage } from "@miadi/inquiry-weave"
+
+const edges = await readEpisodeLineage(chronicleRoot, "2026-10-10-episode-551-learning-between-sessions")
+// [{ kind: "related-to", label: "relates to", targetValue: "351", text, targetName, targetTitle }]
+
+// Or, over a catalog already built:
+const same = resolveLineage(entry, catalog.episodes)
+```
+
+`readEpisodeLineage` reads the folder names, the one manifest asked for, and the
+manifests its edges resolve to. It never builds the whole catalog, and it returns
+what `resolveLineage` returns over that catalog. A path carried with an edge names
+its folder. Otherwise a number or slug resolves only when one folder holds it. When
+several do, the edge keeps its raw `targetValue` and lists them in `candidates`.
+`RELATION_LABELS` holds the words for each kind.
+
+## Inquiry issues over MCP
+
+`inquiry_list_issues` and `inquiry_get_issue` read the GitHub issues inquiries are
+followed in from the app that serves `/api/inquiry`, the IAIP app. Set
+`MIADI_INQUIRY_ISSUES_BASE` to it, for example `http://127.0.0.1:9946`. The episode tools
 keep `MIADI_INQUIRY_API_BASE`, the Miadi episode door, which has no `/api/inquiry`. Without
-`MIADI_INQUIRY_THREADS_BASE` the threads tools fall back to `MIADI_INQUIRY_API_BASE`.
+it the issue tools read `MIADI_INQUIRY_THREADS_BASE` (the 0.16.2 name), then
+`MIADI_INQUIRY_API_BASE`. The 0.16.2 tool names `inquiry_list_threads` and
+`inquiry_get_thread` still answer, unlisted.
 
 ## Reviews in an episode
 
@@ -294,6 +385,14 @@ node and the `chronicle:<episode>` → node edge on the wheel (relation `grounde
 and lands. `source: "episode"` holds the episode's own packet, which must already exist. The
 packet lookup is the caller's (`foundationLookup` on the door context); without one the door reads
 `MIADI_FOUNDATIONS_ROOT`, else `GET <MIADI_WEB_URL>/api/foundations/<slug>`.
+
+`listEpisodeFoundations` also answers every packet the episode wrote under `foundations/<topic>/`
+(a folder with a README.md) that its manifest does not record (`declared: "folder"`, relation
+`grounded-by`): an episode holds its own packets without anyone holding them by hand.
+`attachEpisodeFoundation` with `replaceRelation` (HTTP `PATCH`) sets what the episode uses a packet
+for, in the manifest and on the edge. `removeEpisodeFoundation` (HTTP `DELETE`) takes the entry and
+the edge away. The packet's folder and its `references:` citations stay; `foundations_not_held:`
+names the packet (`<topic>` or `miadi-foundation:<slug>`) until it is held again.
 
 ## The address layer alone
 

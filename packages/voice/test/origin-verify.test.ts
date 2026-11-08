@@ -156,3 +156,40 @@ test("OriginUnverifiedError carries the probe command so a human can re-run it",
   assert.match(e.message, /herdr --session stcbot pane list/);
   assert.match(e.message, /worse than none/);
 });
+
+// 2026-10-07: gaia rebooted. The seat that published from episode-339-mia-companion
+// %85 was resumed in %19 of that session, and %85 went to another session.
+const AFTER_REBOOT = "episode-339-mia-companion\t%19\nmiadi-swarmvault\t%85\n";
+const seat: VoiceOriginInput = { ...tmuxInput, session: "episode-339-mia-companion", pane: "%85", occupantId: "4ae4c17d" };
+const resumedIn = (session: string, pane: string, event = "session.start") => async () => [
+  { at: "2026-10-03T21:45:34Z", event: "session.start", session_id: "4ae4c17d", tmux: { session: "episode-339-mia-companion", pane_id: "%85" } },
+  { at: "2026-10-07T14:26:53Z", event, session_id: "4ae4c17d", tmux: { session, pane_id: pane } },
+];
+
+test("tmux after a reboot: a perished pane follows its occupant on the binding line to the live pane it was resumed in", async () => {
+  const { run } = runnerFor(() => AFTER_REBOOT);
+  const result = await probeOriginTarget(requireOrigin(seat, HOST, USER), run, resumedIn("episode-339-mia-companion", "%19"));
+  assert.equal(result.state, "live");
+  assert.deepEqual(result.followed, { session: "episode-339-mia-companion", pane: "%19" });
+  assert.match(result.observed ?? "", /holds no pane %85/, "the refusal it replaced is kept in the record");
+  assert.match(result.observed ?? "", /occupant 4ae4c17d in tmux session "episode-339-mia-companion" pane %19/);
+
+  // The restore put it in a session of another name: the occupant decides, not the name.
+  const renamed = await probeOriginTarget(requireOrigin(seat, HOST, USER), runnerFor(() => "mia-339\t%19\n").run, resumedIn("mia-339", "%19"));
+  assert.deepEqual(renamed.followed, { session: "mia-339", pane: "%19" });
+});
+
+test("tmux after a reboot: without proof on the binding line the perished pane is still absent", async () => {
+  const { run } = runnerFor(() => AFTER_REBOOT);
+  const ended = await probeOriginTarget(requireOrigin(seat, HOST, USER), run, resumedIn("episode-339-mia-companion", "%19", "session.end"));
+  assert.equal(ended.state, "absent", "the occupant's session was closed");
+  const notLive = await probeOriginTarget(requireOrigin(seat, HOST, USER), run, resumedIn("episode-339-mia-companion", "%42"));
+  assert.equal(notLive.state, "absent", "the binding line names a pane that is not live");
+  const unknown = await probeOriginTarget(requireOrigin({ ...seat, occupantId: "someone-else" }, HOST, USER), run, resumedIn("episode-339-mia-companion", "%19"));
+  assert.equal(unknown.state, "absent", "no binding for that occupant");
+  const read = { count: 0 };
+  const anonymous = await probeOriginTarget(requireOrigin({ ...seat, occupantId: undefined }, HOST, USER), run, async () => { read.count++; return []; });
+  assert.equal(anonymous.state, "absent");
+  assert.equal(read.count, 0, "an origin with no occupant is never looked up");
+  assert.equal(anonymous.followed, undefined);
+});

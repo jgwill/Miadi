@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "Token usage · Miadi",
+  title: pageTitle("Token Usage"),
 }
 
 export default function TokenUsageLayout({ children }: { children: React.ReactNode }) {

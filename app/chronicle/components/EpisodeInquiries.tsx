@@ -2,20 +2,22 @@
 
 /**
  * The inquiries an episode holds (its inquiry/weave.yaml), and for a person who
- * may write, the shelf they can attach one from. Attaching goes through the
- * episode's inquiry door: a dry run first, shown in plain words, then the
- * attach itself. jgwill/Miadi#722, built on the door of jgwill/Miadi#621.
+ * may write, the shelf of artefacts they can weave one in from. An artefact is
+ * a folder on the shelf; the inquiry is what it pursues, followed in one GitHub
+ * issue. Weaving goes through the episode's inquiry door: a dry run first, shown
+ * in plain words, then the weave itself. jgwill/Miadi#722, built on the door of
+ * jgwill/Miadi#621.
  *
- * Once woven, an inquiry opens in the room's reading column, shows its thread
- * (the GitHub issue it is followed in), and for a writer can have that thread
- * recorded and be synced again from the shelf, through the same door.
+ * Once woven, an artefact opens in the room's reading column, shows its issue,
+ * and for a writer can have that issue recorded and be synced again from the
+ * shelf, through the same door.
  */
 
 import { useCallback, useEffect, useState } from "react"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 import type { InquiryToRead } from "./InquiryReader"
 
-/** A thread read from a CLI's side file, offered for a person to confirm. */
+/** An issue the shelf records, or a CLI's side file names, offered for a person to confirm. */
 interface SuggestedIssue {
   issue: string
   issue_url: string
@@ -27,7 +29,7 @@ interface SuggestedIssue {
 function suggestionNote(s: SuggestedIssue, act: string): string {
   return s.source === "weave"
     ? `Recorded in the shelf folder's .weave.yaml. ${act} to hold it here too.`
-    : `Suggested by ${s.file}, a file a CLI left in the folder. Check it before ${act === "Attach" ? "attaching" : "recording"}.`
+    : `Suggested by ${s.file}, a file a CLI left in the artefact. Check it before ${act === "Weave" ? "weaving" : "recording"}.`
 }
 
 interface WovenView {
@@ -59,7 +61,8 @@ const FRESHNESS: Record<string, string> = {
 
 interface InquiryView {
   woven?: WovenView[]
-  capabilities?: { attach?: boolean }
+  /** `attach` is what the app answered before 2026-10-06. */
+  capabilities?: { weave?: boolean; attach?: boolean }
   shelf?: { total: number; items: ShelfItem[]; unavailable?: boolean }
   message?: string
   error?: string
@@ -121,9 +124,9 @@ export function EpisodeInquiries({
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<DoorResult | null>(null)
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null)
-  // Recording a woven inquiry's thread, or syncing it again: one at a time.
-  const [threadFor, setThreadFor] = useState<string | null>(null)
-  const [threadDraft, setThreadDraft] = useState("")
+  // Recording a woven artefact's issue, or syncing it again: one at a time.
+  const [issueFor, setIssueFor] = useState<string | null>(null)
+  const [issueDraft, setIssueDraft] = useState("")
   const [working, setWorking] = useState<string | null>(null)
   const [wovenOutcome, setWovenOutcome] = useState<{ artefact: string; ok: boolean; text: string } | null>(null)
 
@@ -146,12 +149,12 @@ export function EpisodeInquiries({
     void load()
   }, [load])
 
-  async function post(artefact: string | undefined, thread: string, dryRun: boolean): Promise<DoorResult> {
+  async function post(artefact: string | undefined, issueRef: string, dryRun: boolean): Promise<DoorResult> {
     const r = await fetch(api(episode), {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ artefact, ...(thread.trim() ? { issue: thread.trim() } : {}), dryRun }),
+      body: JSON.stringify({ artefact, ...(issueRef.trim() ? { issue: issueRef.trim() } : {}), dryRun }),
     })
     const body = (await r.json().catch(() => ({}))) as DoorResult
     if (!r.ok) throw new Error(body.message ?? body.error ?? `HTTP ${r.status}`)
@@ -160,15 +163,15 @@ export function EpisodeInquiries({
 
   const door = (dryRun: boolean) => post(chosen?.artefact, issue, dryRun)
 
-  /** Weave a woven inquiry again: records the thread when one is given, and syncs the copy. */
-  async function reweave(w: WovenView, thread: string, done: string) {
+  /** Weave a woven artefact again: records the issue when one is given, and syncs the copy. */
+  async function reweave(w: WovenView, issueRef: string, done: string) {
     setWorking(w.artefact)
     setWovenOutcome(null)
     try {
-      const result = await post(w.artefact, thread, false)
+      const result = await post(w.artefact, issueRef, false)
       const owed = result.owedActions?.length ? ` Still owed: ${result.owedActions.join("; ")}.` : ""
       setWovenOutcome({ artefact: w.artefact, ok: result.ok !== false, text: `${done}${owed}` })
-      setThreadFor(null)
+      setIssueFor(null)
       await load(query)
     } catch (e) {
       setWovenOutcome({ artefact: w.artefact, ok: false, text: e instanceof Error ? e.message : String(e) })
@@ -191,7 +194,7 @@ export function EpisodeInquiries({
     }
   }
 
-  async function attach() {
+  async function weave() {
     if (!chosen) return
     setBusy(true)
     setOutcome(null)
@@ -211,7 +214,7 @@ export function EpisodeInquiries({
   }
 
   const woven = view?.woven ?? []
-  const canAttach = view?.capabilities?.attach === true
+  const canWeave = (view?.capabilities?.weave ?? view?.capabilities?.attach) === true
   const shelf = view?.shelf
 
   return (
@@ -230,7 +233,7 @@ export function EpisodeInquiries({
                 onClick={() => onRead?.({ artefact: w.artefact, issue: w.issue, issue_url: w.issue_url })}
                 disabled={!onRead}
                 aria-pressed={open}
-                title="Read this inquiry in the room"
+                title="Read this artefact in the room"
                 style={{
                   textAlign: "left",
                   padding: 0,
@@ -253,12 +256,12 @@ export function EpisodeInquiries({
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.muted }}>
                 {w.issue_url ? (
                   <a href={w.issue_url} target="_blank" rel="noreferrer" style={{ color: PALETTE.accent }}>
-                    thread {w.issue ?? ""}
+                    issue {w.issue ?? ""}
                   </a>
                 ) : w.issue ? (
-                  <span>thread {w.issue}</span>
+                  <span>issue {w.issue}</span>
                 ) : (
-                  <span>no thread recorded</span>
+                  <span>no issue recorded</span>
                 )}
                 {w.freshness && <span>{FRESHNESS[w.freshness] ?? w.freshness}</span>}
                 {!w.artefact_exists && <span style={{ color: PALETTE.accentSoft }}>not on the shelf here</span>}
@@ -269,55 +272,55 @@ export function EpisodeInquiries({
                     {open ? "Reading" : "Read"}
                   </button>
                 )}
-                {canAttach && !w.issue && threadFor !== w.artefact && (
+                {canWeave && !w.issue && issueFor !== w.artefact && (
                   <button
                     type="button"
                     style={small}
                     onClick={() => {
-                      setThreadFor(w.artefact)
-                      setThreadDraft(w.suggested_issue?.issue ?? "")
+                      setIssueFor(w.artefact)
+                      setIssueDraft(w.suggested_issue?.issue ?? "")
                       setWovenOutcome(null)
                     }}
                   >
-                    Record its thread
+                    Record its issue
                   </button>
                 )}
-                {canAttach && w.artefact_exists && (w.freshness === "stale" || w.freshness === "never-synced") && (
+                {canWeave && w.artefact_exists && (w.freshness === "stale" || w.freshness === "never-synced") && (
                   <button type="button" style={small} disabled={busyHere} onClick={() => void reweave(w, "", `${w.artefact} is synced from the shelf.`)}>
                     {busyHere ? "Syncing…" : "Sync from the shelf"}
                   </button>
                 )}
               </div>
-              {canAttach && threadFor === w.artefact && (
+              {canWeave && issueFor === w.artefact && (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault()
-                    if (threadDraft.trim()) void reweave(w, threadDraft, `${threadDraft.trim()} is recorded as the thread of ${w.artefact}.`)
+                    if (issueDraft.trim()) void reweave(w, issueDraft, `${issueDraft.trim()} is recorded as the issue of ${w.artefact}.`)
                   }}
                   style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 2 }}
                 >
                   <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
-                    The GitHub issue this inquiry is followed in (owner/repo#number)
+                    The GitHub issue its inquiry is followed in (owner/repo#number)
                     <input
-                      value={threadDraft}
-                      onChange={(e) => setThreadDraft(e.target.value)}
+                      value={issueDraft}
+                      onChange={(e) => setIssueDraft(e.target.value)}
                       placeholder="miadisabelle/Etuaptmumk-RSM#…"
                       style={input}
                       autoFocus
                     />
                   </label>
-                  {w.suggested_issue && threadDraft.trim() === w.suggested_issue.issue && (
+                  {w.suggested_issue && issueDraft.trim() === w.suggested_issue.issue && (
                     <span style={{ fontSize: 11, color: PALETTE.muted }}>{suggestionNote(w.suggested_issue, "Record")}</span>
                   )}
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     <button
                       type="submit"
-                      disabled={busyHere || !threadDraft.trim()}
+                      disabled={busyHere || !issueDraft.trim()}
                       style={{ ...small, fontWeight: 800, background: PALETTE.accent, color: PALETTE.bg, border: "none" }}
                     >
                       {busyHere ? "Recording…" : "Record and sync"}
                     </button>
-                    <button type="button" style={{ ...small, color: PALETTE.muted }} onClick={() => setThreadFor(null)}>
+                    <button type="button" style={{ ...small, color: PALETTE.muted }} onClick={() => setIssueFor(null)}>
                       Cancel
                     </button>
                   </div>
@@ -333,17 +336,17 @@ export function EpisodeInquiries({
         })}
       </div>
 
-      {canAttach && !open && (
+      {canWeave && !open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
           style={{ marginTop: 12, padding: "5px 11px", borderRadius: 7, fontSize: 12, fontWeight: 700, cursor: "pointer", background: "transparent", color: PALETTE.textDim, border: `1px solid ${PALETTE.border}`, fontFamily: "inherit" }}
         >
-          + Attach an inquiry
+          + Weave an artefact
         </button>
       )}
 
-      {canAttach && open && (
+      {canWeave && open && (
         <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
           <form
             onSubmit={(e) => {
@@ -352,7 +355,7 @@ export function EpisodeInquiries({
             }}
             style={{ display: "flex", gap: 6 }}
           >
-            <input id="inquiry-filter" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter the shelf by name" style={input} />
+            <input id="inquiry-filter" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter the artefacts by name" style={input} />
             <button type="submit" style={{ padding: "6px 10px", borderRadius: 7, fontSize: 12, background: "transparent", color: PALETTE.textDim, border: `1px solid ${PALETTE.border}`, fontFamily: "inherit", cursor: "pointer" }}>
               Filter
             </button>
@@ -360,10 +363,10 @@ export function EpisodeInquiries({
           {shelf?.unavailable && <div style={quiet}>The shelf is not readable on this server.</div>}
           {shelf && !shelf.unavailable && (
             <div style={{ ...quiet, fontSize: 11.5 }}>
-              {shelf.items.length} of {shelf.total} on the shelf, newest first
+              {shelf.items.length} of {shelf.total} artefacts on the shelf, newest first
             </div>
           )}
-          <div role="listbox" aria-label="Inquiries on the shelf" style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 260, overflowY: "auto", border: `1px solid ${PALETTE.border}`, borderRadius: 7, padding: 6 }}>
+          <div role="listbox" aria-label="Artefacts on the shelf" style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 260, overflowY: "auto", border: `1px solid ${PALETTE.border}`, borderRadius: 7, padding: 6 }}>
             {shelf?.items.map((item) => {
               const selected = chosen?.artefact === item.artefact
               return (
@@ -406,11 +409,11 @@ export function EpisodeInquiries({
           {chosen && (
             <>
               <label style={{ fontSize: 11.5, color: PALETTE.muted }}>
-                Its thread: the GitHub issue it is followed in (optional, owner/repo#number)
+                The GitHub issue its inquiry is followed in (optional, owner/repo#number)
                 <input id="inquiry-issue" value={issue} onChange={(e) => setIssue(e.target.value)} placeholder="miadisabelle/Etuaptmumk-RSM#…" style={input} />
               </label>
               {!chosen.issue && chosen.suggested_issue && issue.trim() === chosen.suggested_issue.issue && (
-                <span style={{ fontSize: 11, color: PALETTE.muted }}>{suggestionNote(chosen.suggested_issue, "Attach")}</span>
+                <span style={{ fontSize: 11, color: PALETTE.muted }}>{suggestionNote(chosen.suggested_issue, "Weave")}</span>
               )}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button
@@ -419,16 +422,16 @@ export function EpisodeInquiries({
                   onClick={() => void runPreview()}
                   style={{ padding: "6px 12px", borderRadius: 7, fontSize: 12, fontWeight: 700, cursor: busy ? "wait" : "pointer", background: "transparent", color: PALETTE.text, border: `1px solid ${PALETTE.border}`, fontFamily: "inherit" }}
                 >
-                  {busy && !preview ? "Checking…" : "See what attaching does"}
+                  {busy && !preview ? "Checking…" : "See what weaving does"}
                 </button>
                 {preview?.ok !== false && preview && (
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void attach()}
+                    onClick={() => void weave()}
                     style={{ padding: "6px 12px", borderRadius: 7, fontSize: 12, fontWeight: 800, cursor: busy ? "wait" : "pointer", background: PALETTE.accent, color: PALETTE.bg, border: "none", fontFamily: "inherit" }}
                   >
-                    {busy ? "Attaching…" : "Attach to this episode"}
+                    {busy ? "Weaving…" : "Weave into this episode"}
                   </button>
                 )}
                 <button
@@ -447,8 +450,8 @@ export function EpisodeInquiries({
                 <div role="status" style={{ fontSize: 12, color: PALETTE.textDim, display: "flex", flexDirection: "column", gap: 3 }}>
                   <span>
                     {preview.ok === false
-                      ? "The door would refuse this attach."
-                      : `Attaching relates ${chosen.artefact} to this episode, copies it into the episode's inquiry folder, records it on the wheel and commits it.`}
+                      ? "The door would refuse this weave."
+                      : `Weaving records ${chosen.artefact} in this episode, copies it into the episode's inquiry folder, registers it on the wheel and commits it.`}
                   </span>
                   {preview.owedActions?.length ? <span>Still owed afterwards: {preview.owedActions.join("; ")}</span> : null}
                   {preview.drift?.length ? <span>Drift noticed: {preview.drift.join("; ")}</span> : null}

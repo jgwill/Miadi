@@ -12,9 +12,10 @@ import {
   TRANSCRIBED_ON,
   VOICE_ISSUE_REFS,
 } from "./_data"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "Voice — Docs",
+  title: pageTitle("Voice Docs"),
   description:
     "The Miadi voice layer: a persona-voiced message that carries the way back to whoever published it, bound to the episode it belongs to, and playable from an agent's tool loop.",
 }

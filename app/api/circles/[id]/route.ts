@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationState, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
+import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationCircles, invitationState, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
+import { holdsLastFacilitatorSeat } from "@/lib/miadi-factory";
 import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
@@ -44,7 +45,7 @@ export async function GET(request: Request, context: RouteContext) {
           invite: isFacilitator || (mine !== undefined && (await may(gate.identity, "invite_members"))),
           open_ceremony: circle.active && (isFacilitator || (mine !== undefined && (await may(gate.identity, "facilitate_ceremony")))),
           manage: isFacilitator,
-          leave: mine !== undefined && circle.facilitator_id !== me,
+          leave: mine !== undefined && circle.facilitator_id !== me && !holdsLastFacilitatorSeat(circle, memberships, me),
           delete: gate.identity.person.role === "admin" && ceremonies.items.length === 0,
         },
         invitations: isFacilitator ? open : { open: open.length },
@@ -81,6 +82,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     const before = circleFromNode(node);
     if (!node || !before) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
     const me = gate.identity.person;
+    // An episode's Root Circle is held by the Miadi Factory and opens through the episode's door, not by a patch.
+    if (parsed.data.episode_role === "main" && before.episode_role !== "main") {
+      return NextResponse.json({ error: "An episode's Root Circle opens through POST /api/chronicle/episodes/<ref>/circle" }, { status: 409 });
+    }
     const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
     const mayManage = me.role === "admin" || before.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator");
     if (!mayManage) return NextResponse.json({ error: "Only the facilitator or an admin edits the circle" }, { status: 403 });
@@ -126,7 +131,8 @@ export async function DELETE(request: Request, context: RouteContext) {
     for (const m of members) await wheel().edges.remove(m.person_id, id);
     const res = await fetch(`${wheel().baseUrl}/api/nodes/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!res.ok && res.status !== 404) return NextResponse.json({ error: `The wheel refused the deletion (${res.status})` }, { status: 502 });
-    for (const inv of await invitations().listForCircle(id)) await invitations().revoke(inv.code);
+    // A code that also opens other circles stays open for them (jgwill/Miadi#736).
+    for (const inv of await invitations().listForCircle(id)) if (invitationCircles(inv).length === 1) await invitations().revoke(inv.code);
     await audit(gate.identity, "circle.deleted", { type: "circle", id }, { name: circle.name, members_removed: members.length }, request);
     return NextResponse.json({ deleted: id }, { headers: { "cache-control": "no-store" } });
   } catch (err) {

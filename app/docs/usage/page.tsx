@@ -1,5 +1,10 @@
 import Link from "next/link"
 import { accessDoor } from "@/components/community/access-door"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("Redis API") }
+
 function ApiUsage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-between p-4 sm:p-6 md:p-8">

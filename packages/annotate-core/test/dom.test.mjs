@@ -253,3 +253,46 @@ test("deliver sends the submit choice and reports to the host; load onlyIfChange
   assert.ok(ctl.state().delivered, "the delivery result is still shown");
   ctl.destroy();
 });
+
+test("a thumbs up on a block marks it with the emoji, keeps the draft, and selections in a thread are not quotes", async () => {
+  const root = page();
+  const { mountAnnotator } = await import("../dist/dom.js");
+  const t = transport();
+  const c = mountAnnotator(root, { transport: t, signedAs: { id: "p", name: "Guillaume" } });
+  await c.load();
+  await settle();
+  root.querySelector('[data-annotate-block="0"]').click();
+  const note = root.querySelector('[data-annotate-field="note"]');
+  note.value = "draft";
+  note.dispatchEvent(new window.Event("input", { bubbles: true }));
+  root.querySelector('[data-annotate-reaction="up"][data-annotate-react-block="1"]').click();
+  await settle();
+  await settle();
+  assert.deepEqual(t.calls.find((call) => call[0] === "mark")[1], { block: 1, text: "👍" });
+  assert.equal(c.state().note, "draft");
+  assert.equal(c.state().selected, 0);
+  // Words selected in the thread beside a block are not the reply's words.
+  const label = root.querySelector('[data-annotate-reaction="down"][data-annotate-react-block="0"]').firstChild;
+  const range = document.createRange();
+  range.selectNodeContents(label);
+  window.getSelection().removeAllRanges();
+  window.getSelection().addRange(range);
+  document.dispatchEvent(new window.Event("selectionchange"));
+  root.querySelector('[data-annotate-action="use-selection"]').click();
+  assert.equal(c.state().quote, null);
+  assert.ok(c.state().errors.mark, "the person is told to select inside the reply");
+  c.destroy();
+});
+
+test("reply in a block's thread points the note box at that block", async () => {
+  const root = page();
+  const { mountAnnotator } = await import("../dist/dom.js");
+  const c = mountAnnotator(root, { transport: transport() });
+  await c.load();
+  await settle();
+  root.querySelector('[data-annotate-action="reply"][data-annotate-reply-block="1"]').click();
+  assert.equal(c.state().selected, 1);
+  assert.equal(root.querySelector(".annotate-target").textContent, "block #1");
+  assert.equal(document.activeElement, root.querySelector('[data-annotate-field="note"]'));
+  c.destroy();
+});

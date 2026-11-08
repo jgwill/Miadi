@@ -1,9 +1,11 @@
 "use client";
 
 /**
- * What a turn says, with every Miadi address in it made a link
+ * What a turn or a diary entry says, with every Miadi address in it made a link
  * (foundations/resource-addressing-and-terminal-hypermedia, SPEC §3 and §9):
- * `miadi-chronicle://550` spoken in a circle opens episode 550.
+ * `miadi-chronicle://550` spoken in a circle opens episode 550, and
+ * `miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check` written in
+ * a diary opens that capability's page (Episode 568).
  *
  * The scan is `findTextReferences`, the one the terminal uses, so every form
  * a speaker may write (bare, link, autolink, `{{ … }}` directive) is found the
@@ -22,6 +24,21 @@ import { Reference, type LinkLike } from "@miadi/reference-ui/react";
 const AppLink = Link as unknown as LinkLike;
 
 const hrefOf = (ref: { href?: string; uri: string }) => ref.href ?? ref.uri;
+
+/** Plain web addresses in what was said become links; Miadi addresses are found above. */
+const WEB = /https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g;
+function linkify(text: string, key: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const m of text.matchAll(WEB)) {
+    const start = m.index ?? 0;
+    if (start > at) out.push(text.slice(at, start));
+    out.push(<a key={`${key}-${start}`} href={m[0]} target="_blank" rel="noreferrer" className="underline underline-offset-2 [overflow-wrap:anywhere]">{m[0]}</a>);
+    at = start + m[0].length;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
 
 export function TurnText({ text }: { text: string }) {
   const refs = useMemo(() => findTextReferences(text), [text]);
@@ -43,11 +60,11 @@ export function TurnText({ text }: { text: string }) {
     };
   }, [refs]);
 
-  if (refs.length === 0) return <>{text}</>;
+  if (refs.length === 0) return <>{linkify(text, "t")}</>;
   const parts: ReactNode[] = [];
   let at = 0;
   for (const ref of refs) {
-    if (ref.start > at) parts.push(text.slice(at, ref.start));
+    if (ref.start > at) parts.push(...linkify(text.slice(at, ref.start), `p${at}`));
     const view = views.get(referenceKey(hrefOf(ref)));
     parts.push(
       view ? (
@@ -60,6 +77,6 @@ export function TurnText({ text }: { text: string }) {
     );
     at = ref.end;
   }
-  if (at < text.length) parts.push(text.slice(at));
+  if (at < text.length) parts.push(...linkify(text.slice(at), `p${at}`));
   return <>{parts}</>;
 }

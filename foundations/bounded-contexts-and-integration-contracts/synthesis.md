@@ -29,27 +29,33 @@ Honcho", "The wheel is canonical". The name is taken from the code, not invented
 | I7 | A change made in the other product goes back through the domain's own writer, carrying its source and who made it. | chart-path skill (a chart is steered without Asterion writing its file); honcho's "project back" writes a node with source ids, status `inferred`, `confirmed` or `rejected`, and who derived it |
 | I8 | Visibility is decided per source, before the first projection. | chart-path skill: `--private` in the same command that first registers a project |
 
-### F4. Asterion's threads hold only tensions
+### F4. In Asterion a ceremony is a room, and its concerns are threads
 
-`asterion.thread_tensions (thread_id, tension_id)` is the only member table of
-`asterion.narrative_threads`, and `asterion.narrative_beats.tension_id` is `NOT NULL`
-(`app/db/schema.sql`). A circle's ceremonies have no row to land in today. Projecting
-circles as threads needs one of two things, and the choice is the circle projector's
-first design decision:
+Decided on 2026-10-07: Guillaume answered D12 to D17 in session `6b82364a` ("all make sense, do
+it"), and that session applies them to miadisabelle/asterion#20, #21 and #22. A ceremony is a
+room. Its turns form a discussion, in the order they were spoken. A thread is a concern a reader
+follows, and one room can hold several. The definitions come from Episode 339 (2026-08-25), where
+Guillaume objected to closing a dialogue when one of its topics resolved.
 
-- a ceremony projected as something Asterion already has, which would call a ceremony a tension, or
-- a thread member that is not a tension, which is a schema change in Asterion.
+What this changes for the circle projection:
 
-miadisabelle/asterion#10 is deciding `thread_type` for seat threads (`seat-branch`). A circle
-thread is a third `thread_type` beside `chart-family`.
+- The projector built on 2026-10-06 (asterion `db394de`) maps a ceremony to one thread
+  (`thread_type 'ceremony'`) and its turns to beats held by that thread. Migration `001`
+  (asterion `524b0bd`) lets a beat be held by a thread instead of a tension, which resolves the
+  schema limit this finding first named. The ceremony-as-thread mapping is what D14 replaces.
+- Which concern a turn belongs to is not on the wheel. A ceremony is a `CeremonyLog`, and a turn
+  is a beat with `ceremonies[]`, `speaker` and `witnesses`, with no discussion record and no
+  thread reference (miadisabelle/asterion#22, comment of 2026-10-06). Under I1 and I2 that link is
+  added to the record first, as a field on the beat in jgwill/medicine-wheel or through Mia's
+  thread ledger (miadisabelle/asterion#21, A45). The projector does not infer it from a turn's words.
 
 ### F5. Where the projector lives follows who owns the target's tables
 
 Asterion owns its tables, so the chart projector lives in Asterion and reads coaia-narrative's
 contract. Honcho is a third-party product, so its projector lives on the wheel's side, in
-`@medicine-wheel/honcho`. Circles into Asterion matches the first case: the contract comes from
-`@medicine-wheel/community-identity` and `@medicine-wheel/client`, and the mapping into Asterion's
-rows belongs in Asterion. In the terms of the field (Evans 2003), the projector is the consumer's
+`@medicine-wheel/honcho`. Circles into Asterion matches the first case and was built that way on 2026-10-06:
+`circle-projection.mjs` lives in Asterion and reads the circle through `@medicine-wheel/client`,
+`@medicine-wheel/community-identity` and `@medicine-wheel/consent-lifecycle`. In the terms of the field (Evans 2003), the projector is the consumer's
 anticorruption layer when the consumer is ours.
 
 ## Names
@@ -122,4 +128,6 @@ target model, and the mapping is the part that differs.
 A chart is an agent's working record. A circle holds people's turns. Under I8 a circle's
 projection is decided per circle before the first pass, and the people seated in it are the
 ones who decide (`@medicine-wheel/consent-lifecycle` is the package that records such consent).
-Asterion's public addresses answer anyone.
+Asterion's public addresses answer anyone. The circle projector holds to this: the facilitator's
+consent carries the circle and its ceremonies, each speaker's consent carries their own turns, and
+nothing is written for a person who has not consented (`circle-projection.mjs`, asterion `db394de`).

@@ -1,7 +1,7 @@
 {
   "name": "@miadi/hermes-conductor",
   "version": "0.3.0",
-  "description": "Lightweight multi-agent coordinator for Hermes-agent: board state, role nodes (Conductor / Builder / Reviewer / Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.",
+  "description": "Lightweight multi-agent coordinator for Hermes-agent: board state, role nodes (Conductor / Builder / Reviewer / Scout), typed task routing, and multiplexer-friendly terminal event streams.",
   "keywords": [
     "hermes",
     "conductor",
@@ -13,6 +13,18 @@
   ],
   "license": "MIT",
   "author": "Miadi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/hermes-conductor"
+  },
+  "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/hermes-conductor#readme",
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -30,13 +42,15 @@
   },
   "files": [
     "dist",
+    "docs",
+    "skills",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
-    "prepublishOnly": "npm run build",
-    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/hermes-conductor-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/hermes-conductor-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
   },
   "dependencies": {
     "@miadi/hooks-core": "^0.5.2"

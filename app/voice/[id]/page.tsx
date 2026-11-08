@@ -30,6 +30,7 @@
 import type { Metadata } from "next";
 import { accessDoor } from "@/components/community/access-door";
 import { VoiceRoom } from "./voice-room";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export const viewport = {
   interactiveWidget: "resizes-content" as const,
 };
 
-export const metadata: Metadata = { title: "voice · reply" };
+export const metadata: Metadata = { title: pageTitle("Voice Reply") };
 
 export default async function VoiceMessagePage({
   params,

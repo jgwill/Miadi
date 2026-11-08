@@ -1,5 +1,9 @@
 import Link from "next/link"
 import { accessDoor } from "@/components/community/access-door"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("APIs") }
 
 interface APIDoc {
   title: string

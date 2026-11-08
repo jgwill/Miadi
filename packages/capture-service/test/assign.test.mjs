@@ -33,6 +33,7 @@ async function bootWithChronicle(overrides = {}) {
     }),
     driver: new FileImportDriver(),
     joiner: new ConcatSegmentJoiner(),
+    ...(overrides.probeDuration ? { probeDuration: overrides.probeDuration } : {}),
     registryClient: overrides.registryClient ?? {
       register: async (record) => { registered.push(record); return { ok: true, id: `capture:${record.filename}` } },
     },
@@ -218,5 +219,25 @@ test("one artifact refused leaves the bundle pending with the reason", async () 
     assert.equal(descriptor.medicineWheel.status, "pending")
     assert.match(descriptor.medicineWheel.error, /413/)
     assert.equal(descriptor.medicineWheel.records.length, 1, "the one that landed is remembered")
+  } finally { await s.cleanup() }
+})
+
+test("a bound take carries the duration measured from its file", async () => {
+  const probed = []
+  const s = await bootWithChronicle({ probeDuration: async (file) => (probed.push(file), 112.556) })
+  try {
+    await s.service.assign({ filename: AUDIO, episode_path: EPISODE })
+    const descriptor = JSON.parse(await readFile(path.join(s.bundleDir, "capture.json"), "utf8"))
+    assert.equal(descriptor.audio.durationSeconds, 112.556)
+    assert.deepEqual(probed, [path.join(s.takesDir, AUDIO)], "the take is measured where it lives")
+  } finally { await s.cleanup() }
+})
+
+test("a take that cannot be measured binds without a duration", async () => {
+  const s = await bootWithChronicle({ probeDuration: async () => undefined })
+  try {
+    await s.service.assign({ filename: AUDIO, episode_path: EPISODE })
+    const descriptor = JSON.parse(await readFile(path.join(s.bundleDir, "capture.json"), "utf8"))
+    assert.equal("durationSeconds" in descriptor.audio, false)
   } finally { await s.cleanup() }
 })

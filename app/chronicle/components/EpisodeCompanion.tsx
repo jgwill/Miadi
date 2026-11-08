@@ -1,0 +1,259 @@
+"use client"
+
+/**
+ * The episode's conversation with its companion seat: the card in the room's rail and
+ * the conversation page (`/chronicle/<episode>/companion`), both from `@miadi/companion-ui`.
+ *
+ * The person's takes, their audio and the opener reach only a reader who may write; the
+ * server leaves the takes out of the thread for anyone else (lib/episodeCompanion.ts).
+ * The marks on the episode's drawings are in the thread for every reader of the room, each
+ * with "See it on the drawing" when the room's board draws that drawing: in the room the
+ * board opens it on the mark's thread (`MARK_EVENT`), from the conversation page the room
+ * opens with `?mark=`.
+ * Opening a seat goes through `/api/tide/companion`, plan first, as on `/tide`
+ * (jgwill/Miadi#714, jgwill/Miadi#737).
+ */
+
+import Link from "next/link"
+import { useState, type CSSProperties } from "react"
+import {
+  CompanionCard,
+  CompanionDialogue,
+  CompanionOpener,
+  httpCompanionTransport,
+  sayMarks,
+  seatLabel,
+  type CompanionLink,
+  type CompanionMarkTurn,
+  type CompanionPlan,
+  type CompanionReplyTurn,
+  type CompanionTakeTurn,
+  type CompanionThread,
+} from "@miadi/companion-ui"
+import type { CompanionFork } from "@miadi/companion-ui/node"
+import { episodeFileUrl } from "../lib/episodeImage"
+import type { HandoffView } from "../lib/handoff"
+import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
+import { FONT_MONO, PALETTE } from "../lib/theme"
+import { MARK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
+import { EpisodeHandoff } from "./EpisodeHandoff"
+
+/** The person the seat speaks with, as the seat names them (mia-episode-companion's SKILL.md). */
+const TAKE_SPEAKER = "William"
+
+const transport = httpCompanionTransport("/api/tide/companion")
+
+function paneHref(plan: CompanionPlan): string | null {
+  if (!plan.session) return null
+  const q = new URLSearchParams({ mux: "tmux", session: plan.session })
+  const pane = plan.run?.pane_id ?? plan.pane?.pane_id
+  if (pane) q.set("pane", pane)
+  return `/tide?${q.toString()}`
+}
+
+export interface EpisodeCompanionProps {
+  episode: string
+  thread: CompanionThread
+  /** The person may write: they hear takes and may open a seat. */
+  mayWrite: boolean
+  links: CompanionLink[]
+  seats: readonly string[]
+  /** False when the voice ledger could not be read for this page. */
+  voicesRead?: boolean
+  /** The room draws the episode's diagrams: a reply with steps can walk them there. */
+  walkable?: boolean
+  /** The drawings the room's board draws (file names in `diagrams/`): a mark on one of them can be opened there. */
+  drawingFiles?: readonly string[]
+  /** The handoff to the cockpit or the phone page, for a writer. Null when neither exists. */
+  handoff?: HandoffView | null
+}
+
+/** Ask the room's board to open a mark's drawing on its thread (EpisodeDiagrams listens). */
+function openMarkHere(episode: string) {
+  return (turn: CompanionMarkTurn) => {
+    const detail: MarkDetail = { episode, doc: turn.doc, id: turn.id }
+    window.dispatchEvent(new CustomEvent(MARK_EVENT, { detail }))
+  }
+}
+
+/** From the conversation page, the mark opens in the room, where the board is. */
+function openMarkInRoom(episode: string) {
+  return (turn: CompanionMarkTurn) => {
+    window.location.href = `/chronicle/${encodeURIComponent(episode)}?mark=${encodeURIComponent(turn.id)}#diagrams`
+  }
+}
+
+/** A mark can be opened when the room's board draws its drawing. */
+function onBoard(drawingFiles: readonly string[] | undefined) {
+  const files = new Set(drawingFiles ?? [])
+  return (turn: CompanionMarkTurn) => files.has(turn.drawing)
+}
+
+/** Ask the room's board to walk a reply's steps (EpisodeDiagrams listens). */
+function walkHere(episode: string) {
+  return (turn: CompanionReplyTurn) => {
+    if (!turn.steps?.length) return
+    const detail: WalkDetail = { episode, reply: { id: turn.id, at: turn.at, steps: turn.steps } }
+    window.dispatchEvent(new CustomEvent(WALK_EVENT, { detail }))
+  }
+}
+
+/** From the conversation page, the walk happens in the room, where the board is. */
+function walkInRoom(episode: string) {
+  return (turn: CompanionReplyTurn) => {
+    window.location.href = `/chronicle/${encodeURIComponent(episode)}?walk=${encodeURIComponent(turn.id)}#diagrams`
+  }
+}
+
+function takeAudio(episode: string, mayWrite: boolean) {
+  return (take: CompanionTakeTurn) => (mayWrite && take.audioPath ? episodeFileUrl(episode, take.audioPath) : null)
+}
+
+const opener = (episode: string, seats: readonly string[], onOpened?: (plan: CompanionPlan) => void) => (
+  <CompanionOpener
+    transport={transport}
+    episode={episode}
+    seats={seats}
+    paneHref={paneHref}
+    onOpened={onOpened}
+    theme={{ background: PALETTE.panelAlt, field: PALETTE.bg, text: PALETTE.textStrong, textDim: PALETTE.textDim2 }}
+    style={{ fontSize: 12.5 }}
+  />
+)
+
+/** The same opener the card holds, for another place in the room (the diagrams, when no seat listens). */
+export function EpisodeCompanionOpener({ episode, seats, onOpened }: { episode: string; seats: readonly string[]; onOpened?: (plan: CompanionPlan) => void }) {
+  return opener(episode, seats, onOpened)
+}
+
+/**
+ * The seat's opener, and under it the handoff once a plan has opened a seat here or a seat is
+ * listening. Before either, the handoff would point at nothing.
+ */
+function SeatWithHandoff({ episode, seats, handoff }: { episode: string; seats: readonly string[]; handoff?: HandoffView | null }) {
+  const [opened, setOpened] = useState(false)
+  return (
+    <>
+      {opener(episode, seats, () => setOpened(true))}
+      {handoff && (opened || handoff.live) ? <EpisodeHandoff targets={handoff.targets} /> : null}
+    </>
+  )
+}
+
+/** The room's card: the latest exchange, the way to the whole conversation, and for a writer the seat. */
+export function EpisodeCompanionCard({ episode, thread, mayWrite, links, seats, voicesRead = true, walkable = false, drawingFiles, handoff }: EpisodeCompanionProps) {
+  return (
+    <div id="companion">
+      <CompanionCard
+        thread={thread}
+        conversationHref={`/chronicle/${encodeURIComponent(episode)}/companion`}
+        links={links}
+        takeSpeaker={TAKE_SPEAKER}
+        takeAudioUrl={takeAudio(episode, mayWrite)}
+        theme={CHRONICLE_THEME}
+        voicesRead={voicesRead}
+        onWalk={walkable ? walkHere(episode) : undefined}
+        onOpenMark={drawingFiles?.length ? openMarkHere(episode) : undefined}
+        canOpenMark={onBoard(drawingFiles)}
+        readerMarks={mayWrite}
+        companionName={seatLabel(seats[0] ?? "mia")}
+        title={`Companion · ${seats.map(seatLabel).join(", ")}`}
+      >
+        {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} /> : null}
+      </CompanionCard>
+    </div>
+  )
+}
+
+const box: CSSProperties = { background: PALETTE.card, border: `1px solid ${PALETTE.border}`, borderRadius: 10, padding: 15 }
+const heading: CSSProperties = { fontSize: 11.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: PALETTE.muted, marginBottom: 10 }
+
+/** The conversation page: every turn with its playback, the seat, the forks it drove. */
+export function EpisodeConversation({
+  episode,
+  thread,
+  mayWrite,
+  links,
+  seats,
+  forks,
+  takesWithheld,
+  title,
+  voicesRead = true,
+  drawingFiles,
+  handoff,
+}: EpisodeCompanionProps & { forks: CompanionFork[]; takesWithheld: boolean; title: string }) {
+  const fileHref = (path: string) => `/chronicle/${encodeURIComponent(episode)}?file=${encodeURIComponent(path)}`
+  const who = seats.map(seatLabel).join(", ")
+  return (
+    <div style={{ maxWidth: 1180, margin: "0 auto", padding: "22px 16px 60px", display: "flex", flexDirection: "column", gap: 16 }}>
+      <Link href={`/chronicle/${encodeURIComponent(episode)}`} style={{ fontSize: 12, color: PALETTE.muted }}>
+        ‹ {title}
+      </Link>
+      <h1 style={{ margin: 0, fontSize: 24, color: PALETTE.text }}>Conversation with {who}</h1>
+      <div style={{ fontSize: 13, color: PALETTE.textDim2 }}>
+        {thread.takes > 0 && `${thread.takes} take${thread.takes === 1 ? "" : "s"} · `}
+        {thread.replies} repl{thread.replies === 1 ? "y" : "ies"}
+        {thread.marks > 0 && ` · ${sayMarks(thread, seatLabel(seats[0] ?? "mia"))}`}
+        {thread.sessions.length > 0 && (
+          <> · seat <span style={{ fontFamily: FONT_MONO }}>{thread.sessions.join(", ")}</span></>
+        )}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+        <div style={{ flex: "3 1 520px", minWidth: 0 }}>
+          <CompanionDialogue
+            thread={thread}
+            initialTurns={16}
+            takeSpeaker={TAKE_SPEAKER}
+            takeAudioUrl={takeAudio(episode, mayWrite)}
+            theme={CHRONICLE_THEME}
+            voicesRead={voicesRead}
+            onWalk={walkInRoom(episode)}
+            onOpenMark={openMarkInRoom(episode)}
+            canOpenMark={onBoard(drawingFiles)}
+            readerMarks={mayWrite}
+            companionName={seatLabel(seats[0] ?? "mia")}
+            note={[
+              takesWithheld ? `${TAKE_SPEAKER}'s takes are recordings, and recordings stay outside the room for readers who do not write in it. The replies ${who} voiced are shown.` : "",
+              voicesRead ? "" : "The voices could not be read just now, so the replies may be incomplete. Reload in a moment.",
+            ].filter(Boolean).join(" ") || undefined}
+          />
+        </div>
+        <aside style={{ flex: "1 1 280px", minWidth: 260, maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}>
+          {(mayWrite || links.length > 0) && (
+            <div style={box}>
+              <div style={heading}>The seat</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {links.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    {...(link.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                    style={{ color: PALETTE.accent, fontSize: 13, textDecoration: "none" }}
+                  >
+                    {link.label}{link.external ? " ↗" : " →"}
+                  </a>
+                ))}
+                {mayWrite ? <SeatWithHandoff episode={episode} seats={seats} handoff={handoff} /> : null}
+              </div>
+            </div>
+          )}
+          {forks.length > 0 && (
+            <div style={box}>
+              <div style={heading}>Forks the seat drove</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {forks.map((fork) => (
+                  <div key={fork.name} style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 10px", fontSize: 13 }}>
+                    <span style={{ fontFamily: FONT_MONO, color: PALETTE.text }}>{fork.name}</span>
+                    <Link href={fileHref(fork.brief)} style={{ color: PALETTE.accent }}>brief</Link>
+                    {fork.report && <Link href={fileHref(fork.report)} style={{ color: PALETTE.accent }}>latest report</Link>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  )
+}

@@ -13,6 +13,10 @@ export {
   EPISODE_FOLDER_PATTERN,
   type VoicePublishRequest,
   type VoicePublishResponse,
+  type VoiceDialogueTurn,
+  type VoiceDialogueRequest,
+  type VoiceDialogueResponse,
+  type VoiceDialogueEvent,
   type VoiceManifestResponse,
   type VoiceMessageResponse,
   type VoiceUnlistenedResponse,
@@ -57,6 +61,7 @@ export {
 export {
   VoiceApiClient,
   createVoiceClient,
+  publishDeadlineMs,
   type VoiceClientOptions,
   type FetchLike,
 } from "./client.js";

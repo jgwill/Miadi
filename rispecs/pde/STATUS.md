@@ -19,7 +19,7 @@ real. Here is the answer.
 | `rispecs/pde/` **(here)** | The artifact itself — the folder, the meta, the reader, the consume route — and now the dispatch pack that produces it | **Canonical for the PDE artifact and its lifecycle** |
 | `rispecs/miadi-code/pde/` | The decomposition *engine* inside miadi-code — the five-layer pipeline, MCP tools, structural-thinking automation | Canonical for the engine |
 | `rispecs/pde-web-ui/` | The web dashboard's own surface spec | Canonical for that UI |
-| `rispecs/pde-orchestration-ceremony.rispec.md` | The Miadi↔miaco orchestration loop at ceremony level | Sits above all three; the dispatch pack here is the mechanical layer beneath it |
+| `rispecs/pde-orchestration-ceremony/pde-orchestration-ceremony.rispec.md` | The Miadi↔miaco orchestration loop at ceremony level | Sits above all three; the dispatch pack here is the mechanical layer beneath it |
 
 **New PDE specs about the artifact or its lifecycle belong here.** A fifth
 place is not needed and adding one would recreate exactly the confusion the old

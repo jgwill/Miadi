@@ -1,16 +1,14 @@
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { getFoundationSummary, readPacketFile } from "@/lib/foundations"
+import { pageTitle } from "@/lib/page-title"
 import { PacketDocument, PacketFiles, PacketHeader } from "../lib"
 
 export const dynamic = "force-dynamic"
 
 type Params = { params: Promise<{ slug: string }> }
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const packet = getFoundationSummary(decodeURIComponent((await params).slug))
-  return packet ? { title: `${packet.title} — Foundations` } : {}
-}
+export const metadata: Metadata = { title: pageTitle("Foundation") }
 
 /** One packet: its README, its files, its address. Ref: jgwill/Miadi#713. */
 export default async function FoundationPage({ params }: Params) {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { circlesOf, isRole, NewPersonSchema, permissionsFor, personFromNode, personNode, publicCredential, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { personGrantsOf } from "@/lib/community/permissions";
-import { audit, communityConfig, credentials, personByEmail, requireIdentity, seatHolderNodes, wheelFailure } from "@/lib/identity";
+import { audit, communityConfig, credentials, personByEmail, personByGithubHandle, requireIdentity, seatHolderNodes, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -82,6 +82,9 @@ export async function POST(request: Request) {
   try {
     if (parsed.data.email && (await personByEmail(parsed.data.email))) {
       return NextResponse.json({ error: `${parsed.data.email} already belongs to a person on the wheel`, existing_person: true }, { status: 409 });
+    }
+    if (parsed.data.github_handle && (await personByGithubHandle(parsed.data.github_handle))) {
+      return NextResponse.json({ error: `@${parsed.data.github_handle} already belongs to a person on the wheel`, existing_person: true }, { status: 409 });
     }
     const config = await communityConfig().get();
     const node = personNode({ ...parsed.data, api_access: parsed.data.api_access ?? config.default_api_access });

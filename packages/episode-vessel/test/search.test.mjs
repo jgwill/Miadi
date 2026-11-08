@@ -161,7 +161,7 @@ test("a bad limit is the default, a query is its first line, include refuses pat
   assert.equal((await searchVessels("talking circle\nanything", { root, engine: "node" })).hits.length, EXPECTED.length)
   const kept = await searchVessels("talking circle", { root, engine: "node", include: (file) => !isOutsideTheRoom(file) })
   assert.ok(!kept.hits.some((hit) => hit.file.startsWith("captures/") || hit.file.startsWith("ceremonies/")))
-  assert.deepEqual([...OUTSIDE_THE_ROOM], ["captures/", "ceremonies/"])
+  assert.deepEqual([...OUTSIDE_THE_ROOM], ["captures/", "ceremonies/", "desk/"])
 })
 
 test("an unreadable file makes the result partial instead of failing it", { skip: process.getuid?.() === 0 }, async () => {
@@ -198,4 +198,34 @@ test("no .miadiignore hides the manifest, the top-level README or a guidance doc
   write(root, `${EP_A}/.miadiignore`, "*\n")
   const listed = listEpisodeFiles(EP_A, { root }).map((file) => file.relativePath).sort()
   assert.deepEqual(listed, ["AGENTS.md", "README.md"])
+})
+
+// ── a notebook and a screenwalk record are in the room (Episode 550, T6 step 8) ──
+
+test("under captures/, a notebook's media and a screenwalk's record are in the room, recordings are not", () => {
+  for (const inside of [
+    "captures/notebook-0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea/README.md",
+    "captures/notebook-0ae51b4c-8ed2-4ee2-a641-2c7e88b7e2ea/keep/overview.mp4",
+    "captures/screenwalk-2610061207/screenwalk.json",
+    "./captures/screenwalk-261005-001/screenwalk.json",
+    "script.md",
+  ]) assert.equal(isOutsideTheRoom(inside), false, inside)
+  for (const outside of [
+    "captures/screenwalk-2610061207/transcription-gemini.txt",
+    "captures/screenwalk-2610061207/seat-miadi-review-upgrades-261006.md",
+    "captures/screenwalk-2610061207/capture.json",
+    "captures/2026-08-01-take/capture.json",
+    "captures/notebook-x/../screenwalk-2610061207/transcription-gemini.txt",
+    "captures/notebook-x/../../ceremonies/abc/notes.md",
+    "captures/notebook-x/",
+    "x/../captures/screenwalk-2610061207/transcription-gemini.txt",
+    "ceremonies/abc/notes.md",
+  ]) assert.equal(isOutsideTheRoom(outside), true, outside)
+})
+
+test("an Author's Desk is outside the room: its drafts and crossing are private writing (jgwill/Miadi#780)", () => {
+  for (const outside of ["desk/abc.desk.json", "desk/abc.crossing.json", "./desk/x.desk.json", "notes/../desk/x.desk.json"]) {
+    assert.equal(isOutsideTheRoom(outside), true, outside)
+  }
+  for (const inside of ["desk.md", "desks/readme.md", "script.md"]) assert.equal(isOutsideTheRoom(inside), false, inside)
 })

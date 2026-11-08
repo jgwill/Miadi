@@ -180,7 +180,14 @@ Weaving writes three files, none of them inside the composition's manifest:
 
 In `episode.yaml`, only `source_composition`, `projection`, and
 `composition_musical` are ever replaced. `lineage` is written only when absent —
-a hand-authored lineage always wins. Every other key is left exactly as found.
+a hand-authored lineage always wins. Every other key is left exactly as found,
+as it was written: the file is edited as a YAML document, so quotes, comments and
+key order survive a weave (since 0.3.11; before, a quoted timestamp came back
+unquoted and a YAML 1.1 reader took it for a date).
+
+An episode records one source composition. Weaving a second composition into an
+episode replaces the first one's `source_composition` and `composition_musical`;
+a caller that relates from a studio should say so before it writes.
 
 ## Requires
 

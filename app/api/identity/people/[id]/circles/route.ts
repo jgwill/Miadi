@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
+import { holdsLastFacilitatorSeat } from "@/lib/miadi-factory";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -51,6 +52,7 @@ export async function DELETE(request: Request, context: RouteContext) {
     if (circle.facilitator_id === id) return NextResponse.json({ error: "They facilitate this circle; hand it over first" }, { status: 409 });
     const members = membersOf(circleId, (await wheel().edges.list({ limit: "all" })).items);
     if (!members.some((m) => m.person_id === id)) return NextResponse.json({ error: "Not a member" }, { status: 404 });
+    if (holdsLastFacilitatorSeat(circle, members, id)) return NextResponse.json({ error: "The Miadi Factory holds this circle and they hold its last facilitator's seat; seat another facilitator first" }, { status: 409 });
     await wheel().edges.remove(id, circleId);
     await audit(gate.identity, "circle.member_removed", { type: "circle", id: circleId }, { person_id: id, from: "person detail" }, request);
     return NextResponse.json({ removed: circleId }, { headers: { "cache-control": "no-store" } });

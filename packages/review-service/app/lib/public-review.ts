@@ -1,5 +1,6 @@
 import { getReview, getVersions } from "@/lib/reviews-store"
 import type { ReviewRow, ReviewVersionRow } from "@/lib/db"
+import { parseTranscript, transcriptLabels } from "@/lib/transcript-parser"
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -48,6 +49,22 @@ export function buildReviewJson({ review, versions, current }: ResolvedPublicRev
     created_at: review.created_at,
     updated_at: review.updated_at,
     latest_version: review.latest_version,
+    kind: review.kind ?? null,
+    kind_suggestion: review.kind_suggestion ? { kind: review.kind_suggestion, confidence: review.kind_suggestion_confidence ?? null, by: review.kind_suggestion_by ?? null, at: review.kind_suggestion_at ?? null } : null,
+    workflow: review.workflow_status || review.workflow_version != null ? { kind: review.workflow_kind ?? null, version: review.workflow_version ?? null, at: review.workflow_requested_at ?? review.workflow_at ?? null, by: review.workflow_requested_by ?? null, status: review.workflow_status ?? null } : null,
+    transcript: review.transcript ? {
+      source: review.transcript_source ?? null,
+      updated_at: review.transcript_updated_at ?? null,
+      speakers: transcriptLabels(review.transcript).map((label) => ({ label, ...(Object.hasOwn(review.transcript_speakers ?? {}, label) ? review.transcript_speakers![label] : { name: null, by: null, at: null }) })),
+      turns: parseTranscript(review.transcript, review.transcript_speakers ?? {}),
+    } : null,
+    diver_ready: review.diver_ready_version == null
+      ? null
+      : {
+          version: review.diver_ready_version,
+          at: review.diver_ready_at ?? null,
+          by: review.diver_ready_by ?? null,
+        },
     version: {
       version: current.version,
       model: current.model,

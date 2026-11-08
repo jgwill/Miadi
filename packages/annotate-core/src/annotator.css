@@ -7,6 +7,8 @@
  */
 
 .annotate {
+  /* The thread sits beside its block when the annotator is wide, whatever the window. */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -103,6 +105,62 @@
   align-items: center;
 }
 
+/* A block and its thread side by side, as a chat app opens a thread beside a
+   message. In an annotator narrower than 560px the thread goes under its block. */
+.annotate-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 32%);
+  gap: 8px;
+  align-items: start;
+}
+
+.annotate-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--annotate-border);
+  font-size: 11px;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.annotate-reactions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.annotate-react {
+  min-width: 40px;
+}
+
+.annotate-thread-count {
+  font-size: 10px;
+  color: var(--annotate-muted);
+}
+
+.annotate-thread-mark {
+  word-break: break-word;
+}
+
+/* Someone writing on this part, elsewhere: the host's presence feed. */
+.annotate-thread-presence {
+  font-size: 11px;
+  color: var(--annotate-muted);
+  word-break: break-word;
+}
+
+.annotate-thread-presence-who {
+  color: var(--annotate-accent);
+}
+
+.annotate-reply {
+  align-self: flex-start;
+  color: var(--annotate-muted);
+}
+
 .annotate-composer {
   display: flex;
   flex-direction: column;
@@ -191,8 +249,19 @@
   min-width: 104px;
 }
 
+/* Drawn by the stylesheet, not the platform: iOS Safari ignores a background on a
+   native select and showed a white control on the dark annotator. */
 select.annotate-btn {
-  background: var(--annotate-surface);
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--annotate-surface);
+  background-image: linear-gradient(45deg, transparent 50%, var(--annotate-muted) 50%),
+    linear-gradient(135deg, var(--annotate-muted) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 24px;
+  color: var(--annotate-text);
 }
 
 .annotate-check {
@@ -307,8 +376,34 @@ select.annotate-btn {
   }
 }
 
+@container (max-width: 560px) {
+  .annotate-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .annotate-thread {
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .annotate-blocks {
     scroll-behavior: auto;
   }
+}
+
+/* Inline, the note box is under its block and spans the part, thread column included. */
+.annotate-part > .annotate-composer {
+  grid-column: 1 / -1;
+  padding: 8px 0 4px;
+  border-top: 1px dashed var(--annotate-border);
+}
+
+.annotate-review-box > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.annotate-review-box[open] > summary {
+  margin-bottom: 4px;
 }

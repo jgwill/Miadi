@@ -25,15 +25,31 @@ import { openCompanion, TideError } from "@miadi/tide"
  * Answers: 200 with the plan, or the steps taken (`exitCode` 0, or 3 when done
  * with warnings); 409 when tide refused (`exitCode` 4: another seat listens, the
  * seat to archive still listens, or the pane runs something else); 423 when tide
- * is not in controller mode (`exitCode` 2); 400 for a bad body; 502 when tide
- * itself failed.
+ * is not in controller mode or will not run without a terminal (`exitCode` 2);
+ * 400 for a bad body or an episode tide cannot find (also `exitCode` 2, click's
+ * usage error); 502 when tide itself failed. Every refusal carries `error`, the
+ * reason in one line.
  */
 async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
   if (isTrustedTailnetRequest(request)) return true
   return isWriterRequest(request)
 }
 
-const STATUS_BY_EXIT: Record<number, number> = { 0: 200, 3: 200, 4: 409, 2: 423 }
+const STATUS_BY_EXIT: Record<number, number> = { 0: 200, 3: 200, 4: 409 }
+
+// tide exits 2 for three reasons, and only two of them are its controller gate. An episode
+// it cannot find is click's usage error, also exit 2. All three answered 423 before, and the
+// cockpit read every 423 as observer mode while tide was in controller mode (2026-10-07,
+// episode 141 has no vessel).
+function exitTwo(output: string): { status: number; error: string } {
+  const usage = /^Error: (.+)$/m.exec(output)
+  if (usage) return { status: 400, error: usage[1].trim() }
+  if (/interactive local terminal/.test(output)) {
+    return { status: 423, error: "tide will not run without a terminal: the server lacks TIDE_ALLOW_NON_INTERACTIVE_RUN=1" }
+  }
+  if (/ACTIVE_CONTROLLER/.test(output)) return { status: 423, error: "tide is in observer mode. On gaia run: tide mode controller" }
+  return { status: 502, error: output.trim() || "tide exited 2 and said nothing" }
+}
 
 export async function POST(req: NextRequest) {
   const denied = await requireApiAccess(req, { write: true })
@@ -63,6 +79,10 @@ export async function POST(req: NextRequest) {
       archive: body.archive === true,
       run: body.run === true,
     })
+    if (result.exitCode === 2 && !result.plan) {
+      const { status, error } = exitTwo(result.message ?? "")
+      return NextResponse.json({ ...result, error }, { status })
+    }
     return NextResponse.json(result, { status: STATUS_BY_EXIT[result.exitCode] ?? 502 })
   } catch (err) {
     if (err instanceof TideError && err.kind === "unknown") {

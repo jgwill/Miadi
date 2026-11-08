@@ -77,7 +77,10 @@ if [ -x "$MILESTONE_HANDLER" ] && { [ -n "$MILESTONE_TITLE" ] || [ "$WEBHOOK_ACT
   DISPATCH_REASON="has milestone '$MILESTONE_TITLE'"
   [ "$WEBHOOK_ACTION" = "demilestoned" ] && DISPATCH_REASON="demilestoned (leaving milestone)"
   echo "🎯 Issue #$ISSUE_NUMBER $DISPATCH_REASON - delegating to milestone handler" | tee -a "$WEBHOOK_OUTPUT_FILE"
-  (echo "$PAYLOAD" | "$MILESTONE_HANDLER" 2>&1) &
+  # The handler tees every line into the log. Its stdout goes nowhere, as in the milestone
+  # hook: once this hook exits the server closes its pipe, and a tee writing there died of
+  # SIGPIPE before reaching the log, so the child chain's lines were lost (dummass#35).
+  (echo "$PAYLOAD" | "$MILESTONE_HANDLER" >/dev/null 2>&1) &
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

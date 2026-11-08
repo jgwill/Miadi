@@ -7,8 +7,8 @@ only. Pointers into this repo's issues, episodes and other repos live here. Conv
 jgwill/Miadi#685.
 
 - Abstracted from miadisabelle/gmtermux, where TLID had been implemented three times.
-  Extraction contract: `gmtermux/rispecs/composition-recorder-suite.spec.md` (the `recording`
-  aspect) and `gmtermux/rispecs/recording.spec.md`.
+  Extraction contract: `gmtermux/rispecs/composition-recorder/composition-recorder-suite.spec.md` (the `recording`
+  aspect) and `gmtermux/rispecs/composition-recorder/recording.spec.md`.
 - "Captures include video": Guillaume, "I wanna be able to shoot video".
 - Context freezing at `start()` is the Songbird rule (the Songbird act of
   `@miadi/musical-composition`).

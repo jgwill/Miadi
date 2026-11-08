@@ -141,7 +141,7 @@ tide operator send 7 --proposal-file /path/to/steer-proposal.json --run
 `operator send` requires an explicit target and exactly one reviewed message
 source: `--message`, `--message-file`, or `--proposal-file`. The default is a
 dry-run plan that prints the exact `tmux send-keys -l` and `tmux send-keys -t
-... C-m` commands without executing them. Actual mutation remains guarded by
+... Enter` commands without executing them. Actual mutation remains guarded by
 `ACTIVE_CONTROLLER` mode plus an interactive local TTY. It also requires a
 currently resolved tmux target before execution. It does not attach, resume, or
 choose a target automatically.

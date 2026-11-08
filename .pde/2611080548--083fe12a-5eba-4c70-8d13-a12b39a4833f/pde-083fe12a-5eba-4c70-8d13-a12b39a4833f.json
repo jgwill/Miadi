@@ -1,0 +1,381 @@
+{
+  "id": "083fe12a-5eba-4c70-8d13-a12b39a4833f",
+  "timestamp": "2026-11-08T10:48:21.022Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "add @foundations/perplexity-research-external_research_contributor with its new corresponding issue as new deep-research-foundations you might have to adjust the files as I downloaded them there from https://www.perplexity.ai/search/40bbbaa0-a006-4985-a07d-142d6716c79a and it would imply envisionning proposing new capability to @packages/connector/ and new responsabily/permissions @app/me/ @app/api/identity/ etc that we will write the RISE framework specs and github issue to prepare delegating that\n\nWe're basically on another computer right now, you know, just preparing the work that on the main system will implement.\n\nBasically, one of the thing that I want also to look is, do we create a service level user or something to impersonate and have that responsibility inside of the system? And given that we could replace the provider later on, it would be nice to have something that doesn't name this actual provider, but try to do an abstraction of what is it offering, which I think they did a good foundation in their work.\n",
+  "result": {
+    "primary": {
+      "action": "add",
+      "target": "foundations/perplexity-research-external_research_contributor as a new deep-research-foundations packet with its own GitHub issue",
+      "urgency": "session",
+      "confidence": 0.93
+    },
+    "secondary": [
+      {
+        "action": "create",
+        "target": "GitHub issue in jgwill/Miadi corresponding to the new foundations packet",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "adjust",
+        "target": "downloaded files so they meet the deep-research-foundations packet shape, keeping their origin in the Perplexity search thread",
+        "implicit": false,
+        "dependency": "deep-research-foundations packet contract read",
+        "confidence": 0.75
+      },
+      {
+        "action": "envision",
+        "target": "new capability for packages/connector that lets an external research contributor participate",
+        "implicit": false,
+        "dependency": "foundations packet content understood",
+        "confidence": 0.85
+      },
+      {
+        "action": "envision",
+        "target": "new responsibilities and permissions across app/me, app/api/identity and related surfaces",
+        "implicit": false,
+        "dependency": "foundations packet content understood",
+        "confidence": 0.82
+      },
+      {
+        "action": "evaluate",
+        "target": "whether to create a service-level user that holds the external research responsibility inside the system",
+        "implicit": false,
+        "dependency": "survey of the current identity model",
+        "confidence": 0.9
+      },
+      {
+        "action": "define",
+        "target": "provider-neutral abstraction of what the external research contributor offers, derived from the contract in the downloaded work",
+        "implicit": false,
+        "dependency": "foundations packet content understood",
+        "confidence": 0.92
+      },
+      {
+        "action": "write",
+        "target": "RISE framework specifications for the connector capability and the identity responsibility and permissions",
+        "implicit": false,
+        "dependency": "provider-neutral abstraction and service-level user decision",
+        "confidence": 0.92
+      },
+      {
+        "action": "create",
+        "target": "GitHub issue or issues that prepare delegating the implementation",
+        "implicit": false,
+        "dependency": "RISE specifications written",
+        "confidence": 0.9
+      },
+      {
+        "action": "limit",
+        "target": "this session to preparation, with implementation left to the main system",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "release",
+        "target": "@miadi/foundations by running packages/foundations/scripts/release.mjs after the packet is committed",
+        "implicit": true,
+        "dependency": "foundations packet committed",
+        "confidence": 0.7
+      },
+      {
+        "action": "compare",
+        "target": "the existing Miadi Factory person (MIADI_FACTORY_PERSON) as a precedent for a service-level identity",
+        "implicit": true,
+        "dependency": "survey of the current identity model",
+        "confidence": 0.65
+      },
+      {
+        "action": "rename",
+        "target": "provider-specific packet folder and terms where the abstraction calls for neutral naming",
+        "implicit": true,
+        "dependency": "provider-neutral abstraction defined",
+        "confidence": 0.45
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "foundations/perplexity-research-external_research_contributor/miadi-participation-contract.md",
+        "foundations/perplexity-research-external_research_contributor/Miadi Research Participant — MCP Requirements.md",
+        "foundations/perplexity-research-external_research_contributor/UUID_ D4715B2D-06CE-4AFD-BE7E-82B2A05EC303 _to_ Ch.md",
+        "foundations/AGENTS.md",
+        "skills/deep-research-foundations/SKILL.md",
+        "packages/foundations/scripts/release.mjs",
+        "packages/connector/README.md",
+        "packages/connector/STEERING.md",
+        "packages/connector/src",
+        "app/me/page.tsx",
+        "app/me/layout.tsx",
+        "app/api/identity/me",
+        "app/api/identity/tokens",
+        "app/api/identity/register",
+        "app/api/identity/people",
+        "app/api/identity/invitations",
+        "app/api/identity/audit",
+        ".pde/input-prompt-external-research-contributor.md"
+      ],
+      "tools_required": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "git",
+        "gh",
+        "deep-research-foundations skill",
+        "rise-framework skill",
+        "structural-issue-authoring skill",
+        "pde-vessel-ceremony skill"
+      ],
+      "assumptions": [
+        "The downloaded files came from https://www.perplexity.ai/search/40bbbaa0-a006-4985-a07d-142d6716c79a",
+        "The downloaded files may need adjusting to fit a foundations packet",
+        "The packet implies a new capability in packages/connector",
+        "The packet implies new responsibilities and permissions in app/me and app/api/identity",
+        "This computer prepares the work and the main system implements it",
+        "The provider may be replaced later",
+        "The provider's work offers a good foundation for a provider-neutral abstraction",
+        "A service-level user may be the right holder of this responsibility"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "foundations packet files required by the deep-research-foundations contract",
+        "RISE specification for the provider-neutral external research capability in packages/connector",
+        "RISE specification for the service-level identity, responsibilities and permissions"
+      ],
+      "updates": [
+        "foundations/perplexity-research-external_research_contributor/miadi-participation-contract.md",
+        "foundations/perplexity-research-external_research_contributor/Miadi Research Participant — MCP Requirements.md",
+        "foundations/perplexity-research-external_research_contributor/UUID_ D4715B2D-06CE-4AFD-BE7E-82B2A05EC303 _to_ Ch.md"
+      ],
+      "communications": [
+        "GitHub issue in jgwill/Miadi for the new foundations packet",
+        "GitHub issue or issues in jgwill/Miadi that delegate implementation to the main system"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Add the downloaded research as a deep-research-foundations packet with its own issue",
+          "confidence": 0.93,
+          "implicit": false
+        },
+        {
+          "text": "Envision a new connector capability and new identity responsibilities and permissions",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Describe the capability by what it offers, without naming the current provider",
+          "confidence": 0.92,
+          "implicit": false
+        },
+        {
+          "text": "Prepare the work here so the main system can implement it",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read the three downloaded files and extract the capabilities they define",
+          "confidence": 0.92,
+          "implicit": true
+        },
+        {
+          "text": "Survey the connector's current tools, steering and permission model",
+          "confidence": 0.88,
+          "implicit": true
+        },
+        {
+          "text": "Survey the current people, token, role and audit model in app/me and app/api/identity",
+          "confidence": 0.88,
+          "implicit": true
+        },
+        {
+          "text": "Assess whether a service-level user should hold this responsibility",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Compare the option with the existing Miadi Factory person",
+          "confidence": 0.65,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Check the adjusted packet against the deep-research-foundations contract",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Check that capability, role and permission names in the specifications do not name the provider",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Check that the specifications and issues are enough for an agent on the main system to implement from",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Create the foundations issue, adjust the packet and commit it with the issue reference",
+          "confidence": 0.92,
+          "implicit": false
+        },
+        {
+          "text": "Run the foundations release after the packet commit",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Write the RISE specifications",
+          "confidence": 0.92,
+          "implicit": false
+        },
+        {
+          "text": "Create the delegation issue or issues",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read the three downloaded files and name the capabilities they define",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read the deep-research-foundations skill and foundations/AGENTS.md for the packet contract",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Survey packages/connector for its current tools, steering and permission model",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Survey app/me and app/api/identity for current people, tokens, roles and audit behavior",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Compare the existing Miadi Factory person as a precedent for a service-level identity",
+        "direction": "south",
+        "dependency": "Survey app/me and app/api/identity for current people, tokens, roles and audit behavior",
+        "completed": false
+      },
+      {
+        "text": "Define the provider-neutral abstraction of the external research contributor capability",
+        "direction": "east",
+        "dependency": "Read the three downloaded files and name the capabilities they define",
+        "completed": false
+      },
+      {
+        "text": "Decide whether a service-level user holds the responsibility and define its scope",
+        "direction": "east",
+        "dependency": "Compare the existing Miadi Factory person as a precedent for a service-level identity",
+        "completed": false
+      },
+      {
+        "text": "Create the GitHub issue for the foundations packet",
+        "direction": "north",
+        "dependency": "Read the deep-research-foundations skill and foundations/AGENTS.md for the packet contract",
+        "completed": false
+      },
+      {
+        "text": "Adjust the downloaded files into a deep-research-foundations packet",
+        "direction": "north",
+        "dependency": "Create the GitHub issue for the foundations packet",
+        "completed": false
+      },
+      {
+        "text": "Validate the packet against the deep-research-foundations contract",
+        "direction": "west",
+        "dependency": "Adjust the downloaded files into a deep-research-foundations packet",
+        "completed": false
+      },
+      {
+        "text": "Commit only the packet files with the issue reference and run the foundations release",
+        "direction": "north",
+        "dependency": "Validate the packet against the deep-research-foundations contract",
+        "completed": false
+      },
+      {
+        "text": "Write RISE specifications for the connector capability and the identity responsibilities and permissions",
+        "direction": "north",
+        "dependency": "Decide whether a service-level user holds the responsibility and define its scope",
+        "completed": false
+      },
+      {
+        "text": "Validate that the specifications use provider-neutral names and can be implemented without this session's context",
+        "direction": "west",
+        "dependency": "Write RISE specifications for the connector capability and the identity responsibilities and permissions",
+        "completed": false
+      },
+      {
+        "text": "Create the GitHub issues that delegate implementation to the main system",
+        "direction": "north",
+        "dependency": "Validate that the specifications use provider-neutral names and can be implemented without this session's context",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "you might have to adjust the files",
+        "suggestion": "Limit adjustments to packet structure, metadata and source provenance, and keep the downloaded text recoverable."
+      },
+      {
+        "text": "The packet folder name contains the provider name while the abstraction should not",
+        "suggestion": "Keep the provider name only in source provenance, and choose whether the folder takes a capability-based name before the first commit."
+      },
+      {
+        "text": "service level user or something to impersonate",
+        "suggestion": "Decide between a dedicated actor that acts under its own name and an actor that acts on behalf of a named person, and record who is attributed in each case."
+      },
+      {
+        "text": "do we create a service-level user",
+        "suggestion": "Treat this as a design question answered in the specification with a recommendation, and do not create the user in this session."
+      },
+      {
+        "text": "@app/me/ @app/api/identity/ etc",
+        "suggestion": "List every affected surface in the specification from the survey, including any beyond the two named paths."
+      },
+      {
+        "text": "its new corresponding issue and github issue to prepare delegating that",
+        "suggestion": "Use one issue for the foundations packet and a separate issue for delegated implementation, split further only if the specifications have independent delivery paths."
+      },
+      {
+        "text": "the RISE framework specs",
+        "suggestion": "Choose the location under rispecs/ and state whether connector and identity are one specification or two."
+      },
+      {
+        "text": "the main system",
+        "suggestion": "Name the implementing host and checkout in the delegation issue."
+      },
+      {
+        "text": "an abstraction of what is it offering",
+        "suggestion": "Define the abstraction by contribution operations, inputs, outputs and consent boundaries, using the participation contract and MCP requirements as source material."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611080548--083fe12a-5eba-4c70-8d13-a12b39a4833f",
+  "pde_dir": "/src/Miadi-46/.pde/2611080548--083fe12a-5eba-4c70-8d13-a12b39a4833f"
+}

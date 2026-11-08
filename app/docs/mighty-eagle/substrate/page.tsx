@@ -4,9 +4,10 @@ import { PackageTable } from "../_components/package-table"
 import { DIAGRAM_SUBSTRATE_SEAMS } from "./_diagrams"
 import { MW_ENDPOINTS, PACKAGES, SUBSTRATE_ISSUE_REFS, TELEGRAM_SURFACES } from "./_data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Substrate — MightyEagle Docs",
+  title: pageTitle("Substrate"),
   description: "The workspace packages the herd stands on, their seams, and the three policies that keep them coherent.",
 }
 

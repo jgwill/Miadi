@@ -1,0 +1,765 @@
+# Ref: jgwill/Miadi#691, jgwill/gaia#90
+"""The unsent line at a shell prompt: read from the screen, kept, typed back after a restore."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import stat
+
+from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
+from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, dismiss, draft_from_screen, draft_labels,
+                                      in_view, machine_lines,
+                                      claim, due, mark_restored, observe, public, ready, release, reopen, unready,
+                                      withdraw,
+                                      prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
+                                      waiting)
+
+PROMPT = prompt_pattern()
+P = "(base) mia@gaia:/a/src/Miadi-18$ "
+MCTGO = " mctgo T5 t5-tide-multi-user-support-registration-in miadi-factory-$(tlid min) '@packages/tide @app/tide/"
+STARTED = 1793000000.0
+
+
+def _view(pane_id: str = "%1", command: str = "bash", in_view: bool = True, session: str = "mctgo-2610300833") -> PaneView:
+    return PaneView(session, 0, 0, pane_id, command, "/a/src/Miadi-18", in_view)
+
+
+def _observe(store: DraftStore, screens: dict[str, str], panes: dict[str, PaneView], now: float, **kw) -> list[dict]:
+    return observe(store, server_started=kw.pop("started", STARTED), panes=panes,
+                   read_screen=lambda pane_id, lines: screens[pane_id], now=now, prompt=PROMPT,
+                   session_id_of=kw.pop("session_id_of", lambda view: ""), **kw)
+
+
+def test_the_draft_is_the_text_after_the_last_prompt() -> None:
+    screen = f"banner\n{P}ls\nfile\n{P}{MCTGO}\n\n\n"
+    assert draft_from_screen(screen, PROMPT) == MCTGO
+
+
+def test_an_empty_prompt_is_an_empty_draft_and_output_after_a_prompt_is_no_prompt() -> None:
+    assert draft_from_screen(f"{P}ls\nfile\n{P}\n", PROMPT) == ""
+    assert draft_from_screen(f"{P}sleep 9\nstill running\n", PROMPT) is None
+    assert draft_from_screen("no prompt here\n", PROMPT) is None
+
+
+def test_continuation_lines_from_an_open_quote_join_the_draft() -> None:
+    screen = f"{P}mctgo T1 t1-x 'first line\n> second line\n> \n"
+    assert draft_from_screen(screen, PROMPT) == "mctgo T1 t1-x 'first line\nsecond line\n"
+
+
+def test_a_root_prompt_and_a_plain_one_match() -> None:
+    assert draft_from_screen("root@gaia:/etc# vi hosts\n", PROMPT) == "vi hosts"
+    assert draft_from_screen("jgi@hu:~$ git push\n", PROMPT) == "git push"
+
+
+def test_mctgo_names_its_team_and_session_past_its_options() -> None:
+    assert team_target(MCTGO) == {"command": "mctgo", "team": "T5",
+                                  "session": "t5-tide-multi-user-support-registration-in"}
+    assert team_target("mctgo -a --mission p.v2 --authorized-by G T1 t1-x 'go'")["session"] == "t1-x"
+    assert team_target("git status") is None
+
+
+def test_a_draft_opens_typing_then_parks_when_idle_or_out_of_view(tmp_path) -> None:
+    store = DraftStore(tmp_path, instance="gaia")
+    screens = {"%1": f"{P}{MCTGO}\n"}
+    events = _observe(store, screens, {"%1": _view()}, now=1000.0)
+    assert [e["event_type"] for e in events] == ["tide.draft.opened"]
+    (draft,) = store.read()
+    assert draft.state == "typing" and draft.text == MCTGO and draft.kind == "mctgo"
+
+    screens["%1"] = f"{P}{MCTGO} more\n"
+    assert _observe(store, screens, {"%1": _view()}, now=1060.0) == []
+    assert _observe(store, screens, {"%1": _view()}, now=1300.0) == []  # 240 s: under the 300 s default
+    events = _observe(store, screens, {"%1": _view()}, now=1360.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events] == [
+        ("tide.draft.parked", "idle"), ("tide.draft.versioned", "idle")]
+
+    screens["%1"] = f"{P}{MCTGO} more words\n"
+    assert [e["event_type"] for e in _observe(store, screens, {"%1": _view()}, now=1370.0)] == ["tide.draft.resumed"]
+    events = _observe(store, screens, {"%1": _view(in_view=False)}, now=1380.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events] == [
+        ("tide.draft.parked", "out of view"), ("tide.draft.versioned", "out of view")]
+    assert events[1]["payload"]["version"] == 2
+
+
+def test_events_carry_labels_and_never_the_words(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("MIADI_ACCOUNT_PERSON", raising=False)
+    store = DraftStore(tmp_path, instance="gaia")
+    (event,) = _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0)
+    line = (tmp_path / "drafts" / "events.jsonl").read_text()
+    assert "tlid" not in line and "@packages" not in line
+    assert event["privacy"] == {"classification": "internal", "content_included": False}
+    assert event["source"]["kind"] == "terminal" and event["actor"]["kind"] == "local-user"
+    assert event["payload"]["target_team"] == "T5" and event["payload"]["chars"] == len(MCTGO)
+    assert event["payload"]["labels"] == {"paths": ["packages/tide", "app/tide/"], "team": "T5"}
+    assert event["subject"]["id"] == event["correlation_id"]
+    for name in ("drafts.json", "events.jsonl"):
+        assert stat.S_IMODE((tmp_path / "drafts" / name).stat().st_mode) == 0o600
+
+
+def test_enter_closes_the_draft_as_sent_and_erasing_it_as_cleared(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    panes = {"%1": _view("%1", session="work"), "%2": _view("%2", session="work")}
+    _observe(store, {"%1": f"{P}echo hi\n", "%2": f"{P}rm -rf build\n"}, panes, now=1.0)
+    events = _observe(store, {"%1": f"{P}echo hi\nhi\n{P}\n", "%2": f"{P}\n"}, panes, now=2.0)
+    assert sorted(e["event_type"] for e in events) == ["tide.draft.cleared", "tide.draft.sent"]
+    assert waiting(store, STARTED + 1) == []
+
+
+def test_a_program_in_the_foreground_leaves_the_draft_open_until_the_prompt_says(tmp_path) -> None:
+    # 2026-10-31: a bin-scripts reload ran npm in the foreground while readline kept the draft.
+    store = DraftStore(tmp_path)
+    draft = f"{P}mctgo T2 t2-x 'the primer'\n"
+    _observe(store, {"%1": draft, "%2": f"{P}draft\n"},
+             {"%1": _view("%1", session="work"), "%2": _view("%2", session="work")}, now=1.0)
+    events = _observe(store, {}, {"%1": _view("%1", command="npm", session="work")}, now=2.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events] == [("tide.draft.abandoned", "its pane closed")]
+    (kept,) = [d for d in store.read() if d.state in {"typing", "parked"}]
+    # The prompt comes back holding the same line: still a draft, same id.
+    back = f"{P}mctgo T2 t2-x 'the primer'\nchanged 12 packages\nbin scripts Upgraded, reloading...Reloaded\n{draft}"
+    assert all(e["event_type"] not in {"tide.draft.sent", "tide.draft.cleared"}
+               for e in _observe(store, {"%1": back}, {"%1": _view("%1", session="work")}, now=3.0))
+    assert [d.id for d in store.read() if d.state in {"typing", "parked"}] == [kept.id]
+    # Enter: the line is on the screen as a command that ran, then an empty prompt.
+    ran = f"{draft}starting t2-x\n{P}\n"
+    events = _observe(store, {"%1": ran}, {"%1": _view("%1", session="work")}, now=4.0)
+    assert [e["event_type"] for e in events] == ["tide.draft.versioned", "tide.draft.sent"]
+    assert [d.state for d in store.read() if d.id == kept.id] == ["launching"]  # not done until it starts
+
+
+def test_drafts_of_an_earlier_server_wait_untouched_for_the_restore(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    later = STARTED + 500
+    # After the reboot the pane at that address shows an empty prompt: the old draft is not closed.
+    assert _observe(store, {"%9": f"{P}\n"}, {"%9": _view("%9")}, now=2.0, started=later) == []
+    (draft,) = waiting(store, later)
+    events = mark_restored(store, [(draft.id, "%9", "mctgo-2610300833", 0, 0)], later, now=3.0)
+    assert events[0]["event_type"] == "tide.draft.restored" and events[0]["subject"]["id"] == f"draft:{draft.id}"
+    assert waiting(store, later) == []
+    (moved,) = store.read()
+    assert (moved.id, moved.pane_id, moved.server_started, moved.restores) == (draft.id, "%9", later, 1)
+
+
+def test_the_restore_types_drafts_without_enter_and_never_logs_their_words(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    panes_before = {"%1": _view("%1", session="here"), "%2": _view("%2", session="gone"),
+                    "%3": PaneView("gone", 1, 0, "%3", "bash", "/w", True), "%4": _view("%4", session="busy")}
+    _observe(store, {p: f"{P}draft {p}\n" for p in panes_before}, panes_before, now=1.0)
+    drafts = waiting(store, STARTED + 1)
+    panes_now = {("here", 0, 0): PaneNow("here", 0, 0, "%11", "bash", "/w"),
+                 ("busy", 0, 0): PaneNow("busy", 0, 0, "%14", "claude", "/w")}
+    steps = {s.command: s for s in plan_drafts(drafts, panes_now)}
+    assert steps["draft %1"].pane_id == "%11"
+    assert {steps["draft %2"].create, steps["draft %3"].create} == {"session", "window"}
+    assert steps["draft %4"].action == "skip"
+    assert "draft %1" not in json.dumps(shown(steps["draft %1"]))
+
+    sent: list[tuple[str, str, bool]] = []
+    done = execute([steps["draft %1"]], send=lambda pane, text, enter: sent.append((pane, text, enter)),
+                   current_command=lambda pane: "bash", prompt_ready=lambda pane: True, sleep=lambda s: None)
+    assert sent == [("%11", "draft %1", False)] and done[0].done == "typed: draft"
+
+
+def test_typing_waits_for_an_empty_prompt_past_the_saved_screen() -> None:
+    screens = iter([f"{P}{MCTGO}\n", "banner\n", f"{P}{MCTGO}\nbanner\n{P}\n"])
+    ticks = iter(range(100))
+    assert wait_for_prompt("%1", read_screen=lambda pane, lines: next(screens), prompt=PROMPT,
+                           sleep=lambda s: None, clock=lambda: next(ticks))
+    assert not wait_for_prompt("%1", timeout=3, read_screen=lambda pane, lines: "banner\n", prompt=PROMPT,
+                               sleep=lambda s: None, clock=lambda: next(ticks))
+
+
+def test_the_digest_is_keyed_with_a_secret_of_this_host(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    assert store.digest("mctgo T1 x") == DraftStore(tmp_path).digest("mctgo T1 x")
+    assert store.digest("mctgo T1 x") != hashlib.sha256(b"mctgo T1 x").hexdigest()[:16]
+    assert store.digest("mctgo T1 x") != DraftStore(tmp_path / "other").digest("mctgo T1 x")
+    assert stat.S_IMODE((tmp_path / "drafts" / ".key").stat().st_mode) == 0o600
+
+
+def test_a_sent_mctgo_draft_is_started_once_its_session_runs_an_agent(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{MCTGO}'\n"}, {"%1": _view()}, now=1.0)
+    versioned, sent = _observe(store, {"%1": f"{P}{MCTGO}'\nstarting\n{P}\n"}, {"%1": _view()}, now=2.0,
+                               agent_for=lambda view: None)
+    assert (versioned["event_type"], sent["event_type"]) == ("tide.draft.versioned", "tide.draft.sent")
+    target = "t5-tide-multi-user-support-registration-in"
+    seat = PaneView(target, 0, 0, "%7", "claude", "/w", False, pane_pid=42)
+    agents = {"%7": {"kind": "claude", "state": "running", "session_id": "abc-123"}}
+    panes = {"%1": _view(), "%7": seat}
+    screens = {"%1": f"{P}\n", "%7": f"{P}\n"}
+    assert _observe(store, screens, {"%1": _view(), "%7": PaneView(target, 0, 0, "%7", "bash", "/w", False)},
+                    now=3.0, agent_for=lambda view: None) == []
+    (started,) = _observe(store, screens, panes, now=4.0, agent_for=lambda view: agents.get(view.pane_id))
+    assert started["event_type"] == "tide.draft.started"
+    assert started["causation_id"] == sent["id"] and started["payload"]["session_id"] == "abc-123"
+    assert started["subject"] == sent["subject"]
+    assert _observe(store, screens, panes, now=5.0, agent_for=lambda view: agents.get(view.pane_id)) == []
+
+
+def test_a_mctgo_draft_is_labelled_by_what_it_names_never_by_its_sentences() -> None:
+    text = ("mctgo T5 t5-x '@packages/tide @app/api/tide/ /workspace/repos/jgwill/miadi-orchestration-kit/packages/miadi/deb/"
+            " see https://miadi-review-service.vercel.app/review/d04556fd-b698-447e-95d2-7db2d03a379d and"
+            " miadi-chronicle://548, @miadi/game, jgwill/Miadi#691; mail ava@jgwill.com")
+    assert draft_labels(text, "T5") == {
+        "paths": ["packages/tide", "app/api/tide/", "/workspace/repos/jgwill/miadi-orchestration-kit/packages/miadi/deb/"],
+        "packages": ["@miadi/game"],
+        "repositories": ["jgwill/Miadi", "jgwill/miadi-orchestration-kit"],
+        "addresses": ["miadi-review://d04556fd-b698-447e-95d2-7db2d03a379d", "miadi-chronicle://548"],
+        "issues": ["jgwill/Miadi#691"],
+        "team": "T5",
+    }
+    assert draft_labels("mctgo T1 t1-x '@app/tide/ … jgwill/Miadi#691'", "T1") == {
+        "paths": ["app/tide/"], "repositories": ["jgwill/Miadi"], "issues": ["jgwill/Miadi#691"], "team": "T1"}
+
+
+def test_only_a_mctgo_draft_versions_its_words_and_only_when_they_changed(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    panes = {"%1": _view("%1", in_view=False), "%2": _view("%2", in_view=False, session="work")}
+    screens = {"%1": f"{P}{MCTGO}\n", "%2": f"{P}git status\n"}
+    events = _observe(store, screens, panes, now=1.0)
+    versions = [e for e in events if e["event_type"] == "tide.draft.versioned"]
+    assert [e["payload"]["pane"] for e in versions] == ["mctgo-2610300833:0.0"]
+    assert versions[0]["privacy"]["content_included"] is True
+    assert (versions[0]["payload"]["text"], versions[0]["payload"]["version"]) == (MCTGO, 1)
+    assert all("labels" not in e["payload"] for e in events if e["payload"]["kind"] == "shell")
+    assert "git status" not in (tmp_path / "drafts" / "events.jsonl").read_text()
+    assert _observe(store, screens, panes, now=2.0) == []  # unchanged: no second version
+
+
+def test_the_actor_is_the_bound_person_when_the_account_has_one(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("MIADI_ACCOUNT_PERSON", "person-123")
+    (event,) = _observe(DraftStore(tmp_path), {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    assert event["actor"] == {"kind": "person", "id": "person-123"}
+
+
+def test_a_draft_is_versioned_only_once_it_names_its_session(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    away = {"%1": _view(in_view=False)}
+    for text in ("mctgo ", "mctgo T1", "git status"):  # the mctdraft prefill, a team alone, no mctgo
+        events = _observe(store, {"%1": f"{P}{text}\n"}, away, now=1.0)
+        assert "tide.draft.versioned" not in [e["event_type"] for e in events], text
+    events = _observe(store, {"%1": f"{P}mctgo T1 t1-x 'go\n"}, away, now=2.0)
+    assert [e["payload"]["version"] for e in events if e["event_type"] == "tide.draft.versioned"] == [1]
+
+
+def test_an_attached_pane_no_focused_client_shows_is_out_of_view_and_its_draft_versions(tmp_path) -> None:
+    # Ten clients attached, one terminal focused: only that client's session is in view.
+    assert in_view(True, True, 1, "$7", {"$7"}) and not in_view(True, True, 1, "$3", {"$7"})
+    assert not in_view(True, True, 1, "$3", set())  # focus was reported once: another application has it
+    assert in_view(True, True, 1, "$3", None) and not in_view(True, True, 0, "$3", None)  # never reported
+    assert not in_view(False, True, 1, "$7", {"$7"})
+    store = DraftStore(tmp_path)
+    draft = f"{P}mctgo T1 t8-t1-miadi-attention-stateloom-integration-$(tlid min) 'the primer\n"
+    _observe(store, {"%1": draft}, {"%1": _view(in_view=in_view(True, True, 1, "$7", {"$7"}))}, now=1.0)
+    events = _observe(store, {"%1": draft}, {"%1": _view(in_view=in_view(True, True, 1, "$7", {"$2"}))}, now=5.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events] == [
+        ("tide.draft.parked", "out of view"), ("tide.draft.versioned", "out of view")]
+
+
+def test_a_session_named_with_tlid_is_matched_by_its_prefix_once_made_after_the_send() -> None:
+    target = "t8-t1-miadi-attention-stateloom-integration-$(tlid"
+    made = PaneView("t8-t1-miadi-attention-stateloom-integration-2610310455", 0, 0, "%5", "claude", "/w", False,
+                    session_created=1000.0)
+    assert _names_session(target, made, sent_at=998.0)
+    assert not _names_session(target, made, sent_at=1100.0)  # older than the send: another session
+    assert not _names_session("t1-x", made, sent_at=998.0)
+    assert _names_session("t1-x", PaneView("t1-x", 0, 0, "%6", "claude", "/w", False), sent_at=0.0)
+
+
+def test_a_draft_being_typed_back_is_not_opened_twice_and_an_old_pair_keeps_the_carried_draft(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    later = STARTED + 500
+    (draft,) = waiting(store, later)
+    before = claim(store, draft.id, "%9", later, now=10.0)
+    # The restore has typed it, the observer looks before mark_restored: no second draft.
+    assert _observe(store, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9")}, now=11.0, started=later) == []
+    assert _observe(store, {"%9": f"{P}\n"}, {"%9": _view("%9")}, now=12.0, started=later) == []  # nor closed
+    mark_restored(store, [(draft.id, "%9", "mctgo-2610300833", 0, 0)], later, now=13.0)
+    assert [d.id for d in store.read() if d.state in {"restored", "typing", "parked"}] == [draft.id]
+
+    # A failed type gives it back to the next restore.
+    other = DraftStore(tmp_path / "b")
+    _observe(other, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    (lost,) = waiting(other, later)
+    release(other, lost.id, claim(other, lost.id, "%9", later, now=10.0))
+    assert [d.id for d in waiting(other, later)] == [lost.id]
+
+    # A pair opened before this fix: the newer one closes, naming the draft that stays.
+    pair = DraftStore(tmp_path / "c")
+    _observe(pair, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    (carried,) = waiting(pair, later)
+    _observe(pair, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9")}, now=2.0, started=later)
+    mark_restored(pair, [(carried.id, "%9", "mctgo-2610300833", 0, 0)], later, now=3.0)
+    events = _observe(pair, {"%9": f"{P}{MCTGO}\n"}, {"%9": _view("%9", in_view=False)}, now=4.0, started=later)
+    closed = [e for e in events if e["event_type"] == "tide.draft.abandoned"]
+    assert len(closed) == 1 and closed[0]["payload"]["reason"] == f"a duplicate of draft:{carried.id}"
+    assert [d.id for d in pair.read() if d.state in {"restored", "typing", "parked"}] == [carried.id]
+
+
+def test_a_draft_opened_by_mctdraft_carries_its_session_id_and_started_finds_the_agent_by_it(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    given = lambda view: sid if view.session == "mctgo-2610310527" else ""  # noqa: E731
+    draft = f"{P}mctgo T8 t8-topic-2610310527 'go\n"
+    panes = {"%1": _view(session="mctgo-2610310527")}
+    events = _observe(store, {"%1": draft}, panes, now=1.0, session_id_of=given)
+    events += _observe(store, {"%1": f"{draft}ok\n{P}\n"}, {"%1": _view(session="mctgo-2610310527")}, now=2.0,
+                       session_id_of=given, agent_for=lambda view: None)
+    assert [e["event_type"] for e in events] == ["tide.draft.opened", "tide.draft.versioned", "tide.draft.sent"]
+    assert {e["payload"]["session_id"] for e in events} == {sid}
+    # The agent runs in a session of another name: the id finds it, the name would not.
+    seat = PaneView("t8-renamed", 0, 0, "%7", "claude", "/w", False, pane_pid=42, session_created=1.5)
+    agents = {"%7": {"kind": "claude", "state": "running", "session_id": sid}}
+    (started,) = _observe(store, {"%1": f"{P}\n"}, {"%1": _view(session="mctgo-2610310527"), "%7": seat}, now=3.0,
+                          session_id_of=given, agent_for=lambda view: agents.get(view.pane_id))
+    assert (started["event_type"], started["payload"]["session_id"], started["payload"]["matched_by"]) == (
+        "tide.draft.started", sid, "session_id")
+    assert "planned_session_id" not in started["payload"]
+
+
+def test_started_falls_back_to_the_name_and_says_which_id_was_planned(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    _observe(store, {"%1": f"{P}mctgo T1 t1-x 'go\n"}, {"%1": _view()}, now=1.0, session_id_of=lambda view: sid)
+    _observe(store, {"%1": f"{P}mctgo T1 t1-x 'go\nok\n{P}\n"}, {"%1": _view()}, now=2.0, agent_for=lambda view: None)
+    seat = PaneView("t1-x", 0, 0, "%7", "claude", "/w", False, pane_pid=42)
+    other = {"%7": {"kind": "claude", "state": "running", "session_id": "another-id"}}
+    (started,) = _observe(store, {"%1": f"{P}\n"}, {"%1": _view(), "%7": seat}, now=3.0,
+                          agent_for=lambda view: other.get(view.pane_id))
+    assert started["payload"]["matched_by"] == "name" and started["payload"]["session_id"] == "another-id"
+    assert started["payload"]["planned_session_id"] == sid
+
+
+def test_the_restore_gives_a_draft_its_session_id_back(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0, session_id_of=lambda view: sid)
+    (step,) = plan_drafts(waiting(store, STARTED + 1), {("mctgo-2610300833", 0, 0): PaneNow("mctgo-2610300833", 0, 0, "%9", "bash", "/w")})
+    assert step.draft_session_id == sid
+
+
+def test_a_ceremony_or_circle_as_typed_is_labelled_in_the_reference_form() -> None:
+    text = ("mctgo T2 t2-x 'you would be joining ceremony:cbb43f10-d71e-491d-bcf9-af7fb1141c79 which was opened"
+            " for miadi-chronicle://1002, also miadi-ceremony:2391ad4f-6dbb-4823-bcda-a784c3dae857 and"
+            " miadi-circle://circle:1791110394383:jj1ql8, seen in circle:1791110394383:jj1ql8 and"
+            " miadi-staging-episodes-circle:1791110394384:abc123'")
+    assert draft_labels(text, "T2")["addresses"] == [
+        "miadi-chronicle://1002",
+        "miadi-circle://circle:1791110394383:jj1ql8",
+        "miadi-ceremony://cbb43f10-d71e-491d-bcf9-af7fb1141c79",
+        "miadi-ceremony://2391ad4f-6dbb-4823-bcda-a784c3dae857",
+    ]
+
+
+def test_a_withdrawn_draft_is_never_restored_nor_reopened_from_the_same_words(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1.0)
+    (draft,) = store.read()
+    event = withdraw(store, draft.id[:6], "another session took this work", now=2.0)
+    assert (event["event_type"], event["payload"]["reason"]) == ("tide.draft.withdrawn", "another session took this work")
+    assert event["subject"]["id"] == f"draft:{draft.id}"
+    assert _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=3.0) == []  # still on the screen
+    assert waiting(store, STARTED + 1) == [] and plan_drafts(waiting(store, STARTED + 1), {}) == []
+    try:
+        withdraw(store, draft.id)
+        raise AssertionError("withdrew a closed draft")
+    except LookupError as error:
+        assert "withdrawn, not open" in str(error)
+    events = _observe(store, {"%1": f"{P}{MCTGO} changed\n"}, {"%1": _view()}, now=4.0)
+    assert [e["event_type"] for e in events] == ["tide.draft.opened"] and events[0]["subject"]["id"] != f"draft:{draft.id}"
+
+
+def test_the_list_gives_tide_what_it_shows_without_the_words(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view(in_view=False)}, now=1.0, session_id_of=lambda view: sid)
+    (draft,) = store.read()
+    view = public(draft)
+    assert set(view) == {"id", "subject", "state", "kind", "pane", "team", "target_session", "session_id", "labels",
+                         "version", "chars", "in_view", "reason", "send_at", "scheduler", "window_seconds",
+                         "opened_at", "changed_at", "closed_at"}
+    assert (view["team"], view["target_session"], view["session_id"], view["version"]) == (
+        "T5", "t5-tide-multi-user-support-registration-in", sid, 1)
+    assert "tlid" not in json.dumps(view) and view["labels"]["team"] == "T5"
+
+
+READY = f"{P}mctgo T2 t2-x 'the primer, complete'\n"
+
+
+def _ready_store(tmp_path, in_view: bool = False) -> tuple[DraftStore, str]:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": READY}, {"%1": _view(in_view=in_view)}, now=1.0)
+    (draft,) = store.read()
+    return store, draft.id
+
+
+def _due(store, screen=READY, in_view=False, guard=0, now=200.0, pressed=None, command="bash"):
+    pressed = [] if pressed is None else pressed
+    events = due(store, server_started=STARTED, panes={"%1": _view(in_view=in_view, command=command)},
+                 read_screen=lambda pane, lines: screen, guard=lambda pane: guard,
+                 press=pressed.append, now=now, prompt=PROMPT)
+    return events, pressed
+
+
+def test_a_flag_is_consent_for_one_complete_mctgo_text_and_its_words_become_a_version(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path, in_view=True)
+    events = ready(store, draft_id, send_at=100.0, now=2.0)
+    assert [e["event_type"] for e in events] == ["tide.draft.versioned", "tide.draft.readied"]
+    flagged = events[1]["payload"]
+    assert flagged["send_at"].startswith("1970-01-01T00:01:40") and flagged["window_seconds"] == 3600
+    assert flagged["digest"] == events[0]["payload"]["digest"]
+    (draft,) = store.read()
+    assert draft.state == "ready" and public(draft)["send_at"] == flagged["send_at"]
+    # Nothing moves while the flagged text holds, in view or out of it.
+    assert _observe(store, {"%1": READY}, {"%1": _view(in_view=False)}, now=500.0) == []
+    other = DraftStore(tmp_path / "b")
+    for text, why in ((f"{P}git status\n", "not a mctgo line"), (f"{P}mctgo T2 t2-x 'still open\n", "quote is still open")):
+        _observe(other, {"%2": text}, {"%2": _view("%2", session="work")}, now=1.0)
+        (open_one,) = [d for d in other.read() if d.state in {"typing", "parked"}]
+        try:
+            ready(other, open_one.id, send_at=100.0, now=2.0)
+            raise AssertionError(f"flagged {text!r}")
+        except LookupError as error:
+            assert why in str(error)
+        withdraw(other, open_one.id)
+    try:
+        ready(store, draft_id, send_at=300.0, now=2.0)
+        raise AssertionError("flagged twice")
+    except LookupError as error:
+        assert "ready" in str(error)
+
+
+def test_a_changed_text_ends_the_flag_and_the_person_can_end_it_too(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    events = _observe(store, {"%1": READY.replace("complete", "complete, and more")}, {"%1": _view()}, now=3.0)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events][0] == ("tide.draft.unreadied", "the text changed")
+    (draft,) = store.read()
+    assert draft.state != "ready" and not draft.ready_digest and public(draft)["send_at"] is None
+    store2, id2 = _ready_store(tmp_path / "b")
+    ready(store2, id2, judged=True, now=2.0)
+    (event,) = unready(store2, id2, now=3.0)
+    assert (event["event_type"], event["payload"]["reason"]) == ("tide.draft.unreadied", "unflagged by the person")
+
+
+def test_at_its_moment_tide_presses_enter_once_when_the_three_checks_hold(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    assert _due(store, now=50.0) == ([], [])  # not yet
+    events, pressed = _due(store)
+    assert pressed == ["%1"] and [(e["event_type"], e["payload"]["sent"]) for e in events] == [("tide.draft.due", True)]
+    assert _due(store, now=210.0) == ([], [])  # once
+
+
+def test_a_timed_send_holds_when_the_text_differs_the_guard_objects_or_the_person_looks(tmp_path) -> None:
+    for name, kwargs, reason in (
+        ("a", {"screen": READY.replace("complete", "changed")}, "does not show the flagged text"),
+        ("b", {"guard": 1}, "pane-write-guard did not say clear (1)"),
+        ("c", {"in_view": True}, "a focused terminal shows the pane"),
+        ("d", {"command": "node"}, "the pane runs node"),
+    ):
+        store, draft_id = _ready_store(tmp_path / name)
+        ready(store, draft_id, send_at=100.0, now=2.0)
+        events, pressed = _due(store, **kwargs)
+        assert pressed == [] and len(events) == 1, name
+        assert events[0]["payload"]["sent"] is False and reason in events[0]["payload"]["reason"], name
+        assert _due(store, now=260.0, **kwargs) == ([], []), name  # the same hold is written once
+    # The person looked away: the next look sends it.
+    store, draft_id = _ready_store(tmp_path / "e")
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    _due(store, in_view=True)
+    events, pressed = _due(store, now=300.0)
+    assert pressed == ["%1"] and events[0]["payload"]["sent"] is True
+
+
+def test_a_send_not_made_within_its_window_ends_the_flag(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    ready(store, draft_id, send_at=100.0, window=600.0, now=2.0)
+    events, pressed = _due(store, in_view=True, now=800.0)
+    assert pressed == [] and [(e["event_type"], e["payload"].get("reason")) for e in events] == [
+        ("tide.draft.due", "its window closed"), ("tide.draft.unreadied", "its window closed")]
+
+
+def test_a_restore_keeps_the_flag_of_an_unchanged_text(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    later = STARTED + 500
+    (waiting_draft,) = waiting(store, later)
+    (event,) = mark_restored(store, [(waiting_draft.id, "%9", "mctgo-2610300833", 0, 0)], later, now=3.0)
+    assert event["payload"]["ready"] is True and store.read()[0].state == "ready"
+
+
+def test_a_door_acting_for_a_person_names_them_as_the_actor_of_their_decision(tmp_path, monkeypatch) -> None:
+    monkeypatch.delenv("MIADI_ACCOUNT_PERSON", raising=False)
+    store, draft_id = _ready_store(tmp_path)
+    events = ready(store, draft_id, send_at=100.0, now=2.0, by="person-guillaume")
+    assert events[-1]["actor"] == {"kind": "person", "id": "person-guillaume"}
+    assert [e["event_type"] for e in events] == ["tide.draft.readied"]  # already versioned when it parked
+    sent, _ = _due(store)
+    assert sent[0]["payload"]["flagged_by"] == "person-guillaume"
+    store2, id2 = _ready_store(tmp_path / "b")
+    ready(store2, id2, judged=True, now=2.0)
+    (event,) = unready(store2, id2, now=3.0, by="person-ava")
+    assert event["actor"] == {"kind": "person", "id": "person-ava"}
+    assert withdraw(store2, id2, now=4.0, by="person-ava")["actor"]["id"] == "person-ava"
+    assert withdraw(store, draft_id, now=5.0)["actor"]["kind"] == "local-user"  # without --by, as before
+    try:
+        ready(DraftStore(tmp_path / "c"), "x", judged=True, by="a person; rm")
+        raise AssertionError("took a malformed id")
+    except LookupError as error:
+        assert "not a person id" in str(error)
+
+
+def test_a_wrong_closure_is_reopened_under_its_own_id_and_waits_for_the_restore(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    sid = "0f4c9a2e-7b1d-4e8a-9c3f-2a6b8d1e5f70"
+    _observe(store, {"%1": READY}, {"%1": _view(in_view=False)}, now=1.0, session_id_of=lambda view: sid)
+    _observe(store, {"%1": f"{P}\n"}, {"%1": _view()}, now=2.0)  # erased: cleared
+    (draft,) = store.read()
+    assert draft.state == "cleared"
+    event = reopen(store, draft.id, "the closure was wrong", now=3.0, by="person-guillaume", locate=lambda d: None)
+    assert (event["event_type"], event["payload"]["closed_as"], event["actor"]["id"]) == (
+        "tide.draft.reopened", "cleared", "person-guillaume")
+    assert event["payload"]["session_id"] == sid and event["subject"]["id"] == f"draft:{draft.id}"
+    (back,) = waiting(store, STARTED + 1)
+    assert back.id == draft.id and back.version == draft.version
+    try:
+        reopen(store, draft.id, locate=lambda d: None)
+        raise AssertionError("reopened an open draft")
+    except LookupError as error:
+        assert "only a closed draft" in str(error)
+
+
+def test_the_restore_never_types_over_text_already_at_a_prompt() -> None:
+    ticks = iter(range(100))
+    assert wait_for_prompt("%1", timeout=3, read_screen=lambda pane, lines: f"{P}someone typing\n", prompt=PROMPT,
+                           sleep=lambda s: None, clock=lambda: next(ticks)) is False
+    assert wait_for_prompt("%1", timeout=3, read_screen=lambda pane, lines: "another shell> \n", prompt=PROMPT,
+                           sleep=lambda s: None, clock=lambda: next(ticks)) is None
+    step = plan_drafts([], {})
+    assert step == []
+    sent: list = []
+    from tide_runtime.agent_restore import RestoreStep
+    draft_step = RestoreStep(action="draft", session="s", window=0, pane=0, session_id="abc", name="mctgo",
+                             state="parked", command="mctgo T1 t1-x 'go'", kind="draft", pane_id="%1")
+    (done,) = execute([draft_step], send=lambda *a: sent.append(a), current_command=lambda pane: "bash",
+                      prompt_ready=lambda pane: False, sleep=lambda s: None)
+    assert sent == [] and done.done == "skipped: the prompt already holds text"
+
+
+def test_a_sent_draft_whose_session_never_starts_is_unstarted_and_restorable(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    line = f"{P}mctgo T2 t2-never 'the primer'\n"
+    _observe(store, {"%1": line}, {"%1": _view()}, now=1.0)
+    _observe(store, {"%1": f"{line}{P}\n"}, {"%1": _view()}, now=2.0, agent_for=lambda view: None)
+    (draft,) = store.read()
+    assert draft.state == "launching" and draft.text == "mctgo T2 t2-never 'the primer'"
+    # A new line at the same prompt is a new draft: the launching one no longer owns that prompt.
+    _observe(store, {"%1": f"{P}ls\n"}, {"%1": _view()}, now=3.0, agent_for=lambda view: None)
+    assert sorted(d.state for d in store.read()) == ["launching", "typing"]
+    events = _observe(store, {"%1": f"{P}ls\n"}, {"%1": _view()}, now=2.0 + 600, agent_for=lambda view: None)
+    unstarted = [e for e in events if e["event_type"] == "tide.draft.unstarted"]
+    assert len(unstarted) == 1 and unstarted[0]["causation_id"] == draft.sent_event
+    assert "no session started within 600 s" in unstarted[0]["payload"]["reason"]
+    (back,) = [d for d in store.read() if d.id == draft.id]
+    assert (back.state, back.pane_id, back.text) == ("parked", "", "mctgo T2 t2-never 'the primer'")
+    assert [d.id for d in waiting(store, STARTED)] == [draft.id]  # tide drafts restore types it back
+
+
+def test_reopen_attaches_to_the_pane_that_shows_the_words_again(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": READY}, {"%1": _view()}, now=1.0)
+    _observe(store, {"%1": f"{P}\n"}, {"%1": _view()}, now=2.0)
+    (draft,) = store.read()
+    later = STARTED + 500
+    retyped = "mctgo T2 t2-x 'the primer,\ncomplete'"
+    event = reopen(store, draft.id, now=3.0, locate=lambda d: (later, "%75", retyped))
+    assert event["payload"]["attached"] is True
+    (here,) = store.read()
+    assert (here.id, here.server_started, here.pane_id, here.text, here.state) == (draft.id, later, "%75", retyped, "parked")
+    # The observer finds it on that pane: no second draft for the same words.
+    screen = f"{P}mctgo T2 t2-x 'the primer,\ncomplete'\n"
+    _observe(store, {"%75": screen}, {"%75": _view("%75")}, now=4.0, started=later)
+    assert [d.id for d in store.read() if d.state in {"typing", "parked"}] == [draft.id]
+
+
+def test_newlines_inside_an_open_quote_are_one_draft_and_output_after_a_command_is_not() -> None:
+    screen = f"{P}  mctgo T2 t2-x \"@app/tide\n  automated status notice; a detail\n  register itself)\"\n"
+    assert draft_from_screen(screen, PROMPT) == '  mctgo T2 t2-x "@app/tide\n  automated status notice; a detail\n  register itself)"'
+    assert draft_from_screen(f"{P}ls\nfile-a\nfile-b\n", PROMPT) is None
+
+
+RESUME = "claudeissue --plugin-dir /k/claude/x -n s1 --dangerously-skip-permissions --resume 9641541e-8103-47fa-90f0-98e526ac54f7"
+
+
+def test_a_line_tide_typed_for_an_agent_or_noted_on_the_pane_is_never_a_persons_draft(tmp_path) -> None:
+    note = json.dumps({"kind": "claude", "state": "exited", "session_id": "x", "command": RESUME})
+    assert machine_lines(RESUME, "") == (RESUME,) and machine_lines("", note) == (RESUME,)
+    assert machine_lines("", "not json") == ()
+    store = DraftStore(tmp_path)
+    marked = PaneView("work", 0, 0, "%1", "bash", "/w", False, machine=(RESUME,))
+    assert _observe(store, {"%1": f"{P}{RESUME}\n"}, {"%1": marked}, now=1.0) == []
+    # One kept before the mark existed is dismissed, and not reopened while it stays on the screen.
+    old = DraftStore(tmp_path / "old")
+    plain = PaneView("work", 0, 0, "%1", "bash", "/w", False)
+    _observe(old, {"%1": f"{P}{RESUME}\n"}, {"%1": plain}, now=1.0)
+    events = _observe(old, {"%1": f"{P}{RESUME}\n"}, {"%1": marked}, now=2.0)
+    assert [(e["event_type"], e["payload"]["reason"]) for e in events] == [
+        ("tide.draft.dismissed", "a line tide typed itself, not a person's draft")]
+    assert _observe(old, {"%1": f"{P}{RESUME}\n"}, {"%1": plain}, now=3.0) == []
+    assert waiting(old, STARTED + 1) == []  # a reboot never types it back
+
+
+def test_the_restore_marks_what_it_types_for_an_agent(tmp_path) -> None:
+    from tide_runtime.agent_restore import RestoreStep
+    marks: list = []
+    step = RestoreStep(action="type", session="s", window=0, pane=0, session_id="sid", name="n", state="running",
+                       command=RESUME, pane_id="%1")
+    execute([step], send=lambda *a: None, current_command=lambda pane: "bash", sleep=lambda s: None,
+            mark_typed=lambda pane, text: marks.append((pane, text)))
+    assert marks == [("%1", RESUME)]
+
+
+def test_a_dismissed_draft_can_be_reopened(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{RESUME}\n"}, {"%1": _view(session="work")}, now=1.0)
+    (draft,) = store.read()
+    assert dismiss(store, draft.id, "a resume command tide typed", now=2.0)["event_type"] == "tide.draft.dismissed"
+    assert reopen(store, draft.id, now=3.0, locate=lambda d: None)["payload"]["closed_as"] == "dismissed"
+
+
+def test_a_prompt_as_wide_as_the_pane_still_has_its_draft_on_the_next_row() -> None:
+    tail = "  register itself)'''" + '"'
+    screen = f"{P} \nmctgo T2 t2-x \"@claude/a shall capture\n>   automated status notice\n> {tail}\n"
+    assert draft_from_screen(screen, PROMPT) == f" mctgo T2 t2-x \"@claude/a shall capture\n  automated status notice\n{tail}"
+    assert draft_from_screen(f"{P} \n", PROMPT) == " "
+
+
+def test_the_restore_pastes_a_draft_so_its_newlines_stay_in_the_line() -> None:
+    from tide_runtime.agent_restore import RestoreStep
+    pasted: list = []
+    typed: list = []
+    text = "mctgo T2 t2-x 'first line\nsecond line'"
+    step = RestoreStep(action="draft", session="s", window=0, pane=0, session_id="abc", name="mctgo",
+                       state="parked", command=text, kind="draft", pane_id="%1")
+    execute([step], send=lambda *a: typed.append(a), paste=lambda pane, t: pasted.append((pane, t)),
+            current_command=lambda pane: "bash", prompt_ready=lambda pane: True, sleep=lambda s: None)
+    assert pasted == [("%1", text)] and typed == []
+
+
+def test_a_draft_reopened_with_its_words_on_no_prompt_waits_for_a_restore_on_this_server_too(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": READY}, {"%1": _view()}, now=1.0)
+    _observe(store, {"%1": f"{P}\n"}, {"%1": _view()}, now=2.0)  # cleared
+    (draft,) = store.read()
+    reopen(store, draft.id, now=3.0, locate=lambda d: None)
+    # The empty prompt it was cleared from does not clear it again,
+    assert _observe(store, {"%1": f"{P}\n"}, {"%1": _view()}, now=4.0) == []
+    # and a restore on the same server pastes it back.
+    assert [d.id for d in waiting(store, STARTED)] == [draft.id]
+
+
+RULE = "─" * 40
+FURNITURE = "  ⏵⏵ bypass permissions on (shift+tab to cycle)"
+
+
+def _box(*rows: str) -> str:
+    return "\n".join(["● Done.", RULE + " t1-x ──", *rows, RULE, FURNITURE]) + "\n"
+
+
+def test_an_agents_input_box_is_read_and_its_placeholders_menus_and_pastes_are_not() -> None:
+    from tide_runtime.pane_drafts import agent_box
+
+    assert agent_box(_box("\x1b[39m❯ ")) == ""
+    assert agent_box(_box("\x1b[39m❯ fix the restore so it", "  keeps the box")) == \
+        "fix the restore so it\nkeeps the box"
+    assert agent_box(_box("\x1b[39m❯ \x1b[2mTry \"refactor <file>\"\x1b[22m")) == ""
+    assert agent_box(_box("\x1b[39m❯ half typed\x1b[2m suggested rest\x1b[0m")) == "half typed"
+    assert agent_box(_box("❯ 1. Yes", "  2. No")) is None  # a menu's selection, not the input
+    assert agent_box(_box("❯ [Pasted text #1 +12 lines]")) is None
+    assert agent_box("no rules at all\n") is None
+
+
+def test_last_user_prompt_reads_the_end_of_the_transcript(tmp_path) -> None:
+    from tide_runtime.pane_drafts import last_user_prompt
+
+    (tmp_path / "-w").mkdir()
+    lines = [{"type": "user", "message": {"content": "first"}},
+             {"type": "assistant", "message": {"content": [{"type": "text", "text": "ok"}]}},
+             {"type": "user", "message": {"content": [{"type": "tool_result", "content": "x"}]}},
+             {"type": "user", "message": {"content": [{"type": "text", "text": "the second prompt"}]}}]
+    (tmp_path / "-w" / "sid-1.jsonl").write_text("\n".join(json.dumps(line) for line in lines) + "\n")
+    assert last_user_prompt("sid-1", tmp_path) == "the second prompt"
+    assert last_user_prompt("nobody", tmp_path) is None
+
+
+def _claude(pane_id: str = "%1", in_view: bool = False, command: str = "claude") -> PaneView:
+    return PaneView("t1-x", 0, 0, pane_id, command, "/w", in_view, pane_pid=42)
+
+
+def test_words_in_an_agents_box_are_kept_never_versioned_and_closed_as_sent_or_cleared(tmp_path, monkeypatch) -> None:
+    import tide_runtime.pane_drafts as module
+
+    store = DraftStore(tmp_path)
+    boxes = {"%1": "mctgo T1 t1-x 'words that look like a session start'"}
+    kw = dict(read_box=lambda pane: boxes[pane], agent_session_of=lambda view: "agent-sid")
+    events = _observe(store, {}, {"%1": _claude()}, now=1.0, **kw)
+    assert [e["event_type"] for e in events] == ["tide.draft.opened", "tide.draft.parked"]
+    assert events[0]["payload"]["kind"] == "agent" and events[0]["payload"]["agent_session_id"] == "agent-sid"
+    assert "target_team" not in events[0]["payload"] and "labels" not in events[0]["payload"]
+    assert "session start" not in (tmp_path / "drafts" / "events.jsonl").read_text()  # the words stay on the host
+    (draft,) = store.read()
+    assert (draft.kind, draft.box, draft.text) == ("agent", "claude", boxes["%1"])
+    boxes["%1"] = ""
+    monkeypatch.setattr(module, "last_user_prompt", lambda sid, projects=None: "something else")
+    assert [e["event_type"] for e in _observe(store, {}, {"%1": _claude()}, now=2.0, **kw)] == ["tide.draft.cleared"]
+    boxes["%1"] = "send this one"
+    _observe(store, {}, {"%1": _claude()}, now=3.0, **kw)
+    boxes["%1"] = ""
+    monkeypatch.setattr(module, "last_user_prompt", lambda sid, projects=None: "send   this one")
+    assert [e["event_type"] for e in _observe(store, {}, {"%1": _claude()}, now=4.0, **kw)] == ["tide.draft.sent"]
+
+
+def test_an_agent_that_exits_takes_its_box_and_the_shell_prompt_is_read_apart(tmp_path) -> None:
+    store = DraftStore(tmp_path)
+    kw = dict(read_box=lambda pane: "a half-written question", agent_session_of=lambda view: "agent-sid")
+    _observe(store, {}, {"%1": _claude()}, now=1.0, **kw)
+    events = _observe(store, {"%1": f"{P}ls -la\n"}, {"%1": _claude(command="bash")}, now=2.0, **kw)
+    assert [(e["event_type"], e["payload"].get("reason")) for e in events][0] == ("tide.draft.abandoned", "its agent exited")
+    assert sorted((d.kind, d.state) for d in store.read()) == [("agent", "abandoned"), ("shell", "parked")]  # out of view
+
+
+def test_after_its_agent_is_back_the_box_gets_the_words_without_enter(tmp_path) -> None:
+    from tide_runtime.agent_restore import restore_agent_drafts
+
+    store = DraftStore(tmp_path)
+    _observe(store, {}, {"%1": _claude()}, now=1.0, read_box=lambda pane: "my unsent question",
+             agent_session_of=lambda view: "agent-sid")
+    later = STARTED + 500
+    drafts = waiting(store, later)
+    assert [d.kind for d in drafts] == ["agent"]
+    pane = PaneNow("t1-x", 0, 0, "%9", "claude", "/w")
+    polls = iter([[], [(pane, "agent-sid")], [(pane, "agent-sid")]])
+    boxes = iter([None, ""])  # still drawing, then an empty box
+    typed: list = []
+    clock = iter(range(0, 1000, 2))
+    steps = restore_agent_drafts(store, later, drafts, wait=60, agents=lambda started: next(polls),
+                                 read_box=lambda pane_id: next(boxes), type_text=lambda p, t: typed.append((p, t)),
+                                 sleep=lambda s: None, clock=lambda: next(clock))
+    assert typed == [("%9", "my unsent question")] and steps[0].done == "typed: agent draft"
+    (back,) = store.read()
+    assert (back.state, back.pane_id, back.server_started, back.box) == ("restored", "%9", later, "claude")
+    # A box that already holds words, and an agent that never comes back, are left as they are.
+    other = DraftStore(tmp_path / "b")
+    _observe(other, {}, {"%1": _claude()}, now=1.0, read_box=lambda pane: "q", agent_session_of=lambda view: "s2")
+    steps = restore_agent_drafts(other, later, waiting(other, later), wait=4, agents=lambda started: [(pane, "s2")],
+                                 read_box=lambda pane_id: "someone typing", type_text=lambda p, t: typed.append(t),
+                                 sleep=lambda s: None, clock=lambda: next(clock))
+    assert steps[0].done == "skipped: its input box already holds words" and len(typed) == 1
+    steps = restore_agent_drafts(other, later, waiting(other, later), wait=4, agents=lambda started: [],
+                                 read_box=lambda pane_id: "", type_text=lambda p, t: typed.append(t),
+                                 sleep=lambda s: None, clock=lambda: next(clock))
+    assert steps[0].done == "skipped: its agent did not come back with an input box"

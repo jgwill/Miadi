@@ -1,0 +1,63 @@
+{
+  "name": "@miadi/wampum-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A Wampum belt for reading, on any host: the belt as the NCP bridge draws it (anchors at row and col), the same beads arranged by thread or by act as reading views, each bead's readings from every registered position (an empty position stays empty), and a filter that lights every bead a thread or an act touches. Pure layout functions, React views and its own stylesheet. It weaves nothing: material colours appear only on a notation a person authored. Name provisional (Episode 560, O1).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js",
+      "default": "./dist/react.js"
+    },
+    "./styles.css": "./src/belt.css",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@miadi/wampum-narrative-engine": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "react": "^19"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/wampum-ui"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "wampum",
+    "belt",
+    "authors-desk",
+    "miadi-chronicle",
+    "react"
+  ],
+  "license": "MIT"
+}

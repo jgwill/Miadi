@@ -22,7 +22,12 @@ terminal grouping finishes its move to `domain`; K'é and Hózhó come out of ge
 | F | dated records | 60 / 583 | 9 / 138 | 32 / 145 | never rewrite |
 
 Group A for the world form includes `packages/ncp-story-studio/assets/examples/miadi/{keeper-initiation,archive-keeper,bridge-walker}.json`
-(27 hits). These are Miadi story examples, so they belong with E1 and stay.
+(27 hits). On 2026-09-22 these were filed with E1 as Miadi story examples. **Revised 2026-10-10, on Guillaume's
+word:** the stories' "Engineer-world", "Ceremony-world" and "three worlds" are the three perspectives, not
+worlds a creator makes, and reading them as worlds biased an agent's proposal. Their prose and player names now
+say perspective in the fixtures and in the studio's store; element ids such as `persp_three_worlds_witness`
+keep their spelling, since an id is identity. A universe in the E1 sense, one a creator can switch to with
+other characters and another narrative over the same structure, is a separate thing.
 
 ## Outward surfaces
 

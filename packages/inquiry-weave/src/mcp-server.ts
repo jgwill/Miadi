@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 /**
- * inquiry-weave-mcp — inquiry threads and the Chronicle relations/actions
+ * inquiry-weave-mcp — inquiry issues and the Chronicle relations/actions
  * around them.
  *
  * Feeds on the token-free HTTP surface (`/api/inquiry`, Etuaptmumk-RSM#259):
  * no GitHub token exists in this process, by construction — the anonymity is
  * inherited from the API, not promised by the tool. The third tool answers
- * with the relationship this package exists for: an inquiry thread joined to
- * the episode/artefact identities woven to its issue.
+ * with the relationship this package exists for: an inquiry issue joined to
+ * the episode/artefact identities woven to it.
  *
  * Env:
  *   MIADI_INQUIRY_API_BASE   required — e.g. http://localhost:3000 or the
  *                            deployed app origin. No default is invented.
- *   MIADI_INQUIRY_THREADS_BASE optional — the app that serves the threads
- *                            (`/api/inquiry`, the IAIP app). The episode door
- *                            lives at MIADI_INQUIRY_API_BASE and answers 404
- *                            there, so the two are separate. Falls back to
+ *   MIADI_INQUIRY_ISSUES_BASE optional — the app that serves the inquiry
+ *                            issues (`/api/inquiry`, the IAIP app). The episode
+ *                            door lives at MIADI_INQUIRY_API_BASE and answers
+ *                            404 there, so the two are separate. Falls back to
+ *                            MIADI_INQUIRY_THREADS_BASE (its 0.16.2 name), then
  *                            MIADI_INQUIRY_API_BASE. Ref: jgwill/Miadi#722.
  *   MIADI_CHRONICLE_ROOT     optional — enables inquiry_weave_kin and the
  *                            Chronicle ATTENTION tools.
@@ -39,13 +40,16 @@
  */
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { TRACING_DOMAINS } from "@miadi/episodic-memory-schema"
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { mwUrlFromEnv } from "./env.js";
 import { buildChronicleCatalog } from "./catalog.js";
 import { isWheelRefUri } from "./chronicle-dsl.js";
 import { isFoundationUri } from "./foundation-dsl.js";
-import { readWebBases, resolveForTerminal, resolveFoundationRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
+import { isCapabilityUri } from "./capability-dsl.js";
+import { isTmuxUri } from "./tmux-dsl.js";
+import { readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
 import {
   answerChronicleAttention,
   getChronicleAttention,
@@ -53,6 +57,15 @@ import {
 } from "./attention.js";
 import {
   attachEpisodeFoundation,
+  attachEpisodeNotebook,
+  attachEpisodePrototype,
+  attachEpisodePde,
+  listEpisodePdes,
+  attachEpisodeTracing,
+  attachEpisodeRispec,
+  attachEpisodeCapability,
+  amendEpisodeCapability,
+  removeEpisodeCapability,
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
@@ -68,7 +81,11 @@ import {
 } from "./mint.js";
 
 const API_BASE = (process.env.MIADI_INQUIRY_API_BASE || "").replace(/\/$/, "");
-const THREADS_BASE = (process.env.MIADI_INQUIRY_THREADS_BASE || API_BASE).replace(/\/$/, "");
+const ISSUES_BASE = (
+  process.env.MIADI_INQUIRY_ISSUES_BASE ||
+  process.env.MIADI_INQUIRY_THREADS_BASE ||
+  API_BASE
+).replace(/\/$/, "");
 const CHRONICLE_ROOT = process.env.MIADI_CHRONICLE_ROOT || "";
 
 type Json = Record<string, unknown>;
@@ -108,7 +125,7 @@ function episodeDoor(): EpisodeDoor {
   );
 }
 
-async function apiCall(method: "GET" | "POST", path: string, body?: unknown, options: { asPerson?: boolean } = {}): Promise<unknown> {
+async function apiCall(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown, options: { asPerson?: boolean } = {}): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
   // A review's talking circle is opened by a person. The writer token passes the
   // door's write gate; the person's token rides beside it in x-miadi-person-token
@@ -152,13 +169,13 @@ function lineageArgs(args: Json): LineageEdgeRequest {
   };
 }
 
-async function threadsGet(path: string): Promise<unknown> {
-  if (!THREADS_BASE) {
+async function issuesGet(path: string): Promise<unknown> {
+  if (!ISSUES_BASE) {
     throw new Error(
-      "neither MIADI_INQUIRY_THREADS_BASE nor MIADI_INQUIRY_API_BASE is set — point MIADI_INQUIRY_THREADS_BASE at the app that serves /api/inquiry (local or deployed). No default is invented.",
+      "neither MIADI_INQUIRY_ISSUES_BASE nor MIADI_INQUIRY_API_BASE is set — point MIADI_INQUIRY_ISSUES_BASE at the app that serves /api/inquiry (local or deployed). No default is invented.",
     );
   }
-  const res = await fetch(`${THREADS_BASE}${path}`, { headers: { Accept: "application/json" } });
+  const res = await fetch(`${ISSUES_BASE}${path}`, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`GET ${path} answered ${res.status}`);
   return res.json();
 }
@@ -196,17 +213,17 @@ function weaveKin(issueId: number): Json {
 
 const TOOLS = [
   {
-    name: "inquiry_list_threads",
+    name: "inquiry_list_issues",
     description:
-      "List inquiry threads (GitHub issues rendered by the token-free /api/inquiry surface). Anonymous by construction.",
+      "List inquiry issues (the GitHub issues inquiries are followed in, rendered by the token-free /api/inquiry surface). Anonymous by construction.",
     inputSchema: {
       type: "object",
       properties: { state: { type: "string", enum: ["open", "closed", "all"] } },
     },
   },
   {
-    name: "inquiry_get_thread",
-    description: "Get one inquiry thread with its full comment list, by issue number.",
+    name: "inquiry_get_issue",
+    description: "Get one inquiry issue with its full comment list, by issue number.",
     inputSchema: {
       type: "object",
       properties: { issueId: { type: "number" } },
@@ -216,7 +233,7 @@ const TOOLS = [
   {
     name: "inquiry_weave_kin",
     description:
-      "The relationship this package exists for: the episodes and artefacts woven to an issue — the thread's kin in the chronicle.",
+      "The relationship this package exists for: the episodes and artefacts woven to an inquiry issue — its kin in the chronicle.",
     inputSchema: {
       type: "object",
       properties: { issueId: { type: "number" } },
@@ -226,11 +243,11 @@ const TOOLS = [
   {
     name: "chronicle_resolve",
     description:
-      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
+      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>, prototypes, prototypes/<id>, compaction, compaction/<checkpoint>[/<layer>]). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-capability:<owner>/<repo>/<kind>/<name> names one thing a git repository provides (a package, a CLI, a skill) and answers with its page on each front and the address to cite. miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
     inputSchema: {
       type: "object",
       properties: {
-        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
+        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-capability:<owner>/<repo>/<kind>/<name>, miadi-tmux:<account>@<host>:<session>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
         verify: { type: "boolean", default: false },
         base: { type: "string", enum: ["local", "internal", "public"], description: "Which front's door leads." },
       },
@@ -368,6 +385,137 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_notebook",
+    description:
+      "Hold a Deep Diver notebook in an episode: record it under notebooks: in episode.yaml (filling only the keys a hand-written entry lacks), put the notebook node (knowledge) and the episode→notebook edge on the wheel, and land. The notebook is its Gemini Notebook URL, miadi-notebook:<uuid> or a uuid; its files, when the episode keeps them under captures/notebook-<uuid>/, are read, never written. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        notebook: { type: "string", description: "Gemini Notebook URL, miadi-notebook:<uuid>, notebook:<uuid> or a bare uuid." },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Notebook' (default: cites)." },
+        made_by: { type: "string", description: "Who made it (tool, commit, session), kept only when the entry has none." },
+        sources: { type: "array", items: { type: "string" }, description: "What the notebook was built from (miadi-review:<uuid> [vN], miadi-screenwalk:<id>, a URL), kept only when the entry has none." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "notebook"],
+    },
+  },
+  {
+    name: "chronicle_episode_prototype",
+    description:
+      "Hold a prototype in an episode: record it under prototypes: in episode.yaml (slug, published https address, title, made_with, source, commit, issue, relation, what it reads), put the prototype node (knowledge) and the episode→prototype edge on the wheel with the editing address in the node's metadata only (never in episode.yaml, which every reader of the episode can fetch), and land. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        prototype: { type: "string", description: "Slug or miadi-prototype:<slug>." },
+        url: { type: "string", description: "The published address (https), for every reader." },
+        title: { type: "string" },
+        editor: { type: "string", description: "The editing address (http, https, ssh://user@host/path or user@host:path), kept on the wheel node and shown only to people who may edit." },
+        made_with: { type: "string", description: "The tool it was made with, e.g. v0." },
+        source: { type: "string", description: "Where its code lives, owner/repo:path." },
+        commit: { type: "string" },
+        issue: { type: "string", description: "owner/repo#N" },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Prototype' (default: is-prototyped-in)." },
+        reads: { type: "array", items: { type: "string" }, description: "What the prototype reads live, as references (miadi-tracing:…, owner/repo#N)." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "prototype", "url"],
+    },
+  },
+  {
+    name: "chronicle_episode_pde",
+    description:
+      "The decompositions (PDEs) an episode holds, addressed miadi-pde:<uuid>. Without pde: list them — every PDE in the episode's own .pde/ folder (held by folder, nothing to declare), merged with what episode.yaml declares, then the PDEs only the manifest names. With pde: hold one under pdes: in episode.yaml and land; a PDE kept in a repository needs repo (owner/repo) and its path relative to that repository, never an absolute path. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        pde: { type: "string", description: "The PDE's uuid or miadi-pde:<uuid>. Omit to list." },
+        repo: { type: "string", description: "owner/repo, for a PDE kept in a repository." },
+        path: { type: "string", description: "The PDE folder, relative to repo, or to the episode folder when no repo is given." },
+        commit: { type: "string" },
+        title: { type: "string" },
+        engine: { type: "string" },
+        model: { type: "string" },
+        session: { type: "string", description: "The engine session that made it." },
+        issue: { type: "string", description: "owner/repo#N" },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> PDE' (default: is-decomposed-in)." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode"],
+    },
+  },
+  {
+    name: "chronicle_episode_tracing",
+    description:
+      "Hold a tracing resource (trace, prompt, session, dataset, score-config) in an episode: record it under tracing: in episode.yaml by domain (ceremony, creative, eng) and resource, never by provider; put the tracing node (knowledge, kind tracing_resource with the provider in its metadata) and the episode→resource edge on the wheel, with the provider's page in the node only (never in episode.yaml); and land. Give a miadi-tracing:<domain>/<resource>/<id>[@version] reference, or domain, resource and id. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        reference: { type: "string", description: "miadi-tracing:<domain>/<resource>/<id>[@<version>]" },
+        domain: { type: "string", enum: [...TRACING_DOMAINS] },
+        resource: { type: "string", enum: ["trace", "prompt", "session", "dataset", "score-config"] },
+        id: { type: "string", description: "The provider's id; a prompt's id is its name." },
+        name: { type: "string", description: "The resource's name at the provider, so the room can show it without a key." },
+        version: { type: "number", description: "A prompt version." },
+        label: { type: "string", description: "A prompt label (draft, production…)." },
+        session: { type: "string", description: "The provider session a trace belongs to." },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Resource' (defaults: is-traced-in, is-prompted-by, is-evaluated-with, is-assessed-against). A prompt may read is-assessed-against (a judge prompt) or generates-with. The earlier is-scored-by is written as is-assessed-against." },
+        backstage: { type: "array", items: { type: "string" }, description: "The doorway: what a story resource drew on, as references." },
+        ui_url: { type: "string", description: "The provider's page for the resource (https), kept on the node and shown only to people who may edit." },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode"],
+    },
+  },
+  {
+    name: "chronicle_episode_rispec",
+    description:
+      "Hold a RISE specification in an episode: record it under rispecs: in episode.yaml as rise://<owner>/<repo>/<path> with the commit the episode stood on, derived_from (the prototype it was reverse-engineered from) and system (the stateloom drawing it draws on); put the spec node (knowledge, kind miadi_rispec) and the episode→spec edge on the wheel; land. A host path of a known checkout (/src/Miadi/rispecs/…) is read as its repository. Repeating the call adds nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        spec: { type: "string", description: "rise://<owner>/<repo>/<path>[@<commit>]" },
+        title: { type: "string" },
+        commit: { type: "string" },
+        relation: { type: "string", description: "Kebab-case phrase completing 'Episode <relation> Spec' (default: is-specified-in; revises for an edit)." },
+        derived_from: { type: "string", description: "miadi-prototype:<slug>" },
+        system: { type: "string", description: "miadi-chronicle://<ep>/diagrams/<name>" },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "spec"],
+    },
+  },
+  {
+    name: "chronicle_episode_capability",
+    description:
+      "Hold a capability in an episode (Episode 568's Capability Registry): record under capabilities: in episode.yaml what the episode did with it at one version (uses, revises or brings-into-being) and the evidence of the work (owner/repo#n, owner/repo@<sha>, session:<uuid>, npm:<package>@<version>); put the capability node (knowledge, kind capability, the registry's id capability:<kind>-<slug>) and the episode→capability edge on the wheel; land. One entry per capability and version; repeating the call adds only evidence it lacks. action amend corrects one holding (relation, evidence replaced as given, title); action remove stops holding it at version, or at every version when none is given. Both then make the wheel edge agree: removed once no holding remains, the first holding's relation otherwise.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        capability: { type: "string", description: "miadi-capability:<owner>/<repo>/<kind>/<name>; // is accepted." },
+        action: { type: "string", enum: ["hold", "amend", "remove"], default: "hold", description: "hold (default) adds or completes a holding; amend corrects one; remove stops holding it." },
+        relation: { type: "string", enum: ["uses", "revises", "brings-into-being"], description: "What the episode did with it (default: uses)." },
+        version: { type: "string", description: "The version the episode used or released, e.g. 0.5.1." },
+        evidence: { type: "array", items: { type: "string" }, description: "owner/repo#n, owner/repo@<sha>, session:<uuid>, npm:<package>@<version>" },
+        title: { type: "string" },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "capability"],
+    },
+  },
+  {
     name: "chronicle_episode_status",
     description:
       "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
@@ -412,7 +560,7 @@ const TOOLS = [
   {
     name: "chronicle_episode_inquiry",
     description:
-      "Relate and sync an inquiry artefact that already exists on the server's shelf (by bare directory name) into an episode, register the weave on the wheel, and land the copy.",
+      "Weave an artefact that already exists on the server's shelf (by bare directory name) into an episode: record the weave on both sides, copy the artefact, register the weave on the wheel, and land the copy. Passing issue (owner/repo#n) records the issue the artefact's inquiry is followed in.",
     inputSchema: {
       type: "object",
       properties: {
@@ -443,12 +591,15 @@ const TOOLS = [
 
 async function callTool(name: string, args: Json): Promise<unknown> {
   switch (name) {
+    // The 0.16.2 names (…_threads, …_thread) stay callable, unlisted.
+    case "inquiry_list_issues":
     case "inquiry_list_threads": {
       const state = typeof args.state === "string" ? `?state=${args.state}` : "";
-      return threadsGet(`/api/inquiry${state}`);
+      return issuesGet(`/api/inquiry${state}`);
     }
+    case "inquiry_get_issue":
     case "inquiry_get_thread":
-      return threadsGet(`/api/inquiry/${Number(args.issueId)}`);
+      return issuesGet(`/api/inquiry/${Number(args.issueId)}`);
     case "inquiry_weave_kin":
       return weaveKin(Number(args.issueId));
     case "chronicle_resolve": {
@@ -460,6 +611,16 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       if (isFoundationUri(uri)) {
         const result = await resolveFoundationRefForTerminal(uri, { bases: options.bases, prefer });
         if (!result) throw new Error(`not a foundation reference: ${uri} — expected miadi-foundation:<slug>[/<file>]`);
+        return result;
+      }
+      if (isTmuxUri(uri)) {
+        const result = resolveTmuxRefForTerminal(uri, { bases: options.bases, prefer });
+        if (!result) throw new Error(`not a tmux reference: ${uri} — expected miadi-tmux:<account>@<host>:<session>`);
+        return result;
+      }
+      if (isCapabilityUri(uri)) {
+        const result = resolveCapabilityRefForTerminal(uri, { bases: options.bases, prefer });
+        if (!result) throw new Error(`not a capability reference: ${uri} — expected miadi-capability:<owner>/<repo>/<kind>/<name>`);
         return result;
       }
       if (isWheelRefUri(uri)) {
@@ -562,6 +723,133 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       };
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/foundations`, input);
       return attachEpisodeFoundation(door.context, ref, input);
+    }
+    case "chronicle_episode_notebook": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const input = {
+        notebook: typeof args.notebook === "string" ? args.notebook : "",
+        relation: typeof args.relation === "string" ? args.relation : undefined,
+        made_by: typeof args.made_by === "string" ? args.made_by : undefined,
+        sources: Array.isArray(args.sources) ? args.sources.map(String) : undefined,
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/notebooks`, input);
+      return attachEpisodeNotebook(door.context, ref, input);
+    }
+    case "chronicle_episode_prototype": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        prototype: str("prototype") ?? "",
+        url: str("url") ?? "",
+        title: str("title"),
+        editor: str("editor"),
+        made_with: str("made_with"),
+        source: str("source"),
+        commit: str("commit"),
+        issue: str("issue"),
+        relation: str("relation"),
+        reads: Array.isArray(args.reads) ? args.reads.map(String) : undefined,
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/prototypes`, input);
+      return attachEpisodePrototype(door.context, ref, input);
+    }
+    case "chronicle_episode_pde": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const path = `/api/chronicle/episodes/${encodeURIComponent(ref)}/pdes`;
+      if (!str("pde")) {
+        if (door.mode === "http") return apiCall("GET", path);
+        return listEpisodePdes(door.context, ref);
+      }
+      const input = {
+        pde: str("pde") ?? "",
+        repo: str("repo"),
+        path: str("path"),
+        commit: str("commit"),
+        title: str("title"),
+        engine: str("engine"),
+        model: str("model"),
+        session: str("session"),
+        issue: str("issue"),
+        relation: str("relation"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", path, input);
+      return attachEpisodePde(door.context, ref, input);
+    }
+    case "chronicle_episode_tracing": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        reference: str("reference"),
+        domain: str("domain"),
+        resource: str("resource"),
+        id: str("id"),
+        name: str("name"),
+        version: typeof args.version === "number" ? args.version : str("version"),
+        label: str("label"),
+        session: str("session"),
+        relation: str("relation"),
+        backstage: Array.isArray(args.backstage) ? args.backstage.map(String) : undefined,
+        ui_url: str("ui_url"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/tracing`, input);
+      return attachEpisodeTracing(door.context, ref, input);
+    }
+    case "chronicle_episode_rispec": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        spec: str("spec") ?? "",
+        title: str("title"),
+        commit: str("commit"),
+        relation: str("relation"),
+        derived_from: str("derived_from"),
+        system: str("system"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/rispecs`, input);
+      return attachEpisodeRispec(door.context, ref, input);
+    }
+    case "chronicle_episode_capability": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        capability: str("capability") ?? "",
+        relation: str("relation"),
+        version: str("version"),
+        evidence: Array.isArray(args.evidence) ? args.evidence.filter((e): e is string => typeof e === "string") : undefined,
+        title: str("title"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      const action = args.action === "amend" || args.action === "remove" ? args.action : "hold";
+      const path = `/api/chronicle/episodes/${encodeURIComponent(ref)}/capabilities`;
+      if (action === "remove") {
+        const removal = { capability: input.capability, version: input.version, land: input.land, dryRun: input.dryRun };
+        if (door.mode === "http") return apiCall("DELETE", path, removal);
+        return removeEpisodeCapability(door.context, ref, removal);
+      }
+      if (action === "amend") {
+        if (door.mode === "http") return apiCall("PATCH", path, input);
+        return amendEpisodeCapability(door.context, ref, input);
+      }
+      if (door.mode === "http") return apiCall("POST", path, input);
+      return attachEpisodeCapability(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();

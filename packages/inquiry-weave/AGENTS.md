@@ -11,6 +11,13 @@ jgwill/Miadi#685.
   `MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM`, the chronicle wheel on ilex:8040.
 - jgwill/Miadi#631: the attention contract (`inquiry-weave-mcp` attention tools).
 - jgwill/Miadi#682: reviews in an episode (`attachEpisodeReview`, the episode door).
+- jgwill/Miadi#766: `resolveLineage`, `readEpisodeLineage`, `RELATION_LABELS` (`src/lineage-view.ts`),
+  lifted from Miadi `app/chronicle/lib/inference.ts` and jgwill/eury `apps/episodes/lib/chronicle.ts`.
+  The two copies disagreed on a number two folders claim (Miadi took the first, eury none); the
+  package resolves neither and lists `candidates`. `readEpisodeLineage` equals the catalog path on
+  all 199 gaia episodes (233 edges) at about 8 ms against 1.3 s.
+- jgwill/Miadi#879: `saveResearchArtefact` (`src/research.ts`) and the artefact's `owner`,
+  `visibility`, `source`; the Miadi connector's `save_research` calls it.
 - The chronicle→book edge and who owns which half: `packages/AGENTS.md` (jgwill/Miadi#592).
 - Registration implements `rispecs/medicine-wheel-registration.spec.md` against the storage
   contract in `jgwill/medicine-wheel:rispecs/inquiry-weave-registration.spec.md`.

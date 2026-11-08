@@ -14,6 +14,7 @@ import { forwardRef, useCallback, useEffect, useState, type ComponentPropsWithou
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { registerHref, signInHref } from "@/lib/community/return-path";
+import { useOnWritingHost } from "@/components/writing-host";
 
 type Door = "sign-in" | "register";
 
@@ -29,10 +30,14 @@ export const ReturnLink = forwardRef<HTMLAnchorElement, ReturnLinkProps>(functio
   ref,
 ) {
   const pathname = usePathname();
+  const onWritingHost = useOnWritingHost();
   const [href, setHref] = useState(door === "register" ? "/register" : "/me");
   const refresh = useCallback(() => setHref(hrefFor(door)), [door]);
 
   useEffect(refresh, [pathname, refresh]);
+
+  // Registering is the factory's: the writing host reaches sign-in only (Episode 567, S3).
+  if (door === "register" && onWritingHost) return null;
 
   return (
     <Link

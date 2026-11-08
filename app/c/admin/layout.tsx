@@ -1,5 +1,9 @@
 import { ErrorNote, SignInPrompt } from "@/components/community/page-shell"
 import { currentIdentity, currentTier } from "@/lib/session"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("Agent Config") }
 
 export const dynamic = "force-dynamic"
 

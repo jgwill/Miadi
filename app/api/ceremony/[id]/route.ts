@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { closingOf, episodeOf } from "@medicine-wheel/client";
 import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
+import { handoffsFor } from "@/lib/agent-handoff";
 import { may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { canReadCeremony } from "@/lib/ceremony-access";
+import { splitResponses } from "@/lib/turn-response";
 import { wheel } from "@/lib/wheel";
 import { matchCeremonyId, MIN_ID_PREFIX, UUID_LENGTH } from "@/app/chronicle/lib/wheelRefView";
 
@@ -61,7 +63,8 @@ export async function GET(request: Request, context: RouteContext) {
     const me = who?.person ?? null;
     const isMember = me ? memberships.some((m) => m.person_id === me.id) || ceremony.participants.includes(me.id) : false;
     const isFacilitator = me ? memberships.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id || me.role === "admin" : false;
-    const turns = [...beats.items].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+    // A person's answer to a turn (makes sense, or not) is a beat too. It is shown under the turn it answers (lib/turn-response.ts).
+    const { turns, responses } = splitResponses(beats.items);
     const seats = new Set([...memberships.filter((m) => m.role === "facilitator").map((m) => m.person_id), ...(circle?.facilitator_id ? [circle.facilitator_id] : [])]);
     // Through may(), as the write routes check it: the role, the community's
     // role grants, and this person's own grants. jgwill/Miadi#698
@@ -75,8 +78,10 @@ export async function GET(request: Request, context: RouteContext) {
         subject,
         circle: circle ? { ...circle, members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
         // `facilitator_witnessed`: a facilitator of the circle witnessed this turn. For a Page post turn that is the approval of that exact version (jgwill/Miadi#642).
-        turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w), facilitator_witnessed: (t.witnesses ?? []).some((w) => seats.has(w)) })),
+        turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w), facilitator_witnessed: (t.witnesses ?? []).some((w) => seats.has(w)), responses: (responses[t.id] ?? []).map((r) => ({ ...r, speaker_name: r.speaker ? (names[r.speaker] ?? r.speaker) : undefined })) })),
         diary: diary.items,
+        // What a facilitator's revision or approval handed to the post's agent, sent or not (lib/agent-handoff.ts).
+        handoffs: (await handoffsFor(cid)).map(({ id, at, kind, turn_id, agent_name, status, detail, run_id }) => ({ id, at, kind, turn_id, agent_name, status, detail, run_id })),
         closing: closings.items[0] ?? null,
         closed: closings.items.length > 0,
         names,
@@ -87,6 +92,8 @@ export async function GET(request: Request, context: RouteContext) {
         can: {
           speak: (isMember || isFacilitator) && speaks,
           witness: (isMember || isFacilitator) && witnesses,
+          // Answering a turn is speaking (turns/[beatId]/respond/route.ts).
+          respond: (isMember || isFacilitator) && speaks,
           diary: (isMember || isFacilitator) && speaks,
           close: isFacilitator && facilitates && closings.items.length === 0,
           // Reading the ceremony already passed its read rule above; the memory route checks both again.

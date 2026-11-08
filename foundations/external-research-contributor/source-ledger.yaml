@@ -1,0 +1,161 @@
+meta:
+  packet: external-research-contributor
+  generated: 2026-11-08
+  method: deep-research-foundations (contributed brief, checked against code and primary sources; no parallel lanes)
+  verification_status: mixed
+  checked_at_commit: 0c1764e0
+  tracking: jgwill/Miadi#975
+  notes: >
+    verified true means the page or record was read on 2026-11-08 and supports the stated claim.
+    metadata_only means Crossref resolved the DOI, title, year and authors; the text was not read here.
+sources:
+  - id: requirements-brief
+    field: all
+    title: "Miadi Research Participant (requirements brief)"
+    url: https://www.perplexity.ai/search/40bbbaa0-a006-4985-a07d-142d6716c79a
+    path: sources/requirements-brief.md
+    supports: the capability map, permission boundaries, working sequence, delivery contract, acceptance checks
+    kind: contributed
+    verified: false
+    caution: written by an external assistant from public repository pages; states it is not a deployment audit
+  - id: requirements-brief-compact
+    field: all
+    title: "Miadi Research Participant — MCP Requirements (compact brief)"
+    url: https://www.perplexity.ai/search/40bbbaa0-a006-4985-a07d-142d6716c79a
+    path: sources/requirements-brief-compact.md
+    supports: same as requirements-brief, with the contacts row and the implemented state
+    kind: contributed
+    verified: false
+  - id: originating-conversation
+    field: all
+    title: "The conversation that produced the briefs"
+    url: https://www.perplexity.ai/search/40bbbaa0-a006-4985-a07d-142d6716c79a
+    path: sources/originating-conversation.md
+    supports: the person's own account of what participation should allow
+    kind: conversation
+    verified: true
+    verified_how: downloaded by the person on 2026-11-08; adjusted as context-layer.md records
+
+  - id: rfc8693
+    field: delegated-authorization
+    title: "RFC 8693: OAuth 2.0 Token Exchange, section 1.1 Delegation vs. Impersonation Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc8693.txt
+    supports: D2; an impersonating actor is indistinguishable from the subject, a delegate keeps its own identity
+    verified: true
+  - id: rfc8707
+    field: delegated-authorization
+    title: "RFC 8707: Resource Indicators for OAuth 2.0"
+    url: https://www.rfc-editor.org/rfc/rfc8707.txt
+    supports: F6; a client names the resource and the server may audience-restrict the token
+    verified: true
+  - id: mcp-authorization
+    field: delegated-authorization
+    title: "Model Context Protocol, Authorization (2026-07-28)"
+    url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
+    supports: F6, F14; servers must validate token audience and must not accept or transit other tokens; dynamic registration is deprecated
+    verified: true
+  - id: mcp-security
+    field: delegated-authorization
+    title: "Model Context Protocol, Security Best Practices (draft)"
+    url: https://modelcontextprotocol.io/docs/draft/tutorials/security/security_best_practices
+    supports: token passthrough is forbidden; scope minimization against omnibus scopes
+    verified: true
+
+  - id: prov-o
+    field: provenance-and-tracing
+    title: "PROV-O: The PROV Ontology (actedOnBehalfOf, SoftwareAgent, wasAttributedTo)"
+    url: https://www.w3.org/TR/prov-o/
+    supports: D2; accountability of one agent towards another
+    verified: true
+  - id: otel-traces
+    field: provenance-and-tracing
+    title: "OpenTelemetry, Traces (spans and span links)"
+    url: https://opentelemetry.io/docs/concepts/signals/traces/
+    supports: a contribution is not a trace; links associate later asynchronous work
+    verified: true
+
+  - id: perplexity-connectors
+    field: provider-abstraction
+    title: "Perplexity Help Center, Adding Custom Remote Connectors"
+    url: https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors
+    supports: F13; transports, sign-in options, callback, administrator setting
+    verified: true
+  - id: perplexity-skills
+    field: provider-abstraction
+    title: "Perplexity Help Center, What is a skill?"
+    url: https://www.perplexity.ai/help-center/en/articles/2026102602-what-is-a-skill
+    supports: F13; a skill loads when judged relevant; a plugin bundles connectors and skills
+    verified: true
+
+  - id: sengers-2005
+    field: research-accountability
+    title: "Reflective design"
+    authors: Sengers, Boehner, David, Kaye
+    year: 2005
+    doi: 10.1145/1094562.1094569
+    supports: examining the assumptions a technology carries
+    verified: metadata_only
+  - id: tracy-2010
+    field: research-accountability
+    title: "Qualitative Quality: Eight “Big-Tent” Criteria for Excellent Qualitative Research"
+    authors: Tracy
+    year: 2010
+    doi: 10.1177/1077800410383121
+    supports: member reflections as a practice of qualitative research
+    verified: metadata_only
+  - id: birt-2016
+    field: research-accountability
+    title: "Member Checking"
+    authors: Birt, Scott, Cavers, Campbell, Walter
+    year: 2016
+    doi: 10.1177/1049732316654870
+    supports: returning an interpretation to participants
+    verified: metadata_only
+  - id: wilson-2008
+    field: research-accountability
+    title: "Research Is Ceremony: Indigenous Research Methods"
+    authors: Wilson
+    year: 2008
+    supports: the speaker's account of returning an interpretation to the circle
+    verified: false
+    caution: the passage the speaker describes was not checked; see foundations/ritual-design-indigenous-research-paradigms for how this repository handles Wilson
+
+  - id: local-connector-readme
+    field: local
+    title: packages/connector/README.md
+    path: packages/connector/README.md
+    supports: F4, F5
+    verified: true
+  - id: local-connector-tools
+    field: local
+    title: packages/connector/src/tools.ts, server.ts, oauth.ts, people.ts, records.ts
+    path: packages/connector/src
+    supports: F4, F5, F6, F7, F8, F9, F11
+    verified: true
+  - id: local-identity
+    field: local
+    title: lib/identity.ts, lib/api-access.ts, lib/community/permissions.ts, lib/miadi-factory.ts
+    supports: F1, F2, F3, F11
+    verified: true
+  - id: local-identity-routes
+    field: local
+    title: app/api/identity/*
+    path: app/api/identity
+    supports: F2
+    verified: true
+  - id: local-me-page
+    field: local
+    title: app/me/page.tsx
+    path: app/me/page.tsx
+    supports: F10
+    verified: true
+  - id: local-community-identity
+    field: local
+    title: "@medicine-wheel/community-identity 0.17.5 (roles, credentials, people)"
+    supports: F1, F2, F3
+    verified: true
+  - id: live-capabilities
+    field: local
+    title: get_capabilities answer from @miadi/connector 0.1.31, 2026-11-08
+    supports: the deployed version and its tool list; the UUID in the conversation resolves to nothing
+    verified: true

@@ -66,6 +66,27 @@ test("the browser lists episodes, filters them, opens a vessel and follows a ref
   }
 })
 
+test("? names every key, the sessions list's, the marks window's and y among them (MF11)", async () => {
+  const root = makeRoot()
+  const app = render(React.createElement(App, { root }))
+  const frame = () => app.lastFrame() ?? ""
+  try {
+    await until(frame, (f) => f.includes("2 episodes"))
+    app.stdin.write("?")
+    await until(frame, (f) => f.includes("Keys"))
+    // The list is taller than this screen: it scrolls, and G shows its end.
+    assert.match(frame(), /Keys · 1–\d+ of \d+/)
+    app.stdin.write("G")
+    await until(frame, (f) => f.includes("y does it, Esc does not"))
+    const help = frame().replace(/[│\s]+/g, " ")
+    for (const words of ["mark its agent's last reply", "deliver the marks", "In the marks window", "Enter is pressed after it when you hold tide_submit", "y does it, Esc does not"]) {
+      assert.ok(help.includes(words), `? names: ${words}`)
+    }
+  } finally {
+    app.unmount()
+  }
+})
+
 test("the key bar shows only the actions that apply, drawn from the registry", () => {
   const context = { view: "list", chronicle: { root: "/", rows: [] }, episode: { name: "x" }, show() {}, status() {}, jumpTo() {} }
   const key = { return: false }
@@ -79,7 +100,7 @@ test("the key bar shows only the actions that apply, drawn from the registry", (
   )
   // A write is offered only to a reader whose token the app accepts.
   const writes = DEFAULT_ACTIONS.filter((action) => action.effect === "write")
-  assert.deepEqual(writes.map((action) => action.id), ["review", "lineage", "companion"])
+  assert.deepEqual(writes.map((action) => action.id), ["review", "lineage", "companion", "forge"])
   // The companion seat is offered to a writer the app did not refuse.
   assert.equal(actionFor(DEFAULT_ACTIONS, "t", key, context), undefined)
   assert.equal(actionFor(DEFAULT_ACTIONS, "t", key, { ...context, api: { mayWrite: true } })?.id, "companion")

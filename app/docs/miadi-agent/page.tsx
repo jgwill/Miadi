@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { MermaidRenderer } from "@/components/mermaid-renderer"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Miadi-Agent — Docs",
+  title: pageTitle("Miadi-Agent"),
   description: "Agentic runtime for the Miadi service boundary",
 }
 
@@ -116,6 +117,7 @@ const OWNERSHIP = [
 
 const NAV_ITEMS = [
   { href: "/docs/miadi-agent/tide", label: "Tide Cockpit", badge: "Live", desc: "ironsilk runtime, contract, client and /tide — read, answer and review agents in their panes, restore them after a reboot" },
+  { href: "/docs/miadi-agent/teams", label: "Teams", badge: "Live", desc: "Which team each agent session belongs to, read live from the kit's teams.json, and mct new to start a tmux session on one" },
   { href: "/docs/miadi-agent/navigator", label: "Tide Navigator (design mock)", badge: "Mock", desc: "Design mock of the overlay, sessions, approvals and Telegram — not a running surface" },
   { href: "/docs/miadi-agent/terminal-ios", label: "Terminal iOS Compatibility", badge: "Mobile", desc: "xterm.js iOS fixes — keyboard, viewport, paste, renderer fallback" },
   { href: "/docs/miadi-agent/storyweaver", label: "Storyweaver Portal", badge: "Kit", desc: "13 agents · 9 skills · RISE pipeline — narrative orchestration kit" },

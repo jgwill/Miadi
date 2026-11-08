@@ -12,8 +12,19 @@ jgwill/Miadi#685.
   musical elements to my film." It runs today in miadisabelle/gmtermux (branch
   `50-songbird-sung-capture` lineage), protected by the strangler rule: nothing that sings
   falls silent.
-- Vocabulary law: `rispecs/capture-vocabulary.spec.md` §3; the studio successor's shape (fresh
-  repo or gmtermux refactored, name, runtime) is held by the human, §11.2.
+- Vocabulary law: `rispecs/capture/capture-vocabulary.spec.md` §3. The studio successor's shape was held
+  by the human (§11.2) until William answered it on 2026-10-10: jgwill/eury `apps/studio`, a
+  Next app on gaia first (`9e90066a`, jgwill/Miadi#768).
+- jgwill/Miadi#768: `CompositionStore` and the manifest law, lifted from miadisabelle/gmtermux
+  `web/pixel/compositions/*` (store, clips, texts, images, midi, movement, capture-bundles) and
+  `web/movement/studio.mjs` (its attach). See jgwill/eury
+  `rispecs/gmtermux-migration/composition-reuse-map.md` (P1, M01 to M08). What changed from
+  gmtermux:
+  - every manifest write is atomic, where four were not (map F2);
+  - one tlid rule for movement takes (map F3);
+  - slug and file-name checks;
+  - one change at a time per composition.
+  The MIDI reading matches gmtermux's on all 8 Songbird takes under `/srv/miadi/healing`.
 - The old README said the package was private; it has been on npm (0.1.0) since.
 
 ## PROVENANCE (moved from the README, kept verbatim)

@@ -273,4 +273,6 @@ def read_pane(
         text = read.get("text", "")
     else:
         text = payload.get("text", "")
-    return HerdrReadResult(available=True, text=text or "", error="")
+    from tide_runtime.secret_sanitizer import sanitize_secrets
+
+    return HerdrReadResult(available=True, text=sanitize_secrets(text or ""), error="")

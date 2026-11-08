@@ -3,7 +3,7 @@
  * mirroring the core lifecycle over any client that speaks the capture
  * envelope (`@miadi/capture-client`'s `CaptureApiClient`, or a mock).
  *
- * THE LAW this hook embodies (`rispecs/capture-vocabulary.spec.md` §5, §7):
+ * THE LAW this hook embodies (`rispecs/capture/capture-vocabulary.spec.md` §5, §7):
  * belonging is optional at every point.
  *
  * - `start(belonging?)` MAY freeze context — the belonging is bound to a ref

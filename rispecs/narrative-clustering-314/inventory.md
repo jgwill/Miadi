@@ -71,8 +71,8 @@ Traceability: jgwill/Miadi#314
 | `/home/runner/work/Miadi/Miadi/rispecs/skills/mcp/05-github-narrative-bridge.spec.md` | MCP skill spec | Existing analyze->beat->position pipeline reference |
 | `/home/runner/work/Miadi/Miadi/rispecs/skills/mcp/03-narrative-creation.spec.md` | MCP skill spec | Narrative creation/performance capability context |
 | `/home/runner/work/Miadi/Miadi/rispecs/cross-attention-narrative-memory/00-cross-attention-narrative-memory.spec.md` | Experimental spec | Memory-bank and cross-attention ideas for later enrichment |
-| `/home/runner/work/Miadi/Miadi/rispecs/coaia-narrative-integration.spec.md` | Integration spec | Submodule/local-mirror boundary pattern relevant for NCP guidance |
-| `/home/runner/work/Miadi/Miadi/rispecs/coaia-narrative-integration.kin.md` | Kinship/context spec | Dependency propagation and stewardship model |
+| `/home/runner/work/Miadi/Miadi/rispecs/coaia-narrative-integration/coaia-narrative-integration.spec.md` | Integration spec | Submodule/local-mirror boundary pattern relevant for NCP guidance |
+| `/home/runner/work/Miadi/Miadi/rispecs/coaia-narrative-integration/coaia-narrative-integration.kin.md` | Kinship/context spec | Dependency propagation and stewardship model |
 | `/home/runner/work/Miadi/Miadi/narrative-map.md` | Branch narrative note | Current storyline snapshot (historical branch framing) |
 
 ## Historical attempts / archival docs

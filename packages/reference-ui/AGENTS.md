@@ -8,6 +8,9 @@ jgwill/Miadi#685.
 
 - jgwill/Miadi#713: foundations get an address, and reference rendering leaves the app.
 - jgwill/Miadi#595, jgwill/Miadi#680: the chronicle and wheel reference grammar this renders.
+- jgwill/Miadi#769: `miadi-notebook:`, `miadi-prototype:`, `miadi-tracing:` and `rise://` chips
+  (0.2.0). The terminal opens the same addresses through miadi-terminal 0.4.0
+  (jgwill/miadi-orchestration-kit#86).
 - Grammar: `rispecs/miadi-chronicle-dsl/SPEC.md` (§10 for foundations). Grounding:
   `foundations/resource-addressing-and-terminal-hypermedia/` (Dexter's split of address and
   presentation is the reason this package exists apart from `@miadi/inquiry-weave`).

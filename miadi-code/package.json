@@ -31,10 +31,17 @@
   "dependencies": {
     "@langchain/core": "^0.3.0",
     "@langchain/langgraph": "^0.2.0",
+    "@langfuse/otel": "^6.0.2",
+    "@langfuse/tracing": "^6.0.2",
     "@miadi/episodic-memory-schema": "^0.7.1",
     "@miadi/hooks-core": "^0.5.0",
     "@miadi/node-service-kit": "^0.1.1",
     "@modelcontextprotocol/sdk": "^1.30.0",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/context-async-hooks": "^2.12.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.222.0",
+    "@opentelemetry/otlp-exporter-base": "^0.222.0",
+    "@opentelemetry/sdk-trace-base": "^2.11.0",
     "ava-langchain-narrative-tracing": "^0.1.1",
     "ava-langchain-prompt-decomposition": "^0.1.1",
     "ava-langchain-relational-intelligence": "^0.1.1",
@@ -46,7 +53,6 @@
     "commander": "^12.0.0",
     "enquirer": "^2.4.1",
     "ioredis": "^5.4.0",
-    "langfuse": "^3.0.0",
     "mia-co": "^0.14.2",
     "ora": "^8.0.0",
     "uuid": "^11.1.1"
@@ -58,6 +64,6 @@
     "typescript": "^5.6.0"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   }
 }

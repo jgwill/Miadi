@@ -16,11 +16,21 @@
  * "miadi"` and is checked with `may(identity, "<id>")`. The admin page lists
  * whatever this catalog holds.
  *
+ * WHAT EPISODES HOLD. One permission per kind an episode holds, and one for
+ * all of them, built from `EPISODE_HOLDINGS` in @miadi/episodic-memory-schema,
+ * so a kind added there gets its permission here. They carry `group:
+ * "episode"`, and the admin menu nests the kinds beside the permission for all
+ * of them. The doors that write them check `lib/chronicle-holdings.ts`
+ * (jgwill/Miadi#830).
+ *
  * NOT HERE. `manage_people` stays with admins: whoever holds it can change any
  * role, including their own to admin, so granting it one person at a time
- * would be admin under another name. `*` is never grantable. This module has
- * no imports so the admin page can use it in the browser.
+ * would be admin under another name. `*` is never grantable. This module
+ * imports nothing but the schema's list, which is browser-safe, so the admin
+ * page can use it in the browser.
  */
+
+import { EPISODE_HOLDINGS, type EpisodeHoldingKind } from "@miadi/episodic-memory-schema";
 
 export type PermissionSource = "community" | "miadi";
 
@@ -29,14 +39,91 @@ export interface PermissionEntry {
   label: string;
   description: string;
   source: PermissionSource;
+  /** True when no feature checks it yet: it can be given ahead of the feature, and the admin page says so. */
+  reserved?: boolean;
+  /** `episode` for what episodes hold: the admin menu nests these. */
+  group?: "episode";
 }
+
+/** Manage every kind an episode holds, including a kind added later. */
+export const EPISODE_HOLDINGS_PERMISSION = "episode_holdings";
+
+/**
+ * Read the whole text of an episode's foundation documents with one's own
+ * token, and nothing else; the door is
+ * app/api/chronicle/episodes/[ref]/foundations/[...path] (jgwill/Miadi#905).
+ */
+export const FOUNDATIONS_READ_PERMISSION = "chronicle_foundations_read";
+
+/** Answer an episode's Attention items; the door is app/api/chronicle/attention. */
+export const ADDRESS_ATTENTION_PERMISSION = "address_episode_attention";
+
+/** The permission for one kind an episode holds: `episode_hold_review`, `episode_hold_prompt`, … */
+export function holdingPermission(kind: EpisodeHoldingKind): string {
+  return `episode_hold_${kind}`;
+}
+
+/** What each kind's permission lets a person do. Every kind in the schema's list must be described. */
+const HOLDING_DESCRIPTIONS: Record<EpisodeHoldingKind, string> = {
+  review: "Hold a Miadi review in an episode from the room's Reviews card or POST …/reviews. The talking circle about it opens in their name when their seat in a circle of the episode lets them open one, and is recorded as owed otherwise.",
+  prototype: "Record a prototype an episode made, with its published and editing addresses, and see the editing address of the prototypes an episode holds.",
+  prompt: "Hold a prompt from the tracing provider in an episode, pinned to a version or to the version a label names, and see its link in the provider.",
+  trace: "Hold a trace, a session, a dataset or a score config from the tracing provider in an episode, and see its link in the provider.",
+  foundation: "Add a foundation packet to an episode, change what the episode does with it, or remove it.",
+  notebook: "Record a Deep Diver notebook an episode cites.",
+  rispec: "Hold a RISE specification (rise://) in an episode.",
+  capability: "Record what an episode did with a capability (miadi-capability://): used it, revised it or brought it into being, at a version, with the evidence of the work.",
+  pde: "Hold a prompt decomposition in an episode.",
+  lineage: "Relate an episode to another one: continues from, relates to.",
+  inquiry: "Weave an inquiry artefact from the server's shelf with an episode and record its issue.",
+  media: "Describe an episode's images and choose its cover. The files workspace offers these only with editing files, so nothing checks this yet.",
+};
+
+/** How a permission is named in a toast or a refusal: a kind carries the menu it sits in. */
+export function permissionTitle(perm: PermissionEntry): string {
+  return perm.group === "episode" && perm.id !== EPISODE_HOLDINGS_PERMISSION ? `What episodes hold → ${perm.label}` : perm.label;
+}
+
+/** Kinds no door checks yet: listed so they can be given ahead of the feature. */
+const RESERVED_HOLDINGS: ReadonlySet<EpisodeHoldingKind> = new Set(["media"]);
+
+const EPISODE_HOLDING_ENTRIES: PermissionEntry[] = [
+  {
+    id: EPISODE_HOLDINGS_PERMISSION,
+    source: "miadi",
+    group: "episode",
+    label: "Full management of what episodes hold",
+    description: "Attach, change and remove everything an episode holds: every kind in \"What episodes hold\", and any kind added later. Each change lands in the chronicle as a writer's would. Making episodes, editing their files and choosing who sees them stay with writers.",
+  },
+  ...EPISODE_HOLDINGS.map((h): PermissionEntry => ({
+    id: holdingPermission(h.kind),
+    source: "miadi",
+    group: "episode",
+    label: h.label,
+    description: HOLDING_DESCRIPTIONS[h.kind],
+    ...(RESERVED_HOLDINGS.has(h.kind) ? { reserved: true } : {}),
+  })),
+];
 
 export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "tide_annotate", source: "miadi", label: "Annotate agent replies", description: "Fetch an agent's last reply in the Tide cockpit and mark it. Each mark carries this person's name, taken from their own token. Delivering the review and pressing Enter are not included." },
   { id: "tide_deliver", source: "miadi", label: "Deliver marks to agents", description: "Paste the marks on a fetched reply at the prompt of the agent that wrote it, through the pane guard. The agent does not start until Enter is pressed." },
-  { id: "tide_submit", source: "miadi", label: "Press Enter after delivering", description: "Start the agent on the marks just delivered. Needs \"Deliver marks to agents\" as well." },
+  { id: "tide_submit", source: "miadi", label: "Press Enter in a pane", description: "Start the agent: press Enter after delivering marks (which needs \"Deliver marks to agents\" as well), and after a message typed in the Tide cockpit by someone whose role may steer panes. Without it the cockpit shows no Enter toggle and a message is typed but not submitted." },
+  { id: "tide_peek", source: "miadi", label: "Read a pane's screen", description: "Read what any tmux pane on this host shows, through /api/tide/peek and the cockpit's inspector: its working folder, process id, attach command and up to 200 lines of its screen, with whatever was printed there. Wider than \"Annotate agent replies\", which reads only an agent's last reply. An admin passes without it." },
+  { id: "tide_drafts_read", source: "miadi", label: "Read drafts being prepared", description: "See the sessions being prepared in the Tide cockpit's Drafts card and through /api/tide/drafts: their team, target session, state, moment and the labels their seats let them open. Never a draft's words. Admins hold it through their role." },
+  { id: "tide_drafts_write", source: "miadi", label: "Decide on drafts being prepared", description: "Flag a draft ready (at a time, after a delay, or judged), end that flag, or withdraw the draft, from the Drafts card or /api/tide/drafts, whatever their role. tide records this person as the decision's actor, and the Enter it presses at the moment names them. Includes reading drafts. Admins hold it through their role." },
   { id: "miadi_edit_file", source: "miadi", label: "Edit files in the viewer roots", description: "Open a .md or .html file that /v shows in the editor at /e and save it in place. Only existing files inside the configured view roots; a save is refused when the file changed since it was opened. Admins hold it through their role." },
+  { id: "feedback_ship", source: "miadi", label: "Have feedback fixes shipped", description: "An issue this person opens on a repository with a feedback channel (miadi-feedback, jgwill/miadi-orchestration-kit#109) gets a seat that may merge and publish a minor fix itself. Their profile must carry their GitHub handle, which is how the channel finds them. Without it, a seat leaves every pull request for a maintainer. Admins hold it through their role." },
+  { id: "tend_fire", source: "miadi", label: "Tend the fire", description: "Light or bank the fire in the forge, from the flame in the menu or /admin/forge-toggle. Banking it switches /forge to the closed text and stops GitHub STC events from steering the stcbot seat, while everything they record is still written; lighting it brings both back. Admins and firekeepers hold it through their role." },
   { id: "ask_memory", source: "miadi", label: "Ask the circle's memory", description: "Ask the wheel's memory a question from a ceremony they can open. The answer draws only on ceremonies this person may read, or on the circles they sit in when they ask across all of them. Admins hold it through their role; nobody else does until given it." },
+  { id: "ncp_read", source: "miadi", label: "Read the story studio", description: "Open the NCP Story Studio at /ncp: every story project, its beats, elements, validation and terminology, through the pages and /api/ncp. The story agents answer with the prompt they would be sent, not a model call. Nothing is written." },
+  { id: "ncp_write", source: "miadi", label: "Write in the story studio", description: "Create, import and save story projects at /ncp and through /api/ncp. Includes reading the studio. Deleting a project stays with admins." },
+  { id: "ncp_agent", source: "miadi", label: "Ask the story agents", description: "An agent turn in the studio calls the model with this host's key, which costs money. Without this permission the turn returns the prompt it would send. Includes reading the studio." },
+  { id: "ncp_comment", source: "miadi", reserved: true, label: "Comment on stories", description: "Leave comments on a story project, its beats and its elements, each carrying this person's name. Includes reading the studio. The studio has no comments yet." },
+  { id: "ncp_developmental_feedback", source: "miadi", reserved: true, label: "Give developmental editor feedback", description: "Write developmental editor feedback on a story: premise, throughlines, character arcs, structure and pacing, recorded beside the story for its author and never as an edit to it. Includes reading the studio. The studio does not record this feedback yet." },
+  ...EPISODE_HOLDING_ENTRIES,
+  { id: FOUNDATIONS_READ_PERMISSION, source: "miadi", label: "Read Chronicle foundations", description: "Read the whole text of an episode's foundation documents (foundations/<topic>/*.md) with their own token, in Miadi or from ChatGPT through the Miadi connector, in episodes they can see. Nothing else: no other API route or file, no editing, publishing or managing what episodes hold. Admins hold it through their role." },
+  { id: ADDRESS_ATTENTION_PERMISSION, source: "miadi", label: "Address Episode Attention", description: "Answer the questions an episode raises in its Attention panel, in the episode's room or on the chronicle board. The answer moves the item from open to answered in the episode and on the wheel. Reading Attention needs no permission." },
   { id: "create_beats", source: "community", label: "Speak in circles", description: "Speak turns and write diary entries in a ceremony they are seated in." },
   { id: "join_circles", source: "community", label: "Join circles", description: "Join a circle they are invited to." },
   { id: "witness", source: "community", label: "Witness turns", description: "Witness another participant's turn." },
@@ -44,15 +131,28 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   { id: "create_circles", source: "community", label: "Open circles", description: "Open a circle and become its facilitator." },
   { id: "invite_members", source: "community", label: "Invite members", description: "Invite people into circles they sit in." },
   { id: "facilitate_ceremony", source: "community", label: "Facilitate ceremonies", description: "Open and close ceremonies in circles they sit in." },
-  { id: "moderate", source: "community", label: "Moderate", description: "Moderate what is shared in circles." },
-  { id: "view_community_patterns", source: "community", label: "See community patterns", description: "See patterns across the community." },
-  { id: "view_historical_arcs", source: "community", label: "See historical arcs", description: "See past arcs across the community." },
-  { id: "create_wisdom", source: "community", label: "Create wisdom", description: "Record wisdom for the community." },
-  { id: "propose_themes", source: "community", label: "Propose themes", description: "Propose themes for circles." },
-  { id: "read_personal_data", source: "community", label: "Read personal data", description: "Read personal data held for the community." },
-  { id: "analyze_narrative", source: "community", label: "Analyze narrative", description: "Analyze narrative material." },
+  { id: "moderate", source: "community", reserved: true, label: "Moderate", description: "Moderate what is shared in circles." },
+  { id: "view_community_patterns", source: "community", reserved: true, label: "See community patterns", description: "See patterns across the community." },
+  { id: "view_historical_arcs", source: "community", reserved: true, label: "See historical arcs", description: "See past arcs across the community." },
+  { id: "create_wisdom", source: "community", reserved: true, label: "Create wisdom", description: "Record wisdom for the community." },
+  { id: "propose_themes", source: "community", reserved: true, label: "Propose themes", description: "Propose themes for circles." },
+  { id: "read_personal_data", source: "community", reserved: true, label: "Read personal data", description: "Read personal data held for the community." },
+  { id: "analyze_narrative", source: "community", reserved: true, label: "Analyze narrative", description: "Analyze narrative material." },
   { id: "read_public_api", source: "community", label: "Read the API", description: "Read Miadi's API beyond identity routes, like the reader token." },
 ];
+
+/**
+ * Miadi permissions a role holds without a grant. The community config's role
+ * grants accept only the suite's own permissions, so a Miadi one a whole role
+ * should carry is written here; `may()` and `/me` read it.
+ */
+export const MIADI_ROLE_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
+  firekeeper: ["tend_fire"],
+};
+
+export function miadiRolePermissions(role: string): readonly string[] {
+  return MIADI_ROLE_PERMISSIONS[role] ?? [];
+}
 
 const GRANTABLE = new Set(PERMISSION_CATALOG.map((p) => p.id));
 
@@ -65,4 +165,38 @@ export function personGrantsOf(metadata: Record<string, unknown> | null | undefi
   const raw = metadata?.grants;
   if (!Array.isArray(raw)) return [];
   return [...new Set(raw.filter(isGrantable))].sort();
+}
+
+/** What one person may do, written for that person: what works today, and what was given and does nothing yet. */
+export interface ExplainedPermissions {
+  everything: boolean;
+  works: { id: string; label: string; description: string; from: "role" | "given" }[];
+  not_active: { id: string; label: string }[];
+}
+
+/**
+ * The catalog read for one person. A role's permission and a grant read the same; `reserved` entries are named as doing
+ * nothing yet, so a person is never told they can do what no feature offers. Permissions the catalog does not know are left out.
+ */
+export function explainPermissions(rolePermissions: readonly string[], grants: readonly string[]): ExplainedPermissions {
+  const fromRole = new Set(rolePermissions);
+  const everything = fromRole.has("*");
+  const given = new Set(grants);
+  const held = PERMISSION_CATALOG.filter((p) => everything || fromRole.has(p.id) || given.has(p.id));
+  return {
+    everything,
+    works: held.filter((p) => !p.reserved).map((p) => ({ id: p.id, label: p.label, description: p.description, from: fromRole.has(p.id) || everything ? "role" : "given" })),
+    not_active: held.filter((p) => p.reserved).map((p) => ({ id: p.id, label: p.label })),
+  };
+}
+
+/** The email that explains them: a draft an admin reads, may edit, and sends. */
+export function permissionsMailDraft(input: { name: string; roleLabel: string; explained: ExplainedPermissions; siteUrl: string; adminName: string }): { subject: string; text: string } {
+  const { name, roleLabel, explained, siteUrl, adminName } = input;
+  const lines = [`${name},`, "", `${adminName} gave you the role ${roleLabel} on Miadi (${siteUrl}). This is what that lets you do.`, ""];
+  if (explained.everything) lines.push("Everything: an admin holds every permission.", "");
+  for (const p of explained.works) lines.push(`${p.label}: ${p.description}`, "");
+  if (explained.not_active.length) lines.push(`Also given, and doing nothing yet because no feature uses them: ${explained.not_active.map((p) => p.label).join(", ")}.`, "");
+  lines.push(`Questions go to ${adminName}.`);
+  return { subject: `What you can do on Miadi, ${name}`, text: lines.join("\n") };
 }

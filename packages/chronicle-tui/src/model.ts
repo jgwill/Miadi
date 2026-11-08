@@ -7,6 +7,7 @@
 import stringWidth from "string-width"
 import type { EpisodeManifestEntry } from "@miadi/episodic-memory-schema"
 import { findTextReferences, readEpisode, type EpisodeReadings, type TextReference } from "@miadi/inquiry-weave"
+import { artefactChip } from "./holdings.js"
 import { clean, cleanLine } from "./text.js"
 
 export interface EpisodeRow {
@@ -179,6 +180,9 @@ function rawChipText(ref: TextReference): string {
   if (ref.kind === "chronicle") return `↗ ${ref.label ?? ref.uri.replace(/^miadi-chronicle:(\/\/)?/i, "ep ")}`
   // A foundation packet (SPEC §10): the slug, and the file when one is named.
   if (ref.kind === "foundation") return `◇ ${ref.label ?? ref.uri.replace(/^miadi-foundation:(\/\/)?/i, "").replace(/[?#].*$/, "")}`
+  // A notebook, prototype, trace or prompt, or a RISE specification (jgwill/Miadi#769).
+  const artefact = artefactChip(ref.kind, ref.uri, ref.label)
+  if (artefact) return artefact
   // A circle's id already begins with `circle:`; the chip says it once.
   const id = ref.uri.replace(/^miadi-(ceremony|circle):/i, "").replace(/^(ceremony|circle):/i, "")
   const mark = ref.kind === "ceremony" ? "◆" : "○"

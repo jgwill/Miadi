@@ -31,13 +31,36 @@ wrote zero bytes while reporting success.
 **A count that comes out right is not proof.** The right number of drum hits can land off the
 beat. Read placement, not totals.
 
-## Three surfaces
+## Four surfaces
 
 | subpath | reads | answers |
 |---|---|---|
 | `./midi` | Standard MIDI bytes | registers per track and their overlap, band occupancy, duration-weighted pitch classes, mode purity, drum position within the bar, note-for-note and multiset identity between two files |
 | `./audio` | PCM WAV bytes | spectral share in a named band, stridence, f0 by autocorrelation with octave folding, held notes, motif versus drone, recurring interval cells, crossfade seams |
 | `./movement` | OSC capture text | held-value ratio and the real new-value rate, per-second magnitudes, onsets, unwrapped heading, compass sextants, stillness spans |
+| `./voice` | mono samples, pitch-class counts | YIN pitch per window, notes of a sung phrase, the key of a histogram |
+
+## A sung phrase — `@miadi/ava8-measure/voice`
+
+The reading Songbird transcribes with, moved here from gmtermux's Nyro Forge with its tests, numbers kept:
+
+```js
+import { pitchFrames, segmentNotes, keyOf, yinPitch, hzToNote } from "@miadi/ava8-measure/voice"
+
+const frames = pitchFrames(samples, 44100)     // YIN, 4096-sample windows, 2048 hop, RMS floor 0.01, 50-2000 Hz
+const notes = segmentNotes(frames)             // [{ start, end, duration, hzMean, midi, noteName }], 50 ms floor
+keyOf(histogram)                               // { key: "A minor", tonic, mode, confidence } or null under 5 counts
+```
+
+- `yinPitch(buffer, sampleRate)` gives the frequency of one buffer, or -1.
+- `hzToNote(hz)` gives the nearest note with its octave and how many cents off it is.
+- `frameDurationOf(frames)` is the spacing of the frames, which `segmentNotes` adds to a
+  note's last frame.
+
+It is not `./audio`'s `f0Track` and `heldNotes`. Those read a rendered piece for the
+atelier: autocorrelation, median smoothing, 20 ms hops, notes of 200 ms or more. This
+reads a voice as Songbird does. The two give different notes for the same take. The
+module imports nothing, so the live lane runs `yinPitch` in a browser.
 
 ## The first act on a movement capture is always dedupe
 

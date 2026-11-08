@@ -88,11 +88,17 @@ export type {
 
 export {
   FFMPEG_BINARY,
+  FFPROBE_BINARY,
   FfmpegSegmentJoiner,
   concatListContent,
   ffmpegJoinArgs,
+  ffprobeDurationArgs,
+  probeDurationSeconds,
 } from "./drivers/ffmpeg.js"
-export type { FfmpegJoinerOptions } from "./drivers/ffmpeg.js"
+export type { FfmpegJoinerOptions, ProbeDurationOptions } from "./drivers/ffmpeg.js"
+
+export { decodeMonoF32, ffmpegDecodeArgs, probeTempo, tempoOfSamples } from "./drivers/decode.js"
+export type { DecodeOptions, DecodedAudio } from "./drivers/decode.js"
 
 export {
   PENDING_REGISTRATIONS_FILENAME,

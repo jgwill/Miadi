@@ -116,16 +116,24 @@ const MTRK = [0x4d, 0x54, 0x72, 0x6b] as const
 
 const TEXT = new TextDecoder("utf-8")
 
-/** MIDI variable-length quantity. Returns `[value, position after it]`. */
+/**
+ * MIDI variable-length quantity. Returns `[value, position after it]`.
+ *
+ * The Standard MIDI File spec allows at most four bytes (up to 0x0FFFFFFF). A
+ * fifth would overflow 32-bit arithmetic into a negative length, which moved
+ * the read position backwards and never let the reader finish, so it is
+ * refused.
+ */
 function varlen(bytes: Uint8Array, start: number): [number, number] {
   let v = 0
   let p = start
-  for (;;) {
+  for (let used = 0; used < 4; used++) {
     const b = byteAt(bytes, p)
     p += 1
-    v = (v << 7) | (b & 0x7f)
+    v = v * 128 + (b & 0x7f)
     if (!(b & 0x80)) return [v, p]
   }
+  throw new RangeError(`not a Standard MIDI File: a variable-length quantity at byte ${start} runs past four bytes`)
 }
 
 /** Bounds-checked byte read. Runs off the end and it says so, like Python's IndexError. */

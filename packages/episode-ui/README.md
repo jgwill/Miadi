@@ -1,130 +1,13 @@
 # @miadi/episode-ui
 
-Browse, read and edit the files of a Miadi episode in the browser.
+From 0.7.0 this package re-exports [`@medicine-wheel/episode-ui`](https://www.npmjs.com/package/@medicine-wheel/episode-ui),
+with the same entry points: `.`, `./chronicle-theme`, `./styles.css` and `./browser` (the no-bundler build). Code that imports `@miadi/episode-ui` keeps working, and gets
+exactly what `@medicine-wheel/episode-ui` provides.
 
-In the Miadi stack, an episode is the folder a piece of work is filed under, and this package
-is how a person opens one: browse its files, read one, preview its markdown, edit it in
-CodeMirror, go full screen with only Save and Back, and survive a conflict without losing the
-draft. It also has React components for a ceremony's working notes, its attachments, and the
-episode shelf. It is the browser half of `@miadi/episode-vessel`, which holds the rules for
-the folder on the server side.
+The code moved to jgwill/medicine-wheel (`src/episode-ui`) so that dependencies run one way: the
+medicine-wheel suite is the foundation, and Miadi consumes it. Read the documentation there.
 
 ```bash
-npm i @miadi/episode-ui
+npm i @miadi/episode-ui            # existing consumers
+npm i @medicine-wheel/episode-ui   # new code
 ```
-
-## One files workspace, two kinds of host
-
-`mountEpisodeFiles` is framework-free, so a plain page and a React app mount the
-same implementation.
-
-React:
-
-```jsx
-import { EpisodeFiles, httpEpisodeFiles } from "@miadi/episode-ui"
-import "@miadi/episode-ui/styles.css"
-
-const service = httpEpisodeFiles({ fileUrl: (file) => `/api/files/${file.relativePath}` })
-<EpisodeFiles files={files} capabilities={capabilities} service={service} />
-```
-
-A page with no bundler: serve `dist/browser/episode-files.js`
-(CodeMirror, marked and DOMPurify inlined) and `src/episode-ui.css`.
-
-```html
-<div id="files"></div>
-<script type="module">
-  import { mountEpisodeFiles, httpEpisodeFiles } from "/vendor/episode-ui/episode-files.js"
-  mountEpisodeFiles(document.getElementById("files"), {
-    files,
-    service: httpEpisodeFiles({
-      fileUrl: (file) => `/api/episode-file?file=${encodeURIComponent(file.relativePath)}`,
-      mediaUrl: (file) => `/api/episode-media?file=${encodeURIComponent(file.relativePath)}`,
-    }),
-  })
-</script>
-```
-
-## What it does
-
-- A filterable file list, with guidance files dimmed and media and documents marked.
-- Markdown opens in a sanitised preview (`marked` + DOMPurify); `Source` shows CodeMirror.
-- CodeMirror 6 with markdown, JSON and YAML colouring, undo, search (Ctrl/Cmd-F),
-  line wrapping, and Ctrl/Cmd-S to save.
-- `⛶` opens the viewer full screen with only the file name, its state, Save and `×`.
-  Esc returns.
-- Audio and video play inline; documents are a download.
-- Leaving a file or the page with unsaved changes asks first.
-
-## The open file as an address
-
-The workspace holds no URL, so a host that wants the open file in its address
-passes `open` and listens to `onSelectionChange`:
-
-```jsx
-<EpisodeFiles
-  files={files}
-  service={service}
-  open={{ path: "notes.md", mode: "source" }}   // from the address; null closes
-  onSelectionChange={(selection, { push }) => {
-    // selection: { path, mode? } or null. mode is "preview" | "source" for a text file.
-    // push is true when a person opened another file, or kept a draft instead of
-    // following the address: add a history entry. Otherwise replace the current one.
-  }}
-/>
-```
-
-- A requested path waits for `files` to arrive and for the right to read, then
-  opens and scrolls the viewer into view.
-- `open` is acted on only when its value changes, so re-rendering with the same
-  one does nothing, and a click the address has not caught up with is kept.
-- A path the episode does not hold, or a file too large to open, says so. A
-  mode that does not fit the file is corrected, and the corrected selection is
-  reported back.
-- An unsaved draft is never dropped by an address change: the person is asked.
-  A refusal reports the file still shown with `push`, so the entry Back or
-  Forward moved to is kept rather than overwritten.
-- A relative link in a markdown preview is read from that file's folder. A plain
-  click on a link to another file of the episode opens it here in preview, with
-  `push`. Pass `fileHref={(selection) => url}` and those links also carry the
-  file's address, so a new tab or a copied link lands on the same file. A link
-  that leaves the episode (a scheme, a root path, a climb above the root) is
-  left as written. `episodeLinkTarget(fromPath, href)` is the same resolution.
-
-## One file, no folder
-
-A host that opens a single file it names itself, such as Miadi's `/e` editor, passes
-that file in `files` and in `open` with `layout: "single"`: the list, filter and
-count are hidden and the viewer takes the width. `outsideFileHref(path)` gives a
-link in the preview to a file the workspace does not hold an address of its own;
-without it, such a link says the file is not here.
-
-## The conflict path
-
-A save carries the revision the file was read at. When someone else wrote in
-between, the host answers 409 with `currentRevision`: the draft stays in the
-editor, the message says what is on disk now, and Reload is a choice the person
-makes. **A save is never retried automatically.**
-
-## The contract
-
-No component holds a URL or a token, knows a chronicle root, or decides what a
-person is allowed to do. The host passes a `service`; `httpEpisodeFiles` is the
-one module that fetches, and only from URLs the host gives it. The host resolves
-capabilities (`@miadi/episode-vessel/permissions`) and stays the authority; a
-capability here decides only what is offered. A test holds this contract.
-
-| export | what it is for |
-|---|---|
-| `mountEpisodeFiles(el, options)` | the files workspace; returns `{ update, destroy }` |
-| `EpisodeFiles` | the same, as a React component |
-| `httpEpisodeFiles({ fileUrl, mediaUrl?, headers? })` | the service for a host that answers GET/PUT JSON |
-| `CeremonyNoteEditor` | a ceremony's working notes (React) |
-| `CeremonyAttachments` | what a circle was held about (React) |
-| `EpisodeShelfFilter` | find an episode by number, title or slug (React) |
-
-## Styling
-
-One stylesheet of plain class names over CSS custom properties, set from an
-`EpisodeUITheme`. Touch targets are 44px because the first surface this runs on
-is a phone.

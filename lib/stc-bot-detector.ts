@@ -47,7 +47,7 @@ export class STCBotDetector {
 
   /** The platform's own commits carry this prefix: `.github-hooks/stc` builds
    *  `[coaia] @${BOT_NAME} Issue #${N} - ${EVENT_TYPE}` and
-   *  `lib/stc/chart-manager.ts` commits and pushes it. Those commit messages
+   *  `lib/stc/chart-commit.ts` commits and pushes it. Those commit messages
    *  contain `@stcissue`, so without this the platform steers itself, writes
    *  another chart, commits again, and pushes again. Matched on the MARKER and
    *  on AUTHOR IDENTITY — never by looking for `@stc*` in the content, which

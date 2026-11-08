@@ -36,6 +36,19 @@ through `ScoreReplaySource`.
 - `MovementCaptureDriver` — implements `@miadi/capture`'s `CaptureDriver`, so
   a movement score is a **take**: TLID-named, in the take library, with
   provenance that survives a restart (`extension: "jsonl"`).
+- `MovementStudio` — the studio's state machine, `idle → performing |
+  replaying → idle`. A perform conducts the body to Wekinator, to the page's
+  `onFrame`, and into a take when asked (`<tlid>_movement.jsonl`, recorded in
+  the take library, handed to the host's `onTake`). A replay plays a listed
+  take onto the wire and returns to idle when it ends. `rateReading()` counts
+  the source's own frame arrivals, and is null when idle or stale. The host
+  passes the body (`createSource`: `TermuxSensorSource` on a phone,
+  `OscListenerSource` on a server) and where a take goes after it is named
+  (a composition, through `@miadi/musical-composition`). A scores folder a
+  perform, replay or listing names is refused unless its real path, symlinks
+  followed, sits inside a `scoresRoots` entry (default: the scores folder
+  itself). One start and one stop at a time: a second perform or replay while
+  one runs is refused, and a stop called twice is one stop.
 - `SummaryAccumulator` — the honest reading: per-channel stats, acceleration
   and rotation magnitudes, and rate fields that keep partial performances
   truthful.

@@ -49,6 +49,7 @@ import type { RegisterWireResult } from "@miadi/capture-client"
 import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit"
 import type { CaptureServiceConfig } from "./config.js"
 import { supportsImport } from "./drivers/file-import.js"
+import { probeDurationSeconds } from "./drivers/ffmpeg.js"
 import { storeCaptureBundle, updateBundleRegistration } from "@miadi/episode-capture"
 import { parseSidecar } from "@miadi/transcription"
 import { CHRONICLE_ROOT_ENV } from "./config.js"
@@ -78,6 +79,11 @@ export interface CaptureServiceOptions {
   transcriber?: Transcriber
   /** Default: a canonical CaptureApiClient pointed at `config.mwApiUrl`. */
   registryClient?: RegistryClient
+  /**
+   * Measure a take's duration when it is bound to an episode. Default:
+   * `probeDurationSeconds` (ffprobe). Undefined leaves the bundle without one.
+   */
+  probeDuration?: (filePath: string) => Promise<number | undefined>
   now?: () => Date
 }
 
@@ -121,6 +127,7 @@ export class CaptureService {
   private readonly joiner?: SegmentJoiner
   private readonly transcriber?: Transcriber
   private readonly registryClient: RegistryClient
+  private readonly probeDuration: (filePath: string) => Promise<number | undefined>
   private readonly now: () => Date
   private recorder: Recorder | null = null
 
@@ -130,6 +137,7 @@ export class CaptureService {
     this.joiner = options.joiner
     this.transcriber = options.transcriber
     this.now = options.now ?? (() => new Date())
+    this.probeDuration = options.probeDuration ?? ((filePath) => probeDurationSeconds(filePath))
     this.store = new TakeStore(this.config.takesDir)
     this.queue = new RegistrationQueue(
       path.join(this.config.takesDir, PENDING_REGISTRATIONS_FILENAME),
@@ -372,6 +380,9 @@ export class CaptureService {
         ]
 
     const record = await this.store.readTakeRecord(filename)
+    // Measured from the file. The recorder's own durationSeconds is the time
+    // from start to stop, pauses included, so it is not how long the take plays.
+    const durationSeconds = await this.probeDuration(filepath)
     const stored = await storeCaptureBundle(
       { dir: episodeDir, path: episodePath },
       filepath,
@@ -380,6 +391,7 @@ export class CaptureService {
         ...(sidecar === undefined ? {} : { sidecar, outputs }),
         ...(sidecar?.timestamp === undefined ? {} : { transcribedAt: sidecar.timestamp }),
         ...(record?.sha256 === undefined ? {} : { expectedSha256: record.sha256 }),
+        ...(durationSeconds === undefined ? {} : { durationSeconds }),
         now: this.now,
       },
     )

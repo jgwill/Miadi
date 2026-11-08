@@ -8,7 +8,7 @@
  * stub wheel from packages/inquiry-weave/test/door-fixtures.mjs. Nothing here
  * touches /srv/miadi/episodes or http://127.0.0.1:8040.
  *
- * Ref: jgwill/Miadi#621, jgwill/Miadi#682 (reviews)
+ * Ref: jgwill/Miadi#621, jgwill/Miadi#682 (reviews), jgwill/Miadi#867 (the main circle)
  */
 
 import { after, before, test } from "node:test"
@@ -51,6 +51,9 @@ before(async () => {
   process.env.MIADI_CHRONICLE_MW_URL = wheel.url
   delete process.env.MW_API_URL
   delete process.env.MW_API_URL_OVERRIDE
+  // The Factory opens a circle for the episode's author; with none named here it is owed (K12).
+  delete process.env.MIADI_EPISODE_AUTHOR
+  delete process.env.MIADI_EPISODE_SPIRITS
   await mkdir(process.env.MIADI_INQUIRY_ROOT, { recursive: true })
   collection = await importRoute("app/api/chronicle/episodes/route.ts")
   status = await importRoute("app/api/chronicle/episodes/[ref]/route.ts")
@@ -121,6 +124,10 @@ test("POST mint: dry run is side-effect free, the real thing lands and proves fi
   assert.equal(preview.identity.number, 348)
   assert.equal(preview.integration.state, "would-integrate")
   assert.equal(wheel.requests.filter((r) => r.method === "POST").length, 0)
+  // The writer token is the Factory, which opens the circle for the episode's author; with no author it is owed (#867, K12).
+  assert.equal(preview.wouldOpenMainCircle.expect, "owed")
+  assert.match(preview.wouldOpenMainCircle.reason, /MIADI_EPISODE_AUTHOR/)
+  assert.equal(preview.wouldOpenMainCircle.names[0].name, "Episode 348 Root Circle")
 
   const created = await collection.POST(
     req("/api/chronicle/episodes", { method: "POST", body: { title: "The Door Opens", goal: "a proven vessel", references: ["jgwill/Miadi#621", "miadisabelle/Etuaptmumk-RSM#265"] } }),
@@ -136,6 +143,11 @@ test("POST mint: dry run is side-effect free, the real thing lands and proves fi
   assert.equal(body.landing.push.state, "pushed")
   assert.deepEqual(body.drift, [])
   assert.equal(wheel.store.nodes.get(`chronicle:${body.identity.name}`).metadata.source_issue, "jgwill/Miadi#621")
+  // Born through the writer token with no author named: the Factory's circle is owed with its reason and names, and nothing opened (#867, K12).
+  assert.equal(body.mainCircle.state, "owed")
+  assert.match(body.mainCircle.reason, /author/)
+  assert.deepEqual(body.mainCircle.names.map((n) => n.name), ["Episode 348 Root Circle", "Episode 348 circle", "Episode 348 main circle", "Episode 348 talking circle", "Episode 348 · The Door Opens"])
+  assert.equal([...wheel.store.nodes.values()].filter((n) => n.type === "circle").length, 0)
   assert.match(git(repos.gitRoot, "log", "-1", "--format=%s%n%b"), /^ep348: The Door Opens[\s\S]*Ref: jgwill\/Miadi#621[\s\S]*Minted-By: miadi-api/)
   assert.equal(git(repos.gitRoot, "rev-list", "--count", "origin/main..main"), "0")
 

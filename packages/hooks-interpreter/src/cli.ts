@@ -9,7 +9,12 @@ import { correlateAgents } from "./agents";
 import { render, validateAspect } from "./aspects";
 import { renderFleet, scanFleet } from "./fleet";
 import { interpretSession } from "./interpret";
+import { renderMemoryScan, scanMemory } from "./memory";
+import { buildDigest, renderDigest } from "./digest";
 import { correlatePane, renderPane } from "./pane";
+import { sessionJoins } from "./sessions";
+import { projectSession } from "./project";
+import { readSession } from "./read";
 import type { ReadSessionOptions } from "./read";
 import { watchSession } from "./watch";
 
@@ -23,9 +28,18 @@ const USAGE = [
   "  ceremony <id>   the ceremony entry alone (built, never written)",
   "  watch <id>      poll and print ONLY what is new since the last emission",
   "  pane <id>       best-effort tmux correlation, confidence and candidates",
+  "  digest <id>...  what an inventory needs, bounded: human prompts, the last",
+  "                  main reply, commits checked against origin, pushes, files",
+  "                  written, when a person last typed. Several ids in one call.",
   "",
   "many sessions:",
   "  fleet           one line per session across the whole capture root",
+  "  join [<id>...]  each session id joined to its live pane, team, episode and",
+  "                  inventory record: the binding line, the live registry, and",
+  "                  the inventory read as a dated snapshot",
+  "  memory [<key>]  what Claude memorized: the newest copy of each memory file",
+  "                  any session wrote, by project; <key> keeps the projects",
+  "                  whose key contains it",
   "",
   "options:",
   "  --json                  machine-readable output",
@@ -42,6 +56,16 @@ const USAGE = [
   "  --quiet                 print only state transitions and corrections",
   "  --ticks <n>             stop after n polls (default: run until interrupted)",
   "",
+  "digest options:",
+  "  --no-git                do not check commits against the tree's remotes",
+  "",
+  "join options:",
+  "  --episode <folder>      only sessions the binding line bound to this episode",
+  "  --live                  only sessions running now",
+  "  --inventory <dir>       read each session's inventory record from <dir>",
+  "  --registry <dir>        a live registry to read (repeatable; default",
+  "                          ~/.claude/sessions of the current user)",
+  "",
   "fleet options:",
   "  --since <duration>      only sessions active within e.g. 45m, 2h, 3d",
   "  --limit <n>             how many to read and project (default 25)"
@@ -55,7 +79,11 @@ export type CliStreams = {
 type ParsedArgs = {
   command: string | null;
   target: string | null;
+  /** every positional after the command; `digest` takes several */
+  targets: string[];
   json: boolean;
+  /** digest */
+  checkGit: boolean;
   options: ReadSessionOptions;
   /** watch */
   intervalMs?: number;
@@ -65,6 +93,11 @@ type ParsedArgs = {
   /** fleet */
   since?: string;
   limit?: number;
+  /** join */
+  episode?: string;
+  liveOnly: boolean;
+  inventoryDir?: string;
+  registries: string[];
   error?: string;
 };
 
@@ -72,9 +105,13 @@ export function parseArgs(argv: string[]): ParsedArgs {
   const parsed: ParsedArgs = {
     command: null,
     target: null,
+    targets: [],
     json: false,
+    checkGit: true,
     onceOnChange: false,
     quiet: false,
+    liveOnly: false,
+    registries: [],
     options: {}
   };
   const positional: string[] = [];
@@ -105,6 +142,9 @@ export function parseArgs(argv: string[]): ParsedArgs {
         else parsed.options.maxBytesPerFile = value;
         break;
       }
+      case "--no-git":
+        parsed.checkGit = false;
+        break;
       case "--once-on-change":
         parsed.onceOnChange = true;
         break;
@@ -135,6 +175,27 @@ export function parseArgs(argv: string[]): ParsedArgs {
         else parsed.limit = value;
         break;
       }
+      case "--episode": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--episode needs an episode folder name";
+        else parsed.episode = value;
+        break;
+      }
+      case "--live":
+        parsed.liveOnly = true;
+        break;
+      case "--inventory": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--inventory needs a directory";
+        else parsed.inventoryDir = value;
+        break;
+      }
+      case "--registry": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--registry needs a directory";
+        else parsed.registries.push(value);
+        break;
+      }
       default:
         if (arg.startsWith("--")) parsed.error = `unknown option ${arg}`;
         else positional.push(arg);
@@ -142,6 +203,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
   }
   parsed.command = positional[0] ?? null;
   parsed.target = positional[1] ?? null;
+  parsed.targets = positional.slice(1);
   return parsed;
 }
 
@@ -164,9 +226,8 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     err(USAGE);
     return 2;
   }
-  // `fleet` is the one command that answers across sessions, so it is the one
-  // command that takes no session id.
-  const needsTarget = args.command !== "fleet";
+  // `fleet`, `join` and `memory` answer across sessions, so they take no session id.
+  const needsTarget = args.command !== "fleet" && args.command !== "join" && args.command !== "memory";
   if (!args.command || (needsTarget && !args.target)) {
     err(USAGE);
     return 2;
@@ -184,6 +245,21 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       out(line(`session   ${projection.session_id}`));
       out(line(`dir       ${projection.session_dir}`));
       out(line(`agents    ${projection.agents.join(", ") || "(none)"}`));
+      if (projection.binding) {
+        const b = projection.binding;
+        const parts = [
+          b.name,
+          b.team ? `team ${b.team.id}` : null,
+          b.episode ? `episode ${b.episode.id}` : null,
+          b.recorded?.tmux ? `pane ${b.recorded.tmux}` : null,
+          b.host,
+          `${b.events} binding line(s)${b.ended ? ", ended" : ""}`
+        ].filter(Boolean);
+        out(line(`binding   ${parts.join(" · ")}`));
+        if (b.mission) {
+          out(line(`launched  by miadi-run mission ${b.mission.id} · prompt ${b.mission.prompt ?? "?"} · trace ${b.mission.trace ?? "?"} (seen in the ${b.mission.source ?? "?"})`));
+        }
+      }
       out(line(`state     ${projection.state.status} — ${projection.state.detail}`));
       out(line(`window    ${projection.first_at ?? "?"} → ${projection.last_at ?? "?"}`));
       out(line(`          ${projection.time_note}`));
@@ -219,9 +295,29 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       out(line(`stops     ${projection.stops}`));
       out(line(""));
       out(line(`tools     ${formatCounts(projection.tool_counts)}`));
-      out(line(`created   ${projection.creations.length} path(s)`));
+      out(
+        line(
+          `created   ${projection.creations.length} path(s)` +
+            (projection.files_written.length > 0
+              ? ` · files-written index: ${projection.files_written.length} line(s)`
+              : " · no files-written index (write tools' inputs only)") +
+            (projection.memories.length > 0 ? ` · memory: ${projection.memories.length} file(s)` : "")
+        )
+      );
       for (const creation of projection.creations.slice(0, 8)) {
-        out(line(`  · ${creation.path} (${creation.tools.join("/")} ×${creation.writes})`));
+        out(
+          line(
+            `  · ${creation.path} (${creation.tools.join("/")} ×${creation.writes}` +
+              `${creation.kinds?.length ? `, ${creation.kinds.join("/")}` : ""})` +
+              `${creation.copy ? ` → ${creation.copy}` : ""}`
+          )
+        );
+      }
+      if (projection.publications.length > 0) {
+        out(line(`published ${projection.publications.length}`));
+        for (const pub of projection.publications.slice(-8)) {
+          out(line(`  ✦ ${pub.kind} ${pub.url ?? pub.repo ?? "?"}`));
+        }
       }
       out(line(""));
       out(line(`read      ${r.records_parsed} records from ${r.files_read.length} file(s), ${r.lines_seen} lines, order=${r.ordering}`));
@@ -230,10 +326,61 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       if (r.truncated_files.length > 0) {
         out(line(`          TRUNCATED: ${r.truncated_files.join(", ")} — tail not read`));
       }
+      const sides = Object.entries(r.side_ledgers ?? {});
+      if (sides.length > 0) {
+        out(line(`          side ledgers: ${sides.map(([k, v]) => `${k}×${v}`).join(", ")}`));
+      }
       const unmapped = Object.entries(r.unmapped_native_events).sort((a, b) => b[1] - a[1]);
       if (unmapped.length > 0) {
         out(line(`          unmapped native events: ${unmapped.slice(0, 6).map(([k, v]) => `${k}×${v}`).join(", ")}`));
       }
+      return 0;
+    }
+
+    case "join": {
+      const joins = sessionJoins({
+        root: args.options.root,
+        registries: args.registries.length > 0 ? args.registries : undefined,
+        inventoryDir: args.inventoryDir,
+        sessionIds: args.targets.length > 0 ? args.targets : undefined,
+        episode: args.episode,
+        liveOnly: args.liveOnly
+      });
+      if (args.json) {
+        out(JSON.stringify(joins, null, 2));
+        return 0;
+      }
+      for (const j of joins) {
+        const where = j.live
+          ? `live ${j.live.pane_id ?? "?"} ${j.live.tmux_session ?? ""} ${j.live.status ?? ""}`.trim()
+          : j.recorded
+            ? `was ${j.recorded.pane_id ?? "?"} at ${j.recorded.at}`
+            : "no pane";
+        out(line(`${j.session_id}  ${where}`));
+        out(
+          line(
+            `  ${j.name ?? "(no name)"} · team ${j.team?.id ?? "?"} · episode ${j.episode?.id ?? "-"}` +
+              (j.inventory ? ` · inventory ${j.inventory.status ?? "?"} (${j.inventory.modified_at})` : "")
+          )
+        );
+      }
+      return 0;
+    }
+
+    case "digest": {
+      const digests = [];
+      for (const id of args.targets) {
+        const { events, report } = await readSession(id, args.options);
+        digests.push(buildDigest(projectSession(events, report), events, { checkGit: args.checkGit }));
+      }
+      if (args.json) {
+        out(JSON.stringify(digests.length === 1 ? digests[0] : digests, null, 2));
+        return 0;
+      }
+      digests.forEach((digest, i) => {
+        if (i > 0) out(line("────────"));
+        for (const l of renderDigest(digest)) out(line(l));
+      });
       return 0;
     }
 
@@ -312,6 +459,22 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       return 0;
     }
 
+    case "memory": {
+      let scan;
+      try {
+        scan = scanMemory({ root: args.options.root, project: args.target ?? undefined });
+      } catch (error) {
+        err(`miadi-hooks-interpret: ${String(error instanceof Error ? error.message : error)}`);
+        return 2;
+      }
+      if (args.json) {
+        out(JSON.stringify(scan, null, 2));
+        return 0;
+      }
+      for (const l of renderMemoryScan(scan)) out(l);
+      return 0;
+    }
+
     case "pane": {
       const correlation = await correlatePane(target, args.options);
       if (args.json) {
@@ -343,6 +506,12 @@ function formatCounts(counts: Record<string, number>): string {
 }
 
 if (require.main === module) {
+  // `… | head` closes the pipe early. That is a reader that has enough, not a failure, and a
+  // stack trace in its place is noise for the agent that piped it.
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code === "EPIPE") process.exit(0);
+    throw error;
+  });
   runCli(process.argv.slice(2))
     .then((code) => {
       process.exitCode = code;

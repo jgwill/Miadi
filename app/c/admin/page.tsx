@@ -153,6 +153,12 @@ export default function AdminConfigEditor() {
         </p>
       </div>
 
+      <Alert className="mb-6">
+        <AlertDescription>
+          This page may be deprecated or change a lot. The personas, capabilities and modes it edits may be reused as ideas in what the factory already has.
+        </AlertDescription>
+      </Alert>
+
       {/* File Selector */}
       <Card className="mb-6">
         <CardHeader>

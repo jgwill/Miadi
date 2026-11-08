@@ -1,0 +1,129 @@
+meta:
+  packet: delegation-and-adjustable-autonomy
+  generated: 2026-10-08
+  method: deep-research-foundations, web checks run by Mino (stcbot seat, Opus class) in the same session
+  verification_status: mixed   # every entry found online 2026-10-08; "via" names the weaker evidence where it applies
+  grounds: miadi-review:89f51d13-9080-47bb-8459-0ecdb281bdb6 v4-v7, Guillaume's question of 2026-10-08
+
+sources:
+  # ── field 1: delegation and levels of help ──
+  - id: castelfranchi-falcone-1998
+    field: delegation-and-levels-of-help
+    title: "Towards a theory of delegation for agent-based systems"
+    venue: "Robotics and Autonomous Systems 24(3-4), 141-157, 1998"
+    url: https://istc.cnr.it/en/node/74994
+    supports: "delegation built on a BDI model; one agent relies on another, which adopts the goal"
+    verified: true
+    via: "citation in a Springer chapter and CNR listings; abstract not read"
+  - id: falcone-castelfranchi-2000-conflicts
+    field: delegation-and-levels-of-help
+    title: "Delegation-based conflicts between client and contractor"
+    venue: "Intelligent Automation & Soft Computing 6, 193-203, 2000"
+    url: https://istc.cnr.it/en/node/74994
+    supports: "help categories sub help, over help, critical help, hyper-critical help; delegation cannot be fully specified, so helpers may go beyond the literal request"
+    verified: true
+    via: "CNR listing and abstract; full text not read"
+  - id: falcone-castelfranchi-2000-levels
+    field: delegation-and-levels-of-help
+    title: "Levels of delegation and levels of adoption as the basis for adjustable autonomy"
+    venue: "LNCS 1792, 273-284, 2000"
+    url: https://istc.cnr.it/en/node/74992
+    supports: "levels of delegation matched against levels of adoption"
+    verified: true
+    via: "CNR listing"
+  - id: falcone-castelfranchi-2001
+    field: delegation-and-levels-of-help
+    title: "The human in the loop of a delegated agent: the theory of adjustable social autonomy"
+    venue: "IEEE Transactions on Systems, Man, and Cybernetics, Part A 31(5), 406-418, 2001"
+    url: https://istc.cnr.it/en/node/71028
+    supports: "autonomy adjustable from either side; four factors (openness of delegation, meta-autonomy, control, strength of delegation); adjustment tied to trust"
+    verified: true
+    via: "CNR abstract"
+
+  # ── field 2: adjustable autonomy and transfer of control ──
+  - id: scerri-pynadath-tambe-2002
+    field: adjustable-autonomy-and-transfer-of-control
+    title: "Towards Adjustable Autonomy for the Real World"
+    venue: "Journal of Artificial Intelligence Research 17, 171-228, 2002"
+    doi: 10.1613/jair.1037
+    url: https://jair.org/index.php/jair/article/view/10312
+    supports: "whether and when control moves is the central problem; handoffs cost time and coordination; transfer-of-control strategies chosen with MDPs"
+    verified: true
+  - id: parasuraman-sheridan-wickens-2000
+    field: adjustable-autonomy-and-transfer-of-control
+    title: "A model for types and levels of human interaction with automation"
+    venue: "IEEE Transactions on Systems, Man, and Cybernetics, Part A 30(3), 286-297, 2000"
+    doi: 10.1109/3468.844354
+    url: https://www.bibsonomy.org/bibtex/de65059f9286c1ea3a2c4a144bb51bf5
+    supports: "four function types (information, analysis, decision, action), each automated at its own level"
+    verified: true
+  - id: johnson-et-al-2014
+    field: adjustable-autonomy-and-transfer-of-control
+    title: "Coactive Design: Designing Support for Interdependence in Joint Activity"
+    venue: "Journal of Human-Robot Interaction 3(1), 43-69, 2014"
+    doi: 10.5898/JHRI.3.1.Johnson
+    url: https://jeffreymbradshaw.net/publications/173-1278-1-PB.pdf
+    supports: "observability, predictability, directability between teammates"
+    verified: true
+  - id: horvitz-1999
+    field: adjustable-autonomy-and-transfer-of-control
+    title: "Principles of Mixed-Initiative User Interfaces"
+    venue: "CHI 1999"
+    doi: 10.1145/302979.303030
+    url: https://doi.org/10.1145/302979.303030
+    supports: "crosswalk only; held in multi-agent-systems-and-software-orchestration/field.md"
+    verified: false
+    via: "carried from the sibling packet, not re-checked in this pass"
+
+  # ── field 3: intention commitment and reconsideration ──
+  - id: cohen-levesque-1990
+    field: intention-commitment-and-reconsideration
+    title: "Intention is choice with commitment"
+    venue: "Artificial Intelligence 42(2-3), 213-261, 1990"
+    doi: 10.1016/0004-3702(90)90055-5
+    url: https://research.monash.edu/en/publications/intention-is-choice-with-commitment/
+    supports: "commitment defined by the conditions under which an agent may drop a goal"
+    verified: true
+  - id: kinny-georgeff-1991
+    field: intention-commitment-and-reconsideration
+    title: "Commitment and Effectiveness of Situated Agents"
+    venue: "IJCAI-91, 82-88"
+    url: https://mlanthology.org/ijcai/1991/kinny1991ijcai-commitment
+    supports: "bold agents outperform cautious ones when the world changes slowly; the reverse when it changes fast"
+    verified: true
+    via: "summaries in citing papers (Schut & Wooldridge 2001); full text not read"
+  - id: schut-wooldridge-2001
+    field: intention-commitment-and-reconsideration
+    title: "Principles of intention reconsideration"
+    venue: "Agents 2001 (Fifth International Conference on Autonomous Agents)"
+    doi: 10.1145/375735.376326
+    url: https://doi.org/10.1145/375735.376326
+    supports: "reconsideration policy chosen at run time outperforms fixed policies"
+    verified: true
+
+  # ── field 4: authorization scope in LLM agents ──
+  - id: yan-et-al-2026-authbench
+    field: authorization-scope-in-llm-agents
+    title: "Do Coding Agents Understand Least-Privilege Authorization?"
+    venue: "arXiv 2605.14859, 2026"
+    url: https://papers.cool/arxiv/2605.14859
+    supports: "120-task AuthBench; models fail broad-but-exposed or tight-but-brittle; more reasoning makes each failure more consistent"
+    verified: true
+    via: "abstract and listings; full paper not read"
+  - id: task-scoped-authorization-2026
+    field: authorization-scope-in-llm-agents
+    title: "Beyond OAuth: Task-Scoped Authorization for AI Agents via Natural Language Slices"
+    venue: "arXiv 2603.17170, 2026"
+    url: https://arxiv.org/pdf/2603.17170
+    supports: "authorization scoped to the task in natural language; a separate benchmark also named AuthBench"
+    verified: true
+    via: "search listing only"
+
+  # ── relational crosswalk ──
+  - id: wilson-2008-p71
+    field: crosswalk
+    title: "Research Is Ceremony: Indigenous Research Methods (Wilson 2008), p. 71"
+    url: file:/src/IAIP/sources/wilson-2008-research-is-ceremony/INDEX.md
+    supports: "Cora's own published version used because she could check it against what she meant"
+    verified: true
+    via: "local INDEX, private source"

@@ -1,14 +1,15 @@
 /**
- * An episode's inquiries, and attaching one from the shelf (jgwill/Miadi#722,
- * on the door of jgwill/Miadi#621).
+ * An episode's inquiries, and weaving an artefact in from the shelf
+ * (jgwill/Miadi#722, on the door of jgwill/Miadi#621). An artefact is a folder
+ * on the shelf; the inquiry is what it pursues, followed in one GitHub issue.
  *
  * `GET /api/chronicle/episodes/{ref}/inquiry` answers what the episode holds
- * (`woven`), whether this reader may attach (`capabilities.attach`) and, for a
- * writer, the shelf: artefact folders, newest first, filtered with `?q=`. The
- * `POST` of the same path relates, copies, registers and lands one artefact.
- * The browser does what the room's Inquiries card does
- * (`app/chronicle/components/EpisodeInquiries.tsx`): a dry run first, shown in
- * the card's words, then the attach itself once the person confirms.
+ * (`woven`), whether this reader may weave (`capabilities.weave`, `attach` from
+ * apps before 2026-10-06) and, for a writer, the shelf: artefacts, newest first,
+ * filtered with `?q=`. The `POST` of the same path weaves one artefact: records,
+ * copies, registers and lands it. The browser does what the room's Inquiries
+ * card does (`app/chronicle/components/EpisodeInquiries.tsx`): a dry run first,
+ * shown in the card's words, then the weave itself once the person confirms.
  */
 
 import type { MiadiApi } from "./api.js"
@@ -34,7 +35,8 @@ export interface ShelfItem {
 export interface InquiryView {
   episode: { path: string; number?: number }
   woven: Woven[]
-  attach: boolean
+  /** This reader may weave an artefact in. */
+  weave: boolean
   shelf?: { total: number; items: ShelfItem[]; unavailable: boolean }
 }
 
@@ -52,12 +54,12 @@ export interface DoorResult {
 const inquiryPath = (episode: string, query = "") =>
   `/api/chronicle/episodes/${encodeURIComponent(episode)}/inquiry${query ? `?q=${encodeURIComponent(query)}` : ""}`
 
-/** What the episode holds, and the shelf when the attach would pass. Asked as the attach would be sent. */
+/** What the episode holds, and the shelf when a weave would pass. Asked as the weave would be sent. */
 export async function readInquiries(api: MiadiApi, episode: string, query = ""): Promise<InquiryView> {
   const view = await api.getAsWriter<{
     episode: { path: string; number?: number }
     woven?: Array<{ artefact: string; artefact_exists?: boolean; issue?: string; issue_url?: string; freshness?: string }>
-    capabilities?: { attach?: boolean }
+    capabilities?: { weave?: boolean; attach?: boolean }
     shelf?: { total?: number; items?: Array<{ artefact: string; modified?: string; issue?: string; episodes?: number[]; woven_here?: boolean }>; unavailable?: boolean }
   }>(inquiryPath(episode, query))
   return {
@@ -69,7 +71,7 @@ export async function readInquiries(api: MiadiApi, episode: string, query = ""):
       ...(w.issue_url ? { issueUrl: w.issue_url } : {}),
       ...(w.freshness ? { freshness: cleanLine(w.freshness) } : {}),
     })),
-    attach: view.capabilities?.attach === true,
+    weave: (view.capabilities?.weave ?? view.capabilities?.attach) === true,
     ...(view.shelf
       ? {
           shelf: {
@@ -89,19 +91,21 @@ export async function readInquiries(api: MiadiApi, episode: string, query = ""):
   }
 }
 
-/** `owner/repo#number`, as the card asks for a thread. */
-export const THREAD = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+$/
+/** `owner/repo#number`, as the card asks for an issue. */
+export const ISSUE_REF = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+$/
+/** @deprecated 0.8 name. */
+export const THREAD = ISSUE_REF
 
-export function attachInquiry(api: MiadiApi, episode: string, input: { artefact: string; issue?: string; dryRun: boolean }): Promise<DoorResult> {
+export function weaveInquiry(api: MiadiApi, episode: string, input: { artefact: string; issue?: string; dryRun: boolean }): Promise<DoorResult> {
   return api.post<DoorResult>(inquiryPath(episode), { artefact: input.artefact, ...(input.issue ? { issue: input.issue } : {}), dryRun: input.dryRun }, { timeoutMs: 120_000 })
 }
 
 /** The dry run in the card's words, with what the copy holds and what the door noticed. */
 export function previewLines(result: DoorResult, artefact: string): Array<{ text: string; tone?: "warn" | "meta" }> {
   const name = cleanLine(artefact)
-  if (result.ok === false) return [{ text: "The door would refuse this attach.", tone: "warn" }]
+  if (result.ok === false) return [{ text: "The door would refuse this weave.", tone: "warn" }]
   const lines: Array<{ text: string; tone?: "warn" | "meta" }> = [
-    { text: `Attaching relates ${name} to this episode, copies it into the episode's inquiry folder, records it on the wheel and commits it.` },
+    { text: `Weaving records ${name} in this episode, copies it into the episode's inquiry folder, registers it on the wheel and commits it.` },
   ]
   const manifest = result.inquiry?.synced?.manifest
   if (manifest?.file_count !== undefined) {
@@ -115,7 +119,12 @@ export function previewLines(result: DoorResult, artefact: string): Array<{ text
 }
 
 /** The outcome in the card's words. */
-export function attachedMessage(result: DoorResult, artefact: string): string {
+export function wovenMessage(result: DoorResult, artefact: string): string {
   const owed = result.owedActions?.length ? ` Still owed: ${result.owedActions.map(cleanLine).join("; ")}.` : ""
   return `${cleanLine(artefact)} is woven into this episode.${owed}`
 }
+
+/** @deprecated 0.8 names. */
+export const attachInquiry = weaveInquiry
+/** @deprecated */
+export const attachedMessage = wovenMessage

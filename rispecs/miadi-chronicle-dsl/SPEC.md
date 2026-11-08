@@ -3,6 +3,10 @@
 > Status: **implemented v1** (2026-07-22) · Surface: `app/articles` → `app/chronicle`
 > v1.3 (2026-09-27): ceremonies and circles, §9 (jgwill/Miadi#680)
 > v1.4 (2026-10-02): foundations, §10; the parser and renderer leave the app (jgwill/Miadi#713)
+> v1.5 (2026-10-15): prototypes an episode holds, §11
+> v1.6 (2026-10-15): compaction checkpoints and their layers, §12
+> v1.7 (2026-11-01): capabilities, §13 (Episode 568, the scheme decided by William)
+> v1.8 (2026-11-07): tmux sessions, §14 (jgwill/Miadi#968)
 > Origin: miadi-dsl remote-control session; derived from the episodic-memory
 > Chronicle direction (jgwill/Miadi#506 catalog work).
 
@@ -230,6 +234,17 @@ nothing on the client.
 - An episode opens its room; a journey opens its target; the fragment travels.
 - An artifact reference (§7) opens its episode's room — the page its chip and
   card link to. The bare diagram form is admitted by existence, as on the page.
+- A specification (`rise://<owner>/<repo>/<path>[@<commit>]`) opens in its
+  episode's room when the chronicle keeps it. Otherwise it opens on GitHub
+  wherever it lives now: the pinned `@commit` as written; else the default
+  branch when the path is there; else the branch of an open pull request that
+  carries it, in the fork when the branch lives in one; else the commit an
+  episode recorded for it in `rispecs:`. So one address follows a spec from
+  its review branch to the default branch once merged, and the recorded commit
+  still opens it after its branch is deleted. Nothing found → the `404` page
+  names what was looked at. GitHub out of reach opens the recorded commit, else
+  the default branch, unverified. `resolveRiseLocation` and
+  `recordedRiseCommits` in `@miadi/inquiry-weave` (jgwill/Miadi#888).
 - The `Location` is relative, so the browser stays on the front it came
   through: public, tailnet or loopback.
 - Unparseable or missing `uri` → `400`; nothing resolved → `404`. Both are a
@@ -538,3 +553,185 @@ front's resolve door, `prepareReferenceViews(markdown, resolver, { linkBare })`
 folds directives, links bare mentions when asked, and resolves each href once.
 A front that cannot be asked renders an unresolved chip, never an error.
 
+## 11. Prototypes (v1.5)
+
+> Status: **implemented in `@miadi/inquiry-weave`** (2026-10-15): the CLI's
+> `resolve` and the MCP `chronicle_resolve`. The app's resolve door does not
+> answer it yet.
+
+`chronicle_episode_prototype` records a prototype under `prototypes:` in
+`episode.yaml` (`id`, `title`, `url`, `made_with`, `source`, `commit`, `issue`,
+`relation`, `reads`, `added`) and puts a `prototype:<id>` node on the wheel,
+with `metadata.kind: miadi_prototype`. Until v1.5 no reference could name what
+it wrote. On 2026-10-15 Episode 120's two Author's Desk prototypes were found
+only by reading the yaml by hand.
+
+```
+miadi-chronicle:<episode>/prototypes        the prototypes the episode holds
+miadi-chronicle:<episode>/prototypes/<id>   one of them, by its id
+```
+
+- `prototypes` is a reserved artifact segment (§7.1). Second to last, followed
+  by an id, it names one prototype, the way `foundations/<topic>` does (§10.1).
+  An id is `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`, never `..`. An entry written
+  with `slug` instead of `id` is read the same way.
+- The list answers the episode's doors with a `prototype·<id>` door per entry,
+  after the room. The room leads, because it shows the episode that holds them.
+- One prototype leads with its published address, which is also `shareable`.
+- The editing address lives only in the wheel node's metadata, so no door
+  carries it.
+- A prototype asked for and not held answers `artifact: null` with modality
+  `standalone`, the partial answer of §7.2.
+
+## 12. Compaction checkpoints (v1.6)
+
+> Status: **implemented in `@miadi/inquiry-weave`** (2026-10-15): the CLI's
+> `resolve` and the MCP `chronicle_resolve`. The app's resolve door does not
+> answer it yet.
+
+The epistemological compaction cycle (miadisabelle/Etuaptmumk-RSM#272,
+jgwill/mia-code `rispecs/miaco/epistemological-compaction/`) writes each checkpoint
+as a folder under `compaction/` in the episode that holds it. Each folder holds
+the three layers (`human-abstract.md`, `machine-handoff.yaml`,
+`terminology-ledger.md`) and the checksum files. `@miadi/authors-desk` cites a
+layer by its address, and until v1.6 that address resolved to nothing.
+
+```
+miadi-chronicle:<episode>/compaction                          the episode's checkpoints
+miadi-chronicle:<episode>/compaction/<checkpoint>             one checkpoint folder
+miadi-chronicle:<episode>/compaction/<checkpoint>/<layer>     one file in it
+```
+
+- `compaction` is a reserved artifact segment (§7.1). Second to last, it is
+  followed by a checkpoint. Third to last, it is followed by a checkpoint and a
+  layer. A name is `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`, and never `..`.
+- A layer opens in the room on its own file (`?file=compaction/<checkpoint>/<layer>`),
+  the door §10.1 gives an episode's own packet. A folder answers its path.
+- A checkpoint or layer that is asked for and not held answers `artifact: null`
+  with modality `standalone`.
+
+## 13. Capabilities (v1.7)
+
+A capability is one thing a git repository provides to others: a package, a
+CLI, a skill (Episode 568's Capability Registry, `miadi-chronicle://568`). Its
+address was decided by William on 2026-11-01:
+
+```
+miadi-capability:<owner>/<repo>/<kind>/<name>
+miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check
+miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave
+```
+
+- `<owner>/<repo>` is the git repository that provides it, as GitHub or a
+  host's bare repository spells it; compared case-folded.
+- `<kind>` is a lowercase word. `package`, `cli` and `skill` are what
+  `miadi-repomap scan` reads today; a kind added later parses before the
+  registry holds any row of it.
+- `<name>` is the capability's own name. A scoped package keeps its `@` and `/`.
+- `//` is accepted and dropped from the canonical form; `mc.*` options and a
+  fragment travel as in §1. A person cites it with the `//`, so a terminal links it.
+
+### 13.1 Forms and doors
+
+Every form of §2, §3 and the bare mention applies: `[the mw command](miadi-capability:jgwill/medicine-wheel/cli/mw)`,
+`{{ miadi-capability:jgwill/medicine-wheel/cli/mw | show=card }}`,
+`<miadi-capability:…>`. `findTextReferences` reports `kind: "capability"`.
+
+- `GET /api/chronicle/resolve?uri=miadi-capability:…` answers
+  `artefact: { kind: "capability", id: "<owner>/<repo>/<kind>/<name>", exists, title, route }`
+  for any reader, and the statement and released version only for a reader the
+  registry's read tier admits.
+- `GET /api/chronicle/open?uri=miadi-capability:…` redirects to the page
+  `/capabilities/<owner>/<repo>/<kind>/<name>`, or answers a readable 404 when
+  the registry holds no such row.
+- `GET /api/repositories/capability?address=…` (read tier) answers the row, its
+  grounding (file and commit), its review state, and for a package what it
+  consumes and what consumes it.
+- `inquiry-weave resolve miadi-capability:…` prints the page on each front and
+  the address to cite.
+
+### 13.2 Where it opens
+
+In episode text and articles (`app/chronicle/lib/references.tsx`), in a circle
+turn and in a ceremony diary entry (`components/ceremony/turn-text.tsx`), and in
+a terminal through the miadi-terminal handler. An episode holding a capability
+cites it by this address (Episode 568's `EpisodeCapabilityHolding`):
+`POST /api/chronicle/episodes/<ref>/capabilities {capability, relation, version, evidence[]}`
+writes `capabilities:` in `episode.yaml`, one entry per capability and version,
+with `relation` one of `uses`, `revises`, `brings-into-being`; puts the node
+`capability:<kind>-<slug>` (the registry's id, `knowledge`, `metadata.kind:
+"capability"`) and the episode→capability edge on the wheel; and lands. The
+room shows it on the Capabilities card, and the capability's page lists the
+episodes holding it. `PATCH …/capabilities {capability, version?, relation?, evidence?[], title?}`
+corrects one holding and `DELETE …/capabilities {capability, version?}` stops
+holding it (every version when none is given); both then make the wheel edge
+agree with the manifest: removed once no holding of the capability remains,
+the first holding's relation otherwise. The capability node stays.
+
+## 14. Tmux sessions (v1.8)
+
+A tmux session has an address, in the form Guillaume cited in the message of
+commit e7db5c7f (jgwill/Miadi#968):
+
+```
+miadi-tmux:<account>@<host>:<session>
+miadi-tmux://mia@gaia:mino-t3-2611071211-fork1-t5-miadi-film-apt-2611071058
+```
+
+- `<account>` is the Unix account whose tmux server holds the session, compared
+  exactly. tmux keeps one server per account on a host, so a session name means
+  nothing without it.
+- `<host>` is a short or a full name, lowercased. `gaia` and `gaia.example.net`
+  are one host, compared by their first label.
+- `<session>` is spelled the way tmux lets it be spelled: letters, digits, `_`,
+  `+`, `~` and `-`, starting with a letter, a digit or `_`. tmux itself replaces
+  `.` and `:` in a name. A first character of `-` or `=` is refused, because the
+  name reaches tmux as a target.
+- `//` is accepted and dropped from the canonical form; `mc.*` options and a
+  fragment travel as in §1. A person cites it with the `//`, so a terminal links it.
+
+RFC 7595 §3 asks a scheme to say why existing schemes do not serve
+(`foundations/resource-addressing-and-terminal-hypermedia/synthesis.md`):
+
+- `ssh://` names a connection a client makes. Reading this address connects to
+  nothing.
+- `session:<uuid>` names an agent session, which can be resumed in another pane
+  and outlives any one tmux session. This address names the place.
+
+It is a location rather than a persistent identifier
+(`persistent-identification-and-resolution.md`). A closed session's name can be
+used again, and which agent session ran under a name, and when, is in the binding
+line (`/src/_sessiondata/data/terminal_bindings.jsonl`). An address does not say
+the session is alive.
+
+### 14.1 Forms and doors
+
+Every form of §2, §3 and the bare mention applies. `findTextReferences` reports
+`kind: "tmux"`.
+
+- `GET /api/chronicle/resolve?uri=miadi-tmux:…` answers
+  `artefact: { kind: "tmux", id: "<account>@<host>:<session>", exists: true, title: "<session>" }`
+  for any reader. `exists` means the address is well formed. The answer is the
+  address read back, so a chip tells a reader nothing the text did not.
+- `GET /api/chronicle/open?uri=miadi-tmux:…` sends a visitor to sign in, whatever
+  the address names, so a guess learns nothing about the host. It sends a person
+  who is signed in to `/tide?mux=tmux&session=<session>` when the address names the
+  account this service runs as on this host, and the cockpit's own door decides who
+  may enter. Any other address is a readable 404 naming the account and host it
+  holds.
+- `inquiry-weave resolve miadi-tmux:…` prints the open door on each front and the
+  address to cite.
+
+### 14.2 A click
+
+`miadi-chronicle-open` (the `miadi-terminal` package, jgwill/miadi-orchestration-kit#139)
+reads the same grammar.
+
+- In tmux, when the address names this account, this host and a session on this
+  server, the clicking client moves to it, the same move as `choose-session`.
+- Everywhere else, and for an address with a query or a fragment, the browser opens
+  the door, as for every other Miadi address.
+
+A click starts no ssh and types into no pane. The name reaches tmux as one argument
+in an exact-match target (`=<session>:`), so a name that prefixes another session
+does not reach it.

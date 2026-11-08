@@ -31,7 +31,7 @@ const GUEST = "node:human:test:guest"
 const COURIER = "node:human:test:courier"
 const STARTER = "node:human:test:starter"
 
-let markRoute, resolveRoute, marksRoute, deliverRoute, grants, identity
+let markRoute, resolveRoute, marksRoute, exportRoute, deliverRoute, grants, identity
 let miaToken, guestToken, courierToken, starterToken
 
 function person(id, name, role, extra = {}) {
@@ -59,6 +59,7 @@ before(async () => {
   markRoute = await importRoute("app/api/tide/annotate/mark/route.ts")
   resolveRoute = await importRoute("app/api/tide/annotate/resolve/route.ts")
   marksRoute = await importRoute("app/api/tide/annotate/marks/route.ts")
+  exportRoute = await importRoute("app/api/tide/annotate/export/route.ts")
   deliverRoute = await importRoute("app/api/tide/annotate/deliver/route.ts")
   grants = await importRoute("lib/community/permissions.ts")
   identity = await importRoute("lib/identity.ts")
@@ -129,6 +130,16 @@ test("marks: a person with the grant reads; a doc outside the vessel root is ref
   const r = req("/api/tide/annotate/marks?doc=%2Fetc%2Fhostname.md", { token: miaToken, method: "GET" })
   const res = await marksRoute.GET(Object.assign(r, { nextUrl: new URL(r.url) }))
   assert.equal(res.status, 400)
+})
+
+test("export: the review a delivery would paste is read with the marks' gate, never outside the vessel root", async () => {
+  const get = (token) => {
+    const r = req("/api/tide/annotate/export?doc=%2Fetc%2Fhostname.md", { token, method: "GET" })
+    return exportRoute.GET(Object.assign(r, { nextUrl: new URL(r.url) }))
+  }
+  assert.equal((await get(miaToken)).status, 400, "a person with the grant passes the gate; the doc is refused")
+  assert.equal((await get(guestToken)).status, 403, "a person without the grant is refused")
+  assert.equal((await get(undefined)).status, 401)
 })
 
 test("legacy paths unchanged: no token 401, reader 401, writer reaches validation", async () => {

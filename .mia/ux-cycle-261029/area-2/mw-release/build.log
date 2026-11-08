@@ -1,0 +1,161 @@
+
+> @medicine-wheel/app@0.27.2 build:packages
+> npm run build -w src/ontology-core -w src/creative-orientation && npm run build --workspaces --if-present
+
+
+> @medicine-wheel/ontology-core@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/creative-orientation@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/ontology-core@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/episode-vessel@0.27.2 build
+> tsc -p tsconfig.json
+
+
+> @medicine-wheel/episode-ui@0.27.2 build
+> rm -rf dist && tsc -p tsconfig.json && esbuild src/browser.ts --bundle --preserve-symlinks --format=esm --minify --target=es2020 --outfile=dist/browser/episode-files.js
+
+
+  dist/browser/episode-files.js  556.2kb
+
+⚡ Done in 190ms
+
+> @medicine-wheel/infra@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/capabilities@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/developer-repository-mapping@0.27.2 build
+> tsc && node -e "require('fs').chmodSync('dist/cli.js', 0o755)"
+
+
+> @medicine-wheel/events@0.27.2 build
+> tsc && node scripts/write-schema.cjs && node -e "require('fs').chmodSync('dist/cli.js', 0o755)"
+
+[events] wrote schema/wheel-events.schema.json and asyncapi.json
+
+> @medicine-wheel/creative-orientation@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/session-reader@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/ceremony-protocol@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/storage-provider@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/memory@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/client@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/honcho@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/data-store@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/data-store-postgres@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/graph-viz@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/importance-unit@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/narrative-engine@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/narrative-cluster@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/perception-layer@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/prompt-decomposition@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/relational-index@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/relational-query@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/ui-components@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/brainstorming@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/gap-analysis@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/creative-problem-solving@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/community-review@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/consent-lifecycle@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/community-identity@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/fire-keeper@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/transformation-tracker@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/ceremonial-diary@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/github-ceremony@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/mcp@4.27.2 build
+> tsc && node -e "try { require('fs').chmodSync('dist/index.js', 0o755); } catch (e) { console.warn('[mcp] chmod skipped (non-fatal):', e.message); }"
+

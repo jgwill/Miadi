@@ -132,3 +132,32 @@ test("the live chronicle catalogs its captures", async (t) => {
     }
   }
 })
+
+test("screenwalk folders are read as screenwalks, not reported as unrecognized captures", async () => {
+  const { readEpisodeScreenwalks } = await import("../dist/captures.js")
+  const c = await chronicle()
+  try {
+    const early = join(c.ep, "captures", "screenwalk-261005-001")
+    const current = join(c.ep, "captures", "screenwalk-2610061207")
+    const empty = join(c.ep, "captures", "screenwalk-2610070900")
+    for (const dir of [early, current, empty]) await mkdir(dir, { recursive: true })
+    await writeFile(join(early, "capture.json"), JSON.stringify({ stem: "screenwalk-261005-001", video: "https://youtu.be/O75cmSQNWSE", review: "miadi-review:6c3f477f-3606-47bf-871c-29bf66a3988e" }))
+    await writeFile(join(current, "capture.json"), JSON.stringify({ stem: "screenwalk-2610061207", title: "the early file, shadowed" }))
+    await writeFile(join(current, "screenwalk.json"), JSON.stringify({ screenwalk: "2610061207", reference: "miadi-screenwalk:2610061207", state: "Chronicled", sessions: [], closings: [], transcriptions: [], outputs: [] }))
+    await writeFile(join(empty, "notes.md"), "no record yet")
+
+    const diagnostics = []
+    const captures = await readEpisodeCaptures(c.ep, { diagnostics })
+    assert.deepEqual(captures.map((x) => x.stem), ["260825114010", "260825115145"])
+    assert.deepEqual(diagnostics, [], "a screenwalk folder is not an unrecognized capture")
+
+    const screenwalks = await readEpisodeScreenwalks(c.ep, { episode: "2026-08-25-episode-339-x" })
+    assert.deepEqual(screenwalks.map((s) => [s.record.screenwalk, s.relativePath, s.early]), [
+      ["261005-001", "captures/screenwalk-261005-001/capture.json", true],
+      ["2610061207", "captures/screenwalk-2610061207/screenwalk.json", false],
+    ])
+    assert.equal(screenwalks[0].record.state, "Reviewed")
+    assert.equal(screenwalks[0].record.episode, "2026-08-25-episode-339-x")
+    assert.equal(screenwalks[1].record.state, "Chronicled")
+  } finally { await c.cleanup() }
+})

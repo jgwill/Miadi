@@ -53,11 +53,13 @@ echo "deb [signed-by=/usr/share/keyrings/sanctuaire-agentique.gpg] https://apt.s
 sudo apt update
 sudo apt install miadi            # a host: the MIADI_* settings (miadi-config) and what joins as a dependency
 sudo apt install miadi-terminal   # a client: clickable chronicle, ceremony and circle references
+sudo apt install miadi-chronicle-client   # a client: inquiry-weave, mkepisode and the chronicle's MCP servers, no Node needed
 ```
 
 - `miadi-config`: `/etc/miadi/miadi.env` and `miadi-config get|set|check|settings`.
 - References render the same in any host through `@miadi/reference-ui`; `miadi-foundation:<slug>` names a foundation packet (`/foundations/<slug>`). Details in [`llms-full.txt`](./llms-full.txt).
 - `miadi-terminal`: after `miadi-terminal enable`, a click on `miadi-chronicle:126`, `miadi-circle:<id>`, `miadi-ceremony:<id>` or a bare `circle:1790787727155:2slscw` opens the page through `<front>/api/chronicle/open?uri=…`.
+- `miadi-chronicle-client` and `miadi-chronicle-server` carry first-party npm packages at pinned versions, run by `miadi-node`, a private Node.js 24 that puts nothing on `PATH`. The client half has `inquiry-weave`, `inquiry-weave-mcp`, `passages`, `mkepisode`, `miadi-voice-mcp` and `medicine-wheel-mcp`. The server half, which `miadi` depends on, has `miadi-capture-service`, `miadi-episode-capture`, `miadi-transcription`, `miadi-hooks`, `miadi-hooks-interpret` and `plan-insight-register`.
 - `miadi` brings `miadi-tide` (the review loop and the tide runtime), which needs Python 3.11+: on Ubuntu 22.04, add the deadsnakes PPA first.
 - Confirm a package with `apt-cache policy <package>` before recommending it.
 - Full guide: `https://docs.miadi-orchestration-kit.jgwill.com/packages/miadi/deb/README.md`. Expanded here in [`llms-full.txt`](./llms-full.txt).

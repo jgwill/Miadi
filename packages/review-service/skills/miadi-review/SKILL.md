@@ -51,6 +51,8 @@ Use one of these actions:
 - **Read or store the transcript kept with a review**: `transcript`
 - **Report where several reviews stand**: `status`
 - **Apply several reviews to a job the prompt describes**: `apply` (an agent action, no client command of its own)
+- **Mark a review ready for Deep Diver**: `diver-ready REVIEW_ID [--version N] [--by NAME]`, `--off` to unmark. The service records it and calls the factory webhook, which queues `/deepdive` for the Deep Diver owner (jgwill/Miadi#775). Until the service ships the `/diver` route, this returns 404.
+- **Send a review into its kind's workflow**: `workflow REVIEW_ID --kind KIND [--version N] [--by NAME] [--dry-run]`, `--off` to withdraw. It signs `review.workflow_requested` straight to `$MIADI_FACTORY_URL/api/factory/review-workflow` (default :3335, secret `MIADI_FACTORY_WEBHOOK_SECRET`), and the factory queues a brief for the kind's seat. `GET` on that route lists the kinds. A `ui-screenwalk` seat drafts the spec and the issue, then waits for Guillaume (jgwill/Miadi#818). A real request opens or reaches a session within 5 minutes: use `--dry-run` unless that is wanted.
 - **Permanently delete a review and all versions**: `delete`
 - **Download all reviews into a local Markdown cache**: `download-all`
 
@@ -175,6 +177,8 @@ node packages/review-service/skills/miadi-review/scripts/transcribe-video.mjs 'h
 
 - It uses the app's own Gemini key and modules from `app/.env.local` and `app/node_modules`, and returns in seconds.
 - It writes the speaker's words verbatim with timestamps. A read or synthetic voice appears only as `[script read: …]`.
+- **Why dictation leaves silence.** William, 2026-11-07: dictating on his iPhone while it captures audio has stopped all audio from being captured, including the agent's playback. He does not know whether a recent iOS changed that, so measure each new recording.
+- **A spoken line is not proof of a voice.** The model can read dictated words off the screen and credit them to the speaker. On 2026-11-07 it credited William with eight passages where the published audio peaks at -91 dB. Before saying a person's voice is on the record, measure the audio at a credited moment against a control (`ffmpeg -af volumedetect` on a short section).
 - It prints `silences`, `spokenLines` and token `usage`. **If `spokenLines` is 0 or the silences cover the person's turns, tell them the same day: the recording did not capture their voice.**
 - Save the transcript in the episode vessel the screenwalk belongs to, under `captures/<stem>/`, next to its `capture.json`.
 - Cost: every call sends the whole video. `usage` is printed so the person can judge whether the cost is acceptable. Ask before running it on a batch.
@@ -360,6 +364,36 @@ Read `/review/<id>/json` for the source video, selected version, model, and stru
 ### Amend a published review before an episode
 
 Read the selected public `/json` and `/raw` version first. Stage a minimal local Markdown diff against that version (for example, a one- or two-sentence `## Intent` naming a direction without claiming Miadi already has an evaluation system); preserve the rest of the review. `import-markdown --dry-run` checks the source URL and payload without publishing. Obtain approval of the exact amendment before importing once, then read back the new public version and its text. `add-version` regenerates with AI; it is not the tool for a surgical edit. If the review is still being shaped, defer episode creation even when an episode was requested; one or more review revisions may be needed before the version is ready to carry.
+
+Read the latest version again just before the import. If another seat published a version after your diff, apply the approved edits on top of it, not over it, and apply every one of them. When the other version says the same thing in other words, the approved wording wins. A go covers the recommendations that came with the proposal, so do not turn them into new questions. Reopen an approved edit only when it has become impossible or unsafe, and say which. On 2026-10-08 a fork published v4 of `89f51d13` while another seat's edits waited for approval. The seat applied five of seven as v5, kept the fork's wording for the other two, and asked three new questions. The person had to ask what his go had meant, and the rest went out as v7. Grounding: `miadi-foundation:delegation-and-adjustable-autonomy` (sub-help, transfer of control).
+
+### What an `## Intent` section holds
+
+`## Intent` says how we intend to use this review and its video for the next step in the evolution of the Miadi Factory. Write a few lines, in the person's voice or as "we". Each line names a use and the next step it leads to. Where something is only wanted, state the current reality plainly next to it.
+
+- His own Intents show the shape: "self-evolve miadi-factory" (`3cf740b9`); "I am expecting to get from this review some discussion material that would make our systems implement and leverage Graph Engineering" (`6394c566`); "Would lead to implementing inside the repo jgwill/medicine-wheel an integration to 'honcho'" (`1ab1ffd7`); "get insights on what's important for me to learn" (`12010459`). Some carry a reservation (`08a5612a`).
+- It is not a description, a summary, a title, or a list of wishes from the video's subjects. The title is the review's title, the description goes under the video at upload, and the summary is `## Summary`.
+- Never write something wanted as if it were done or already exists. "It closes on how the work is funded" claimed a funding that does not exist.
+- When the review ends with open questions, the Intent can name the one the next step takes up. They are not all meant to be resolved.
+
+Earned 2026-10-08 on `89f51d13`. v4 put a closing's title and description under `## Intent`, and v7 kept the description. William's comments on v8: "that is not an intent", "this is passive description nothing related to what an '## Intent' section would be about", and "Reality is that we have NO MONEY, no crowd funding and nowhere where we present the miadi-factory to get funding... you are stating what we want with a false claim". His definition, the same day: an Intent is "about how we intend to use this actual review and that screen walk for the next step in the evolution of the factory". v12 is the first version written to it, and he accepted it: "we have achieved somewhere we can work with". The accepted section and the rejected attempts are in `examples/intent-acceptable-89f51d13-v12.md` and `examples/intent-rejected-89f51d13-v4-to-v9.md`. Read both before writing an Intent.
+
+### Something the audience can install
+
+A screenwalk sometimes shows work on something a viewer can install, often as a detour from what was planned. Examples are a plugin from `jgwill/miadi-orchestration-kit` (public) or a published package. A revision then gives the review one short section, `## Try It: <name>`. It goes last, or just before `## Sources` when the review has one, so a person reads the review before the install steps. It holds three things:
+
+- In two or three sentences, what changed in the thing and what a person gets from it, with the video's timestamps. Name the stretch that could stand alone as a short.
+- Where it lives, as a path in its repository, for example `claude/mia-episode-companion` in jgwill/miadi-orchestration-kit.
+- The install commands, and nothing else:
+
+```bash
+claude plugin marketplace add jgwill/miadi-orchestration-kit
+claude plugin install <plugin>@miadi-orchestration-kit
+```
+
+Check the plugin name against the kit's `.claude-plugin/marketplace.json` before writing it.
+
+Earned 2026-10-08 with the Episode 140 screenwalk (`89f51d13`). William could not work with Mia on the trading platform while her phone page cut his takes, so the session stopped and upgraded the `mia-episode-companion` plugin live. He named that unplanned upgrade as what a viewer can take from the video.
 
 ## A review inside the chronicle
 

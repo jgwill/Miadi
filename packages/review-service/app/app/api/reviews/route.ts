@@ -1,3 +1,4 @@
+import { parseReviewSource } from "@/lib/review-source"
 import { checkToken } from "@/lib/auth-token"
 import { getOrigin, reviewPath } from "@/lib/public-url"
 import { parseVideoId, shortUrl } from "@/lib/youtube"
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
 
     let version
     try {
-      version = await generateAndStoreVersion(review, transcript)
+      version = await generateAndStoreVersion(review, transcript, parseReviewSource((body as { source?: unknown })?.source))
     } catch (genErr) {
       // Keep the stub: an agent can complete it via POST /api/reviews/:id/versions.
       console.log("[v0] review generation failed:", (genErr as Error).message)

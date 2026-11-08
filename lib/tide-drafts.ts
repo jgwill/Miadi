@@ -1,0 +1,323 @@
+/**
+ * What /tide shows of a draft being prepared (jgwill/Miadi#691, Episode 548 S2).
+ *
+ * The readers are Episode 548's (pre-session-draft-audience.md). The author (W1)
+ * may see everything except the words: pane, full session id, the state's reason
+ * and every label. An observer (W3) sees state, team, target session, a short
+ * session id, the version and when it changed, and only the labels its reach
+ * opens (F4): episodes, reviews, foundations and packages, and a ceremony or a
+ * circle only when the observer is seated there. Paths, repositories and issues
+ * stay with the author, because this app cannot tell a private repository from a
+ * public one.
+ *
+ * A ready draft (ironsilk ≥ 0.9.61, Episode 548 R1) carries its moment and window
+ * for both readers: when a session will start is what an observer is there to learn.
+ *
+ * A projection is built field by field from the keys named here, so a `text` key
+ * (or any key a later runtime adds) never reaches the client. React-free and
+ * import-free, so it is tested directly: tests/tide-drafts.test.mjs.
+ */
+
+export type DraftReach = "author" | "observer"
+
+/**
+ * Who reads drafts being prepared, and who decides on them: a set of people in the
+ * community, by permission, not only the author (Guillaume, 2026-10-31). Admins hold
+ * both through their role; anyone else is given them in /admin.
+ */
+export const DRAFTS_READ_PERMISSION = "tide_drafts_read"
+export const DRAFTS_WRITE_PERMISSION = "tide_drafts_write"
+
+/** What the gate knows about a caller of /api/tide/drafts. */
+export interface DraftCaller {
+  /** A named Miadi person: whether their role writes, and the two draft permissions. */
+  person?: { writes: boolean; readsDrafts: boolean; decidesDrafts: boolean }
+  /** No person named, but the write gate admits the request (the writer token, loopback). */
+  writerWithoutPerson?: boolean
+}
+
+/**
+ * The reach a caller reads drafts with, or null when they may not read them.
+ * A named person decides (W1's detail) with `tide_drafts_write` or a role that
+ * writes, as what episodes hold is managed (lib/chronicle-holdings.ts): the
+ * permission admits them below the write tier. With `tide_drafts_read` they read
+ * as an observer (W3), and with neither they read nothing. A request naming
+ * nobody keeps the API gate's answer.
+ */
+export function reachOf(caller: DraftCaller): DraftReach | null {
+  const p = caller.person
+  if (p) {
+    if (p.decidesDrafts || p.writes) return "author"
+    return p.readsDrafts ? "observer" : null
+  }
+  return caller.writerWithoutPerson ? "author" : "observer"
+}
+
+/** Label kinds as `tide drafts list --json` names them. */
+export interface DraftLabels {
+  paths?: string[]
+  packages?: string[]
+  repositories?: string[]
+  addresses?: string[]
+  issues?: string[]
+  team?: string
+}
+
+/** One draft as the client receives it. Absent fields are the ones its reach does not carry. */
+export interface DraftCard {
+  id: string
+  state: string
+  kind: string
+  team: string | null
+  target_session: string | null
+  /** The first 8 characters of the session id the draft started, or null. */
+  session_short: string | null
+  labels: DraftLabels
+  version: number
+  /** A ready draft's moment, ISO UTC; null when a scheduler judges it, or when not ready. */
+  send_at: string | null
+  /** `judged` when a scheduler seat chooses the moment. */
+  scheduler: string | null
+  /** How late after its moment a ready draft may still go, in seconds. Null unless ready. */
+  window_seconds: number | null
+  opened_at: string | null
+  changed_at: string | null
+  /** Author only: the tmux pane that holds the draft, `<session>:<window>.<pane>`. */
+  pane?: string
+  /** Author only: the whole session id. */
+  session_id?: string | null
+  /** Author only: why the draft is in its state (`out of view`). */
+  reason?: string | null
+}
+
+/** Address schemes an observer may open without a seat. */
+const OPEN_SCHEMES = ["miadi-chronicle:", "miadi-review:", "miadi-foundation:"]
+/** Address schemes that need a seat: the observer keeps one only when it is in `openable`. */
+const SEATED_SCHEMES = ["miadi-ceremony:", "miadi-circle:"]
+
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null)
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim().length > 0) : []
+
+/** The ceremony and circle addresses of these drafts, which the route checks against the observer's seats. */
+export function seatedAddresses(raws: readonly unknown[]): string[] {
+  const found = new Set<string>()
+  for (const raw of raws) {
+    const labels = (raw as { labels?: { addresses?: unknown } } | null)?.labels
+    for (const address of strings(labels?.addresses)) {
+      if (SEATED_SCHEMES.some((s) => address.startsWith(s))) found.add(address)
+    }
+  }
+  return [...found]
+}
+
+/** `miadi-ceremony://<uuid>` → `{ kind: "ceremony", id }`, `miadi-circle://circle:…` → `{ kind: "circle", id }`. */
+export function seatedTarget(address: string): { kind: "ceremony" | "circle"; id: string } | null {
+  const m = /^miadi-(ceremony|circle):(?:\/\/)?([^\s/?#]+)$/.exec(address.trim())
+  return m ? { kind: m[1] as "ceremony" | "circle", id: m[2] } : null
+}
+
+function labelsFor(raw: unknown, reach: DraftReach, openable: ReadonlySet<string>): DraftLabels {
+  const src = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
+  const out: DraftLabels = {}
+  const team = str(src.team)
+  if (team) out.team = team
+  const packages = strings(src.packages)
+  if (packages.length) out.packages = packages
+  const addresses = strings(src.addresses).filter(
+    (a) =>
+      reach === "author" ||
+      OPEN_SCHEMES.some((s) => a.startsWith(s)) ||
+      (SEATED_SCHEMES.some((s) => a.startsWith(s)) && openable.has(a)),
+  )
+  if (addresses.length) out.addresses = addresses
+  if (reach === "author") {
+    for (const kind of ["issues", "repositories", "paths"] as const) {
+      const values = strings(src[kind])
+      if (values.length) out[kind] = values
+    }
+  }
+  return out
+}
+
+/**
+ * One draft for one reader. `openable` holds the ceremony and circle addresses an
+ * observer is seated in; the author's projection ignores it. Null for a row with no id.
+ */
+export function projectDraft(raw: unknown, reach: DraftReach, openable: ReadonlySet<string> = new Set()): DraftCard | null {
+  if (!raw || typeof raw !== "object") return null
+  const d = raw as Record<string, unknown>
+  const id = str(d.id)
+  if (!id || !/^[0-9a-f]{4,64}$/.test(id)) return null
+  const sessionId = str(d.session_id)
+  const card: DraftCard = {
+    id,
+    state: str(d.state) ?? "unknown",
+    kind: str(d.kind) ?? "unknown",
+    team: str(d.team),
+    target_session: str(d.target_session),
+    session_short: sessionId ? sessionId.slice(0, 8) : null,
+    labels: labelsFor(d.labels, reach, openable),
+    version: typeof d.version === "number" && Number.isFinite(d.version) ? d.version : 0,
+    send_at: str(d.send_at),
+    scheduler: str(d.scheduler),
+    window_seconds: typeof d.window_seconds === "number" && Number.isFinite(d.window_seconds) ? d.window_seconds : null,
+    opened_at: str(d.opened_at),
+    changed_at: str(d.changed_at),
+  }
+  if (reach === "author") {
+    card.pane = str(d.pane) ?? ""
+    card.session_id = sessionId
+    card.reason = str(d.reason)
+  }
+  return card
+}
+
+export interface DraftListing {
+  drafts: DraftCard[]
+  reach: DraftReach
+  /** Whether shell drafts are in `drafts`. Only the author's listing carries them. */
+  shell: boolean
+  /** Author only: how many open shell drafts tide holds, for the toggle. */
+  shell_count?: number
+}
+
+/**
+ * The listing for one reader: mctgo drafts, and the shell ones when the author
+ * asked for them. Most recently changed first.
+ */
+export function projectDrafts(
+  raws: readonly unknown[],
+  options: { reach: DraftReach; shell?: boolean; openable?: ReadonlySet<string> },
+): DraftListing {
+  const { reach } = options
+  const shell = reach === "author" && options.shell === true
+  const kindOf = (raw: unknown) => (raw as { kind?: unknown } | null)?.kind
+  const drafts = raws
+    .filter((raw) => kindOf(raw) === "mctgo" || (shell && kindOf(raw) === "shell"))
+    .map((raw) => projectDraft(raw, reach, options.openable))
+    .filter((c): c is DraftCard => c !== null)
+    .sort((a, b) => (b.changed_at ?? "").localeCompare(a.changed_at ?? ""))
+  const listing: DraftListing = { drafts, reach, shell }
+  if (reach === "author") listing.shell_count = raws.filter((raw) => kindOf(raw) === "shell").length
+  return listing
+}
+
+/** "4m ago", "3h ago", "2d ago" from an ISO time; "" when it does not parse. */
+export function changedAgo(iso: string | null, now: number = Date.now()): string {
+  const at = iso ? Date.parse(iso) : NaN
+  if (!Number.isFinite(at)) return ""
+  const s = Math.max(0, Math.round((now - at) / 1000))
+  if (s < 60) return "just now"
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`
+  if (s < 86_400) return `${Math.floor(s / 3600)}h ago`
+  return `${Math.floor(s / 86_400)}d ago`
+}
+
+// ── The ready flag (Episode 548 R1, R2) ───────────────────────────────────────
+
+/** The states tide lets a person flag ready: an open draft not already flagged. */
+const FLAGGABLE = new Set(["typing", "parked", "restored"])
+
+/** Whether the card offers "Ready…": a mctgo line naming its session, open and not flagged. */
+export function canFlagReady(card: Pick<DraftCard, "kind" | "state" | "target_session">): boolean {
+  return card.kind === "mctgo" && Boolean(card.target_session) && FLAGGABLE.has(card.state)
+}
+
+/** 3600 → "1 h", 5400 → "1 h 30 min", 1800 → "30 min", 172800 → "2 d"; "" for nothing. */
+export function windowWords(seconds: number | null | undefined): string {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return ""
+  const d = Math.floor(seconds / 86_400)
+  const h = Math.floor((seconds % 86_400) / 3600)
+  const m = Math.round((seconds % 3600) / 60)
+  return [d && `${d} d`, h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ") || `${Math.round(seconds)} s`
+}
+
+/** An ISO time the route passes to `--at`: a date, a time and an offset, so it means one moment. */
+const AT_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})$/
+/** A delay: `90m`, `1h`, `4h30m`, `2d`. */
+const DELAY = /^(?:\d{1,4}[smhd]){1,4}$/
+
+export type ReadyWhen = { at: string } | { in: string } | { judged: true }
+
+/**
+ * The body of POST /api/tide/drafts/<id>/ready, checked: exactly one of
+ * `{ in: "1h" }`, `{ at: "<ISO time with its offset>" }` (later than now), `{ judged: true }`.
+ * A time without an offset is refused: the server's clock would read it, not the person's.
+ */
+export function readyRequest(body: unknown, now: number = Date.now()): { when: ReadyWhen } | { error: string } {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>
+  const given = (["at", "in", "judged"] as const).filter((k) => b[k] !== undefined && b[k] !== null && b[k] !== false)
+  if (given.length !== 1) return { error: "say when, once: { in: \"1h\" }, { at: \"<ISO time with offset>\" } or { judged: true }" }
+  const [key] = given
+  if (key === "judged") return b.judged === true ? { when: { judged: true } } : { error: "judged must be true" }
+  const value = typeof b[key] === "string" ? (b[key] as string).trim() : ""
+  if (key === "in") return DELAY.test(value) ? { when: { in: value } } : { error: "in must be a delay: 90m, 1h, 4h, 2d" }
+  if (!AT_WITH_OFFSET.test(value)) return { error: "at must be an ISO time with its offset, as 2026-10-31T15:00:00-04:00" }
+  const at = Date.parse(value)
+  if (!Number.isFinite(at)) return { error: "at is not a time" }
+  if (at <= now) return { error: "the moment has passed: give a later time" }
+  return { when: { at: value } }
+}
+
+/** A Date as an ISO time in the reader's own clock: `2026-10-31T15:00:00-04:00`. */
+export function isoWithOffset(date: Date): string {
+  const pad = (n: number) => String(Math.abs(n)).padStart(2, "0")
+  const off = -date.getTimezoneOffset()
+  const sign = off >= 0 ? "+" : "-"
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}` +
+    `${sign}${pad(Math.trunc(off / 60))}:${pad(off % 60)}`
+  )
+}
+
+/** `HH:MM` in the reader's clock → the next moment it names: today, or tomorrow once passed. */
+export function nextMoment(hhmm: string, now: Date = new Date()): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim())
+  if (!m) return null
+  const [h, min] = [Number(m[1]), Number(m[2])]
+  if (h > 23 || min > 59) return null
+  const at = new Date(now)
+  at.setHours(h, min, 0, 0)
+  if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1)
+  return isoWithOffset(at)
+}
+
+/**
+ * tide's reason for refusing a draft verb (its `Error: …` line) as an HTTP answer:
+ * 404 no such draft, 400 a prefix naming several or a moment that cannot be, 409 a
+ * draft whose state does not allow it. Anything else is tide failing: 502.
+ */
+export function draftRefusal(said: string): { status: number; error: string } {
+  const error = said.replace(/^[\s\S]*?Error:\s*/, "").trim() || said.trim()
+  if (/^no draft/.test(error)) return { status: 404, error }
+  if (/^more than one draft/.test(error)) return { status: 400, error: `${error}: give more of the id` }
+  if (/moment has passed|say when|not a time|not a duration|Invalid value/i.test(error)) return { status: 400, error }
+  if (/not open|not ready|being typed back|only an open draft|not a mctgo line|not complete/.test(error)) return { status: 409, error }
+  return { status: 502, error }
+}
+
+// ── The author reads the words (Episode 548 PT1, W1) ─────────────────────────
+
+/** The setting that names who types at the prompts of the account this server runs as. */
+export const DRAFTS_AUTHOR_ENV = "MIADI_DRAFTS_AUTHOR"
+
+/** A wheel person id: `node:<kind>:<digits>:<suffix>`. */
+const PERSON_ID = /^node:[a-z]+:\d+:[a-z0-9]+$/
+
+/**
+ * Who authors the drafts in the store this server reads, as a person id, or null.
+ *
+ * W1 in Episode 548 is "the person who types the draft". The account's own person
+ * (#887, `MIADI_ACCOUNT_PERSON` in `~/.miadi/person.env`) is that person when a human
+ * has their own Unix account. An account a person works through (gaia's `mia`, whose
+ * own person is Mia while Guillaume types at its prompts) names its author with
+ * `MIADI_DRAFTS_AUTHOR`, which wins. Anything that is not a person id names nobody.
+ */
+export function draftAuthorOf(source: { setting?: string | null; personEnv?: string | null }): string | null {
+  const setting = source.setting?.trim()
+  if (setting) return PERSON_ID.test(setting) ? setting : null
+  const line = /^\s*(?:export\s+)?MIADI_ACCOUNT_PERSON\s*=\s*["']?([^"'\s#]+)/m.exec(source.personEnv ?? "")
+  return line && PERSON_ID.test(line[1]) ? line[1] : null
+}

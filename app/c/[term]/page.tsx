@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { AdvancedClusterView } from "@/components/advanced-cluster-view"
 import type { Metadata } from "next"
+import { fitTitle, pageTitle } from "@/lib/page-title"
 import { GlyphSearchPanel } from "@/components/glyph-search-panel"
 import { SignInPrompt } from "@/components/community/page-shell"
 import { currentIdentity } from "@/lib/session"
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ term: str
   const decodedTerm = decodeURIComponent(term)
 
   return {
-    title: `Key Cluster: ${decodedTerm}`,
+    title: pageTitle(fitTitle(`Memory ${decodedTerm}`, "Memory")),
     description: `Visualize Redis keys containing "${decodedTerm}" in a cluster view`,
   }
 }

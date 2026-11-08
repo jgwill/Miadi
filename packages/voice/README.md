@@ -29,6 +29,8 @@ needs Python 3 with the `edge-tts` package.
 | export | purpose |
 |---|---|
 | `produce(options, deps?)` | text → Edge-TTS → audio store → ledger. Refuses a message with no answerable `origin` before any audio is made. |
+| `produceDialogue(options, deps?)` | ordered turns `{ persona, text }` → one voice per turn through `produce`, each with `metadata.dialogue = { id, turn, of }`, then one more voice, persona `dialogue`, holding the turns joined with ffmpeg. Refuses an unknown persona, an empty turn or more than 40 turns before any audio is made. |
+| `checkDialogueTurns`, `joinArgs`, `dialogueText`, `dialogueCast` | the pure checks and the ffmpeg arguments behind it |
 | `ASSEMBLY_PERSONAS`, `PERSONA_IDS`, `getPersona` | the personas |
 | `VOICE_MAP`, `resolveVoice`, `isKnownPersona` | persona and language → Edge-TTS voice |
 | `resolveOrigin`, `checkOriginInput`, `requireOrigin`, `originTarget`, `probeOriginTarget` | the return address a message carries, and its validation |
@@ -69,6 +71,7 @@ back to the language's default.
 | `BLOB_READ_WRITE_TOKEN` | unset | selects the Vercel Blob store (needs `@vercel/blob` installed) |
 | `ASSEMBLY_VOICE_PYTHON` | `/usr/bin/python3` | the interpreter that runs the Edge-TTS script |
 | `ASSEMBLY_VOICE_TTS_SCRIPT` | the package's `scripts/tts-generate.py` | the Edge-TTS script |
+| `ASSEMBLY_VOICE_FFMPEG` | `ffmpeg` on `PATH` | joining a dialogue's turns into one track |
 | `ASSEMBLY_VOICE_TTS_TIMEOUT_MS` | `120000` | limit on one generation |
 | `ASSEMBLY_VOICE_MAX_TEXT` | `4000` | longest message, in characters |
 | `ASSEMBLY_VOICE_TMP` | the system temp dir | scratch space during generation |

@@ -6,7 +6,7 @@
  * tools sit between that intention and the bytes on disk. Each of them has
  * silently changed something at least once.
  *
- * The three measurement surfaces stay behind namespaces, because they are
+ * The four measurement surfaces stay behind namespaces, because they are
  * three different subjects and their vocabularies collide on purpose — `read`
  * means one thing for a MIDI file and another for a movement capture, and
  * flattening them into one namespace would force one of them to be renamed to
@@ -25,6 +25,7 @@ export * as midi from "./midi.js"
 export * as movement from "./movement.js"
 export * as fft from "./fft.js"
 export * as audio from "./audio.js"
+export * as voice from "./voice.js"
 
 import * as midiNS from "./midi.js"
 import type { Note } from "./midi.js"

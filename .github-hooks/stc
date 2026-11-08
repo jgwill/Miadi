@@ -393,7 +393,7 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
   
   if [ "$SHOULD_COMMIT" = "true" ]; then
     # The "[coaia]" prefix is load-bearing, not decoration: this commit is
-    # committed AND PUSHED by lib/stc/chart-manager.ts, its text contains
+    # committed AND PUSHED by lib/stc/chart-commit.ts, its text contains
     # "@${BOT_NAME}", and the push comes back as a webhook. The marker is what
     # lib/stc-bot-detector.ts excludes on, and without it the platform steers
     # itself in a loop. Do not remove it.
@@ -498,43 +498,48 @@ case "$BOT_NAME" in
     ;;
 esac
 
-# Create mention JSON
-MENTION_JSON=$(cat <<EOF
-{
-  "id": "$MENTION_ID",
-  "bot": "$BOT_NAME",
-  "timestamp": "$TIMESTAMP",
-  "context": "$CONTEXT",
-  "event_type": "$EVENT_TYPE",
-  "event_id": "${WEBHOOK_EVENT_ID:-unknown}",
-  "repository": "$REPO_FULL_NAME",
-  "issue_number": $ISSUE_NUMBER,
-  "issue_title": "$(echo "$ISSUE_TITLE" | sed 's/"/\\"/g')",
-  "pr_number": $PR_NUMBER,
-  "comment_body": "$(echo "$COMMENT_BODY" | sed 's/"/\\"/g')",
-  "author": "$COMMENT_AUTHOR",
-  "webhook_key": "$WEBHOOK_KEY",
-  "interpretations": {
-    "engineer": "$ENGINEER_INTERP",
-    "ceremony": "$CEREMONY_INTERP",
-    "story_engine": "$STORY_INTERP"
-  },
-  "processed": true,
-  "actions_taken": ["logged", "stored"]
-}
-EOF
-)
+# Create mention JSON. jq builds it: the hand-written heredoc it replaces wrote
+# `"pr_number": ,` whenever the mention was not on a pull request, and a body
+# with a newline was invalid as well, so the store answered 500 "Failed to store
+# mention" on nearly every mention (seen 2026-10-12).
+MENTION_JSON=$(jq -n \
+  --arg id "$MENTION_ID" \
+  --arg bot "$BOT_NAME" \
+  --arg timestamp "$TIMESTAMP" \
+  --arg context "$CONTEXT" \
+  --arg event_type "$EVENT_TYPE" \
+  --arg event_id "${WEBHOOK_EVENT_ID:-unknown}" \
+  --arg repository "$REPO_FULL_NAME" \
+  --arg issue_number "$ISSUE_NUMBER" \
+  --arg issue_title "$ISSUE_TITLE" \
+  --arg pr_number "$PR_NUMBER" \
+  --arg comment_body "$COMMENT_BODY" \
+  --arg author "$COMMENT_AUTHOR" \
+  --arg webhook_key "$WEBHOOK_KEY" \
+  --arg engineer "$ENGINEER_INTERP" \
+  --arg ceremony "$CEREMONY_INTERP" \
+  --arg story_engine "$STORY_INTERP" \
+  '{id:$id, bot:$bot, timestamp:$timestamp, context:$context,
+    event_type:$event_type, event_id:$event_id, repository:$repository,
+    issue_title:$issue_title, comment_body:$comment_body, author:$author,
+    webhook_key:$webhook_key,
+    interpretations:{engineer:$engineer, ceremony:$ceremony, story_engine:$story_engine},
+    processed:true, actions_taken:["logged","stored"]}
+   + (if ($issue_number|test("^[0-9]+$")) then {issue_number:($issue_number|tonumber)} else {} end)
+   + (if ($pr_number|test("^[0-9]+$")) then {pr_number:($pr_number|tonumber)} else {} end)')
 
-# Store via API (background)
-# The writer token is required in production and its absence would be invisible
-# here, since this curl is backgrounded. Failures now land in the webhook log
-# instead of /dev/null. See jgwill/Miadi#556.
-(curl -sS -X POST http://localhost:3335/api/stc/store-mention \
+# Store via API (background). Only a failure is written, on its own line: the
+# response used to be appended raw, mid-way through whatever line came next.
+# The writer token is required in production. See jgwill/Miadi#556.
+(STORE_OUT=$(curl -sS -m 15 -w '\n%{http_code}' -X POST http://localhost:3335/api/stc/store-mention \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer ${MIADI_API_TOKEN_WRITER}" \
-  -d "$MENTION_JSON" >>"$WEBHOOK_OUTPUT_FILE" 2>&1) &
+  -d "$MENTION_JSON" 2>&1)
+ STORE_CODE="${STORE_OUT##*$'\n'}"
+ [ "$STORE_CODE" = "200" ] || \
+   echo "   ⚠ Mention $MENTION_ID not stored (http $STORE_CODE): $(printf '%s' "${STORE_OUT%$'\n'*}" | head -c 300)" >>"$WEBHOOK_OUTPUT_FILE") &
 
-echo "💾 Stored mention: $MENTION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "💾 Storing mention: $MENTION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # STEERING - Hand the mention to the agent in the tmux session
@@ -594,95 +599,6 @@ else
   echo "   ⚠ Could not build steer request (is jq installed?)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 fi
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# NARRATIVE BEAT GENERATION - Create story beat via narrative-bridge API
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-echo "🎭 Generating narrative beat..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-
-# Determine narrative function based on bot
-case "$BOT_NAME" in
-  "stcgoal")
-    NARRATIVE_FUNCTION="goal_established"
-    ACT=1
-    PHASE="setup"
-    ;;
-  "stcissue")
-    NARRATIVE_FUNCTION="conflict_introduced"
-    ACT=2
-    PHASE="confrontation"
-    ;;
-  "stcmastery")
-    NARRATIVE_FUNCTION="growth_milestone"
-    ACT=3
-    PHASE="resolution"
-    ;;
-  "stckin")
-    NARRATIVE_FUNCTION="relationship_mapped"
-    ACT=2
-    PHASE="integration"
-    ;;
-  *)
-    NARRATIVE_FUNCTION="event_processed"
-    ACT=2
-    PHASE="development"
-    ;;
-esac
-
-# Create analysis JSON for narrative beat
-NARRATIVE_ANALYSIS=$(cat <<EOF
-{
-  "engineer": {
-    "intent": "$ENGINEER_INTERP",
-    "confidence": 0.85,
-    "suggested_flows": ["process_webhook", "update_stc_files"],
-    "context": {"workspace": "$WORKSPACE_PATH", "bot": "$BOT_NAME"}
-  },
-  "ceremony": {
-    "intent": "$CEREMONY_INTERP",
-    "confidence": 0.80,
-    "suggested_flows": ["honor_intention", "acknowledge_tension"],
-    "context": {"direction": "east", "medicine": "cedar"}
-  },
-  "story_engine": {
-    "intent": "$NARRATIVE_FUNCTION",
-    "confidence": 0.90,
-    "suggested_flows": ["advance_narrative", "capture_beat"],
-    "context": {"act": $ACT, "phase": "$PHASE"}
-  },
-  "lead_perspective": "story_engine",
-  "coherence_score": 0.85
-}
-EOF
-)
-
-# Create beat request
-CREATE_BEAT_REQUEST=$(cat <<EOF
-{
-  "event_id": "$MENTION_ID",
-  "analysis": $NARRATIVE_ANALYSIS,
-  "raw_payload": {
-    "issue": {"number": $ISSUE_NUMBER, "title": "$(echo "$ISSUE_TITLE" | sed 's/"/\\"/g')"},
-    "repository": "$REPO_FULL_NAME",
-    "bot": "$BOT_NAME",
-    "comment": {"body": "$(echo "$COMMENT_BODY" | head -c 200 | sed 's/"/\\"/g')"}
-  }
-}
-EOF
-)
-
-# Call narrative-bridge API to create beat (background)
-BEAT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/narrative-bridge/create-beat \
-  -H "Content-Type: application/json" \
-  -d "$CREATE_BEAT_REQUEST" 2>/dev/null)
-
-BEAT_ID=$(echo "$BEAT_RESPONSE" | jq -r '.beat_id // "unknown"')
-if [ "$BEAT_ID" != "unknown" ] && [ "$BEAT_ID" != "null" ]; then
-  echo "   🎬 Created narrative beat: $BEAT_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
-else
-  echo "   ⚠ Narrative beat creation skipped (API unavailable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-fi
 
 echo "✅ Unified STC processing complete for @$BOT_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"

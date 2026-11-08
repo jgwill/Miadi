@@ -1,7 +1,7 @@
 /**
  * Movement conducted into musical expression — one source, many listeners.
  *
- * Specification of record: `rispecs/movement-conductor.spec.md` in
+ * Specification of record: `rispecs/movement-conductor/movement-conductor.spec.md` in
  * miadisabelle/gmtermux. The practice it carries forward is Miadi Chronicle
  * Episode 083: body-worn device → `/wek/inputs` → Wekinator, 5–60 Hz, nine
  * channels — with the score kept as a take beside the audio takes.
@@ -54,6 +54,17 @@ export { Conductor } from "./conductor.js"
 export type { ConductorOptions } from "./conductor.js"
 export { MovementCaptureDriver } from "./driver.js"
 export type { MovementCaptureDriverOptions } from "./driver.js"
+export { MovementStudio, movementTakeTlid } from "./studio.js"
+export type {
+  ListedTake,
+  MovementStudioOptions,
+  PerformOptions,
+  ReplayOptions,
+  StudioDetail,
+  StudioState,
+  StudioStatus,
+  StudioTake,
+} from "./studio.js"
 // The take-naming rule, re-exported so a score can be named without knowing
 // which package owns the words.
 export { tlidOf, takeFilename } from "@miadi/capture"

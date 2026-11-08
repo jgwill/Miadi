@@ -3,8 +3,9 @@
  *
  * The filesystem is never addressed by the caller. Episode and item identity
  * are resolved by @miadi/inquiry-weave, which also owns the answer transaction
- * shared with passages and MCP. Reads are public testimony; answers remain a
- * writer-authorized act. Refs: jgwill/Miadi#631, jgwill/Miadi#635.
+ * shared with passages and MCP. Reads are public testimony; an answer needs a
+ * writer, or a person given "Address Episode Attention" in /admin → People.
+ * Refs: jgwill/Miadi#631, jgwill/Miadi#635.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -16,8 +17,11 @@ import {
   getChronicleAttention,
   listChronicleAttention,
 } from "@miadi/inquiry-weave";
-import { mayWrite, requireApiAccess } from "@/lib/api-access";
+import { mayWrite, personAccess } from "@/lib/api-access";
+import { requireMiadiAuth } from "@/lib/api-gate";
 import { communityEpisodes, requestIsSignedIn } from "@/lib/chronicle-audience";
+import { ADDRESS_ATTENTION_PERMISSION } from "@/lib/community/permissions";
+import { may } from "@/lib/identity";
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 
 export const dynamic = "force-dynamic";
@@ -57,17 +61,42 @@ function errorResponse(error: unknown) {
   return noStore({ error: "attention_failed", message }, 500);
 }
 
+/** Would an answer from this caller be admitted? For the `capabilities` answer. */
+async function mayAnswer(request: Request): Promise<boolean> {
+  if (await mayWrite(request)) return true;
+  const access = await personAccess(request, "POST");
+  return access !== null && (await may(access.identity, ADDRESS_ATTENTION_PERMISSION));
+}
+
+/** Null to proceed: a writer, then a person given the permission. A known person without it gets a 403 naming it. */
+async function requireAnswer(request: Request): Promise<Response | null> {
+  const denied = requireMiadiAuth(request, { write: true });
+  if (!denied) return null;
+  const access = await personAccess(request);
+  if (!access) return denied;
+  if (access.tier === "write") return null;
+  if (await may(access.identity, ADDRESS_ATTENTION_PERMISSION)) return null;
+  return noStore(
+    {
+      error: "forbidden",
+      message: `${access.identity.person.name} may not answer Attention. It needs "Address Episode Attention"; an admin gives it in /admin → People → Additional permissions.`,
+      needs: [ADDRESS_ATTENTION_PERMISSION],
+    },
+    403,
+  );
+}
+
 /** List open/all items, or pull one item and its episode-local context. */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   // Chronicle rooms are public, and their Attention record is part of what a
   // community reader may witness. This capability is intentionally narrower
   // than Tide working-state reads: no pane, host, or runtime state is exposed.
-  // The write gate is still evaluated so the host can render an honest answer
+  // The answer gate is still evaluated so the host can render an honest answer
   // or view-only variant without attempting a mutation first.
   const capabilities = {
     view: true,
-    answer: await mayWrite(request),
+    answer: await mayAnswer(request),
   };
   if (params.get("capabilities") === "1") return noStore({ capabilities });
 
@@ -118,7 +147,7 @@ export async function GET(request: NextRequest) {
 
 /** Record one explicit answer, then report both file and wheel truth. */
 export async function POST(request: NextRequest) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireAnswer(request);
   if (denied) return denied;
 
   let body: {

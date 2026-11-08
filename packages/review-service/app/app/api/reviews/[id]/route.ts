@@ -1,8 +1,9 @@
 import { checkToken } from "@/lib/auth-token"
+import { serializeWorkflowFields } from "@/lib/workflow"
 import { getOrigin, reviewPath } from "@/lib/public-url"
+import { getDiverReview, serializeDiverFields } from "@/lib/diver"
 import {
   deleteReview,
-  getReview,
   getVersions,
   getVersion,
 } from "@/lib/reviews-store"
@@ -19,7 +20,7 @@ export async function GET(
   if (authError) return Response.json({ error: authError }, { status: 401 })
 
   const { id } = await params
-  const review = await getReview(id)
+  const review = await getDiverReview(id)
   if (!review) {
     return Response.json({ error: "Review not found." }, { status: 404 })
   }
@@ -39,6 +40,8 @@ export async function GET(
       channel: review.channel,
       review_url: reviewPath(review.id),
       url: `${origin}${reviewPath(review.id)}`,
+      ...serializeDiverFields(review),
+    ...serializeWorkflowFields(review),
       version: {
         version: v.version,
         model: v.model,
@@ -66,6 +69,8 @@ export async function GET(
     transcript_source: review.transcript_source ?? null,
     transcript_updated_at: review.transcript_updated_at ?? null,
     transcript_url: `${origin}/api/reviews/${review.id}/transcript`,
+    ...serializeDiverFields(review),
+    ...serializeWorkflowFields(review),
     versions: versions.map((v) => ({
       version: v.version,
       model: v.model,

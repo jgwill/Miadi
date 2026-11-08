@@ -10,9 +10,10 @@ import {
   YAUPON_ISSUE_REFS,
 } from "./_data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Yaupon — MightyEagle Docs",
+  title: pageTitle("Yaupon"),
   description: "How a Termux/Android device joins the herd at the pinned SHA, oneshot-first.",
 }
 

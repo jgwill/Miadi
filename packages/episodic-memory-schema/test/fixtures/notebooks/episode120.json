@@ -1,0 +1,29 @@
+{
+  "episode": "2026-07-10-episode-120-relational-film-production-media-editor",
+  "notebooks": [
+    {
+      "id": "369b2662-5ad5-4a3d-a96e-ce6a240d74fa",
+      "url": "https://notebook.google.com/notebook/369b2662-5ad5-4a3d-a96e-ce6a240d74fa",
+      "path": "captures/notebook-369b2662-5ad5-4a3d-a96e-ce6a240d74fa",
+      "relation": "cites",
+      "made_by": "miadisabelle/deepdiver 5ef6f00 with /deepdive (miadi-deepdiver 0.2.0), Claude session 6bcbb0be, steered from miadi-chronicle://251 DD9",
+      "sources": [
+        "miadi-review:e29a4fc3-302a-4309-8ad9-39085ee26283 v10",
+        "miadi-review:aa3bb198-59b2-4108-a452-36d25603d5e3 v5",
+        "https://youtu.be/HMXMDDe3HIA",
+        "https://youtu.be/hKe4iiLEPzo"
+      ],
+      "files": [
+        "manifest.json",
+        "asked.md",
+        "README.md",
+        "Fork-and-Harvest-Architecture-Diagram-20261010T001522.webp",
+        "keep/Mapping-Episode-120-20261010T001515.mp4",
+        "Navigable-Research-Experiences--Inside-Episode-120-s-Fork-and-Harvest-Architecture-20261010T001509.md",
+        "Navigable-Research-Experiences--Inside-Episode-120-s-Fork-and-Harvest-Architecture-20261010T001509.html"
+      ],
+      "added": "2026-10-10"
+    }
+  ],
+  "references": []
+}

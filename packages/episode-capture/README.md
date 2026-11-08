@@ -71,6 +71,27 @@ A phone with no signal writes a complete, valid bundle. This library has no netw
 | `unbindBundle` | a take bound to the wrong episode is otherwise unrecoverable except by hand. Refuses a registered bundle unless forced. |
 | `unhashed` as a distinct verdict | a file whose digest was never recorded has not been verified; reporting it `ok` would be a claim nobody measured. |
 
+## Reading an episode's takes
+
+`readEpisodeTakes(episodeDir, options)` is the view a room shows: each take, newest
+first, with its audio (`present` or not, its size, type and `durationSeconds`) and
+each transcript (its `text`, or `missing`: `absent`, `unreadable` or `too-large`).
+
+```js
+const takes = await readEpisodeTakes(episodeDir, {
+  resolve: (relativePath) => vesselPathOrUndefined(relativePath),   // default: this package's containment
+  durationOf: (path) => probeDurationSeconds(path),                 // only when capture.json has none
+})
+```
+
+The default `resolve` follows no symlink at any segment and never leaves the
+episode. Bundles that are not takes (a screenwalk's `capture.json`, a corrupt one)
+are skipped.
+
+`storeCaptureBundle(…, { durationSeconds })` records how long the audio plays,
+measured from the file. A take stored again with the same bytes keeps the
+duration it had.
+
 ## Compatibility
 
 Bundles match the format the earlier Pixel Recorder wrote, key for key, including each

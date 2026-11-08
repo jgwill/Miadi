@@ -11,6 +11,7 @@
   "dependencies": {
     "@ai-sdk/google": "^4.0.53",
     "@base-ui/react": "^1.5.0",
+    "@miadi/reference-ui": "^0.2.4",
     "@neondatabase/serverless": "^1.1.0",
     "@uiw/react-md-editor": "^4.1.2",
     "@vercel/analytics": "1.6.1",

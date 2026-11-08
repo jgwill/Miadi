@@ -125,6 +125,69 @@ class MiadiReviewTests(unittest.TestCase):
                 request.get_header("Authorization"), "Bearer test-token"
             )
 
+    def test_diver_ready_puts_the_flag_with_who_and_which_version(self):
+        review_id = "6a2b5b59-b04c-4068-886f-01b1797da455"
+        with mock.patch.dict(
+            os.environ, {"MIADI_REVIEW_TOKEN": "test-token"}, clear=True
+        ), mock.patch.object(
+            miadi_review.urllib.request,
+            "urlopen",
+            return_value=FakeResponse({"id": review_id, "diver_ready_version": 3}),
+        ) as urlopen:
+            result = miadi_review.set_diver_ready(
+                miadi_review.DEFAULT_BASE_URL, review_id, True, version=3, by="Kherix", timeout=10.0
+            )
+        self.assertEqual(result["diver_ready_version"], 3)
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.method, "PUT")
+        self.assertTrue(request.full_url.endswith(f"/api/reviews/{review_id}/diver"))
+        self.assertEqual(json.loads(request.data), {"ready": True, "by": "Kherix", "version": 3})
+        with self.assertRaises(miadi_review.ClientError):
+            miadi_review.set_diver_ready(miadi_review.DEFAULT_BASE_URL, "nope", True, version=None, by=None, timeout=1.0)
+
+    def test_workflow_signs_the_event_the_factory_checks(self):
+        import hashlib
+        import hmac
+
+        review_id = "a425d070-fc40-43a1-8a26-024a290e8c95"
+        public = FakeResponse({"id": review_id, "latest_version": 2, "title": "Tide Cockpit", "video_url": "https://youtu.be/8C08qABRkhQ"})
+        factory = FakeResponse({"dryRun": True, "state": "queued", "kind": "ui-screenwalk"})
+        with mock.patch.dict(
+            os.environ, {"MIADI_FACTORY_WEBHOOK_SECRET": "s3cret"}, clear=True
+        ), mock.patch.object(miadi_review.urllib.request, "urlopen", side_effect=[public, factory]) as urlopen:
+            result = miadi_review.request_workflow(
+                miadi_review.DEFAULT_BASE_URL, "http://127.0.0.1:3335", review_id, "ui-screenwalk",
+                version=None, by="Mia", withdraw=False, dry_run=True, timeout=5.0,
+            )
+        self.assertEqual(result["state"], "queued")
+        request = urlopen.call_args_list[1].args[0]
+        self.assertEqual(request.full_url, "http://127.0.0.1:3335/api/factory/review-workflow")
+        self.assertEqual(request.method, "POST")
+        body = json.loads(request.data)
+        self.assertEqual(body["event"], "review.workflow_requested")
+        self.assertEqual(body["kind"], "ui-screenwalk")
+        self.assertEqual(body["review"], {"id": review_id, "version": 2, "title": "Tide Cockpit", "video_url": "https://youtu.be/8C08qABRkhQ"})
+        self.assertEqual(body["requested_by"], {"kind": "agent", "name": "Mia"})
+        expected = hmac.new(b"s3cret", request.data, hashlib.sha256).hexdigest()
+        self.assertEqual(request.get_header("X-miadi-signature"), f"sha256={expected}")
+        self.assertEqual(request.get_header("X-miadi-dry-run"), "1")
+        self.assertNotIn("s3cret", json.dumps(result))
+        with self.assertRaises(miadi_review.ClientError):
+            miadi_review.request_workflow(
+                miadi_review.DEFAULT_BASE_URL, "http://127.0.0.1:3335", review_id, "UI walk; run",
+                version=None, by=None, withdraw=False, dry_run=True, timeout=1.0,
+            )
+
+    def test_workflow_secret_comes_from_the_factory_env_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_file = Path(directory) / ".env"
+            env_file.write_text("MIADI_FACTORY_WEBHOOK_SECRET='from-file'\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"MIADI_SRC": directory, "MIADI_REVIEW_ENV_FILE": str(Path(directory) / "none")}, clear=True):
+                self.assertEqual(miadi_review.require_factory_secret(), "from-file")
+            with mock.patch.dict(os.environ, {"MIADI_FACTORY_ENV_FILE": str(Path(directory) / "none")}, clear=True):
+                with self.assertRaises(miadi_review.ClientError):
+                    miadi_review.require_factory_secret()
+
     def test_delete_requires_exact_confirmation_and_uses_delete_endpoint(self):
         review_id = "ed847495-ff08-43c0-905d-6ca6af43991f"
         with mock.patch.dict(

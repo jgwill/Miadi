@@ -106,6 +106,45 @@ const cases = {
     }),
     transport: deliverer,
   },
+  "threads beside blocks: notes, word marks, reactions, unplaced": {
+    state: initialState({
+      doc,
+      marks: [
+        { id: "t1", author: "w", author_name: "William", text: "name the <route>", quote: "## Package the <annotator> & more", created_at: null },
+        { id: "t2", author: "m", author_name: "Mia", text: "👍", quote: "## Package the <annotator> & more", created_at: null },
+        { id: "t6", author: "p", author_name: "William", text: "👍", quote: "", block: 2, created_at: null },
+        { id: "t3", author: "a", author_name: "Ava", text: "👎", quote: "```ts\nmount(root)\n```", created_at: null },
+        { id: "t4", author: "m", author_name: "Mia", author_basis: "typed", author_by: "p", author_by_name: "William", text: "which types?", quote: "\"types\"", created_at: null },
+        { id: "t5", author: null, author_name: null, text: "elsewhere", quote: "not in this reply", created_at: null },
+      ],
+    }),
+    signedAs: { id: "p", name: "William" },
+  },
+  "head hidden, reacting under way": {
+    state: initialState({ doc, marking: true, selected: 2, note: "draft" }),
+    hideHead: true,
+  },
+  "inline: nothing picked, every block has its reply button": {
+    state: initialState({ doc, marks, review }),
+    transport: deliverer,
+    composer: "inline",
+  },
+  "inline: the note box under the picked block, signed, review folded": {
+    state: initialState({ doc, selected: 1, note: "tighten <this>", marks, review }),
+    signedAs: { id: "p", name: "William" },
+    transport: deliverer,
+    composer: "inline",
+  },
+  "inline: a quote names itself, a mark error stays in the box": {
+    state: initialState({
+      doc,
+      selected: 2,
+      quote: { exact: "mount(root)", prefix: "```ts\n" },
+      kind: "delete",
+      errors: { load: null, mark: "select words first", deliver: null },
+    }),
+    composer: "inline",
+  },
   "custom labels and theme, toggle hidden": {
     state: initialState({ doc, marks, review }),
     transport: deliverer,
@@ -131,6 +170,8 @@ for (const [name, input] of Object.entries(cases)) {
         theme: input.theme,
         className: input.className,
         initialState: input.state,
+        hideHead: input.hideHead,
+        composer: input.composer,
       }),
     );
     const core = renderAnnotatorHtml({
@@ -140,6 +181,8 @@ for (const [name, input] of Object.entries(cases)) {
       theme: input.theme,
       className: input.className,
       canDeliver: typeof transport.deliver === "function",
+      hideHead: input.hideHead,
+      composer: input.composer,
     });
     assert.equal(skeleton(react), skeleton(core));
   });

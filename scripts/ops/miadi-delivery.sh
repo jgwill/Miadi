@@ -36,7 +36,7 @@ ILEX="${MIADI_DELIVERY_ILEX_HOST:-ilex}"
 TIDE_VENV="${MIADI_TIDE_VENV:-$HOME/.local/share/tide-runtime/venv}"
 JGI_PIP="${MIADI_DELIVERY_JGI_PIP:-/home/jgi/anaconda3/bin/pip}"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/miadi-delivery"
-SCOPE='^(@miadi/|@medicine-wheel/|mia-co$|passages$)'
+SCOPE='^(@miadi/|@medicine-wheel/|mia-co$|passages$|coaiajs$)'
 
 DRY=0 ACCEPT=0 POST=1 ONLY=""
 while [ $# -gt 0 ]; do
@@ -229,6 +229,13 @@ part_apt() {
     carried=$(dpkg-deb --fsys-tarfile "$deb" | tar -t | sed -n 's#.*/ironsilk-\([0-9.]*\)-py3.*#\1#p' | head -1)
     [ "$carried" = "$pypi" ] || hold apt "miadi-tide $cand carries ironsilk $carried, PyPI has $pypi: bump miadi-tide, build, test, publish"
   fi
+  # miadi-chronicle-client's MCP servers follow the episode kit plugin's pins. kit-mcp-upgrade.sh moves
+  # the plugin; the deb drifted behind it unseen twice (jgwill/miadi-orchestration-kit#94).
+  local spec drift=()
+  for spec in $(grep -oE '@(miadi|medicine-wheel)/[a-z-]+@[0-9][0-9.]*' "$KIT/claude/miadi-chronicle-episode-kit/.mcp.json" 2>/dev/null | sort -u); do
+    grep -qxF "$spec" "$KIT/packages/miadi/deb/prep/miadi-chronicle-client.packages" || drift+=("$spec")
+  done
+  [ ${#drift[@]} -eq 0 ] || hold apt "miadi-chronicle-client does not pin the plugin's ${drift[*]}: move prep/miadi-chronicle-client.packages, bump, build, test, publish"
   [ ${#up[@]} -eq 0 ] && { say apt "installed miadi* debs current"; return; }
   [ "$DRY" = 1 ] && return
   sudo -n apt-get install -y -qq --only-upgrade --no-install-recommends "${up[@]}" >/dev/null 2>&1 \

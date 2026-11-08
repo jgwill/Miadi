@@ -1,0 +1,2616 @@
+
+> @medicine-wheel/app@0.27.2 publish:all
+> npm run prepublishOnly && node scripts/publish-workspaces.mjs && npm publish --access public --ignore-scripts
+
+
+> @medicine-wheel/app@0.27.2 prepublishOnly
+> npm run clean:packages && npm run build:packages && npm run build:cli
+
+
+> @medicine-wheel/app@0.27.2 clean:packages
+> npm run clean --workspaces --if-present
+
+
+> @medicine-wheel/ontology-core@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/episode-vessel@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/episode-ui@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/infra@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/capabilities@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/developer-repository-mapping@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/events@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/creative-orientation@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/session-reader@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/ceremony-protocol@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/storage-provider@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/memory@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/client@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/honcho@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/data-store@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/data-store-postgres@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/graph-viz@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/importance-unit@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/narrative-engine@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/narrative-cluster@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/perception-layer@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/prompt-decomposition@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/relational-index@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/relational-query@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/ui-components@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/brainstorming@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/gap-analysis@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/creative-problem-solving@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/community-review@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/consent-lifecycle@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/community-identity@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/fire-keeper@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/transformation-tracker@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/ceremonial-diary@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/github-ceremony@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/mcp@4.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/app@0.27.2 build:packages
+> npm run build -w src/ontology-core -w src/creative-orientation && npm run build --workspaces --if-present
+
+
+> @medicine-wheel/ontology-core@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/creative-orientation@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/ontology-core@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/episode-vessel@0.27.2 build
+> tsc -p tsconfig.json
+
+
+> @medicine-wheel/episode-ui@0.27.2 build
+> rm -rf dist && tsc -p tsconfig.json && esbuild src/browser.ts --bundle --preserve-symlinks --format=esm --minify --target=es2020 --outfile=dist/browser/episode-files.js
+
+
+  dist/browser/episode-files.js  556.2kb
+
+⚡ Done in 180ms
+
+> @medicine-wheel/infra@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/capabilities@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/developer-repository-mapping@0.27.2 build
+> tsc && node -e "require('fs').chmodSync('dist/cli.js', 0o755)"
+
+
+> @medicine-wheel/events@0.27.2 build
+> tsc && node scripts/write-schema.cjs && node -e "require('fs').chmodSync('dist/cli.js', 0o755)"
+
+[events] wrote schema/wheel-events.schema.json and asyncapi.json
+
+> @medicine-wheel/creative-orientation@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/session-reader@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/ceremony-protocol@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/storage-provider@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/memory@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/client@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/honcho@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/data-store@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/data-store-postgres@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/graph-viz@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/importance-unit@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/narrative-engine@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/narrative-cluster@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/perception-layer@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/prompt-decomposition@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/relational-index@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/relational-query@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/ui-components@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/brainstorming@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/gap-analysis@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/creative-problem-solving@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/community-review@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/consent-lifecycle@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/community-identity@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/fire-keeper@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/transformation-tracker@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/ceremonial-diary@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/github-ceremony@0.27.2 build
+> tsc
+
+
+> @medicine-wheel/mcp@4.27.2 build
+> tsc && node -e "try { require('fs').chmodSync('dist/index.js', 0o755); } catch (e) { console.warn('[mcp] chmod skipped (non-fatal):', e.message); }"
+
+
+> @medicine-wheel/app@0.27.2 build:cli
+> tsc -p tsconfig.cli.json && node -e "for (const f of ['dist/cli/mw.js','dist/cli/mwsrv.js']) { try { require('fs').chmodSync(f, 0o755); } catch (e) { console.warn('[cli] chmod skipped (non-fatal):', e.message); } }"
+
+
+📦 Publishing @medicine-wheel/mcp
+
+> @medicine-wheel/mcp@4.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/mcp@4.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/mcp@4.27.2 build
+> tsc && node -e "try { require('fs').chmodSync('dist/index.js', 0o755); } catch (e) { console.warn('[mcp] chmod skipped (non-fatal):', e.message); }"
+
+npm notice
+npm notice 📦  @medicine-wheel/mcp@4.27.2
+npm notice Tarball Contents
+npm notice 305B dist/all-tools.d.ts
+npm notice 214B dist/all-tools.d.ts.map
+npm notice 1.8kB dist/all-tools.js
+npm notice 1.3kB dist/all-tools.js.map
+npm notice 1.6kB dist/ceremony-binding.d.ts
+npm notice 537B dist/ceremony-binding.d.ts.map
+npm notice 2.2kB dist/ceremony-binding.js
+npm notice 1.4kB dist/ceremony-binding.js.map
+npm notice 11.1kB dist/http-store.d.ts
+npm notice 8.6kB dist/http-store.d.ts.map
+npm notice 21.0kB dist/http-store.js
+npm notice 18.3kB dist/http-store.js.map
+npm notice 66B dist/index.d.ts
+npm notice 104B dist/index.d.ts.map
+npm notice 4.7kB dist/index.js
+npm notice 4.7kB dist/index.js.map
+npm notice 11.6kB dist/jsonl-store.d.ts
+npm notice 9.1kB dist/jsonl-store.d.ts.map
+npm notice 22.2kB dist/jsonl-store.js
+npm notice 22.4kB dist/jsonl-store.js.map
+npm notice 3.4kB dist/node-search.d.ts
+npm notice 598B dist/node-search.d.ts.map
+npm notice 7.4kB dist/node-search.js
+npm notice 4.4kB dist/node-search.js.map
+npm notice 118B dist/prompts/index.d.ts
+npm notice 202B dist/prompts/index.d.ts.map
+npm notice 8.8kB dist/prompts/index.js
+npm notice 2.6kB dist/prompts/index.js.map
+npm notice 4.6kB dist/relational-web.d.ts
+npm notice 1.4kB dist/relational-web.d.ts.map
+npm notice 6.0kB dist/relational-web.js
+npm notice 4.6kB dist/relational-web.js.map
+npm notice 124B dist/resources/index.d.ts
+npm notice 204B dist/resources/index.d.ts.map
+npm notice 23.8kB dist/resources/index.js
+npm notice 5.7kB dist/resources/index.js.map
+npm notice 939B dist/store.d.ts
+npm notice 309B dist/store.d.ts.map
+npm notice 1.8kB dist/store.js
+npm notice 944B dist/store.js.map
+npm notice 445B dist/tools/ceremony-lifecycle.d.ts
+npm notice 244B dist/tools/ceremony-lifecycle.d.ts.map
+npm notice 15.9kB dist/tools/ceremony-lifecycle.js
+npm notice 9.0kB dist/tools/ceremony-lifecycle.js.map
+npm notice 388B dist/tools/coordination.d.ts
+npm notice 232B dist/tools/coordination.d.ts.map
+npm notice 17.2kB dist/tools/coordination.js
+npm notice 9.4kB dist/tools/coordination.js.map
+npm notice 415B dist/tools/discovery.d.ts
+npm notice 225B dist/tools/discovery.d.ts.map
+npm notice 31.0kB dist/tools/discovery.js
+npm notice 17.3kB dist/tools/discovery.js.map
+npm notice 115B dist/tools/east.d.ts
+npm notice 198B dist/tools/east.d.ts.map
+npm notice 14.6kB dist/tools/east.js
+npm notice 4.6kB dist/tools/east.js.map
+npm notice 386B dist/tools/epistemic.d.ts
+npm notice 223B dist/tools/epistemic.d.ts.map
+npm notice 7.3kB dist/tools/epistemic.js
+npm notice 4.3kB dist/tools/epistemic.js.map
+npm notice 416B dist/tools/governance-transformation.d.ts
+npm notice 258B dist/tools/governance-transformation.d.ts.map
+npm notice 9.2kB dist/tools/governance-transformation.js
+npm notice 5.5kB dist/tools/governance-transformation.js.map
+npm notice 774B dist/tools/honcho.d.ts
+npm notice 224B dist/tools/honcho.d.ts.map
+npm notice 12.4kB dist/tools/honcho.js
+npm notice 7.7kB dist/tools/honcho.js.map
+npm notice 2.5kB dist/tools/infrastructure.d.ts
+npm notice 271B dist/tools/infrastructure.d.ts.map
+npm notice 58.4kB dist/tools/infrastructure.js
+npm notice 34.3kB dist/tools/infrastructure.js.map
+npm notice 1.5kB dist/tools/inquiry-weaves.d.ts
+npm notice 1.6kB dist/tools/inquiry-weaves.d.ts.map
+npm notice 5.2kB dist/tools/inquiry-weaves.js
+npm notice 3.9kB dist/tools/inquiry-weaves.js.map
+npm notice 345B dist/tools/integrations.d.ts
+npm notice 232B dist/tools/integrations.d.ts.map
+npm notice 49.7kB dist/tools/integrations.js
+npm notice 27.9kB dist/tools/integrations.js.map
+npm notice 763B dist/tools/memory.d.ts
+npm notice 223B dist/tools/memory.d.ts.map
+npm notice 16.1kB dist/tools/memory.js
+npm notice 13.7kB dist/tools/memory.js.map
+npm notice 117B dist/tools/north.d.ts
+npm notice 200B dist/tools/north.d.ts.map
+npm notice 23.3kB dist/tools/north.js
+npm notice 7.3kB dist/tools/north.js.map
+npm notice 1.1kB dist/tools/orientation.d.ts
+npm notice 242B dist/tools/orientation.d.ts.map
+npm notice 15.3kB dist/tools/orientation.js
+npm notice 5.4kB dist/tools/orientation.js.map
+npm notice 1.9kB dist/tools/plan-perspectives.d.ts
+npm notice 1.9kB dist/tools/plan-perspectives.d.ts.map
+npm notice 5.8kB dist/tools/plan-perspectives.js
+npm notice 4.2kB dist/tools/plan-perspectives.js.map
+npm notice 368B dist/tools/reasoning-observability.d.ts
+npm notice 253B dist/tools/reasoning-observability.d.ts.map
+npm notice 3.7kB dist/tools/reasoning-observability.js
+npm notice 2.3kB dist/tools/reasoning-observability.js.map
+npm notice 117B dist/tools/south.d.ts
+npm notice 200B dist/tools/south.d.ts.map
+npm notice 15.8kB dist/tools/south.js
+npm notice 5.1kB dist/tools/south.js.map
+npm notice 3.3kB dist/tools/structural-tension.d.ts
+npm notice 1.7kB dist/tools/structural-tension.d.ts.map
+npm notice 85.2kB dist/tools/structural-tension.js
+npm notice 54.1kB dist/tools/structural-tension.js.map
+npm notice 115B dist/tools/west.d.ts
+npm notice 198B dist/tools/west.d.ts.map
+npm notice 18.6kB dist/tools/west.js
+npm notice 5.4kB dist/tools/west.js.map
+npm notice 1.8kB dist/types.d.ts
+npm notice 1.1kB dist/types.d.ts.map
+npm notice 287B dist/types.js
+npm notice 116B dist/types.js.map
+npm notice 848B dist/validate-args.d.ts
+npm notice 247B dist/validate-args.d.ts.map
+npm notice 1.0kB dist/validate-args.js
+npm notice 472B dist/validate-args.js.map
+npm notice 1.3kB dist/validators/index.d.ts
+npm notice 395B dist/validators/index.d.ts.map
+npm notice 38.2kB dist/validators/index.js
+npm notice 15.9kB dist/validators/index.js.map
+npm notice 2.2kB package.json
+npm notice 477B tsconfig.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/mcp
+npm notice version: 4.27.2
+npm notice filename: medicine-wheel-mcp-4.27.2.tgz
+npm notice package size: 198.6 kB
+npm notice unpacked size: 935.2 kB
+npm notice shasum: 427af5ed103eaef4bb850b2d1b234e21b893a7f7
+npm notice integrity: sha512-W5OSk1+4bgbUH[...]mVwlzUSzrVMXA==
+npm notice total files: 126
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/mcp@4.27.2
+
+📦 Publishing @medicine-wheel/brainstorming
+
+> @medicine-wheel/brainstorming@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/brainstorming@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/brainstorming@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/brainstorming@0.27.2
+npm notice Tarball Contents
+npm notice 2.7kB ALPHA.md
+npm notice 4.0kB README.md
+npm notice 3.8kB dist/index.d.ts
+npm notice 1.8kB dist/index.d.ts.map
+npm notice 5.1kB dist/index.js
+npm notice 3.1kB dist/index.js.map
+npm notice 1.3kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/brainstorming
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-brainstorming-0.27.2.tgz
+npm notice package size: 7.3 kB
+npm notice unpacked size: 21.8 kB
+npm notice shasum: 162d8581599dd9eacda67ce2ecff244630a2ee37
+npm notice integrity: sha512-ZlJB3P8NX93GU[...]Px1P+bo0c1rEg==
+npm notice total files: 7
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/brainstorming@0.27.2
+
+📦 Publishing @medicine-wheel/capabilities
+
+> @medicine-wheel/capabilities@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/capabilities@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/capabilities@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/capabilities@0.27.2
+npm notice Tarball Contents
+npm notice 2.2kB README.md
+npm notice 1.4kB dist/index.d.ts
+npm notice 630B dist/index.d.ts.map
+npm notice 4.1kB dist/index.js
+npm notice 589B dist/index.js.map
+npm notice 5.5kB dist/schemas.d.ts
+npm notice 947B dist/schemas.d.ts.map
+npm notice 3.9kB dist/schemas.js
+npm notice 2.8kB dist/schemas.js.map
+npm notice 1.0kB dist/shared.d.ts
+npm notice 358B dist/shared.d.ts.map
+npm notice 1.6kB dist/shared.js
+npm notice 1.2kB dist/shared.js.map
+npm notice 1.1kB dist/statement.d.ts
+npm notice 515B dist/statement.d.ts.map
+npm notice 1.5kB dist/statement.js
+npm notice 883B dist/statement.js.map
+npm notice 4.2kB dist/types.d.ts
+npm notice 1.3kB dist/types.d.ts.map
+npm notice 1.0kB dist/types.js
+npm notice 173B dist/types.js.map
+npm notice 1.4kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/capabilities
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-capabilities-0.27.2.tgz
+npm notice package size: 10.8 kB
+npm notice unpacked size: 38.4 kB
+npm notice shasum: c8889aa293999266bc97eb89fa2343a7a3475aca
+npm notice integrity: sha512-ShhzaZSQAu9dB[...]vPr+nIKavOiVw==
+npm notice total files: 22
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/capabilities@0.27.2
+
+📦 Publishing @medicine-wheel/ceremonial-diary
+
+> @medicine-wheel/ceremonial-diary@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/ceremonial-diary@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/ceremonial-diary@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/ceremonial-diary@0.27.2
+npm notice Tarball Contents
+npm notice 2.6kB README.md
+npm notice 2.2kB dist/create.d.ts
+npm notice 1.5kB dist/create.d.ts.map
+npm notice 2.8kB dist/create.js
+npm notice 2.3kB dist/create.js.map
+npm notice 1.2kB dist/index.d.ts
+npm notice 260B dist/index.d.ts.map
+npm notice 1.2kB dist/index.js
+npm notice 258B dist/index.js.map
+npm notice 789B dist/markdown.d.ts
+npm notice 524B dist/markdown.d.ts.map
+npm notice 4.2kB dist/markdown.js
+npm notice 4.5kB dist/markdown.js.map
+npm notice 1.2kB dist/query.d.ts
+npm notice 750B dist/query.d.ts.map
+npm notice 1.1kB dist/query.js
+npm notice 896B dist/query.js.map
+npm notice 2.0kB dist/relate.d.ts
+npm notice 853B dist/relate.d.ts.map
+npm notice 4.2kB dist/relate.js
+npm notice 2.9kB dist/relate.js.map
+npm notice 1.5kB dist/stats.d.ts
+npm notice 981B dist/stats.d.ts.map
+npm notice 2.6kB dist/stats.js
+npm notice 2.9kB dist/stats.js.map
+npm notice 1.7kB dist/types.d.ts
+npm notice 808B dist/types.d.ts.map
+npm notice 2.1kB dist/types.js
+npm notice 875B dist/types.js.map
+npm notice 1.9kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/ceremonial-diary
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-ceremonial-diary-0.27.2.tgz
+npm notice package size: 14.5 kB
+npm notice unpacked size: 53.4 kB
+npm notice shasum: 3f83c3c54803c7e8c5f801507fdbc5b6954f91e7
+npm notice integrity: sha512-rQmAUEQ5J6RU1[...]yaMPfmfIyteDA==
+npm notice total files: 30
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/ceremonial-diary@0.27.2
+
+📦 Publishing @medicine-wheel/ceremony-protocol
+
+> @medicine-wheel/ceremony-protocol@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/ceremony-protocol@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/ceremony-protocol@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/ceremony-protocol@0.27.2
+npm notice Tarball Contents
+npm notice 3.2kB README.md
+npm notice 4.0kB dist/index.d.ts
+npm notice 2.0kB dist/index.d.ts.map
+npm notice 8.1kB dist/index.js
+npm notice 4.6kB dist/index.js.map
+npm notice 2.2kB dist/production.d.ts
+npm notice 1.2kB dist/production.d.ts.map
+npm notice 4.5kB dist/production.js
+npm notice 2.6kB dist/production.js.map
+npm notice 1.1kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/ceremony-protocol
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-ceremony-protocol-0.27.2.tgz
+npm notice package size: 9.0 kB
+npm notice unpacked size: 33.3 kB
+npm notice shasum: b75b9a2874f62a73198c29edcbef3fdb7432cc21
+npm notice integrity: sha512-kdMal0SNLoslP[...]9fh1UUaLLbsgw==
+npm notice total files: 10
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/ceremony-protocol@0.27.2
+
+📦 Publishing @medicine-wheel/client
+
+> @medicine-wheel/client@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/client@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/client@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/client@0.27.2
+npm notice Tarball Contents
+npm notice 3.5kB README.md
+npm notice 11.1kB dist/index.d.ts
+npm notice 7.2kB dist/index.d.ts.map
+npm notice 18.5kB dist/index.js
+npm notice 16.9kB dist/index.js.map
+npm notice 1.4kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/client
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-client-0.27.2.tgz
+npm notice package size: 14.3 kB
+npm notice unpacked size: 58.7 kB
+npm notice shasum: 5f345bd71252b479379d0cd1da80252114fc4c4b
+npm notice integrity: sha512-2mMhIt3QyM5+6[...]ZUQ4KsQv83C3Q==
+npm notice total files: 6
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/client@0.27.2
+
+📦 Publishing @medicine-wheel/community-identity
+
+> @medicine-wheel/community-identity@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/community-identity@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/community-identity@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/community-identity@0.27.2
+npm notice Tarball Contents
+npm notice 4.7kB README.md
+npm notice 2.7kB dist/audit.d.ts
+npm notice 1.8kB dist/audit.d.ts.map
+npm notice 3.6kB dist/audit.js
+npm notice 3.9kB dist/audit.js.map
+npm notice 9.5kB dist/circles.d.ts
+npm notice 2.6kB dist/circles.d.ts.map
+npm notice 9.1kB dist/circles.js
+npm notice 8.2kB dist/circles.js.map
+npm notice 2.4kB dist/config.d.ts
+npm notice 1.5kB dist/config.d.ts.map
+npm notice 5.1kB dist/config.js
+npm notice 4.2kB dist/config.js.map
+npm notice 2.3kB dist/credentials.d.ts
+npm notice 1.5kB dist/credentials.d.ts.map
+npm notice 4.2kB dist/credentials.js
+npm notice 3.8kB dist/credentials.js.map
+npm notice 4.1kB dist/episode-circle.d.ts
+npm notice 1.6kB dist/episode-circle.d.ts.map
+npm notice 5.9kB dist/episode-circle.js
+npm notice 4.2kB dist/episode-circle.js.map
+npm notice 1.0kB dist/index.d.ts
+npm notice 298B dist/index.d.ts.map
+npm notice 1.9kB dist/index.js
+npm notice 242B dist/index.js.map
+npm notice 4.3kB dist/invitations.d.ts
+npm notice 2.7kB dist/invitations.d.ts.map
+npm notice 5.6kB dist/invitations.js
+npm notice 5.5kB dist/invitations.js.map
+npm notice 5.3kB dist/people.d.ts
+npm notice 2.1kB dist/people.d.ts.map
+npm notice 6.4kB dist/people.js
+npm notice 4.9kB dist/people.js.map
+npm notice 1.6kB dist/roles.d.ts
+npm notice 811B dist/roles.d.ts.map
+npm notice 3.1kB dist/roles.js
+npm notice 2.0kB dist/roles.js.map
+npm notice 1.4kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/community-identity
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-community-identity-0.27.2.tgz
+npm notice package size: 33.2 kB
+npm notice unpacked size: 136.1 kB
+npm notice shasum: 8127933cda4145b188c89ce346bd17a9d9e41421
+npm notice integrity: sha512-0wAW8ht3QmAAk[...]vl/iGIQ/eoEuQ==
+npm notice total files: 38
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/community-identity@0.27.2
+
+📦 Publishing @medicine-wheel/community-review
+
+> @medicine-wheel/community-review@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/community-review@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/community-review@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/community-review@0.27.2
+npm notice Tarball Contents
+npm notice 4.9kB README.md
+npm notice 2.0kB dist/accountability.d.ts
+npm notice 1.0kB dist/accountability.d.ts.map
+npm notice 7.1kB dist/accountability.js
+npm notice 5.0kB dist/accountability.js.map
+npm notice 1.3kB dist/circle.d.ts
+npm notice 737B dist/circle.d.ts.map
+npm notice 2.6kB dist/circle.js
+npm notice 1.7kB dist/circle.js.map
+npm notice 1.7kB dist/consensus.d.ts
+npm notice 962B dist/consensus.d.ts.map
+npm notice 5.0kB dist/consensus.js
+npm notice 3.2kB dist/consensus.js.map
+npm notice 1.3kB dist/elder.d.ts
+npm notice 570B dist/elder.d.ts.map
+npm notice 3.0kB dist/elder.js
+npm notice 1.9kB dist/elder.js.map
+npm notice 1.6kB dist/index.d.ts
+npm notice 1.1kB dist/index.d.ts.map
+npm notice 7.6kB dist/index.js
+npm notice 1.1kB dist/index.js.map
+npm notice 1.1kB dist/outcomes.d.ts
+npm notice 533B dist/outcomes.d.ts.map
+npm notice 2.8kB dist/outcomes.js
+npm notice 1.5kB dist/outcomes.js.map
+npm notice 15.6kB dist/schemas.d.ts
+npm notice 1.2kB dist/schemas.d.ts.map
+npm notice 3.2kB dist/schemas.js
+npm notice 2.3kB dist/schemas.js.map
+npm notice 2.1kB dist/storyteller.d.ts
+npm notice 688B dist/storyteller.d.ts.map
+npm notice 2.6kB dist/storyteller.js
+npm notice 1.5kB dist/storyteller.js.map
+npm notice 5.2kB dist/types.d.ts
+npm notice 2.3kB dist/types.d.ts.map
+npm notice 960B dist/types.js
+npm notice 305B dist/types.js.map
+npm notice 1.3kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/community-review
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-community-review-0.27.2.tgz
+npm notice package size: 22.8 kB
+npm notice unpacked size: 100.4 kB
+npm notice shasum: 167e714fefa14592b4d5f1ef5f77dc72738d4086
+npm notice integrity: sha512-cfmy4LIDNGMEa[...]u1ZJOQ95sz1/A==
+npm notice total files: 38
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/community-review@0.27.2
+
+📦 Publishing @medicine-wheel/consent-lifecycle
+
+> @medicine-wheel/consent-lifecycle@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/consent-lifecycle@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/consent-lifecycle@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/consent-lifecycle@0.27.2
+npm notice Tarball Contents
+npm notice 3.5kB README.md
+npm notice 2.4kB dist/alerts.d.ts
+npm notice 1.5kB dist/alerts.d.ts.map
+npm notice 5.5kB dist/alerts.js
+npm notice 4.2kB dist/alerts.js.map
+npm notice 1.8kB dist/cascade.d.ts
+npm notice 1.0kB dist/cascade.d.ts.map
+npm notice 4.2kB dist/cascade.js
+npm notice 2.9kB dist/cascade.js.map
+npm notice 1.1kB dist/ceremony.d.ts
+npm notice 553B dist/ceremony.d.ts.map
+npm notice 2.6kB dist/ceremony.js
+npm notice 1.9kB dist/ceremony.js.map
+npm notice 1.9kB dist/community.d.ts
+npm notice 1.1kB dist/community.d.ts.map
+npm notice 3.5kB dist/community.js
+npm notice 2.4kB dist/community.js.map
+npm notice 1.8kB dist/index.d.ts
+npm notice 1.3kB dist/index.d.ts.map
+npm notice 6.5kB dist/index.js
+npm notice 911B dist/index.js.map
+npm notice 2.2kB dist/lifecycle.d.ts
+npm notice 847B dist/lifecycle.d.ts.map
+npm notice 6.1kB dist/lifecycle.js
+npm notice 4.4kB dist/lifecycle.js.map
+npm notice 12.9kB dist/schemas.d.ts
+npm notice 984B dist/schemas.d.ts.map
+npm notice 3.6kB dist/schemas.js
+npm notice 2.3kB dist/schemas.js.map
+npm notice 2.0kB dist/scope.d.ts
+npm notice 1.1kB dist/scope.d.ts.map
+npm notice 4.5kB dist/scope.js
+npm notice 3.5kB dist/scope.js.map
+npm notice 3.7kB dist/types.d.ts
+npm notice 2.0kB dist/types.d.ts.map
+npm notice 620B dist/types.js
+npm notice 120B dist/types.js.map
+npm notice 1.7kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/consent-lifecycle
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-consent-lifecycle-0.27.2.tgz
+npm notice package size: 22.2 kB
+npm notice unpacked size: 105.1 kB
+npm notice shasum: 8f8fe771b6560297672ab2ff87cb108a2557749a
+npm notice integrity: sha512-A43aU6TyVM01r[...]DpTv9RnKR3IfQ==
+npm notice total files: 38
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/consent-lifecycle@0.27.2
+
+📦 Publishing @medicine-wheel/creative-orientation
+
+> @medicine-wheel/creative-orientation@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/creative-orientation@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/creative-orientation@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/creative-orientation@0.27.2
+npm notice Tarball Contents
+npm notice 2.7kB ALPHA.md
+npm notice 4.8kB README.md
+npm notice 4.9kB dist/index.d.ts
+npm notice 1.1kB dist/index.d.ts.map
+npm notice 6.5kB dist/index.js
+npm notice 2.9kB dist/index.js.map
+npm notice 1.4kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/creative-orientation
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-creative-orientation-0.27.2.tgz
+npm notice package size: 7.8 kB
+npm notice unpacked size: 24.4 kB
+npm notice shasum: 1906d80369416115018d82af14e3cfa8b333eb29
+npm notice integrity: sha512-hSGIwQugD+lRa[...]KQsqanjEzFnGg==
+npm notice total files: 7
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/creative-orientation@0.27.2
+
+📦 Publishing @medicine-wheel/creative-problem-solving
+
+> @medicine-wheel/creative-problem-solving@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/creative-problem-solving@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/creative-problem-solving@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/creative-problem-solving@0.27.2
+npm notice Tarball Contents
+npm notice 2.7kB ALPHA.md
+npm notice 2.6kB README.md
+npm notice 1.7kB dist/index.d.ts
+npm notice 216B dist/index.d.ts.map
+npm notice 2.5kB dist/index.js
+npm notice 216B dist/index.js.map
+npm notice 1.4kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/creative-problem-solving
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-creative-problem-solving-0.27.2.tgz
+npm notice package size: 4.2 kB
+npm notice unpacked size: 11.4 kB
+npm notice shasum: 9131278c0632f3d44cded3af133ac143fe43d718
+npm notice integrity: sha512-HhgzHI4/sxds2[...]UepD7zy8UKjxQ==
+npm notice total files: 7
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/creative-problem-solving@0.27.2
+
+📦 Publishing @medicine-wheel/data-store
+
+> @medicine-wheel/data-store@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/data-store@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/data-store@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/data-store@0.27.2
+npm notice Tarball Contents
+npm notice 5.7kB README.md
+npm notice 1.3kB dist/connection.d.ts
+npm notice 759B dist/connection.d.ts.map
+npm notice 6.2kB dist/connection.js
+npm notice 4.2kB dist/connection.js.map
+npm notice 815B dist/helpers.d.ts
+npm notice 843B dist/helpers.d.ts.map
+npm notice 1.8kB dist/helpers.js
+npm notice 1.7kB dist/helpers.js.map
+npm notice 1.5kB dist/index.d.ts
+npm notice 743B dist/index.d.ts.map
+npm notice 6.4kB dist/index.js
+npm notice 994B dist/index.js.map
+npm notice 821B dist/session-link.d.ts
+npm notice 729B dist/session-link.d.ts.map
+npm notice 2.2kB dist/session-link.js
+npm notice 1.7kB dist/session-link.js.map
+npm notice 3.1kB dist/store.d.ts
+npm notice 2.7kB dist/store.d.ts.map
+npm notice 11.1kB dist/store.js
+npm notice 11.5kB dist/store.js.map
+npm notice 2.0kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/data-store
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-data-store-0.27.2.tgz
+npm notice package size: 15.4 kB
+npm notice unpacked size: 69.0 kB
+npm notice shasum: b16997b21c81205881724e987880f1aa7f4ac021
+npm notice integrity: sha512-pkVrugmOz4LvJ[...]Dv3Ij8EX5cCCw==
+npm notice total files: 22
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/data-store@0.27.2
+
+📦 Publishing @medicine-wheel/data-store-postgres
+
+> @medicine-wheel/data-store-postgres@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/data-store-postgres@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/data-store-postgres@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/data-store-postgres@0.27.2
+npm notice Tarball Contents
+npm notice 1.0kB README.md
+npm notice 913B dist/connection.d.ts
+npm notice 880B dist/connection.d.ts.map
+npm notice 4.2kB dist/connection.js
+npm notice 3.8kB dist/connection.js.map
+npm notice 466B dist/index.d.ts
+npm notice 270B dist/index.d.ts.map
+npm notice 1.2kB dist/index.js
+npm notice 247B dist/index.js.map
+npm notice 1.5kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/data-store-postgres
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-data-store-postgres-0.27.2.tgz
+npm notice package size: 4.4 kB
+npm notice unpacked size: 14.5 kB
+npm notice shasum: 0012b63a0736f9eb20424ef1ebb2a71556982af0
+npm notice integrity: sha512-j6S03fJzGzMWw[...]7cPEd+zo/hQAg==
+npm notice total files: 10
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/data-store-postgres@0.27.2
+
+📦 Publishing @medicine-wheel/developer-repository-mapping
+
+> @medicine-wheel/developer-repository-mapping@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/developer-repository-mapping@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/developer-repository-mapping@0.27.2 build
+> tsc && node -e "require('fs').chmodSync('dist/cli.js', 0o755)"
+
+npm notice
+npm notice 📦  @medicine-wheel/developer-repository-mapping@0.27.2
+npm notice Tarball Contents
+npm notice 3.6kB README.md
+npm notice 1.2kB dist/check.d.ts
+npm notice 603B dist/check.d.ts.map
+npm notice 5.4kB dist/check.js
+npm notice 5.4kB dist/check.js.map
+npm notice 1.3kB dist/cli.d.ts
+npm notice 132B dist/cli.d.ts.map
+npm notice 18.4kB dist/cli.js
+npm notice 18.4kB dist/cli.js.map
+npm notice 1.3kB dist/ids.d.ts
+npm notice 909B dist/ids.d.ts.map
+npm notice 3.2kB dist/ids.js
+npm notice 2.6kB dist/ids.js.map
+npm notice 2.8kB dist/index.d.ts
+npm notice 1.6kB dist/index.d.ts.map
+npm notice 10.1kB dist/index.js
+npm notice 1.4kB dist/index.js.map
+npm notice 819B dist/jsonl.d.ts
+npm notice 799B dist/jsonl.d.ts.map
+npm notice 2.3kB dist/jsonl.js
+npm notice 2.6kB dist/jsonl.js.map
+npm notice 2.4kB dist/lifecycle.d.ts
+npm notice 1.4kB dist/lifecycle.d.ts.map
+npm notice 3.9kB dist/lifecycle.js
+npm notice 3.0kB dist/lifecycle.js.map
+npm notice 1.4kB dist/merge.d.ts
+npm notice 516B dist/merge.d.ts.map
+npm notice 4.1kB dist/merge.js
+npm notice 3.6kB dist/merge.js.map
+npm notice 1.6kB dist/node/fs.d.ts
+npm notice 627B dist/node/fs.d.ts.map
+npm notice 7.7kB dist/node/fs.js
+npm notice 5.5kB dist/node/fs.js.map
+npm notice 747B dist/node/git.d.ts
+npm notice 448B dist/node/git.d.ts.map
+npm notice 3.1kB dist/node/git.js
+npm notice 3.0kB dist/node/git.js.map
+npm notice 1.8kB dist/node/hub.d.ts
+npm notice 1.3kB dist/node/hub.d.ts.map
+npm notice 5.3kB dist/node/hub.js
+npm notice 3.8kB dist/node/hub.js.map
+npm notice 871B dist/node/index.d.ts
+npm notice 597B dist/node/index.d.ts.map
+npm notice 2.6kB dist/node/index.js
+npm notice 500B dist/node/index.js.map
+npm notice 16.2kB dist/node/page.d.ts
+npm notice 158B dist/node/page.d.ts.map
+npm notice 15.9kB dist/node/page.js
+npm notice 363B dist/node/page.js.map
+npm notice 1.5kB dist/node/server.d.ts
+npm notice 831B dist/node/server.d.ts.map
+npm notice 4.7kB dist/node/server.js
+npm notice 3.2kB dist/node/server.js.map
+npm notice 606B dist/read.d.ts
+npm notice 448B dist/read.d.ts.map
+npm notice 2.0kB dist/read.js
+npm notice 1.5kB dist/read.js.map
+npm notice 14.5kB dist/schemas.d.ts
+npm notice 1.4kB dist/schemas.d.ts.map
+npm notice 7.8kB dist/schemas.js
+npm notice 6.7kB dist/schemas.js.map
+npm notice 1.4kB dist/summary.d.ts
+npm notice 1.0kB dist/summary.d.ts.map
+npm notice 2.9kB dist/summary.js
+npm notice 2.8kB dist/summary.js.map
+npm notice 7.8kB dist/types.d.ts
+npm notice 3.0kB dist/types.d.ts.map
+npm notice 1.8kB dist/types.js
+npm notice 421B dist/types.js.map
+npm notice 749B dist/wheel.d.ts
+npm notice 355B dist/wheel.d.ts.map
+npm notice 2.8kB dist/wheel.js
+npm notice 2.7kB dist/wheel.js.map
+npm notice 1.9kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/developer-repository-mapping
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-developer-repository-mapping-0.27.2.tgz
+npm notice package size: 61.5 kB
+npm notice unpacked size: 251.9 kB
+npm notice shasum: fb6664f09dcd545b5e250fe7b3ed6a27790acb57
+npm notice integrity: sha512-f0Rbs2z9ZpaOs[...]K9qM5fFJI0t7Q==
+npm notice total files: 74
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/developer-repository-mapping@0.27.2
+
+📦 Publishing @medicine-wheel/episode-ui
+
+> @medicine-wheel/episode-ui@0.27.2 prepublishOnly
+> npm run build
+
+
+> @medicine-wheel/episode-ui@0.27.2 build
+> rm -rf dist && tsc -p tsconfig.json && esbuild src/browser.ts --bundle --preserve-symlinks --format=esm --minify --target=es2020 --outfile=dist/browser/episode-files.js
+
+
+  dist/browser/episode-files.js  556.2kb
+
+⚡ Done in 174ms
+npm notice
+npm notice 📦  @medicine-wheel/episode-ui@0.27.2
+npm notice Tarball Contents
+npm notice 10.9kB README.md
+npm notice 1.6kB dist/address.d.ts
+npm notice 562B dist/address.d.ts.map
+npm notice 2.8kB dist/address.js
+npm notice 2.0kB dist/address.js.map
+npm notice 645B dist/browser.d.ts
+npm notice 329B dist/browser.d.ts.map
+npm notice 643B dist/browser.js
+npm notice 327B dist/browser.js.map
+npm notice 569.6kB dist/browser/episode-files.js
+npm notice 2.1kB dist/ceremony.d.ts
+npm notice 1.4kB dist/ceremony.d.ts.map
+npm notice 4.4kB dist/ceremony.js
+npm notice 3.7kB dist/ceremony.js.map
+npm notice 2.4kB dist/chronicle-theme.d.ts
+npm notice 717B dist/chronicle-theme.d.ts.map
+npm notice 2.5kB dist/chronicle-theme.js
+npm notice 1.8kB dist/chronicle-theme.js.map
+npm notice 7.5kB dist/episode-files.d.ts
+npm notice 2.8kB dist/episode-files.d.ts.map
+npm notice 42.7kB dist/episode-files.js
+npm notice 40.4kB dist/episode-files.js.map
+npm notice 2.1kB dist/file-tree.d.ts
+npm notice 802B dist/file-tree.d.ts.map
+npm notice 4.3kB dist/file-tree.js
+npm notice 4.3kB dist/file-tree.js.map
+npm notice 1.7kB dist/http.d.ts
+npm notice 756B dist/http.d.ts.map
+npm notice 4.0kB dist/http.js
+npm notice 4.0kB dist/http.js.map
+npm notice 2.6kB dist/index.d.ts
+npm notice 1.3kB dist/index.d.ts.map
+npm notice 1.8kB dist/index.js
+npm notice 707B dist/index.js.map
+npm notice 1.6kB dist/react.d.ts
+npm notice 804B dist/react.d.ts.map
+npm notice 2.6kB dist/react.js
+npm notice 2.2kB dist/react.js.map
+npm notice 3.3kB dist/room.d.ts
+npm notice 2.1kB dist/room.d.ts.map
+npm notice 3.5kB dist/room.js
+npm notice 3.4kB dist/room.js.map
+npm notice 1.0kB dist/shelf-filter.d.ts
+npm notice 762B dist/shelf-filter.d.ts.map
+npm notice 2.5kB dist/shelf-filter.js
+npm notice 2.2kB dist/shelf-filter.js.map
+npm notice 3.3kB dist/types.d.ts
+npm notice 2.6kB dist/types.d.ts.map
+npm notice 2.6kB dist/types.js
+npm notice 2.2kB dist/types.js.map
+npm notice 2.8kB package.json
+npm notice 2.9kB src/address.ts
+npm notice 604B src/browser.ts
+npm notice 5.7kB src/ceremony.tsx
+npm notice 2.9kB src/chronicle-theme.ts
+npm notice 45.1kB src/episode-files.ts
+npm notice 17.8kB src/episode-ui.css
+npm notice 4.8kB src/file-tree.ts
+npm notice 5.3kB src/http.ts
+npm notice 2.6kB src/index.ts
+npm notice 3.4kB src/react.tsx
+npm notice 5.8kB src/room.tsx
+npm notice 3.2kB src/shelf-filter.tsx
+npm notice 4.6kB src/types.ts
+npm notice Tarball Details
+npm notice name: @medicine-wheel/episode-ui
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-episode-ui-0.27.2.tgz
+npm notice package size: 262.6 kB
+npm notice unpacked size: 874.3 kB
+npm notice shasum: da5f299e4524fe80cc5e2a2183017f563882dade
+npm notice integrity: sha512-el7NJZef48IdQ[...]vWa5IuT2NnZ0g==
+npm notice total files: 64
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/episode-ui@0.27.2
+
+📦 Publishing @medicine-wheel/episode-vessel
+
+> @medicine-wheel/episode-vessel@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/episode-vessel@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/episode-vessel@0.27.2 build
+> tsc -p tsconfig.json
+
+npm notice
+npm notice 📦  @medicine-wheel/episode-vessel@0.27.2
+npm notice Tarball Contents
+npm notice 10.4kB README.md
+npm notice 1.8kB dist/audience.d.ts
+npm notice 665B dist/audience.d.ts.map
+npm notice 3.5kB dist/audience.js
+npm notice 2.7kB dist/audience.js.map
+npm notice 4.0kB dist/ceremony.d.ts
+npm notice 1.8kB dist/ceremony.d.ts.map
+npm notice 11.5kB dist/ceremony.js
+npm notice 8.6kB dist/ceremony.js.map
+npm notice 1.1kB dist/errors.d.ts
+npm notice 496B dist/errors.d.ts.map
+npm notice 1.1kB dist/errors.js
+npm notice 582B dist/errors.js.map
+npm notice 6.9kB dist/files.d.ts
+npm notice 2.6kB dist/files.d.ts.map
+npm notice 22.4kB dist/files.js
+npm notice 18.4kB dist/files.js.map
+npm notice 5.1kB dist/http.d.ts
+npm notice 2.0kB dist/http.d.ts.map
+npm notice 13.4kB dist/http.js
+npm notice 10.7kB dist/http.js.map
+npm notice 1.2kB dist/ignore.d.ts
+npm notice 327B dist/ignore.d.ts.map
+npm notice 2.5kB dist/ignore.js
+npm notice 1.7kB dist/ignore.js.map
+npm notice 2.7kB dist/index.d.ts
+npm notice 1.5kB dist/index.d.ts.map
+npm notice 2.2kB dist/index.js
+npm notice 1.1kB dist/index.js.map
+npm notice 2.1kB dist/manifest.d.ts
+npm notice 1.4kB dist/manifest.d.ts.map
+npm notice 14.1kB dist/manifest.js
+npm notice 14.4kB dist/manifest.js.map
+npm notice 2.3kB dist/paths.d.ts
+npm notice 1.2kB dist/paths.d.ts.map
+npm notice 5.8kB dist/paths.js
+npm notice 4.8kB dist/paths.js.map
+npm notice 3.2kB dist/permissions.d.ts
+npm notice 924B dist/permissions.d.ts.map
+npm notice 3.2kB dist/permissions.js
+npm notice 1.7kB dist/permissions.js.map
+npm notice 1.5kB dist/room.d.ts
+npm notice 305B dist/room.d.ts.map
+npm notice 2.0kB dist/room.js
+npm notice 730B dist/room.js.map
+npm notice 2.6kB dist/search.d.ts
+npm notice 1.2kB dist/search.d.ts.map
+npm notice 11.6kB dist/search.js
+npm notice 11.0kB dist/search.js.map
+npm notice 1.8kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/episode-vessel
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-episode-vessel-0.27.2.tgz
+npm notice package size: 59.0 kB
+npm notice unpacked size: 231.1 kB
+npm notice shasum: e7999674513b939bb15ad98de1d290f8f7d78dde
+npm notice integrity: sha512-nWwzmRhoOJqg0[...]HNm4ZJle/FsHg==
+npm notice total files: 50
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/episode-vessel@0.27.2
+
+📦 Publishing @medicine-wheel/events
+
+> @medicine-wheel/events@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/events@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/events@0.27.2 build
+> tsc && node scripts/write-schema.cjs && node -e "require('fs').chmodSync('dist/cli.js', 0o755)"
+
+[events] wrote schema/wheel-events.schema.json and asyncapi.json
+npm notice
+npm notice 📦  @medicine-wheel/events@0.27.2
+npm notice Tarball Contents
+npm notice 10.3kB README.md
+npm notice 4.3kB dist/adapters.d.ts
+npm notice 1.5kB dist/adapters.d.ts.map
+npm notice 9.6kB dist/adapters.js
+npm notice 4.9kB dist/adapters.js.map
+npm notice 36.6kB dist/catalog.d.ts
+npm notice 2.6kB dist/catalog.d.ts.map
+npm notice 15.8kB dist/catalog.js
+npm notice 8.8kB dist/catalog.js.map
+npm notice 1.1kB dist/cli.d.ts
+npm notice 130B dist/cli.d.ts.map
+npm notice 7.1kB dist/cli.js
+npm notice 4.8kB dist/cli.js.map
+npm notice 5.1kB dist/decide.d.ts
+npm notice 3.5kB dist/decide.d.ts.map
+npm notice 12.2kB dist/decide.js
+npm notice 11.6kB dist/decide.js.map
+npm notice 3.1kB dist/envelope.d.ts
+npm notice 2.1kB dist/envelope.d.ts.map
+npm notice 3.9kB dist/envelope.js
+npm notice 3.7kB dist/envelope.js.map
+npm notice 3.4kB dist/git.d.ts
+npm notice 1.4kB dist/git.d.ts.map
+npm notice 9.0kB dist/git.js
+npm notice 6.8kB dist/git.js.map
+npm notice 2.1kB dist/index.d.ts
+npm notice 1.1kB dist/index.d.ts.map
+npm notice 7.1kB dist/index.js
+npm notice 1.1kB dist/index.js.map
+npm notice 989B dist/log.d.ts
+npm notice 440B dist/log.d.ts.map
+npm notice 3.7kB dist/log.js
+npm notice 1.9kB dist/log.js.map
+npm notice 4.5kB dist/publish.d.ts
+npm notice 2.5kB dist/publish.d.ts.map
+npm notice 9.4kB dist/publish.js
+npm notice 6.4kB dist/publish.js.map
+npm notice 3.6kB dist/route.d.ts
+npm notice 1.4kB dist/route.d.ts.map
+npm notice 6.0kB dist/route.js
+npm notice 5.3kB dist/route.js.map
+npm notice 1.8kB dist/schema.d.ts
+npm notice 598B dist/schema.d.ts.map
+npm notice 8.9kB dist/schema.js
+npm notice 6.1kB dist/schema.js.map
+npm notice 2.0kB package.json
+npm notice 94.4kB schema/asyncapi.json
+npm notice 59.9kB schema/wheel-events.schema.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/events
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-events-0.27.2.tgz
+npm notice package size: 67.3 kB
+npm notice unpacked size: 404.6 kB
+npm notice shasum: c727307255d04c08b31dba76c01c5cf084188f37
+npm notice integrity: sha512-aw43HN8fO8uaR[...]kZ7q38rVR7mQQ==
+npm notice total files: 48
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/events@0.27.2
+
+📦 Publishing @medicine-wheel/fire-keeper
+
+> @medicine-wheel/fire-keeper@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/fire-keeper@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/fire-keeper@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/fire-keeper@0.27.2
+npm notice Tarball Contents
+npm notice 3.2kB README.md
+npm notice 2.7kB dist/ceremony-state.d.ts
+npm notice 1.0kB dist/ceremony-state.d.ts.map
+npm notice 6.5kB dist/ceremony-state.js
+npm notice 3.9kB dist/ceremony-state.js.map
+npm notice 1.6kB dist/check-back.d.ts
+npm notice 632B dist/check-back.d.ts.map
+npm notice 6.2kB dist/check-back.js
+npm notice 3.7kB dist/check-back.js.map
+npm notice 2.7kB dist/decisions.d.ts
+npm notice 1.1kB dist/decisions.d.ts.map
+npm notice 4.7kB dist/decisions.js
+npm notice 2.7kB dist/decisions.js.map
+npm notice 3.0kB dist/gating.d.ts
+npm notice 987B dist/gating.d.ts.map
+npm notice 4.4kB dist/gating.js
+npm notice 2.0kB dist/gating.js.map
+npm notice 2.0kB dist/index.d.ts
+npm notice 1.2kB dist/index.d.ts.map
+npm notice 4.8kB dist/index.js
+npm notice 666B dist/index.js.map
+npm notice 4.0kB dist/keeper.d.ts
+npm notice 1.5kB dist/keeper.d.ts.map
+npm notice 10.5kB dist/keeper.js
+npm notice 6.4kB dist/keeper.js.map
+npm notice 5.8kB dist/messages.d.ts
+npm notice 3.3kB dist/messages.d.ts.map
+npm notice 365B dist/messages.js
+npm notice 123B dist/messages.js.map
+npm notice 1.8kB dist/trajectory.d.ts
+npm notice 576B dist/trajectory.d.ts.map
+npm notice 3.6kB dist/trajectory.js
+npm notice 2.1kB dist/trajectory.js.map
+npm notice 6.9kB dist/types.d.ts
+npm notice 3.0kB dist/types.d.ts.map
+npm notice 375B dist/types.js
+npm notice 117B dist/types.js.map
+npm notice 1.2kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/fire-keeper
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-fire-keeper-0.27.2.tgz
+npm notice package size: 27.5 kB
+npm notice unpacked size: 111.5 kB
+npm notice shasum: 1808e3060921712e23946ab973031a4ee0d91fe4
+npm notice integrity: sha512-STnFmtlRHR8qS[...]H2xE5qq9kirdA==
+npm notice total files: 38
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/fire-keeper@0.27.2
+
+📦 Publishing @medicine-wheel/gap-analysis
+
+> @medicine-wheel/gap-analysis@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/gap-analysis@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/gap-analysis@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/gap-analysis@0.27.2
+npm notice Tarball Contents
+npm notice 2.7kB ALPHA.md
+npm notice 6.8kB README.md
+npm notice 7.3kB dist/index.d.ts
+npm notice 2.6kB dist/index.d.ts.map
+npm notice 10.8kB dist/index.js
+npm notice 6.9kB dist/index.js.map
+npm notice 1.6kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/gap-analysis
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-gap-analysis-0.27.2.tgz
+npm notice package size: 12.0 kB
+npm notice unpacked size: 38.7 kB
+npm notice shasum: 2e8548ee9c926826512f4dd1f0c2dc9c740da59a
+npm notice integrity: sha512-JnD05qXM6sCxW[...]xcRQyFZG2Dhog==
+npm notice total files: 7
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/gap-analysis@0.27.2
+
+📦 Publishing @medicine-wheel/github-ceremony
+
+> @medicine-wheel/github-ceremony@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/github-ceremony@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/github-ceremony@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/github-ceremony@0.27.2
+npm notice Tarball Contents
+npm notice 1.9kB README.md
+npm notice 1.7kB dist/detect.d.ts
+npm notice 841B dist/detect.d.ts.map
+npm notice 4.9kB dist/detect.js
+npm notice 4.3kB dist/detect.js.map
+npm notice 972B dist/index.d.ts
+npm notice 198B dist/index.d.ts.map
+npm notice 970B dist/index.js
+npm notice 196B dist/index.js.map
+npm notice 2.4kB dist/process.d.ts
+npm notice 1.3kB dist/process.d.ts.map
+npm notice 6.0kB dist/process.js
+npm notice 4.8kB dist/process.js.map
+npm notice 1.5kB dist/types.d.ts
+npm notice 1.0kB dist/types.d.ts.map
+npm notice 667B dist/types.js
+npm notice 278B dist/types.js.map
+npm notice 1.7kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/github-ceremony
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-github-ceremony-0.27.2.tgz
+npm notice package size: 9.5 kB
+npm notice unpacked size: 35.6 kB
+npm notice shasum: e8427c612f9dc5973322106d7643e076541832a8
+npm notice integrity: sha512-vhrk0jyUFYceJ[...]LZWyZpp7jJ93A==
+npm notice total files: 18
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/github-ceremony@0.27.2
+
+📦 Publishing @medicine-wheel/graph-viz
+
+> @medicine-wheel/graph-viz@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/graph-viz@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/graph-viz@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/graph-viz@0.27.2
+npm notice Tarball Contents
+npm notice 6.2kB README.md
+npm notice 946B dist/converters.d.ts
+npm notice 599B dist/converters.d.ts.map
+npm notice 2.4kB dist/converters.js
+npm notice 2.0kB dist/converters.js.map
+npm notice 1.9kB dist/index.d.ts
+npm notice 1.3kB dist/index.d.ts.map
+npm notice 7.5kB dist/index.js
+npm notice 1.1kB dist/index.js.map
+npm notice 1.6kB dist/interactive/DirectionQuadrant.d.ts
+npm notice 627B dist/interactive/DirectionQuadrant.d.ts.map
+npm notice 4.7kB dist/interactive/DirectionQuadrant.js
+npm notice 3.6kB dist/interactive/DirectionQuadrant.js.map
+npm notice 1.9kB dist/interactive/GraphContextMenu.d.ts
+npm notice 1.5kB dist/interactive/GraphContextMenu.d.ts.map
+npm notice 6.6kB dist/interactive/GraphContextMenu.js
+npm notice 4.6kB dist/interactive/GraphContextMenu.js.map
+npm notice 974B dist/interactive/index.d.ts
+npm notice 482B dist/interactive/index.d.ts.map
+npm notice 2.5kB dist/interactive/index.js
+npm notice 413B dist/interactive/index.js.map
+npm notice 859B dist/interactive/MedicineWheelEdge.d.ts
+npm notice 380B dist/interactive/MedicineWheelEdge.d.ts.map
+npm notice 5.7kB dist/interactive/MedicineWheelEdge.js
+npm notice 5.0kB dist/interactive/MedicineWheelEdge.js.map
+npm notice 4.5kB dist/interactive/MedicineWheelFlowGraph.d.ts
+npm notice 2.0kB dist/interactive/MedicineWheelFlowGraph.d.ts.map
+npm notice 32.2kB dist/interactive/MedicineWheelFlowGraph.js
+npm notice 26.3kB dist/interactive/MedicineWheelFlowGraph.js.map
+npm notice 944B dist/interactive/MedicineWheelNode.d.ts
+npm notice 600B dist/interactive/MedicineWheelNode.d.ts.map
+npm notice 5.2kB dist/interactive/MedicineWheelNode.js
+npm notice 3.9kB dist/interactive/MedicineWheelNode.js.map
+npm notice 2.4kB dist/layout.d.ts
+npm notice 1.4kB dist/layout.d.ts.map
+npm notice 10.6kB dist/layout.js
+npm notice 9.4kB dist/layout.js.map
+npm notice 3.3kB dist/lineage-layout.d.ts
+npm notice 874B dist/lineage-layout.d.ts.map
+npm notice 4.6kB dist/lineage-layout.js
+npm notice 3.1kB dist/lineage-layout.js.map
+npm notice 7.1kB dist/lineage-web.d.ts
+npm notice 3.9kB dist/lineage-web.d.ts.map
+npm notice 10.4kB dist/lineage-web.js
+npm notice 11.3kB dist/lineage-web.js.map
+npm notice 3.9kB dist/LineageWeb.d.ts
+npm notice 2.0kB dist/LineageWeb.d.ts.map
+npm notice 28.8kB dist/LineageWeb.js
+npm notice 27.3kB dist/LineageWeb.js.map
+npm notice 743B dist/MedicineWheelGraph.d.ts
+npm notice 477B dist/MedicineWheelGraph.d.ts.map
+npm notice 9.4kB dist/MedicineWheelGraph.js
+npm notice 9.5kB dist/MedicineWheelGraph.js.map
+npm notice 2.1kB dist/rsis-viz.d.ts
+npm notice 1.7kB dist/rsis-viz.d.ts.map
+npm notice 3.2kB dist/rsis-viz.js
+npm notice 3.1kB dist/rsis-viz.js.map
+npm notice 4.4kB dist/types.d.ts
+npm notice 3.2kB dist/types.d.ts.map
+npm notice 247B dist/types.js
+npm notice 116B dist/types.js.map
+npm notice 1.8kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/graph-viz
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-graph-viz-0.27.2.tgz
+npm notice package size: 74.5 kB
+npm notice unpacked size: 311.4 kB
+npm notice shasum: cc7a4f8564b517192d5343def2124bf94b112931
+npm notice integrity: sha512-K+XAU3BxfJGRQ[...]Q3uFla+bVYXpw==
+npm notice total files: 62
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/graph-viz@0.27.2
+
+📦 Publishing @medicine-wheel/honcho
+
+> @medicine-wheel/honcho@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/honcho@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/honcho@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/honcho@0.27.2
+npm notice Tarball Contents
+npm notice 9.3kB README.md
+npm notice 15.6kB dist/index.d.ts
+npm notice 7.7kB dist/index.d.ts.map
+npm notice 24.6kB dist/index.js
+npm notice 21.1kB dist/index.js.map
+npm notice 1.4kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/honcho
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-honcho-0.27.2.tgz
+npm notice package size: 21.9 kB
+npm notice unpacked size: 79.7 kB
+npm notice shasum: d19600ce673f1838ded0f64e1c6d574673846cd3
+npm notice integrity: sha512-qTqYqg2gD/iQu[...]2Ycabawbfy0Cg==
+npm notice total files: 6
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/honcho@0.27.2
+
+📦 Publishing @medicine-wheel/importance-unit
+
+> @medicine-wheel/importance-unit@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/importance-unit@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/importance-unit@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/importance-unit@0.27.2
+npm notice Tarball Contents
+npm notice 4.8kB README.md
+npm notice 2.7kB dist/accountability.d.ts
+npm notice 739B dist/accountability.d.ts.map
+npm notice 4.2kB dist/accountability.js
+npm notice 2.0kB dist/accountability.js.map
+npm notice 3.0kB dist/circle-tracking.d.ts
+npm notice 1.0kB dist/circle-tracking.d.ts.map
+npm notice 5.5kB dist/circle-tracking.js
+npm notice 2.8kB dist/circle-tracking.js.map
+npm notice 3.6kB dist/epistemic-weight.d.ts
+npm notice 1.1kB dist/epistemic-weight.d.ts.map
+npm notice 5.8kB dist/epistemic-weight.js
+npm notice 2.1kB dist/epistemic-weight.js.map
+npm notice 1.9kB dist/index.d.ts
+npm notice 1.1kB dist/index.d.ts.map
+npm notice 6.7kB dist/index.js
+npm notice 942B dist/index.js.map
+npm notice 14.3kB dist/schemas.d.ts
+npm notice 1.5kB dist/schemas.d.ts.map
+npm notice 4.8kB dist/schemas.js
+npm notice 3.1kB dist/schemas.js.map
+npm notice 7.0kB dist/types.d.ts
+npm notice 2.7kB dist/types.d.ts.map
+npm notice 503B dist/types.js
+npm notice 120B dist/types.js.map
+npm notice 2.2kB dist/unit.d.ts
+npm notice 510B dist/unit.d.ts.map
+npm notice 4.6kB dist/unit.js
+npm notice 2.5kB dist/unit.js.map
+npm notice 2.6kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/importance-unit
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-importance-unit-0.27.2.tgz
+npm notice package size: 22.5 kB
+npm notice unpacked size: 96.4 kB
+npm notice shasum: 2ec5c5a6bd8ce835d4c177192ad06a076c4eb6b9
+npm notice integrity: sha512-QSjrRm4VfiQeM[...]g06asPy3J5qHg==
+npm notice total files: 30
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/importance-unit@0.27.2
+
+📦 Publishing @medicine-wheel/infra
+
+> @medicine-wheel/infra@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/infra@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/infra@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/infra@0.27.2
+npm notice Tarball Contents
+npm notice 8.8kB README.md
+npm notice 2.5kB dist/index.d.ts
+npm notice 1.2kB dist/index.d.ts.map
+npm notice 6.8kB dist/index.js
+npm notice 918B dist/index.js.map
+npm notice 1.7kB dist/ports.d.ts
+npm notice 275B dist/ports.d.ts.map
+npm notice 2.8kB dist/ports.js
+npm notice 1.5kB dist/ports.js.map
+npm notice 9.1kB dist/preconditions.d.ts
+npm notice 2.2kB dist/preconditions.d.ts.map
+npm notice 7.8kB dist/preconditions.js
+npm notice 3.9kB dist/preconditions.js.map
+npm notice 5.0kB dist/reconcile.d.ts
+npm notice 1.3kB dist/reconcile.d.ts.map
+npm notice 5.7kB dist/reconcile.js
+npm notice 4.3kB dist/reconcile.js.map
+npm notice 24.2kB dist/schemas.d.ts
+npm notice 2.2kB dist/schemas.d.ts.map
+npm notice 7.3kB dist/schemas.js
+npm notice 4.3kB dist/schemas.js.map
+npm notice 5.6kB dist/types.d.ts
+npm notice 2.1kB dist/types.d.ts.map
+npm notice 1.5kB dist/types.js
+npm notice 296B dist/types.js.map
+npm notice 1.7kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/infra
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-infra-0.27.2.tgz
+npm notice package size: 28.5 kB
+npm notice unpacked size: 115.0 kB
+npm notice shasum: b6145a595c8e5cea909c6115d53873509efd8342
+npm notice integrity: sha512-IP6hO4iy8I5vA[...]Vupqbg/MA5XTg==
+npm notice total files: 26
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/infra@0.27.2
+
+📦 Publishing @medicine-wheel/memory
+
+> @medicine-wheel/memory@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/memory@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/memory@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/memory@0.27.2
+npm notice Tarball Contents
+npm notice 4.6kB README.md
+npm notice 10.4kB dist/index.d.ts
+npm notice 5.0kB dist/index.d.ts.map
+npm notice 12.5kB dist/index.js
+npm notice 13.1kB dist/index.js.map
+npm notice 1.3kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/memory
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-memory-0.27.2.tgz
+npm notice package size: 12.8 kB
+npm notice unpacked size: 46.8 kB
+npm notice shasum: f1f85decbd49c83460c11a980017d5d9eead3480
+npm notice integrity: sha512-/sm2PLMcjnxP1[...]Qy2jpNRzLw6gA==
+npm notice total files: 6
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/memory@0.27.2
+
+📦 Publishing @medicine-wheel/narrative-cluster
+
+> @medicine-wheel/narrative-cluster@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/narrative-cluster@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/narrative-cluster@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/narrative-cluster@0.27.2
+npm notice Tarball Contents
+npm notice 2.9kB README.md
+npm notice 1.3kB dist/clusters.d.ts
+npm notice 733B dist/clusters.d.ts.map
+npm notice 3.0kB dist/clusters.js
+npm notice 2.1kB dist/clusters.js.map
+npm notice 1.2kB dist/edit-brief.d.ts
+npm notice 829B dist/edit-brief.d.ts.map
+npm notice 2.0kB dist/edit-brief.js
+npm notice 2.4kB dist/edit-brief.js.map
+npm notice 942B dist/index.d.ts
+npm notice 354B dist/index.d.ts.map
+npm notice 693B dist/index.js
+npm notice 197B dist/index.js.map
+npm notice 1.1kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/narrative-cluster
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-narrative-cluster-0.27.2.tgz
+npm notice package size: 6.5 kB
+npm notice unpacked size: 19.9 kB
+npm notice shasum: c5a88b47c213669bc674015bbba37d51cf9a9e13
+npm notice integrity: sha512-SLM4rt9lRwsPO[...]fqrr+FKV3q2BQ==
+npm notice total files: 14
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/narrative-cluster@0.27.2
+
+📦 Publishing @medicine-wheel/narrative-engine
+
+> @medicine-wheel/narrative-engine@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/narrative-engine@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/narrative-engine@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/narrative-engine@0.27.2
+npm notice Tarball Contents
+npm notice 2.4kB README.md
+npm notice 815B dist/arc.d.ts
+npm notice 565B dist/arc.d.ts.map
+npm notice 6.0kB dist/arc.js
+npm notice 5.2kB dist/arc.js.map
+npm notice 6.6kB dist/beats.d.ts
+npm notice 2.5kB dist/beats.d.ts.map
+npm notice 11.4kB dist/beats.js
+npm notice 8.0kB dist/beats.js.map
+npm notice 1.4kB dist/cadence.d.ts
+npm notice 856B dist/cadence.d.ts.map
+npm notice 5.2kB dist/cadence.js
+npm notice 4.6kB dist/cadence.js.map
+npm notice 1.1kB dist/cycle.d.ts
+npm notice 751B dist/cycle.d.ts.map
+npm notice 4.0kB dist/cycle.js
+npm notice 3.0kB dist/cycle.js.map
+npm notice 1.7kB dist/index.d.ts
+npm notice 1.2kB dist/index.d.ts.map
+npm notice 7.5kB dist/index.js
+npm notice 1.2kB dist/index.js.map
+npm notice 1.3kB dist/rsis-narrative.d.ts
+npm notice 749B dist/rsis-narrative.d.ts.map
+npm notice 3.9kB dist/rsis-narrative.js
+npm notice 2.7kB dist/rsis-narrative.js.map
+npm notice 2.4kB dist/sequencer.d.ts
+npm notice 1.3kB dist/sequencer.d.ts.map
+npm notice 8.9kB dist/sequencer.js
+npm notice 7.8kB dist/sequencer.js.map
+npm notice 720B dist/timeline.d.ts
+npm notice 526B dist/timeline.d.ts.map
+npm notice 4.5kB dist/timeline.js
+npm notice 4.8kB dist/timeline.js.map
+npm notice 4.5kB dist/types.d.ts
+npm notice 3.4kB dist/types.d.ts.map
+npm notice 110B dist/types.js
+npm notice 102B dist/types.js.map
+npm notice 1.1kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/narrative-engine
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-narrative-engine-0.27.2.tgz
+npm notice package size: 30.1 kB
+npm notice unpacked size: 124.8 kB
+npm notice shasum: b174f62ccc27c789c8ed8566447933c90a657734
+npm notice integrity: sha512-GJV4UccPXDSt6[...]S4Z4jonc22T2g==
+npm notice total files: 38
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/narrative-engine@0.27.2
+
+📦 Publishing @medicine-wheel/ontology-core
+
+> @medicine-wheel/ontology-core@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/ontology-core@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/ontology-core@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/ontology-core@0.27.2
+npm notice Tarball Contents
+npm notice 5.9kB README.md
+npm notice 1.7kB dist/constants.d.ts
+npm notice 1.3kB dist/constants.d.ts.map
+npm notice 8.2kB dist/constants.js
+npm notice 4.0kB dist/constants.js.map
+npm notice 2.9kB dist/direction-vocabularies.d.ts
+npm notice 1.0kB dist/direction-vocabularies.d.ts.map
+npm notice 5.5kB dist/direction-vocabularies.js
+npm notice 2.8kB dist/direction-vocabularies.js.map
+npm notice 4.1kB dist/index.d.ts
+npm notice 2.7kB dist/index.d.ts.map
+npm notice 20.8kB dist/index.js
+npm notice 2.9kB dist/index.js.map
+npm notice 8.1kB dist/kinship.d.ts
+npm notice 982B dist/kinship.d.ts.map
+npm notice 8.0kB dist/kinship.js
+npm notice 3.3kB dist/kinship.js.map
+npm notice 4.6kB dist/queries.d.ts
+npm notice 2.5kB dist/queries.d.ts.map
+npm notice 9.4kB dist/queries.js
+npm notice 6.6kB dist/queries.js.map
+npm notice 1.7kB dist/rdf-interop.d.ts
+npm notice 626B dist/rdf-interop.d.ts.map
+npm notice 2.6kB dist/rdf-interop.js
+npm notice 1.4kB dist/rdf-interop.js.map
+npm notice 77.6kB dist/schemas.d.ts
+npm notice 4.2kB dist/schemas.d.ts.map
+npm notice 14.8kB dist/schemas.js
+npm notice 12.2kB dist/schemas.js.map
+npm notice 26.0kB dist/types.d.ts
+npm notice 13.1kB dist/types.d.ts.map
+npm notice 3.2kB dist/types.js
+npm notice 1.1kB dist/types.js.map
+npm notice 7.8kB dist/vocabulary.d.ts
+npm notice 630B dist/vocabulary.d.ts.map
+npm notice 7.1kB dist/vocabulary.js
+npm notice 3.3kB dist/vocabulary.js.map
+npm notice 2.4kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/ontology-core
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-ontology-core-0.27.2.tgz
+npm notice package size: 53.3 kB
+npm notice unpacked size: 287.4 kB
+npm notice shasum: 5c58082031b5b63bec6f4a6955d3e11c76a8053e
+npm notice integrity: sha512-xuzPKvjKNmGwW[...]oIZOfZRmHsZ5Q==
+npm notice total files: 38
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/ontology-core@0.27.2
+
+📦 Publishing @medicine-wheel/perception-layer
+
+> @medicine-wheel/perception-layer@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/perception-layer@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/perception-layer@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/perception-layer@0.27.2
+npm notice Tarball Contents
+npm notice 2.8kB README.md
+npm notice 1.2kB dist/index.d.ts
+npm notice 485B dist/index.d.ts.map
+npm notice 1.9kB dist/index.js
+npm notice 364B dist/index.js.map
+npm notice 981B dist/ingest.d.ts
+npm notice 622B dist/ingest.d.ts.map
+npm notice 4.6kB dist/ingest.js
+npm notice 4.0kB dist/ingest.js.map
+npm notice 1.5kB dist/observers.d.ts
+npm notice 794B dist/observers.d.ts.map
+npm notice 2.6kB dist/observers.js
+npm notice 1.9kB dist/observers.js.map
+npm notice 2.5kB dist/types.d.ts
+npm notice 1.3kB dist/types.d.ts.map
+npm notice 110B dist/types.js
+npm notice 102B dist/types.js.map
+npm notice 1.1kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/perception-layer
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-perception-layer-0.27.2.tgz
+npm notice package size: 8.4 kB
+npm notice unpacked size: 28.7 kB
+npm notice shasum: 3192a532b1a905940ad923645b555dc690b80c93
+npm notice integrity: sha512-M6MkuQ62+hkgB[...]855XW/BEW8dGw==
+npm notice total files: 18
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/perception-layer@0.27.2
+
+📦 Publishing @medicine-wheel/prompt-decomposition
+
+> @medicine-wheel/prompt-decomposition@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/prompt-decomposition@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/prompt-decomposition@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/prompt-decomposition@0.27.2
+npm notice Tarball Contents
+npm notice 3.1kB README.md
+npm notice 2.5kB dist/decomposer.d.ts
+npm notice 986B dist/decomposer.d.ts.map
+npm notice 27.9kB dist/decomposer.js
+npm notice 22.8kB dist/decomposer.js.map
+npm notice 755B dist/index.browser.d.ts
+npm notice 488B dist/index.browser.d.ts.map
+npm notice 1.1kB dist/index.browser.js
+npm notice 270B dist/index.browser.js.map
+npm notice 1.4kB dist/index.d.ts
+npm notice 589B dist/index.d.ts.map
+npm notice 2.2kB dist/index.js
+npm notice 366B dist/index.js.map
+npm notice 2.3kB dist/relational_enricher.d.ts
+npm notice 1.1kB dist/relational_enricher.d.ts.map
+npm notice 7.0kB dist/relational_enricher.js
+npm notice 4.9kB dist/relational_enricher.js.map
+npm notice 831B dist/storage.d.ts
+npm notice 475B dist/storage.d.ts.map
+npm notice 8.6kB dist/storage.js
+npm notice 8.1kB dist/storage.js.map
+npm notice 5.1kB dist/types.d.ts
+npm notice 3.1kB dist/types.d.ts.map
+npm notice 705B dist/types.js
+npm notice 124B dist/types.js.map
+npm notice 1.7kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/prompt-decomposition
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-prompt-decomposition-0.27.2.tgz
+npm notice package size: 25.4 kB
+npm notice unpacked size: 108.5 kB
+npm notice shasum: 2a368a3c156e48ce224b5602743f0f9206c51916
+npm notice integrity: sha512-7DtJ0+ggKygWf[...]K4kB8JJcecaxA==
+npm notice total files: 26
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/prompt-decomposition@0.27.2
+
+📦 Publishing @medicine-wheel/relational-index
+
+> @medicine-wheel/relational-index@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/relational-index@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/relational-index@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/relational-index@0.27.2
+npm notice Tarball Contents
+npm notice 2.5kB README.md
+npm notice 1.2kB dist/cross-dimensional.d.ts
+npm notice 520B dist/cross-dimensional.d.ts.map
+npm notice 3.7kB dist/cross-dimensional.js
+npm notice 3.8kB dist/cross-dimensional.js.map
+npm notice 1.2kB dist/dimensions.d.ts
+npm notice 517B dist/dimensions.d.ts.map
+npm notice 1.7kB dist/dimensions.js
+npm notice 1.4kB dist/dimensions.js.map
+npm notice 911B dist/index-manager.d.ts
+npm notice 476B dist/index-manager.d.ts.map
+npm notice 4.1kB dist/index-manager.js
+npm notice 4.4kB dist/index-manager.js.map
+npm notice 1.2kB dist/index.d.ts
+npm notice 770B dist/index.d.ts.map
+npm notice 4.7kB dist/index.js
+npm notice 818B dist/index.js.map
+npm notice 1.1kB dist/metrics.d.ts
+npm notice 394B dist/metrics.d.ts.map
+npm notice 3.1kB dist/metrics.js
+npm notice 2.3kB dist/metrics.js.map
+npm notice 1.3kB dist/query.d.ts
+npm notice 696B dist/query.d.ts.map
+npm notice 2.3kB dist/query.js
+npm notice 2.2kB dist/query.js.map
+npm notice 1.4kB dist/spiral-depth.d.ts
+npm notice 587B dist/spiral-depth.d.ts.map
+npm notice 4.1kB dist/spiral-depth.js
+npm notice 3.6kB dist/spiral-depth.js.map
+npm notice 5.7kB dist/types.d.ts
+npm notice 2.7kB dist/types.d.ts.map
+npm notice 110B dist/types.js
+npm notice 102B dist/types.js.map
+npm notice 1.5kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/relational-index
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-relational-index-0.27.2.tgz
+npm notice package size: 16.4 kB
+npm notice unpacked size: 67.0 kB
+npm notice shasum: 852eac003e09bd202a3a174a94d0334a2fd05cc6
+npm notice integrity: sha512-H+TfCkHe4OUIS[...]7jNgNwJ9evQKQ==
+npm notice total files: 34
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/relational-index@0.27.2
+
+📦 Publishing @medicine-wheel/relational-query
+
+> @medicine-wheel/relational-query@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/relational-query@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/relational-query@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/relational-query@0.27.2
+npm notice Tarball Contents
+npm notice 3.2kB README.md
+npm notice 791B dist/audit.d.ts
+npm notice 526B dist/audit.d.ts.map
+npm notice 4.0kB dist/audit.js
+npm notice 3.1kB dist/audit.js.map
+npm notice 1.9kB dist/cypher.d.ts
+npm notice 1.0kB dist/cypher.d.ts.map
+npm notice 4.9kB dist/cypher.js
+npm notice 2.1kB dist/cypher.js.map
+npm notice 3.1kB dist/guards.d.ts
+npm notice 1.2kB dist/guards.d.ts.map
+npm notice 3.3kB dist/guards.js
+npm notice 2.0kB dist/guards.js.map
+npm notice 1.4kB dist/index.d.ts
+npm notice 1.0kB dist/index.d.ts.map
+npm notice 6.1kB dist/index.js
+npm notice 1.0kB dist/index.js.map
+npm notice 2.1kB dist/migrate.d.ts
+npm notice 1.0kB dist/migrate.d.ts.map
+npm notice 5.3kB dist/migrate.js
+npm notice 4.7kB dist/migrate.js.map
+npm notice 1.6kB dist/query.d.ts
+npm notice 1.2kB dist/query.d.ts.map
+npm notice 5.3kB dist/query.js
+npm notice 6.0kB dist/query.js.map
+npm notice 931B dist/traversal.d.ts
+npm notice 741B dist/traversal.d.ts.map
+npm notice 8.6kB dist/traversal.js
+npm notice 7.4kB dist/traversal.js.map
+npm notice 6.2kB dist/types.d.ts
+npm notice 3.0kB dist/types.d.ts.map
+npm notice 110B dist/types.js
+npm notice 102B dist/types.js.map
+npm notice 1.1kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/relational-query
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-relational-query-0.27.2.tgz
+npm notice package size: 24.5 kB
+npm notice unpacked size: 96.0 kB
+npm notice shasum: 5f42ce45cd1da0c73c4dfb7b77bca855403b60a0
+npm notice integrity: sha512-3CATSE+mcHesg[...]Z/aXNSIpMA9ng==
+npm notice total files: 34
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/relational-query@0.27.2
+
+📦 Publishing @medicine-wheel/session-reader
+
+> @medicine-wheel/session-reader@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/session-reader@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/session-reader@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/session-reader@0.27.2
+npm notice Tarball Contents
+npm notice 7.4kB README.md
+npm notice 9.2kB dist/binding.d.ts
+npm notice 3.5kB dist/binding.d.ts.map
+npm notice 9.5kB dist/binding.js
+npm notice 9.6kB dist/binding.js.map
+npm notice 1.2kB dist/index.d.ts
+npm notice 630B dist/index.d.ts.map
+npm notice 3.6kB dist/index.js
+npm notice 593B dist/index.js.map
+npm notice 2.1kB dist/sessions.d.ts
+npm notice 970B dist/sessions.d.ts.map
+npm notice 13.4kB dist/sessions.js
+npm notice 11.8kB dist/sessions.js.map
+npm notice 3.1kB dist/types.d.ts
+npm notice 2.3kB dist/types.d.ts.map
+npm notice 654B dist/types.js
+npm notice 432B dist/types.js.map
+npm notice 1.5kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/session-reader
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-session-reader-0.27.2.tgz
+npm notice package size: 19.8 kB
+npm notice unpacked size: 81.5 kB
+npm notice shasum: f28346654fb665486c5003d65b289d7152ba9b50
+npm notice integrity: sha512-jkeNAiY0BYYOF[...]Xg+arjMyKKE4g==
+npm notice total files: 18
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/session-reader@0.27.2
+
+📦 Publishing @medicine-wheel/storage-provider
+
+> @medicine-wheel/storage-provider@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/storage-provider@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/storage-provider@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/storage-provider@0.27.2
+npm notice Tarball Contents
+npm notice 632B README.md
+npm notice 2.1kB dist/capture-records.d.ts
+npm notice 3.2kB dist/capture-records.js
+npm notice 663B dist/ceremony-events.d.ts
+npm notice 1.1kB dist/ceremony-events.js
+npm notice 1.1kB dist/diary-records.d.ts
+npm notice 2.2kB dist/diary-records.js
+npm notice 617B dist/factory.d.ts
+npm notice 2.0kB dist/factory.js
+npm notice 1.9kB dist/index.d.ts
+npm notice 1.9kB dist/index.js
+npm notice 980B dist/inquiry-weaves.d.ts
+npm notice 1.4kB dist/inquiry-weaves.js
+npm notice 13.3kB dist/interface.d.ts
+npm notice 2.5kB dist/interface.js
+npm notice 3.9kB dist/jsonl.d.ts
+npm notice 23.4kB dist/jsonl.js
+npm notice 3.6kB dist/neon.d.ts
+npm notice 25.4kB dist/neon.js
+npm notice 1.2kB dist/plan-perspectives.d.ts
+npm notice 2.0kB dist/plan-perspectives.js
+npm notice 666B package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/storage-provider
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-storage-provider-0.27.2.tgz
+npm notice package size: 20.8 kB
+npm notice unpacked size: 95.9 kB
+npm notice shasum: 882ac0cda12ae59723c02026654d8e8ec592258f
+npm notice integrity: sha512-etfhCCJBHeahw[...]DxBibI9qCn/hQ==
+npm notice total files: 22
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/storage-provider@0.27.2
+
+📦 Publishing @medicine-wheel/transformation-tracker
+
+> @medicine-wheel/transformation-tracker@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/transformation-tracker@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/transformation-tracker@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/transformation-tracker@0.27.2
+npm notice Tarball Contents
+npm notice 4.0kB README.md
+npm notice 2.0kB dist/community.d.ts
+npm notice 1.0kB dist/community.d.ts.map
+npm notice 3.7kB dist/community.js
+npm notice 2.6kB dist/community.js.map
+npm notice 2.4kB dist/index.d.ts
+npm notice 1.4kB dist/index.d.ts.map
+npm notice 7.9kB dist/index.js
+npm notice 1.0kB dist/index.js.map
+npm notice 1.3kB dist/prompts.d.ts
+npm notice 516B dist/prompts.d.ts.map
+npm notice 5.6kB dist/prompts.js
+npm notice 1.6kB dist/prompts.js.map
+npm notice 2.2kB dist/reciprocity-ledger.d.ts
+npm notice 1.2kB dist/reciprocity-ledger.d.ts.map
+npm notice 4.1kB dist/reciprocity-ledger.js
+npm notice 3.1kB dist/reciprocity-ledger.js.map
+npm notice 2.3kB dist/relational-shift.d.ts
+npm notice 1.4kB dist/relational-shift.d.ts.map
+npm notice 4.2kB dist/relational-shift.js
+npm notice 3.5kB dist/relational-shift.js.map
+npm notice 1.9kB dist/researcher.d.ts
+npm notice 1.1kB dist/researcher.d.ts.map
+npm notice 5.0kB dist/researcher.js
+npm notice 4.0kB dist/researcher.js.map
+npm notice 13.9kB dist/schemas.d.ts
+npm notice 1.3kB dist/schemas.d.ts.map
+npm notice 4.9kB dist/schemas.js
+npm notice 3.2kB dist/schemas.js.map
+npm notice 2.1kB dist/seven-generations.d.ts
+npm notice 1.0kB dist/seven-generations.d.ts.map
+npm notice 7.0kB dist/seven-generations.js
+npm notice 5.9kB dist/seven-generations.js.map
+npm notice 5.2kB dist/types.d.ts
+npm notice 2.6kB dist/types.d.ts.map
+npm notice 645B dist/types.js
+npm notice 122B dist/types.js.map
+npm notice 1.6kB dist/validity.d.ts
+npm notice 271B dist/validity.d.ts.map
+npm notice 4.8kB dist/validity.js
+npm notice 2.3kB dist/validity.js.map
+npm notice 1.7kB package.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/transformation-tracker
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-transformation-tracker-0.27.2.tgz
+npm notice package size: 26.9 kB
+npm notice unpacked size: 127.5 kB
+npm notice shasum: e1d1db39756c305a29fd1e47b92e3d22d97326db
+npm notice integrity: sha512-pboL3vnhEHXQE[...]Np8fwALaHRzaQ==
+npm notice total files: 42
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/transformation-tracker@0.27.2
+
+📦 Publishing @medicine-wheel/ui-components
+
+> @medicine-wheel/ui-components@0.27.2 prepublishOnly
+> npm run clean && npm run build
+
+
+> @medicine-wheel/ui-components@0.27.2 clean
+> rm -rf dist
+
+
+> @medicine-wheel/ui-components@0.27.2 build
+> tsc
+
+npm notice
+npm notice 📦  @medicine-wheel/ui-components@0.27.2
+npm notice Tarball Contents
+npm notice 1.7kB README.md
+npm notice 666B dist/BeatTimeline.d.ts
+npm notice 537B dist/BeatTimeline.d.ts.map
+npm notice 4.4kB dist/BeatTimeline.js
+npm notice 3.3kB dist/BeatTimeline.js.map
+npm notice 968B dist/DirectionCard.d.ts
+npm notice 604B dist/DirectionCard.d.ts.map
+npm notice 2.3kB dist/DirectionCard.js
+npm notice 2.2kB dist/DirectionCard.js.map
+npm notice 684B dist/index.d.ts
+npm notice 553B dist/index.d.ts.map
+npm notice 1.3kB dist/index.js
+npm notice 291B dist/index.js.map
+npm notice 761B dist/NodeInspector.d.ts
+npm notice 600B dist/NodeInspector.d.ts.map
+npm notice 6.1kB dist/NodeInspector.js
+npm notice 5.3kB dist/NodeInspector.js.map
+npm notice 532B dist/OcapBadge.d.ts
+npm notice 393B dist/OcapBadge.d.ts.map
+npm notice 2.5kB dist/OcapBadge.js
+npm notice 2.1kB dist/OcapBadge.js.map
+npm notice 492B dist/WilsonMeter.d.ts
+npm notice 415B dist/WilsonMeter.d.ts.map
+npm notice 1.9kB dist/WilsonMeter.js
+npm notice 1.9kB dist/WilsonMeter.js.map
+npm notice 1.3kB package.json
+npm notice 13.0kB src/tokens.css
+npm notice Tarball Details
+npm notice name: @medicine-wheel/ui-components
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-ui-components-0.27.2.tgz
+npm notice package size: 14.4 kB
+npm notice unpacked size: 57.0 kB
+npm notice shasum: ef5e72fc63009b4dd89fe8beca7cfcf719dda918
+npm notice integrity: sha512-s/W7hkKDbkQS1[...]cFRNWT/5694dQ==
+npm notice total files: 27
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/ui-components@0.27.2
+npm notice
+npm notice 📦  @medicine-wheel/app@0.27.2
+npm notice Tarball Contents
+npm notice 2.7kB ALPHA.md
+npm notice 1.9kB Dockerfile
+npm notice 7.8kB LICENSE
+npm notice 27.9kB README.md
+npm notice 216B app/accountability/layout.tsx
+npm notice 4.6kB app/accountability/page.tsx
+npm notice 7.9kB app/api/captures/route.ts
+npm notice 2.7kB app/api/ceremonies/[id]/route.ts
+npm notice 7.7kB app/api/ceremonies/route.ts
+npm notice 3.2kB app/api/charts/route.ts
+npm notice 1.5kB app/api/diary/[id]/route.ts
+npm notice 6.7kB app/api/diary/route.ts
+npm notice 159B app/api/directions/route.ts
+npm notice 9.0kB app/api/edges/route.ts
+npm notice 2.2kB app/api/episodes/[id]/files/[...path]/route.ts
+npm notice 2.6kB app/api/episodes/[id]/files/route.ts
+npm notice 907B app/api/events/git/route.ts
+npm notice 2.2kB app/api/events/publish/route.ts
+npm notice 1.7kB app/api/events/route.ts
+npm notice 2.2kB app/api/health/route.ts
+npm notice 2.5kB app/api/honcho/pending/route.ts
+npm notice 811B app/api/inquiry-weaves/[id]/route.ts
+npm notice 2.2kB app/api/inquiry-weaves/route.ts
+npm notice 3.6kB app/api/mcp/route.ts
+npm notice 1.2kB app/api/memory/about/route.ts
+npm notice 2.1kB app/api/memory/ask/route.ts
+npm notice 1.9kB app/api/memory/conclusions/[id]/route.ts
+npm notice 2.8kB app/api/memory/conclusions/route.ts
+npm notice 1.3kB app/api/memory/resend/route.ts
+npm notice 581B app/api/memory/route.ts
+npm notice 995B app/api/memory/search/route.ts
+npm notice 2.0kB app/api/mmots/route.ts
+npm notice 2.2kB app/api/narrative/beats/[id]/route.ts
+npm notice 2.8kB app/api/narrative/beats/route.ts
+npm notice 1.7kB app/api/narrative/cycles/route.ts
+npm notice 4.9kB app/api/nodes/[id]/route.ts
+npm notice 13.5kB app/api/nodes/[id]/web/route.ts
+npm notice 8.3kB app/api/nodes/route.ts
+npm notice 807B app/api/plan-perspectives/[id]/route.ts
+npm notice 4.2kB app/api/plan-perspectives/route.ts
+npm notice 659B app/api/recordings/route.ts
+npm notice 1.8kB app/api/resources/route.ts
+npm notice 208B app/ceremonies/layout.tsx
+npm notice 12.0kB app/ceremonies/page.tsx
+npm notice 12.8kB app/episodes/[id]/page.tsx
+npm notice 12.1kB app/episodes/page.tsx
+npm notice 3.4kB app/globals.css
+npm notice 4.4kB app/graph/medicine-wheel-flow.css
+npm notice 38.3kB app/graph/page.tsx
+npm notice 1.6kB app/layout.tsx
+npm notice 198B app/narrative/beats/layout.tsx
+npm notice 8.8kB app/narrative/beats/page.tsx
+npm notice 200B app/narrative/cycles/layout.tsx
+npm notice 7.5kB app/narrative/cycles/page.tsx
+npm notice 256B app/narrative/layout.tsx
+npm notice 6.3kB app/narrative/page.tsx
+npm notice 20.6kB app/nodes/page.tsx
+npm notice 8.7kB app/page.tsx
+npm notice 19.2kB app/relations/page.tsx
+npm notice 3.9kB components/cycle-events.tsx
+npm notice 3.6kB components/direction-panel.tsx
+npm notice 4.2kB components/episode-files-panel.tsx
+npm notice 8.8kB components/episode-holdings.tsx
+npm notice 5.2kB components/episode-lineage-web.tsx
+npm notice 4.1kB components/navigation.tsx
+npm notice 299B components/theme-provider.tsx
+npm notice 4.8kB components/workspaces-panel.tsx
+npm notice 8.6kB dist/cli/beats-register.js
+npm notice 45.0kB dist/cli/mw.js
+npm notice 13.2kB dist/cli/mwsrv.js
+npm notice 3.0kB dist/cli/orientation.js
+npm notice 31.5kB dist/cli/skills.js
+npm notice 327B docker-build-push.sh
+npm notice 1.2kB docker-entrypoint.sh
+npm notice 1.1kB instrumentation.ts
+npm notice 2.1kB lib/api-paging.ts
+npm notice 2.2kB lib/beat-response.ts
+npm notice 3.9kB lib/ceremony-response.ts
+npm notice 2.2kB lib/cycle-response.ts
+npm notice 7.1kB lib/episode-files.ts
+npm notice 7.1kB lib/episode-lineage.ts
+npm notice 15.2kB lib/event-log.ts
+npm notice 1.5kB lib/format-time.ts
+npm notice 2.0kB lib/graph-animation-storage.ts
+npm notice 8.0kB lib/graph-layout-storage.ts
+npm notice 14.8kB lib/honcho-projection.ts
+npm notice 22.4kB lib/jsonl-store.ts
+npm notice 7.6kB lib/memory.ts
+npm notice 14.1kB lib/store.ts
+npm notice 423B lib/types.ts
+npm notice 169B lib/utils.ts
+npm notice 262B next-env.d.ts
+npm notice 721B next.config.mjs
+npm notice 6.9kB package.json
+npm notice 93B postcss.config.mjs
+npm notice 829B public/favicon.svg
+npm notice 576B tsconfig.json
+npm notice Tarball Details
+npm notice name: @medicine-wheel/app
+npm notice version: 0.27.2
+npm notice filename: medicine-wheel-app-0.27.2.tgz
+npm notice package size: 151.0 kB
+npm notice unpacked size: 574.1 kB
+npm notice shasum: f7e640d028205d32205ebd8515f10d7b4d407c07
+npm notice integrity: sha512-RsmNTkwcGkAEk[...]ced+0rgx97lhA==
+npm notice total files: 97
+npm notice
+npm notice Publishing to https://registry.npmjs.org/ with tag latest and public access
+npm notice Your package is being processed and may take a few minutes to become available.
++ @medicine-wheel/app@0.27.2

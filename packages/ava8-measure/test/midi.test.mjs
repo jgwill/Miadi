@@ -488,3 +488,23 @@ test("read refuses anything that is not an SMF", () => {
     /junk\.mid: not a Standard MIDI File/,
   )
 })
+
+test("a length longer than four bytes is refused rather than read forever", () => {
+  // MThd, format 0, one track, TPQ 480; MTrk holding one meta event whose length is 8F FF FF FF 78.
+  const track = [0x00, 0xff, 0x01, 0x8f, 0xff, 0xff, 0xff, 0x78, 0x00, 0xff, 0x2f, 0x00]
+  const bytes = new Uint8Array([
+    0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xe0,
+    0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, track.length, ...track,
+  ])
+  const started = Date.now()
+  assert.throws(() => read(bytes, "hang.mid"), /runs past four bytes/)
+  assert.ok(Date.now() - started < 1000)
+
+  // Four bytes is the most the spec allows, and it is still read.
+  const four = [0x00, 0xff, 0x01, 0x81, 0x80, 0x80, 0x00, 0x00, 0xff, 0x2f, 0x00]
+  const ok = new Uint8Array([
+    0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xe0,
+    0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, four.length, ...four,
+  ])
+  assert.equal(read(ok, "four.mid").notes.length, 0)
+})

@@ -32,10 +32,12 @@ async function inviter(request: Request, id: string) {
  * link that fills it in go to that address; the answer says whether the mail
  * left, and a failed mail never unmakes the code. Without `expires_at` the
  * package's default lifetime applies (96 hours). `link` is what a QR carries.
+ * `circle_ids` names further circles the same code opens; the minter needs the
+ * same standing in each (jgwill/Miadi#736).
  */
 export async function POST(request: Request, context: RouteContext) {
   const { id } = await context.params;
-  let body: { role?: unknown; intended_for?: unknown; send_to?: unknown; max_uses?: unknown; expires_at?: unknown } = {};
+  let body: { role?: unknown; intended_for?: unknown; send_to?: unknown; max_uses?: unknown; expires_at?: unknown; circle_ids?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -43,16 +45,24 @@ export async function POST(request: Request, context: RouteContext) {
   }
   const sendTo = typeof body.send_to === "string" && body.send_to.trim() ? body.send_to.trim() : undefined;
   if (sendTo && !isEmailAddress(sendTo)) return NextResponse.json({ error: "send_to is not an address" }, { status: 400 });
+  if (body.circle_ids !== undefined && (!Array.isArray(body.circle_ids) || !body.circle_ids.every((c) => typeof c === "string" && c.trim()))) return NextResponse.json({ error: "circle_ids must be a list of circle ids" }, { status: 400 });
+  const ids = [...new Set([id, ...((body.circle_ids as string[] | undefined) ?? []).map((c) => c.trim())])];
   try {
-    const s = await inviter(request, id);
-    if ("response" in s) return s.response;
-    const { gate, circle } = s;
+    const standings = [];
+    for (const circleId of ids) {
+      const s = await inviter(request, circleId);
+      if ("response" in s) return s.response;
+      standings.push(s);
+    }
+    const { gate } = standings[0];
     const me = gate.identity.person;
-    // Only a facilitator or an admin seats a facilitator by code.
+    const names = standings.map((s) => s.circle.name);
+    // Only a facilitator or an admin seats a facilitator by code, in every circle the code opens.
     const invitation = await invitations().create({
       circle_id: id,
+      ...(ids.length > 1 ? { circle_ids: ids.slice(1) } : {}),
       invited_by: me.id,
-      role: body.role === "facilitator" && s.facilitator ? "facilitator" : "member",
+      role: body.role === "facilitator" && standings.every((s) => s.facilitator) ? "facilitator" : "member",
       ...(typeof body.intended_for === "string" && body.intended_for.trim() ? { intended_for: body.intended_for.trim() } : {}),
       ...(sendTo ? { intended_email: sendTo } : {}),
       ...(typeof body.max_uses === "number" && body.max_uses > 0 ? { max_uses: Math.floor(body.max_uses) } : {}),
@@ -60,8 +70,8 @@ export async function POST(request: Request, context: RouteContext) {
     });
     const link = publicUrl(request, `/register?code=${invitation.code}`);
     let delivery: MailResult | null = null;
-    if (sendTo) delivery = await sendInvitationMail({ to: sendTo, invitation, link, circleName: circle.name, inviterName: me.name });
-    await audit(gate.identity, "invitation.created", { type: "invitation", id: invitation.code }, { circle_id: id, role: invitation.role, intended_for: invitation.intended_for ?? null, ...(delivery ? { emailed_to: delivery.to, sent: delivery.sent, ...(delivery.sent ? {} : { reason: delivery.reason }) } : {}) }, request);
+    if (sendTo) delivery = await sendInvitationMail({ to: sendTo, invitation, link, circleNames: names, inviterName: me.name });
+    await audit(gate.identity, "invitation.created", { type: "invitation", id: invitation.code }, { circle_id: id, ...(ids.length > 1 ? { circle_ids: ids } : {}), role: invitation.role, intended_for: invitation.intended_for ?? null, ...(delivery ? { emailed_to: delivery.to, sent: delivery.sent, ...(delivery.sent ? {} : { reason: delivery.reason }) } : {}) }, request);
     return NextResponse.json({ invitation, link, delivery }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "circle invite");

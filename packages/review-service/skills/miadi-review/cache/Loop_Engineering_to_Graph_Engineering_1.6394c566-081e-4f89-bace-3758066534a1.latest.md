@@ -8,6 +8,13 @@
 
 When looking at `https://www.youtube.com/watch?v=VQy50fuxI34`, Dan names it right, it is not true engineering to talk about "Loop engineering", it's "Pipeline Engineering".  I am expecting to get from this review some discussion material that would make our systems implement and leverage Graph Engineering not just some talking about it.
 
+**Buzzword note (William, voice take in Episode 345, 2026-09-23):** "loop engineering" is a buzzword. Any good software developer, not only a senior one, knows that a loop in programming is a loop. It is not new at all.
+
+## Episodes that use this review
+
+- **Episode 344 — The Review Service Opens a Shared Vocabulary** (miadi-chronicle://344): uses this review to ground vocabulary, distinguishing package, service, review, vocabulary, node, relation, event, envelope, state, transition and receipt before package coordination.
+- **Episode 345 — A Review Enters the Medicine Wheel** (miadi-chronicle://345): documents the review-relation practice itself: one reusable review node, and one edge per episode that says why the episode uses it.
+
 ## Summary
 
 Boris Cherny and Mark Papermaster discuss the rapid shift from manually writing code to directing increasingly autonomous AI systems. The useful engineering lesson is not the fashionable idea of putting agents into indefinite “loops,” but the systematic removal of bottlenecks through goal-directed workflows, explicit task decomposition, verification, and coordination among specialized agents. For Miadi and the Medicine Wheel, this supports moving beyond vague loop engineering toward graph engineering: representing goals, dependencies, decisions, validation, and action as a navigable structure whose paths lead to measurable outcomes.

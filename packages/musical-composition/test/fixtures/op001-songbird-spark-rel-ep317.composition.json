@@ -1,0 +1,108 @@
+{
+  "title": "op001-songbird-spark-rel-ep317",
+  "slug": "op001-songbird-spark-rel-ep317",
+  "created": "2026-08-08T16:53:40.210Z",
+  "updated": "2026-08-10T16:03:31.254Z",
+  "notes": "",
+  "midi": [
+    {
+      "source": "260808145924.mid",
+      "notes": [
+        {
+          "note": "F4",
+          "midi": 65,
+          "hz": 349.23,
+          "vel": 100,
+          "start": 4.505,
+          "dur": 0.092
+        },
+        {
+          "note": "E4",
+          "midi": 64,
+          "hz": 329.63,
+          "vel": 100,
+          "start": 4.738,
+          "dur": 0.091
+        }
+      ],
+      "duration": 9.706,
+      "noteCount": 12,
+      "recordedAt": "2026-08-08T18:59:24.834Z",
+      "key": "A# major",
+      "voice": "260808145922.m4a"
+    },
+    {
+      "source": "260808143700.mid",
+      "notes": [
+        {
+          "note": "D3",
+          "midi": 50,
+          "hz": 146.83,
+          "vel": 100,
+          "start": 1.625,
+          "dur": 0.511
+        },
+        {
+          "note": "D#3",
+          "midi": 51,
+          "hz": 155.56,
+          "vel": 100,
+          "start": 2.136,
+          "dur": 0.093
+        }
+      ],
+      "duration": 8.591,
+      "noteCount": 24,
+      "recordedAt": "2026-08-08T19:08:54.965Z"
+    },
+    {
+      "source": "260808153239.mid",
+      "notes": [
+        {
+          "note": "G3",
+          "midi": 55,
+          "hz": 196,
+          "vel": 100,
+          "start": 2.74,
+          "dur": 0.092
+        },
+        {
+          "note": "G#3",
+          "midi": 56,
+          "hz": 207.65,
+          "vel": 100,
+          "start": 2.926,
+          "dur": 0.092
+        }
+      ],
+      "duration": 19.969,
+      "noteCount": 71,
+      "recordedAt": "2026-08-08T19:32:39.174Z",
+      "key": "A major",
+      "voice": "260808153231.m4a",
+      "songbird": {
+        "notes": [
+          {
+            "midi": 55,
+            "start": 2.74,
+            "duration": 0.092,
+            "hzMean": 196.68,
+            "noteName": "G3"
+          },
+          {
+            "midi": 56,
+            "start": 2.926,
+            "duration": 0.092,
+            "hzMean": 209.81,
+            "noteName": "G#3"
+          }
+        ],
+        "rawNotes": [],
+        "keyConfidence": 65,
+        "bpm": 0,
+        "seconds": 27.64,
+        "aligned": false
+      }
+    }
+  ]
+}

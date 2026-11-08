@@ -67,8 +67,20 @@ export const MAX_TEXT_LENGTH = posNum(process.env.ASSEMBLY_VOICE_MAX_TEXT, 4000)
 /** Max length for opaque trace/source strings (session/pane/pack ids, source). */
 export const MAX_FIELD_LENGTH = 200;
 
-/** Subprocess wall-clock budget for the Edge-TTS engine. */
-const TTS_TIMEOUT_MS = posNum(process.env.ASSEMBLY_VOICE_TTS_TIMEOUT_MS, 120_000);
+/**
+ * Subprocess wall-clock budget for the Edge-TTS engine. The engine renders at
+ * about the speed of speech: on 2026-10-07 a 2181-character reply took 133 s
+ * and the flat 120 s budget refused it, so no voice over ~1900 characters could
+ * be published. The budget is now at least seven minutes and grows with the
+ * text, so the longest text MAX_TEXT_LENGTH admits still fits with headroom.
+ * ASSEMBLY_VOICE_TTS_TIMEOUT_MS raises the floor.
+ */
+const TTS_TIMEOUT_MS = posNum(process.env.ASSEMBLY_VOICE_TTS_TIMEOUT_MS, 420_000);
+const TTS_MS_PER_CHAR = 150;
+
+export function ttsBudgetMs(chars: number): number {
+  return Math.max(TTS_TIMEOUT_MS, chars * TTS_MS_PER_CHAR);
+}
 
 function scriptPath(): string {
   // Prefer an explicit absolute path (survives Next bundling, where
@@ -146,6 +158,10 @@ export async function produce(
   };
   // Earned, not claimed: only a live probe promotes the attestation.
   if (probe.state === "live") origin.attested = "server";
+  // The occupant was found in the pane a restore resumed it in: answer it there.
+  if (probe.followed && origin.target.multiplexer === "tmux") {
+    origin.target = { ...origin.target, session: probe.followed.session, pane: probe.followed.pane };
+  }
 
   const store = deps.store ?? getAudioStore();
   const ledger = deps.ledger ?? getLedger();
@@ -177,12 +193,12 @@ export async function produce(
           ASSEMBLY_VOICE_MESSAGES_FILE: "messages.json",
         },
         maxBuffer: 1024 * 1024,
-        timeout: TTS_TIMEOUT_MS,
+        timeout: ttsBudgetMs(text.length),
       });
     } catch (e) {
       const err = e as NodeJS.ErrnoException & { killed?: boolean; signal?: string };
       if (err.killed || err.signal === "SIGTERM" || err.code === "ETIMEDOUT") {
-        throw new Error(`TTS engine timed out after ${TTS_TIMEOUT_MS}ms`);
+        throw new Error(`TTS engine timed out after ${ttsBudgetMs(text.length)}ms`);
       }
       throw e;
     }
@@ -212,7 +228,11 @@ export async function produce(
       sanitizePwd(entry.pwd) ??
       sanitizePwd(process.cwd());
 
-    const metadata: Record<string, unknown> = { voice, ...(opts.metadata ?? {}) };
+    // `voice` and `audio_url` state what the producer made; a caller's copy of
+    // either is dropped, or a passenger could point the play URL at another
+    // file (jgwill/Miadi#920, review F2).
+    const { voice: _v, audio_url: _u, ...passengers } = opts.metadata ?? {};
+    const metadata: Record<string, unknown> = { voice, ...passengers };
     if (putResult.url) metadata.audio_url = putResult.url;
 
     const record: VoiceMessage = {

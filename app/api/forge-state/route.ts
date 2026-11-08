@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis"
-import { validateApiToken } from "@/lib/api-access"
+import { identityOf, may, requireIdentity } from "@/lib/identity"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -7,44 +7,39 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 })
 
-// Validate the token (require writer token)
-async function validateToken(request: Request): Promise<boolean> {
-  return validateApiToken(request, true)
+// The forge is the place; what this route lights or banks is the fire in it
+// (Forge:Open = 1 means the fire is lit). The route and key keep the forge's
+// name because the CustomGPT specs in app/docs/apis and mcp_server call them.
+//
+// Who may tend the fire: whoever holds `tend_fire` — the writer
+// token and admins through `*`, firekeepers through their role
+// (MIADI_ROLE_PERMISSIONS), anyone given it in /admin → Additional permissions.
+// A person's token comes as a Bearer header, x-miadi-token, or the cookie
+// signing in at /me sets.
+function requireForgeToggle(request: Request) {
+  return requireIdentity(request, { permission: "tend_fire" })
 }
 
-// GET endpoint to retrieve forge state
+// GET: whether the forge is open, for anyone — the nav lock already shows it
+// on every page. `canToggle` says whether this caller holds tend_fire, so
+// the lock and /admin/forge-toggle know to offer the switch.
 export async function GET(request: Request) {
   try {
-    // Validate the token
-    if (!(await validateToken(request))) {
-      return new Response(
-        JSON.stringify({
-          error: "Unauthorized",
-          message: "Writer authentication required to access forge state",
-        }),
-        {
-          status: 401,
-          headers: {
-            "Content-Type": "application/json",
-            "WWW-Authenticate": "Bearer",
-          },
-        },
-      )
-    }
-
-    // Fetch the forge state from Redis
     const forgeOpenValue = await redis.get("Forge:Open")
     const isOpen = forgeOpenValue === 1 || forgeOpenValue === "1"
 
-    // Return the forge state
+    const identity = await identityOf(request).catch(() => null)
+    const canToggle = identity ? await may(identity, "tend_fire").catch(() => false) : false
+
     return new Response(
       JSON.stringify({
         isOpen,
+        canToggle,
         timestamp: new Date().toISOString(),
       }),
       {
         status: 200,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
       },
     )
   } catch (error) {
@@ -66,22 +61,9 @@ export async function GET(request: Request) {
 // POST endpoint to update forge state
 export async function POST(request: Request) {
   try {
-    // Validate the token
-    if (!(await validateToken(request))) {
-      return new Response(
-        JSON.stringify({
-          error: "Unauthorized",
-          message: "Writer authentication required to update forge state",
-        }),
-        {
-          status: 401,
-          headers: {
-            "Content-Type": "application/json",
-            "WWW-Authenticate": "Bearer",
-          },
-        },
-      )
-    }
+    // 401 without a person, 403 without tend_fire
+    const gate = await requireForgeToggle(request)
+    if (gate.response) return gate.response
 
     // Parse the request body
     const body = await request.json()

@@ -68,7 +68,7 @@ test("package.json declares exactly the dependency the code uses", () => {
   const pkg = require("../package.json")
 
   assert.equal(pkg.name, "@miadi/ava8-core")
-  assert.equal(pkg.version, "0.4.0")
+  assert.match(pkg.version, /^\d+\.\d+\.\d+$/, "a released version, not a literal this test must chase")
   assert.equal(pkg.type, "module")
   assert.equal(pkg.sideEffects, false, "nothing here runs on import, so a bundler may drop what is unused")
   assert.deepEqual(Object.keys(pkg.dependencies), ["midi-writer-js"])
@@ -80,7 +80,7 @@ test("package.json declares exactly the dependency the code uses", () => {
   assert.equal(pkg.exports["."].import, "./dist/index.js")
   assert.equal(pkg.exports["./package.json"], "./package.json")
   assert.equal(pkg.publishConfig.access, "public")
-  assert.deepEqual(pkg.files, ["dist", "README.md", "rispecs"])
+  assert.deepEqual(pkg.files, ["dist", "README.md"], "rispecs/ stays in the repo (jgwill/Miadi#685)")
   assert.equal(pkg.repository.directory, "packages/ava8-core")
 })
 

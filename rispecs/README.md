@@ -82,37 +82,26 @@ The `.pde/` tree itself — how a decomposition is shaped on disk, read back, va
 - **Status (read this first)**: `STATUS.md` — three-tier, and the authority over every spec header in the folder
 - **Dispatch Pack**: `00-pde-dispatch-master.rispec.md` → `01-pde-seat-dispatch` → `02-pde-callback-contract` → `03-miaco-upgrade-requirements`
 - **The artifact**: `pde-filesystem-hierarchy`, `pde-meta-schema`, `pde-tree-reader`, `pde-consume-route`
-- **Neighbours** (do not conflate): `miadi-code/pde/` owns the decomposition *engine*; `pde-web-ui/` owns the dashboard; `pde-orchestration-ceremony.rispec.md` sits above all three
+- **Neighbours** (do not conflate): `miadi-code/pde/` owns the decomposition *engine*; `pde-web-ui/` owns the dashboard; [`pde-orchestration-ceremony/`](./pde-orchestration-ceremony/) sits above all three
 
 ---
 
-## Root-Level Specifications
+## Specifications that sat at the root
 
-### Architecture & Methodology
+Until 2026-10-14 these specs sat loose at the root. Each now lives in the folder of its
+surface (jgwill/Miadi#782). The root holds only this roadmap and `AGENTS.md`.
 
-| File | Purpose | Status |
-|------|---------|--------|
-| `Memory_Spiral_Architecture.spec.md` | Redis-backed spiral memory patterns | 📋 Specified |
-| `Ceremony_Spiral_API.spec.md` | GitHub sync ceremonial meaning framework | 📋 Specified |
-| `Storytelling_Integration.spec.md` | Story generation pipeline | ⚠️ Needs update |
+| Folder | Spec(s) | Purpose | Status |
+|--------|---------|---------|--------|
+| [`capture/`](./capture/) | `capture-vocabulary.spec.md` (read first: the vocabulary law), `capture-service.spec.md` | The capture domain's words, and the deployable that wraps the capture core | ⚖️ Ruled · 🌱 Specified |
+| [`storytelling/`](./storytelling/) | `Storytelling_Integration.spec.md`, `Storytelling_Lattice.spec.md` | Story generation pipeline; the lattice DAG view of `/lattices/` | ⚠️ Needs update |
+| [`memory-spiral/`](./memory-spiral/) | `Memory_Spiral_Architecture.spec.md` | Redis-backed spiral memory patterns | 📋 Specified |
+| [`coaia-narrative-integration/`](./coaia-narrative-integration/) | `coaia-narrative-integration.spec.md` + `.kin.md` | How Miadi consumes coaia-narrative's schema, tools and libraries | 📋 Specified |
+| [`milestone-chart-routing/`](./milestone-chart-routing/) | `milestone-chart-routing.rispec.md` | Milestone-aware chart routing | 📋 Proposed |
+| [`pde-orchestration-ceremony/`](./pde-orchestration-ceremony/) | `pde-orchestration-ceremony.rispec.md` | The Miadi ↔ miaco orchestration loop at ceremony level; its relation to `pde/`, `pde-web-ui/` and `miadi-code/pde/` awaits consolidation | 📋 Specified |
 
-### Implementation Progress
-
-| File | Purpose | Status |
-|------|---------|--------|
-| `PHASES.spec.md` | Phased development roadmap | 📋 Reference |
-| `Implementation_Summary.md` | Current implementation state | ⚠️ Needs update |
-| `Phase5_UI_Implementation.md` | UI component status | ⚠️ Needs update |
-| `Phase7_Status.md` | Latest phase status | ⚠️ Needs update |
-
-### Legacy (To Be Reviewed)
-
-| File | Purpose | Status |
-|------|---------|--------|
-| `Ava_Requirements/` | Original Ava requirements | 📦 Legacy |
-| `Miadi_SpecLang_Draft_L1.md` | Initial spec draft | 📦 Legacy |
-| `Miadi_SpecLang_Draft_L2.md` | Refined spec draft | 📦 Legacy |
-| `RAG_Vector_Store.spec.md` | Vector store specification | 📋 Reference |
+Phase records, implementation summaries and early SpecLang drafts are frozen in
+[`../archives/rispecs/`](../archives/rispecs/). `Ava_Requirements/` holds the original Ava requirements (📦 legacy).
 
 ### 5. Articles System (NEW)
 Article publishing with Four Directions visual theming, markdown scanning, and upload.
@@ -228,5 +217,86 @@ See `edgehub-ava/README.md` for full RISE framework guidance.
 
 ---
 
-**Last Updated**: 2026-06-30
+## All topic folders
+
+Every folder under `rispecs/`, one row each. Open the folder's `README.md` first, then `SPEC.md`
+or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
+
+| Folder | Surface |
+|--------|---------|
+| [`a2a/`](./a2a/) | A2A RISE Specifications |
+| [`Ava_Requirements/`](./Ava_Requirements/) | RAG — agentic flywheel integration (legacy Ava requirements) |
+| [`capture/`](./capture/) | Capture vocabulary law and capture service |
+| [`ceremony/`](./ceremony/) | Ceremony Subsystem |
+| [`coaia-narrative-integration/`](./coaia-narrative-integration/) | coaia-narrative integration (spec + kin) |
+| [`community/`](./community/) | Community Layer |
+| [`cross-attention-narrative-memory/`](./cross-attention-narrative-memory/) | Cross-Attention Narrative Memory |
+| [`edgehub-ava/`](./edgehub-ava/) | EdgeHub core systems: cluster search, redstones, workflow engine, agent system |
+| [`editor-operator-surface/`](./editor-operator-surface/) | Editor Operator Surface |
+| [`episode-099-review-loop/`](./episode-099-review-loop/) | Episode 099 Review Loop RISE pack |
+| [`episode-128-plan-insight-live-contribution/`](./episode-128-plan-insight-live-contribution/) | Episode 128 — Plan Insight live contribution |
+| [`episode-141-telegram-mp3-delivery/`](./episode-141-telegram-mp3-delivery/) | Episode 141 — Telegram MP3 delivery invariant |
+| [`episode-addressing/`](./episode-addressing/) | Episode Addressing |
+| [`events/`](./events/) | Miadi Event Spine |
+| [`github-app-installation/`](./github-app-installation/) | GitHub App installation webhook handler |
+| [`github-hooks/`](./github-hooks/) | GitHub hooks |
+| [`governance/`](./governance/) | NCP governance layers |
+| [`hermes-agent-runtime/`](./hermes-agent-runtime/) | Hermes Agent Runtime |
+| [`langfuse-events/`](./langfuse-events/) | Langfuse producer adapter |
+| [`live-story-monitor/`](./live-story-monitor/) | Live Story Monitor |
+| [`mcp-server/`](./mcp-server/) | Miadi MCP Server |
+| [`medicine-wheel/`](./medicine-wheel/) | Medicine Wheel ceremony specs (most moved to jgwill/medicine-wheel, see STATUS.md) |
+| [`memories/`](./memories/) | RAG vector store integration |
+| [`memory-spiral/`](./memory-spiral/) | Memory Spiral Architecture |
+| [`research-participant/`](./research-participant/) | An external research assistant under its own accountable seat, named for what it offers (jgwill/Miadi#976) |
+| [`memory-system/`](./memory-system/) | Project-scoped, cross-runtime memory: Claude Code evidence → Honcho (specification only, jgwill/Miadi#844) |
+| [`miadi-chronicle-dsl/`](./miadi-chronicle-dsl/) | `miadi-chronicle://` URI scheme and inline DSL |
+| [`miadi-code/`](./miadi-code/) | Miadi-Code: miadi-agent, dashboard, pde, stc |
+| [`miadi-plugin-media/`](./miadi-plugin-media/) | The `miadi` Hermes plugin and musical film production |
+| [`miadi-profile-deployment/`](./miadi-profile-deployment/) | Miadi profile deployment |
+| [`miadi-rispecs-builder/`](./miadi-rispecs-builder/) | Miadi Rispecs Builder |
+| [`miadi-runtime-episode-099-functional-spaces/`](./miadi-runtime-episode-099-functional-spaces/) | Miadi runtime — Episode 099 functional spaces |
+| [`milestone-chart-routing/`](./milestone-chart-routing/) | Milestone-aware chart routing |
+| [`mino/`](./mino/) | Mino-Bimaadizi-Daa: session ritual, runtime memory integration |
+| [`movement-conductor-family/`](./movement-conductor-family/) | Movement Conductor family (packages side of gmtermux `rispecs/movement-conductor/`) |
+| [`narrative-clustering-314/`](./narrative-clustering-314/) | Narrative clustering workpack (#314) |
+| [`next-phases/`](./next-phases/) | Next phases — the visual brief |
+| [`notion-webhook/`](./notion-webhook/) | Notion webhook integration |
+| [`pde/`](./pde/) | Prompt Decomposition Engine — the artifact and its dispatch |
+| [`pde-orchestration-ceremony/`](./pde-orchestration-ceremony/) | PDE orchestration ceremony: Miadi ↔ miaco |
+| [`pde-web-ui/`](./pde-web-ui/) | PDE web UI dashboard |
+| [`plan-to-episode-pipeline/`](./plan-to-episode-pipeline/) | Plan-to-episode pipeline: episode registration |
+| [`podcast-dialogue/`](./podcast-dialogue/) | Podcast dialogue: several voices in one track, written from prompts in the ceremonial store (jgwill/Miadi#920) |
+| [`pr-reviewer-flow/`](./pr-reviewer-flow/) | PR reviewer flow |
+| [`stateloom-stage-embed/`](./stateloom-stage-embed/) | The stateloom stage in Miadi: a diagram an agent presents and a person marks, inside the episode (plan; marks counted on the card) |
+| [`stc-bot-monitoring/`](./stc-bot-monitoring/) | STC bot monitoring |
+| [`stc-delegation/`](./stc-delegation/) | STC delegation |
+| [`stc-steering/`](./stc-steering/) | STC steering — Mino-Bimaadizi-Daa |
+| [`storytelling/`](./storytelling/) | Storytelling integration and lattice |
+| [`swarm/`](./swarm/) | Swarm (draft) |
+| [`terminal-session-addressing/`](./terminal-session-addressing/) | Terminal session addressing: a session cited by `miadi-tmux:`, followed back through a door (jgwill/Miadi#968) |
+| [`tide-runtime/`](./tide-runtime/) | Tide runtime (`ironsilk`, `tide` CLI, `/tide` cockpit) |
+| [`view-system/`](./view-system/) | View System: file viewer and raw content exposure |
+| [`voice-episode-binding/`](./voice-episode-binding/) | Voice–Episode Binding |
+| [`voice-mcp/`](./voice-mcp/) | Voice MCP |
+| [`wampum-narrative-engine/`](./wampum-narrative-engine/) | Wampum Narrative Engine |
+
+## Moved
+
+On 2026-10-14 (jgwill/Miadi#782), the loose root specs moved into topic folders. The file
+names did not change. A citation of an old path resolves here:
+
+| Old path (`rispecs/…`) | New path (`rispecs/…`) |
+|---|---|
+| `capture-vocabulary.spec.md`, `capture-service.spec.md` | `capture/` |
+| `Storytelling_Integration.spec.md`, `Storytelling_Lattice.spec.md` | `storytelling/` |
+| `Memory_Spiral_Architecture.spec.md` | `memory-spiral/` |
+| `coaia-narrative-integration.spec.md`, `coaia-narrative-integration.kin.md` | `coaia-narrative-integration/` |
+| `milestone-chart-routing.rispec.md` | `milestone-chart-routing/` |
+| `pde-orchestration-ceremony.rispec.md` | `pde-orchestration-ceremony/` |
+
+
+---
+
+**Last Updated**: 2026-10-14
 **Maintainer**: RISE Framework Process

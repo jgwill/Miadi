@@ -19,6 +19,8 @@ export {
   OriginUnverifiedError,
   type OriginProbeResult,
   type CommandRunner,
+  type BindingRecord,
+  type BindingReader,
 } from "./origin-verify";
 export type {
   VoiceOrigin,
@@ -50,10 +52,32 @@ export {
   produce,
   sanitizePwd,
   MAX_TEXT_LENGTH,
+  ttsBudgetMs,
   MAX_FIELD_LENGTH,
   type ProduceOptions,
   type ProduceDeps,
 } from "./producer";
+export {
+  produceDialogue,
+  runDialogue,
+  DialogueInputError,
+  DialoguePartialError,
+  type ProduceDialogueOptions,
+  type ProduceDialogueDeps,
+  type DialogueResult,
+  type ProduceOne,
+  type RunDialogueDeps,
+} from "./dialogue";
+export {
+  checkDialogueTurns,
+  dialogueCast,
+  dialogueText,
+  joinArgs,
+  DIALOGUE_PERSONA,
+  MAX_DIALOGUE_TURNS,
+  DEFAULT_TURN_GAP_MS,
+  type DialogueTurn,
+} from "./dialogue-plan";
 export {
   AssemblyVoiceAdapter,
   getAssemblyVoiceAdapter,

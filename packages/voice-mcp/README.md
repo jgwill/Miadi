@@ -5,13 +5,14 @@ and create an episode when none fits.
 
 In the Miadi stack, this is how an agent uses voice from its own tool loop. It is a front over
 `@miadi/voice-client`, so the audio, the ledger and the credentials stay on the Miadi server,
-and it reads episode folders from the chronicle. All six tools work.
+and it reads episode folders from the chronicle. All seven tools work.
 
 ## Tools
 
 | Tool | Purpose | State |
 |---|---|---|
 | `voice_publish_to_episode` | Produce audio bound to its episode from the moment it exists | works |
+| `voice_publish_dialogue` | Speak several personas in order and join them into one track, bound to the episode | works (0.5.0), needs a server with `/api/voice/dialogue` |
 | `voice_play_episode` | Resolve an episode to its voice audio and return playable references | works |
 | `voice_list_episode_voices` | Enumerate and search an episode's voices | works |
 | `voice_resolve_episode` | Answer which episode an agent is inside — with the reason, the alternatives, and an honest null | works, from what it is given |
@@ -131,6 +132,9 @@ proved, and reports unperformed stages as `owed`, which is a state, not an
 omission.
 
 ## Server version
+
+`voice_publish_dialogue` needs a Miadi server that has `POST /api/voice/dialogue`
+(jgwill/Miadi#920). An older server answers 404.
 
 The episode binding is written by the server's publish route. A Miadi server built before that
 route accepted `episode` ignores the field and stores an unbound record, so check the running

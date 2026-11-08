@@ -1,7 +1,7 @@
 /* Key parsing for the navigation bar's key lookups.
  *
  * Extracted from components/navbar.tsx when the two chrome bars were folded
- * into one (components/section-nav.tsx). Pure functions, no React, no router —
+ * into one. Pure functions, no React, no router —
  * so the routing rules that used to be buried in a client component can be
  * asserted directly: tests/nav-keys.test.mjs.
  */

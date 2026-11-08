@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { getFoundationSummary, readPacketFile } from "@/lib/foundations"
+import { pageTitle } from "@/lib/page-title"
 import { PacketDocument, PacketFiles, PacketHeader } from "../../lib"
 
 export const dynamic = "force-dynamic"
@@ -9,11 +10,7 @@ type Params = { params: Promise<{ slug: string; file: string[] }> }
 
 const fileOf = (parts: string[]) => parts.map((p) => decodeURIComponent(p)).join("/")
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { slug, file } = await params
-  const packet = getFoundationSummary(decodeURIComponent(slug))
-  return packet ? { title: `${fileOf(file)} — ${packet.title}` } : {}
-}
+export const metadata: Metadata = { title: pageTitle("Foundation") }
 
 /**
  * One file of a packet, `miadi-foundation:<slug>/<file>`. Only a file the

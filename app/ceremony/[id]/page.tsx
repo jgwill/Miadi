@@ -9,15 +9,23 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
 import { ReturnLink } from "@/components/community/return-link";
 import { api, type Ceremony } from "@/lib/community/client";
 import { TurnCard, type TurnRecord } from "@/components/ceremony/turn-card";
+import { TurnText } from "@/components/ceremony/turn-text";
+import { WhenLabel } from "@/components/ceremony/ceremony-parts";
 import { parsePagePost } from "@/lib/page-post";
 import { MemoryAsk } from "@/components/ceremony/memory-ask";
 import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
+import { EpisodeBelts } from "@/components/ceremony/episode-belts";
+import { TurnComposer } from "@/components/ceremony/turn-composer";
+import { DiaryComposer } from "@/components/ceremony/diary-composer";
+import { TurnAnswers, type TurnAnswer } from "@/components/ceremony/turn-answers";
+import { RESPONSE_PRODUCER } from "@/lib/turn-response";
 
+/** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
+type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
 type View = {
   ceremony: Ceremony;
@@ -25,17 +33,16 @@ type View = {
   /** The node the ceremony gathers around, for a review its public page. #682 */
   subject?: { id: string; name: string; kind?: string; url?: string } | null;
   circle: { id: string; name: string; members: { person_id: string; role: string; name: string }[] } | null;
-  turns: TurnRecord[];
+  /** Each turn with the answers people gave it (lib/turn-response.ts). */
+  turns: (TurnRecord & { responses?: TurnAnswer[]; origin?: { producer?: string } })[];
   diary: Entry[];
+  handoffs?: Handoff[];
   closing: { id: string; intentions: string[]; timestamp: string } | null;
   closed: boolean;
   names: Record<string, string>;
   me: { id: string; name: string; role: string; member: boolean; facilitator: boolean } | null;
-  can: { speak: boolean; witness: boolean; diary: boolean; close: boolean; ask: boolean };
+  can: { speak: boolean; witness: boolean; respond?: boolean; diary: boolean; close: boolean; ask: boolean };
 };
-
-const PHASES = [["miigwechiwendam", "Miigwechiwendam · sacred space"], ["nindokendaan", "Nindokendaan · gathering"], ["ningwaab", "Ningwaab · integration"], ["nindoodam", "Nindoodam · creative expression"], ["migwech", "Migwech · closing"]];
-const ENTRY_TYPES = ["intention", "observation", "hypothesis", "data", "synthesis", "action", "reflection", "learning"];
 
 export default function CeremonyPage() {
   const params = useParams<{ id: string }>();
@@ -46,7 +53,6 @@ export default function CeremonyPage() {
   // A signed-out visitor who opened a ceremony's link is asked to sign in and brought back here (jgwill/Miadi#709).
   const [anonymous, setAnonymous] = useState(false);
   const [said, setSaid] = useState("");
-  const [entry, setEntry] = useState({ phase: "nindokendaan", entryType: "reflection", content: "" });
   const [learnings, setLearnings] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -63,28 +69,13 @@ export default function CeremonyPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function speak(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy("speak");
-    const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns`, { method: "POST", json: { said } });
-    setBusy(null);
-    if (!r.ok) return toast.error(r.data.error ?? "Could not speak");
-    setSaid("");
-    await load();
-  }
   async function witness(beatId: string) {
     const r = await api(`/api/ceremony/${encodeURIComponent(id)}/turns/${encodeURIComponent(beatId)}/witness`, { method: "POST", json: {} });
     if (!r.ok) return toast.error(r.data.error ?? "Could not witness");
-    toast.success("Witnessed");
-    await load();
-  }
-  async function writeEntry(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy("diary");
-    const r = await api(`/api/ceremony/${encodeURIComponent(id)}/diary`, { method: "POST", json: entry });
-    setBusy(null);
-    if (!r.ok) return toast.error(r.data.error ?? "Could not write");
-    setEntry({ ...entry, content: "" });
+    const h = (r.data as { handoff?: Handoff | null }).handoff;
+    if (h?.status === "sent") toast.success(`Approved. Sent to ${h.agent_name} to publish`);
+    else if (h) toast.warning(`Approved. Not sent to ${h.agent_name}: ${h.detail}`);
+    else toast.success("Witnessed");
     await load();
   }
   async function close() {
@@ -153,23 +144,24 @@ export default function CeremonyPage() {
                   pagePost={pagePostStatus(t)}
                   approves={!!me && seats.has(me.id)}
                   onRevise={can.speak && !closed ? () => revise(t) : undefined}
+                  footer={<>
+                    <HandoffLines records={(view.handoffs ?? []).filter((h) => h.turn_id === t.id)} />
+                    <TurnAnswers ceremonyId={id} turnId={t.id} answers={t.responses ?? []} canAnswer={!!can.respond && !closed && !!me && t.speaker !== me.id && t.origin?.producer !== RESPONSE_PRODUCER} onAnswered={load} />
+                  </>}
                 />
               </li>
             ))}
           </ol>
         )}
-        {can.speak && !closed && (
-          <form onSubmit={speak} className="space-y-2">
-            <Label htmlFor="said">Your turn</Label>
-            <Textarea id="said" required rows={3} value={said} onChange={(e) => setSaid(e.target.value)} placeholder="Speak. The talking piece is yours." />
-            <Button type="submit" disabled={busy === "speak"}>{busy === "speak" ? "Speaking…" : "Speak"}</Button>
-          </form>
-        )}
+        {can.speak && !closed && <TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} />}
       </section>
 
       {episode && <EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} />}
 
-      {can.ask && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} />}
+      {episode && <EpisodeBelts episodePath={episode.episode_path} episodeNumber={episode.episode_number} />}
+
+      {/* Every reader of the room reads the conversations shared in it; asking stays the permission ask_memory. */}
+      <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} canAsk={!!can.ask} />
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
@@ -180,25 +172,12 @@ export default function CeremonyPage() {
                 {diary.map((d) => (
                   <li key={d.id} className="rounded-md border p-3 text-sm">
                     <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? name(d.participant)} · {d.phase} · {d.entryType} · {new Date(d.timestamp).toLocaleString()}</p>
-                    <p className="whitespace-pre-wrap">{d.content}</p>
+                    <p className="whitespace-pre-wrap"><TurnText text={d.content} /></p>
                   </li>
                 ))}
               </ul>
             )}
-            {can.diary && (
-              <form onSubmit={writeEntry} className="space-y-3">
-                <div className="flex flex-wrap gap-3">
-                  <div className="space-y-1.5"><Label htmlFor="entry-phase">Phase</Label>
-                    <Select value={entry.phase} onValueChange={(v) => setEntry({ ...entry, phase: v })}><SelectTrigger id="entry-phase" className="w-64"><SelectValue /></SelectTrigger><SelectContent>{PHASES.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select>
-                  </div>
-                  <div className="space-y-1.5"><Label htmlFor="entry-type">Kind</Label>
-                    <Select value={entry.entryType} onValueChange={(v) => setEntry({ ...entry, entryType: v })}><SelectTrigger id="entry-type" className="w-40"><SelectValue /></SelectTrigger><SelectContent>{ENTRY_TYPES.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select>
-                  </div>
-                </div>
-                <div className="space-y-1.5"><Label htmlFor="entry-content">Entry</Label><Textarea id="entry-content" required rows={3} value={entry.content} onChange={(e) => setEntry({ ...entry, content: e.target.value })} placeholder="In your own voice." /></div>
-                <Button type="submit" variant="secondary" disabled={busy === "diary"}>{busy === "diary" ? "Writing…" : "Write"}</Button>
-              </form>
-            )}
+            {can.diary && <DiaryComposer ceremonyId={id} onWritten={load} />}
           </CardContent>
         </Card>
 
@@ -218,5 +197,23 @@ export default function CeremonyPage() {
         </Card>
       </div>
     </PageShell>
+  );
+}
+
+/** Under the turn that caused it: what was handed to the post's agent, or why it was not. */
+function HandoffLines({ records }: { records: Handoff[] }) {
+  if (records.length === 0) return null;
+  return (
+    <ul className="space-y-1 text-xs">
+      {records.map((h) => {
+        const what = h.kind === "revision" ? "Revision" : "Approval";
+        const to = h.kind === "revision" ? "revise" : "publish";
+        return (
+          <li key={h.id} className={h.status === "sent" ? "text-muted-foreground" : "text-destructive"}>
+            ↪ {h.status === "sent" ? `${what} sent to ${h.agent_name} to ${to}` : `${what} not sent to ${h.agent_name}: ${h.detail}`} · <WhenLabel iso={h.at} />
+          </li>
+        );
+      })}
+    </ul>
   );
 }

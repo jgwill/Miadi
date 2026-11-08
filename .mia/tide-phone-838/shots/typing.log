@@ -1,0 +1,17 @@
+chromium-before resting {"sheet":836,"handle":34,"head":79,"viewrow":40,"conversation":407,"composer":248,"composerBottomGap":0,"conversationShare":49,"keyboardFlag":false}
+chromium-before typing {"sheet":402,"handle":34,"head":79,"viewrow":40,"conversation":18,"composer":271,"composerBottomGap":-2,"conversationShare":4,"keyboardFlag":false}
+chromium-before conversation keeps >= 45% while typing: false
+chromium-before conversation scrolls while typing: true (1074 → 874) | field still focused: true
+chromium-after resting {"sheet":836,"handle":20,"head":47,"viewrow":0,"conversation":655,"composer":101,"composerBottomGap":0,"conversationShare":78,"keyboardFlag":false}
+chromium-after typing {"sheet":402,"handle":0,"head":47,"viewrow":0,"conversation":239,"composer":103,"composerBottomGap":0,"conversationShare":59,"keyboardFlag":true}
+chromium-after conversation keeps >= 45% while typing: true
+chromium-after conversation scrolls while typing: true (1160 → 960) | field still focused: true
+webkit-after resting {"sheet":836,"handle":20,"head":47,"viewrow":0,"conversation":565,"composer":191,"composerBottomGap":0,"conversationShare":68,"keyboardFlag":false}
+webkit-after typing {"sheet":836,"handle":0,"head":47,"viewrow":0,"conversation":616,"composer":160,"composerBottomGap":-434,"conversationShare":74,"keyboardFlag":true}
+webkit-after conversation keeps >= 45% while typing: true
+webkit-after conversation scrolls while typing: true (1114 → 914) | field still focused: true
+chromium-after2 resting {"sheet":836,"handle":20,"head":47,"viewrow":0,"conversation":667,"composer":101,"composerBottomGap":0,"conversationShare":80,"keyboardFlag":false}
+chromium-after2 typing {"sheet":402,"handle":0,"head":47,"viewrow":0,"conversation":251,"composer":103,"composerBottomGap":0,"conversationShare":62,"keyboardFlag":true}
+chromium-after2 conversation keeps >= 45% while typing: true
+chromium-after2 conversation scrolls while typing: true (3514 → 3314) | field still focused: true
+chromium-after2 text box empty: {"h":44,"scrolls":"hidden"} | long: {"h":90,"scrolls":"auto"} | one line empty, at most three: true

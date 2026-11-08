@@ -13,9 +13,10 @@ import {
   VERIFIED_ON,
 } from "./_data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "STC Steering — Miadi Docs",
+  title: pageTitle("STC Bot Docs"),
   description:
     "How a GitHub mention becomes keystrokes in a seat's pane, what the seat owes back, and which of those obligations are reachable today.",
 }

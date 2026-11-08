@@ -6,7 +6,8 @@ In the Miadi stack, `@miadi/hooks-core` records what happened in a session. This
 those records, and the raw logs other agents write into the same folders, and answers what the
 session is becoming. It projects a session into its mission, tools, creations, corrections and
 state, writes four short RISE aspects about it, and builds a ceremony entry. It only reads: it
-never writes into session data or touches the observed agent's repositories.
+never writes into session data or into the observed agent's repositories. `digest` runs
+read-only git commands in those repositories to check commits.
 
 Works with:
 
@@ -27,7 +28,16 @@ sessiondata JSONL ──► read.ts ──► InterpreterEvent[] ──► proje
                                                                               │
                        watch.ts ◄── poll ── diff ── emit ONLY what is new ────┤
                        fleet.ts ◄── many sessions, one line each ─────────────┤
-                        pane.ts ◄── tmux correlation, confidence not identity ┘
+                        pane.ts ◄── tmux correlation, confidence not identity ┤
+                      digest.ts ◄── what an inventory needs, bounded ─────────┘
+
+binding line ──┐
+live registry ─┼──► sessions.ts ──► SessionJoin: live pane, recorded pane, team, episode,
+inventory ─────┘                    inventory snapshot, keyed by session id
+
+side ledgers (_terminal_binding, _claude_files_written, _claude_publications)
+   └──► read.ts as side_ledger records ──► project.ts: binding, files_written,
+        publications, creations with their copies under written/
 ```
 
 ## Install / use
@@ -52,14 +62,127 @@ miadi-hooks-interpret ceremony <id|dir>   the ceremony entry alone
 miadi-hooks-interpret watch    <id|dir>   poll; print ONLY what is new since the last emission
 miadi-hooks-interpret pane     <id|dir>   best-effort tmux correlation, confidence and candidates
 miadi-hooks-interpret fleet               one line per session across the whole capture root
+miadi-hooks-interpret digest   <id>...    bounded: prompts, last reply, commits vs origin, pushes
+miadi-hooks-interpret join     [<id>...]  session id → live pane, team, episode, inventory record
+miadi-hooks-interpret memory   [<key>]    what Claude memorized: the newest copy of each memory file
 
   --json  --root <dir>  --no-dedupe  --include-aggregate  --include-transcripts  --max-bytes <n>
   watch:  --interval <ms>  --once-on-change  --quiet  --ticks <n>
   fleet:  --since <45m|2h|3d>  --limit <n>
+  digest: --no-git
+  join:   --episode <folder>  --live  --inventory <dir>  --registry <dir> (repeatable)
 ```
 
 Session root: `--root`, else `$MIADI_SESSIONDATA_ROOT`, else `/src/_sessiondata` (the same
 default `hooks-core` uses). The package ships compiled CommonJS in `dist/` and runs on Node 24.
+
+## The digest
+
+`digest` answers what an agent needs to judge a session, in one call and a few thousand
+characters per session, so that agent never reads the raw ledgers or the transcript:
+
+- **prompts:** how many came from a person and how many from other sessions or the harness
+  (`<cross-session-message>`, task notifications, local commands), the mission, and the last
+  twelve a person typed. The last three keep 800 characters, the others 200.
+- **last reply:** the main session's last `assistant.stop`, never a subagent's. A long reply
+  keeps its first 600 and last 1,800 characters, because a named next step sits at the end.
+- **typed:** the time and opening words of the last text typed into the session, from the
+  tail of its transcript. A seat that steers with `tmux send-keys` lands there exactly as a
+  person does, so it is not called the person's.
+- **commits:** from Claude Code's own `tool_response.gitOperation` when it recorded one, else
+  from git's output (a quiet `git commit -q` records nothing). Each is checked in the tree it
+  was made in: the origin's `owner/repo`, and whether a remote-tracking branch holds it. A
+  commit that a later rebase replaced is not on origin, and `git cherry` then says whether its
+  change is on origin's default branch under another sha (`rebased, change on origin`).
+- **state:** the session's state, where closed comes from the last start or end on its
+  binding line when it has one. A resumed session is not reported closed because an earlier
+  run ended. A stamped session-end record newer than the binding line's last start closes the
+  session: hermes writes a binding start and no binding end.
+- **pushes, pull requests, files written,** and how many subagent replies came back.
+- **published:** the Artifact pages, GitHub issues, comments, pull requests, releases and npm
+  versions in the session's publication index, with the prompt each one answered. Commits
+  from the index join the commit list, checked in the tree the index recorded.
+- **created:** each path with the newest copy of it under the session's `written/` folder,
+  when the session has a files-written index, so a reader opens the file a session wrote even
+  after it was moved or deleted.
+- **memory:** each memory file the session wrote under `<config>/projects/<key>/memory/`, with
+  its type and description read from the copy and the path of the copy. `MEMORY.md` is marked
+  as the index.
+- **binding:** the session's name, team, episode, pane and host from its binding line, and
+  the miadi-run mission that started it: the pinned tracing prompt (`miadi-tracing:<domain>/prompt/<name>@<version>`)
+  and its trace.
+
+Measured 2026-10-07 on gaia: four sessions in 1.1 s and 26 KB, where three agents reading
+the same kind of sessions raw had taken 180 to 210 KB of tool output each.
+
+## What Claude memorized
+
+Claude Code keeps a project's memory in `<config>/projects/<key>/memory/`, one Markdown file
+per memory and `MEMORY.md` as its index, readable by the user that ran the session only.
+The capture copies each memory file a session writes to that session's `written/` folder.
+`memory` lists the newest copy of each file across the capture root, by project, with its
+type, description, the session that wrote it, how many writes the capture holds, and the
+copy's absolute path, so an agent that is not Claude, or runs as another user, can read it.
+`memory <key>` keeps the projects whose key contains `<key>`.
+
+A session's projection carries the same notes as `memories`. They come from
+`_claude_memory.jsonl` when the capture keeps it, else from the files-written lines whose path
+is a memory file. A memory file removed later is still listed, because the capture does not
+see removals. Measured 2026-10-30 on gaia: 68 memory files in 8 projects, read from 149 session
+folders in 1.5 s.
+
+## The join
+
+`join` answers where a session stands now, keyed by its session id. It reads three sources
+for what each one is:
+
+- **The binding line**, `<root>/data/terminal_bindings.jsonl`. The session-observability hooks
+  append one line per session start, rename, end or observation, with the pane, team and
+  episode at that moment. This is history: each field takes the newest line that carries it,
+  so an end line with no pane keeps the pane recorded before it. A session asked for by id
+  that this file does not hold is read from its own copy, `<root>/<id>/_terminal_binding.jsonl`.
+- **The live registry**, `~/.claude/sessions/<pid>.json` by default (`--registry` adds others).
+  Claude Code keeps one entry per running session with its tmux pane now. An entry counts
+  only while its pid runs and is the same process (`procStart` equals the start time in
+  `/proc/<pid>/stat`), so a reused pid never makes a dead session look live.
+- **The inventory**, `<dir>/<session_id>.json` with `--inventory <dir>`. It is read as a dated
+  snapshot (`modified_at`). Its stored pane is never used. Since 0.6.0 the snapshot carries
+  what the record says by title: `mission`, `episode`, `work_completed`, `held_decisions` and
+  `next_steps`, each entry with whom it waits on when the record names one; since 0.7.0 also
+  `repo` (`owner/repo`), `tmux_session_name` and `evidence` (the refs of `links.evidence`). The keeper's
+  descriptions and file lists stay in the record. With `episode` and `inventoryDir` together,
+  `sessionJoins` also returns the sessions whose record names that episode folder, including a
+  session whose line carries only the `declared` fallback and one no line on this host holds.
+
+**Missions (0.8.0, jgwill/Miadi#868).** `linkMissions(joins, missions)` gives each session the
+missions it belongs to, in `missions: [{ id, how, of? }]`. `sessionJoins` does the same when you
+pass `missions` (what a host reads from miadi-run's records: `id`, `promptName`, `seats`,
+`signers`). `how` is one of four values, strongest first:
+
+- `received`: its `session.mission` line, or the record's seat.
+- `signed`: it wrote one of the mission's events.
+- `fork-of`: it was launched with `--resume <id> --fork-session` from a session that belongs, and `of` names that session. The join keeps only the parent id, as `fork_of`, never argv.
+- `named-after`: its name or tmux session begins with the prompt's name.
+
+The links are made over every session before an episode filter, so a fork's parent outside the
+episode still counts.
+
+The pane to steer or peek is `live.pane_id`. `recorded` stays beside it with the time it was
+written. A recorded pane is never promoted to a live one, because after a tmux restore
+another occupant may hold it. An episode whose `source` is `declared` is the exported
+`MIADI_CHRONICLE_PROD_EPISODE` fallback, so it binds no session to that episode.
+
+```ts
+import { sessionJoins, observeEpisodeSessions, parseBindingLines } from "@miadi/hooks-interpreter";
+
+const [me] = sessionJoins({ sessionIds: [sessionId], inventoryDir });
+me.live?.pane_id;   // where it runs now, or no live block when it does not run here
+
+// pure, no fs: the sessions that worked in one episode, from lines the host read
+observeEpisodeSessions(parseBindingLines(jsonl), "2026-10-10-episode-552-what-an-episode-holds");
+```
+
+No join or observation carries `argv`, `cwd`, `transcript_path` or `pid`.
 
 ## How it reads
 
@@ -88,12 +211,24 @@ default `hooks-core` uses). The package ships compiled CommonJS in `dist/` and r
   moves to `corrections_disputed` with its reason, unless it names a rejected tool. Nothing is
   dropped silently. A `ledger-filename-only` count is a ceiling on redirections, not a count
   of them.
+- **Side ledgers are read for what they are.** The session-observability capture keeps
+  four ledgers beside the hook stream: the session's binding line
+  (`_terminal_binding.jsonl`), the files-written index (`_claude_files_written.jsonl`, one line
+  per file any tool call created, changed or moved, with its copy under `written/`), the
+  publication index (`_claude_publications.jsonl`) and the memory index
+  (`_claude_memory.jsonl`, one line per memory file Claude wrote). Their records are marked
+  `mapping_source: "side_ledger"` and counted in `report.side_ledgers`. Their stamps never
+  make a stream look ordered: for `ordering` they count as unstamped records, as the binding
+  line did before 0.5.0. They are kept out of the time window and the state's newest record. The projection reads them into
+  `binding`, `files_written`, `publications`, `memories` and `creations`. A session without them reads
+  as before: creations come from write tools' inputs alone, and the classification says so.
 - **Plans are derived.** `plan_or_pde.proposed` is derived from `ExitPlanMode`,
   `exit_plan_mode` and `update_plan` tool calls, and kept out of the main stream so a
   derivation is never mistaken for a capture.
 - **`watch` polls.** Producers replace their files by rename, which leaves a file watcher
   silent. `watch` checks every `--interval` (3 s by default), prints only what changed, and
-  has no channel back to the observed agent. Steering belongs to the surface that owns the
+  has no channel back to the observed agent. A new publication is printed even under
+  `--quiet`, because it reached people outside the session. Steering belongs to the surface that owns the
   agent.
 - **`pane` reports confidence.** No event on disk carries `TMUX_PANE`, so a session is matched
   to a tmux pane by working directory, and a pane is named only when the match is unique.
@@ -114,6 +249,7 @@ multiline_recovered            pretty-printed records rescued
 duplicates_collapsed           alias-ledger records collapsed
 truncated_files                read cut short; tail NOT read
 unmapped_native_events         native names no map claimed, with counts
+side_ledgers                   records read from the capture's side ledgers, by stem
 ordering                       how far the array order can be trusted
 ```
 

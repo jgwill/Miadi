@@ -11,6 +11,13 @@ import { personaView } from "./persona-style";
 
 type PersonaMeta = Record<string, { name?: string; symbol?: string }>;
 
+
+/** A turn of a dialogue whose joined track is the one a person plays (jgwill/Miadi#920). */
+function isDialogueTurn(m: VoiceMessage): boolean {
+  const d = m.metadata?.dialogue as { turn?: unknown; joined?: unknown } | undefined;
+  return typeof d?.turn === "number" && d.joined !== true;
+}
+
 export default function VoicePortal({ config }: { config: PortalConfig }) {
   const [messages, setMessages] = useState<VoiceMessage[]>([]);
   const [personas, setPersonas] = useState<PersonaMeta>({});
@@ -107,6 +114,9 @@ export default function VoicePortal({ config }: { config: PortalConfig }) {
       try {
         const msg = JSON.parse(e.data) as VoiceMessage;
         setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [msg, ...prev]));
+        // A dialogue's turns arrive one by one before its joined track; only the
+        // joined track announces itself (jgwill/Miadi#920, review F8).
+        if (isDialogueTurn(msg)) return;
         playChime();
         const p = personaView(msg.persona, {});
         addToast("info", `New message · ${msg.persona}`);
@@ -161,7 +171,10 @@ export default function VoicePortal({ config }: { config: PortalConfig }) {
     ),
     [messages],
   );
-  const unlistened = useMemo(() => messages.filter((m) => !m.listened).length, [messages]);
+  const unlistened = useMemo(
+    () => messages.filter((m) => !m.listened && !isDialogueTurn(m)).length,
+    [messages],
+  );
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">

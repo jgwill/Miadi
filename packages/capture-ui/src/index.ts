@@ -33,6 +33,8 @@ export type { EpisodeChoice, TakeView } from "./take-view.js"
 export { formatSeconds } from "./format.js"
 
 export { useCaptureLifecycle } from "./use-capture-lifecycle.js"
+export { usePairedCapture } from "./use-paired-capture.js"
+export type { PairedCapture, UsePairedCaptureOptions } from "./use-paired-capture.js"
 export type {
   CaptureLifecycle,
   CaptureLifecycleClient,
@@ -62,3 +64,18 @@ export type {
   AssignToEpisodePickerProps,
   CaptureRegisterClient,
 } from "./assign-to-episode-picker.js"
+
+export { DictationButton, formatClock, useDictation } from "./dictation.js"
+export type {
+  Dictation,
+  DictationButtonLabels,
+  DictationButtonProps,
+  DictationState,
+  RecorderLike,
+  Transcriber,
+  Transcript,
+  UseDictationOptions,
+} from "./dictation.js"
+
+export { guessLanguage, HearButton, speakable, useSpeech } from "./hear.js"
+export type { HearButtonProps, Speech, SpeechState, UseSpeechOptions } from "./hear.js"

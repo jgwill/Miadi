@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const bundle = readFileSync(path.join(here, "..", "dist", "browser", "episode-files.js"), "utf8")
-const css = readFileSync(path.join(here, "..", "src", "episode-ui.css"), "utf8")
+const css = readFileSync(path.join(here, "..", "dist", "episode-ui.css"), "utf8")
 
 let browser = null
 let skip = false
@@ -323,4 +323,31 @@ test("outsideFileHref sends a link to a file the workspace does not hold to the 
     ["https://example.org/x.md", null],
   ])
   await page.close()
+})
+
+test("a requested file opens where it stands when the host says reveal: false, even on a phone", { skip }, async () => {
+  const scrolled = async (open) => {
+    await fresh(open)
+    await page.setViewportSize({ width: 390, height: 640 })
+    await page.evaluate(() => {
+      const spacer = document.createElement("div")
+      spacer.style.height = "2400px"
+      document.body.prepend(spacer)
+      window.scrollTo(0, 0)
+    })
+    await update({ files: FILES, open })
+    await page.waitForSelector(".episode-files-preview:not([hidden])")
+    await page.waitForTimeout(50)
+    const y = await page.evaluate(() => window.scrollY)
+    const reported = await events()
+    await page.close()
+    return { y, reported }
+  }
+
+  const quiet = await scrolled({ path: "notes.md", mode: "preview", reveal: false })
+  assert.equal(quiet.y, 0, "nothing scrolled")
+  assert.deepEqual(quiet.reported.at(-1), { selection: { path: "notes.md", mode: "preview" }, push: false }, "reveal is not part of the selection")
+
+  const revealed = await scrolled({ path: "notes.md", mode: "preview" })
+  assert.ok(revealed.y > 0, `a requested file is still revealed by default (scrollY ${revealed.y})`)
 })

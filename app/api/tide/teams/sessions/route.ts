@@ -1,0 +1,145 @@
+import { hostname } from "node:os"
+import { isTrustedTailnetRequest } from "@/lib/api-gate"
+import { isWriterRequest, personAccess, requireApiAccess } from "@/lib/api-access"
+import { assignTeams, loadTeams, recordTeamChange, type TeamAssignment } from "@/lib/factory-teams"
+import { factoryDir } from "@/lib/factory-review-ready"
+import { identityOf, may } from "@/lib/identity"
+import { notHeld } from "@/lib/tide-annotate-access"
+import { teamActorOf } from "@/lib/tide-team-actor"
+import { parseTeamSessionBody, teamFolders } from "@/lib/tide-team-session"
+import { sessionTeams, startTeamSession, teamStartChoices, TideError } from "@miadi/tide"
+import { NextRequest, NextResponse } from "next/server"
+
+export const dynamic = "force-dynamic"
+export const runtime = "nodejs"
+
+/**
+ * Start a session on a team from the cockpit (jgwill/Miadi#936).
+ *
+ * GET answers what a start is chosen from: each team with its own words and the folders it works
+ * in (its list's, then those of its live sessions), what this host may launch, and the host.
+ * Gate: the reader tier, as /api/tide/teams.
+ *
+ * POST takes { team, session, cwd, launch, remote, prompt } as JSON and answers `mct new`'s plan: `ready`
+ * with its `fingerprint`, or `refused` with its `reason`. The page shows the plan, and the same
+ * body with `run` and `expect` starts it: `started` with the pane, or `changed` with the new plan
+ * when it is no longer the one shown. `launch` is a name GET offered or null for a shell alone,
+ * never a command line. Nothing is typed into a session that exists.
+ *
+ * Gate: the write tier, as /api/tide/agents/open, which today admits the writer token or an admin
+ * role. A plan also takes a person on the Tailscale service. Starting runs an agent, permissions
+ * bypassed for most launchers, so a start takes a named person who holds `tide_submit`, the
+ * permission that already covers pressing Enter in a pane, and never the writer token alone: an
+ * agent holds that token, and the controller lease gates agents, never a person (William's ruling,
+ * 2026-08-02, app/api/tide/steer). An agent that needs a session runs `mct new` in its own seat.
+ * Every start is one line in the factory's team ledger with who asked and what it runs
+ * (lib/factory-teams.ts).
+ *
+ * A browser's request from another site or a sibling host is refused, and the body must be JSON, which
+ * a plain form cannot send without a preflight. A script on this origin is not told apart: a
+ * Twine book is served here, so a book with a script reaches this door as it reaches /api/tide/steer.
+ *
+ * Answers: 200 the plan or the start; 400 a bad body; 401 no identity; 403 another site, or the
+ * permission is not held; 409 refused or changed; 415 not JSON; 502 `mct` or tmux failed.
+ */
+
+const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } })
+
+const failure = (err: unknown) => json({ error: err instanceof Error ? err.message : String(err) }, err instanceof TideError ? 502 : 500)
+
+export async function GET(req: NextRequest) {
+  const denied = await requireApiAccess(req)
+  if (denied) return denied
+  try {
+    const [choices, live] = await Promise.all([teamStartChoices(), sessionTeams()])
+    const catalog = loadTeams()
+    const assigned = assignTeams(catalog, live)
+    const liveOn = (id: string) => live.filter((s) => assigned[s.session]?.id === id)
+    return json({
+      file: choices.file,
+      error: choices.error,
+      host: hostname(),
+      launches: choices.launches,
+      teams: choices.teams.map((t) => ({
+        id: t.id,
+        name: t.name,
+        level: t.level,
+        human_lead: t.human_lead,
+        agent_lead: t.agent_lead,
+        summary: t.summary,
+        live: liveOn(t.id).length,
+        folders: teamFolders(t.folders, liveOn(t.id).flatMap((s) => (s.cwd ? [s.cwd] : [])), process.cwd()),
+      })),
+    })
+  } catch (err) {
+    return failure(err)
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const site = req.headers.get("sec-fetch-site")
+  if (site === "cross-site" || site === "same-site") return json({ error: "Starting a session is refused from another site" }, 403)
+  if (!/^application\/json\b/i.test(req.headers.get("content-type") ?? "")) return json({ error: "The body must be application/json" }, 415)
+  const denied = await requireApiAccess(req, { write: true })
+  if (denied) return denied
+  if (!isTrustedTailnetRequest(req) && !(await isWriterRequest(req))) {
+    return NextResponse.json(
+      { error: "Unauthorized", message: "Starting a session needs your Miadi identity on the tailnet or a writer token" },
+      { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+    )
+  }
+
+  let raw: unknown
+  try {
+    raw = await req.json()
+  } catch {
+    return json({ error: "invalid JSON" }, 400)
+  }
+
+  let choices
+  try {
+    choices = await teamStartChoices()
+  } catch (err) {
+    return failure(err)
+  }
+  const parsed = parseTeamSessionBody(raw, choices.launches.map((l) => l.launch))
+  if ("error" in parsed) return json({ state: "refused", reason: parsed.error, error: parsed.error }, 400)
+  const body = parsed.body
+
+  if (body.run) {
+    const presented = await identityOf(req).catch(() => null)
+    const person = presented && !presented.system ? presented : ((await personAccess(req).catch(() => null))?.identity ?? null)
+    if (!person) {
+      return NextResponse.json(
+        { error: "Unauthorized", message: "Starting a session needs a named Miadi person who holds tide_submit" },
+        { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+      )
+    }
+    if (!(await may(person, "tide_submit"))) return notHeld(person, "tide_submit")
+  }
+
+  let answer
+  try {
+    answer = await startTeamSession(body)
+  } catch (err) {
+    return failure(err)
+  }
+  if (answer.state === "refused" || answer.state === "changed") return json(answer, 409)
+  if (answer.state === "started") {
+    const team: TeamAssignment = { id: answer.team?.id ?? body.team, name: answer.team?.name ?? null, source: "declared" }
+    try {
+      recordTeamChange(factoryDir(), {
+        session: body.session,
+        team,
+        previous: null,
+        by: await teamActorOf(req),
+        started: { cwd: answer.cwd ?? body.cwd, launch: answer.launch ?? null, bypass: answer.bypass === true, remote: answer.remote === true, primer: answer.primer === true },
+      })
+    } catch (err) {
+      // The session runs; a ledger that cannot be written is said, not hidden.
+      console.error("[tide/teams/sessions] started but the ledger line was not written", err)
+      return json({ ...answer, ledger: "not written" })
+    }
+  }
+  return json(answer)
+}

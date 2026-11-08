@@ -1,12 +1,40 @@
 import { notFound, redirect } from "next/navigation"
+import { cookies } from "next/headers"
 import type { Metadata } from "next"
-import ReactMarkdown from "react-markdown"
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown"
 import remarkGfm from "remark-gfm"
+import {
+  createRemoteResolver,
+  prepareReferenceViews,
+  referenceHolders,
+  referenceUrlTransform,
+} from "@miadi/reference-ui"
+import { createReferenceLink } from "@miadi/reference-ui/react"
+import "@miadi/reference-ui/styles.css"
 import { getReview, getVersions } from "@/lib/reviews-store"
+import { getDiverReview } from "@/lib/diver"
+import { isValidPortalSession, PORTAL_SESSION_COOKIE } from "@/lib/portal-auth"
+import { updateDiverFromPortal } from "./actions"
+import { ReviewOwnerControls } from "@/components/review-owner-controls"
+import { DiverReadyControl } from "@/components/diver-ready-control"
 import { CopyMarkdownButton } from "@/components/copy-markdown-button"
+import { stripMarkdownComments } from "@/lib/markdown-comments"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
+
+const MIADI_PUBLIC_URL = process.env.MIADI_PUBLIC_URL?.trim() || undefined
+const referenceResolver = createRemoteResolver({
+  origin: MIADI_PUBLIC_URL,
+  timeoutMs: 3000,
+  init: { next: { revalidate: 300 } },
+})
+const urlTransform = referenceUrlTransform(defaultUrlTransform)
+const prepare = (markdown: string) =>
+  prepareReferenceViews(stripMarkdownComments(markdown), referenceResolver, {
+    base: MIADI_PUBLIC_URL,
+    linkBare: true,
+  })
 
 // UUID guard: without a full valid id you cannot reach a review.
 const UUID_RE =
@@ -60,7 +88,13 @@ const READER_CSS = `
   padding: 0;
 }
 .miadi-meta span { color: #1a1a1a; }
-.miadi-actions { margin: 0 0 1.5rem; }
+.miadi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+}
 .miadi-actions a,
 .miadi-btn {
   display: inline-block;
@@ -70,10 +104,16 @@ const READER_CSS = `
   font-family: Georgia, serif;
   font-size: 0.95rem;
   text-decoration: none;
+  min-height: 44px;
   padding: 0.55rem 0.9rem;
-  margin: 0 0.5rem 0.5rem 0;
+  margin: 0;
   border-radius: 4px;
   cursor: pointer;
+}
+.miadi-actions .miadi-edit {
+  margin-inline-start: auto;
+  font-family: "Courier New", Courier, monospace;
+  font-weight: 700;
 }
 .miadi-versions {
   border-top: 1px solid #e2e0d8;
@@ -96,6 +136,16 @@ const READER_CSS = `
   color: #ffffff;
   border-color: #1d4e74;
 }
+.miadi-held {
+  border-top: 1px solid #e2e0d8;
+  padding-top: 1rem;
+  margin-bottom: 1.5rem;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.8rem;
+  color: #555555;
+}
+.miadi-held ul { list-style: none; margin: 0; padding: 0; }
+.miadi-held li { margin: 0 0 0.65rem; }
 .miadi-doc { font-size: 1.08rem; }
 .miadi-doc h1 {
   font-size: 1.6rem;
@@ -118,7 +168,7 @@ const READER_CSS = `
 .miadi-doc ul { margin: 0 0 1.25rem; padding-left: 1.2rem; }
 .miadi-doc li { margin: 0 0 0.6rem; }
 .miadi-doc strong { color: #111111; }
-.miadi-doc a { color: #1d4e74; word-break: break-word; }
+.miadi-doc a:not(.mr-ref) { color: #1d4e74; word-break: break-word; }
 .miadi-doc blockquote {
   border-left: 3px solid #1d4e74;
   margin: 0 0 1.25rem;
@@ -159,12 +209,13 @@ const READER_CSS = `
   .miadi-actions a, .miadi-btn {
     border-color: #363b44; background: #191c22; color: #6bb6e8;
   }
-  .miadi-versions { border-top-color: #2a2e35; }
+  .miadi-versions, .miadi-held { border-top-color: #2a2e35; }
+  .miadi-held { color: #9a9a94; }
   .miadi-versions a { color: #6bb6e8; border-color: #363b44; }
   .miadi-versions a.active { background: #2b6ea0; color: #ffffff; border-color: #2b6ea0; }
   .miadi-doc h1, .miadi-doc h3, .miadi-doc strong { color: #f5f5f2; }
   .miadi-doc h2 { color: #6bb6e8; border-bottom-color: #2a2e35; }
-  .miadi-doc a { color: #6bb6e8; }
+  .miadi-doc a:not(.mr-ref) { color: #6bb6e8; }
   .miadi-doc blockquote { border-left-color: #2b6ea0; color: #9a9a94; }
   .miadi-doc code, .miadi-doc pre { background: #191c22; }
   .miadi-footer { border-top-color: #2a2e35; color: #9a9a94; }
@@ -232,13 +283,17 @@ export default async function ReviewPage({
     redirect(`/review/${id}/json${v ? `?v=${v}` : ""}`)
   }
 
-  const review = await getReview(id)
+  const cookieStore = await cookies()
+  const hasPortalSession = isValidPortalSession(
+    cookieStore.get(PORTAL_SESSION_COOKIE)?.value,
+  )
+  const review = hasPortalSession ? await getDiverReview(id) : await getReview(id)
   if (!review) notFound()
-
+  
   const versions = await getVersions(id)
   if (versions.length === 0) {
     return (
-      <div className="miadi-reader">
+      <div className="miadi-reader mr-auto-dark">
         <style dangerouslySetInnerHTML={{ __html: READER_CSS }} />
         <div className="miadi-wrap">
           <p className="miadi-eyebrow">Miadi Review · pending</p>
@@ -279,8 +334,27 @@ export default async function ReviewPage({
   const current =
     versions.find((ver) => ver.version === requested) ?? versions[0]
 
+  const [{ markdown: body, views }, self] = await Promise.all([
+    prepare(current.markdown),
+    referenceResolver(`miadi-review:${review.id}`),
+  ])
+  const holders = referenceHolders(self)
+  const heldMarkdown = holders
+    .map((holder) => {
+      const episode = `miadi-chronicle:${holder.number ?? holder.episode}`
+      const used = holder.version
+        ? holder.version < current.version
+          ? ` · used v${holder.version} · this page shows v${current.version}`
+          : ` · used v${holder.version}`
+        : ""
+      return `- ${episode}${holder.relation ? ` · ${holder.relation}` : ""}${used}`
+    })
+    .join("\n")
+  const held = heldMarkdown ? await prepare(heldMarkdown) : null
+  const ReferenceLink = createReferenceLink(views)
+
   return (
-    <div className="miadi-reader">
+    <div className="miadi-reader mr-auto-dark">
       <style dangerouslySetInnerHTML={{ __html: READER_CSS }} />
       <div className="miadi-wrap">
         <p className="miadi-eyebrow">Miadi Review</p>
@@ -320,7 +394,27 @@ export default async function ReviewPage({
               View transcript
             </a>
           ) : null}
+          {hasPortalSession ? (
+            <a
+              href={`/review/manage?selected=${review.id}#editor`}
+              className="miadi-edit"
+              aria-label={`Edit ${current.title ?? review.title ?? "review"}`}
+            >
+              Edit
+            </a>
+          ) : null}
         </div>
+
+          {hasPortalSession ? <ReviewOwnerControls review={review} /> : null}
+          {hasPortalSession ? (
+            <DiverReadyControl
+            id={review.id}
+            state={review}
+            action={updateDiverFromPortal}
+            noHolders={holders.length === 0}
+            className="miadi-versions"
+          />
+        ) : null}
 
         {versions.length > 1 ? (
           <nav className="miadi-versions" aria-label="Review versions">
@@ -337,9 +431,25 @@ export default async function ReviewPage({
           </nav>
         ) : null}
 
+        {held ? (
+          <section className="miadi-held" aria-label="In the chronicle">
+            <p className="miadi-eyebrow">In the chronicle</p>
+            <ReactMarkdown
+              urlTransform={urlTransform}
+              components={{ a: createReferenceLink(held.views) }}
+            >
+              {held.markdown}
+            </ReactMarkdown>
+          </section>
+        ) : null}
+
         <article className="miadi-doc">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {current.markdown}
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            urlTransform={urlTransform}
+            components={{ a: ReferenceLink }}
+          >
+            {body}
           </ReactMarkdown>
         </article>
 

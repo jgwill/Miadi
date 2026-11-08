@@ -1,6 +1,6 @@
 {
   "name": "@miadi/tide",
-  "version": "0.6.1",
+  "version": "0.6.14",
   "description": "Typed client boundary for the ironsilk `tide` runtime. Daemon Unix-socket transport with CLI fallback.",
   "publishConfig": {
     "access": "public"
@@ -12,14 +12,17 @@
     ".": "./src/index.ts"
   },
   "files": [
-    "src"
+    "src",
+    "scripts/*.sh",
+    "scripts/*.py"
   ],
   "dependencies": {
     "@miadi/annotate-core": "workspace:^",
-    "@miadi/tide-contract": "0.3.2"
+    "@miadi/tide-contract": "0.3.5"
   },
   "scripts": {
-    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-tide-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && ln -s \"$PWD/node_modules\" \"$d/packages/tide/node_modules\" && node --test \"$d\"/packages/tide/test/*.test.js",
+    "test:session": "python3 test/agent-session.test.py",
+    "test": "python3 test/agent-session.test.py && d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-tide-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && ln -s \"$PWD/node_modules\" \"$d/packages/tide/node_modules\" && node --test \"$d\"/packages/tide/test/*.test.js",
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs"
   },
   "keywords": [

@@ -33,8 +33,18 @@ const transport = httpAnnotateTransport({
   labels={{ title: "Annotate last reply" }}
   theme={{ accent: "#d4a843" }}
   renderFooter={(state) => <HostFooter state={state} />}
+  hideHead                         // the host draws the title and load button and calls load()
+  composer="inline"                // the note box opens under the block tapped; default "bottom"
 />
 ```
+
+Each block shows its thread beside it, with a 👍 and a 👎 that mark the block without a
+note (`@miadi/annotate-core`, "Threads beside the parts").
+
+With `composer="inline"` the note box opens under the block that was tapped (or whose
+"reply" was), in place of that block's reply button, and the review folds into a
+`<details>`. On a phone the blocks keep the screen: only the folded review and deliver sit
+under them.
 
 It holds no URL or token. Everything the component reads or writes goes through
 the `transport`.

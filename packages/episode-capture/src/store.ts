@@ -77,6 +77,13 @@ export interface StoreBundleOptions {
   inbox?: string
   /** The digest the caller expects the audio to have; mismatch aborts. */
   expectedSha256?: string
+  /**
+   * How long the audio plays, in seconds, measured from the file (for
+   * instance by `probeDurationSeconds` in `@miadi/capture-service`). Omitted,
+   * a re-stored take keeps the duration its descriptor already holds when the
+   * audio is the same bytes; otherwise the descriptor records none.
+   */
+  durationSeconds?: number
   now?: () => Date
 }
 
@@ -122,6 +129,12 @@ export async function storeCaptureBundle(
     throw new BundleStoreError(`Take not found: ${source}`)
   }
 
+  // A `captures` or bundle folder that is a symlink would carry this take into
+  // another episode's vessel.
+  for (const folder of [resolve(paths.episodeDir, "captures"), paths.bundleDir]) {
+    const link = await fs.lstat(folder).then((stats) => stats.isSymbolicLink(), () => false)
+    if (link) throw new BundleStoreError(`Capture folder is a symlink and was left untouched: ${folder}`)
+  }
   const previous = await readDescriptor(paths.descriptorPath)
   await fs.mkdir(paths.bundleDir, { recursive: true })
 
@@ -173,6 +186,11 @@ export async function storeCaptureBundle(
   }
 
   // 3. the descriptor, only once every file it names exists
+  const durationSeconds = isDuration(options.durationSeconds)
+    ? options.durationSeconds
+    : previous?.audio?.sha256 === audio.sha256 && isDuration(previous?.audio?.durationSeconds)
+      ? previous.audio.durationSeconds
+      : undefined
   const descriptor: EpisodeCaptureDescriptor = {
     schema: EPISODE_CAPTURE_SCHEMA,
     episode: pruned({ path: episode.path, number: episode.number, title: episode.title }),
@@ -183,6 +201,7 @@ export async function storeCaptureBundle(
       bytes: audio.bytes,
       sha256: audio.sha256,
       mimetype: mimeTypeFor(filename),
+      ...(durationSeconds === undefined ? {} : { durationSeconds }),
     },
     ...(transcription === undefined ? {} : { transcription }),
     storedAt: previous?.storedAt ?? now,
@@ -224,10 +243,32 @@ export function bundleArtifacts(
   }).artifacts
 }
 
-/** The descriptor already at this path, or undefined. */
+/** A `capture.json` is a few kilobytes; anything past this is not one. */
+export const MAX_DESCRIPTOR_BYTES = 256 * 1024
+
+/**
+ * The descriptor already at this path, or undefined when there is none.
+ *
+ * A descriptor that is a symlink, not a regular file, or larger than
+ * `MAX_DESCRIPTOR_BYTES` is refused: a link committed to the chronicle could
+ * otherwise point at another episode's bundle or at a device that never ends.
+ */
 export async function readDescriptor(
   descriptorPath: string,
 ): Promise<EpisodeCaptureDescriptor | undefined> {
+  let stats
+  try {
+    stats = await fs.lstat(descriptorPath)
+  } catch {
+    return undefined
+  }
+  if (stats.isSymbolicLink() || !stats.isFile()) {
+    throw new BundleStoreError(`Capture descriptor is not a regular file and was left untouched: ${descriptorPath}`)
+  }
+  if (stats.size > MAX_DESCRIPTOR_BYTES) {
+    throw new BundleStoreError(`Capture descriptor is larger than ${MAX_DESCRIPTOR_BYTES} bytes and was left untouched: ${descriptorPath}`)
+  }
+
   let raw: string
   try {
     raw = await fs.readFile(descriptorPath, "utf8")
@@ -292,6 +333,10 @@ function mimeTypeFor(filename: string): string {
   const dot = filename.lastIndexOf(".")
   const ext = dot === -1 ? "" : filename.slice(dot + 1).toLowerCase()
   return MIME_TYPES[ext] ?? "application/octet-stream"
+}
+
+function isDuration(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
 }
 
 function pruned<T extends Record<string, unknown>>(value: T): T {

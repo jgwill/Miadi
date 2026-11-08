@@ -163,3 +163,108 @@
     @apply bg-background text-foreground;
   }
 }
+
+@media (max-width: 640px) {
+  .review-markdown-editor > .w-md-editor > .w-md-editor-toolbar {
+    flex-wrap: nowrap;
+    min-height: 52px;
+    overflow: visible;
+    padding: 4px;
+  }
+
+  .review-markdown-editor > .w-md-editor > .w-md-editor-toolbar > ul {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .review-markdown-editor > .w-md-editor > .w-md-editor-toolbar > ul > li > button,
+  .review-markdown-editor > .w-md-editor > .w-md-editor-toolbar > ul > li > a {
+    display: inline-flex;
+    min-width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .review-markdown-editor > .w-md-editor > .w-md-editor-toolbar > ul > li > button svg,
+  .review-markdown-editor > .w-md-editor > .w-md-editor-toolbar > ul > li > a svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .mobile-formatting-menu {
+    position: relative;
+  }
+
+  .mobile-formatting-menu > summary {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+  }
+
+  .mobile-formatting-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-formatting-menu[open] > summary {
+    background: var(--accent);
+  }
+
+  .mobile-formatting-menu > summary svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .mobile-formatting-menu > div {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 100;
+    display: grid;
+    width: min(280px, calc(100vw - 16px));
+    max-height: min(70vh, 520px);
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--background);
+    padding: 6px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  }
+
+  .mobile-formatting-menu > div > button {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    border-radius: 4px;
+    padding: 8px 10px;
+    color: var(--foreground);
+    text-align: left;
+  }
+
+  .mobile-formatting-menu > div > button:active {
+    background: var(--accent);
+  }
+
+  .mobile-formatting-menu > div > button svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  .mobile-formatting-menu > div > button span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

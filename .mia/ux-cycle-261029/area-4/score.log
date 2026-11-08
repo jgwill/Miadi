@@ -1,0 +1,35 @@
+needs you     E29  do_after_go     p=0.24 top=0.43 1905 tokens paid (estimated ~1684)
+after your go E30  do_after_go     p=0.17 top=0.38 1917 tokens paid (estimated ~1684)
+needs you     E31  do_now          p=0.53 top=0.65 1891 tokens paid (estimated ~1663)
+needs you     E32  do_after_go     p=0.23 top=0.42 1880 tokens paid (estimated ~1657)
+needs you     E33  do_after_go     p=0.17 top=0.38 1886 tokens paid (estimated ~1665)
+after your go E34  do_after_go     p=0.25 top=0.44 1876 tokens paid (estimated ~1648)
+after your go E35  do_after_go     p=0.17 top=0.38 1871 tokens paid (estimated ~1647)
+needs you     E36  needs_decision  p=0.49 top=0.62 1884 tokens paid (estimated ~1658)
+after your go E38  do_now          p=0.45 top=0.59 1885 tokens paid (estimated ~1664)
+after your go E39  do_now          p=0.53 top=0.65 1889 tokens paid (estimated ~1667)
+act_at 0.8 on obvious_now's 4 options is a top probability of 0.85
+ledger /home/mia/.miadi/decisions/proposal-score.jsonl
+his answer on each 'needs you' card is a ruling on its obvious_now decision:
+  LANE_CHECK_LEDGER=/home/mia/.miadi/decisions/proposal-score.jsonl node /workspace/repos/jgwill/smcraft/examples/decision-gate/lane-check/lane-check.mjs rule prop-E29-obvious_now-20261029143526 --by Guillaume --verdict <act|hold|deepen|return|defer|no> --words "<his words>"
+  LANE_CHECK_LEDGER=/home/mia/.miadi/decisions/proposal-score.jsonl node /workspace/repos/jgwill/smcraft/examples/decision-gate/lane-check/lane-check.mjs rule prop-E31-obvious_now-20261029143526 --by Guillaume --verdict <act|hold|deepen|return|defer|no> --words "<his words>"
+  LANE_CHECK_LEDGER=/home/mia/.miadi/decisions/proposal-score.jsonl node /workspace/repos/jgwill/smcraft/examples/decision-gate/lane-check/lane-check.mjs rule prop-E32-obvious_now-20261029143526 --by Guillaume --verdict <act|hold|deepen|return|defer|no> --words "<his words>"
+  LANE_CHECK_LEDGER=/home/mia/.miadi/decisions/proposal-score.jsonl node /workspace/repos/jgwill/smcraft/examples/decision-gate/lane-check/lane-check.mjs rule prop-E33-obvious_now-20261029143526 --by Guillaume --verdict <act|hold|deepen|return|defer|no> --words "<his words>"
+  LANE_CHECK_LEDGER=/home/mia/.miadi/decisions/proposal-score.jsonl node /workspace/repos/jgwill/smcraft/examples/decision-gate/lane-check/lane-check.mjs rule prop-E36-obvious_now-20261029143526 --by Guillaume --verdict <act|hold|deepen|return|defer|no> --words "<his words>"
+
+| code | band | obvious_now | p | why |
+|---|---|---|---|---|
+| E29 | needs you | do_after_go | 0.24 | names_new 0.52: the Decision Gate's D1 rule, never settled by the number |
+| E30 | after your go | do_after_go | 0.17 | obvious_now do_after_go 0.17 |
+| E31 | needs you | do_now | 0.53 | credential 0.55: the Decision Gate's D1 rule, never settled by the number |
+| E32 | needs you | do_after_go | 0.23 | names_new 0.51: the Decision Gate's D1 rule, never settled by the number |
+| E33 | needs you | do_after_go | 0.17 | names_new 0.47: uncertain, so it errs toward the person |
+| E34 | after your go | do_after_go | 0.25 | obvious_now do_after_go 0.25 |
+| E35 | after your go | do_after_go | 0.17 | obvious_now do_after_go 0.17 |
+| E36 | needs you | needs_decision | 0.49 | obvious_now needs_decision 0.49 |
+| E38 | after your go | do_now | 0.45 | obvious_now do_now 0.45 below act_at 0.8 |
+| E39 | after your go | do_now | 0.53 | obvious_now do_now 0.53 below act_at 0.8 |
+
+would do now: none
+after your go: E30, E34, E35, E38, E39
+needs you: E29, E31, E32, E33, E36

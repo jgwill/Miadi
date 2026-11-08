@@ -1,6 +1,6 @@
 /**
  * The belonging algebra, as the vocabulary law rules it
- * (`rispecs/capture-vocabulary.spec.md` §5):
+ * (`rispecs/capture/capture-vocabulary.spec.md` §5):
  *
  * A take carries **0, 1, or 2 belongings** — `episode_path` and/or
  * `composition` (a musical-composition slug). Belonging is at most declared,

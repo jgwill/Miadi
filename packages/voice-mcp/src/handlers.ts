@@ -32,6 +32,7 @@ import {
   episodeFromPath,
   type VoiceApiClient,
   type VoiceMessage,
+  type VoiceOriginInput,
 } from "@miadi/voice-client";
 
 import { isEpisodeFolder, listEpisodeFolders, matchRef } from "./chronicle.js";
@@ -49,6 +50,8 @@ import type {
   PlayableVoice,
   PublishToEpisodeInput,
   PublishToEpisodeResult,
+  PublishDialogueInput,
+  PublishDialogueResult,
 } from "./types.js";
 
 /** How many alternatives an unresolved answer offers. Enough to choose from. */
@@ -58,6 +61,24 @@ interface ResolveContext {
   episode?: string;
   cwd?: string;
   messageId?: string;
+}
+
+
+/**
+ * The one part of an address a reboot does not change. This server runs in the
+ * caller's pane, so when the origin names that pane it reads the Claude session
+ * id from its own environment instead of asking the agent to type it. The voice
+ * layer follows that id on the binding line when the pane id has perished in a
+ * restart (@miadi/voice origin-verify, 2026-10-07). Nothing else is added or checked.
+ */
+export function withOccupant(
+  origin: VoiceOriginInput,
+  env: Record<string, string | undefined> = process.env,
+): VoiceOriginInput {
+  const id = env.CLAUDE_CODE_SESSION_ID;
+  if (!origin || origin.occupantId || !id || origin.multiplexer !== "tmux" || !origin.pane) return origin;
+  if (origin.pane !== env.TMUX_PANE) return origin;
+  return { ...origin, occupantId: id };
 }
 
 export function createHttpHandlers(
@@ -246,7 +267,7 @@ export function createHttpHandlers(
           // is the server's, and a second opinion here would only be a second
           // thing to keep in step. The 400 it answers with names every problem
           // and carries the shape to send, so surfacing it is the useful act.
-          origin: input.origin,
+          origin: withOccupant(input.origin),
         });
       } catch (e) {
         // The tier failure is the one worth restating at the tool boundary: an
@@ -263,6 +284,42 @@ export function createHttpHandlers(
         );
       }
       return { message, resolution, playable: p };
+    },
+
+    async publishDialogue(input: PublishDialogueInput): Promise<PublishDialogueResult> {
+      const resolution = await resolve({ episode: input.episode });
+      if (input.episode && !resolution.episode) {
+        throw new Error(
+          `refusing to publish: ${resolution.reason}. ` +
+            `Publish without an episode to leave the dialogue unbound deliberately, or name one that exists.`,
+        );
+      }
+
+      let res;
+      try {
+        res = await client.publishDialogue({
+          turns: input.turns,
+          ...(resolution.episode ? { episode: resolution.episode } : {}),
+          ...(input.lang ? { lang: input.lang } : {}),
+          ...(input.dialogueId ? { dialogue_id: input.dialogueId } : {}),
+          ...(input.gapMs !== undefined ? { gap_ms: input.gapMs } : {}),
+          ...(input.metadata ? { metadata: input.metadata } : {}),
+          source: input.source ?? "agent",
+          origin: withOccupant(input.origin),
+        });
+      } catch (e) {
+        if (e instanceof VoiceApiError && e.status === 401) throw new Error(e.message);
+        throw e;
+      }
+
+      const joined = playable(res.joined);
+      if (!("url" in joined)) {
+        throw new Error(
+          `dialogue ${res.dialogue.id} was produced but its joined track ${res.joined.id} has no playable audio: ${joined.reason}.`,
+        );
+      }
+      const turns = res.turns.map(playable).filter((p): p is PlayableVoice => "url" in p);
+      return { dialogue: res.dialogue, resolution, joined, turns };
     },
 
     async listEpisodeVoices(input: ListEpisodeVoicesInput): Promise<ListEpisodeVoicesResult> {
@@ -329,7 +386,7 @@ export function createHttpHandlers(
           ...(input.firstVoice.persona ? { persona: input.firstVoice.persona } : {}),
           ...(input.firstVoice.lang ? { lang: input.firstVoice.lang } : {}),
           source: "episode-first-voice",
-          origin: input.firstVoice.origin,
+          origin: withOccupant(input.firstVoice.origin),
         });
       }
       return result;

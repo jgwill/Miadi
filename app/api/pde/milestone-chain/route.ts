@@ -21,17 +21,44 @@
  *   { action: "resolve-child", repository: string, milestoneNumber: number, oldChildPdeId: string, newChildPdeId: string }
  *   { action: "backfill-gh-created-at", repository: string, milestoneNumber: number }
  *   { action: "retry-child-decomposition", repository: string, milestoneNumber: number, childPdeId: string, workdir?: string, prompt?: string }
+ *
+ * A milestone holds a compaction checkpoint (jgwill/mia-code
+ * rispecs/miaco/epistemological-compaction/04, S5; rules in lib/milestone-compaction.ts):
+ *   { action: "attach-checkpoint", repository, milestoneNumber, handoff: <miaco compact handoff --json> }
+ *   { action: "record-turns", repository, milestoneNumber, turns: CircleTurn[] }
+ *   { action: "name-circle", repository, milestoneNumber, ceremonyId: string, circleId?: string }
+ *   attach-child also takes leafRef and checkpointId, joining an issue made from a leaf to it.
+ * Turns are recorded and counted; they are posted only to a circle name-circle set.
  */
 
 import { createGithubActions } from "@miadi/github-actions"
 import { NextRequest, NextResponse } from "next/server"
+import { circleFromNode, membersOf } from "@medicine-wheel/community-identity"
 import { requireApiAccess } from "@/lib/api-access"
 import { Redis } from "@upstash/redis"
 import { trace } from "@/lib/tracer"
+import { wheel } from "@/lib/wheel"
 import type { MilestoneChain, MilestoneChainStatus } from "@/lib/pde-types"
+import {
+  applyCheckpoint,
+  beatForTurn,
+  checkHandoff,
+  checkTurns,
+  continuationFor,
+  countTurns,
+  isPdeOpeningCeremony,
+  postUnpostedTurns,
+  proposeFromLeaves,
+  readTurns,
+  recordTurns,
+  turnsKey,
+  type TurnPoster,
+  type TurnStore,
+} from "@/lib/milestone-compaction"
 import {
   getOrCreateMilestoneChain,
   getMilestoneChain,
+  saveMilestoneChain,
   updateMilestoneChainStatus,
   attachChildPde,
   listChildPdes,
@@ -61,6 +88,63 @@ async function shadow<T>(label: string, op: Promise<T>): Promise<T | null> {
     trace(`pde.neon.shadow.${label}.error`, { error: String(err) })
     return null
   }
+}
+
+const turnStore: TurnStore = {
+  hgetall: (key) => redis.hgetall<Record<string, unknown>>(key),
+  hsetnx: (key, field, value) => redis.hsetnx(key, field, value),
+  hset: (key, values) => redis.hset(key, values),
+}
+
+/**
+ * Posts turns into one ceremony as beats. Only a speaker seated in the circle
+ * speaks, the rule of /api/ceremony/[id]/turns; any other turn stays unposted
+ * with that reason.
+ */
+async function circlePoster(ceremonyId: string): Promise<TurnPoster> {
+  const ceremony = await wheel().ceremonies.get(ceremonyId)
+  if (!ceremony) throw new Error(`No ceremony ${ceremonyId}`)
+  const circleId = ceremony.circle_id
+  const members = circleId ? membersOf(circleId, (await wheel().edges.list({ limit: "all" })).items) : []
+  const circle = circleId ? circleFromNode(await wheel().nodes.get(circleId)) : null
+  const seated = new Set<string>([
+    ...ceremony.participants,
+    ...members.map((m) => m.person_id),
+    ...(circle?.facilitator_id ? [circle.facilitator_id] : []),
+  ])
+  return async (turn) => {
+    if (!seated.has(turn.speaker.id)) {
+      return { refused: `${turn.speaker.id} is not seated in the circle of ceremony ${ceremonyId}` }
+    }
+    const beat = await wheel().beats.create(beatForTurn(turn, ceremonyId, ceremony.direction))
+    return { beatId: beat.id }
+  }
+}
+
+/** Posts the chain's unposted turns when a circle is named, then stores the counts on the chain. */
+async function settleTurns(repository: string, milestoneNumber: number) {
+  const key = turnsKey(repository, milestoneNumber)
+  const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+  if (!chain) return null
+  let run: Awaited<ReturnType<typeof postUnpostedTurns>> | null = null
+  // One poster at a time per milestone: two runs would each see a turn unposted and post it twice.
+  const lock = `${key}:posting`
+  if (chain.ceremonyId && (await redis.set(lock, "1", { nx: true, ex: 120 }))) {
+    try {
+      run = await postUnpostedTurns(turnStore, key, await circlePoster(chain.ceremonyId), () => new Date().toISOString())
+    } catch (err) {
+      trace("api.milestone-chain.turns.posterError", { repository, milestoneNumber, error: String(err) })
+      run = { posted: [], refused: [], stoppedBy: String(err), counts: countTurns(await readTurns(turnStore, key)) }
+    } finally {
+      await redis.del(lock)
+    }
+  }
+  const counts = run?.counts ?? countTurns(await readTurns(turnStore, key))
+  const latest = (await getMilestoneChain(redis, repository, milestoneNumber)) ?? chain
+  latest.turns = counts
+  latest.updatedAt = new Date().toISOString()
+  await saveMilestoneChain(redis, latest)
+  return { chain: latest, turns: counts, posting: run && { posted: run.posted, refused: run.refused, stoppedBy: run.stoppedBy } }
 }
 
 export async function GET(request: NextRequest) {
@@ -102,19 +186,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ exists: false, chain: null, source: null })
   }
 
-  // Surface continuation pointer for operators
-  const isSynthetic = chain.rootPdeId.startsWith("milestone-root-")
-  const continuation = {
-    hasMiacoRoot: !isSynthetic,
-    command: isSynthetic
-      ? `miaco decompose run --engine codex -w <workdir> -p "Milestone: ${repo}#milestone-${milestoneNumber}"`
-      : `miaco continue --pde ${chain.rootPdeId} --workdir <workdir>`,
-    note: isSynthetic
-      ? "Root PDE is synthetic — run this command to seed a real miaco decomposition, then call reset-root with the resulting UUID."
-      : "Root PDE is a real miaco UUID — use this command to resume the codex session.",
-  }
+  // Surface continuation pointer for operators: a checkpoint that passed, else the engine session
+  const continuation = continuationFor(chain, repo, milestoneNumber)
+  const proposals = proposeFromLeaves(chain)
 
-  return NextResponse.json({ exists: true, chain, source, continuation })
+  return NextResponse.json({ exists: true, chain, source, continuation, proposals })
 }
 
 export async function POST(request: NextRequest) {
@@ -201,7 +277,7 @@ export async function POST(request: NextRequest) {
       }
 
       case "attach-child": {
-        const { parentPdeId, childPdeId, issueNumber } = body
+        const { parentPdeId, childPdeId, issueNumber, leafRef, checkpointId } = body
         if (!parentPdeId || !childPdeId) {
           return NextResponse.json(
             { error: "Bad Request", message: "parentPdeId and childPdeId required" },
@@ -215,6 +291,26 @@ export async function POST(request: NextRequest) {
             { error: "Bad Request", message: "issueNumber must be a positive integer" },
             { status: 400 }
           )
+        }
+
+        // An issue made from a leaf names the leaf and its checkpoint; both must be on the chain.
+        if (leafRef !== undefined || checkpointId !== undefined) {
+          if (typeof leafRef !== "string" || typeof checkpointId !== "string") {
+            return NextResponse.json(
+              { error: "Bad Request", message: "leafRef and checkpointId go together, as strings" },
+              { status: 400 }
+            )
+          }
+          const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+          if (!chain) {
+            return NextResponse.json({ error: "Not Found", message: "Milestone chain not found" }, { status: 404 })
+          }
+          if (!(chain.checkpoints ?? []).some((c) => c.id === checkpointId)) {
+            return NextResponse.json({ error: "Not Found", message: `No checkpoint ${checkpointId} on this chain` }, { status: 404 })
+          }
+          if (!chain.leaves?.[leafRef]) {
+            return NextResponse.json({ error: "Not Found", message: `No leaf ${leafRef} on this chain` }, { status: 404 })
+          }
         }
 
         const { newChild } = await attachChildPde(redis, parentPdeId, childPdeId, issueNumber, {
@@ -231,7 +327,139 @@ export async function POST(request: NextRequest) {
           })
         )
 
+        if (typeof leafRef === "string") {
+          // attachChildPde rewrote the chain (childCount): read it again before joining the leaf.
+          const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+          const entry = chain?.leaves?.[leafRef]
+          if (chain && entry) {
+            entry.childPdeId = childPdeId
+            if (issueNumber !== undefined) entry.issueNumber = issueNumber
+            chain.updatedAt = new Date().toISOString()
+            await saveMilestoneChain(redis, chain)
+            trace("api.milestone-chain.leafJoined", { repository, milestoneNumber, leafRef, checkpointId, issueNumber, childPdeId })
+          }
+        }
+
         return NextResponse.json({ success: true, newChild })
+      }
+
+      case "attach-checkpoint": {
+        const checked = checkHandoff(body.handoff)
+        if (!checked.ok) {
+          return NextResponse.json({ error: "Bad Request", message: checked.message }, { status: 400 })
+        }
+        const handoff = checked.value
+        const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+        if (!chain) {
+          return NextResponse.json({ error: "Not Found", message: "Milestone chain not found" }, { status: 404 })
+        }
+
+        const result = applyCheckpoint(chain, handoff, new Date().toISOString())
+        if (result.kind === "conflict") {
+          return NextResponse.json(
+            { error: "Conflict", message: result.message, latest: result.latest },
+            { status: 409 }
+          )
+        }
+        if (result.kind === "attached") await saveMilestoneChain(redis, result.chain)
+
+        // Turns are idempotent on their id, so a repeated handoff records nothing twice.
+        const recorded = await recordTurns(turnStore, turnsKey(repository, milestoneNumber), handoff.turns)
+        const settled = await settleTurns(repository, milestoneNumber)
+        const stored = settled?.chain ?? result.chain
+
+        trace("api.milestone-chain.attachCheckpoint", {
+          repository,
+          milestoneNumber,
+          checkpointId: handoff.checkpoint.id,
+          attached: result.kind === "attached",
+          leaves: handoff.leaves.length,
+          turnsRecorded: recorded.recorded,
+          note: "pde-neon.ts holds no checkpoints yet; Redis keeps them without a TTL",
+        })
+
+        return NextResponse.json({
+          success: true,
+          attached: result.kind === "attached",
+          alreadyAttached: result.kind === "already-attached",
+          chain: stored,
+          turns: { ...recorded, ...(settled?.turns ?? {}) },
+          posting: settled?.posting ?? null,
+          proposals: proposeFromLeaves(stored),
+        })
+      }
+
+      case "record-turns": {
+        const checked = checkTurns(body.turns)
+        if (!checked.ok) {
+          return NextResponse.json({ error: "Bad Request", message: checked.message }, { status: 400 })
+        }
+        const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+        if (!chain) {
+          return NextResponse.json({ error: "Not Found", message: "Milestone chain not found" }, { status: 404 })
+        }
+        const recorded = await recordTurns(turnStore, turnsKey(repository, milestoneNumber), checked.value)
+        const settled = await settleTurns(repository, milestoneNumber)
+        trace("api.milestone-chain.recordTurns", { repository, milestoneNumber, ...recorded, ...(settled?.turns ?? {}) })
+        return NextResponse.json({
+          success: true,
+          turns: { ...recorded, ...(settled?.turns ?? {}) },
+          posting: settled?.posting ?? null,
+        })
+      }
+
+      case "name-circle": {
+        const { ceremonyId, circleId } = body
+        if (typeof ceremonyId !== "string" || !ceremonyId.trim()) {
+          return NextResponse.json({ error: "Bad Request", message: "ceremonyId required for name-circle" }, { status: 400 })
+        }
+        const chain = await getMilestoneChain(redis, repository, milestoneNumber)
+        if (!chain) {
+          return NextResponse.json({ error: "Not Found", message: "Milestone chain not found" }, { status: 404 })
+        }
+        const ceremony = await wheel().ceremonies.get(ceremonyId)
+        if (!ceremony) {
+          return NextResponse.json({ error: "Not Found", message: `No ceremony ${ceremonyId}` }, { status: 404 })
+        }
+        if (isPdeOpeningCeremony(ceremony, chain.rootPdeId)) {
+          return NextResponse.json(
+            {
+              error: "Conflict",
+              message: `Ceremony ${ceremonyId} is the opening ceremony of pde:${chain.rootPdeId}; memory leaves it out of the PDE's scope (W11), so no turn posted there would be found`,
+            },
+            { status: 409 }
+          )
+        }
+        const closed = await wheel().ceremonies.list({ closes: ceremonyId, limit: 1 })
+        if (closed.items.length) {
+          return NextResponse.json({ error: "Conflict", message: `Ceremony ${ceremonyId} is closed` }, { status: 409 })
+        }
+        if (circleId !== undefined && ceremony.circle_id && circleId !== ceremony.circle_id) {
+          return NextResponse.json(
+            { error: "Bad Request", message: `Ceremony ${ceremonyId} is held in circle ${ceremony.circle_id}, not ${circleId}` },
+            { status: 400 }
+          )
+        }
+
+        chain.ceremonyId = ceremonyId
+        chain.circleId = typeof circleId === "string" ? circleId : ceremony.circle_id ?? undefined
+        chain.updatedAt = new Date().toISOString()
+        await saveMilestoneChain(redis, chain)
+
+        const settled = await settleTurns(repository, milestoneNumber)
+        trace("api.milestone-chain.nameCircle", {
+          repository,
+          milestoneNumber,
+          ceremonyId,
+          circleId: chain.circleId,
+          ...(settled?.turns ?? {}),
+        })
+        return NextResponse.json({
+          success: true,
+          chain: settled?.chain ?? chain,
+          turns: settled?.turns ?? null,
+          posting: settled?.posting ?? null,
+        })
       }
 
       case "list-children": {

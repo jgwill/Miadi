@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -16,12 +17,15 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 DEFAULT_BASE_URL = "https://miadi-review-service.vercel.app"
 DEFAULT_ENV_FILE = Path.home() / ".env"
+DEFAULT_FACTORY_URL = "http://127.0.0.1:3335"
+REVIEW_KIND_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,5}$")
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CACHE_DIR = SKILL_ROOT / "cache"
 SAFE_CACHE_COMPONENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -381,6 +385,153 @@ def create_complete_review(
             f"Review creation did not complete after {attempts} attempt(s): {last_error}"
         ) from last_error
     raise ClientError("Review creation returned an unexpected response.")
+
+
+def set_diver_ready(
+    base_url: str,
+    review_id: str,
+    ready: bool,
+    *,
+    version: int | None,
+    by: str | None,
+    timeout: float,
+) -> dict[str, Any]:
+    """Mark a review ready (or no longer ready) for Deep Diver: PUT /api/reviews/<id>/diver.
+
+    The review service records the version and who marked it, then calls the factory
+    webhook, which queues a /deepdive brief for the Deep Diver owner (jgwill/Miadi#775).
+    """
+    if not REVIEW_ID_RE.fullmatch(review_id):
+        raise ClientError("diver-ready requires a valid review UUID.")
+    name = (by or "miadi-review client").strip()
+    if not re.fullmatch(r"[^\W_][\w .'-]{0,39}", name):
+        raise ClientError("--by must be a plain name: letters, digits, spaces, . _ ' -, at most 40.")
+    payload: dict[str, Any] = {"ready": ready, "by": name}
+    if version is not None:
+        if version < 1:
+            raise ClientError("--version must be a positive integer.")
+        payload["version"] = version
+    safe_id = urllib.parse.quote(review_id, safe="")
+    return request_json(base_url, "PUT", f"/api/reviews/{safe_id}/diver", payload=payload, timeout=timeout)
+
+
+def require_factory_secret() -> str:
+    """The factory's webhook secret: the environment, then the one literal key in a credential file.
+
+    MIADI_FACTORY_ENV_FILE names the file. Without it the client looks in the review credential
+    file, then in $MIADI_SRC/.env, the file the factory itself loads on gaia. Never printed.
+    """
+    secret = os.environ.get("MIADI_FACTORY_WEBHOOK_SECRET", "")
+    if not secret:
+        named = os.environ.get("MIADI_FACTORY_ENV_FILE")
+        candidates = [Path(named)] if named else [
+            Path(os.environ.get("MIADI_REVIEW_ENV_FILE", str(DEFAULT_ENV_FILE))),
+            *([Path(os.environ["MIADI_SRC"]) / ".env"] if os.environ.get("MIADI_SRC") else []),
+        ]
+        for candidate in candidates:
+            secret = read_dotenv_value(candidate.expanduser(), "MIADI_FACTORY_WEBHOOK_SECRET")
+            if secret:
+                break
+    if not secret:
+        raise ClientError(
+            "MIADI_FACTORY_WEBHOOK_SECRET is not set and was not found in a credential file (MIADI_FACTORY_ENV_FILE names one)."
+        )
+    return secret
+
+
+def request_workflow(
+    base_url: str,
+    factory_url: str,
+    review_id: str,
+    kind: str,
+    *,
+    version: int | None,
+    by: str | None,
+    withdraw: bool,
+    dry_run: bool,
+    timeout: float,
+) -> dict[str, Any]:
+    """Ask the factory to start (or withdraw) the workflow of a review's kind (jgwill/Miadi#818).
+
+    Sends review.workflow_requested, or review.workflow_withdrawn with --off, signed as the review
+    service signs it, straight to POST <factory>/api/factory/review-workflow. Until the review
+    service carries a kind, this is how an agent sends a review into its workflow. --dry-run asks
+    the factory to verify it and answer the brief it would queue, writing nothing.
+    """
+    if not REVIEW_ID_RE.fullmatch(review_id):
+        raise ClientError("workflow requires a valid review UUID.")
+    if not REVIEW_KIND_RE.fullmatch(kind):
+        raise ClientError("--kind must be a kebab-case review kind, such as ui-screenwalk.")
+    name = (by or "miadi-review client").strip()
+    if not re.fullmatch(r"[^\W_][\w .'-]{0,39}", name):
+        raise ClientError("--by must be a plain name: letters, digits, spaces, . _ ' -, at most 40.")
+    if version is not None and version < 1:
+        raise ClientError("--version must be a positive integer.")
+    secret = require_factory_secret()
+    safe_id = urllib.parse.quote(review_id, safe="")
+    try:
+        with urllib.request.urlopen(f"{base_url}/review/{safe_id}/json", timeout=timeout) as response:
+            public = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise ClientError(f"The review's public JSON answered HTTP {exc.code}.") from exc
+    except (urllib.error.URLError, TimeoutError, socket.timeout, json.JSONDecodeError) as exc:
+        raise ClientError("Could not read the review's public JSON.") from exc
+    latest = public.get("latest_version") if isinstance(public, dict) else None
+    if not isinstance(latest, int) or latest < 1:
+        raise ClientError("The review has no published version yet.")
+    chosen = version or latest
+    if chosen > latest:
+        raise ClientError(f"The review's latest version is {latest}.")
+    now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    review: dict[str, Any] = {"id": review_id.lower(), "version": chosen}
+    if not withdraw:
+        if isinstance(public.get("title"), str):
+            review["title"] = public["title"]
+        if isinstance(public.get("video_url"), str):
+            review["video_url"] = public["video_url"]
+    event = "review.workflow_withdrawn" if withdraw else "review.workflow_requested"
+    body = json.dumps(
+        {
+            "event": event,
+            "kind": kind,
+            "review": review,
+            "requested_by": {"kind": "agent", "name": name},
+            "requested_at": now,
+            "sent_at": now,
+        },
+        ensure_ascii=False,
+    ).encode("utf-8")
+    signature = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "miadi-review-skill/1.0",
+        "x-miadi-event": event,
+        "x-miadi-delivery": str(uuid.uuid4()),
+        "x-miadi-signature": f"sha256={signature}",
+    }
+    if dry_run:
+        headers["x-miadi-dry-run"] = "1"
+    request = urllib.request.Request(
+        f"{factory_url}/api/factory/review-workflow", data=body, headers=headers, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            result = json.loads(response.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500].strip()
+        if exc.code == 401:
+            raise ClientError(
+                "The factory refused the signature (401): this MIADI_FACTORY_WEBHOOK_SECRET is not the factory's."
+            ) from exc
+        raise ClientError(f"The factory answered HTTP {exc.code}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise ClientError(f"Could not reach the factory: {exc.reason}") from exc
+    except (TimeoutError, socket.timeout) as exc:
+        raise RequestTimeout(f"The factory did not answer within {timeout:g} seconds.") from exc
+    except json.JSONDecodeError as exc:
+        raise ClientError("The factory answered non-JSON content.") from exc
+    return {"factory": factory_url, "event": event, **result}
 
 
 def delete_review(
@@ -915,6 +1066,31 @@ def build_parser() -> argparse.ArgumentParser:
         "ids", nargs="+", help="Review UUIDs, separated by spaces or commas."
     )
 
+    diver_parser = subparsers.add_parser(
+        "diver-ready",
+        help="Mark a review ready for Deep Diver (the factory runs /deepdive on it), or --off to unmark it.",
+    )
+    diver_parser.add_argument("id", help="Review UUID.")
+    diver_parser.add_argument("--version", type=int, help="The version that is ready (default: the latest).")
+    diver_parser.add_argument("--by", help="Who marks it, a plain name the review will show (default: 'miadi-review client').")
+    diver_parser.add_argument("--off", action="store_true", help="Unmark it. The factory removes the brief if it has not been delivered yet; a pass already delivered still runs.")
+
+    workflow_parser = subparsers.add_parser(
+        "workflow",
+        help="Send a review into the factory workflow of its kind (GET <factory>/api/factory/review-workflow lists the kinds), or --off to withdraw it.",
+    )
+    workflow_parser.add_argument("id", help="Review UUID.")
+    workflow_parser.add_argument("--kind", required=True, help="The review's kind, such as ui-screenwalk or deep-diver.")
+    workflow_parser.add_argument("--version", type=int, help="The version to work from (default: the latest).")
+    workflow_parser.add_argument("--by", help="Who asks, a plain name the brief will show (default: 'miadi-review client').")
+    workflow_parser.add_argument("--off", action="store_true", help="Withdraw it. The factory removes the brief if it has not been delivered yet.")
+    workflow_parser.add_argument("--dry-run", action="store_true", help="The factory verifies and answers the brief it would queue, and writes nothing.")
+    workflow_parser.add_argument(
+        "--factory-url",
+        default=os.environ.get("MIADI_FACTORY_URL", DEFAULT_FACTORY_URL),
+        help=f"The factory's base URL (default: MIADI_FACTORY_URL or {DEFAULT_FACTORY_URL}).",
+    )
+
     delete_parser = subparsers.add_parser(
         "delete", help="Permanently delete a review and all of its versions."
     )
@@ -1110,6 +1286,29 @@ def run(args: argparse.Namespace) -> Any:
             "POST",
             f"/api/reviews/{safe_id}/versions",
             payload=version_payload,
+            timeout=args.timeout,
+        )
+
+    if args.command == "diver-ready":
+        return set_diver_ready(
+            base_url,
+            args.id,
+            not args.off,
+            version=args.version,
+            by=args.by,
+            timeout=args.timeout,
+        )
+
+    if args.command == "workflow":
+        return request_workflow(
+            base_url,
+            validate_base_url(args.factory_url),
+            args.id,
+            args.kind,
+            version=args.version,
+            by=args.by,
+            withdraw=args.off,
+            dry_run=args.dry_run,
             timeout=args.timeout,
         )
 

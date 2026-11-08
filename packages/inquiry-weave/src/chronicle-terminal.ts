@@ -24,6 +24,7 @@
 import { hostname } from "node:os"
 import { readdir, stat, readFile } from "node:fs/promises"
 import { join } from "node:path"
+import { parse as parseYaml } from "yaml"
 import { resolveMwUrl } from "./env.js"
 import {
   parseMiadiChronicleUri,
@@ -41,6 +42,8 @@ import {
   EPISODE_FOUNDATION_SEGMENT,
 } from "./chronicle-dsl.js"
 import { foundationRoute, parseFoundationUri } from "./foundation-dsl.js"
+import { capabilityCitation, capabilityPageRoute, parseCapabilityUri } from "./capability-dsl.js"
+import { parseTmuxUri, tmuxCitation, tmuxOpenRoute } from "./tmux-dsl.js"
 
 // ---------------------------------------------------------------------------
 // OSC 8
@@ -171,6 +174,33 @@ export interface ArtifactTarget {
   path: string
   /** Other candidates the same reference matched — never hidden (SPEC §1). */
   alternates?: string[]
+  /** For `prototypes`: what episode.yaml holds, each with its published address.
+   *  The editing address lives on the wheel node only, so it is never here. */
+  prototypes?: HeldPrototype[]
+}
+
+export interface HeldPrototype {
+  id: string
+  title?: string
+  url: string
+}
+
+/** The `prototypes:` entries of an episode.yaml, by `id` (or the older `slug`). */
+async function heldPrototypes(episodeDir: string): Promise<HeldPrototype[]> {
+  try {
+    const doc = parseYaml(await readFile(join(episodeDir, "episode.yaml"), "utf8")) as { prototypes?: unknown }
+    if (!Array.isArray(doc?.prototypes)) return []
+    return doc.prototypes.flatMap((entry) => {
+      const p = entry as Record<string, unknown>
+      const id = typeof p.id === "string" ? p.id : typeof p.slug === "string" ? p.slug : undefined
+      const url = typeof p.url === "string" && /^https?:\/\//.test(p.url) ? p.url : undefined
+      if (!id || !url) return []
+      return [{ id, url, ...(typeof p.title === "string" ? { title: p.title } : {}) }]
+    })
+  } catch {
+    // no manifest, or not yaml — the episode holds no prototype we can name
+    return []
+  }
 }
 
 /**
@@ -237,7 +267,7 @@ function pickBase(bases: WebBases, order: BaseKind[]): { url: string; kind: Base
 
 /** One door. A reference has several; which one is right depends on the reader. */
 export interface Destination {
-  kind: "room" | "wheel-api" | "wheel-page" | "artifact-file" | "readme" | "vessel"
+  kind: "room" | "prototype" | "wheel-api" | "wheel-page" | "artifact-file" | "readme" | "vessel"
   /** Where the base came from, for the room kinds. */
   base?: BaseKind
   /** Short human label — what a terminal prints inside the anchor. */
@@ -373,6 +403,16 @@ export async function resolveArtifactTarget(
     const dir = name ? join(episodeDir, EPISODE_FOUNDATION_SEGMENT, name) : join(episodeDir, EPISODE_FOUNDATION_SEGMENT)
     if (name && (await exists(join(dir, "README.md")))) return { kind, path: join(dir, "README.md") }
     return (await exists(dir)) ? { kind, path: dir } : null
+  }
+  if (kind === "prototypes") {
+    // `120/prototypes` lists what episode.yaml holds; `120/prototypes/<id>` one of them (SPEC §11).
+    const held = (await heldPrototypes(episodeDir)).filter((p) => !name || p.id === name)
+    return held.length > 0 ? { kind, path: join(episodeDir, "episode.yaml"), prototypes: held } : null
+  }
+  if (kind === "compaction") {
+    // `557/compaction`, `557/compaction/<checkpoint>` or one layer file in it (SPEC §12).
+    const path = join(episodeDir, "compaction", ...(name ? name.split("/") : []))
+    return (await exists(path)) ? { kind, path } : null
   }
   if (kind === "inventory") {
     const path = join(episodeDir, "services-inventory.json")
@@ -532,10 +572,13 @@ export async function buildDestinations(
   const bases = options.bases ?? readWebBases()
   // An episode's own packet opens in the room on its README, the same `?file=`
   // door the room gives any vessel file.
+  // A compaction layer opens the same way, on its own file.
   const route =
     parsed.artifact === "foundations" && parsed.artifactName && resolution.target.route && artifact?.path.endsWith("README.md")
       ? withQuery(resolution.target.route, `file=${encodeURIComponent(`${EPISODE_FOUNDATION_SEGMENT}/${parsed.artifactName}/README.md`)}`)
-      : resolution.target.route
+      : parsed.artifact === "compaction" && parsed.artifactName?.includes("/") && resolution.target.route && artifact
+        ? withQuery(resolution.target.route, `file=${encodeURIComponent(`compaction/${parsed.artifactName}`)}`)
+        : resolution.target.route
   const ROOM_LABEL: Record<BaseKind, string> = {
     local: "room·local",
     internal: "room·tailnet",
@@ -556,6 +599,15 @@ export async function buildDestinations(
       }
     }
   }
+  // A prototype opens at its published address. One named prototype leads;
+  // the list follows the room, which shows the episode that holds them.
+  const prototypeDoors: Destination[] = (artifact?.prototypes ?? []).map((p) => ({
+    kind: "prototype",
+    label: `prototype·${p.id}`,
+    url: p.url,
+  }))
+  if (parsed.artifact === "prototypes" && parsed.artifactName) doors.unshift(...prototypeDoors)
+  else doors.push(...prototypeDoors)
   // The wheel: an artifact endpoint when one is asked for, then the three
   // page doors. Page doors are offered AFTER the room because they are
   // client-routed — see WHEEL_PAGE_DOORS: a 200 from them means nothing.
@@ -594,7 +646,8 @@ export async function buildDestinations(
     doors.sort((a, b) => Number(wanted(b)) - Number(wanted(a)))
   }
 
-  const shareable = doors.find((d) => d.base === "public")?.url
+  const shareable = (parsed.artifact === "prototypes" && parsed.artifactName ? prototypeDoors[0]?.url : undefined)
+    ?? doors.find((d) => d.base === "public")?.url
     ?? doors.find((d) => d.base === "internal")?.url
     ?? null
 
@@ -889,5 +942,112 @@ export async function resolveFoundationRefForTerminal(
     open: doors[0]?.url ?? null,
     shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
     path,
+  }
+}
+
+export interface CapabilityRefResolveResult {
+  ok: boolean
+  uri: string
+  canonical: string
+  /** The address as a person cites it, with `//`. */
+  citation: string
+  owner: string
+  repo: string
+  kind: string
+  name: string
+  /** The capability's page on each front. */
+  destinations: Destination[]
+  open: string | null
+  shareable: string | null
+}
+
+/**
+ * Where a capability address opens: its page on each front this host knows.
+ * The page asks the registry, as the reader, what the capability is, which
+ * file and commit it was read from, and what consumes it. Nothing is fetched
+ * here: an address is opened, not proven, by a terminal.
+ */
+export function resolveCapabilityRefForTerminal(
+  uri: string,
+  options: { bases?: WebBases; prefer?: BaseKind } = {},
+): CapabilityRefResolveResult | null {
+  const parsed = parseCapabilityUri(uri)
+  if (!parsed) return null
+  const bases = options.bases ?? readWebBases()
+  const route = capabilityPageRoute(parsed)
+  const LABEL: Record<BaseKind, string> = { local: "local", internal: "tailnet", public: "public" }
+  const doors: Destination[] = []
+  for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+    const base = bases[kind]
+    if (base) doors.push({ kind: "room", base: kind, label: `capability·${LABEL[kind]}`, url: `${base.replace(/\/$/, "")}${route}` })
+  }
+  if (options.prefer) {
+    const prefer = options.prefer
+    doors.sort((a, b) => Number(b.base === prefer) - Number(a.base === prefer))
+  }
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    citation: capabilityCitation(parsed),
+    owner: parsed.owner,
+    repo: parsed.repo,
+    kind: parsed.kind,
+    name: parsed.name,
+    destinations: doors,
+    open: doors[0]?.url ?? null,
+    shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
+  }
+}
+
+export interface TmuxRefResolveResult {
+  ok: boolean
+  uri: string
+  canonical: string
+  /** The address as a person cites it, with `//`. */
+  citation: string
+  account: string
+  host: string
+  session: string
+  /** The open door on each front; the door decides who reaches the cockpit. */
+  destinations: Destination[]
+  open: string | null
+  shareable: string | null
+}
+
+/**
+ * Where a tmux address opens: the open door on each front this host knows.
+ * Nothing is run or fetched here: whether the session is alive is the cockpit's
+ * answer, not an address's.
+ */
+export function resolveTmuxRefForTerminal(
+  uri: string,
+  options: { bases?: WebBases; prefer?: BaseKind } = {},
+): TmuxRefResolveResult | null {
+  const parsed = parseTmuxUri(uri)
+  if (!parsed) return null
+  const bases = options.bases ?? readWebBases()
+  const route = tmuxOpenRoute(parsed)
+  const LABEL: Record<BaseKind, string> = { local: "local", internal: "tailnet", public: "public" }
+  const doors: Destination[] = []
+  for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+    const base = bases[kind]
+    if (base) doors.push({ kind: "room", base: kind, label: `tmux·${LABEL[kind]}`, url: `${base.replace(/\/$/, "")}${route}` })
+  }
+  if (options.prefer) {
+    const prefer = options.prefer
+    doors.sort((a, b) => Number(b.base === prefer) - Number(a.base === prefer))
+  }
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    citation: tmuxCitation(parsed),
+    account: parsed.account,
+    host: parsed.host,
+    session: parsed.session,
+    destinations: doors,
+    open: doors[0]?.url ?? null,
+    shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
   }
 }

@@ -2,8 +2,8 @@ import { Redis } from "@upstash/redis"
 import { ContentRenderer } from "@/components/content-renderer"
 import { LatticeGraph } from "@/components/lattice-graph"
 import { notFound } from "next/navigation"
-import { extractTitle } from "@/lib/extract-title"
 import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
 import { formatLatticeKey, singularFallbackKey, parseStoryLattice } from "@/lib/lattice"
 import { scanSubkeys, getParentKey } from "@/lib/scan-subkeys"
 import { SubkeyNavigator } from "@/components/subkey-navigator"
@@ -29,17 +29,7 @@ async function fetchLatticeContent(key: string): Promise<[unknown, string] | [nu
   return [null, null]
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ key: string }> }): Promise<Metadata> {
-  const { key } = await params
-  try {
-    const [content] = await fetchLatticeContent(key)
-    const lattice = content ? parseStoryLattice(content) : null
-    const title = lattice ? lattice.title : content ? extractTitle(content, key) : key
-    return { title: `Lattice: ${title}` }
-  } catch {
-    return { title: `Lattice: ${key}` }
-  }
-}
+export const metadata: Metadata = { title: pageTitle("Lattice") }
 
 export default async function LatticePage({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params

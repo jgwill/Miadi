@@ -22,7 +22,7 @@ import { resolveWorkspace } from '@/lib/stc/workspace-resolver';
 import { chartFilePath } from '@/lib/stc/chart-files';
 import { serialised } from '@/lib/stc/issue-charts';
 import { chartMemoryView, readOnlyReason } from '@/lib/stc/chart-view';
-import { autoCommitChartChanges, isAutoCommitEnabled } from '@/lib/stc/chart-manager';
+import { autoCommitChartChanges, isAutoCommitEnabled } from '@/lib/stc/chart-commit';
 
 type Op =
   | { op: 'create-chart'; desiredOutcome: string; currentReality: string }

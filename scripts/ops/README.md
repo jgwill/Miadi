@@ -17,6 +17,7 @@ those copies are now frozen provenance. **Make changes here.**
 | `miadi-redis-migrate.sh` | Copy a Redis keyspace into the local `miadi-redis` (SCAN → DUMP+PTTL → RESTORE REPLACE) | ✗ | none |
 | `miadi-redis-parity-check.mjs` | Prove the local gateway answers `@upstash/redis` identically to Upstash | ✗ | none |
 | `miadi-redis-tailscale-autostart.sh` | Publish the Redis gateway as `svc:red` on the tailnet; refuses to advertise an unlocked store | ✗ | none |
+| `miadi-tunnel.sh` | For a host that runs none of the services (hu): ssh tunnels put gaia's Redis (6335, 6336) and ilex's chronicle wheel (8040) on its loopback; `check` proves the far end answers, `install` enables `miadi-tunnel@gaia` and `miadi-tunnel@ilex` as user units | ✗ | none |
 | `guard-workspace-publish.mjs` | `prepublishOnly` guard — aborts `npm publish` of a manifest still holding `workspace:` ranges | — | — |
 | `verify-published-deps.mjs` | Audits the **registry**: any published manifest with `workspace:` ranges or a pin that does not exist | — | — |
 | `miadi-doctor.mjs` | Security preflight: credential length/separation, `NEXT_PUBLIC_*` leaks, loopback bind, private stores outside view roots, env file modes, and the review annotator the service resolves (`plannotator-tui` with `--occurrence`, WARN otherwise). Names and lengths only, never values; exit 1 on FAIL (jgwill/Miadi#665) | ✗ | none |
@@ -168,3 +169,92 @@ generated form against the live one before performing the cutover.
 
 Mode is currently `prod`, so `pnpm start` serves `.next/BUILD_ID` and **a source
 change is invisible until a build runs.**
+
+## Configuring a new host
+
+The scripts default to gaia's layout. Any host laid out differently sets the
+variables below first. The right column is eury, measured 2026-11-08.
+
+| Variable | Default | When it is wrong | eury |
+|---|---|---|---|
+| `MIADI_PROJECT_DIR` | `/a/src/Miadi-18` | `miadi-refresh.sh`, `miadi-mode.sh`, `miadi-prod-rebuild.sh` and `miadi-fresh-restart.sh` fail on `cd`, or operate on the wrong checkout | `/usr/local/src/mightyeagle` |
+| `MIADI_MODE_FILE` | `/etc/miadi/mode`, then `/etc/jgwill/miadi/mode` | With neither file, `miadi-refresh.sh` assumes `dev`, skips the build, restarts the old build and still reports healthy | `~/.config/jgwill/miadi/mode` |
+| `MIADI_USER` | `mia` | Restarts run `sudo -u $MIADI_USER systemctl --user`, so this user needs passwordless sudo | `mia` |
+| `MIADI_PORT` | `3335` | The health check polls the wrong port | `3335` |
+
+### Where the values go
+
+- **Host settings:** `sudo miadi-config set NAME VALUE` writes them to
+  `/etc/miadi/miadi.env`, which the `miadi-config` package keeps across upgrades.
+  `miadi-paths.sh` reads `MIADI_PROJECT_DIR` and `MIADI_MODE_FILE` back through
+  `miadi-config get`, so they reach a script from a login shell, a plain terminal
+  or a systemd timer. Confirm with
+  `miadi-config show MIADI_PROJECT_DIR MIADI_MODE_FILE`.
+- **Secrets:** `miadi-config set` refuses them because `miadi.env` is world-readable.
+  They stay in `~/.env` or the service's own env file.
+- **`~/.env`:** plain `NAME=value` lines only. `export` does not belong in it.
+- **`miadi-fresh-restart.sh`** does not load `miadi-paths.sh`, so it still needs
+  `MIADI_PROJECT_DIR` in its environment.
+
+### Moving settings out of a home account
+
+Run on eury 2026-11-08. No home file then holds a service setting.
+
+1. Snapshot every name in `bash -ic` and `bash -lc`, run under `env -i`.
+2. Copy `~/.env`, `~/.bash_env` and `miadi.env` aside with mode 600.
+3. Run `sudo miadi-config set NAME VALUE` for each non-secret setting. Skip a value
+   that `miadi-config show NAME` already resolves the same way.
+4. Delete those lines from the home files by exact name.
+5. Add the loader below to `~/.bash_env`.
+6. Snapshot again and compare. An interactive shell must show no changed value.
+
+```bash
+unset MIADI_ROOT MIADI_INQUIRY_ROOT MIADI_INQUIRY_API_BASE
+[ -r /usr/share/miadi/env.sh ] && . /usr/share/miadi/env.sh
+```
+
+`env.sh` reaches login shells only, so a terminal pane needs this loader. The
+`unset` is there because binscripts assigns those three before `~/.bash_env` runs
+(`MIADI_INQUIRY_API_BASE` only when empty), and a value already set beats
+`miadi.env`. Without it those three silently take the binscripts value.
+
+Three kinds of value stay in the home file: secrets, the non-secret identifiers of
+a credential group (the `MIADI_MISSION_EVENTS_CF_*` account, queue and endpoint
+sit with their keys), and paths that belong to one agent
+(`MIADI_MINO_STCBOT_TRIAGE_CHART_MEMORY_PATH`).
+
+### Person tokens on a new host
+
+Person and seat tokens are checked against `$MIADI_IDENTITY_DIR/credentials.jsonl`
+(default `/srv/miadi/identity`), a file local to the host. They are not in Redis, so
+copying `.env` and sharing Redis does not carry them. Without that file the app answers
+401 `Sign in first` to every person token, while the shared reader and writer tokens
+still pass. A new host either receives the file from the host that issued the tokens,
+or issues new ones at its own `/me` page. Measured on eury 2026-11-08, where that page
+is served at `https://gmusicassembly.com/miadi/me`.
+
+### Launcher and unit on a host without the root layout
+
+eury runs a user-level launcher, `~/.config/jgwill/miadi-server.sh`, named by
+`ExecStart` in `~/.config/systemd/user/miadi-server.service`. It reads its own
+mode file and treats a missing file as `prod`, which is why the service can run
+`pnpm start` while `miadi-paths.sh` finds no mode file. `miadi-autostart.sh`
+writes the `/etc/miadi` layout instead, so this launcher is not generated by it.
+The unit is `disabled` on eury, so `systemctl` does not start it at boot.
+
+### Rebuilding on such a host
+
+`miadi-refresh.sh` does not rebuild workspace packages. After a merge, a stale
+`packages/*/dist` makes `next build` fail, so rebuild those first.
+
+```bash
+git status --short                # name what will ship
+pnpm install
+pnpm --filter "@miadi/<pkg>..." run build   # each stale package the app imports
+scripts/ops/miadi-refresh.sh --no-update
+scripts/verify-api-gate.sh        # FAIL=0
+```
+
+A package is stale when a file under its `src/` is newer than everything in its
+`dist/`. `--no-update` ships what the checkout holds. Omit it to also take the
+newest first-party releases.

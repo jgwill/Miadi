@@ -48,6 +48,7 @@ import {
   type SearchResult,
 } from "@miadi/episode-vessel"
 import { renderUnicodeCompact } from "uqr"
+import { ARTEFACT_REF_KINDS, artefactDoors } from "./holdings.js"
 import { sortRows, toRow, type EpisodeRow } from "./model.js"
 
 export interface Chronicle {
@@ -193,6 +194,8 @@ export async function referenceDoors(chronicle: Chronicle, ref: TextReference, r
     const result = await resolveFoundationRefForTerminal(ref.uri, { bases: readWebBases() })
     return { title: ref.uri, doors: result?.destinations ?? [] }
   }
+  // What an episode holds opens through the app's open door (jgwill/Miadi#769).
+  if (ARTEFACT_REF_KINDS.has(ref.kind)) return artefactDoors(ref.uri)
   return wheelDoors(ref.kind === "circle" ? "circle" : "ceremony", ref.uri)
 }
 

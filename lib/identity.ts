@@ -37,7 +37,7 @@ import { MedicineWheelClientError } from "@medicine-wheel/client";
 import { requireMiadiAuth } from "@/lib/api-gate";
 import { bearerToken, isWriterToken, readerToken } from "@/lib/api-tokens";
 import { wheel } from "@/lib/wheel";
-import { personGrantsOf } from "@/lib/community/permissions";
+import { miadiRolePermissions, personGrantsOf } from "@/lib/community/permissions";
 
 export const IDENTITY_COOKIE = "miadi_identity";
 
@@ -191,19 +191,20 @@ const lastKnown = new Map<string, Identity>();
 /**
  * May this identity do this? Its role with the community's grants applied, or
  * a permission given to this person alone. `permission` is a community-identity
- * permission or a Miadi one from `PERMISSION_CATALOG`; a Miadi permission no
- * role carries is reached only by the admin's `*` or a personal grant.
+ * permission or a Miadi one from `PERMISSION_CATALOG`; a Miadi permission is
+ * reached by the admin's `*`, a personal grant, or `MIADI_ROLE_PERMISSIONS`.
  */
 export async function may(identity: Identity, permission: Permission | string): Promise<boolean> {
   if (identity.grants?.includes(permission)) return true;
+  if (miadiRolePermissions(identity.person.role).includes(permission)) return true;
   const config: CommunityConfig = await communityConfig().get();
   return permissionsFor(identity.person.role, config).some((p) => p === "*" || p === permission);
 }
 
-/** Everything this identity may do: its role's permissions with the community's grants, then its own. */
+/** Everything this identity may do: its role's permissions with the community's grants, the Miadi ones its role holds, then its own. */
 export async function effectivePermissions(identity: Identity): Promise<string[]> {
   const fromRole = permissionsFor(identity.person.role, await communityConfig().get());
-  return [...new Set([...fromRole, ...(identity.grants ?? [])])];
+  return [...new Set([...fromRole, ...miadiRolePermissions(identity.person.role), ...(identity.grants ?? [])])];
 }
 
 export type Required = { identity: Identity; response?: undefined } | { identity?: undefined; response: NextResponse };
@@ -310,6 +311,22 @@ export async function personByEmail(address: string, exceptId?: string): Promise
   for (const node of nodes) {
     const person = personFromNode(node);
     if (person && person.id !== exceptId && person.email?.trim().toLowerCase() === wanted) return person;
+  }
+  return null;
+}
+
+/**
+ * The person who holds this GitHub handle, compared without case (GitHub
+ * logins are), or null. One handle is one person, as one address is
+ * (jgwill/Miadi#874).
+ */
+export async function personByGithubHandle(handle: string, exceptId?: string): Promise<Person | null> {
+  const wanted = handle.trim().replace(/^@/, "").toLowerCase();
+  if (!wanted) return null;
+  const nodes = await seatHolderNodes();
+  for (const node of nodes) {
+    const person = personFromNode(node);
+    if (person && person.id !== exceptId && person.github_handle?.toLowerCase() === wanted) return person;
   }
   return null;
 }

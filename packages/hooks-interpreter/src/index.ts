@@ -19,6 +19,7 @@ export {
   DEFAULT_SESSIONDATA_ROOT,
   FALLBACK_EVENT_MAP,
   PLAN_TOOL_NAMES,
+  SIDE_LEDGER_STEMS,
   SYNTHETIC_LEDGER_STEMS,
   derivePlanProposals,
   parseSessionFileName,
@@ -27,13 +28,34 @@ export {
   type ReadSessionOptions
 } from "./read";
 
+// Memory: what an agent memorized, in one session and across the capture root (0.9.0)
+export {
+  claudeMemoryProject,
+  memoryFromFileWritten,
+  memoryFromLedger,
+  mergeMemories,
+  parseMemoryFrontmatter,
+  renderMemoryScan,
+  scanMemory,
+  sessionMemories,
+  withFrontmatter,
+  type MemoryEntry,
+  type MemoryFrontmatter,
+  type MemoryNote,
+  type MemoryScan,
+  type MemoryScanOptions
+} from "./memory";
+
 // Projection
 export {
   projectSession,
   toolTarget,
   type Correction,
   type Creation,
+  type FileWritten,
   type PlanProposal,
+  type Publication,
+  type SessionBinding,
   type Prompt,
   type SessionProjection,
   type SessionState,
@@ -125,6 +147,42 @@ export {
   type SessionCwd
 } from "./pane";
 
+// The one join: session id → live pane, team, episode, inventory record.
+export {
+  BINDING_LINE_RELATIVE_PATH,
+  DEFAULT_LIVE_REGISTRY,
+  bindingLinePath,
+  isRegisteredProcess,
+  joinSessions,
+  linkMissions,
+  liveSessionOf,
+  observeEpisodeSessions,
+  parseBindingLines,
+  readBindingLines,
+  readInventoryRecord,
+  readInventoryRecords,
+  readLiveSessions,
+  sessionBindingLinePath,
+  sessionJoins,
+  tmuxFromRegistry,
+  type BindingLineInput,
+  type EpisodeSessionObservation,
+  type InventoryEpisode,
+  type InventoryItem,
+  type InventorySnapshot,
+  type IsRegisteredProcess,
+  type JoinInput,
+  type Labelled,
+  type LiveSession,
+  type RecordedPane,
+  type SessionJoin,
+  type SessionJoinOptions,
+  type SessionMission,
+  type MissionLinkHow,
+  type MissionLinkInput,
+  type SessionMissionLink
+} from "./sessions";
+
 // Ceremony entry
 export {
   CEREMONY_STORE_HINT,
@@ -137,3 +195,25 @@ export {
 
 // One-call convenience: read → project → aspects.
 export { interpretSession, type Interpretation } from "./interpret";
+export {
+  DIGEST_LIMITS,
+  MACHINE_PROMPT,
+  buildDigest,
+  checkCommit,
+  commitsIn,
+  gitDirOf,
+  headTail,
+  patchOnOrigin,
+  prIn,
+  pushIn,
+  typedLast,
+  renderDigest,
+  type DigestCommit,
+  type DigestMemory,
+  type DigestOptions,
+  type DigestPr,
+  type DigestPrompt,
+  type DigestPublication,
+  type DigestPush,
+  type SessionDigest
+} from "./digest";

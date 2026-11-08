@@ -9,6 +9,8 @@ import {
   EpisodePathError,
   attachFileToCeremony,
   detachFileFromCeremony,
+  imageSignatureMatches,
+  isEpisodeImageWritable,
   isEpisodeTextEditable,
   listCeremonyFiles,
   listEpisodeFiles,
@@ -18,6 +20,9 @@ import {
   seedCeremonyNote,
   readEpisodeText,
   writeCeremonyNote,
+  writeEpisodeImage,
+  writeEpisodeMediaRecord,
+  setEpisodeCover,
   writeEpisodeText,
 } from "../dist/index.js"
 import { capabilitiesFor, CAPABILITY_BY_VERB } from "../dist/permissions.js"
@@ -258,4 +263,159 @@ test("role capabilities are data, and every verb maps to one", () => {
   for (const capability of Object.values(CAPABILITY_BY_VERB)) {
     assert.ok(capability in capabilitiesFor("admin"), `${capability} is not a real capability`)
   }
+})
+
+const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52])
+const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46])
+
+test("an image is listed as an image, and an svg stays a download", () => {
+  const { root, dir } = makeRoot()
+  fs.mkdirSync(path.join(dir, "images"))
+  fs.writeFileSync(path.join(dir, "images", "cover.png"), PNG)
+  fs.writeFileSync(path.join(dir, "images", "diagram.svg"), "<svg><script>alert(1)</script></svg>")
+  const byPath = Object.fromEntries(listEpisodeFiles(EPISODE, { root }).map((f) => [f.relativePath, f]))
+  assert.equal(byPath["images/cover.png"].kind, "image")
+  assert.equal(byPath["images/cover.png"].editable, false)
+  assert.equal(byPath["images/diagram.svg"].kind, "document", "svg can carry script, so it is never inline")
+})
+
+test("an image is added under images/, never over another, and only when its bytes say so", () => {
+  const { root, dir } = makeRoot()
+  const added = writeEpisodeImage(EPISODE, "images/still-01.png", PNG, { root })
+  assert.equal(added.kind, "image")
+  assert.equal(added.size, PNG.length)
+  assert.deepEqual(new Uint8Array(fs.readFileSync(path.join(dir, "images", "still-01.png"))), PNG)
+  writeEpisodeImage(EPISODE, "images/screenwalk-2610061207/frame.jpg", JPEG, { root })
+  assert.ok(fs.existsSync(path.join(dir, "images", "screenwalk-2610061207", "frame.jpg")), "one sub-folder is allowed")
+
+  assert.throws(
+    () => writeEpisodeImage(EPISODE, "images/still-01.png", PNG, { root }),
+    (error) => error instanceof EpisodePathError && error.code === "EXISTS",
+  )
+  assert.throws(
+    () => writeEpisodeImage(EPISODE, "images/fake.png", new TextEncoder().encode("<html>"), { root }),
+    (error) => error.code === "NOT_AN_IMAGE",
+  )
+  assert.throws(() => writeEpisodeImage(EPISODE, "images/empty.png", new Uint8Array(), { root }), (error) => error.code === "EMPTY")
+  for (const bad of ["cover.png", "script.md", "images/x.svg", "images/../cover.png", "images/a/b/c.png", "captures/x.png", ".images/x.png"]) {
+    assert.equal(isEpisodeImageWritable(bad), false, `writable: ${bad}`)
+    assert.throws(() => writeEpisodeImage(EPISODE, bad, PNG, { root }), EpisodePathError, `written: ${bad}`)
+  }
+  for (const folder of ["images", "images/screenwalk-2610061207"]) {
+    assert.deepEqual(
+      fs.readdirSync(path.join(dir, folder)).filter((name) => name.endsWith(".tmp")),
+      [],
+      `no temp file is left behind in ${folder}`,
+    )
+  }
+})
+
+test("a folder full of images cannot push the README, the script or the guidance out of the listing", () => {
+  const { root, dir } = makeRoot()
+  fs.writeFileSync(path.join(dir, "script.md"), "# Script\n")
+  fs.mkdirSync(path.join(dir, "images"))
+  for (let n = 0; n < 12; n++) fs.writeFileSync(path.join(dir, "images", `still-${String(n).padStart(3, "0")}.png`), PNG)
+  const files = listEpisodeFiles(EPISODE, { root, maxFiles: 8 })
+  const paths = files.map((f) => f.relativePath)
+  assert.equal(files.length, 8)
+  assert.equal(paths[0], "README.md")
+  for (const kept of ["script.md", "notes.md", "held/kept.md", "proposal.html", "AGENTS.md"]) {
+    assert.ok(paths.includes(kept), `${kept} was crowded out by images`)
+  }
+  assert.deepEqual(paths.slice(-2), ["images/still-000.png", "images/still-001.png"], "images fill what is left")
+})
+
+test("a symlinked images folder does not carry a write out of the vessel", () => {
+  const { root, dir } = makeRoot()
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "outside-images-"))
+  fs.symlinkSync(outside, path.join(dir, "images"))
+  assert.throws(() => writeEpisodeImage(EPISODE, "images/x.png", PNG, { root }), EpisodePathError)
+  assert.deepEqual(fs.readdirSync(outside), [])
+})
+
+test("image signatures", () => {
+  assert.equal(imageSignatureMatches(PNG, ".png"), true)
+  assert.equal(imageSignatureMatches(PNG, ".jpg"), false)
+  assert.equal(imageSignatureMatches(JPEG, ".JPEG"), true)
+  assert.equal(imageSignatureMatches(new TextEncoder().encode("GIF89a...."), ".gif"), true)
+  assert.equal(imageSignatureMatches(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 "), ".webp"), true)
+  const avif = Uint8Array.from([0, 0, 0, 0x1c, ...new TextEncoder().encode("ftypavif"), 0, 0, 0, 0, ...new TextEncoder().encode("avifmif1miaf")])
+  assert.equal(imageSignatureMatches(avif, ".avif"), true)
+  assert.equal(imageSignatureMatches(avif, ".png"), false)
+})
+
+test("an image can arrive with its record, and the record is never written over by a new image", () => {
+  const { root, dir } = makeRoot()
+  writeEpisodeImage(EPISODE, "images/map.png", PNG, { root, recordText: "media: map.png\nrole: map\n" })
+  assert.equal(fs.readFileSync(path.join(dir, "images", "map.png.yaml"), "utf8"), "media: map.png\nrole: map\n")
+  fs.unlinkSync(path.join(dir, "images", "map.png"))
+  assert.throws(
+    () => writeEpisodeImage(EPISODE, "images/map.png", PNG, { root, recordText: "media: map.png\n" }),
+    (error) => error.code === "EXISTS",
+    "a stale record would describe the new image wrongly",
+  )
+  assert.equal(fs.existsSync(path.join(dir, "images", "map.png")), false, "the image is not left without its record")
+})
+
+test("a record is created once, then replaced only over the revision the writer saw", () => {
+  const { root } = makeRoot()
+  writeEpisodeImage(EPISODE, "images/still.png", PNG, { root })
+  const created = writeEpisodeMediaRecord(EPISODE, "images/still.png", "media: still.png\n", null, { root })
+  assert.equal(created.content, "media: still.png\n")
+  assert.throws(() => writeEpisodeMediaRecord(EPISODE, "images/still.png", "x", null, { root }), (error) => error.code === "EXISTS")
+  const replaced = writeEpisodeMediaRecord(EPISODE, "images/still.png", "media: still.png\nrole: still\n", created.revision.sha256, { root })
+  assert.match(replaced.content, /role: still/)
+  assert.throws(() => writeEpisodeMediaRecord(EPISODE, "images/still.png", "y", created.revision.sha256, { root }), EpisodeConflictError)
+  assert.throws(() => writeEpisodeMediaRecord(EPISODE, "images/none.png", "z", null, { root }), (error) => error.code === "ENOENT")
+  assert.throws(() => writeEpisodeMediaRecord(EPISODE, "notes.md", "z", null, { root }), (error) => error.code === "NOT_WRITABLE")
+})
+
+test("the cover is one line of episode.yaml, set, moved and cleared without touching the rest", () => {
+  const { root, dir } = makeRoot()
+  writeEpisodeImage(EPISODE, "images/a.png", PNG, { root })
+  writeEpisodeImage(EPISODE, "images/b b.png", PNG, { root })
+  const before = fs.readFileSync(path.join(dir, "episode.yaml"), "utf8")
+  setEpisodeCover(EPISODE, "images/a.png", { root })
+  assert.equal(readEpisodeSummary(EPISODE, { root }).cover, "images/a.png")
+  assert.equal(fs.readFileSync(path.join(dir, "episode.yaml"), "utf8"), before + "cover: images/a.png\n")
+  setEpisodeCover(EPISODE, "images/b b.png", { root })
+  assert.equal(readEpisodeSummary(EPISODE, { root }).cover, "images/b b.png")
+  setEpisodeCover(EPISODE, null, { root })
+  assert.equal(fs.readFileSync(path.join(dir, "episode.yaml"), "utf8"), before)
+  assert.throws(() => setEpisodeCover(EPISODE, "notes.md", { root }), (error) => error.code === "NOT_WRITABLE")
+  assert.throws(() => setEpisodeCover(EPISODE, "images/missing.png", { root }), (error) => error.code === "ENOENT")
+})
+
+test("a cover written over several lines is replaced whole, and an image never stays without its record", () => {
+  const { root, dir } = makeRoot()
+  writeEpisodeImage(EPISODE, "images/a.png", PNG, { root })
+  const manifest = path.join(dir, "episode.yaml")
+  fs.writeFileSync(manifest, fs.readFileSync(manifest, "utf8") + "cover: >-\n  images/old\n  name.png\nseries: x\n")
+  setEpisodeCover(EPISODE, "images/a.png", { root })
+  assert.match(fs.readFileSync(manifest, "utf8"), /cover: images\/a\.png\nseries: x\n$/)
+  setEpisodeCover(EPISODE, null, { root })
+  assert.doesNotMatch(fs.readFileSync(manifest, "utf8"), /cover|old|name\.png/)
+
+  fs.mkdirSync(path.join(dir, "images", "b.png.yaml"))
+  assert.throws(() => writeEpisodeImage(EPISODE, "images/b.png", PNG, { root, recordText: "media: b.png\n" }))
+  assert.equal(fs.existsSync(path.join(dir, "images", "b.png")), false, "the image went with its failed record")
+})
+
+test("a folder that is a symlink inside the vessel is not a way to a file", () => {
+  const { root, dir } = makeRoot()
+  fs.mkdirSync(path.join(dir, "ceremonies", "c1"), { recursive: true })
+  fs.writeFileSync(path.join(dir, "ceremonies", "c1", "notes.md"), "held in the circle\n")
+  fs.mkdirSync(path.join(dir, "captures"))
+  fs.symlinkSync(path.join(dir, "ceremonies"), path.join(dir, "captures", "x"))
+  fs.symlinkSync("held", path.join(dir, "alias"))
+
+  for (const file of ["captures/x/c1/notes.md", "alias/kept.md"]) {
+    assert.throws(() => readEpisodeText(EPISODE, file, { root }), (error) => error instanceof EpisodePathError && /symlink/.test(error.message), file)
+  }
+  assert.equal(readEpisodeText(EPISODE, "held/kept.md", { root }).content, "held\n", "the real path still reads")
+  assert.throws(() => readEpisodeText(EPISODE, "notes.md/x.md", { root }), (error) => error.code === "ENOENT", "a file is not a folder")
+
+  const before = readEpisodeText(EPISODE, "held/kept.md", { root })
+  assert.throws(() => writeEpisodeText(EPISODE, "alias/kept.md", "changed\n", before.revision.sha256, { root }), /symlink/)
+  assert.equal(fs.readFileSync(path.join(dir, "held", "kept.md"), "utf8"), "held\n")
 })

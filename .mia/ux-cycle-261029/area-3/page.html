@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><title>Area 3: record and hear, reusable</title></head><body>
+<h1>Area 3: reusable Record and Hear controls</h1>
+<h2>Enhancements</h2>
+<div id="E20">A useDictation hook and a DictationButton are added to @miadi/capture-ui: MediaRecorder in the browser, then a transcribe function the host passes, then text; headless and minimally styled like the package's record button. Published as @miadi/capture-ui 0.2.0.</div>
+<div id="E21">A general transcription door, POST /api/voice/transcribe, for any signed-in person who may speak in a circle or ask the memory, sharing one lib/transcribe.ts with the Author's Desk door.</div>
+<div id="E22">The ceremony room's turn composer gets a Record button that transcribes into the turn box, to read and correct before Speak.</div>
+<div id="E23">The memory ask boxes (ceremony room, home, Author's Desk) get the Record button, and their answers get a Hear button.</div>
+<div id="E24">"Accept with a minor revision" records, and pressing Stop transcribes and sends in one motion ("Record and send"), showing the text it sent.</div>
+<div id="E25">The Author's Desk card editor ("Save my words") gets the Record button, which appends what was said to "Your words".</div>
+<div id="E26">Hear uses the browser's own speech (speechSynthesis) in the language of the text, with no server cost; persona voices from the voice layer come later.</div>
+<div id="E27">Each turn card in the ceremony room gets a Hear button that reads the turn aloud.</div>
+<div id="E28">An AI companion takes a spoken take at the Author's Desk and proposes it sorted into the desk's item types (My Take, A Question, A Spark, A Character, A Scene, A Story Hook) as suggestions to accept.</div>
+</body></html>

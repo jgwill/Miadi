@@ -4,6 +4,7 @@ import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
 import { audit, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { writeCeremonyNote } from "@/lib/chronicle-vessel";
+import { withoutFactory } from "@/lib/miadi-factory";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
 
 export const runtime = "nodejs";
@@ -57,7 +58,7 @@ export async function POST(request: Request, context: RouteContext) {
     const created = await wheel().ceremonies.create({
       type,
       direction,
-      participants: members.map((m) => m.person_id),
+      participants: withoutFactory(members.map((m) => m.person_id)),
       medicines_used: Array.isArray(body.medicines_used) ? body.medicines_used.filter((s): s is string => typeof s === "string") : [],
       intentions,
       circle_id: id,

@@ -1,6 +1,7 @@
 ---
 name: medicine-wheel-upstream-delivery
-description: The whole loop when Miadi work needs a change in a consumed @medicine-wheel/* package (jgwill/medicine-wheel) — issue in THAT repo first, commit with its reference, publish a suite patch, verify the registry, bump Miadi, deploy 3335, and upgrade the ilex wheel yourself with mw-fw-upgrade.sh. Load BEFORE editing /workspace/repos/jgwill/medicine-wheel from a Miadi task, before publishing any @medicine-wheel/* version, or before bumping @medicine-wheel/* in Miadi. Triggers on "medicine-wheel package", "@medicine-wheel/client", "community-identity", "publish a patch", "bump @medicine-wheel", "upgrade ilex", "mw-fw-upgrade".
+description: >-
+  The whole loop when Miadi work needs a change in a consumed @medicine-wheel/* package (jgwill/medicine-wheel) — issue in THAT repo first, commit with its reference, publish a suite patch, verify the registry, bump Miadi, deploy 3335, and upgrade the ilex wheel yourself with mw-fw-upgrade.sh. Load BEFORE editing /workspace/repos/jgwill/medicine-wheel from a Miadi task, before publishing any @medicine-wheel/* version, or before bumping @medicine-wheel/* in Miadi. Also load before jgwill/medicine-wheel would import any @miadi/* package: it never does, shared code moves into the wheel and Miadi re-exports it. Triggers on "medicine-wheel package", "@medicine-wheel/client", "community-identity", "publish a patch", "bump @medicine-wheel", "upgrade ilex", "mw-fw-upgrade", "share code with the wheel", "@miadi in medicine-wheel".
 ---
 
 # Medicine Wheel upstream delivery — from a Miadi need to a running wheel
@@ -20,6 +21,42 @@ needed two new reads in `@medicine-wheel/client` and a new field in
 Wheel logic belongs in the packages, not in Miadi (Guillaume, 2026-09-18). So
 every Miadi task that touches the wheel's shape runs this loop. Run it in
 order, and do not stop before step 8.
+
+## The direction: Miadi consumes the wheel, never the reverse
+
+Earned 2026-10-20 (suite 0.25.0, jgwill/medicine-wheel#166). The Episodes tab
+was asked to take the code it shares with Miadi out of `packages/episode-*`
+into a medicine-wheel package. Instead the agent made jgwill/medicine-wheel
+depend on `@miadi/episode-vessel` and wrote "the wheel only consumes them" into
+jgwill/medicine-wheel#153. Reversing it meant moving two packages and
+republishing both repos.
+
+The academic field is **software architecture**: in a layered architecture a
+foundation layer never imports from a layer that consumes it (the dependency
+rule). Robert C. Martin's package design principles say the same thing as the
+Acyclic Dependencies Principle and the Stable Dependencies Principle: a package
+depends only on packages more stable than itself. Parnas's modular design
+(information hiding) is why that matters. A foundation coupled to a consumer's
+release cycle breaks when the consumer changes.
+
+In Miadi Factory:
+
+- `@medicine-wheel/*` is the foundation. No `package.json` in
+  jgwill/medicine-wheel names an `@miadi/*` package, in `dependencies` or
+  `devDependencies`.
+- When the wheel and Miadi need the same code, it moves into
+  jgwill/medicine-wheel `src/<package>` and is published as
+  `@medicine-wheel/<package>`. If Miadi already published it under `@miadi/*`,
+  that package becomes a re-export with the same entry points, so its
+  consumers keep their imports. `@miadi/episode-vessel` 0.5.0 and
+  `@miadi/episode-ui` 0.7.0 are the worked example.
+- Before step 2, run
+  `grep -rn '"@miadi/' /workspace/repos/jgwill/medicine-wheel/{package.json,src/*/package.json,mcp/package.json}`.
+  Any hit is this mistake, already made.
+
+This is how the work done for the Episode UI reaches the community: as a
+foundation package any host can take, not as a Miadi internal the wheel
+borrows.
 
 ## The loop
 

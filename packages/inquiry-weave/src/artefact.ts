@@ -45,11 +45,14 @@ export async function ensureEpisodePrefix(
 }
 
 export function resolveArtefact(inquiryRoot: string, ref: string): ArtefactIdentity {
-  const trimmed = ref.trim().replace(/\/+$/, "")
-  const candidates = [
-    join(inquiryRoot, trimmed),
-    isAbsolute(trimmed) ? trimmed : resolve(trimmed),
-  ]
+  const trimmed = ref.trim().replace(/\/+$/, "") || "."
+  // `.` and `./x` / `../x` name the working directory, never the shelf: joined to the
+  // inquiry root first, `.` resolved to the root itself, and a sync of `.` once
+  // copied 31 865 files (1.5 GB) of the shelf into an episode (2026-09-04).
+  const cwdRelative = trimmed === "." || trimmed === ".." || /^\.\.?\//.test(trimmed)
+  const candidates = cwdRelative
+    ? [resolve(trimmed)]
+    : [join(inquiryRoot, trimmed), isAbsolute(trimmed) ? trimmed : resolve(trimmed)]
   for (const candidate of candidates) {
     if (existsSync(candidate) && statSync(candidate).isDirectory()) {
       return { name: basename(candidate), dir: candidate }
@@ -97,6 +100,8 @@ export async function scaffoldVessel(
 export interface BackLinkInput {
   episodeAbsPath: string
   issue?: string
+  /** Issues that follow from `issue`, each written as its own line. */
+  related?: Array<{ issue: string; kind?: string }>
 }
 
 /**
@@ -113,6 +118,9 @@ export async function appendBackLink(
   if (existing.includes(input.episodeAbsPath)) return false
   const lines = [`\`${input.episodeAbsPath}\``]
   if (input.issue) lines.push(`related issue ${input.issue}`)
+  for (const related of input.related ?? []) {
+    lines.push(`related issue ${related.issue}${related.kind ? ` (${related.kind})` : ""}`)
+  }
   const separator = existing === "" || existing.endsWith("\n") ? "" : "\n"
   await appendFile(filePath, `${separator}${existing === "" ? "" : "\n"}${lines.join("\n")}\n`)
   return true

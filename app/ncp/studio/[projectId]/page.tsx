@@ -9,6 +9,10 @@ import { NcpReadDoor } from "../../components/read-door"
 import { canRead, credential } from "../../lib/auth"
 import { readChrome } from "../../lib/chrome"
 import { isProjectId, resolveStore } from "../../lib/store"
+import type { Metadata } from "next"
+import { pageTitle } from "@/lib/page-title"
+
+export const metadata: Metadata = { title: pageTitle("Project") }
 
 export const dynamic = "force-dynamic"
 

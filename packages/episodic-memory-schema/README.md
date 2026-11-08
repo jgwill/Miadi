@@ -178,10 +178,36 @@ modifies source material.
 - **Episode captures.** `EpisodeCaptureRecord` and its parts: the descriptor of a recording
   filed into an episode. `CaptureProvenance` is the provenance a capture carries.
 - **Attention items.** The `attention.json` store an episode keeps for questions waiting on a
-  person (`ATTENTION_FILE`, schema `chronicle.attention.v1`).
+  person (`ATTENTION_FILE`, schema `chronicle.attention.v1`). Since 0.17.0 an item may name whom
+  it is `for`, and may keep in `focus` the adding agent's answers to the four Knowledge Focus
+  Ethics criteria (`KNOWLEDGE_FOCUS_CRITERIA`: relational responsibility, epistemic worthiness,
+  intentional attention, output optimisation excluded; review 2c8c8f1d). An agent answers the
+  four before it adds an item; `knowledgeFocusVerdict(answers)` admits it only when all four are
+  answered and hold. Items without these fields read back unchanged.
 - **Reviews held by an episode.** `parseReviewRef`, `readEpisodeReviews`, `reviewNodeId` and
   `EpisodeReviewEntry` type a Miadi review inside `episode.yaml` (`reviews:`), with its
   `review:<uuid>` node id. Pure: no fs, no fetch.
+- **Screenwalks.** `ScreenwalkRecord` types a screenwalk, a recording of a person working live
+  with agent sessions, as an episode holds it in `captures/screenwalk-<id>/screenwalk.json`: its
+  id is the stamp the person names when recording starts (`miadi-screenwalk:<yymmddHHMM>`), and
+  it gathers the sessions on screen with their ledgers, the video, the review, transcriptions,
+  witness closings and outputs (dialogue, chapters, shorts). `toScreenwalkRecord` also reads the
+  screenwalk `capture.json` files written by hand before the record existed, `isScreenwalkRecord`
+  guards the written form, and `@miadi/episodic-memory-schema/schema/screenwalk` is its JSON
+  Schema. A record lists its `stills` (frames kept as images, with the minute) and its `seeds`
+  (the images the walk starts from). Pure: no fs, no fetch.
+- **Notebooks held by an episode.** `readEpisodeNotebooks`, `toEpisodeNotebookEntry`, `parseNotebookRef`,
+  `parseNotebookSource`, `notebookNodeId` and `EpisodeNotebookEntry` type a Deep Diver notebook inside
+  `episode.yaml` (`notebooks:`): its Gemini Notebook address, the `captures/notebook-<uuid>/` folder the
+  episode keeps, who made it, what it was built from (a source may carry the review version it was read
+  at, `… v10`), and its `notebook:<uuid>` node id. Pure: no fs, no fetch.
+- **Media records.** `EpisodeMediaRecord` is the record kept beside a picture in an episode,
+  `<media path>.yaml`: its role (cover, map, still, illustration, photo, screenshot), alt text,
+  caption, origin (generated, photo, screenshot, frame, drawn, imported, with the tool, notebook
+  or screenwalk), who made it, who chose it, its digest and the original it was stored from.
+  `toEpisodeMediaRecord` reads one tolerantly in file order; `episodeMediaCredit` gives the line
+  a surface shows at the bottom of the picture. `EpisodeManifestEntry.cover` carries the cover
+  `episode.yaml` names.
 
 ## Versioning
 

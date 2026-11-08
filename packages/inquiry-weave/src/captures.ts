@@ -18,11 +18,15 @@ import { join } from "node:path"
 
 import {
   EPISODE_CAPTURE_MANIFEST_FILENAME,
+  SCREENWALK_FILE,
+  SCREENWALK_FOLDER_PREFIX,
   captureManifestEntry,
   isEpisodeCaptureDescriptor,
+  toScreenwalkRecord,
   type CaptureManifestEntry,
   type CompatibilityDiagnostic,
   type EpisodeCaptureDescriptor,
+  type ScreenwalkRecord,
 } from "@miadi/episodic-memory-schema"
 
 /** The folder captures live under, inside an episode. */
@@ -60,6 +64,8 @@ export async function readEpisodeCaptures(
 
   const entries: CaptureManifestEntry[] = []
   for (const stem of stems) {
+    // A screenwalk folder holds a screenwalk record, not a capture bundle (readEpisodeScreenwalks).
+    if (stem.startsWith(SCREENWALK_FOLDER_PREFIX)) continue
     const relativePath = `${CAPTURES_FOLDER}/${stem}/${EPISODE_CAPTURE_MANIFEST_FILENAME}`
     let descriptor: EpisodeCaptureDescriptor
 
@@ -127,3 +133,68 @@ export async function buildEpisodeCaptureIndex(
 }
 
 export type { CaptureManifestEntry }
+
+/** A screenwalk as an episode holds it, with the file it was read from. */
+export interface EpisodeScreenwalk {
+  record: ScreenwalkRecord
+  /** `captures/screenwalk-<id>/screenwalk.json`, or the `capture.json` written there by hand before that file existed. */
+  relativePath: string
+  /** True when the record was read from the early hand-written `capture.json`. */
+  early: boolean
+}
+
+/**
+ * Every screenwalk under one episode directory (`captures/screenwalk-<id>/`), in folder order.
+ * `screenwalk.json` is read first; a folder that has only the early hand-written `capture.json`
+ * is read through the same reader and marked `early`. A folder whose file names no screenwalk
+ * is reported and skipped.
+ */
+export async function readEpisodeScreenwalks(
+  episodeDir: string,
+  options: { diagnostics?: CompatibilityDiagnostic[]; episode?: string } = {},
+): Promise<EpisodeScreenwalk[]> {
+  const capturesDir = join(episodeDir, CAPTURES_FOLDER)
+  let folders: string[]
+  try {
+    folders = (await readdir(capturesDir, { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith(SCREENWALK_FOLDER_PREFIX))
+      .map((entry) => entry.name)
+      .sort()
+  } catch {
+    return []
+  }
+
+  const screenwalks: EpisodeScreenwalk[] = []
+  for (const folder of folders) {
+    for (const file of [SCREENWALK_FILE, EPISODE_CAPTURE_MANIFEST_FILENAME]) {
+      const relativePath = `${CAPTURES_FOLDER}/${folder}/${file}`
+      let raw: unknown
+      try {
+        raw = JSON.parse(await readFile(join(capturesDir, folder, file), "utf8"))
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          options.diagnostics?.push({
+            level: "warning",
+            code: "chronicle.screenwalk-unreadable",
+            message: `${file} is present but could not be read (${String((error as Error).message).split("\n")[0]})`,
+            path: relativePath,
+          })
+        }
+        continue
+      }
+      const record = toScreenwalkRecord(raw, { id: folder, episode: options.episode })
+      if (!record) {
+        options.diagnostics?.push({
+          level: "warning",
+          code: "chronicle.screenwalk-unrecognized",
+          message: `${file} names no screenwalk`,
+          path: relativePath,
+        })
+        continue
+      }
+      screenwalks.push({ record, relativePath, early: file !== SCREENWALK_FILE })
+      break
+    }
+  }
+  return screenwalks
+}

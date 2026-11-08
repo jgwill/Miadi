@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { VoiceApiClient } from "../src/client.js";
+import { VoiceApiClient, publishDeadlineMs } from "../src/client.js";
 import { VoiceApiError, VoiceApiUnreachableError } from "../src/errors.js";
 import { episodeOf, filterByEpisode, foldersForEpisodeNumber } from "../src/episode.js";
 import { EPISODE_METADATA_KEY, VOICE_ROUTES, isWriteGated } from "../src/envelope.js";
@@ -330,4 +330,113 @@ test("an ep<NNN> reference returns every folder claiming it, never a pick", () =
     "2026-07-29-episode-301-elsewhere",
   ]);
   assert.deepEqual(foldersForEpisodeNumber(folders, "not-a-ref"), []);
+});
+
+test("a bare number and a zero-padded folder resolve by number (jgwill/Miadi#920)", () => {
+  const folders = [
+    "2026-06-10-episode-044-teaching-academic-foundations-of-miaco",
+    "2026-11-03-episode-569-ava-and-mia-are-heard",
+    "2026-07-30-episode-5690-far-future",
+  ];
+  assert.deepEqual(foldersForEpisodeNumber(folders, "569"), ["2026-11-03-episode-569-ava-and-mia-are-heard"]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "ep569"), ["2026-11-03-episode-569-ava-and-mia-are-heard"]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "ep44"), ["2026-06-10-episode-044-teaching-academic-foundations-of-miaco"]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "ep044"), ["2026-06-10-episode-044-teaching-academic-foundations-of-miaco"]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "ep569/chapter-01"), ["2026-11-03-episode-569-ava-and-mia-are-heard"]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "569abc"), []);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "ep569-podcast"), ["2026-11-03-episode-569-ava-and-mia-are-heard"]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "episode-569-ava-and-mia"), ["2026-11-03-episode-569-ava-and-mia-are-heard"]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "miadi-chronicle://569"), ["2026-11-03-episode-569-ava-and-mia-are-heard"]);
+  assert.deepEqual(foldersForEpisodeNumber(folders, "ep5690x"), ["2026-07-30-episode-5690-far-future"]);
+});
+
+test("publishDialogue posts the turns to the dialogue route with a writer token", async () => {
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  const client = new VoiceApiClient({
+    baseUrl: "http://voice.test",
+    token: "w",
+    fetch: async (url, init) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ dialogue: { id: "d1", of: 1, cast: ["mia"] }, turns: [], joined: { id: "j1" } }), { status: 201, headers: { "content-type": "application/json" } });
+    },
+  });
+  const res = await client.publishDialogue({
+    turns: [{ persona: "mia", text: "One track." }],
+    origin: { user: "mia", host: "gaia", cwd: "/tmp", multiplexer: "tmux", session: "s" } as never,
+  });
+  assert.equal(calls[0]!.url, "http://voice.test/api/voice/dialogue");
+  assert.equal(calls[0]!.init?.method, "POST");
+  assert.equal(JSON.parse(String(calls[0]!.init?.body)).turns[0].persona, "mia");
+  assert.equal(res.dialogue.id, "d1");
+  assert.equal(isWriteGated("/api/voice/dialogue"), true);
+});
+
+function ndjson(lines: object[]): Response {
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      const enc = new TextEncoder();
+      for (const l of lines) c.enqueue(enc.encode(JSON.stringify(l) + "\n"));
+      c.close();
+    },
+  });
+  return new Response(body, { status: 200, headers: { "content-type": "application/x-ndjson; charset=utf-8" } });
+}
+
+test("a streamed dialogue answer is read to its last line, with each turn heard on the way", async () => {
+  const seen: string[] = [];
+  let accept = "";
+  const client = new VoiceApiClient({
+    baseUrl: "http://voice.test",
+    token: "w",
+    fetch: async (_url, init) => {
+      accept = String((init?.headers as Record<string, string>).accept);
+      return ndjson([
+        { event: "turn", turn: 1, of: 2, id: "t1", persona: "ava" },
+        { event: "waiting", at: "x" },
+        { event: "turn", turn: 2, of: 2, id: "t2", persona: "mia" },
+        { event: "done", status: 201, dialogue: { id: "d", of: 2, cast: ["ava", "mia"] }, turns: [], joined: { id: "j" } },
+      ]);
+    },
+  });
+  const res = await client.publishDialogue(
+    { turns: [{ persona: "ava", text: "a" }, { persona: "mia", text: "b" }], origin: {} as never },
+    (e) => seen.push(e.event),
+  );
+  assert.equal(accept, "application/x-ndjson");
+  assert.deepEqual(seen, ["turn", "waiting", "turn", "done"]);
+  assert.equal(res.joined.id, "j");
+  assert.equal((res as unknown as { event?: string }).event, undefined);
+});
+
+test("a streamed error line becomes a VoiceApiError that names the turns already produced", async () => {
+  const client = new VoiceApiClient({
+    baseUrl: "http://voice.test",
+    token: "w",
+    fetch: async () => ndjson([
+      { event: "turn", turn: 1, of: 3, id: "t1", persona: "ava" },
+      { event: "error", status: 500, error: "turn 2 of 3 was not produced: engine", produced: ["t1"] },
+    ]),
+  });
+  await assert.rejects(
+    client.publishDialogue({ turns: [{ persona: "ava", text: "a" }], origin: {} as never }),
+    (e: unknown) => e instanceof VoiceApiError && e.status === 500 && /turns already produced: t1/.test(e.message),
+  );
+});
+
+test("a stream that ends before its answer is an error, and a plain JSON answer is still read", async () => {
+  const cut = new VoiceApiClient({ baseUrl: "http://voice.test", token: "w", fetch: async () => ndjson([{ event: "turn", turn: 1, of: 2, id: "t1", persona: "ava" }]) });
+  await assert.rejects(cut.publishDialogue({ turns: [], origin: {} as never }), (e: unknown) => e instanceof VoiceApiError && e.status === 502);
+  const plain = new VoiceApiClient({
+    baseUrl: "http://voice.test",
+    token: "w",
+    fetch: async () => new Response(JSON.stringify({ dialogue: { id: "d", of: 0, cast: [] }, turns: [], joined: { id: "j2" } }), { status: 201, headers: { "content-type": "application/json" } }),
+  });
+  assert.equal((await plain.publishDialogue({ turns: [], origin: {} as never })).joined.id, "j2");
+});
+
+test("a publish waits as long as the server's TTS budget for that text, which grows with its length", () => {
+  // 2181 characters took Edge-TTS 133 s on 2026-10-07; the old 130 s deadline gave up first.
+  assert.ok(publishDeadlineMs(2181) >= 420_000 + 30_000, "never below the server's seven-minute floor");
+  assert.ok(publishDeadlineMs(4000) > 4000 * 150, "above the per-character budget at the server's text limit");
+  assert.ok(publishDeadlineMs(10) < publishDeadlineMs(10_000));
 });

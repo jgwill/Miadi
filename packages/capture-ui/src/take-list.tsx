@@ -3,7 +3,7 @@
  * the filename, a kind badge (audio | video | midi | other), the origin when
  * known, the duration when known, the take's belonging — episode,
  * musical-composition, both — or the INBOX marker when neither is declared
- * (the inbox state, `rispecs/capture-vocabulary.spec.md` §5), and a
+ * (the inbox state, `rispecs/capture/capture-vocabulary.spec.md` §5), and a
  * transcription-present marker.
  *
  * Headless: semantic elements, `capture-*` classnames, `data-*` state hooks.

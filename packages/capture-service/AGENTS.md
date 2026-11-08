@@ -6,8 +6,8 @@
 only. Pointers into this repo's issues, episodes and other repos live here. Convention:
 jgwill/Miadi#685.
 
-- Specs: `rispecs/capture-service.spec.md` and the vocabulary law
-  `rispecs/capture-vocabulary.spec.md` (§3 transcription, §5 COPY vs RE-POINT on inbox
+- Specs: `rispecs/capture/capture-service.spec.md` and the vocabulary law
+  `rispecs/capture/capture-vocabulary.spec.md` (§3 transcription, §5 COPY vs RE-POINT on inbox
   assignment, §7 Android deployment UNKNOWN-HOLD, §8 the `/api/recordings` → `/api/captures`
   rename, §11 explicit unknowns).
 - Ancestor: miadisabelle/gmtermux `web/pixel/recorder.js` (the Pixel Recorder on ilex, port
@@ -50,3 +50,5 @@ microphone, no ffmpeg, no Termux, no live Groq, no wheel required.
 🌸: The doorknob turns the same way on a server as on a phone — this service is
 the hand that fits both, and the inbox is its kindest room: a take with no home
 yet is not lost, it is simply still being asked where it wants to live.
+
+- jgwill/Miadi#767: `probeDurationSeconds` is jgwill/eury's `apps/episodes/lib/duration.ts`, moved here beside the ffmpeg driver. `assign` writes the measured duration into `capture.json`. On gaia it measures take `261003185642` at 112.556 s, as ffprobe does.

@@ -1,7 +1,7 @@
 {
   "name": "@miadi/episode-ui",
-  "version": "0.3.3",
-  "description": "The episode-vessel files workspace — browse, read, preview markdown, edit in CodeMirror with a full-screen mode and a conflict that never loses the draft — framework-free so a plain page and a React app mount the same one. Plus React components for a ceremony's notes and attachments and the episode shelf. No component holds a URL, a token or a chronicle root.",
+  "version": "0.7.0",
+  "description": "The episode files workspace, re-exported from @medicine-wheel/episode-ui: browse, read, preview markdown, edit in CodeMirror, React components for a ceremony's notes and the episode shelf, the stylesheet and the no-bundler browser build. The same entry points as before; the workspace is written in jgwill/medicine-wheel.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -10,7 +10,7 @@
   "sideEffects": [
     "**/*.css"
   ],
-  "style": "./src/episode-ui.css",
+  "style": "./dist/episode-ui.css",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -19,33 +19,27 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
-    "./styles.css": "./src/episode-ui.css",
+    "./chronicle-theme": {
+      "types": "./dist/chronicle-theme.d.ts",
+      "import": "./dist/chronicle-theme.js",
+      "default": "./dist/chronicle-theme.js"
+    },
+    "./styles.css": "./dist/episode-ui.css",
     "./package.json": "./package.json",
     "./browser": "./dist/browser/episode-files.js"
   },
   "files": [
     "dist",
-    "src",
     "README.md"
   ],
   "scripts": {
-    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && ../../node_modules/.bin/tsc -p tsconfig.build.json && esbuild src/browser.ts --bundle --format=esm --minify --target=es2020 --outfile=dist/browser/episode-files.js",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && ../../node_modules/.bin/tsc -p tsconfig.build.json && node -e \"const fs=require('fs'),p=require('path');const dep=p.dirname(require.resolve('@medicine-wheel/episode-ui/package.json'));fs.copyFileSync(p.join(dep,'src','episode-ui.css'),'dist/episode-ui.css');fs.mkdirSync('dist/browser',{recursive:true});fs.copyFileSync(p.join(dep,'dist','browser','episode-files.js'),'dist/browser/episode-files.js')\"",
     "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
     "test": "npm run build && node --test test/*.test.mjs",
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
-    "@miadi/episode-vessel": "workspace:^",
-    "@codemirror/lang-json": "^6.0.2",
-    "@codemirror/lang-markdown": "^6.5.2",
-    "@codemirror/lang-yaml": "^6.1.3",
-    "@codemirror/language": "^6.12.4",
-    "@codemirror/state": "^6.7.5",
-    "@codemirror/theme-one-dark": "^6.1.3",
-    "@codemirror/view": "^6.43.12",
-    "codemirror": "^6.0.2",
-    "dompurify": "^3.4.15",
-    "marked": "^18.0.13"
+    "@medicine-wheel/episode-ui": "^0.25.0"
   },
   "peerDependencies": {
     "react": ">=18",
@@ -60,12 +54,12 @@
     }
   },
   "devDependencies": {
+    "@miadi/episode-vessel": "workspace:^",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "react": "^19",
     "react-dom": "^19",
-    "typescript": "^5.4.0",
-    "esbuild": "^0.28.2"
+    "typescript": "^5.4.0"
   },
   "engines": {
     "node": ">=20"

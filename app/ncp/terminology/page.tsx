@@ -1,11 +1,12 @@
 import Link from "next/link"
 import { TERMINOLOGY } from "@miadi/ncp-story-studio/terminology"
 import { TerminologyBrowser } from "../components/terminology-browser"
+import { pageTitle } from "@/lib/page-title"
 
 export const dynamic = "force-dynamic"
 
 export const metadata = {
-  title: "NCP Terminology | Miadi",
+  title: pageTitle("Terminology"),
   description: "The Narrative Context Protocol vocabulary: perspectives, appreciations, narrative functions, dynamics, vectors",
 }
 

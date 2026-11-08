@@ -6,13 +6,14 @@
  * A POST records the review in episode.yaml, puts the review node and the
  * episode→review edge on the wheel (the Episode 345 shape), opens a talking
  * circle about it for a person, and lands manifest and ceremony note in one
- * commit. A circle is opened by a person: the cookie, an admin's bearer, or
- * `x-miadi-person-token` beside the writer token. Without one the ceremony is
- * answered as owed. Ref: jgwill/Miadi#682.
+ * commit. A circle is opened by a person: the cookie, the bearer of a person
+ * who may hold reviews (an admin, or "What episodes hold → Reviews",
+ * jgwill/Miadi#830), or `x-miadi-person-token` beside the writer token.
+ * Without one the ceremony is answered as owed. Ref: jgwill/Miadi#682.
  */
 
 import { attachEpisodeReview, listEpisodeReviews } from "@miadi/inquiry-weave";
-import { requireApiAccess } from "@/lib/api-access";
+import { requireHolding } from "@/lib/chronicle-holdings";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import { openReviewCeremony, reviewPerson } from "@/lib/review-ceremony";
 import {
@@ -44,7 +45,7 @@ export async function GET(request: Request, context: RefRouteContext) {
 }
 
 export async function POST(request: Request, context: RefRouteContext) {
-  const denied = await requireApiAccess(request, { write: true });
+  const denied = await requireHolding(request, "review");
   if (denied) return denied;
   const read = await readJsonBody(request);
   if ("denied" in read) return read.denied;

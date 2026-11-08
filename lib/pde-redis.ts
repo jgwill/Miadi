@@ -332,6 +332,14 @@ export async function getMilestoneChain(
 }
 
 /**
+ * Write a whole milestone chain back. Callers read it with getMilestoneChain
+ * right before, as the other chain writers here do.
+ */
+export async function saveMilestoneChain(redis: Redis, chain: MilestoneChain): Promise<void> {
+  await redis.set(milestoneKey(chain.repository, chain.milestoneNumber), JSON.stringify(chain))
+}
+
+/**
  * Update milestone chain status.
  */
 export async function updateMilestoneChainStatus(

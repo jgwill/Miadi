@@ -6,9 +6,10 @@ import { Code, DiagramCard, IssuePill, Pill, Section, SpecRef } from "../mighty-
 import { DIAGRAM_RITUAL_CIRCLE } from "./_diagrams"
 import { MOVEMENTS, RITUAL_ISSUE_REFS, RITUAL_STATUS, SEATS } from "./_data"
 import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "The Mino Session Ritual — Docs",
+  title: pageTitle("Mino Ritual"),
   description:
     "How the STC steering seat opens, works, and closes a day: four movements walked sunwise, a primer that costs one paste, and the rebuild gate that keeps a finished-sounding report honest.",
 }

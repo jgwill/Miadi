@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild jgwill/miadi-swarm and recreate swarmclaw-swarmclaw-1, so that changes to the
-# Dockerfile, to docker-compose.yml (mounts) or to /srv/miadi/swarmclaw/.env.local take effect.
+# Dockerfile, to docker-compose.yml (mounts) or to /srv/miadi/swarmclaw/.env.local take effect,
+# and so that a newly published factory package lands. Ends with miadi-swarm-check, then pushes
+# the image as <swarmclaw version>-<built yyMMddHHmm> and latest (scripts/push.sh).
 #
 #   scripts/rebuild.sh           check, build, recreate, verify
 #   scripts/rebuild.sh --force   recreate even while agent runs are queued or running
@@ -67,7 +69,12 @@ if docker ps -q --filter "name=^${CONTAINER}$" | grep -q .; then
 fi
 
 step "build"
-docker compose build >>"$LOG" 2>&1 || fail "image build"
+# The factory layer is rebuilt when apt.sanctuaireagentique.com publishes a new package: its
+# Packages index hash is the layer's FACTORY_REFRESH.
+refresh=$(curl -fsS -m 20 https://apt.sanctuaireagentique.com/dists/stable/main/binary-amd64/Packages | sha256sum | cut -c1-16) \
+  || fail "could not read the factory's apt index"
+echo "   factory index $refresh"
+docker compose build --build-arg FACTORY_REFRESH="$refresh" >>"$LOG" 2>&1 || fail "image build"
 
 step "recreate"
 docker compose up -d --force-recreate >>"$LOG" 2>&1 || fail "docker compose up"
@@ -86,5 +93,13 @@ mounts_missing=$(comm -23 \
 [ -z "$env_missing" ] || fail "env keys missing in the container: $(echo $env_missing)"
 [ -z "$mounts_missing" ] || fail "mounts missing in the container: $(echo $mounts_missing)"
 echo "   $(docker inspect "$CONTAINER" --format '{{len .Config.Env}} env vars, {{len .Mounts}} mounts, image {{.Config.Image}}')"
+
+step "factory check (miadi-swarm-check)"
+docker exec "$CONTAINER" miadi-swarm-check -q | tee -a "$LOG"
+[ "${PIPESTATUS[0]}" = 0 ] || fail "miadi-swarm-check: run it in the container for every line"
+
+step "push (scripts/push.sh)"
+bash "$ROOT/scripts/push.sh" 2>&1 | tee -a "$LOG"
+[ "${PIPESTATUS[0]}" = 0 ] || fail "docker push"
 
 echo "done. The daemon (scheduler, Telegram bot) starts 20 to 100 seconds later, when the old container's lease lapses."

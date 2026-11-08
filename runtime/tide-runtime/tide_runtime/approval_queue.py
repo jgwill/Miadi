@@ -212,7 +212,7 @@ class ApprovalQueue:
                     timeout=10,
                 )
                 subprocess.run(
-                    ["tmux", "send-keys", "-t", action.terminal_id, "C-m"],
+                    ["tmux", "send-keys", "-t", action.terminal_id, "Enter"],
                     check=True,
                     capture_output=True,
                     timeout=10,

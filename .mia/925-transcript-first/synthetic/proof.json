@@ -1,0 +1,735 @@
+{
+  "synthetic_only": true,
+  "external_calls": 0,
+  "provider_cost_usd": 0,
+  "staged_status": "awaiting_editorial_decision",
+  "final_status": "imported",
+  "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+  "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+  "candidate_sha256": "b95a11a6eb73963b69532e681b3642ffb7e045502d241b6373e2a210c0dd015f",
+  "bytes": 3484,
+  "transcript_sha256": "f9db96e15db1becaace29a2643dd329c8e3acbf88422ee6a3c0d9efdd469e07d",
+  "receipts": [
+    {
+      "stage": "registration",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.279Z",
+      "completed_at": "2026-11-04T14:18:00.279Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:4f096157-2355-47f5-a209-cbae1c107905"
+      ],
+      "sha256": "6d8677817831b9c99895a85ad24eedbdf4ebabd11dc4bc1eb296d32065ffafcd",
+      "previous_sha256": null,
+      "next_action": ""
+    },
+    {
+      "stage": "transcript",
+      "status": "reserved",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.284Z",
+      "completed_at": "2026-11-04T14:18:00.284Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:ea7a0976-374e-4e54-9cc7-1b8d5c5eaad3"
+      ],
+      "sha256": "0edf8365ab3e5a418a3f99ae9ccf7ec4f252cb81f3f1c98134c9fb307bbb33c5",
+      "previous_sha256": "6d8677817831b9c99895a85ad24eedbdf4ebabd11dc4bc1eb296d32065ffafcd",
+      "next_action": ""
+    },
+    {
+      "stage": "transcript",
+      "status": "started",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.285Z",
+      "completed_at": "2026-11-04T14:18:00.285Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:b1fd4646-660f-4039-bb7e-2b4e05a588b9"
+      ],
+      "sha256": "906640cd4163a91b7c5993c2d07771961986f4bd1c4b3a1e6c6b80bd3bebb3b7",
+      "previous_sha256": "0edf8365ab3e5a418a3f99ae9ccf7ec4f252cb81f3f1c98134c9fb307bbb33c5",
+      "next_action": ""
+    },
+    {
+      "stage": "transcript",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.285Z",
+      "completed_at": "2026-11-04T14:18:00.298Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:1b336286-468c-4af8-8bb0-eef3205c5fec"
+      ],
+      "sha256": "d11dadd1a109ea17e2b66496e4f732c521faf13032bfff4ec2a356746ad9e84f",
+      "previous_sha256": "906640cd4163a91b7c5993c2d07771961986f4bd1c4b3a1e6c6b80bd3bebb3b7",
+      "next_action": ""
+    },
+    {
+      "stage": "lookup",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.301Z",
+      "completed_at": "2026-11-04T14:18:00.301Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:e22be8ae-438c-466d-a6bb-e672d85cec67"
+      ],
+      "sha256": "2502c6e90a6199ce4928ce26c39461658b3fb33f093813b7e07a30bfc7b8e1aa",
+      "previous_sha256": "d11dadd1a109ea17e2b66496e4f732c521faf13032bfff4ec2a356746ad9e84f",
+      "next_action": ""
+    },
+    {
+      "stage": "v1",
+      "status": "reserved",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.303Z",
+      "completed_at": "2026-11-04T14:18:00.303Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:cf529ffd-76c0-49db-a43e-9030624a1302"
+      ],
+      "sha256": "0edf8365ab3e5a418a3f99ae9ccf7ec4f252cb81f3f1c98134c9fb307bbb33c5",
+      "previous_sha256": "2502c6e90a6199ce4928ce26c39461658b3fb33f093813b7e07a30bfc7b8e1aa",
+      "next_action": ""
+    },
+    {
+      "stage": "v1",
+      "status": "started",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.305Z",
+      "completed_at": "2026-11-04T14:18:00.305Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:26f8a1b8-216a-403b-9547-17e6d25d3ac4"
+      ],
+      "sha256": "906640cd4163a91b7c5993c2d07771961986f4bd1c4b3a1e6c6b80bd3bebb3b7",
+      "previous_sha256": "0edf8365ab3e5a418a3f99ae9ccf7ec4f252cb81f3f1c98134c9fb307bbb33c5",
+      "next_action": ""
+    },
+    {
+      "stage": "v1",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.305Z",
+      "completed_at": "2026-11-04T14:18:00.310Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:6014bca9-f69e-4009-9d38-54751e90d231"
+      ],
+      "sha256": "3c726b6842d0c911ccf203c49ba02f03f768f787b670618b3d309abfe1b1dc59",
+      "previous_sha256": "906640cd4163a91b7c5993c2d07771961986f4bd1c4b3a1e6c6b80bd3bebb3b7",
+      "next_action": ""
+    },
+    {
+      "stage": "academic",
+      "status": "reserved",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.312Z",
+      "completed_at": "2026-11-04T14:18:00.312Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:70503ff7-6876-444b-8072-a6e94744cca8"
+      ],
+      "sha256": "0edf8365ab3e5a418a3f99ae9ccf7ec4f252cb81f3f1c98134c9fb307bbb33c5",
+      "previous_sha256": "3c726b6842d0c911ccf203c49ba02f03f768f787b670618b3d309abfe1b1dc59",
+      "next_action": ""
+    },
+    {
+      "stage": "academic",
+      "status": "started",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.314Z",
+      "completed_at": "2026-11-04T14:18:00.314Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:1a6b3050-ab08-4f22-b54d-eb5a7ed097ab"
+      ],
+      "sha256": "906640cd4163a91b7c5993c2d07771961986f4bd1c4b3a1e6c6b80bd3bebb3b7",
+      "previous_sha256": "0edf8365ab3e5a418a3f99ae9ccf7ec4f252cb81f3f1c98134c9fb307bbb33c5",
+      "next_action": ""
+    },
+    {
+      "stage": "academic",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.314Z",
+      "completed_at": "2026-11-04T14:18:00.321Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:00e97dc9-d8af-4d32-80ee-de732947ab00"
+      ],
+      "sha256": "4bed077f6cac4762e8d12ce566c2443db5b69e74b68c7466a19097f6966ed141",
+      "previous_sha256": "906640cd4163a91b7c5993c2d07771961986f4bd1c4b3a1e6c6b80bd3bebb3b7",
+      "next_action": ""
+    },
+    {
+      "stage": "citations",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.324Z",
+      "completed_at": "2026-11-04T14:18:00.324Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:76c8627c-0a30-41e0-b571-5d1d6d4e7ac8"
+      ],
+      "sha256": "10f7dabb07b042d961698f57b45afc69dc1f6b496dffd4d5ba85685bf4a5cc0c",
+      "previous_sha256": "4bed077f6cac4762e8d12ce566c2443db5b69e74b68c7466a19097f6966ed141",
+      "next_action": ""
+    },
+    {
+      "stage": "v2",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.328Z",
+      "completed_at": "2026-11-04T14:18:00.328Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:f34b432a-9ed8-44b6-8048-9a73aba2fbaa"
+      ],
+      "sha256": "8c1678ef4b46dcac6a52b72d0066c7fdd5db3c2cd5d101b9050531c20522c269",
+      "previous_sha256": "10f7dabb07b042d961698f57b45afc69dc1f6b496dffd4d5ba85685bf4a5cc0c",
+      "next_action": ""
+    },
+    {
+      "stage": "reflective",
+      "status": "reserved",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.331Z",
+      "completed_at": "2026-11-04T14:18:00.331Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:a2d8347b-319d-4e8d-a718-bb9f9214630d"
+      ],
+      "sha256": "0edf8365ab3e5a418a3f99ae9ccf7ec4f252cb81f3f1c98134c9fb307bbb33c5",
+      "previous_sha256": "8c1678ef4b46dcac6a52b72d0066c7fdd5db3c2cd5d101b9050531c20522c269",
+      "next_action": ""
+    },
+    {
+      "stage": "reflective",
+      "status": "started",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.333Z",
+      "completed_at": "2026-11-04T14:18:00.333Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:cee0837e-7151-4f75-b88d-bf7e64236d95"
+      ],
+      "sha256": "906640cd4163a91b7c5993c2d07771961986f4bd1c4b3a1e6c6b80bd3bebb3b7",
+      "previous_sha256": "0edf8365ab3e5a418a3f99ae9ccf7ec4f252cb81f3f1c98134c9fb307bbb33c5",
+      "next_action": ""
+    },
+    {
+      "stage": "reflective",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.333Z",
+      "completed_at": "2026-11-04T14:18:00.339Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:02ef030f-2fb9-4251-a2c6-caf2d5e5ff6a"
+      ],
+      "sha256": "241b0693cb921411774046f1fd2eb204c72edbd26e0fea155cbaaeaa3979625b",
+      "previous_sha256": "906640cd4163a91b7c5993c2d07771961986f4bd1c4b3a1e6c6b80bd3bebb3b7",
+      "next_action": ""
+    },
+    {
+      "stage": "v3",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.343Z",
+      "completed_at": "2026-11-04T14:18:00.343Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:d3e635b4-7813-40ea-826f-ff940c9abf78",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:7b5b58fb-e325-4715-879f-13188d830ab4"
+      ],
+      "sha256": "c2cca7c91262363c6e5db8f3d955a35bb509d9b80408240c8d7d6cfd4e50e8a4",
+      "previous_sha256": "241b0693cb921411774046f1fd2eb204c72edbd26e0fea155cbaaeaa3979625b",
+      "next_action": ""
+    },
+    {
+      "stage": "import_intent",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.354Z",
+      "completed_at": "2026-11-04T14:18:00.354Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:93395b13-2837-4003-80db-bc3d324d7d88",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:44d6560c-7fc2-49e3-94c6-21196a9e8d74"
+      ],
+      "sha256": "a60245610da1038ed1329dc050bf88dd40573f662c913a1ea5ac0052c7c99817",
+      "previous_sha256": "c2cca7c91262363c6e5db8f3d955a35bb509d9b80408240c8d7d6cfd4e50e8a4",
+      "next_action": ""
+    },
+    {
+      "stage": "import",
+      "status": "started",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.356Z",
+      "completed_at": "2026-11-04T14:18:00.356Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:93395b13-2837-4003-80db-bc3d324d7d88",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:91cd2c90-2e19-42a0-ad25-1f465b08df41"
+      ],
+      "sha256": "182c0671638f896ec5167c4147c6d46090985151cff5342469e83ecd28a804f4",
+      "previous_sha256": "a60245610da1038ed1329dc050bf88dd40573f662c913a1ea5ac0052c7c99817",
+      "next_action": ""
+    },
+    {
+      "stage": "import",
+      "status": "completed",
+      "attempt": 1,
+      "started_at": "2026-11-04T14:18:00.356Z",
+      "completed_at": "2026-11-04T14:18:00.361Z",
+      "workflow_id": "reading:4630957950f1185e77798bc38e7ec106",
+      "request_id": "run_request:93395b13-2837-4003-80db-bc3d324d7d88",
+      "video_id": "SYNTHETIC01",
+      "actor": {
+        "person_id": "person:synthetic-author",
+        "name": "Synthetic author",
+        "client_id": "fixture"
+      },
+      "consent_scope": {
+        "source_intent": "source_intent:4c960dfe-6fc8-4bdd-9465-bccf73561943",
+        "kind": "research-inquiry",
+        "language": "en",
+        "rights": "Synthetic source, authorized for tests",
+        "providers": [
+          "fixture"
+        ],
+        "max_cost_usd": 0,
+        "allow_media_access": false,
+        "allow_external_processing": false,
+        "max_field_words": 55,
+        "max_fields": 6
+      },
+      "approval_state": "approved_bounded_processing",
+      "artifact_refs": [
+        "observation:9f21f97d-7b67-4764-ae4c-3f8a13ae3d33"
+      ],
+      "sha256": "a4d69aac480073101e9d01812b12ddb8e4b92f8f17045d78abe1b58193f89b05",
+      "previous_sha256": "182c0671638f896ec5167c4147c6d46090985151cff5342469e83ecd28a804f4",
+      "next_action": ""
+    }
+  ],
+  "out": "/tmp/miadi-925-final-demo/17b609e0-315c-40a2-bf89-c6ccb152322f"
+}

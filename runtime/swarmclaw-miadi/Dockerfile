@@ -16,6 +16,11 @@ ARG BEARS_GID=1111
 ARG JGI_UID=1000
 ARG JGI_GID=1000
 
+# The second half of the list is what a person or an agent needs in a shell here: network
+# diagnostics (ping, dig, traceroute, mtr, ss, nc, socat, tcpdump, wget, rsync), editors (vim,
+# nano) and terminal tools, and openssh-server for the sshd miadi-swarm-entrypoint starts.
+# tmux is not listed: miadi-tmux, from the factory below, is the tmux here, and it conflicts with
+# the distribution's.
 RUN apt-get update \
     && apt-get install -y \
       git \
@@ -33,6 +38,30 @@ RUN apt-get update \
       python3 \
       make \
       g++ \
+      iputils-ping \
+      dnsutils \
+      net-tools \
+      traceroute \
+      mtr-tiny \
+      socat \
+      tcpdump \
+      telnet \
+      wget \
+      rsync \
+      vim \
+      nano \
+      less \
+      htop \
+      tree \
+      file \
+      lsof \
+      ripgrep \
+      zip \
+      xz-utils \
+      bash-completion \
+      ncurses-term \
+      man-db \
+      openssh-server \
     && rm -rf /var/lib/apt/lists/*
 
 # The base image (node:22-slim) ships node:x:1000:1000, which is exactly jgi's host uid/gid.
@@ -58,10 +87,29 @@ RUN if id -u node >/dev/null 2>&1; then userdel node; fi \
     && useradd -u "${JGI_UID}" -g jgi -G bears \
          -d /home/jgi -s /bin/bash -c 'Jean Guillaume Isabelle,,,' -M jgi
 
+# The Miadi factory, from the apt repository the kit publishes to (jgwill/miadi-orchestration-kit,
+# packages/miadi/deb): the host settings, tide and the review loop, tmux 3.7c, the chronicle's
+# host services, and the chronicle's commands and MCP servers. This is the same
+# `apt install miadi` a new host runs. FACTORY_REFRESH changes nothing in the image; pass a new
+# value (rebuild.sh passes the repository's Packages hash) to take a newly published version.
+# Without --no-install-recommends, xdg-utils (a miadi-terminal dependency) brings X11 and Mesa.
+ARG FACTORY_REFRESH=
+RUN curl -fsSL https://apt.sanctuaireagentique.com/sanctuaire-agentique.gpg \
+      -o /usr/share/keyrings/sanctuaire-agentique.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/sanctuaire-agentique.gpg] https://apt.sanctuaireagentique.com stable main" \
+      > /etc/apt/sources.list.d/sanctuaire-agentique.list \
+    && echo "factory refresh: ${FACTORY_REFRESH:-none}" \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends miadi miadi-chronicle-client \
+    && rm -rf /var/lib/apt/lists/*
+
 # Global CLIs are installed as root, then handed to mia below so she can upgrade them.
 # allow-git and allow-scripts are set in the global npmrc (not root's ~/.npmrc) so mia inherits
 # them. npm 12 blocks install scripts by default; without allow-scripts, an upgrade of
 # @anthropic-ai/claude-code skips install.cjs and leaves the stub in place of the native binary.
+# passages, @miadi/inquiry-weave, @miadi/hooks-core, @miadi/hooks-interpreter and
+# @miadi/plan-insight come from the factory above (miadi-chronicle-client and -server), at the
+# kit's pins. An npm -g copy here would sit earlier on PATH and run instead.
 RUN npm install -g npm@12.0.2 \
     && npm config set allow-git all --global \
     && npm config set allow-scripts @anthropic-ai/claude-code --global \
@@ -70,12 +118,7 @@ RUN npm install -g npm@12.0.2 \
       @earendil-works/pi-coding-agent \
       @openai/codex \
       @anthropic-ai/claude-code \
-      passages \
-      @miadi/inquiry-weave \
-      @miadi/episodic-memory-schema \
-      @miadi/hooks-interpreter \
-      @miadi/hooks-core \
-      @miadi/plan-insight
+      @miadi/episodic-memory-schema
 
 # From here the image belongs to mia. Set after the root npm layers so root's npm cache does
 # not land in mia's home.
@@ -122,5 +165,18 @@ RUN chown -R mia:bears \
     && runuser -u mia -- npm install -g @anthropic-ai/claude-code \
     && runuser -u mia -- claude --version
 
+# sshd runs as mia on MIADI_SWARM_SSH_PORT (2222), started by miadi-swarm-entrypoint before the
+# upstream entrypoint. miadi-swarm-check is the check rebuild.sh runs: the tools, the sshd, and
+# the factory. /etc/profile.d/miadi-swarm.sh gives an ssh login the container's environment.
+# File by file: copying the rootfs/ tree would give /usr, /etc and /usr/local/bin the checkout's
+# directory modes (0770 on gaia) and leave them closed to every other user.
+COPY --chmod=0755 rootfs/usr/local/bin/miadi-swarm-entrypoint rootfs/usr/local/bin/miadi-swarm-check /usr/local/bin/
+COPY --chmod=0644 rootfs/etc/ssh/miadi-swarm.sshd_config /etc/ssh/
+COPY --chmod=0644 rootfs/etc/profile.d/miadi-swarm.sh /etc/profile.d/
+
 USER mia
 WORKDIR /app
+EXPOSE 2222
+ENTRYPOINT ["miadi-swarm-entrypoint"]
+# Setting ENTRYPOINT clears the base image's CMD, so it is stated again.
+CMD ["node", "server.js"]

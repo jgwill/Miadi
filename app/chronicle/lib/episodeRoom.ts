@@ -12,6 +12,11 @@
  * read through `@miadi/voice-client` — the single implementation of the
  * binding rule) meet in `audioTracks` and only there. Nothing is copied,
  * nothing moves; a failed ledger read degrades to folder-only.
+ *
+ * A ledger voice the companion's phone page made is a reply in a conversation,
+ * not a recording of the episode. It goes to `companionVoices`, which the room's
+ * Companion card shows beside the takes it answers (`@miadi/companion-ui`), and
+ * never to `audioTracks`. Episode 120 had 30 of them, and they buried the room.
  */
 
 import { cache } from "react"
@@ -23,6 +28,7 @@ import {
   type VoiceApiClient,
   type VoiceMessage,
 } from "@miadi/voice-client"
+import { isCompanionVoice, type CompanionVoice } from "@miadi/companion-ui/thread"
 import { chronicleRoot } from "./getManifest"
 
 const TEXT_EXT = new Set([".md", ".txt"])
@@ -87,6 +93,11 @@ export interface EpisodeRoom {
   segments: RoomSegmentView[]
   docs: RoomDocView[]
   audioTracks: AudioTrackView[]
+  /** Ledger voices that are a companion's replies, oldest first; never in `audioTracks`.
+   *  Server-side only: it carries session names, so the page leaves it out of what it sends. */
+  companionVoices: CompanionVoice[]
+  /** True when the voice ledger could not be read, so an empty corpus means unknown, not none. */
+  ledgerUnread?: boolean
   fileCount: number
 }
 
@@ -232,6 +243,25 @@ export function ledgerAudioTracks(messages: readonly VoiceMessage[]): AudioTrack
     })
 }
 
+/** The ledger records a companion's phone page voiced, as the conversation reads them. */
+export function companionVoicesOf(messages: readonly VoiceMessage[]): CompanionVoice[] {
+  return messages
+    .filter(isCompanionVoice)
+    .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    .map((m) => {
+      const target = (m.origin as { target?: { session?: unknown } } | undefined)?.target
+      return {
+        id: m.id,
+        at: m.timestamp,
+        text: m.text,
+        persona: m.persona,
+        source: m.source ?? null,
+        src: m.audio_file ? `/api/voice/audio/${encodeURIComponent(m.audio_file)}` : null,
+        ...(typeof target?.session === "string" ? { session: target.session } : {}),
+      }
+    })
+}
+
 /**
  * Exactly one primary among the folder tracks, deterministically.
  *
@@ -290,6 +320,7 @@ export async function getEpisodeRoom(
     segments: [],
     docs: [],
     audioTracks: [],
+    companionVoices: [],
     fileCount: names.length,
   }
 
@@ -406,9 +437,11 @@ export async function getEpisodeRoom(
   // take down the folder half of the page.
   try {
     const bound = await (deps.episodeVoices ?? ((e: string) => voiceClient().episodeVoices(e)))(episode)
-    for (const track of ledgerAudioTracks(bound)) room.audioTracks.push(track)
+    for (const track of ledgerAudioTracks(bound.filter((m) => !isCompanionVoice(m)))) room.audioTracks.push(track)
+    room.companionVoices = companionVoicesOf(bound)
   } catch {
     /* ledger unreachable → the room stays folder-only */
+    room.ledgerUnread = true
   }
 
   // Folder tracks first (primary leading, then by segment stem), ledger tracks

@@ -203,9 +203,11 @@ test("REGRESSION, real session 20260815_183136_0830ca2e: greeting is not a redir
   const { projection } = await interpretSession(dir);
 
   // 0.1.0 reported: corrections 1, rejected_tool "?", mission = the same text.
-  assert.equal(
-    projection.corrections.length,
-    0,
+  // The session was resumed on 2026-10-30 and its later turns land in the same
+  // corrective ledger, so the test holds that the greeting is not counted, not
+  // that nothing is.
+  assert.ok(
+    projection.corrections.every((c) => !/same limit/.test(c.text ?? "")),
     "0.1.0 counted this greeting as a human redirection; 0.2.0 must not"
   );
   // The live session wrote the greeting a second time after this test was written
@@ -219,7 +221,12 @@ test("REGRESSION, real session 20260815_183136_0830ca2e: greeting is not a redir
   );
   assert.ok(projection.mission, "the record is still the mission");
   assert.match(projection.mission?.text ?? "", /same limit/);
-  assert.equal(projection.classification.corrections.floor, null, "nothing counted, so no floor");
+  // Nothing in a hermes record says correction, so whatever is counted is worth no more than its filename.
+  assert.equal(
+    projection.classification.corrections.floor,
+    projection.corrections.length ? "ledger-filename-only" : null,
+    "the floor is the weakest counted item, and none when nothing is counted"
+  );
 
   const disputed = projection.corrections_disputed[0];
   assert.equal(disputed.confidence, "ledger-filename-only");

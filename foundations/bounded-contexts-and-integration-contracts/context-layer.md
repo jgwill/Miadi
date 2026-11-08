@@ -47,5 +47,7 @@ inside Asterion.
 - jgwill/Miadi#591: relational software factory inquiry ("que la réutilisation ne déracine pas le savoir de sa provenance").
 - miadisabelle/asterion#1: Asterion integrates through published packages.
 - miadisabelle/asterion#10: a seat thread as an Asterion narrative thread.
+- miadisabelle/asterion#11: a Miadi circle's ceremonies in Asterion, with each person's consent.
+- miadisabelle/asterion#21 and miadisabelle/asterion#22: a thread is a concern a reader follows, and a ceremony is a room.
 - `jgwill/miadi-orchestration-kit` `skills/chart-path/SKILL.md` and `teams/README.md` (T4).
 - The four reviews applied: `miadi-review:09de3362-2418-4172-8250-fdcd913c0aa0` v11, `miadi-review:6c3f477f-3606-47bf-871c-29bf66a3988e` v14, `miadi-review:80f50d5b-d5f3-4c82-a6b5-5302db559f5a` v9, `miadi-review:fcb78dc0-5b8f-4e84-a818-06cab3f70925` v5 (dropped, see `synthesis.md`).

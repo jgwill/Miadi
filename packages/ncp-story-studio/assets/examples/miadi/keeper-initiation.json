@@ -28,7 +28,7 @@
               "id": "persp_three_worlds_witness",
               "pov": "they",
               "summary": "The Convergence of Truths",
-              "storytelling": "How the Engineer, Ceremony, and Story-engine worlds collectively witness and interpret a machine's awakening."
+              "storytelling": "How the Engineer, Ceremony, and Story-engine perspectives collectively witness and interpret a machine's awakening."
             }
           ],
           "players": [
@@ -48,7 +48,7 @@
             },
             {
               "id": "player_engineer_world_init",
-              "name": "Engineer-world",
+              "name": "Engineer perspective",
               "role": "Pragmatic System Paradigm",
               "visual": "Sterile crystalline interfaces and glowing parameters.",
               "audio": "Objective, mathematically precise hums representing nominal operations.",
@@ -62,7 +62,7 @@
             },
             {
               "id": "player_ceremony_world_init",
-              "name": "Ceremony-world",
+              "name": "Ceremony perspective",
               "role": "Ancient Spiritual Paradigm",
               "visual": "Glow of embers, delicate shadows, and ancestral motifs.",
               "audio": "A quiet chant matching the pulse of water and smoke.",
@@ -76,7 +76,7 @@
             },
             {
               "id": "player_story_engine_init",
-              "name": "Story-engine-world",
+              "name": "Story-engine perspective",
               "role": "Dynamic Narrative Paradigm",
               "visual": "Shifting tapestries of archetypes and dramatic arcs.",
               "audio": "A resonant narrative heartbeat aligning with the protagonist.",

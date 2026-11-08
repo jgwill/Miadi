@@ -37,6 +37,7 @@ import {
 } from "./episode.js"
 import { episodeNodeId, registerEpisodeNode, type EpisodeNodeOutcome } from "./episode-node.js"
 import { readEpisodeWeave } from "./weave.js"
+import { readEpisodeScreenwalks, type EpisodeScreenwalk } from "./captures.js"
 import {
   chronicleGitRoot,
   integrateOrigin,
@@ -64,6 +65,8 @@ import {
   episodeFoundationPath,
   foundationNodeId,
   readEpisodeFoundations,
+  readFoundationsNotHeld,
+  withFolderFoundations,
   type EpisodeFoundationEntry,
   type FoundationSource,
   type ObservedEpisodeFoundation,
@@ -73,14 +76,99 @@ import {
   FoundationError,
   foundationLookupFromDir,
   foundationLookupFromFront,
+  listEpisodePacketTopics,
   projectEpisodeFoundation,
   readEpisodePacket,
+  removeEpisodeFoundationEdge,
+  removeEpisodeFoundationEntry,
   requireFoundationSlug,
   upsertEpisodeFoundation,
+  type FoundationEdgeRemoval,
   type FoundationLookup,
   type FoundationPacket,
   type FoundationProjection,
 } from "./foundation.js"
+import {
+  NotebookError,
+  existingNotebookRelation,
+  projectEpisodeNotebook,
+  readNotebookFolder,
+  requireNotebookRef,
+  upsertEpisodeNotebook,
+  type NotebookProjection,
+} from "./notebook.js"
+import { projectNotebookMediaPlans, readNotebookMediaPlans, type MediaPlanProjection } from "./media-plan.js"
+import {
+  PrototypeError,
+  existingPrototypeRelation,
+  optionalEditorUrl,
+  assertDistinctPrototypeAddresses,
+  projectEpisodePrototype,
+  prototypeEditorUrl,
+  requirePrototypeSlug,
+  requirePrototypeUrl,
+  upsertEpisodePrototype,
+  type PrototypeProjection,
+} from "./prototype.js"
+import {
+  TracingError,
+  existingTracingRelation,
+  optionalUiUrl,
+  projectEpisodeTracing,
+  requireTracingRef,
+  tracingProviderName,
+  tracingUiUrl,
+  upsertEpisodeTracing,
+  type TracingProjection,
+} from "./tracing.js"
+import { PdeError, readEpisodePdeFolder, requirePdeUuid, upsertEpisodePde } from "./pde.js"
+import { DEFAULT_PDE_RELATION, PDE_ENTRY_KEYS, isRelativePdePath, readEpisodePdes, type EpisodePdeEntry, type ObservedEpisodePde } from "@miadi/episodic-memory-schema"
+import { RispecError, existingRispecRelation, projectEpisodeRispec, requireRiseRef, upsertEpisodeRispec, type RispecProjection } from "./rispec.js"
+import { DEFAULT_RISPEC_RELATION, readEpisodeRispecs, riseNodeId, riseReference, type EpisodeRispecEntry, type ObservedEpisodeRispec } from "@miadi/episodic-memory-schema"
+import {
+  CapabilityHoldingError,
+  amendEpisodeCapabilityEntry,
+  projectEpisodeCapability,
+  reconcileEpisodeCapabilityEdge,
+  removeEpisodeCapabilityEntries,
+  requireCapabilityRef,
+  upsertEpisodeCapability,
+  type CapabilityEdgeReconcile,
+  type CapabilityProjection,
+} from "./capability-holding.js"
+import {
+  DEFAULT_CAPABILITY_RELATION,
+  capabilityHoldingKey,
+  isCapabilityEvidence,
+  isCapabilityRelation,
+  isCapabilityVersion,
+  readEpisodeCapabilities,
+  type CapabilityRelation,
+  type EpisodeCapabilityEntry,
+} from "@miadi/episodic-memory-schema"
+import {
+  defaultTracingRelation,
+  canonicalTracingRelation,
+  readEpisodeTracing,
+  tracingKey,
+  tracingNodeId,
+  type EpisodeTracingEntry,
+  type ObservedEpisodeTracing,
+} from "@miadi/episodic-memory-schema"
+import {
+  DEFAULT_PROTOTYPE_RELATION,
+  prototypeNodeId,
+  readEpisodePrototypes,
+  type EpisodePrototypeEntry,
+  type ObservedEpisodePrototype,
+} from "@miadi/episodic-memory-schema"
+import {
+  DEFAULT_NOTEBOOK_RELATION,
+  notebookNodeId,
+  readEpisodeNotebooks,
+  type EpisodeNotebookEntry,
+  type ObservedEpisodeNotebook,
+} from "@miadi/episodic-memory-schema"
 import {
   closingIsProven,
   MW_RECEIPT_BASENAME,
@@ -112,6 +200,11 @@ export type EpisodeServiceErrorCode =
   | "review_not_found"
   | "review_unreachable"
   | "invalid_foundation"
+  | "invalid_notebook"
+  | "invalid_prototype"
+  | "invalid_pde"
+  | "invalid_tracing"
+  | "invalid_rispec"
   | "foundation_not_found"
   | "foundation_unreachable"
 
@@ -462,6 +555,27 @@ export async function vesselPaths(gitRoot: string, episode: EpisodeIdentity): Pr
   } catch {
     // no ceremonies/ directory: nothing to add
   }
+  // Images added through the room's door live under `images/` (one sub-folder
+  // allowed), each with its record `<image>.yaml`; the door lands an image only
+  // with its record. An image an agent rendered there without one (a draft, a
+  // re-render) stays hand-landed. jgwill/Miadi#743.
+  const walkImages = async (sub: string, depth: number): Promise<void> => {
+    let entries
+    try {
+      entries = await readdir(join(episode.dir, sub), { withFileTypes: true })
+    } catch {
+      return
+    }
+    const names = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name))
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue
+      if (entry.isDirectory() && depth < 1) await walkImages(`${sub}/${entry.name}`, depth + 1)
+      else if (entry.isFile() && /\.(?:png|jpe?g|webp|gif|avif)$/i.test(entry.name) && names.has(`${entry.name}.yaml`)) {
+        paths.push(`${rel}/${sub}/${entry.name}`, `${rel}/${sub}/${entry.name}.yaml`)
+      }
+    }
+  }
+  await walkImages("images", 0)
   return paths.filter((path) => existsSync(join(gitRoot, path)))
 }
 
@@ -1193,6 +1307,11 @@ export interface AttachFoundationInput {
   source?: FoundationSource
   /** Completes "Episode <relation> Foundation" (default: grounded-by). */
   relation?: string
+  /**
+   * A person is setting the relation: it replaces the one the manifest and
+   * the wheel edge hold, instead of yielding to them. Needs `relation`.
+   */
+  replaceRelation?: boolean
   land?: boolean
   dryRun?: boolean
 }
@@ -1203,7 +1322,8 @@ export interface AttachFoundationResult {
   identity: EpisodeIdentity
   packet: FoundationPacket
   entry: EpisodeFoundationEntry
-  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  /** `replaced` names the keys a person's value replaced (`relation`). */
+  manifest: { created: boolean; filled: string[]; replaced: string[]; wrote: boolean }
   wheel: FoundationProjection
   /** Set when the caller's relation was not the one recorded, and why. */
   relationNote?: string
@@ -1227,6 +1347,86 @@ function asFoundationDoorError(error: unknown): never {
   throw error
 }
 
+function asNotebookDoorError(error: unknown): never {
+  if (error instanceof NotebookError) {
+    const code = error.code === "notebook_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function asPrototypeDoorError(error: unknown): never {
+  if (error instanceof PrototypeError) {
+    const code = error.code === "prototype_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function asTracingDoorError(error: unknown): never {
+  if (error instanceof TracingError) {
+    const code = error.code === "tracing_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function asRispecDoorError(error: unknown): never {
+  if (error instanceof RispecError) {
+    const code = error.code === "rispec_manifest_conflict" ? "invalid_field" : error.code
+    throw new EpisodeServiceError(code, error.message)
+  }
+  throw error
+}
+
+function asCapabilityDoorError(error: unknown): never {
+  if (error instanceof CapabilityHoldingError) throw new EpisodeServiceError("invalid_field", error.message)
+  throw error
+}
+
+function parseCapabilityRelation(raw: unknown): CapabilityRelation | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  if (isCapabilityRelation(typeof raw === "string" ? raw.trim() : raw)) return (raw as string).trim() as CapabilityRelation
+  throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be uses, revises or brings-into-being`)
+}
+
+function parseRispecRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Spec", e.g. is-specified-in or revises`)
+  }
+  return relation
+}
+
+function parseTracingRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Resource", e.g. is-traced-in`)
+  }
+  // An earlier name (is-scored-by) is written as its replacement (is-assessed-against).
+  return canonicalTracingRelation(relation)
+}
+
+function parsePrototypeRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Prototype", e.g. is-prototyped-in`)
+  }
+  return relation
+}
+
+function parseNotebookRelation(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  const relation = typeof raw === "string" ? raw.trim() : ""
+  if (!/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(relation) || relation.length > 80) {
+    throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be a kebab-case phrase completing "Episode <relation> Notebook", e.g. cites`)
+  }
+  return relation
+}
+
 function parseFoundationRelation(raw: unknown): string | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined
   const relation = typeof raw === "string" ? raw.trim() : ""
@@ -1240,7 +1440,9 @@ function parseFoundationRelation(raw: unknown): string | undefined {
  * Hold a foundation packet in an episode: record it under `foundations:` in
  * `episode.yaml` with the version read, put the packet node and the
  * episode→foundation edge on the wheel, then land. Repeating the call adds
- * nothing. An episode's own packet must already sit under `foundations/<topic>/`.
+ * nothing. An episode's own packet must already sit under `foundations/<topic>/`;
+ * holding it takes it off `foundations_not_held:`. With `replaceRelation`,
+ * the call also changes the relation of a packet already held.
  */
 export async function attachEpisodeFoundation(
   context: EpisodeDoorContext,
@@ -1255,6 +1457,9 @@ export async function attachEpisodeFoundation(
     asFoundationDoorError(error)
   }
   const asked = parseFoundationRelation(input.relation)
+  if (input.replaceRelation && !asked) {
+    throw new EpisodeServiceError("invalid_field", `relation is required to change what the episode uses '${slug}' for`)
+  }
   const identity = await resolveDoorEpisode(context, ref)
   if (!hasEpisodeManifest(identity.dir)) {
     throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
@@ -1283,9 +1488,12 @@ export async function attachEpisodeFoundation(
     } catch {
       previous = undefined
     }
-    // One ordered pair is one edge on the wheel; a hand-made edge keeps its relation.
-    const onWheel = await existingFoundationRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
-    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_FOUNDATION_RELATION
+    // One ordered pair is one edge on the wheel; a hand-made edge keeps its
+    // relation, unless a person is setting it.
+    const onWheel = input.replaceRelation
+      ? undefined
+      : await existingFoundationRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = input.replaceRelation ? asked! : onWheel ?? previous?.relation ?? asked ?? DEFAULT_FOUNDATION_RELATION
     const relationNote =
       asked && asked !== relation
         ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
@@ -1301,17 +1509,18 @@ export async function attachEpisodeFoundation(
         relation,
         added: nowOf(context).toISOString(),
       },
+      replaceRelation: input.replaceRelation,
       dryRun: input.dryRun,
     }).catch(asFoundationDoorError)
     const wheel = await projectEpisodeFoundation(
       context.wheelUrl,
       { episodeNodeId: nodeEpisode, episodeFolder: identity.name, packet, source, relation: upserted.entry.relation ?? relation },
-      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl, relationWins: input.replaceRelation },
     )
     let landing: LandEpisodeResult | undefined
     if (input.land !== false) {
       landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
-        subject: `ep${identity.number ?? "?"}: foundation ${packet.title}`,
+        subject: `ep${identity.number ?? "?"}: foundation ${packet.title}${upserted.replaced.length > 0 ? ` ${relation}` : ""}`,
         body: commitBody(
           `Foundation held through POST /api/chronicle/episodes/{ref}/foundations.\n\nFoundation: ` +
             (source === "episode" ? `${episodeFoundationPath(slug)} (the episode's own packet)` : `miadi-foundation:${slug}${packet.version ? ` (@miadi/foundations ${packet.version})` : ""}`),
@@ -1326,6 +1535,385 @@ export async function attachEpisodeFoundation(
       identity,
       packet,
       entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, replaced: upserted.replaced, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/**
+ * The foundations an episode holds: what its manifest records, then every
+ * packet it wrote under `foundations/<topic>/` that `foundations_not_held:`
+ * does not name. `topics` is every packet the episode wrote, held or not.
+ */
+export async function listEpisodeFoundations(
+  context: EpisodeDoorContext,
+  ref: string,
+): Promise<{ identity: EpisodeIdentity; foundations: ObservedEpisodeFoundation[]; topics: FoundationPacket[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  const topics = await listEpisodePacketTopics(identity.dir)
+  return { identity, foundations: withFolderFoundations(readEpisodeFoundations(manifest), topics, readFoundationsNotHeld(manifest)), topics }
+}
+
+export interface RemoveFoundationInput {
+  /** A packet slug or `miadi-foundation:<slug>`; for source `episode`, the topic under `foundations/`. */
+  foundation: string
+  source?: FoundationSource
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface RemoveFoundationResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  slug: string
+  source: FoundationSource
+  manifest: { removed: EpisodeFoundationEntry[]; notHeld: boolean; wrote: boolean }
+  wheel: FoundationEdgeRemoval
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/**
+ * Stop holding a foundation packet: take it out of `episode.yaml` and its
+ * episode→foundation edge off the wheel, then land. An episode's own folder
+ * and a `references:` citation stay; the packet goes on
+ * `foundations_not_held:`, and holding it again takes it off. Removing what
+ * the episode does not hold changes nothing.
+ */
+export async function removeEpisodeFoundation(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: RemoveFoundationInput,
+): Promise<RemoveFoundationResult> {
+  const source: FoundationSource = input.source === "episode" ? "episode" : "package"
+  let slug: string
+  try {
+    slug = requireFoundationSlug(input.foundation)
+  } catch (error) {
+    asFoundationDoorError(error)
+  }
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const changed = await removeEpisodeFoundationEntry({
+      episodeYamlPath: join(identity.dir, "episode.yaml"),
+      slug,
+      source,
+      keepFolderOut: source === "episode" && existsSync(join(identity.dir, episodeFoundationPath(slug))),
+      dryRun: input.dryRun,
+    }).catch(asFoundationDoorError)
+    const wheel = await removeEpisodeFoundationEdge(
+      context.wheelUrl,
+      { episodeNodeId: episodeNodeId(identity.path), nodeId: foundationNodeId(slug, source === "episode" ? identity.name : undefined) },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false && changed.wrote) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: foundation ${slug} no longer held`,
+        body: commitBody(
+          `Foundation removed through DELETE /api/chronicle/episodes/{ref}/foundations.\n\nFoundation: ` +
+            (source === "episode" ? `${episodeFoundationPath(slug)} (the episode's own packet, folder kept)` : `miadi-foundation:${slug}`),
+          [],
+        ),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      slug,
+      source,
+      manifest: { removed: changed.removed, notHeld: changed.notHeld, wrote: changed.wrote },
+      wheel,
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+// ── Notebooks (jgwill/miadi-orchestration-kit#80, A1) ────────────────────────
+
+export interface AttachNotebookInput {
+  /** The Gemini Notebook URL, `miadi-notebook:<uuid>`, `notebook:<uuid>` or a bare uuid. */
+  notebook: string
+  /** Kebab-case phrase completing "Episode <relation> Notebook" (default: cites). */
+  relation?: string
+  /** Who made it, as the maker writes it. Kept only when the entry has none. */
+  made_by?: string
+  /** What the notebook was built from. Kept only when the entry has none. */
+  sources?: string[]
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachNotebookResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodeNotebookEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: NotebookProjection
+  /** Each plan saved in the notebook's folder, as `media-plan:<card uuid>` (jgwill/Miadi#940). */
+  plans: MediaPlanProjection[]
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/**
+ * Hold a notebook in an episode: the manifest entry (filling only what a
+ * hand-written entry lacks), the `notebook:<uuid>` node and the episode→notebook
+ * edge on the wheel, and the landing. The folder under `captures/` is read for
+ * its files and title when the episode keeps one; nothing is written there.
+ */
+export async function attachEpisodeNotebook(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: AttachNotebookInput,
+): Promise<AttachNotebookResult> {
+  let notebook: ReturnType<typeof requireNotebookRef>
+  try {
+    notebook = requireNotebookRef(input.notebook)
+  } catch (error) {
+    asNotebookDoorError(error)
+  }
+  const asked = parseNotebookRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const folder = await readNotebookFolder(identity.dir, notebook.id)
+
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = notebookNodeId(notebook.id)
+    let previous: ObservedEpisodeNotebook | undefined
+    try {
+      previous = readEpisodeNotebooks(parse(await readFile(manifestPath, "utf8"))).find((entry) => entry.id === notebook.id)
+    } catch {
+      previous = undefined
+    }
+    // One ordered pair is one edge on the wheel; a hand-made edge keeps its relation.
+    const onWheel = await existingNotebookRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_NOTEBOOK_RELATION
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const sources = input.sources?.map((s) => s.trim()).filter(Boolean)
+    const upserted = await upsertEpisodeNotebook({
+      episodeYamlPath: manifestPath,
+      entry: {
+        id: notebook.id,
+        url: notebook.url,
+        ...(folder.path ? { path: folder.path } : {}),
+        relation,
+        ...(input.made_by?.trim() ? { made_by: input.made_by.trim() } : {}),
+        ...(sources?.length ? { sources } : {}),
+        ...(folder.files.length ? { files: folder.files } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asNotebookDoorError)
+    const wheel = await projectEpisodeNotebook(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, entry: upserted.entry, title: folder.title, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    const plans =
+      wheel.node.state === "pending"
+        ? []
+        : await projectNotebookMediaPlans(
+            context.wheelUrl,
+            { notebookId: notebook.id, episodeFolder: identity.name, plans: await readNotebookMediaPlans(identity.dir, notebook.id) },
+            { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+          )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: notebook ${folder.title ?? notebook.id.slice(0, 8)}`,
+        body: commitBody(`Notebook held through POST /api/chronicle/episodes/{ref}/notebooks.\n\nNotebook: ${notebook.url}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok:
+        closingIsProven(closing) &&
+        wheel.node.state !== "pending" &&
+        wheel.edge.state !== "pending" &&
+        plans.every((plan) => plan.node.state !== "pending" && plan.edges.every((edge) => edge.state !== "pending")),
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      plans,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** The notebooks an episode holds, as its manifest records them. */
+export async function listEpisodeNotebooks(
+  context: EpisodeDoorContext,
+  ref: string,
+): Promise<{ identity: EpisodeIdentity; notebooks: ObservedEpisodeNotebook[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  return { identity, notebooks: readEpisodeNotebooks(manifest) }
+}
+
+// ── Prototypes (jgwill/Miadi#769, A2) ───────────────────────────────────────
+
+export interface AttachPrototypeInput {
+  /** The slug or `miadi-prototype:<slug>`. */
+  prototype: string
+  /** The published address, https. */
+  url: string
+  title?: string
+  /** The editing address: kept in the node's metadata only, never in episode.yaml. */
+  editor?: string
+  made_with?: string
+  source?: string
+  commit?: string
+  issue?: string
+  /** Kebab-case phrase completing "Episode <relation> Prototype" (default: is-prototyped-in). */
+  relation?: string
+  /** What the prototype reads live, as references. */
+  reads?: string[]
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachPrototypeResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodePrototypeEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: PrototypeProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/**
+ * Hold a prototype in an episode: the manifest entry (published address and
+ * what the episode knows), the `prototype:<slug>` node with the editing
+ * address in its metadata only, the episode→prototype edge, and the landing.
+ */
+export async function attachEpisodePrototype(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: AttachPrototypeInput,
+): Promise<AttachPrototypeResult> {
+  let slug: string
+  let url: string
+  let editor: string | undefined
+  try {
+    slug = requirePrototypeSlug(input.prototype)
+    url = requirePrototypeUrl(input.url)
+    editor = optionalEditorUrl(input.editor)
+    assertDistinctPrototypeAddresses(url, editor)
+  } catch (error) {
+    asPrototypeDoorError(error)
+  }
+  const asked = parsePrototypeRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = prototypeNodeId(slug)
+    let previous: ObservedEpisodePrototype | undefined
+    try {
+      previous = readEpisodePrototypes(parse(await readFile(manifestPath, "utf8"))).find((entry) => entry.id === slug)
+    } catch {
+      previous = undefined
+    }
+    const onWheel = await existingPrototypeRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_PROTOTYPE_RELATION
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const text = (value?: string) => (value?.trim() ? value.trim() : undefined)
+    const reads = input.reads?.map((r) => r.trim()).filter(Boolean)
+    const upserted = await upsertEpisodePrototype({
+      episodeYamlPath: manifestPath,
+      entry: {
+        id: slug,
+        ...(text(input.title) ? { title: text(input.title) } : {}),
+        url,
+        ...(text(input.made_with) ? { made_with: text(input.made_with) } : {}),
+        ...(text(input.source) ? { source: text(input.source) } : {}),
+        ...(text(input.commit) ? { commit: text(input.commit) } : {}),
+        ...(text(input.issue) ? { issue: text(input.issue) } : {}),
+        relation,
+        ...(reads?.length ? { reads } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asPrototypeDoorError)
+    const wheel = await projectEpisodePrototype(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, entry: upserted.entry, editor, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: prototype ${upserted.entry.title ?? slug}`,
+        body: commitBody(`Prototype held through POST /api/chronicle/episodes/{ref}/prototypes.\n\nPrototype: miadi-prototype:${slug} (${url})`, upserted.entry.issue ? [upserted.entry.issue] : []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
       manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
       wheel,
       ...(relationNote ? { relationNote } : {}),
@@ -1337,11 +1925,19 @@ export async function attachEpisodeFoundation(
   })
 }
 
-/** The foundations an episode holds, as its manifest records them. */
-export async function listEpisodeFoundations(
+/** A prototype as the door lists it: the manifest entry, plus the editing address for a viewer who may edit. */
+export type ListedEpisodePrototype = ObservedEpisodePrototype & { editor?: string }
+
+/**
+ * The prototypes an episode holds. With `includeEditor`, each one's editing
+ * address is read from its wheel node; the caller has checked the viewer
+ * before asking, because that address is for people who may edit the episode.
+ */
+export async function listEpisodePrototypes(
   context: EpisodeDoorContext,
   ref: string,
-): Promise<{ identity: EpisodeIdentity; foundations: ObservedEpisodeFoundation[] }> {
+  options: { includeEditor?: boolean } = {},
+): Promise<{ identity: EpisodeIdentity; prototypes: ListedEpisodePrototype[] }> {
   const identity = await resolveDoorEpisode(context, ref)
   let manifest: unknown = null
   try {
@@ -1349,7 +1945,710 @@ export async function listEpisodeFoundations(
   } catch {
     manifest = null
   }
-  return { identity, foundations: readEpisodeFoundations(manifest) }
+  const held = readEpisodePrototypes(manifest)
+  if (!options.includeEditor) return { identity, prototypes: held }
+  const prototypes: ListedEpisodePrototype[] = []
+  for (const entry of held) {
+    const editor = await prototypeEditorUrl(context.wheelUrl, entry.id, { fetchImpl: context.fetchImpl })
+    prototypes.push(editor ? { ...entry, editor } : entry)
+  }
+  return { identity, prototypes }
+}
+
+// ── Decompositions (jgwill/Miadi#778) ─────────────────────────────────────
+
+export interface AttachPdeInput {
+  /** The PDE's uuid, or `miadi-pde:<uuid>`. */
+  pde: string
+  /** The repository holding a PDE kept outside the episode, `owner/repo`. */
+  repo?: string
+  /** The PDE folder, relative to `repo`, or to the episode folder when no repo is named. */
+  path?: string
+  commit?: string
+  title?: string
+  engine?: string
+  model?: string
+  session?: string
+  issue?: string
+  relation?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachPdeResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodePdeEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+function asPdeDoorError(error: unknown): never {
+  if (error instanceof PdeError) {
+    throw new EpisodeServiceError(error.code === "pde_manifest_conflict" ? "invalid_field" : "invalid_pde", error.message)
+  }
+  throw error
+}
+
+const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
+const REPO_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+
+/**
+ * Hold a PDE in an episode under `pdes:`. A PDE inside the episode's own
+ * `.pde/` is held without this; declaring it adds what the folder does not say
+ * (a title, an issue, the relation). A PDE kept in a repository needs its repo
+ * and its path in that repository. No wheel node is written yet.
+ */
+export async function attachEpisodePde(context: EpisodeDoorContext, ref: string, input: AttachPdeInput): Promise<AttachPdeResult> {
+  const text = (value?: string) => (value?.trim() ? value.trim() : undefined)
+  let uuid: string
+  try {
+    uuid = requirePdeUuid(input.pde)
+    if (text(input.repo) && !REPO_NAME.test(text(input.repo)!)) throw new PdeError("invalid_pde", `repo '${input.repo}' must be owner/repo`)
+    if (text(input.repo) && !text(input.path)) throw new PdeError("invalid_pde", "a PDE kept in a repository needs its path in that repository")
+    if (text(input.path) && !isRelativePdePath(text(input.path))) throw new PdeError("invalid_pde", `path '${input.path}' must be relative to its repository or to the episode folder`)
+    if (text(input.relation) && !KEBAB.test(text(input.relation)!)) throw new PdeError("invalid_pde", `relation '${input.relation}' must be a kebab-case phrase completing "Episode <relation> PDE"`)
+  } catch (error) {
+    asPdeDoorError(error)
+  }
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const upserted = await upsertEpisodePde({
+      episodeYamlPath: manifestPath,
+      entry: {
+        uuid,
+        ...(text(input.title) ? { title: text(input.title) } : {}),
+        ...(text(input.repo) ? { repo: text(input.repo) } : {}),
+        ...(text(input.path) ? { path: text(input.path)!.replace(/^(\.\/)+/, "").replace(/\/+$/, "") } : {}),
+        ...(text(input.commit) ? { commit: text(input.commit) } : {}),
+        ...(text(input.engine) ? { engine: text(input.engine) } : {}),
+        ...(text(input.model) ? { model: text(input.model) } : {}),
+        ...(text(input.session) ? { session: text(input.session) } : {}),
+        ...(text(input.issue) ? { issue: text(input.issue) } : {}),
+        relation: text(input.relation) ?? DEFAULT_PDE_RELATION,
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asPdeDoorError)
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: decomposition ${upserted.entry.title ?? uuid.slice(0, 8)}`,
+        body: commitBody(
+          `Decomposition held through POST /api/chronicle/episodes/{ref}/pdes.\n\nPDE: miadi-pde:${uuid}${upserted.entry.repo ? ` (${upserted.entry.repo}:${upserted.entry.path})` : ""}`,
+          upserted.entry.issue ? [upserted.entry.issue] : [],
+        ),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing),
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** A PDE as the door lists it: what the episode's folder holds, merged with what its manifest declares. */
+export interface ListedEpisodePde extends EpisodePdeEntry {
+  /** `folder` when it sits in the episode's own `.pde/`, `declared` when only the manifest names it. */
+  held: "folder" | "declared"
+  /** Where the manifest names it, when it does. */
+  declared?: ObservedEpisodePde["declared"]
+  /** The folder's `YYMMDDHHmm`. */
+  stamp?: string
+  /** When the decomposition was made. */
+  made?: string
+  /** For a nested PDE, the uuid of the PDE it was decomposed from. */
+  parent?: string
+}
+
+/**
+ * The PDEs an episode holds: every one in its own `.pde/` (parents before
+ * children, oldest first), each enriched by what the manifest declares for the
+ * same uuid, then the ones only the manifest names.
+ */
+export async function listEpisodePdes(context: EpisodeDoorContext, ref: string): Promise<{ identity: EpisodeIdentity; pdes: ListedEpisodePde[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  const declared = new Map(readEpisodePdes(manifest).map((entry) => [entry.uuid, entry]))
+  const pdes: ListedEpisodePde[] = []
+  for (const found of await readEpisodePdeFolder(identity.dir)) {
+    const listed: ListedEpisodePde = { ...found, held: "folder" }
+    const named = declared.get(found.uuid)
+    if (named) {
+      declared.delete(found.uuid)
+      // The folder says what was made; the manifest adds what a person said about it, and its title wins.
+      const into = listed as unknown as Record<string, unknown>
+      for (const key of PDE_ENTRY_KEYS) if (named[key] !== undefined && (key === "title" || into[key] === undefined)) into[key] = named[key]
+      listed.declared = named.declared
+    }
+    pdes.push(listed)
+  }
+  for (const named of declared.values()) {
+    const { declared: where, ...entry } = named
+    pdes.push({ ...entry, held: "declared", declared: where })
+  }
+  return { identity, pdes }
+}
+
+// ── Tracing (jgwill/Miadi#769, A3) ─────────────────────────────────────────
+
+export interface AttachTracingInput {
+  /** `miadi-tracing:<domain>/<resource>/<id>[@<version>]`; or give the three fields. */
+  reference?: string
+  domain?: string
+  resource?: string
+  id?: string
+  /** The resource's name at the provider, kept so the room can show it without a key. */
+  name?: string
+  version?: number | string
+  label?: string
+  session?: string
+  /** Kebab-case phrase completing "Episode <relation> Resource" (default per resource). */
+  relation?: string
+  /** The doorway: what a story-domain resource drew on. */
+  backstage?: string[]
+  /** The provider's page for the resource: kept on the node, shown to people who may edit. */
+  ui_url?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachTracingResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodeTracingEntry
+  manifest: { created: boolean; filled: string[]; advanced?: { from: number; to: number }; wrote: boolean }
+  wheel: TracingProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/**
+ * Hold a tracing resource in an episode: the manifest entry (domain, resource,
+ * id, name, version, label, session, relation, backstage), the
+ * `tracing:<domain>/<resource>/<id>` node with the provider and, when given,
+ * the provider's page in its metadata, the episode→resource edge, the landing.
+ */
+export async function attachEpisodeTracing(
+  context: EpisodeDoorContext,
+  ref: string,
+  input: AttachTracingInput,
+): Promise<AttachTracingResult> {
+  let target: ReturnType<typeof requireTracingRef>
+  let uiUrl: string | undefined
+  try {
+    target = requireTracingRef(input)
+    uiUrl = optionalUiUrl(input.ui_url)
+  } catch (error) {
+    asTracingDoorError(error)
+  }
+  const asked = parseTracingRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = tracingNodeId(target.domain, target.resource, target.id)
+    const key = tracingKey(target.domain, target.resource, target.id)
+    let previous: ObservedEpisodeTracing | undefined
+    try {
+      previous = readEpisodeTracing(parse(await readFile(manifestPath, "utf8"))).find((entry) => tracingKey(entry.domain, entry.resource, entry.id) === key)
+    } catch {
+      previous = undefined
+    }
+    const onWheel = await existingTracingRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? defaultTracingRelation(target.resource)
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const text = (value?: string) => (value?.trim() ? value.trim() : undefined)
+    const backstage = input.backstage?.map((b) => b.trim()).filter(Boolean)
+    const upserted = await upsertEpisodeTracing({
+      episodeYamlPath: manifestPath,
+      entry: {
+        domain: target.domain,
+        resource: target.resource,
+        id: target.id,
+        ...(text(input.name) && text(input.name) !== target.id ? { name: text(input.name) } : {}),
+        ...(target.version !== undefined ? { version: target.version } : {}),
+        ...(text(input.label) ? { label: text(input.label) } : {}),
+        ...(text(input.session) ? { session: text(input.session) } : {}),
+        relation,
+        ...(backstage?.length ? { backstage } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asTracingDoorError)
+    const wheel = await projectEpisodeTracing(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, entry: upserted.entry, provider: tracingProviderName(), uiUrl, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: ${target.resource} ${upserted.entry.name ?? target.id} (${target.domain})`,
+        body: commitBody(`Tracing resource held through POST /api/chronicle/episodes/{ref}/tracing.\n\nResource: miadi-tracing:${key}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, ...(upserted.advanced ? { advanced: upserted.advanced } : {}), wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** A resource as the door lists it: the manifest entry, plus the provider's page for a viewer who may edit. */
+export type ListedEpisodeTracing = ObservedEpisodeTracing & { ui_url?: string }
+
+/** The tracing resources an episode holds. With `includeLinks`, each one's provider page is read from its node. */
+export async function listEpisodeTracing(
+  context: EpisodeDoorContext,
+  ref: string,
+  options: { includeLinks?: boolean } = {},
+): Promise<{ identity: EpisodeIdentity; tracing: ListedEpisodeTracing[]; provider: string }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  const held = readEpisodeTracing(manifest)
+  const provider = tracingProviderName()
+  if (!options.includeLinks) return { identity, tracing: held, provider }
+  const tracing: ListedEpisodeTracing[] = []
+  for (const entry of held) {
+    const ui = await tracingUiUrl(context.wheelUrl, entry, { fetchImpl: context.fetchImpl })
+    tracing.push(ui ? { ...entry, ui_url: ui } : entry)
+  }
+  return { identity, tracing, provider }
+}
+
+// ── Specs (jgwill/Miadi#769, A4) ───────────────────────────────────────────
+
+export interface AttachRispecInput {
+  /** `rise://<owner>/<repo>/<path>[@<commit>]`, or a host path of a known checkout. */
+  spec: string
+  title?: string
+  commit?: string
+  /** Kebab-case phrase completing "Episode <relation> Spec" (default: is-specified-in). */
+  relation?: string
+  derived_from?: string
+  system?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachRispecResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodeRispecEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: RispecProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/** Hold a RISE specification in an episode: the manifest entry, the `rise:` node, the edge, the landing. */
+export async function attachEpisodeRispec(context: EpisodeDoorContext, ref: string, input: AttachRispecInput): Promise<AttachRispecResult> {
+  let spec: ReturnType<typeof requireRiseRef>
+  try {
+    spec = requireRiseRef(input.spec)
+  } catch (error) {
+    asRispecDoorError(error)
+  }
+  const asked = parseRispecRelation(input.relation)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    const nodeEpisode = episodeNodeId(identity.path)
+    const nodeId = riseNodeId(spec)
+    const address = riseReference(spec.owner, spec.repo, spec.path)
+    let previous: ObservedEpisodeRispec | undefined
+    try {
+      previous = readEpisodeRispecs(parse(await readFile(manifestPath, "utf8"))).find((entry) => entry.ref === address)
+    } catch {
+      previous = undefined
+    }
+    const onWheel = await existingRispecRelation(context.wheelUrl, nodeEpisode, nodeId, { fetchImpl: context.fetchImpl })
+    const relation = onWheel ?? previous?.relation ?? asked ?? DEFAULT_RISPEC_RELATION
+    const relationNote =
+      asked && asked !== relation
+        ? `asked for '${asked}', kept '${relation}': ${onWheel ? "the wheel already holds that edge" : "the episode already recorded that relation"}`
+        : undefined
+    const text = (value?: string) => (value?.trim() ? value.trim() : undefined)
+    const upserted = await upsertEpisodeRispec({
+      episodeYamlPath: manifestPath,
+      entry: {
+        ref: address,
+        ...(text(input.title) ? { title: text(input.title) } : {}),
+        ...(text(input.commit) ?? spec.commit ? { commit: text(input.commit) ?? spec.commit } : {}),
+        relation,
+        ...(text(input.derived_from) ? { derived_from: text(input.derived_from) } : {}),
+        ...(text(input.system) ? { system: text(input.system) } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asRispecDoorError)
+    const wheel = await projectEpisodeRispec(
+      context.wheelUrl,
+      { episodeNodeId: nodeEpisode, episodeFolder: identity.name, ref: spec, entry: upserted.entry, relation: upserted.entry.relation ?? relation },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: spec ${upserted.entry.title ?? spec.path}`,
+        body: commitBody(`Specification held through POST /api/chronicle/episodes/{ref}/rispecs.\n\nSpec: ${address}${upserted.entry.commit ? `@${upserted.entry.commit}` : ""}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** The specs an episode holds, as its manifest records them. */
+export async function listEpisodeRispecs(context: EpisodeDoorContext, ref: string): Promise<{ identity: EpisodeIdentity; rispecs: ObservedEpisodeRispec[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  return { identity, rispecs: readEpisodeRispecs(manifest) }
+}
+
+// ── Capabilities (Episode 568, EpisodeCapabilityHolding) ───────────────────
+
+export interface AttachCapabilityInput {
+  /** `miadi-capability:<owner>/<repo>/<kind>/<name>`, `//` accepted. */
+  capability: string
+  /** `uses` (default), `revises` or `brings-into-being`. */
+  relation?: string
+  /** The version the episode used, or released. */
+  version?: string
+  /** What did the work: `owner/repo#n`, `owner/repo@<sha>`, `session:<uuid>`, `npm:<pkg>@<v>`. */
+  evidence?: string[]
+  title?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachCapabilityResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodeCapabilityEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: CapabilityProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/** Hold a capability in an episode: the manifest entry for this version, the capability node, the edge, the landing. */
+export async function attachEpisodeCapability(context: EpisodeDoorContext, ref: string, input: AttachCapabilityInput): Promise<AttachCapabilityResult> {
+  let capability: ReturnType<typeof requireCapabilityRef>
+  try {
+    capability = requireCapabilityRef(input.capability)
+  } catch (error) {
+    asCapabilityDoorError(error)
+  }
+  const asked = parseCapabilityRelation(input.relation)
+  const version = input.version?.trim() || undefined
+  if (version !== undefined && !isCapabilityVersion(version)) {
+    throw new EpisodeServiceError("invalid_field", `version '${input.version}' is not a version (e.g. 0.5.1)`)
+  }
+  const evidence = [...new Set((input.evidence ?? []).map((e) => (typeof e === "string" ? e.trim() : "")).filter(Boolean))]
+  const refused = evidence.find((e) => !isCapabilityEvidence(e))
+  if (refused !== undefined) {
+    throw new EpisodeServiceError("invalid_field", `evidence '${refused}' must be one reference without spaces: owner/repo#n, owner/repo@<sha>, session:<uuid>, npm:<package>@<version>`)
+  }
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    let held: EpisodeCapabilityEntry[] = []
+    try {
+      held = readEpisodeCapabilities(parse(await readFile(manifestPath, "utf8")))
+    } catch {
+      held = []
+    }
+    const previous = held.find((e) => capabilityHoldingKey(e) === capabilityHoldingKey({ capability: capability.reference, version }))
+    const relation = previous?.relation ?? asked ?? DEFAULT_CAPABILITY_RELATION
+    const relationNote = asked && asked !== relation ? `asked for '${asked}', kept '${relation}': the episode already recorded that relation for ${capability.reference}${version ? ` at ${version}` : ""}` : undefined
+    const title = input.title?.trim() || undefined
+    const upserted = await upsertEpisodeCapability({
+      episodeYamlPath: manifestPath,
+      entry: {
+        capability: capability.reference,
+        relation,
+        ...(version ? { version } : {}),
+        ...(evidence.length > 0 ? { evidence } : {}),
+        ...(title ? { title } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asCapabilityDoorError)
+    const wheel = await projectEpisodeCapability(
+      context.wheelUrl,
+      { episodeNodeId: episodeNodeId(identity.path), episodeFolder: identity.name, ...(identity.number !== undefined ? { episodeNumber: identity.number } : {}), ref: capability, entry: upserted.entry },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: ${upserted.entry.relation} ${capability.name}${upserted.entry.version ? ` ${upserted.entry.version}` : ""}`,
+        body: commitBody(
+          `Capability held through POST /api/chronicle/episodes/{ref}/capabilities.\n\nCapability: ${capability.reference}\nRelation: ${upserted.entry.relation}${upserted.entry.version ? `\nVersion: ${upserted.entry.version}` : ""}${upserted.entry.evidence?.length ? `\nEvidence: ${upserted.entry.evidence.join(", ")}` : ""}`,
+          [],
+        ),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** The capabilities an episode holds, as its manifest records them: one entry per capability and version. */
+export async function listEpisodeCapabilities(context: EpisodeDoorContext, ref: string): Promise<{ identity: EpisodeIdentity; capabilities: EpisodeCapabilityEntry[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  return { identity, capabilities: readEpisodeCapabilities(manifest) }
+}
+
+export interface CorrectCapabilityInput {
+  capability: string
+  /** The holding's version; for a removal, absent means every holding of the capability. */
+  version?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AmendCapabilityInput extends CorrectCapabilityInput {
+  relation?: string
+  /** Replaces the holding's evidence as given. */
+  evidence?: string[]
+  title?: string
+}
+
+export interface CorrectCapabilityResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  capability: string
+  manifest: { removed?: EpisodeCapabilityEntry[]; entry?: EpisodeCapabilityEntry; changed?: string[]; remaining: EpisodeCapabilityEntry[]; wrote: boolean }
+  wheel: CapabilityEdgeReconcile
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+function correctionVersion(raw: string | undefined): string | undefined {
+  const version = raw?.trim() || undefined
+  if (version !== undefined && !isCapabilityVersion(version)) throw new EpisodeServiceError("invalid_field", `version '${raw}' is not a version (e.g. 0.5.1)`)
+  return version
+}
+
+/**
+ * Correct what an episode holds of a capability (P19): stop holding it at one
+ * version, or at every version, and take the episode→capability edge off the
+ * wheel once no holding of it remains. Removing what the episode does not
+ * hold still reconciles the edge, which is how an edge left by a hand edit of
+ * the manifest is cleared. Lands what changed.
+ */
+export async function removeEpisodeCapability(context: EpisodeDoorContext, ref: string, input: CorrectCapabilityInput): Promise<CorrectCapabilityResult> {
+  let capability: ReturnType<typeof requireCapabilityRef>
+  try {
+    capability = requireCapabilityRef(input.capability)
+  } catch (error) {
+    asCapabilityDoorError(error)
+  }
+  const version = correctionVersion(input.version)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const changed = await removeEpisodeCapabilityEntries({ episodeYamlPath: join(identity.dir, "episode.yaml"), capability: capability.reference, ...(version ? { version } : {}), dryRun: input.dryRun }).catch(asCapabilityDoorError)
+    const wheel = await reconcileEpisodeCapabilityEdge(
+      context.wheelUrl,
+      { episodeNodeId: episodeNodeId(identity.path), episodeFolder: identity.name, ...(identity.number !== undefined ? { episodeNumber: identity.number } : {}), ref: capability, held: changed.remaining },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false && changed.wrote) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: ${capability.name}${version ? ` ${version}` : ""} no longer held`,
+        body: commitBody(`Capability holding removed through DELETE /api/chronicle/episodes/{ref}/capabilities.\n\nCapability: ${capability.reference}${version ? `\nVersion: ${version}` : "\nVersions: all"}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      capability: capability.reference,
+      manifest: { removed: changed.removed, remaining: changed.remaining, wrote: changed.wrote },
+      wheel,
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/**
+ * Correct one holding (P19): its relation, its evidence (replaced as given)
+ * or its title, then make the edge carry the first holding's relation. Refuses
+ * a holding the episode does not have.
+ */
+export async function amendEpisodeCapability(context: EpisodeDoorContext, ref: string, input: AmendCapabilityInput): Promise<CorrectCapabilityResult> {
+  let capability: ReturnType<typeof requireCapabilityRef>
+  try {
+    capability = requireCapabilityRef(input.capability)
+  } catch (error) {
+    asCapabilityDoorError(error)
+  }
+  const version = correctionVersion(input.version)
+  const relation = parseCapabilityRelation(input.relation)
+  const evidence = input.evidence === undefined ? undefined : [...new Set(input.evidence.map((e) => (typeof e === "string" ? e.trim() : "")).filter(Boolean))]
+  const refused = evidence?.find((e) => !isCapabilityEvidence(e))
+  if (refused !== undefined) throw new EpisodeServiceError("invalid_field", `evidence '${refused}' must be one reference without spaces`)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const changed = await amendEpisodeCapabilityEntry({
+      episodeYamlPath: join(identity.dir, "episode.yaml"),
+      capability: capability.reference,
+      ...(version ? { version } : {}),
+      ...(relation ? { relation } : {}),
+      ...(evidence ? { evidence } : {}),
+      ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+      dryRun: input.dryRun,
+    }).catch(asCapabilityDoorError)
+    const wheel = await reconcileEpisodeCapabilityEdge(
+      context.wheelUrl,
+      { episodeNodeId: episodeNodeId(identity.path), episodeFolder: identity.name, ...(identity.number !== undefined ? { episodeNumber: identity.number } : {}), ref: capability, held: changed.held },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false && changed.wrote) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: ${capability.name}${version ? ` ${version}` : ""} holding corrected (${changed.changed.join(", ")})`,
+        body: commitBody(`Capability holding corrected through PATCH /api/chronicle/episodes/{ref}/capabilities.\n\nCapability: ${capability.reference}${version ? `\nVersion: ${version}` : ""}\nChanged: ${changed.changed.join(", ")}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      capability: capability.reference,
+      manifest: { entry: changed.entry, changed: changed.changed, remaining: changed.held, wrote: changed.wrote },
+      wheel,
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** The screenwalks an episode holds (`captures/screenwalk-<id>/`), for the door's GET. */
+export async function listEpisodeScreenwalks(
+  context: EpisodeDoorContext,
+  ref: string,
+): Promise<{ identity: EpisodeIdentity; screenwalks: EpisodeScreenwalk[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  return { identity, screenwalks: await readEpisodeScreenwalks(identity.dir, { episode: identity.name }) }
 }
 
 // ── Register (redeem a receipt) ─────────────────────────────────────────────

@@ -9,6 +9,7 @@ from pathlib import Path
 from tide_runtime.pane_agents import (
     PaneAgentResolver,
     agent_from_binding,
+    agent_from_command_line,
     find_agent_pid,
     in_pane,
     load_bindings,
@@ -112,7 +113,8 @@ def test_resolver_prefers_the_running_process_over_the_binding(tmp_path: Path) -
     _session_file(sessions, 200, sessionId="live")
     bindings = tmp_path / "terminal_bindings.jsonl"
     bindings.write_text(_binding("session.end", "2026-09-28T13:05:00Z", sid="old") + "\n")
-    resolver = PaneAgentResolver("/tmp/tmux-1007/default", 0.0, sessions_dir=sessions, bindings=bindings, proc=proc)
+    resolver = PaneAgentResolver("/tmp/tmux-1007/default", 0.0, sessions_dir=sessions, bindings=bindings, proc=proc,
+                                 notes={})
     assert resolver.agent_for(100, "work", 0, 1)["session_id"] == "live"
     assert resolver.agent_for(999, "work", 0, 1)["session_id"] == "old"
     assert resolver.agent_for(999, "work", 0, 2) is None
@@ -135,7 +137,7 @@ def test_an_agent_claude_does_not_register_runs_while_the_pid_on_its_line_runs_i
         _binding("session.start", "2026-09-28T13:00:00Z", pane=4, sid="p1", agent="pi", pid=500),
     ]) + "\n")
     resolver = PaneAgentResolver("/tmp/tmux-1007/default", 0.0, sessions_dir=tmp_path / "sessions",
-                                 bindings=bindings, proc=proc)
+                                 bindings=bindings, proc=proc, notes={})
     running = resolver.agent_for(100, "work", 0, 1)
     assert (running["kind"], running["state"], running["pid"]) == ("hermes", "running", 200)
     assert running["updated_at"] == 1790600400.0
@@ -155,3 +157,25 @@ def test_a_program_counts_by_its_name_or_as_the_script_an_interpreter_runs(tmp_p
     assert not runs_program(12, "hermes", proc)
     assert not runs_program(13, "hermes", proc)
     assert in_pane(11, 1, process_children(proc)) and not in_pane(1, 11, process_children(proc))
+
+
+def test_a_resumed_hermes_runs_before_its_first_turn_writes_a_line(tmp_path: Path) -> None:
+    proc = _fake_proc(tmp_path / "proc", {
+        100: (1, "bash", ["bash"], {}),
+        200: (100, "hermes", ["/venv/bin/python3", "/venv/bin/hermes", "chat", "--resume", "20261005_x"], {}),
+    })
+    agent = agent_from_command_line(100, process_children(proc), proc)
+    assert agent is not None
+    assert (agent["kind"], agent["state"], agent["session_id"], agent["pid"]) == ("hermes", "running", "20261005_x", 200)
+    resolver = PaneAgentResolver("/tmp/tmux-1007/default", 0.0, sessions_dir=tmp_path / "sessions",
+                                 bindings=tmp_path / "none.jsonl", proc=proc, notes={})
+    assert resolver.agent_for(100, "work", 0, 1)["state"] == "running"
+
+
+def test_a_pane_keeps_the_agent_a_restore_noted_until_it_is_resumed(tmp_path: Path) -> None:
+    proc = _fake_proc(tmp_path / "proc", {100: (1, "bash", ["bash"], {})})
+    note = {"kind": "claude", "state": "exited", "session_id": "s9", "name": "left", "command": "claude --resume s9"}
+    resolver = PaneAgentResolver("/tmp/tmux-1007/default", 0.0, sessions_dir=tmp_path / "sessions",
+                                 bindings=tmp_path / "none.jsonl", proc=proc, notes={("work", 0, 1): note})
+    assert resolver.agent_for(100, "work", 0, 1) == note
+    assert resolver.agent_for(100, "work", 0, 2) is None
