@@ -206,6 +206,7 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 |---|---|
 | `skills/miadi-ui-signature` | before writing or changing any interface (page, card, row, button, bar, artifact page): the signature, and the UI gate the Stop hook runs (`scripts/ui-gate/`) |
 | `skills/miadi-package-truth` | before touching any `packages/*/package.json` dependency |
+| `skills/miadi-llmops` | reading or writing an LLMOps address, pinning a prompt version, choosing a domain, or discussing what the layer means |
 | `skills/miadi-service-ops` | refreshing deps, restarting, rebuilding, touching `scripts/ops/` |
 | `skills/chronicle-medicine-wheel` | writing episode nodes, weaving inquiries, any medicine-wheel work |
 | `skills/git-recovery` | staged/stashed work seems lost |

@@ -244,6 +244,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`hermes-agent-runtime/`](./hermes-agent-runtime/) | Hermes Agent Runtime |
 | [`langfuse-events/`](./langfuse-events/) | Langfuse producer adapter |
 | [`live-story-monitor/`](./live-story-monitor/) | Live Story Monitor |
+| [`llmops-skill-management/`](./llmops-skill-management/) | A skill as an instrument of LLMOps, its provider-neutral address, and how git and the provider stay in step (jgwill/Miadi#978, jgwill/Miadi#979) |
 | [`mcp-server/`](./mcp-server/) | Miadi MCP Server |
 | [`medicine-wheel/`](./medicine-wheel/) | Medicine Wheel ceremony specs (most moved to jgwill/medicine-wheel, see STATUS.md) |
 | [`memories/`](./memories/) | RAG vector store integration |

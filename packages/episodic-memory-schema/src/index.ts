@@ -303,6 +303,20 @@ export {
   readEpisodeCapabilities,
 } from "./episode-capability.js"
 export type { CapabilityRef, CapabilityRelation, EpisodeCapabilityEntry } from "./episode-capability.js"
+export {
+  SKILL_REFERENCE_PREFIX,
+  SKILL_RELATIONS,
+  DEFAULT_SKILL_RELATION,
+  SKILL_ENTRY_KEYS,
+  isSkillRelation,
+  isSkillName,
+  skillReference,
+  parseSkillRef,
+  toEpisodeSkillEntry,
+  skillHoldingKey,
+  readEpisodeSkills,
+} from "./episode-skill.js"
+export type { SkillRef, SkillRelation, EpisodeSkillEntry } from "./episode-skill.js"
 
 /**
  * What an episode holds, every kind in one list: a host offers, gates or

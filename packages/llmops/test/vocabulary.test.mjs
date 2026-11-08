@@ -6,7 +6,7 @@ test("six axes, each with its own list and a label in English and French", () =>
   const axes = [
     [v.DOMAINS, v.DOMAIN_LABELS, 3],
     [v.CLASSES, v.CLASS_LABELS, 3],
-    [v.CAPABILITIES, v.CAPABILITY_LABELS, 5],
+    [v.CAPABILITIES, v.CAPABILITY_LABELS, 6],
     [v.CIRCLES, v.CIRCLE_LABELS, 5],
     [v.STATUSES, v.STATUS_LABELS, 4],
     [v.SOURCES, v.SOURCE_LABELS, 6],

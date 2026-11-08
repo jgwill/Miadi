@@ -6,7 +6,7 @@
  *   llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]
  */
 
-import { parseAddress } from "./address.js"
+import { parseAddress, parseSkillAddress } from "./address.js"
 import { resolveSessionRef } from "./rehydrate.js"
 import type { Domain } from "./vocabulary.js"
 
@@ -22,7 +22,7 @@ function main(argv: string[]): number {
   if (command === "address" && args.length > 0) {
     let unknown = 0
     for (const input of args) {
-      const parsed = parseAddress(input)
+      const parsed = parseAddress(input) ?? parseSkillAddress(input)
       if (!parsed) unknown++
       console.log(JSON.stringify(parsed ? { input, ...parsed } : { input, address: null }))
     }
