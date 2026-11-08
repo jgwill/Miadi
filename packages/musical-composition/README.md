@@ -83,7 +83,14 @@ await store.attachMidiTake("chanson-d-ete", "261010140100.mid", { sectionIndex: 
   changes no file, and a write keeps each entry as it was stored. `readManifestTakes`
   does the same for a manifest a host read itself.
   `relinkSongbirdTake` and `removeSongbirdTake` follow a Songbird take that was renamed
-  or discarded.
+  or discarded. A discard removes only a take the composition holds (a `midi[]` or
+  section take naming both the `.mid` and the voice), since the recordings folder is
+  shared, and the voice may be the `.webm` a browser records without mp4
+  (`VOICE_EXTENSIONS`).
+- **Removing** a `.mid` clip also drops its `midi[]` entry. `removeText(slug, index,
+  expectedFilename)` removes nothing when the text at that index is no longer that file.
+- **What a file is:** `mediaKindOf(name)` answers `audio`, `video`, `midi`, `image` or
+  `null` from the extension tables. `.mp3` is audio since 0.1.4.
 - **Movement takes** get one tlid (`movementTlid`) whichever surface attaches them.
 - **Paired captures** (voice, Songbird MIDI, movement) are kept as one bundle. A bundle
   said complete is held to its four files.

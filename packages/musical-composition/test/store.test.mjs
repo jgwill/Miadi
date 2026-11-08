@@ -645,3 +645,70 @@ test("a tempo written as text lists as a number, and bundle dates and movement s
     s.cleanup()
   }
 })
+
+test("a Songbird take recorded as .webm (Chrome on Android) is discarded like an .m4a one", async () => {
+  const s = stage()
+  try {
+    const mid = "261107120000.mid"
+    const voice = "261107120000.webm"
+    s.write("webm", { title: "Webm", slug: "webm", clips: [{ filename: mid }, { filename: voice }], midi: [{ source: mid, voice }] })
+    for (const file of [path.join(s.root, "webm", mid), path.join(s.root, "webm", voice), path.join(s.recordingsDir, voice), path.join(s.recordingsDir, `${voice}.nyro.json`)]) {
+      fs.writeFileSync(file, "x")
+    }
+    const result = await s.store.removeSongbirdTake("webm", mid, voice)
+    assert.equal(result.success, true)
+    assert.deepEqual(s.manifest("webm").clips, [])
+    assert.deepEqual(fs.readdirSync(s.recordingsDir), [])
+    assert.equal((await s.store.removeSongbirdTake("webm", mid, "261107120000.png")).error, "Invalid Songbird take filenames")
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("discarding refuses a take the composition does not hold, and touches no recording", async () => {
+  const s = stage()
+  try {
+    const mid = "261107130000.mid"
+    const voice = "261107130000.m4a"
+    s.write("held", { title: "Held", slug: "held", clips: [], midi: [{ source: "other.mid", voice: "other.m4a" }] })
+    for (const file of [path.join(s.recordingsDir, mid), path.join(s.recordingsDir, voice)]) fs.writeFileSync(file, "x")
+    assert.equal((await s.store.removeSongbirdTake("held", mid, voice)).error, "Not a Songbird take of this composition")
+    assert.deepEqual(fs.readdirSync(s.recordingsDir).sort(), [mid, voice].sort())
+    assert.equal((await s.store.removeSongbirdTake("held", "other.mid", voice)).error, "Not a Songbird take of this composition", "the pair must match")
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("removing a .mid clip removes its midi[] entry; a section take stays", async () => {
+  const s = stage()
+  try {
+    const mid = "261107140000.mid"
+    s.write("mids", { title: "Mids", slug: "mids", clips: [{ filename: mid }], midi: [{ source: mid, notes: [] }, { source: "kept.mid", notes: [] }], sections: [{ name: "A", midi: { source: "section.mid" } }] })
+    fs.writeFileSync(path.join(s.root, "mids", mid), "x")
+    const result = await s.store.removeClip("mids", mid)
+    assert.equal(result.success, true)
+    const data = s.manifest("mids")
+    assert.deepEqual(data.clips, [])
+    assert.deepEqual(data.midi.map((m) => m.source), ["kept.mid"])
+    assert.equal(data.sections[0].midi.source, "section.mid")
+  } finally {
+    s.cleanup()
+  }
+})
+
+test("removing a text checks its filename in the change's own turn", async () => {
+  const s = stage()
+  try {
+    s.write("texts", { title: "Texts", slug: "texts", texts: [{ filename: "a.txt", lang: "en" }, { filename: "b.txt", lang: "fr" }] })
+    for (const name of ["a.txt", "b.txt"]) fs.writeFileSync(path.join(s.root, "texts", name), name)
+    const [first, second] = await Promise.all([s.store.removeText("texts", 0, "a.txt"), s.store.removeText("texts", 0, "a.txt")])
+    assert.equal(first.success, true)
+    assert.equal(second.error, "Text moved", "the second removal finds b.txt at 0 and removes nothing")
+    assert.deepEqual(s.manifest("texts").texts.map((t) => t.filename), ["b.txt"])
+    assert.ok(fs.existsSync(path.join(s.root, "texts", "b.txt")))
+    assert.equal((await s.store.removeText("texts", 0)).success, true, "without a filename it removes by index, as before")
+  } finally {
+    s.cleanup()
+  }
+})
