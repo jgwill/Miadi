@@ -31,6 +31,7 @@ Naming is in flux — use the table below as the source of truth. `tide` is the 
 - `agent_restore.py` — `tide agents restore`: bring agents back after a tmux restore
 - `pane_drafts.py` — `tide drafts`: the unsent line at each shell prompt, kept and typed back after a restore
 - `clock.py` — the clock of delayed resolution: a delay's event and its circle shortly before its date, run by the daemon (`tide clock list|tick`, config `<state root>/clock.yml`, jgwill/Miadi#824)
+- `herdr_continuity.py` + `herdr_claude_hook.sh` — `tide herdr`: herdr brings its panes back itself; tide reports each Claude session's launch-alias resume command and state to it, and lists what each pane will get back (jgwill/Miadi#470)
 
 ## Build & Install
 

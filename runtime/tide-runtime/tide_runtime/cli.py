@@ -762,6 +762,117 @@ def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect
     answer(plan, True)
 
 
+@main.group("herdr")
+def herdr_group() -> None:
+    """Agents in herdr panes: which one each pane holds, and how herdr resumes it (jgwill/Miadi#470).
+
+    herdr brings its panes back itself after a server restart and types each held pane's resume
+    command into it. `tide herdr integrate claude` makes that command the launch alias tide
+    would use in tmux, and `tide herdr agents` shows what each pane will get back.
+    """
+
+
+@herdr_group.command("agents")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per pane.")
+@click.option("--session", default="", help="A named herdr session (herdr --session NAME).")
+def herdr_agents_cmd(as_json: bool, session: str) -> None:
+    """Show the agent each herdr pane runs and the command herdr will resume it with."""
+    from tide_runtime.herdr_continuity import herdr_agents
+
+    available, rows = herdr_agents(session=session)
+    if not available:
+        raise click.ClickException("no herdr server to read (herdr pane list failed)")
+    for row in rows:
+        if as_json:
+            click.echo(json.dumps(row))
+            continue
+        agent = row["agent"] or {}
+        resume = " ".join(row["resume"] or []) or "-"
+        click.echo(f"{row['pane_id']:<8} {row['agent_label'] or '-':<7} {row['status'] or '-':<8} "
+                   f"{(agent.get('session_id') or '-')[:8]:<8}  {agent.get('name') or '-'}  "
+                   f"resume[{row['resume_source'] or '-'}]: {resume}")
+
+
+@herdr_group.command("report")
+@click.option("--pane", required=True, help="The herdr pane (HERDR_PANE_ID).")
+@click.option("--pid", type=int, default=0, help="The Claude process, when the hook found it.")
+@click.option("--hook", "hook_file", type=click.Path(dir_okay=False), default=None,
+              help="The SessionStart hook input (JSON); stdin when omitted.")
+@click.option("--dry-run", is_flag=True, default=False, help="Print the report and send nothing.")
+def herdr_report_cmd(pane: str, pid: int, hook_file: str | None, dry_run: bool) -> None:
+    """Send herdr the session in PANE and the command that resumes it with its launch alias.
+
+    Run by the SessionStart hook `tide herdr integrate claude` installs.
+    """
+    import shlex
+
+    from tide_runtime.herdr import HerdrResult
+    from tide_runtime.herdr_continuity import log_report, report_session
+    from tide_runtime.launchers import load_launchers
+
+    raw = Path(hook_file).read_text() if hook_file else sys.stdin.read()
+    try:
+        hook = json.loads(raw) if raw.strip() else {}
+    except ValueError as exc:
+        raise click.ClickException(f"hook input is not JSON: {exc}")
+    runner = (lambda command: HerdrResult(0, "", "")) if dry_run else None
+    report = report_session(hook, pane, pid=pid, runner=runner, launchers=load_launchers)
+    if hook_file and not dry_run:
+        Path(hook_file).unlink(missing_ok=True)
+    if dry_run:
+        click.echo(shlex.join(report.command))
+        if report.refused:
+            click.echo(f"no resume command: {report.refused}")
+        return
+    log_report(report, get_config_dir() / "herdr" / "report.log")
+    if not report.ok:
+        raise click.ClickException(report.error)
+
+
+@herdr_group.command("integrate")
+@click.argument("agent", type=click.Choice(["claude"]))
+@click.option("--uninstall", is_flag=True, default=False, help="Remove the hooks and the hook script.")
+@click.option("--keep-herdr-claude", is_flag=True, default=False,
+              help="Leave herdr's own claude integration installed (it can keep tide's report out).")
+@click.option("--dry-run", is_flag=True, default=False, help="Say what would change and change nothing.")
+def herdr_integrate_cmd(agent: str, uninstall: bool, keep_herdr_claude: bool, dry_run: bool) -> None:
+    """Install the Claude hooks that report state and the launch-alias resume command to herdr."""
+    from tide_runtime.herdr_continuity import integrate_claude
+
+    import shutil
+
+    tide_bin = os.path.abspath(sys.argv[0]) if Path(sys.argv[0]).name == "tide" else (shutil.which("tide") or "")
+    try:
+        done = integrate_claude(tide_bin, remove=uninstall, keep_herdr_claude=keep_herdr_claude, dry_run=dry_run)
+    except ValueError as exc:
+        raise click.ClickException(str(exc))
+    for action in done.actions or ["nothing to change"]:
+        click.echo(("would have " if dry_run and done.actions else "") + action)
+    if not uninstall and not dry_run:
+        click.echo("New Claude sessions in herdr panes report to herdr; a running session reports at its next start.")
+
+
+@herdr_group.command("status")
+def herdr_status_cmd() -> None:
+    """herdr's version, the hook, herdr's own claude integration, and the resume commands herdr holds."""
+    from tide_runtime.herdr import _default_runner
+    from tide_runtime.herdr_continuity import (HOOK_MARK, MIN_VERSION, claude_dir, config_dir,
+                                               herdr_claude_installed, herdr_version, saved_resumes)
+
+    version = herdr_version(_default_runner)
+    shown = ".".join(map(str, version)) if version else "not found"
+    ready = bool(version) and version >= MIN_VERSION
+    click.echo(f"herdr          {shown}{'' if ready else '  (0.9.2 or later resumes a reported command)'}")
+    settings = claude_dir() / "settings.json"
+    hooked = settings.exists() and HOOK_MARK in settings.read_text()
+    click.echo(f"tide hook      {'installed' if hooked else 'not installed: tide herdr integrate claude'}")
+    official = herdr_claude_installed(_default_runner) if version else False
+    click.echo(f"herdr claude   {'installed: it can keep the tide resume command out' if official else 'not installed'}")
+    saved = saved_resumes(config_dir() / "session.json")
+    ours = sum(1 for resume in saved.values() if resume.get("source") == "miadi-tide")
+    click.echo(f"resume saved   {ours} pane(s) by miadi-tide, {len(saved) - ours} by others")
+
+
 @main.group()
 def drafts() -> None:
     """Unsent lines at shell prompts: kept while they wait, typed back after a restore."""

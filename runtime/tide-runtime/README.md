@@ -38,6 +38,7 @@ orientation across active development domains and many terminal surfaces.
 - **R8 — Skill Interface:** Packaged as a Tide skill, callable from agent workflows
 - **Operator cockpit:** lists, peeks and steers tmux and herdr panes. Every send passes a steer gate (live target, controller posture, interactive terminal)
 - **Agent continuity:** names the agent in each tmux pane and brings the agents back after a tmux restore (`tide agents list`, `tide agents restore`, 0.9.35+)
+- **Agent continuity in herdr:** herdr restores its own panes; `tide herdr integrate claude` makes it resume each Claude session with its launch alias, and `tide herdr agents` shows what each pane will get back (jgwill/Miadi#470)
 
 **Issue:** [jgwill/Miadi#265](https://github.com/jgwill/Miadi/issues/265)
 
