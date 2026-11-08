@@ -1071,6 +1071,25 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/hook-hermes-plugin:
+    dependencies:
+      '@medicine-wheel/brainstorming':
+        specifier: 0.5.4
+        version: 0.5.4
+      '@medicine-wheel/creative-problem-solving':
+        specifier: 0.5.4
+        version: 0.5.4
+      '@miadi/hooks-core':
+        specifier: 0.5.0
+        version: 0.5.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.3
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/hooks-artifact-composer: {}
 
   packages/hooks-core: {}
@@ -3074,6 +3093,9 @@ packages:
   '@medicine-wheel/brainstorming@0.27.9':
     resolution: {integrity: sha512-oh1q2a/XLyGBPvTL4bBocZOPgUwxDp3DvSms3SF9mDWywAx1jGHa3RCZFMymWsC53nW20NCoFmjHzW6U23tYZw==}
 
+  '@medicine-wheel/brainstorming@0.5.4':
+    resolution: {integrity: sha512-vUY1f0/Yxg9uugOK5O6sAs+iUxCmRqVxpPJ50QJ452i5KF8FE7iX6ijOB5z/zA8Uxs5Vabb5XDAeJp0qJ08HRw==}
+
   '@medicine-wheel/capabilities@0.27.4':
     resolution: {integrity: sha512-m743RwB1gkTcAnx5xzcxqU1YCjUBj1kD3WWIYKqan3yazgBL3f2fdycVfoog8UbTF0fwnAhkT3rt/ORJmpfuvQ==}
 
@@ -3098,8 +3120,14 @@ packages:
   '@medicine-wheel/creative-orientation@0.27.9':
     resolution: {integrity: sha512-KwHywODFTN6dNruTPLAGcw7/MpwXZpKJuEc6mnfhb5guBDX2/TrvBwW83AxYCNaZtKpbqRnFgINsPm97oHOKaw==}
 
+  '@medicine-wheel/creative-orientation@0.5.10':
+    resolution: {integrity: sha512-+ZrCLirGoV7HcnX3E+cZ5vhJKPtwy3EGV4WJRcyqcqimg+09QWfS5WLemHmRM7IIxrHRk7bVDnfBtbc1iOTrFQ==}
+
   '@medicine-wheel/creative-problem-solving@0.27.9':
     resolution: {integrity: sha512-Ly/4t/P7rwFxdHUjCjJNb4HADTicAnOGPa3pMuQcty9vnuJuLDtisvMjQd1UYQQtybmPTlxSNyKV1Pl4H5rm2g==}
+
+  '@medicine-wheel/creative-problem-solving@0.5.4':
+    resolution: {integrity: sha512-rBFGhZXrYqk/gFBfFsap+F4lqe+gmfkMLNh5qYvRNqm05YG4y9Jpnl1uMZbAruO6u+1f9wjIAdlhdfNW/nC/fw==}
 
   '@medicine-wheel/data-store-postgres@0.27.9':
     resolution: {integrity: sha512-t5+gbmV8+axlyiqblDUrHe8yaQRWePn75jU904lkLgaSECmWa4qtmdimUSKUij/m63TjcLW14fYoBzp7/WaZcg==}
@@ -3278,6 +3306,10 @@ packages:
   '@miadi/episodic-memory-schema@0.16.2':
     resolution: {integrity: sha512-ZZlMtL0kCRw6/JtWvRMpVvclNe+KtfyeLDU80tDeL/Z7RqqwuwmtbT2MuRePqzNNNUqLZE3nYD3oB46xsFL0qA==}
     engines: {node: '>=18.17'}
+
+  '@miadi/hooks-core@0.5.0':
+    resolution: {integrity: sha512-wnw78gTc6ar1jUA3Tyk1SNPGy1SNZxghACsH/utegTXSidpkeLnVhy+B7tsDsPf6HRdXsixsKiux/3NiHXne2g==}
+    hasBin: true
 
   '@miadi/hooks-core@0.5.2':
     resolution: {integrity: sha512-enNjurtpf8bbv/EIWyQjbufiLlajtiNrBpeBUBZ54NRQAksJKvG2QJnI8cWceD95Uj2TbHZiAztfYrnRwGhvyw==}
@@ -11259,6 +11291,10 @@ snapshots:
     dependencies:
       '@medicine-wheel/creative-orientation': 0.27.9
 
+  '@medicine-wheel/brainstorming@0.5.4':
+    dependencies:
+      '@medicine-wheel/creative-orientation': 0.5.10
+
   '@medicine-wheel/capabilities@0.27.4':
     dependencies:
       '@medicine-wheel/infra': 0.27.4
@@ -11299,9 +11335,15 @@ snapshots:
 
   '@medicine-wheel/creative-orientation@0.27.9': {}
 
+  '@medicine-wheel/creative-orientation@0.5.10': {}
+
   '@medicine-wheel/creative-problem-solving@0.27.9':
     dependencies:
       '@medicine-wheel/creative-orientation': 0.27.9
+
+  '@medicine-wheel/creative-problem-solving@0.5.4':
+    dependencies:
+      '@medicine-wheel/creative-orientation': 0.5.10
 
   '@medicine-wheel/data-store-postgres@0.27.9':
     dependencies:
@@ -11558,6 +11600,8 @@ snapshots:
       - canvas
 
   '@miadi/episodic-memory-schema@0.16.2': {}
+
+  '@miadi/hooks-core@0.5.0': {}
 
   '@miadi/hooks-core@0.5.2': {}
 
