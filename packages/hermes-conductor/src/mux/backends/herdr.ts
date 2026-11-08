@@ -1,3 +1,4 @@
+import { paneTailCommand } from "../../mux";
 import type {
   MuxBackend,
   MuxCommandRunner,
@@ -48,10 +49,13 @@ async function runHerdrStep(
   }
 }
 
-function paneCommand(eventLogDir: string, paneId: string): string {
-  const path = `${eventLogDir}/${paneId}.jsonl`;
-  const quotedPath = `'${path.replaceAll("'", "'\\''")}'`;
-  return `tail -F ${quotedPath} 2>/dev/null | jq -r '.message // .'`;
+/** Close a partially built workspace. Best effort — never masks the real error. */
+async function closeWorkspaceQuietly(run: MuxCommandRunner, workspaceId: string): Promise<void> {
+  try {
+    await runHerdrStep(run, ["workspace", "close", workspaceId]);
+  } catch {
+    // Preserve the original failure; cleanup is best effort.
+  }
 }
 
 export class HerdrBackend implements MuxBackend {
@@ -76,42 +80,49 @@ export class HerdrBackend implements MuxBackend {
     const workspaceId = workspaceResult.result?.workspace?.workspace_id;
     const rootPaneId = workspaceResult.result?.root_pane?.pane_id;
     if (!workspaceId || !rootPaneId) {
+      // A workspace without a root pane is still a workspace — do not leak it.
+      if (workspaceId) await closeWorkspaceQuietly(run, workspaceId);
       throw new Error("herdr workspace create did not return workspace and root pane ids");
     }
 
-    const panes: MuxPane[] = [];
-    await runHerdrStep(run, ["pane", "rename", rootPaneId, first.label]);
-    await runHerdrStep(run, ["pane", "run", rootPaneId, paneCommand(spec.eventLogDir, first.paneId)]);
-    panes.push({
-      provider: "herdr",
-      providerPaneId: rootPaneId,
-      conductorPaneId: first.paneId,
-      agentId: first.filter.agentId
-    });
-
-    for (const pane of spec.layout.panes.slice(1)) {
-      const tabArgs = [
-        "tab", "create",
-        "--workspace", workspaceId,
-        "--label", pane.label,
-        "--no-focus"
-      ];
-      if (spec.cwd) tabArgs.push("--cwd", spec.cwd);
-      const tabResult = parseCreateResult((await runHerdrStep(run, tabArgs)).stdout);
-      const paneId = tabResult.result?.root_pane?.pane_id;
-      if (!paneId) throw new Error(`herdr tab create did not return a pane id for ${pane.paneId}`);
-      // `tab create --label` names the TAB; the pane itself stays label-less on
-      // live herdr 0.7.4 until an explicit `pane rename` — and without a pane
-      // label, @miadi/tide's label→id re-resolution can never reach this pane.
-      await runHerdrStep(run, ["pane", "rename", paneId, pane.label]);
-      await runHerdrStep(run, ["pane", "run", paneId, paneCommand(spec.eventLogDir, pane.paneId)]);
+    try {
+      const panes: MuxPane[] = [];
+      await runHerdrStep(run, ["pane", "rename", rootPaneId, first.label]);
+      await runHerdrStep(run, ["pane", "run", rootPaneId, paneTailCommand(spec.eventLogDir, first)]);
       panes.push({
         provider: "herdr",
-        providerPaneId: paneId,
-        conductorPaneId: pane.paneId,
-        agentId: pane.filter.agentId
+        providerPaneId: rootPaneId,
+        conductorPaneId: first.paneId,
+        agentId: first.filter.agentId
       });
+
+      for (const pane of spec.layout.panes.slice(1)) {
+        const tabArgs = [
+          "tab", "create",
+          "--workspace", workspaceId,
+          "--label", pane.label,
+          "--no-focus"
+        ];
+        if (spec.cwd) tabArgs.push("--cwd", spec.cwd);
+        const tabResult = parseCreateResult((await runHerdrStep(run, tabArgs)).stdout);
+        const paneId = tabResult.result?.root_pane?.pane_id;
+        if (!paneId) throw new Error(`herdr tab create did not return a pane id for ${pane.paneId}`);
+        // `tab create --label` names the TAB; the pane itself stays label-less on
+        // live herdr 0.7.4 until an explicit `pane rename` — and without a pane
+        // label, @miadi/tide's label→id re-resolution can never reach this pane.
+        await runHerdrStep(run, ["pane", "rename", paneId, pane.label]);
+        await runHerdrStep(run, ["pane", "run", paneId, paneTailCommand(spec.eventLogDir, pane)]);
+        panes.push({
+          provider: "herdr",
+          providerPaneId: paneId,
+          conductorPaneId: pane.paneId,
+          agentId: pane.filter.agentId
+        });
+      }
+      return { provider: "herdr", providerSessionId: workspaceId, panes };
+    } catch (error) {
+      await closeWorkspaceQuietly(run, workspaceId);
+      throw error;
     }
-    return { provider: "herdr", providerSessionId: workspaceId, panes };
   }
 }

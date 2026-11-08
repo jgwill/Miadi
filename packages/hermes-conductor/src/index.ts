@@ -43,7 +43,7 @@ export { reviewerCycle, type ReviewerOptions, type ReviewerResult } from "./role
 export { scoutCycle, type ScoutOptions, type ScoutResult } from "./roles/scout";
 
 // Multiplexer helpers
-export { defaultLayout, filterEventsForPane, tmuxScript } from "./mux";
+export { defaultLayout, filterEventsForPane, tmuxScript, shellQuote, paneEventLogPaths, paneTailCommand } from "./mux";
 export {
   createMuxBackend,
   HerdrBackend,
@@ -64,3 +64,6 @@ export { recordTerminalEvent, type HooksSinkOptions } from "./hooksSink";
 
 // Environment resolution
 export { DEFAULT_SESSION_ROOT, resolveSessionRoot } from "./env";
+
+// Skill installer (teach a consuming agent how to drive this package)
+export { installSkills, bundledSkillsDir, type InstallSkillsOptions, type InstalledSkill } from "./skills";

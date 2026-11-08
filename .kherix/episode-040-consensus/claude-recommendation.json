@@ -1,0 +1,147 @@
+{
+  "reviewer": "claude-opus",
+  "mode": "independent-equal-review",
+  "selection_rule": "A node is kept only when a named Chronicle source states the relation itself. Inquiry-map listing alone is not evidence, because branches/040--conduction-orchestration-compression/related-episodes.md declares itself an inquiry map and not a weight claim.",
+  "recommended_nodes": [
+    {
+      "episode": 1,
+      "path": "2026-05-04-episode-001-the-portal-and-the-tree",
+      "role": "foundational naming",
+      "relation_to_040": "chapter-01-script.md speaks the chapter's own structural question before any conductor exists: 'Miadi is the House of Orchestration... how shall many agents, many sessions, many contexts, and many decisions move together without becoming a storm?' The conduction chapter is that question finally being attempted rather than named.",
+      "direction": "east",
+      "confidence": 0.95,
+      "evidence": "2026-05-04-episode-001-the-portal-and-the-tree/chapter-01-script.md lines 23-41"
+    },
+    {
+      "episode": 11,
+      "path": "2026-05-11-episode-011-tushell-portal-of-knowledge-miadi-house-of-orchestration",
+      "role": "reciprocal hinge",
+      "relation_to_040": "Episode 040's own branch file names 011 and 040 as the reciprocal hinge that keeps knowing and orchestrating in relation. Episode 011 also names the orchestration function concretely as 'arranging lanes, ledgers, plugins, and return paths' — the vocabulary the conductor later has to make executable.",
+      "direction": "east",
+      "confidence": 0.9,
+      "evidence": "branches/040--conduction-orchestration-compression/related-episodes.md line 38; 2026-05-11-episode-011.../README.md lines 5-14"
+    },
+    {
+      "episode": 16,
+      "path": "2026-05-28-episode-016-hawk-a2a-council-table-part-1",
+      "role": "coordination-substrate ancestor",
+      "relation_to_040": "Names the exact boundary the conductor is still standing on: the movement 'from transcript-based steering toward addressable coordination', and the honest admission that steering a visible pane 'is still a kind of embodied operator practice.' This is the Chronicle ancestor of the A2A one-wire that Episode 296 records as designed but not implemented.",
+      "direction": "south",
+      "confidence": 0.8,
+      "evidence": "2026-05-28-episode-016-hawk-a2a-council-table-part-1/script.md purpose block and coordination-substrate passage; episode.yaml commit 6766aba, issues 364-369"
+    },
+    {
+      "episode": 17,
+      "path": "2026-05-25-episode-017-miadi-agent-session-witness-prelude",
+      "role": "witnessing precursor and boundary teaching",
+      "relation_to_040": "Carries a recorded reciprocal edge to Episode 040 already, and supplies the discipline the conductor inherits: 'a witness holds context with responsibility', 'observing is not steering', and the under-fifty-five-word aspect format that lets a human hear many lanes without drowning in logs.",
+      "direction": "west",
+      "confidence": 0.82,
+      "evidence": "2026-05-25-episode-017.../episode.yaml lineage.relates_to episode 40; script.md witness and 'observing is not steering' passages"
+    },
+    {
+      "episode": 30,
+      "path": "2026-06-01-episode-030-adequate-observability-agent-event-runtime",
+      "role": "hearing surface",
+      "relation_to_040": "Establishes that hooks are the mechanism and events are the language, and specifies the schema, ledger, trace, and subscription layers. A conductor can only hear the whole orchestra through a normalized event surface; the hermes-conductor terminal-event streams are the executable form of that seed.",
+      "direction": "west",
+      "confidence": 0.78,
+      "evidence": "2026-06-01-episode-030.../script.md lines 19-47, 80; episode.yaml first_layers schema/ledger/trace/bus"
+    },
+    {
+      "episode": 40,
+      "path": "2026-06-08-episode-040-portal-knowledge-branch-map",
+      "role": "current vessel",
+      "relation_to_040": "Holds the conduction chapter, the consensus record, and the branch map that gathers the inquiry. Sole center of this selection.",
+      "direction": "center",
+      "confidence": 1.0,
+      "evidence": "2026-06-08-episode-040.../episode.yaml; branches/040--conduction-orchestration-compression/"
+    },
+    {
+      "episode": 59,
+      "path": "2026-06-16-episode-059-miadi-gastownhall-gastown-with-hermes",
+      "role": "visible-controller ancestor and trust boundary",
+      "relation_to_040": "Names the desired direction — 'Hermes remains the interface and controller' over visible, multiplexed, inspectable worker lanes, each pane holding identity, purpose, state, and continuation — and records the .bashrc incident that made consent, diff, and rollback non-negotiable. Reaches Episode 040 through the conduction chapter; its recorded Chronicle edge is to Episode 296.",
+      "direction": "east",
+      "confidence": 0.96,
+      "evidence": "2026-06-16-episode-059.../BRANCH-4-USER-VISION-AND-REFLECTION.md user-vision and unacceptable-side-effect sections; episode.yaml lineage.relates_to episode 296"
+    },
+    {
+      "episode": 151,
+      "path": "2026-07-18-episode-151-herdr-msf-pipeline",
+      "role": "operational sibling",
+      "relation_to_040": "The method already walked: three domain specialists plus one coordinator, model-per-role, ownership briefs, a handoffs.md cross-specialist protocol, and scout-relay reconnaissance. Reaches Episode 040 through the conduction chapter; its recorded Chronicle edge is the reciprocal one to Episode 296.",
+      "direction": "south",
+      "confidence": 0.92,
+      "evidence": "2026-07-18-episode-151.../episode.yaml goal and lineage.relates_to episode 296; already present in the Medicine Wheel at 127.0.0.1:8040 as knowledge node 0cdb9158-b4bc-4f86-8733-1c5255995af5 named herdr-msf-pipeline"
+    },
+    {
+      "episode": 296,
+      "path": "2026-07-23-episode-296-the-conductor-learns-to-hear-the-whole-orchestra",
+      "role": "current conductor movement",
+      "relation_to_040": "Carries the structural sentence of the chapter — 'One conductor does not replace the orchestra' — with the verified Board smoke path, the self-evolution record, the A2A one-wire decision, and an explicit list of gates it refuses to claim. It is the teaching, including the teaching of what is not yet done.",
+      "direction": "north",
+      "confidence": 1.0,
+      "evidence": "2026-07-23-episode-296.../RELATIONAL-MAP.md structural sentence and tension; README.md boundaries; SOURCE-LEDGER.md claim classification"
+    }
+  ],
+  "accepted_from_kherix": [1, 40, 59, 151, 296],
+  "revised_from_kherix": [
+    {
+      "episode": 11,
+      "change": "Direction center to east. Episode 040 must hold the sole center as the vessel; two centers dissolves the distinction. Episode 011's own README titles itself 'Tushell / Miadi EAST Portal' and calls the seed 'an EAST seed', so east is the episode's self-declared direction, not an inference."
+    },
+    {
+      "episode": 17,
+      "change": "Relation rewritten and confidence lowered from 0.84 to 0.82. The edge between 017 and 040 already exists in both episode.yaml files, but it records the four-doors audience map, not session witnessing. The conduction chapter adds a second, distinct relation, and it should carry 017's actual boundary teaching — 'observing is not steering' — which constrains what a conductor may do with what it hears."
+    },
+    {
+      "episode": 30,
+      "change": "Confidence lowered from 0.88 to 0.78. Episode 030 is a prelude, not a runtime; its status is preproduction-with-audio and its layers are proposed rather than built. It earns the node as the event-language seed, not as a delivered observability surface."
+    },
+    {
+      "episode": 59,
+      "change": "Relation extended to carry the trust boundary explicitly, and the degree stated plainly: 059's recorded Chronicle edge is to 296, so it reaches 040 through the chapter rather than directly."
+    },
+    {
+      "episode": 151,
+      "change": "Same degree correction as 059. Also recorded that 151 is the only one of these nine episodes that already exists as a Medicine Wheel node."
+    }
+  ],
+  "rejected_from_kherix": [
+    {
+      "episode": 5,
+      "reason": "Indirect for this movement. Episode 005 delegates one specification task to one agent, Codex, and its subject is the ACP seam between editor surface and runtime — a doorway, not a conduction. Its script contains no coordinator, no multiple lanes, no handoff, and no evidence surface. The only support offered is its appearance in related-episodes.md, a file that states on line 3 that it is an inquiry map and not a claim of equal weight. Keeping it would make delegation and conduction the same word."
+    }
+  ],
+  "added_by_claude": [
+    {
+      "episode": 16,
+      "path": "2026-05-28-episode-016-hawk-a2a-council-table-part-1",
+      "reason": "Episode 296 records the A2A wire as designed but not implemented and makes choosing the maintained A2A surface its third open movement. Without an A2A ancestor, the chapter can show the conductor hearing panes it can see and stays silent about the boundary where it must hear agents it cannot see. Episode 016 names that pivot in its own words — transcript-based steering toward addressable coordination — and holds it with a coordination substrate, a protocol surface, and a boundary object. It also names the same honesty the hardening branch is living: the old A2A material was 'a ghost layer... reminders of an intention', which is exactly the caution the repository contract states about prior A2A work."
+    }
+  ],
+  "considered_and_declined": [
+    {
+      "episode": 152,
+      "path": "2026-07-18-episode-152-tide-runtime-control-plane",
+      "reason": "Episode 296's own RELATIONAL-MAP names 152 an adjacent horizon and states it 'remains an adjacent context rather than a direct Episode 296 edge'. Respecting that written judgment rather than overriding it."
+    },
+    {
+      "episode": 39,
+      "path": "2026-06-08-episode-039-twinery-mastery-and-interactive-books",
+      "reason": "Episode 040's continues_from parent, but the relation is door-craft and the funding pilot. Real lineage, wrong movement for this chapter."
+    }
+  ],
+  "chapter_hinge": "The House of Orchestration stops describing coordination and tries to perform it, and the moment it does, the conductor discovers that conducting is mostly listening — to panes it can see, to events it must normalize, and to agents it cannot see yet.",
+  "open_truths": [
+    "Eight of the nine recommended episodes have no Medicine Wheel node at 127.0.0.1:8040; the endpoint currently holds 19 nodes and only Episode 151 is present, as knowledge node 0cdb9158-b4bc-4f86-8733-1c5255995af5 named herdr-msf-pipeline. Registration would create nodes first and edges second, and this recommendation registers nothing.",
+    "Two Chronicle folders claim episode number 016: 2026-05-25-episode-016-issue-354-closure-shape and 2026-05-28-episode-016-hawk-a2a-council-table-part-1. Any node created for the added episode must be keyed on the full path, not the number.",
+    "Episode 011 is a context space only. Its README states no audio, no final narration, and no voice episode has been produced. It is a legitimate relational vessel and an unfinished production.",
+    "Episode 030 is a prelude. The schema, ledger, trace, and subscription layers are recommended, not delivered.",
+    "Episodes 059 and 151 carry recorded edges to Episode 296, not to Episode 040. Their relation to 040 exists only through the conduction chapter and should be written that way.",
+    "Episode 017's existing edge to Episode 040 is the audience map. The witness relation proposed here is a second edge and should not overwrite the first.",
+    "Nothing in Episode 296 is complete beyond the Board smoke path: the main v0.2.0 reconcile, the IA2A poll/ingest/ack/result wire, the real 0.3.0 release, fresh-session proof of the evolved skill, and full-suite green all remain open. jgwill/Miadi#540, jgwill/Miadi#541, miadisabelle/kherix-hermeneia#60, and miadisabelle/mightyeagle#1 are evidence and coordination surfaces, not episode nodes.",
+    "The hardening worktree is dirty and behind origin/main. No Git operation, Chronicle edit, or Medicine Wheel registration was performed for this review."
+  ]
+}

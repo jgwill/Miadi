@@ -1,0 +1,84 @@
+{
+  "reviewer": "kherix",
+  "mode": "candidate-proposal-for-equal-consensus",
+  "selection_rule": "Keep only nodes that both Kherix and Claude independently support after Claude may reject, revise, or add candidates.",
+  "recommended_nodes": [
+    {
+      "episode": 1,
+      "path": "2026-05-04-episode-001-the-portal-and-the-tree",
+      "role": "foundational root",
+      "relation_to_040": "Names Tushell as the Portal of Knowing and Miadi as the House of Orchestration before Episode 040 grows the branch map.",
+      "direction": "east",
+      "confidence": 0.95
+    },
+    {
+      "episode": 5,
+      "path": "2026-05-07-episode-005-miadi-acp-and-the-codex-delegation",
+      "role": "delegation practice",
+      "relation_to_040": "Shows the early practical delegation movement that the House later turns into visible orchestration.",
+      "direction": "south",
+      "confidence": 0.76
+    },
+    {
+      "episode": 11,
+      "path": "2026-05-11-episode-011-tushell-portal-of-knowledge-miadi-house-of-orchestration",
+      "role": "conceptual hinge",
+      "relation_to_040": "Directly names the Portal and House as distinct but reciprocal narrative vessels.",
+      "direction": "center",
+      "confidence": 1.0
+    },
+    {
+      "episode": 17,
+      "path": "2026-05-25-episode-017-miadi-agent-session-witness-prelude",
+      "role": "witnessing precursor",
+      "relation_to_040": "Makes session witnessing part of orchestration rather than an after-the-fact report.",
+      "direction": "west",
+      "confidence": 0.84
+    },
+    {
+      "episode": 30,
+      "path": "2026-06-01-episode-030-adequate-observability-agent-event-runtime",
+      "role": "event observability",
+      "relation_to_040": "Supplies the event and evidence surface through which a conductor can hear multiple lanes.",
+      "direction": "west",
+      "confidence": 0.88
+    },
+    {
+      "episode": 40,
+      "path": "2026-06-08-episode-040-portal-knowledge-branch-map",
+      "role": "current vessel",
+      "relation_to_040": "Holds the chapter, consensus record, source lineage, and playable narrative continuation.",
+      "direction": "center",
+      "confidence": 1.0
+    },
+    {
+      "episode": 59,
+      "path": "2026-06-16-episode-059-miadi-gastownhall-gastown-with-hermes",
+      "role": "visible-controller ancestor",
+      "relation_to_040": "Names Hermes as the user-facing controller of inspectable worker lanes and establishes the trust boundary later carried by the conductor.",
+      "direction": "east",
+      "confidence": 0.96
+    },
+    {
+      "episode": 151,
+      "path": "2026-07-18-episode-151-herdr-msf-pipeline",
+      "role": "operational sibling",
+      "relation_to_040": "Demonstrates three specialists, one coordinator, bounded ownership, handoffs, and evidence-led synthesis in practice.",
+      "direction": "south",
+      "confidence": 0.92
+    },
+    {
+      "episode": 296,
+      "path": "2026-07-23-episode-296-the-conductor-learns-to-hear-the-whole-orchestra",
+      "role": "current conductor movement",
+      "relation_to_040": "Preserves the verified Board practice, self-evolved teaching, A2A one-wire decision, and unfinished release gates that motivate the new chapter.",
+      "direction": "north",
+      "confidence": 1.0
+    }
+  ],
+  "source_obligations": [
+    "Use jgwill/Miadi#540 and miadisabelle/kherix-hermeneia#60 as evidence and open obligations, not as Chronicle episode nodes.",
+    "Use jgwill/Miadi#541 and miadisabelle/mightyeagle#1 as coordination surfaces, not as Medicine Wheel episode nodes.",
+    "Do not claim the A2A wire, main reconcile, release, or full suite is complete."
+  ]
+}

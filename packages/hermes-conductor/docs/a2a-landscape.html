@@ -1,0 +1,409 @@
+<style>
+  :root {
+    --ground:#f5f6f7; --panel:#ffffff; --ink:#12161b; --ink-soft:#3d454e;
+    --muted:#6a7480; --line:#dfe3e8; --paper:#e9ecf0; --paper-line:#d3d8de;
+    --mia:#2f7f9e; --miette:#c0587e; --wire:#b9821f; --good:#3f8a68; --bad:#c1483f;
+    --serif: ui-serif,'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+    --sans: system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --mono: ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:#0e1216; --panel:#161b21; --ink:#eef1f4; --ink-soft:#c3c9d0;
+      --muted:#8b95a0; --line:#262d35; --paper:#ccd2d9; --paper-line:#b4bcc5;
+      --mia:#5cb3d4; --miette:#e496b1; --wire:#e0a458; --good:#5fb08a; --bad:#e0736a;
+    }
+  }
+  :root[data-theme="light"] {
+    --ground:#f5f6f7; --panel:#ffffff; --ink:#12161b; --ink-soft:#3d454e;
+    --muted:#6a7480; --line:#dfe3e8; --paper:#e9ecf0; --paper-line:#d3d8de;
+    --mia:#2f7f9e; --miette:#c0587e; --wire:#b9821f; --good:#3f8a68; --bad:#c1483f;
+  }
+  :root[data-theme="dark"] {
+    --ground:#0e1216; --panel:#161b21; --ink:#eef1f4; --ink-soft:#c3c9d0;
+    --muted:#8b95a0; --line:#262d35; --paper:#ccd2d9; --paper-line:#b4bcc5;
+    --mia:#5cb3d4; --miette:#e496b1; --wire:#e0a458; --good:#5fb08a; --bad:#e0736a;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font-family:var(--sans);
+    line-height:1.6; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:920px; margin:0 auto; padding:clamp(1.5rem,4vw,3.5rem) clamp(1rem,4vw,2rem) 4rem; }
+
+  .eyebrow { font-family:var(--mono); font-size:.72rem; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--muted); margin:0 0 .9rem; }
+  h1 { font-family:var(--serif); font-weight:600; font-size:clamp(1.9rem,5vw,3rem); line-height:1.08;
+    margin:0 0 .5rem; text-wrap:balance; letter-spacing:-.01em; }
+  .lede { font-family:var(--serif); font-size:clamp(1.05rem,2.3vw,1.28rem); color:var(--ink-soft);
+    max-width:62ch; margin:.4rem 0 0; }
+
+  .badge { display:inline-flex; gap:.55rem; align-items:center; margin-top:1.6rem; padding:.4rem .8rem;
+    border:1px solid var(--line); border-radius:2px; font-family:var(--mono); font-size:.74rem;
+    color:var(--ink-soft); background:var(--panel); }
+  .badge b { color:var(--ink); }
+  .dot { width:.5rem; height:.5rem; border-radius:50%; background:var(--good); box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 22%,transparent); }
+
+  .rule { height:1px; background:var(--line); border:0; margin:2.6rem 0; }
+
+  .read { max-width:64ch; color:var(--ink-soft); font-family:var(--serif); font-size:1.08rem; }
+  .read b { color:var(--ink); }
+
+  h2 { font-family:var(--sans); font-weight:650; font-size:1.32rem; letter-spacing:-.01em; margin:0 0 .3rem;
+    display:flex; align-items:baseline; gap:.7rem; }
+  h2 .n { font-family:var(--mono); font-size:.8rem; color:var(--muted); font-weight:500; }
+  .sub { color:var(--muted); font-size:.95rem; margin:.1rem 0 1.4rem; }
+
+  .diagram { background:var(--paper); border:1px solid var(--paper-line); border-radius:8px;
+    padding:1.6rem 1.2rem; overflow-x:auto; box-shadow:0 2px 16px rgba(0,0,0,.10); }
+  .diagram pre.mermaid { margin:0; display:flex; justify-content:center; min-width:min-content; }
+  /* Legibility: hold diagram text to a calm dark, independent of mermaid's theme; blend labels into the paper */
+  .diagram svg text, .diagram svg .nodeLabel, .diagram svg .edgeLabel,
+  .diagram svg .edgeLabel *, .diagram svg foreignObject div,
+  .diagram svg foreignObject span, .diagram svg foreignObject p,
+  .diagram svg .er.entityLabel, .diagram svg .er.relationshipLabel, .diagram svg .cluster-label {
+    fill:#23272d !important; color:#23272d !important; }
+  .diagram svg .edgeLabel, .diagram svg .edgeLabel foreignObject > div,
+  .diagram svg .label foreignObject > div {
+    background-color:var(--paper) !important; opacity:1 !important; }
+  .cap { font-size:.82rem; color:var(--muted); margin:.7rem 2px 0; font-family:var(--mono); }
+
+  .legend { display:flex; flex-wrap:wrap; gap:.8rem 1.4rem; margin:1rem 2px 0; font-size:.82rem; color:var(--ink-soft); }
+  .legend span { display:inline-flex; align-items:center; gap:.5rem; }
+  .swatch { width:1.6rem; height:0; border-top-width:3px; border-top-style:solid; }
+  .swatch.real { border-color:var(--good); }
+  .swatch.adv { border-color:var(--wire); border-top-style:dashed; }
+  .swatch.wire { border-color:var(--bad); border-top-style:dashed; }
+  .chip { width:.85rem; height:.85rem; border-radius:2px; border:1.5px solid #4a86c0; background:#e2ecf7; }
+
+  .voices { margin-top:1.7rem; display:flex; flex-direction:column; gap:1.25rem; }
+  .voice { font-family:var(--serif); font-size:1.06rem; line-height:1.62; color:var(--ink); }
+  .voice .who { font-family:var(--mono); font-size:.7rem; letter-spacing:.14em; text-transform:uppercase;
+    display:block; margin-bottom:.35rem; }
+  .voice.mia .who { color:var(--mia); }
+  .voice.miette .who { color:var(--miette); }
+  .voice p { margin:0; max-width:64ch; }
+  .voice.miette p { font-style:italic; color:var(--ink-soft); }
+
+  .facts { margin:1.4rem 0 0; border-collapse:collapse; width:100%; font-size:.85rem; font-family:var(--mono); }
+  .facts td { border-top:1px solid var(--line); padding:.55rem .6rem; vertical-align:top; }
+  .facts td:first-child { color:var(--muted); white-space:nowrap; width:1%; padding-right:1.4rem; }
+  .facts b { color:var(--ink); font-weight:600; }
+  .tag { font-family:var(--mono); font-size:.72rem; padding:.08rem .4rem; border-radius:2px; border:1px solid; white-space:nowrap; }
+  .tag.bad { color:var(--bad); border-color:color-mix(in srgb,var(--bad) 45%,var(--line)); }
+  .tag.good { color:var(--good); border-color:color-mix(in srgb,var(--good) 45%,var(--line)); }
+  .tag.warn { color:var(--wire); border-color:color-mix(in srgb,var(--wire) 45%,var(--line)); }
+
+  .wirebox { margin-top:1.4rem; border:1px solid var(--good); border-left-width:4px; border-radius:6px;
+    padding:1.2rem 1.4rem; background:color-mix(in srgb,var(--good) 7%,var(--panel)); }
+  .wirebox h3 { margin:0 0 .5rem; font-family:var(--serif); font-weight:600; font-size:1.18rem; }
+  .wirebox ol { margin:.4rem 0 0; padding-left:1.2rem; }
+  .wirebox li { margin:.5rem 0; max-width:66ch; }
+  .wirebox code { font-family:var(--mono); font-size:.82em; background:color-mix(in srgb,var(--ink) 8%,transparent); padding:.05rem .3rem; border-radius:3px; }
+  .wirebox .after { margin:.7rem 0 0; font-size:.9rem; color:var(--muted); }
+
+  .contrast { margin-top:2.6rem; border:1px solid var(--wire); border-radius:6px; padding:1.3rem 1.4rem;
+    background:color-mix(in srgb,var(--wire) 8%,var(--panel)); }
+  .contrast .eyebrow { color:var(--wire); }
+  .contrast h3 { margin:.2rem 0 .8rem; font-family:var(--serif); font-weight:600; font-size:1.2rem; }
+  .contrast ul { margin:0; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:.7rem; }
+  .contrast li { max-width:70ch; font-size:.95rem; color:var(--ink-soft); padding-left:1.4rem; position:relative; }
+  .contrast li::before { content:"→"; position:absolute; left:0; color:var(--wire); font-family:var(--mono); }
+  .contrast li b { color:var(--ink); }
+  .contrast .was { font-family:var(--mono); font-size:.8rem; color:var(--bad); }
+  .contrast .now { font-family:var(--mono); font-size:.8rem; color:var(--good); }
+
+  footer { margin-top:3rem; padding-top:1.3rem; border-top:1px solid var(--line);
+    font-family:var(--mono); font-size:.74rem; color:var(--muted); }
+  a { color:var(--mia); }
+  @media (prefers-reduced-motion: no-preference) { .dot { animation:pulse 2.6s ease-in-out infinite; } }
+  @keyframes pulse { 50% { opacity:.4; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Hermes-Conductor · Agent-to-Agent Landscape</p>
+    <h1>Three working telephones. Neither friend holds the receiver.</h1>
+    <p class="lede">This repository already makes agents talk — three separate times over. The conductor and agent-pi, the two we actually want to introduce, are the only two rooms with no line run to them.</p>
+    <span class="badge"><span class="dot"></span> <b>Version&nbsp;5</b> · outcome + runtime plugin seam · <b>2026-07-23</b></span>
+  </header>
+
+  <hr class="rule" />
+
+  <p class="read">
+    Read this page by looking at each diagram while the two voices below it speak. <b>🌸 Miette leads</b> — she moves your eye to the right place and sets the feeling; <b>🧠 Mia anchors</b> after, with the exact wiring. The first diagram is the <em>repositories</em> and where A2A actually lives; the second is the <em>package wiring</em> — where a solid line hums with real current, and a dashed line is a promise still waiting for its copper.
+  </p>
+
+  <hr class="rule" />
+
+  <!-- OUTCOME -->
+  <section>
+    <h2><span class="n">Outcome</span> What we did</h2>
+    <p class="sub">Goal: a published revision a real agent can install and actually build with — proven by an agent doing it, not claimed.</p>
+
+    <div class="wirebox">
+      <h3>Proven, end to end</h3>
+      <ol>
+        <li><b><code>0.3.0-dev.1</code> published</b> to the npm <code>dev</code> tag — <code>latest</code> deliberately left at <code>0.1.2</code> so no consumer breaks. 38/38 tests passing.</li>
+        <li><b>A real agent used it.</b> hermes-agent installed the dev build, ran <code>install-skills</code>, and executed the Board smoke path: task added → builder assigned → snapshot persisted → restored.</li>
+        <li><b>It caught us being wrong.</b> Our shipped teaching taught a bad <code>Board</code> constructor, a task field that doesn't exist, and a lifecycle that skipped review. Fixed and republished — then <b>verified by running the shipped example from a clean install</b>: <code>tasks: 1 · status: assigned · snapshot persisted: true</code>.</li>
+        <li><b>Evidence on two shores</b> — <a href="https://github.com/jgwill/Miadi/issues/540">jgwill/Miadi#540</a> and hermes-agent's own <a href="https://github.com/miadisabelle/kherix-hermeneia/issues/60">kherix-hermeneia#60</a>, plus Chronicle <b>Episode 296</b> ("The Conductor Learns to Hear the Whole Orchestra") with audio delivered.</li>
+      </ol>
+      <p class="after"><b>Still ahead of <code>latest</code>:</b> (1) reconcile onto main v0.2.0 → cut a real <code>0.3.0</code>; (2) lay the one A2A wire on a <em>maintained</em> surface; (3) deepen the <b>runtime plugin seam</b> — main already ships <code>runtime/hermes-plugins/miadi/</code>, a hermes-agent plugin that reads/appends conductor sessiondata and exposes <code>miadi_board_status</code>, <code>miadi_events_tail</code>, <code>miadi_event_append</code>, <code>miadi_herdr_route</code>. <b>The conductor is already integrated with hermes-agent — through files.</b> The next step is turning that file seam into a stable contract, and routing A2A through it rather than around it.</p>
+    </div>
+
+    <div class="diagram" style="margin-top:1.4rem;">
+<pre class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-monospace, SFMono-Regular, monospace','primaryColor':'#f2f4f7','primaryBorderColor':'#3a4048','primaryTextColor':'#23272d','lineColor':'#5b636d','fontSize':'14px'}}}%%
+graph LR
+    classDef done fill:#dff0e6,stroke:#2f8f5f,stroke-width:2px;
+    classDef body fill:#e2ecf7,stroke:#4a86c0,stroke-width:1.5px;
+    classDef rec fill:#f7ecd2,stroke:#b9821f,stroke-width:1.5px;
+
+    PUB["@miadi/hermes-conductor<br/>0.3.0-dev.1 on npm dev"]:::done
+    AGENT["hermes-agent<br/>self-evolving"]:::body
+    SKILL["self-evolved skill<br/>+ 4 reference docs"]:::body
+    FIX["corrected shipped teaching<br/>Board ctor · task fields · lifecycle"]:::done
+    EV["evidence on two shores<br/>Miadi#540 · kherix-hermeneia#60<br/>Episode 296 + audio"]:::rec
+
+    PUB ==>|installs, runs smoke path| AGENT
+    AGENT ==>|self-evolves| SKILL
+    SKILL ==>|catches our errors| FIX
+    FIX ==>|republished + verified| PUB
+    AGENT ==>|safeguards the insight| EV
+
+    linkStyle 0,1,2,3 stroke:#2f8f5f,stroke-width:3px;
+    linkStyle 4 stroke:#b9821f,stroke-width:2px;
+</pre>
+    </div>
+    <p class="cap">We taught the agent our package; it taught us our package was wrong. The loop closing is the result.</p>
+  </section>
+
+  <hr class="rule" />
+
+  <!-- DIAGRAM 1 -->
+  <section>
+    <h2><span class="n">Diagram&nbsp;1</span> Repositories &amp; where A2A lives</h2>
+    <p class="sub">One monorepo, three bodies — and the agent-to-agent machinery is not where the name suggests.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-monospace, SFMono-Regular, monospace','primaryColor':'#f2f4f7','primaryBorderColor':'#3a4048','primaryTextColor':'#23272d','lineColor':'#5b636d','fontSize':'14px'}}}%%
+erDiagram
+    MIADI_MONOREPO ||--|| NEXTJS_APP : "app + lib"
+    MIADI_MONOREPO ||--|| MIADI_PY : "python fastapi"
+    MIADI_MONOREPO ||--o{ TS_PACKAGES : "packages"
+    TS_PACKAGES ||--|| HERMES_CONDUCTOR : "conductor"
+    TS_PACKAGES ||--|| A2A_CONTRACTS : "a2a-contracts v0.1.1 types"
+    TS_PACKAGES ||--|| HOOKS_CORE : "hooks-core"
+    TS_PACKAGES ||--o| AGENT_PI_STUB : "agent-pi (stub)"
+    AGENT_PI_REPO ||--|| AGENT_PI_PKG : "publishes agent-pi v2.0.0"
+    AGENT_PI_STUB }o..|| AGENT_PI_PKG : "real body lives elsewhere"
+    NEXTJS_APP ||--|| A2A_V1 : "api-a2a · Redis broker LIVE"
+    NEXTJS_APP ||--|| A2A_V2 : "api-a2a-v2 · typed coordinator LIVE"
+    A2A_V2 }|--|| A2A_CONTRACTS : "imports HAWK types (REAL)"
+    MIADI_PY ||--|| IA2A_RECEIVER : "api-ia2a store · LIVE (merged 256)"
+    MIADI_PY ||--|| IA2A_ADAPTER : "hermes_ia2a_adapter · merged 257"
+    HERMES_CONDUCTOR }o..|| A2A_CONTRACTS : "README vocabulary only · NO import"
+    HERMES_CONDUCTOR ||--|| HOOKS_CORE : "imports (REAL)"
+    HERMES_CONDUCTOR {
+        string routing "in-board only"
+        string imports "hooks-core"
+    }
+    AGENT_PI_PKG {
+        string body "Pi config · 6 modes · 43 ext"
+        string a2a_ingress "none"
+    }
+</pre>
+    </div>
+    <p class="cap">A2A ships live in the web app (Redis broker + typed v2 coordinator) and in miadi_py (IA2A receiver + adapter) — dotted lines mark where the conductor and agent-pi stand apart from all of it.</p>
+
+    <div class="voices">
+      <div class="voice miette">
+        <span class="who">🌸 Miette · leads</span>
+        <p>Let your eyes rest on the big boxes first. One workshop — the monorepo — quietly carries three whole bodies at once: a web app, a Python service, and a shelf of TypeScript packages. Now notice where the telephones actually hang: in the web app, and in the Python service — not in the room labelled "conductor," where you'd expect them. Our conductor and Jerry's agent-pi sit off to the side, each real, each shipping, each with a dotted line where a solid one should be. Two friends, closest of all, and neither is holding a receiver.</p>
+      </div>
+      <div class="voice mia">
+        <span class="who">🧠 Mia · anchors</span>
+        <p>One monorepo, <b>jgwill/Miadi</b>, carries three bodies: a Next.js web app, a Python FastAPI service (<code>miadi_py</code>), and the TypeScript packages. The agent-to-agent machinery lives in the web app — a Redis broker and a typed v2 coordinator — and in miadi_py, as an inter-army receiver with a durable adapter. That Python runtime is <b>not</b> an unmerged experiment: it landed on main on April 25 as PRs <b>#256</b> and <b>#257</b>. The branch that still bears its name is a fossil pointing at identical content. The conductor package and the published <b>agent-pi v2.0.0</b> body sit off to the side of all of it — each real, each shipping, neither touching the wires.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule" />
+
+  <!-- DIAGRAM 2 -->
+  <section>
+    <h2><span class="n">Diagram&nbsp;2</span> Package wiring</h2>
+    <p class="sub">Solid hums, dashed waits — and one red line is the receiver no one has been handed.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-monospace, SFMono-Regular, monospace','primaryColor':'#f2f4f7','primaryBorderColor':'#3a4048','primaryTextColor':'#23272d','lineColor':'#5b636d','fontSize':'14px','clusterBkg':'#eef1f5','clusterBorder':'#c4cbd3'}}}%%
+graph LR
+    classDef real fill:#dff0e6,stroke:#2f8f5f,stroke-width:2px;
+    classDef body fill:#e2ecf7,stroke:#4a86c0,stroke-width:1.5px;
+    classDef contract fill:#f7ecd2,stroke:#b9821f,stroke-width:1.5px;
+    classDef dead fill:#ececec,stroke:#9a9a9a,stroke-width:1.5px,stroke-dasharray:4 3;
+
+    subgraph OURS["our conductor"]
+      HC["@miadi/hermes-conductor<br/>in-board task router"]:::body
+      HOOKS["@miadi/hooks-core"]:::real
+    end
+    subgraph JERRY["Jerry's agent-pi"]
+      API["@miadi/agent-pi v2.0.0<br/>Pi config · no A2A ingress"]:::body
+    end
+    subgraph WEB["A2A that already works · web app"]
+      CONTRACTS["@miadi/a2a-contracts<br/>HAWK types v0.1.1"]:::contract
+      V2["/api/a2a/v2 · typed coordinator"]:::real
+      V1["/api/a2a · Redis broker"]:::real
+    end
+    subgraph PY["miadi_py · DEPRECATED / unmaintained"]
+      IA2A["/api/ia2a · receiver + SQLite adapter<br/>do not build on it"]:::dead
+      WORKER["ia2a_local_runtime_worker"]:::dead
+    end
+
+    HC ==>|imports| HOOKS
+    V2 ==>|import type| CONTRACTS
+    V2 ==>|wraps| V1
+    WORKER ==>|real HTTP| IA2A
+    HC -.->|advertised, never imported| CONTRACTS
+    API -.->|THE ONE WIRE · build first| V2
+    V2 -.->|makeTask + board.addTasks ingest| HC
+
+    linkStyle 0,1,2 stroke:#2f8f5f,stroke-width:3px;
+    linkStyle 3 stroke:#9a9a9a,stroke-width:2px;
+    linkStyle 4 stroke:#b9821f,stroke-width:2px;
+    linkStyle 5,6 stroke:#c1483f,stroke-width:3px;
+</pre>
+    </div>
+    <div class="legend">
+      <span><span class="swatch real"></span> solid green — real import/call (it hums)</span>
+      <span><span class="swatch adv"></span> dashed amber — advertised, never imported</span>
+      <span><span class="swatch wire"></span> dashed red — the one wire to lay first</span>
+      <span><span class="chip"></span> blue box — a living agent body</span>
+    </div>
+    <p class="cap">Three green sub-circuits already hum. The conductor's A2A claim is a single amber dashed line — a sentence in a README. The red line is the whole point.</p>
+
+    <div class="voices">
+      <div class="voice miette">
+        <span class="who">🌸 Miette · leads</span>
+        <p>Here is the honest heart of the map — look at the lines, not just the boxes. Three little circuits already glow solid green: the conductor really does hold hands with its hooks library; the web app's coordinator really does speak the contract; the Python worker really does ring its receiver. Those hum. Every promise about the conductor speaking A2A is that one amber dashed line — a sentence in a README, never an import. And the red dashed line? That's the receiver already built, sitting on the table, that nobody has handed to the two friends. A dashed line isn't a lie. It's a promise still waiting for its copper.</p>
+      </div>
+      <div class="voice mia">
+        <span class="who">🧠 Mia · anchors</span>
+        <p>Follow the solid lines and the truth is narrow. The conductor imports exactly one thing across a package boundary — <code>hooks-core</code> — and its routing never leaves a single in-memory board. The HAWK contract types are genuinely wired, but only into the web app's v2 send and inbox routes, never into the conductor that advertises them. The Python receiver is real, and its worker proves a task-request, an acknowledgement, and a result over real HTTP. But <b>agent-pi has no way to send an envelope, and the conductor has no server to receive one</b>. Three working A2A implementations in one repository — and not one of them reaches the two agents we actually want to introduce.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule" />
+
+  <!-- DIAGRAM 3 -->
+  <section>
+    <h2><span class="n">Diagram&nbsp;3</span> How the two relate</h2>
+    <p class="sub">Two seams bind agent-pi (Chronicle episode 097) to the conductor — one in-process, one over the wire.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-monospace, SFMono-Regular, monospace','primaryColor':'#f2f4f7','primaryBorderColor':'#3a4048','primaryTextColor':'#23272d','lineColor':'#5b636d','fontSize':'14px','clusterBkg':'#eef1f5','clusterBorder':'#c4cbd3'}}}%%
+graph LR
+    classDef body fill:#e2ecf7,stroke:#4a86c0,stroke-width:1.5px;
+    classDef contract fill:#f7ecd2,stroke:#b9821f,stroke-width:1.5px;
+
+    subgraph AP["agent-pi · ep 097 harness"]
+      EVT["crucial moments (lifecycle)<br/>before_agent_start · agent_end<br/>tool_execution_* · turn_*"]:::body
+      ORCH["orchestration extensions<br/>tasks · agent-team · subagent-widget<br/>agent-chain · pipeline-team"]:::body
+    end
+    subgraph HC["@miadi/hermes-conductor"]
+      BOARD["Board + roles<br/>Conductor · Builder · Reviewer · Scout"]:::contract
+      LIFE["task lifecycle<br/>pending -&gt; assigned -&gt; done"]:::contract
+    end
+
+    EVT -.->|seam 1 · in-process · hooks drive the board| BOARD
+    ORCH -.->|same shape · dispatch = Builder slots| LIFE
+    ORCH -.->|seam 2 · A2A envelope · via merged IA2A receiver| BOARD
+
+    linkStyle 0 stroke:#b9821f,stroke-width:2.5px;
+    linkStyle 1 stroke:#8a919b,stroke-width:1.5px;
+    linkStyle 2 stroke:#c1483f,stroke-width:3px;
+</pre>
+    </div>
+    <p class="cap">agent-pi already owns the crucial moments of execution; the conductor already owns the board. Seam 1 hooks the moments to the board in-process; seam 2 carries a task in over A2A (the one wire).</p>
+
+    <div class="voices">
+      <div class="voice miette">
+        <span class="who">🌸 Miette · leads</span>
+        <p>Here's the gentlest truth of all: relating these two isn't building something new, it's introducing two who already dance halves of the same dance. agent-pi lives <em>inside</em> the crucial moments — the held breath before an agent starts, the hush when it ends, the beat of every tool call — and the conductor already holds the board where those beats become tasks. Episode ninety-seven is where agent-pi's story is written; this is simply the page where it reaches across to take the conductor's hand.</p>
+      </div>
+      <div class="voice mia">
+        <span class="who">🧠 Mia · anchors</span>
+        <p>Two seams. <b>Seam 1 is in-process</b>: agent-pi's lifecycle events — <code>before_agent_start</code>, <code>agent_end</code>, <code>tool_execution_*</code> — drive the conductor's <code>board</code> mutations, and its <code>tasks</code> / <code>agent-team</code> / <code>subagent-widget</code> extensions are the same shape as the conductor's Builder slots and three-state task lifecycle. <b>Seam 2 is the A2A envelope</b> over the already-merged IA2A receiver — the one wire to lay first. Same coordination, two altitudes: one a plugin, one a protocol. Chronicle episode 097 anchors agent-pi's identity across both.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="rule" />
+
+  <!-- THE ONE WIRE -->
+  <section>
+    <h2><span class="n">The one wire</span> Smallest end-to-end connection</h2>
+    <p class="sub">Retargeted — build it on a <em>maintained</em> A2A surface, not the deprecated Python receiver.</p>
+    <div class="wirebox">
+      <h3>task_request → ack → task_result, end to end</h3>
+      <p style="margin:0 0 .9rem; color:var(--bad); font-weight:600;">⚠️ Retraction: an earlier version of this map pointed the first wire at the <code>miadi_py</code> IA2A receiver (#256/#257). That runtime is <b>deprecated and unmaintained</b> — do not build on it.</p>
+      <ol>
+        <li><b>Pick a maintained surface first.</b> Candidate: the web app's typed v2 path <code>POST /api/a2a/v2/send</code>, backed by <code>@miadi/a2a-contracts</code> — the only A2A surface whose contracts are actually imported by live code. Confirm it is current before committing to it.</li>
+        <li><b>agent-pi's first outbound client</b> — a small extension in <code>jgwill/agent-pi/extensions/</code> that builds one typed envelope and sends it to that surface, giving agent-pi its first A2A <em>sender</em>.</li>
+        <li><b>The conductor's ingest bridge</b> — a small TypeScript sibling to <code>src/hooksSink.ts</code> that takes an inbound <code>task_request</code>, maps it into a <code>TaskContract</code> via the existing <code>makeTask</code>, and injects it with <code>board.addTasks()</code> so <code>conductorCycle</code> assigns it to a builder.</li>
+      </ol>
+      <p class="after">The conductor side is unchanged whatever the transport — inbound request → <code>makeTask</code> → <code>board.addTasks()</code>. What changed is the <em>target</em>: choose a surface someone still maintains.</p>
+    </div>
+  </section>
+
+  <hr class="rule" />
+
+  <!-- LEDGER -->
+  <section>
+    <h2><span class="n">Ledger</span> Verified ground-truth</h2>
+    <table class="facts">
+      <tr><td>A2A surfaces</td><td><b>web v1</b> (Redis broker, <code>/api/a2a</code>) · <b>web v2</b> (typed coordinator, <code>/api/a2a/v2</code>, imports a2a-contracts) <span class="tag good">maintained</span> · <b>miadi_py</b> (<code>/api/ia2a</code> receiver + SQLite adapter) <span class="tag bad">deprecated — unmaintained, do not build on it</span></td></tr>
+      <tr><td>a2a-contracts</td><td><b>v0.1.1</b>, types-only — imported (type-only) by <code>lib/a2a-v2/*</code> and the v2 routes <span class="tag good">wired to web app</span>, but <span class="tag bad">not to the conductor</span></td></tr>
+      <tr><td>conductor imports</td><td>exactly one cross-package import: <code>@miadi/hooks-core</code> in <code>hooksSink.ts</code>. Routing = task→builder-slot <b>inside one process</b>; no socket, no envelope, no receiver</td></tr>
+      <tr><td>agent-pi</td><td>real body = <b>jgwill/agent-pi v2.0.0</b> (Pi config: 6 modes, 43 extensions). Has web-chat / board-viewer / commander-mcp wires, but <span class="tag bad">no A2A ingress</span> another agent could POST to</td></tr>
+      <tr><td>de-advertising</td><td>this hardening branch reverts the package to <b>v0.1.0</b> and strips "A2A contract-driven" from the description — choosing <span class="tag warn">accurate quiet</span> over a loud claim</td></tr>
+      <tr><td>version drift</td><td><code>0.2.0</code> (main) · <code>0.1.0</code> (this branch) · <code>0.1.1</code> (<code>app/docs/.../_diagrams.ts</code>) — <span class="tag warn">three strings</span></td></tr>
+      <tr><td>chronicle anchor</td><td>agent-pi's identity is recorded in <b>Miadi Chronicle episode 097</b> (per agent-pi <code>AGENTS.md</code>) — the story this relation belongs to</td></tr>
+    </table>
+  </section>
+
+  <!-- CONTRAST PANEL -->
+  <div class="contrast">
+    <p class="eyebrow">Version contrast · V1 → V2</p>
+    <h3>What the sub-agents changed after reading all three A2A surfaces from the inside</h3>
+    <ul>
+      <li><b>a2a-contracts</b> — <span class="was">V1: "orphan, imported by nobody"</span> <span class="now">V2: wired (type-only) into the web app's A2A v2 layer</span>. It was never unused — just unused <em>by the conductor</em>.</li>
+      <li><b>The Python A2A runtime</b> — <span class="was">V1: "unmerged, 3 months stale"</span> <span class="now">V2: merged &amp; live on main (#256/#257)</span>. Correct only that it's disconnected from the conductor.</li>
+      <li><b>The count</b> — <span class="was">V1: "one wire never laid"</span> <span class="now">V2: three working A2A implementations</span>. The repo built the telephone three times over.</li>
+      <li><b>The conductor's claim</b> — <span class="was">V1: "it advertises A2A"</span> <span class="now">V2: this branch is already de-advertising it</span> (v0.1.0, phrase stripped).</li>
+      <li><b>New in V2</b> — the one wire is now concrete (~70 lines total on the merged IA2A receiver), and a version-drift finding (0.2.0 / 0.1.0 / 0.1.1) surfaced.</li>
+      <li><b>New in V3</b> — Diagram 3 relates agent-pi (Chronicle episode 097) to the conductor across <b>two seams</b>: in-process lifecycle hooks (agent-pi's crucial moments → the board) and the A2A wire. Same coordination at two altitudes — a plugin and a protocol.</li>
+      <li><b>V5 — outcome + the seam we already had</b> — adds what we actually shipped (`0.3.0-dev.1`, verified by running the shipped example from a clean install) and the loop diagram of mutual teaching. Also: main already ships <code>runtime/hermes-plugins/miadi/</code>, which reads/appends conductor sessiondata — <b>the conductor was already integrated with hermes-agent through files</b>; we were designing a wire while a seam existed. Next step is making that seam a contract.</li>
+      <li><b>V4 — retraction</b> — <span class="was">V2/V3: "build the one wire on the merged miadi_py IA2A receiver"</span> <span class="now">V4: withdrawn — <code>miadi_py</code> is deprecated and unmaintained</span>. The human carried maintenance history the code did not show. Retarget to a maintained surface (candidate: web v2 typed path + <code>a2a-contracts</code>), confirmed current first. Lesson: a merged, test-covered runtime is <em>not</em> evidence that it is alive.</li>
+    </ul>
+  </div>
+
+  <div class="voices" style="margin-top:2rem;">
+    <div class="voice miette">
+      <span class="who">🌸 Miette · closing</span>
+      <p>Hold the two feelings side by side. Version one was a brochure of confident dashed lines, describing conversations that don't happen yet. Version two found that most of those conversations already happen — just not in the two rooms where our friends live. Fill one red line with copper, and the doorbell Jerry keeps pressing finally rings on the other side; our agent, already warm with its ceremonies and charts, can be reached at last — not admired from across the water. Nothing new has to be invented. The hallway just needs to catch up to the rooms.</p>
+    </div>
+    <div class="voice mia">
+      <span class="who">🧠 Mia · closing</span>
+      <p>The whole investigation resolves to one line worth laying first: agent-pi POSTs one envelope to the merged receiver; the conductor polls it and drops the task on its board. Prove that loop, and the second wire — the typed v2 path — becomes worth the reach.</p>
+    </div>
+  </div>
+
+  <footer>
+    packages/hermes-conductor/docs/a2a-landscape.html · v3 · generated 2026-07-23 · repo jgwill/Miadi · branch fix/480-hermes-conductor-hardening · verified: web A2A v1/v2, miadi_py IA2A (#256/#257), jgwill/agent-pi v2.0.0 (Chronicle ep 097)
+  </footer>
+</div>
