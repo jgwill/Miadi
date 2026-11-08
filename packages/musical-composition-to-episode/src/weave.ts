@@ -28,7 +28,7 @@ import {
   type RelateResult,
   type WeaveEnvOptions,
 } from "@miadi/inquiry-weave"
-import { parse, stringify } from "yaml"
+import { Document, isMap, parseDocument } from "yaml"
 
 import { classifyComposition, type CompositionAssessment } from "./classify.js"
 import { readComposition, type CompositionSource } from "./manifest.js"
@@ -254,6 +254,11 @@ export function deriveEpisodeSlug(compositionSlug: string): string {
  * Merge composition provenance into episode.yaml without overwriting anything
  * a human wrote. Only the three keys this package owns are ever replaced; every
  * other key is left exactly as found, including ones we would have written.
+ *
+ * "Exactly as found" includes how it was written: the file is edited as a YAML
+ * document, so a quoted `added: '2026-10-31T07:59:41.823Z'`, a comment or a key
+ * order survives the weave. Re-serialising a parsed object dropped the quotes,
+ * and a YAML 1.1 reader then took those strings for dates (0.3.11).
  */
 async function applyEpisodeOverlay(
   episode: EpisodeIdentity,
@@ -262,12 +267,12 @@ async function applyEpisodeOverlay(
 ): Promise<void> {
   const manifestPath = join(episode.dir, "episode.yaml")
 
-  let manifest: Record<string, unknown> = {}
+  let doc = new Document({})
   let manifestExisted = true
   try {
-    const parsed = parse(await readFile(manifestPath, "utf8"))
-    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
-      manifest = parsed as Record<string, unknown>
+    const parsed = parseDocument(await readFile(manifestPath, "utf8"))
+    if (parsed.errors.length === 0 && isMap(parsed.contents)) {
+      doc = parsed
     } else {
       diagnostics.push("episode.yaml is not a mapping; composition provenance appended fresh.")
     }
@@ -284,7 +289,7 @@ async function applyEpisodeOverlay(
   // which reads as "has a manifest" to every checker while remaining invisible
   // to the wheel and to /chronicle, and blocks `mkepisode --adopt` from ever
   // repairing it. Seed only what is absent; never overwrite what was authored.
-  if (!manifestExisted || manifest.episode === undefined) {
+  if (!manifestExisted || !doc.has("episode")) {
     const identity: Record<string, unknown> = {
       episode: episode.number,
       title: episode.slug ?? episode.name,
@@ -294,19 +299,19 @@ async function applyEpisodeOverlay(
       status: "vessel",
     }
     for (const [key, value] of Object.entries(identity)) {
-      if (value !== undefined && manifest[key] === undefined) manifest[key] = value
+      if (value !== undefined && !doc.has(key)) doc.set(key, value)
     }
   }
 
-  manifest.source_composition = overlay.source_composition
-  manifest.projection = overlay.projection
-  if (overlay.musical !== undefined) manifest.composition_musical = overlay.musical
+  doc.set("source_composition", doc.createNode(overlay.source_composition))
+  doc.set("projection", doc.createNode(overlay.projection))
+  if (overlay.musical !== undefined) doc.set("composition_musical", doc.createNode(overlay.musical))
 
-  if (overlay.lineage !== undefined && manifest.lineage === undefined) {
-    manifest.lineage = overlay.lineage
+  if (overlay.lineage !== undefined && !doc.has("lineage")) {
+    doc.set("lineage", doc.createNode(overlay.lineage))
   } else if (overlay.lineage !== undefined) {
     diagnostics.push("episode.yaml already carries lineage; the authored value was kept.")
   }
 
-  await writeFile(manifestPath, stringify(manifest), "utf8")
+  await writeFile(manifestPath, doc.toString(), "utf8")
 }

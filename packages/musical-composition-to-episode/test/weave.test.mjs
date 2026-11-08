@@ -213,3 +213,31 @@ test("an authored manifest keeps every field it already carried", async () => {
   assert.equal(after.title, before.title)
   assert.equal(after.status, before.status)
 })
+
+test("every key it does not own is left exactly as written: quotes, comments and order survive the weave", async () => {
+  const roots = await setup("ep097-ceremony")
+  const first = await weaveComposition({ ...baseOptions(roots), number: 97 })
+  const { writeFile } = await import("node:fs/promises")
+  const manifestPath = join(first.episode.dir, "episode.yaml")
+  const before = await readFile(manifestPath, "utf8")
+  // An authored block the weave must not touch, written the way the chronicle writes it.
+  const authored = [
+    "# Written by hand; the weave must keep this line.",
+    "rispecs:",
+    "  - ref: 'rise://jgwill/episodes/miadi-chronicle/x/rispecs/y'",
+    "    commit: 'c2d8f717'",
+    "    added: '2026-10-31T07:59:41.823Z'",
+    "",
+  ].join("\n")
+  await writeFile(manifestPath, before + authored, "utf8")
+
+  await weaveComposition({ ...baseOptions(roots), number: 97 })
+  const after = await readFile(manifestPath, "utf8")
+
+  assert.ok(after.includes(authored.trimEnd()), "the authored block is byte-for-byte the same, quotes and comment included")
+  const keys = (text) => text.split("\n").filter((line) => /^[a-z_]+:/.test(line)).map((line) => line.split(":")[0])
+  assert.deepEqual(keys(after), keys(before + authored), "no key moved")
+  const reread = parse(after)
+  assert.equal(typeof reread.rispecs[0].added, "string")
+  assert.equal(reread.source_composition.manifest, "composition.json")
+})
