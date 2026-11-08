@@ -81,6 +81,7 @@
     "@miadi/ncp-wampum-bridge": "^0.1.1",
     "@miadi/reference-ui": "workspace:*",
     "@miadi/relational-git-repository-mapper": "workspace:*",
+    "@miadi/squares-ui": "workspace:*",
     "@miadi/stateloom-canvas": "^0.1.9",
     "@miadi/stateloom-protocol": "^0.1.16",
     "@miadi/stateloom-react": "^0.1.10",

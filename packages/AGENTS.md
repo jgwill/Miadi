@@ -67,6 +67,7 @@ listed, read them from the manifest. Folders with no `package.json` at their roo
 | `@miadi/plan-insight` | Capability-injected plan interpretation and relational carriage for existing Miette perspective files. |
 | `@miadi/reference-ui` | Render Miadi references — miadi-chronicle:<episode>, miadi-foundation:<slug>, miadi-ceremony:<id>, miadi-circle:<id> — as chips and cards in any host. |
 | `@miadi/rispecs-builder` | Compile a repository's RISE specifications into deterministic Markdown context for humans and agents. |
+| `@miadi/squares-ui` | Move through an episode's record non-linearly: squares side by side, one per thread or per session, that open onto their beats in date order, lights that brighten every square a thread, a state, a day or a citation touches, the parallel perspectives on one beat, and someone's proposed grouping of the beats for the author to accept or rearrange. |
 | `@miadi/stcbots` | Experimental stub: the four GitHub handles (@stcgoal, @stcissue, @stcmastery, @stckin) for contributing to a structural tension chart, as a shared vocabulary. |
 | `@miadi/termux-motion` | An Android phone in Termux takes the stage as the movement sender — the succession of the deprecated iOS MotionSender. |
 | `@miadi/tide` | Typed client boundary for the ironsilk `tide` runtime. |

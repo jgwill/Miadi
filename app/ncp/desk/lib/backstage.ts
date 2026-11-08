@@ -21,8 +21,8 @@ export interface BackstageItem {
   label: string
   /** A little of what the address holds, for reading. Never written into a card. */
   excerpt?: string
-  /** For a thread: its beats, as the record keeps them. */
-  beats?: { ref: string; what: string }[]
+  /** For a thread: its beats, as the record keeps them, with the day and session when the record names them. */
+  beats?: { ref: string; what: string; date?: string; session?: string }[]
   /** For a thread: its state; for a take: its date. */
   note?: string
 }
@@ -66,7 +66,11 @@ function threads(dir: string, at: string): BackstageItem[] {
         label: `${code} · ${str(thread.thread) ?? "thread"}`,
         excerpt: str(thread.wanted_result) ? clip(String(thread.wanted_result)) : undefined,
         note: str(thread.state),
-        beats: list(thread.beats).map((beat) => ({ ref: String(beat.ref ?? ""), what: String(beat.what ?? "") })),
+        beats: list(thread.beats).map((beat) => {
+          const date = str(beat.date) ?? str(beat.at)
+          const session = str(beat.session)
+          return { ref: String(beat.ref ?? ""), what: String(beat.what ?? ""), ...(date ? { date } : {}), ...(session ? { session } : {}) }
+        }),
       },
     ]
   })

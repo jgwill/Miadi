@@ -181,6 +181,9 @@ importers:
       '@miadi/relational-git-repository-mapper':
         specifier: workspace:*
         version: link:packages/relational-git-repository-mapper
+      '@miadi/squares-ui':
+        specifier: workspace:*
+        version: link:packages/squares-ui
       '@miadi/stateloom-canvas':
         specifier: ^0.1.9
         version: 0.1.9(react@19.2.8)
@@ -1389,6 +1392,27 @@ importers:
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1
+      react:
+        specifier: ^19
+        version: 19.3.0
+      react-dom:
+        specifier: ^19
+        version: 19.3.0(react@19.3.0)
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/squares-ui:
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.3
+      '@types/react':
+        specifier: ^19
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.2.3(@types/react@19.2.17)
       react:
         specifier: ^19
         version: 19.3.0
