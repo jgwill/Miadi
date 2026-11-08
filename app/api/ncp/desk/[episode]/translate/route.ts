@@ -6,10 +6,11 @@
 // words. One model call per distinct text and language, remembered while the
 // server runs. Ref: jgwill/Miadi#780.
 import { createHash } from "node:crypto"
-import Anthropic from "@anthropic-ai/sdk"
+import type Anthropic from "@anthropic-ai/sdk"
 import { apiKey, liveDisabled } from "@/app/ncp/lib/agent-turn"
 import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
 import { DeskError, resolveDeskEpisode } from "@/app/ncp/desk/lib/desk-store"
+import { createMessage } from "@/lib/llm-gateway"
 
 export const dynamic = "force-dynamic"
 
@@ -38,17 +39,20 @@ export async function POST(request: Request, { params }: Context) {
     if (!apiKey()) throw new DeskError(503, "No model key is configured (NCP_ANTHROPIC_KEY or ANTHROPIC_API_KEY).")
     if (!caller.agentLive && !caller.sharedWriter) throw new DeskError(403, "A translation calls a model: it needs a person holding “Ask the story agents”, or the writer token.")
 
-    const client = new Anthropic({ apiKey: apiKey() })
-    const response = await client.messages.create({
-      model: MODEL,
-      max_tokens: 4000,
-      system: [
-        `Translate the text the user sends into ${LANGUAGES[to]}.`,
-        "Keep its line breaks, lists, names, addresses (miadi-chronicle:…, jgwill/…@…), commit hashes and code as they are.",
-        "If it is already in that language, return it unchanged. Return only the translation.",
-      ].join(" "),
-      messages: [{ role: "user", content: text }],
-    })
+    const { message: response } = await createMessage(
+      apiKey(),
+      {
+        model: MODEL,
+        max_tokens: 4000,
+        system: [
+          `Translate the text the user sends into ${LANGUAGES[to]}.`,
+          "Keep its line breaks, lists, names, addresses (miadi-chronicle:…, jgwill/…@…), commit hashes and code as they are.",
+          "If it is already in that language, return it unchanged. Return only the translation.",
+        ].join(" "),
+        messages: [{ role: "user", content: text }],
+      },
+      { name: "ncp-desk-translate", tags: ["ncp", "desk"], metadata: { episode: ref } },
+    )
     const translated = response.content
       .filter((block): block is Anthropic.TextBlock => block.type === "text")
       .map((block) => block.text)

@@ -2,7 +2,7 @@
 // (credential in a cookie) and `/api/ncp/agent` (bearer token). Each door decides
 // whether a live call is allowed; everything after that decision is here, so the
 // two cannot drift into answering differently.
-import Anthropic from "@anthropic-ai/sdk"
+import type Anthropic from "@anthropic-ai/sdk"
 import {
   DEFAULT_PERSONA_ORDER,
   PERSONAS,
@@ -18,6 +18,7 @@ import {
   type PersonaId,
 } from "@miadi/ncp-story-studio/agents"
 import type { StoryProject } from "@miadi/ncp-story-studio/store"
+import { createMessage, gatewayTraceAddress } from "@/lib/llm-gateway"
 
 export const MODEL_ID = process.env.NCP_AGENT_MODEL ?? "claude-haiku-5-5"
 
@@ -57,7 +58,8 @@ export interface AgentAnswer {
   text: string
   segments?: MessageSegment[]
   unresolved: string[]
-  provenance: { model_id: string; context_mode: string; context_characters: number }
+  /** `trace` is the address of the turn's record, when the gateway kept one. */
+  provenance: { model_id: string; context_mode: string; context_characters: number; trace?: string }
   live: boolean
   reason?: string
   /** Who could speak in this turn. */
@@ -66,27 +68,45 @@ export interface AgentAnswer {
 
 class AnthropicAgentModel implements AgentModel {
   readonly id = MODEL_ID
-  private readonly client = new Anthropic({ apiKey: apiKey() })
+  trace: string | null = null
+  private readonly labels: { sessionId?: string; metadata: Record<string, string> }
+
+  constructor(labels: { sessionId?: string; metadata: Record<string, string> }) {
+    this.labels = labels
+  }
 
   async generate(input: { system: string; history: { role: "user" | "model"; text: string }[]; prompt: string }) {
-    const response = await this.client.messages.create({
-      model: MODEL_ID,
-      max_tokens: 16000,
-      system: input.system,
-      messages: [
-        ...input.history.map((turn) => ({
-          role: turn.role === "model" ? ("assistant" as const) : ("user" as const),
-          content: turn.text,
-        })),
-        { role: "user" as const, content: input.prompt },
-      ],
-    })
-    return response.content
+    const { message, traceId } = await createMessage(
+      apiKey(),
+      {
+        model: MODEL_ID,
+        max_tokens: 16000,
+        system: input.system,
+        messages: [
+          ...input.history.map((turn) => ({
+            role: turn.role === "model" ? ("assistant" as const) : ("user" as const),
+            content: turn.text,
+          })),
+          { role: "user" as const, content: input.prompt },
+        ],
+      },
+      {
+        name: "ncp-studio-turn",
+        sessionId: this.labels.sessionId,
+        tags: ["ncp", "studio"],
+        metadata: this.labels.metadata,
+      },
+    )
+    this.trace = traceId ? gatewayTraceAddress(traceId) : null
+    return message.content
       .filter((block): block is Anthropic.TextBlock => block.type === "text")
       .map((block) => block.text)
       .join("\n")
   }
 }
+
+/** What a conversation's id may be, since it travels in a header and comes from the browser. */
+const SESSION_ID = /^[\w.:-]{1,200}$/
 
 /** The reading positions a project brings with it, beyond the three built in. */
 export function guestsOf(project: StoryProject): Persona[] {
@@ -105,6 +125,8 @@ export interface TurnInput {
   message: string
   history?: AgentTurn[]
   personas?: PersonaId[]
+  /** The conversation this turn belongs to. It is the session's id at the provider. */
+  sessionId?: string
   /** False when the caller asked for a dry run. */
   wantsLive: boolean
   /** Why a live call is not allowed, when it is not. */
@@ -143,7 +165,17 @@ export async function takeTurn(input: TurnInput): Promise<AgentAnswer> {
     }
   }
 
-  const response = await runAgentTurn(new AnthropicAgentModel(), {
+  // The trace says how much of the story the turn carried, and how, without holding the story.
+  const carried = buildLatticeContext(input.project.document.story)
+  const model = new AnthropicAgentModel({
+    sessionId: typeof input.sessionId === "string" && SESSION_ID.test(input.sessionId) ? input.sessionId : undefined,
+    metadata: {
+      project: input.project.project_id,
+      context_mode: carried.mode,
+      context_characters: String(carried.characters),
+    },
+  })
+  const response = await runAgentTurn(model, {
     story: input.project.document.story,
     message: input.message,
     history: input.history,
@@ -158,7 +190,7 @@ export async function takeTurn(input: TurnInput): Promise<AgentAnswer> {
     unresolved: response.links
       .filter((link: LinkCheck) => !link.resolved)
       .map((link: LinkCheck) => `${link.link.kind}:${link.link.id}`),
-    provenance: response.provenance,
+    provenance: model.trace ? { ...response.provenance, trace: model.trace } : response.provenance,
     live: true,
     roster: cards,
   }

@@ -3,6 +3,9 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 /**
+ * @deprecated An early prototype. Nothing in the app or its libraries imports it, and its model,
+ * `claude-sonnet-4-5-20250929`, retires on 2026-11-30. Upgrade it or remove it before relying on it.
+ *
  * AgentExecutor - TypeScript-based agent execution with MCP support
  *
  * Replaces the broken Python subprocess architecture with native TypeScript
@@ -299,6 +302,8 @@ const AGENT_TYPE_TO_PERSONA: Record<string, string> = {
 
 /**
  * AgentExecutor Class
+ *
+ * @deprecated See the note at the top of this file.
  */
 export class AgentExecutor {
   private anthropic: Anthropic;

@@ -1,0 +1,31 @@
+{
+  "schema_version": 10,
+  "root_pde_id": "2b1f3315-a634-4d3e-ae0d-a20ce3dca47e",
+  "origin": {
+    "user": "jgi",
+    "host": "hu",
+    "platform": "linux",
+    "miaco_version": "0.20.6",
+    "git": {
+      "commit": "1ffdc705d2e4683caed025736e5225ebf2408ba8",
+      "branch": "feature/llm-gateway-factory-calls",
+      "dirty": false
+    },
+    "invoked_by": {
+      "kind": "agent",
+      "evidence": [
+        "env:CLAUDECODE",
+        "env:CLAUDE_CODE_ENTRYPOINT",
+        "no-tty:stdin"
+      ]
+    }
+  },
+  "engine": "claude",
+  "model": "opus",
+  "session_id": "7913cef5-23f8-4375-8f1b-23265784e828",
+  "session_id_source": "engine",
+  "strategy": "standard",
+  "strategy_pass_count": 1,
+  "created_at": "2026-11-08T14:18:06.837Z",
+  "updated_at": "2026-11-08T14:18:07.443Z"
+}
