@@ -3,7 +3,7 @@
 // A reading aid: what arrived at the desk, in the author's other language.
 // The translation is shown under the original and never kept; the original
 // stays the record. Ref: jgwill/Miadi#780.
-import { Languages, LoaderCircle } from "lucide-react"
+import { CircleX, Languages, LoaderCircle } from "lucide-react"
 import { useState } from "react"
 
 type Language = "fr" | "en"
@@ -54,14 +54,14 @@ export function Translated({ text, api, query, enabled }: { text: string; api: s
             disabled={busy !== null}
             aria-pressed={shown?.to === to}
             lang={to}
-            className="miadi-press inline-flex min-h-8 items-center gap-1.5 rounded border border-slate-700 px-2 py-1 text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:text-slate-500"
+            className="miadi-press inline-flex min-h-[34px] items-center gap-1.5 rounded border border-slate-700 px-2 py-1 text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:text-slate-500"
           >
             {busy === to ? <LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" strokeWidth={1.9} aria-hidden="true" /> : <Languages className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />}
             {shown?.to === to ? LABELS[to].hide : LABELS[to].ask}
           </button>
         ))}
       </div>
-      {error && <p className="mt-1 text-rose-300">{error}</p>}
+      {error && <p className="mt-1 flex items-center gap-1.5 text-rose-300" role="alert"><CircleX className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />{error}</p>}
       {shown && (
         <div lang={shown.to} className="mt-1 rounded border border-slate-800 bg-slate-950 p-2">
           <p className="whitespace-pre-wrap text-sm text-slate-100">{shown.text}</p>

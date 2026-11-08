@@ -118,6 +118,38 @@ try {
     await page.screenshot({ path: `${OUT}/6-new-${width}.png` })
     note(`${width}: horizontal overflow ${await overflow(page)}px`)
 
+    // 5c. Two states that need another person or a failure, drawn by changing what the doors answer in this browser only:
+    // the conversation as another reader of the ceremony sees it, and an ask that fails.
+    await page.route("**/api/circles/memory/conversations/**", async (route) => {
+      if (route.request().method() !== "GET") return route.continue()
+      const res = await route.fetch()
+      const body = await res.json()
+      if (Array.isArray(body.turns) && body.turns.length) {
+        const t = body.turns[body.turns.length - 1]
+        t.asked_by = "node:human:0:another"; t.asked_by_name = "Ava"
+        body.can = { reply: false, reply_refused: "Asking the memory is a permission given in /admin; you can read this conversation.", rename: false, share: false, remove: false }
+        body.held_by = "node:human:0:another"
+      }
+      await route.fulfill({ response: res, json: body })
+    })
+    await page.goto(`${BASE}/ceremony/${encodeURIComponent(CEREMONY)}?conversation=${encodeURIComponent(CONV)}`, { waitUntil: "domcontentloaded" })
+    await page.locator('[data-mw-part="thread"]').first().waitFor()
+    await page.locator('[data-mw-part="composer"]').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${OUT}/5c-other-reader-${width}.png` })
+    note(`${width}: as another reader: asker named ${await page.locator('[data-mw-part="asker"]').count()}, ask again ${await page.getByRole("button", { name: "Ask again" }).count()}`)
+    await page.unroute("**/api/circles/memory/conversations/**")
+    await page.route(`**/api/ceremony/${CEREMONY}/memory`, (route) => route.request().method() === "POST" ? route.fulfill({ status: 503, json: { error: "The memory could not be reached. Try again in a moment." } }) : route.continue())
+    await page.goto(`${BASE}/ceremony/${encodeURIComponent(CEREMONY)}?conversation=${encodeURIComponent(CONV)}`, { waitUntil: "domcontentloaded" })
+    const box2 = page.getByLabel("Your question to the memory")
+    await box2.waitFor()
+    await box2.fill("Does this fail?")
+    await box2.press("Enter")
+    await page.locator('[data-mw-part="error"]').waitFor({ timeout: 60000 }).catch(() => note(`${width}: no error shown`))
+    await page.locator('[data-mw-part="error"]').scrollIntoViewIfNeeded().catch(() => {})
+    await page.screenshot({ path: `${OUT}/5d-error-${width}.png` })
+    await page.unroute(`**/api/ceremony/${CEREMONY}/memory`)
+
     // 6. Home: the sheet (wide) or the drawer (phone), with every conversation listed.
     await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" })
     const launcher = page.getByRole("button", { name: /Ask your circles. memory, or continue a conversation/ }).filter({ visible: true }).first()
@@ -136,6 +168,17 @@ try {
     await page.waitForTimeout(600)
     await page.screenshot({ path: `${OUT}/7b-home-refused-${width}.png` })
     note(`${width}: home on a ceremony conversation: ${(await page.getByRole("dialog").locator('[data-mw-part="composerFoot"]').innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 120)}; dialogs open ${await page.getByRole("dialog").count()}`)
+
+    // 6c. The Search Center: the memory answer links the conversation it kept.
+    await page.goto(`${BASE}/search?q=${encodeURIComponent("how a cycle of work closes")}`, { waitUntil: "domcontentloaded" })
+    const askCircles = page.getByRole("button", { name: /Ask your circles:/ })
+    if (await askCircles.waitFor({ timeout: 90000 }).then(() => true).catch(() => false)) {
+      await askCircles.click()
+      await page.getByRole("link", { name: /kept as a conversation/ }).waitFor({ timeout: 180000 }).catch(() => note(`${width}: no kept-conversation link`))
+      await page.getByRole("link", { name: /kept as a conversation/ }).scrollIntoViewIfNeeded().catch(() => {})
+      await page.screenshot({ path: `${OUT}/8-search-${width}.png` })
+      note(`${width}: search center links the kept conversation: ${await page.getByRole("link", { name: /kept as a conversation/ }).count()}`)
+    } else note(`${width}: search center offered no memory question`)
 
     // 7. The desk's memory tab.
     if (EPISODE) {

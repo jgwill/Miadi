@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { ArrowUpRight, BrainCircuit, Check, ChevronRight, RotateCcw, Save } from "lucide-react";
+import { ArrowUpRight, BrainCircuit, Check, ChevronRight, CircleX, Save, Undo2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
@@ -35,7 +35,7 @@ interface PromptState {
   url?: string | null;
 }
 
-const row = "miadi-press inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-2.5 text-xs disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a843]";
+const row = "miadi-press inline-flex min-h-[34px] items-center gap-1.5 rounded-md border px-2.5 text-xs disabled:cursor-not-allowed disabled:text-[#737373] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a843]";
 
 /** The memory's prompt template: read it, change it for your next asks, or save it as a new version (admins). */
 function PromptEditor({ template, setTemplate }: { template: string | null; setTemplate: (t: string | null) => void }) {
@@ -90,7 +90,7 @@ function PromptEditor({ template, setTemplate }: { template: string | null; setT
             )}
             {template !== null && (
               <button type="button" className={row} onClick={() => { setTemplate(null); setDraft(saved.text); setStatus(null); }}>
-                <RotateCcw className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />Back to the saved one
+                <Undo2 className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />Back to the saved one
               </button>
             )}
             {saved.url && (
@@ -99,10 +99,12 @@ function PromptEditor({ template, setTemplate }: { template: string | null; setT
               </a>
             )}
           </div>
-          {status && <p className={status.tone === "error" ? "text-xs text-destructive" : "text-xs text-muted-foreground"} role="status">{status.text}</p>}
+          {status && (status.tone === "error"
+            ? <p className="flex items-center gap-1.5 text-xs text-red-700 dark:text-[#ff7b72]" role="alert"><CircleX className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />{status.text}</p>
+            : <p className="text-xs text-muted-foreground" role="status">{status.text}</p>)}
         </div>
       )}
-      {!saved && status && <p className="border-t p-3 text-xs text-destructive">{status.text}</p>}
+      {!saved && status && <p className="flex items-center gap-1.5 border-t p-3 text-xs text-red-700 dark:text-[#ff7b72]" role="alert"><CircleX className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />{status.text}</p>}
     </details>
   );
 }
@@ -155,7 +157,7 @@ export function CirclesMemory({ layout, circles, className }: CirclesMemoryProps
       <div className={className}>
         {launcher}
         <Drawer open={open} onOpenChange={setOpen}>
-          <DrawerContent className="max-h-[94vh]">
+          <DrawerContent className="max-h-[94vh] focus:outline-none focus-visible:outline-none">
             <DrawerHeader className="text-left">
               <DrawerTitle>Your circles&apos; memory</DrawerTitle>
               <DrawerDescription>{reach}</DrawerDescription>
@@ -177,7 +179,7 @@ export function CirclesMemory({ layout, circles, className }: CirclesMemoryProps
       </CardHeader>
       <CardContent>{launcher}</CardContent>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetContent side="right" className="w-full overflow-y-auto focus:outline-none focus-visible:outline-none sm:max-w-xl">
           <SheetHeader className="text-left">
             <SheetTitle>Your circles&apos; memory</SheetTitle>
             <SheetDescription>{reach}</SheetDescription>

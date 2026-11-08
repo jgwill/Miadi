@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Quote } from "lucide-react"
 import { Translated } from "./translated"
-import { DeskHear, DeskRecord } from "./desk-voice"
+import { DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
 import { MemoryConversationPanel } from "@/components/memory/memory-conversation"
 import { OutsideMark, useOutside } from "@/components/writing-host"
@@ -103,9 +103,9 @@ export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: 
         linkTo={outside}
         outsideMark={<OutsideMark />}
         placeholder="Qu'est-ce qui a été dit du sanctuaire dans nos cercles ?"
+        footnote={null}
         voice={{
-          record: canRecord ? (append, busy) => <DeskRecord endpoint={`${api}/transcribe${query}`} disabled={busy} labels={{ record: "Record the question" }} onText={(t) => append(appendSaid("", t.text))} /> : undefined,
-          hear: (text) => <DeskHear text={text} />,
+          record: canRecord ? (append, busy) => <DeskRecord endpoint={`${api}/transcribe${query}`} disabled={busy} labels={{ record: "Record" }} onText={(t) => append(appendSaid("", t.text))} /> : undefined,
         }}
         renderAfterAnswer={(t) => (t.answer ? <Translated text={t.answer} api={api} query={query} enabled /> : null)}
         renderSourceActions={(s) =>

@@ -16,6 +16,7 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
+  Activity,
   ArrowUpRight,
   Check,
   ChevronLeft,
@@ -111,14 +112,14 @@ const CLASSES: ConversationClassNames = {
   listSearch: "relative flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-background px-2.5 text-muted-foreground focus-within:border-[#d4a843]",
   input: "min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground",
   listItems: "space-y-1",
-  listItem: "flex flex-wrap items-center gap-0.5 rounded-[10px] border bg-card py-[3px] pl-2.5 pr-[3px] data-[active=true]:border-[#d4a843]",
+  listItem: "group flex flex-wrap items-center gap-0.5 rounded-[10px] border bg-card py-[3px] pl-2.5 pr-[3px] data-[active=true]:border-[#d4a843]",
   listOpen: "miadi-press grid min-h-[34px] min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 rounded-md py-1 text-left text-sm text-foreground",
   listTitle: "min-w-0 truncate",
-  listFacts: "miadi-facts col-start-2 flex min-w-0 flex-wrap items-center font-mono text-[11px] text-muted-foreground tabular-nums",
-  listActions: "flex shrink-0",
+  listFacts: "miadi-facts col-start-2 flex min-w-0 items-center overflow-hidden whitespace-nowrap font-mono text-[11px] text-muted-foreground tabular-nums",
+  listActions: "flex shrink-0 md:invisible md:group-hover:visible md:group-focus-within:visible md:group-data-[active=true]:visible",
   listUnfold: "flex basis-full flex-wrap items-center justify-between gap-2 border-t border-[#d4a843] px-1 pb-1 pt-2 text-sm",
   listEmpty: "px-1 text-sm text-muted-foreground",
-  thread: "max-h-[min(68vh,46rem)] space-y-5 overflow-y-auto overscroll-contain pr-1",
+  thread: "space-y-5",
   group: "space-y-2",
   question: "ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md border bg-muted/60 px-3.5 py-2 text-sm",
   asker: "mb-0.5 block text-[11px] text-muted-foreground",
@@ -171,7 +172,7 @@ export interface MemoryConversationPanelProps {
   placeholder?: string;
   /** "split": the conversations beside the thread on a wide screen. "stack": folded above it. */
   layout?: "split" | "stack";
-  /** Under the box: the prompt in use, or anything else the place says. */
+  /** Under the box: the prompt in use, or anything else the place says. `null` says nothing; absent, the reach replies keep. */
   footnote?: ReactNode;
   className?: string;
   /** A surface with its own look (the Author's Desk): classes laid over Miadi's, part by part. */
@@ -192,11 +193,12 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
   const { ask, listQuery, extra, here, shareIn, starter, groupByCircle, placeholder, layout = "split", footnote, className, voice, renderAfterAnswer, renderSourceActions, linkTo, outsideMark, everywhere = false, canStart = true } = props;
   const LIST = props.listBase ?? LIST_DEFAULT;
   const classes = useMemo<ConversationClassNames>(() => {
-    if (!props.classNames) return CLASSES;
-    const out: ConversationClassNames = { ...CLASSES };
-    for (const [k, v] of Object.entries(props.classNames) as [keyof ConversationClassNames, string][]) out[k] = cn(CLASSES[k], v);
+    const base: ConversationClassNames = layout === "split" ? { ...CLASSES, thread: cn(CLASSES.thread, "md:max-h-[min(68vh,46rem)] md:overflow-y-auto md:pr-1") } : CLASSES;
+    if (!props.classNames) return base;
+    const out: ConversationClassNames = { ...base };
+    for (const [k, v] of Object.entries(props.classNames) as [keyof ConversationClassNames, string][]) out[k] = cn(base[k], v);
     return out;
-  }, [props.classNames]);
+  }, [props.classNames, layout]);
   const [initial] = useState<string | null>(() => props.initial ?? (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("conversation")));
   const [listOpen, setListOpen] = useState(false);
   // The reader's wheel id; null for a sign-in that keeps no conversation (a legacy shared token).
@@ -254,6 +256,22 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
   const active = state.active as Active | null;
   const can = active?.can;
   const holds = !!can?.share;
+  // Why the box is closed, when it is: a sign-in that keeps nothing, a reply the door refuses here, or no right to start one.
+  const closed = me === null
+    ? "Sign in as a person to keep conversations with the memory."
+    : active && can && !can.reply
+      ? (can.reply_refused ?? "Only the one who holds this conversation continues it.")
+      : !active && !canStart
+        ? "Asking the memory is a permission given in /admin; you can read the conversations shared here."
+        : null;
+  // A conversation refused here because it lives elsewhere links to where it is continued.
+  const continueAt = active && can && !can.reply && can.reply_refused?.startsWith("This conversation is continued where it was opened")
+    ? active.opened_from?.startsWith("chronicle:")
+      ? linkTo?.(`/ncp/desk/${encodeURIComponent(active.opened_from.slice("chronicle:".length))}?conversation=${encodeURIComponent(active.id)}`) ?? `/ncp/desk/${encodeURIComponent(active.opened_from.slice("chronicle:".length))}?conversation=${encodeURIComponent(active.id)}`
+      : active.opened_from
+        ? `/ceremony/${encodeURIComponent(active.opened_from)}?conversation=${encodeURIComponent(active.id)}`
+        : `/?conversation=${encodeURIComponent(active.id)}`
+    : null;
 
   const labels: Partial<ConversationLabels> = {
     search: "Search",
@@ -261,7 +279,7 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
       <span className="block space-y-1.5">
         <span className="flex gap-2"><Trash2 className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Delete “{s.title}” and its {s.turn_count} {s.turn_count === 1 ? "turn" : "turns"}.</span>
         <span className="flex gap-2 text-red-700 dark:text-[#ff7b72]"><TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />This cannot be undone.</span>
-        <span className="flex gap-2 text-muted-foreground"><ArrowUpRight className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Its traces stay in the tracing project; they are a record of what was asked, not a copy you can restore.</span>
+        <span className="flex gap-2 text-muted-foreground"><Activity className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Its traces stay in the tracing project; they are a record of what was asked, not a copy you can restore.</span>
       </span>
     ),
     unshareFirst: "It is shared in a ceremony. Stop sharing it before deleting it.",
@@ -293,7 +311,7 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
   );
 
   return (
-    <div className={cn(layout === "split" ? "grid gap-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]" : "space-y-3", className)}>
+    <div className={cn(layout === "split" ? "grid gap-4 md:grid-cols-[minmax(0,17.5rem)_minmax(0,1fr)]" : "space-y-3", className)}>
       {layout === "split" && <aside className="hidden min-w-0 md:sticky md:top-20 md:block md:self-start" aria-label="Your conversations with the memory">{list}</aside>}
       {/* Folded above the thread: on a phone in the split layout, and always in the stacked one. One row per conversation, so the open one is not listed twice. */}
       <div className={cn("rounded-[10px] border", layout === "split" && "md:hidden")}>
@@ -355,18 +373,11 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
           icons={ICONS}
           classNames={classes}
           labels={labels}
-          disabledReason={(() => {
-            const why = me === null
-              ? "Sign in as a person to keep conversations with the memory."
-              : active && can && !can.reply
-                ? (can.reply_refused ?? "Only the one who holds this conversation continues it.")
-                : !active && !canStart
-                  ? "Asking the memory is a permission given in /admin; you can read the conversations shared here."
-                  : null;
-            return why ? <span className="inline-flex items-center gap-1.5"><CircleSlash className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />{why}</span> : null;
-          })()}
-          renderActions={({ append, busy }) => (voice?.record ? voice.record(append, busy) : <SayIt onText={(text) => append(appendSaid("", text))} disabled={busy} />)}
-          footnote={footnote ?? (active ? <ReachLine active={active} /> : null)}
+          disabledReason={closed ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5"><CircleSlash className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />{closed}{continueAt && <a href={continueAt} className="miadi-press inline-flex items-center gap-1 rounded px-1 text-foreground underline-offset-2 hover:underline">Continue it there<ArrowUpRight className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" /></a>}</span> : null}
+          renderActions={({ append, busy }) => (voice?.record ? voice.record(append, busy || !!closed) : <SayIt onText={(text) => append(appendSaid("", text))} disabled={busy || !!closed} />)}
+          footnote={state.busy === "ask"
+            ? <span className="inline-flex items-center gap-1.5 text-foreground" role="status"><LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" strokeWidth={1.9} aria-hidden="true" />The memory is reading…</span>
+            : footnote !== undefined ? footnote : (active ? <ReachLine active={active} /> : null)}
         />
       </section>
     </div>
@@ -428,14 +439,14 @@ function ActiveBar({ active, holds, shareIn, busy, onNew, onShare, newHiddenWide
     <div className={cn("rounded-[10px] border", (sharing || unsharing) && "border-[#d4a843]")}>
       <div className="flex min-h-10 flex-wrap items-center gap-1 py-[3px] pl-2.5 pr-[3px]">
         <MessagesSquare className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.9} aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={active.title}>{active.title}</span>
+        <span className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-medium leading-snug" title={active.title}>{active.title}</span>
         <span className="miadi-facts flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
           <span>{active.turns.length} {active.turns.length === 1 ? "turn" : "turns"}</span>
           {active.shared_in && <span className="inline-flex items-center gap-1"><Users className="size-3.5" strokeWidth={1.9} aria-hidden="true" />{sharedElsewhere ? "shared in another ceremony" : "shared here"}</span>}
         </span>
         {active.session_url && (
           <a href={active.session_url} target="_blank" rel="noreferrer" className={iconButton} aria-label="Open this conversation's traces" title="Its traces in the tracing project">
-            <ArrowUpRight className="size-4" strokeWidth={1.9} aria-hidden="true" />
+            <Activity className="size-4" strokeWidth={1.9} aria-hidden="true" />
           </a>
         )}
         {holds && shareIn && !active.shared_in && (
@@ -495,13 +506,14 @@ function TurnFacts({ turn, prev }: { turn: ViewTurn; prev: ViewTurn | null }) {
   const promptChanged = !!prev && !!p && (!before || before.source !== p.source || before.version !== p.version);
   const facts: string[] = [];
   if (!prev) {
-    if (reach) facts.push(reach);
-    facts.push(`${turn.reached.ceremonies} ${turn.reached.ceremonies === 1 ? "ceremony" : "ceremonies"} reached`);
+    // "this ceremony" is already its count; a wider reach says how many it held.
+    if (reach) facts.push(turn.view?.reach_kind === "ceremony" || !turn.reached.ceremonies ? reach : `${reach}: ${turn.reached.ceremonies} ${turn.reached.ceremonies === 1 ? "ceremony" : "ceremonies"}`);
+    else facts.push(`${turn.reached.ceremonies} ${turn.reached.ceremonies === 1 ? "ceremony" : "ceremonies"}`);
     if (which) facts.push(which);
   } else if (promptChanged && which) facts.push(which);
   if (!facts.length && !turn.retry_of) return null;
   return (
-    <span className="miadi-facts mt-1 flex flex-wrap justify-end font-mono text-[10px] text-muted-foreground tabular-nums">
+    <span className="miadi-facts mt-1 flex justify-end overflow-hidden whitespace-nowrap font-mono text-[10px] text-muted-foreground tabular-nums">
       {facts.map((f) => <span key={f}>{f}</span>)}
       {turn.retry_of && <span className="inline-flex items-center gap-0.5"><RotateCcw className="size-3" strokeWidth={1.9} aria-hidden="true" />asked again</span>}
     </span>
