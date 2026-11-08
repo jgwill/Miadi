@@ -77,7 +77,8 @@ was meant.
 Given an address and a time (a commit's author date, a turn's timestamp), resolution
 answers the agent session ids the binding line holds for that account, host and name
 at that time, newest first. The answer says when nothing was bound, rather than
-choosing a neighbour. It is read under the same permission as the cockpit.
+choosing a neighbour. It is read under the factory's permission for reading a terminal,
+`tide_peek` (D3).
 
 ### S3. Doors
 
@@ -110,19 +111,32 @@ sessions. It acts on nothing.
 | code | proposal |
 |---|---|
 | P1 | Resolution in time (S2): a door and an `inquiry-weave resolve --at <time>` that read the binding line. |
-| P2 | The terminal front (D4): every host's terminals in one list, opening through each host's cockpit. Needs the name, its hosting and who may enter. |
+| P2 | The terminal front (D4): every host's terminals in one list, opening through each host's cockpit, for every person holding the permission, reading (`tide_peek`) apart from acting (`tide_deliver`, `tide_submit`) (D1). Needs its hosting. |
 | P3 | A desktop application for Ubuntu that takes the `miadi-*` schemes, with the web front behind it. |
 | P4 | Mentions as events (S5), joined to `rispecs/events/`. |
 | P5 | A review leads back through its chain (jgwill/Miadi#961), with this address as the link to the session. |
 
 ## Questions for the ceremony
 
-| code | question |
-|---|---|
-| Q1 | Is `terminal.sanctuaireagentique.com` the name of the terminal front, and is its first reader Guillaume alone? |
-| Q2 | Should a herdr pane have the same address form (`/tide?mux=herdr`), or an address of its own? |
-| Q3 | Who may resolve an address into agent sessions (S2): the cockpit's admins, or every person seated in the circle the session served? |
-| Q4 | Does an address in a public commit message need a safe form, as a screenwalk's safe title does, given that it names an account and a host? |
+Raised and answered on 2026-11-07 in miadi-ceremony://d52b9c16-34d2-4c20-99d7-6c5120bb680d,
+in the circle miadi-circle://circle:1794096289997:g8uo56, held by miadi-chronicle://557.
+Guillaume's answers are his words, relayed verbatim as his turns.
+
+| code | question | what was decided |
+|---|---|---|
+| Q1 | Is `terminal.sanctuaireagentique.com` the name of the terminal front, and is its first reader Guillaume alone? | D1 |
+| Q2 | Should a herdr pane have the same address form (`/tide?mux=herdr`), or an address of its own? | D2 |
+| Q3 | Who may resolve an address into agent sessions (S2): the cockpit's admins, or every person seated in the circle the session served? | D3 |
+| Q4 | Does an address in a public commit message need a safe form, as a screenwalk's safe title does, given that it names an account and a host? | open, asked again as Q4b |
+| Q4b | A commit message in a public repository can be read by anyone. The address in it names the account and the machine where the work ran. Is that acceptable for accountability, or should a public commit cite the session by an id that only the factory can turn back into the account, the machine and the session? | open |
+
+## Decisions
+
+| code | decision | Guillaume's words |
+|---|---|---|
+| D1 | The terminal front opens to every person who holds the permission on the platform. There are two capabilities: reading a terminal, which is observing, and writing, which is doing everything a terminal allows. The factory's `tide_peek` is the first, and `tide_deliver` with `tide_submit` the second. `terminal.sanctuaireagentique.com` stays the working name. | "everybody that has that permission on the platform. And there are the capability of reading terminal, which is basically observing, or actually writing and doing everything that is possible to do inside of terminals." |
+| D2 | tmux first. herdr does not yet have parity for restore and the rest of the work tmux supports. A factory install will let a person choose between the two. The address form for herdr stays a proposal until then. | "at the system level, when someone installed the factory, he would choose which of these two he prefers. But we are so not there yet" |
+| D3 | The factory's permissions decide who may resolve an address into agent sessions. Resolution follows `tide_peek` (S2), the mapping Mia proposed in the ceremony. | "There are sets of permissions inside the factory that I think are actually addressing that for now." |
 
 ## What a Deep Diver explainer would explore
 

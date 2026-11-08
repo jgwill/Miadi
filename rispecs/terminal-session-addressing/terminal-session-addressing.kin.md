@@ -44,4 +44,5 @@
 
 | decision | who holds it |
 |---|---|
-| Q1 to Q4 of the specification | Guillaume, in a ceremony on this specification |
+| D1 to D3, decided 2026-11-07 | Guillaume, in miadi-ceremony://d52b9c16-34d2-4c20-99d7-6c5120bb680d (circle miadi-circle://circle:1794096289997:g8uo56) |
+| Q4b, a public commit's citation | open in the same ceremony |
