@@ -1,0 +1,17 @@
+import { chromium } from "/a/src/Miadi/node_modules/@playwright/test/index.mjs"
+const browser = await chromium.launch({ channel: "chrome", headless: true })
+const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" })
+await context.request.post(`${process.env.BASE}/api/identity/login`, { data: { token: process.env.EH_TOKEN } })
+const page = await context.newPage()
+const errors = []
+page.on("pageerror", (e) => errors.push(e.message))
+await page.goto(`${process.env.BASE}/ncp/desk/2026-11-07-episode-573-closing-a-cycle-the-person-answers-the-agents-continue`, { waitUntil: "domcontentloaded", timeout: 180000 })
+await page.waitForTimeout(20000)
+const tab = page.getByRole("tab", { name: "Circle memory" })
+console.log("tabs", await tab.count())
+await tab.click()
+await page.waitForTimeout(8000)
+console.log("selected", await tab.getAttribute("aria-selected"), "composer", await page.getByLabel("Your question to the memory").count(), "reading", await page.getByText("Reading which circles you sit in").count(), "refusal", (await page.locator("p.text-sm.text-slate-300").allInnerTexts()).slice(0,3))
+await page.screenshot({ path: "peek-desk.png" })
+console.log("errors", errors.join(" | ").slice(0, 500))
+await browser.close()

@@ -1,17 +1,22 @@
 "use client"
 
-// "Ask the circle's memory" at the Author's Desk: the talking circle's memory
-// (jgwill/Miadi#690), reached from the desk's episode, one circle, or all the
-// author's circles. The answer is material to read; a ceremony it drew on can
-// be cited on the open card by its address. Nothing else is kept. Record puts
-// a spoken question in the box and Hear reads the answer. Ref: jgwill/Miadi#780,
-// jgwill/Miadi#884.
-import { useEffect, useState } from "react"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
+// "Talk with the circle's memory" at the Author's Desk: the talking circle's
+// memory (jgwill/Miadi#690), reached from the desk's episode, one circle, or
+// all the author's circles. The author asks, reads the answer, and replies to
+// it; the conversations are kept by the wheel, private to the author and opened
+// from this episode, so they can come back to them (Q2, 2026-11-07,
+// jgwill/medicine-wheel#174). An answer is material to read: it enters the
+// writing when the author cites a ceremony it drew on on the open card. Record
+// puts a spoken question in the box, Hear reads an answer, and an answer can be
+// read translated. The conversation is drawn by the panel the ceremony room and
+// the home page share (components/memory/memory-conversation.tsx), in the
+// desk's own look. Ref: jgwill/Miadi#780, jgwill/Miadi#884.
+import { useCallback, useEffect, useState } from "react"
+import { Quote } from "lucide-react"
 import { Translated } from "./translated"
 import { DeskHear, DeskRecord } from "./desk-voice"
 import { appendSaid } from "@/components/voice/voice"
+import { MemoryConversationPanel } from "@/components/memory/memory-conversation"
 import { OutsideMark, useOutside } from "@/components/writing-host"
 
 type Scope = "episode" | "circle" | "mine"
@@ -22,27 +27,35 @@ interface Reach {
   mine: number
 }
 
-interface Answer {
-  mode: string
-  answer: string | null
-  note: string | null
-  reached: number
-  sources: { id: string; speaker: string; speaker_kind: string | null; content: string; created_at: string | null; ceremony: { id: string; title: string; timestamp: string } | null }[]
+/** The desk's look laid over the shared panel, part by part. */
+const DESK = {
+  listItem: "border-slate-800 bg-slate-950 data-[active=true]:border-indigo-400",
+  listOpen: "text-slate-200",
+  listSearch: "border-slate-700 bg-slate-950 focus-within:border-indigo-400",
+  input: "text-slate-100 placeholder:text-slate-500",
+  listFacts: "text-slate-400",
+  listUnfold: "border-indigo-400 text-slate-200",
+  listEmpty: "text-slate-400",
+  question: "border-slate-700 bg-slate-900 text-slate-100",
+  asker: "text-slate-400",
+  answerBody: "text-slate-100",
+  composer: "border-slate-700 bg-slate-950 focus-within:border-indigo-400",
+  composerInput: "text-slate-100 placeholder:text-slate-500",
+  composerFoot: "text-slate-400",
+  send: "bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:outline-indigo-300",
+  confirm: "bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:outline-indigo-300",
+  iconButton: "text-slate-300 hover:text-white focus-visible:outline-indigo-300",
+  pager: "text-slate-400",
+  pending: "text-slate-300",
+  error: "text-rose-300",
 }
 
-/** A projected turn reads "[direction] title\ndescription\n\nprose"; show what was said. */
-const said = (content: string) => content.replace(/^\[[a-z]+\]\s[^\n]*\n/, "").trim()
-
-export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: { api: string; query: string; canCite: boolean; onCite: (address: string) => void; canRecord?: boolean }) {
+export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: { api: string; query: string; canCite: boolean; onCite: (address: string) => void; canRecord?: boolean; episode?: string }) {
   const outside = useOutside()
   const [reach, setReach] = useState<Reach | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [scope, setScope] = useState<Scope>("mine")
   const [circle, setCircle] = useState("")
-  const [question, setQuestion] = useState("")
-  const [answer, setAnswer] = useState<Answer | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
@@ -64,25 +77,7 @@ export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: 
     }
   }, [api, query])
 
-  async function ask() {
-    setBusy(true)
-    setError(null)
-    try {
-      const r = await fetch(`${api}/memory${query}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question, scope, ...(scope === "circle" ? { circle } : {}) }),
-      })
-      const body = await r.json().catch(() => ({}))
-      if (!r.ok) {
-        setError(body.message ?? body.error ?? `Refused (${r.status}).`)
-        return
-      }
-      setAnswer(body)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const extra = useCallback(() => ({ scope, ...(scope === "circle" ? { circle } : {}) }), [scope, circle])
 
   if (refusal) return <p className="text-sm text-slate-300">{refusal}</p>
   if (!reach) return <p className="text-sm text-slate-400">Reading which circles you sit in…</p>
@@ -96,102 +91,61 @@ export function MemoryPanel({ api, query, canCite, onCite, canRecord = false }: 
   return (
     <div className="space-y-3">
       <p className="text-xs text-slate-300">
-        What was said in the circles, asked from your desk. The answer is material to read; cite a ceremony it drew on to keep it with a card.
+        What was said in the circles, asked from your desk. Reply to an answer to go further; your conversations stay with this episode, for you alone. Cite a ceremony an answer drew on to keep it with a card.
       </p>
-      <div role="radiogroup" aria-label="How far the memory reaches" className="space-y-1">
-        {options.map((o) => (
-          <label key={o.value} className={`flex items-start gap-2 text-sm ${o.disabled ? "text-slate-500" : "text-slate-200"}`}>
-            <input type="radio" name="memory-scope" value={o.value} checked={scope === o.value} disabled={o.disabled} onChange={() => setScope(o.value)} className="mt-1" />
-            <span>
-              {o.label}
-              <span className="block text-xs text-slate-400">{o.hint}</span>
-            </span>
-          </label>
-        ))}
-      </div>
-      {scope === "circle" && (
-        <select
-          aria-label="Which circle"
-          value={circle}
-          onChange={(e) => setCircle(e.target.value)}
-          className="w-full min-w-0 rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200"
-        >
-          {reach.circles.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name.slice(0, 60)} ({c.ceremonies})
-            </option>
-          ))}
-        </select>
-      )}
-      <textarea
-        aria-label="Question for the circle's memory"
-        value={question}
-        onChange={(e) => setQuestion(e.target.value)}
-        rows={3}
-        maxLength={2000}
+      <MemoryConversationPanel
+        ask={`${api}/memory${query}`}
+        listBase={`${api}/memory/conversations`}
+        listQuery=""
+        extra={extra}
+        layout="stack"
+        classNames={DESK}
+        linkTo={outside}
+        outsideMark={<OutsideMark />}
         placeholder="Qu'est-ce qui a été dit du sanctuaire dans nos cercles ?"
-        className="w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-slate-100"
-      />
-      <div className="flex flex-wrap items-start gap-2">
-        {canRecord && <DeskRecord endpoint={`${api}/transcribe${query}`} disabled={busy} labels={{ record: "Record the question" }} onText={(t) => setQuestion((prior) => appendSaid(prior, t.text))} />}
-        <button
-          type="button"
-          onClick={ask}
-          disabled={busy || !question.trim() || (scope === "circle" && !circle)}
-          className="min-h-10 rounded bg-indigo-600 px-3 py-1.5 text-sm text-white disabled:opacity-60"
-        >
-          {busy ? "Asking…" : "Ask the circle's memory"}
-        </button>
-      </div>
-      {error && <p className="text-sm text-rose-300">{error}</p>}
-      {answer && (
-        <div className="space-y-2 rounded border border-slate-800 bg-slate-950 p-3">
-          <p className="text-xs text-slate-400">
-            Reached {answer.reached} ceremon{answer.reached === 1 ? "y" : "ies"} · {answer.mode}
-          </p>
-          {answer.answer ? (
-            <>
-              {/* The memory answers in markdown, as the ceremony's own panel renders it. */}
-              <div className="space-y-2 text-sm text-slate-100 [&_li]:ml-4 [&_ol]:list-decimal [&_ul]:list-disc [&_strong]:text-white">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer.answer}</ReactMarkdown>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <DeskHear text={answer.answer} />
-              </div>
-              <Translated text={answer.answer} api={api} query={query} enabled />
-            </>
-          ) : (
-            <p className="text-sm text-slate-300">{answer.note ?? "The memory has nothing to say about that yet."}</p>
-          )}
-          {answer.sources.length > 0 && (
-            <ul className="space-y-2">
-              {answer.sources.map((s) => (
-                <li key={s.id} className="rounded border border-slate-800 p-2 text-xs">
-                  <p className="text-slate-400">
-                    {s.speaker || "the wheel"}
-                    {s.speaker_kind ? ` (${s.speaker_kind})` : ""}
-                    {s.created_at ? ` · ${new Date(s.created_at).toLocaleString()}` : ""}
-                  </p>
-                  <p className="mt-1 line-clamp-4 whitespace-pre-wrap text-sm text-slate-200">{said(s.content)}</p>
-                  {s.ceremony && (
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <a href={outside(`/ceremony/${encodeURIComponent(s.ceremony.id)}`)} target="_blank" rel="noreferrer" className="text-indigo-300 hover:underline">
-                        {s.ceremony.title}
-                        <OutsideMark />
-                      </a>
-                      {canCite && (
-                        <button type="button" onClick={() => onCite(`miadi-ceremony:${s.ceremony!.id}`)} className="min-h-8 rounded border border-slate-700 px-2 text-slate-300 hover:text-white">
-                          Cite this ceremony on the open card
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </li>
+        voice={{
+          record: canRecord ? (append, busy) => <DeskRecord endpoint={`${api}/transcribe${query}`} disabled={busy} labels={{ record: "Record the question" }} onText={(t) => append(appendSaid("", t.text))} /> : undefined,
+          hear: (text) => <DeskHear text={text} />,
+        }}
+        renderAfterAnswer={(t) => (t.answer ? <Translated text={t.answer} api={api} query={query} enabled /> : null)}
+        renderSourceActions={(s) =>
+          canCite && s.ceremony ? (
+            <button type="button" onClick={() => onCite(`miadi-ceremony:${s.ceremony!.id}`)} className="miadi-press inline-flex min-h-8 items-center gap-1.5 rounded border border-slate-700 px-2 text-xs text-slate-300 hover:text-white">
+              <Quote className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+              Cite this ceremony on the open card
+            </button>
+          ) : null
+        }
+        starter={
+          <div className="space-y-2">
+            <div role="radiogroup" aria-label="How far a new conversation reaches" className="space-y-1">
+              {options.map((o) => (
+                <label key={o.value} className={`flex items-start gap-2 text-sm ${o.disabled ? "text-slate-500" : "text-slate-200"}`}>
+                  <input type="radio" name="memory-scope" value={o.value} checked={scope === o.value} disabled={o.disabled} onChange={() => setScope(o.value)} className="mt-1" />
+                  <span>
+                    {o.label}
+                    <span className="block text-xs text-slate-400">{o.hint}</span>
+                  </span>
+                </label>
               ))}
-            </ul>
-          )}
-        </div>
-      )}
+            </div>
+            {scope === "circle" && (
+              <select
+                aria-label="Which circle"
+                value={circle}
+                onChange={(e) => setCircle(e.target.value)}
+                className="w-full min-w-0 rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200"
+              >
+                {reach.circles.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name.slice(0, 60)} ({c.ceremonies})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        }
+      />
     </div>
   )
 }

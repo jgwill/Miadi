@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BrainCircuit, KeyRound, Link2, Search, Telescope } from "lucide-react";
+import { ArrowUpRight, BrainCircuit, KeyRound, Link2, MessagesSquare, Search, Telescope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -175,6 +175,9 @@ function ResearchResults({ query }: { query: string }) {
   );
 }
 
+/** The conversation the home door kept this question in (jgwill/medicine-wheel#174). */
+const conversationOf = (r: MemoryAnswer): string | null => ((r as MemoryAnswer & { conversation?: { id?: string } }).conversation?.id ?? null);
+
 function MemoryResult({ query }: { query: string }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<MemoryAnswer | null>(null);
@@ -194,6 +197,13 @@ function MemoryResult({ query }: { query: string }) {
         {!result && <Button type="button" variant="secondary" onClick={ask} disabled={busy} className="h-auto min-h-11 whitespace-normal text-left">{busy ? "The memory is thinking…" : `Ask your circles: “${query}”`}</Button>}
         {error && <p className="text-destructive" role="alert">{error}</p>}
         {result && <><MemoryAnswerView result={result} reachLabel="every circle you sit in" groupByCircle /><MemoryPromptLine result={result} /></>}
+        {result && conversationOf(result) && (
+          <Link href={`/?conversation=${encodeURIComponent(conversationOf(result)!)}`} className="miadi-press flex min-h-10 items-center gap-2 rounded-[10px] border px-2.5 text-sm">
+            <MessagesSquare className="size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">Kept as a conversation: reply to it on your home page</span>
+            <ArrowUpRight className="size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+          </Link>
+        )}
       </CardContent>
     </Card>
   );

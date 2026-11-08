@@ -1,19 +1,23 @@
 // GET  /api/ncp/desk/<episode>/memory   how far the circle's memory can reach from this desk
-// POST /api/ncp/desk/<episode>/memory   { question, scope: "episode" | "circle" | "mine", circle? }
+// POST /api/ncp/desk/<episode>/memory   { question, scope: "episode" | "circle" | "mine", circle?, conversation?, retry_of? }
 //
 // The talking circle's "Ask the circle's memory" (app/api/ceremony/[id]/memory,
 // jgwill/Miadi#690), asked from the Author's Desk. At the desk there is no one
 // ceremony, so the reach is: the ceremonies held about this desk's episode, one
 // circle the author sits in, or all the author's circles. Miadi decides which
 // ceremonies that is, by the ceremony page's own read rule, and the wheel
-// answers within them. The answer is material: nothing of it is kept at the
-// desk unless the author cites a ceremony on a card (P3). Asking is the
-// permission `ask_memory`, the author's own desk only. Ref: jgwill/Miadi#780.
+// answers within them. The answer is material: it enters the writing only when
+// the author cites a ceremony on a card (P3). Since 2026-11-07 the author's
+// questions are kept as conversations by the wheel, private to them and opened
+// from this episode (`chronicle:<episode>`), so the author can reply to an
+// answer and come back to it (Q2, jgwill/Miadi#690, jgwill/medicine-wheel#174).
+// Asking is the permission `ask_memory`, the author's own desk only. Ref: jgwill/Miadi#780.
 import { NextResponse } from "next/server"
 import { circleFromNode } from "@medicine-wheel/community-identity"
 import { requireIdentity, wheelFailure } from "@/lib/identity"
 import { ceremonyReader } from "@/lib/ceremony-access"
-import { ceremonyHeadline } from "@/lib/ceremony-view"
+import { currentMemoryTemplate } from "@/lib/memory-prompt-store"
+import { askAndKeep, circlesById, conversationToContinue, reachKindOf, refusalOf } from "@/lib/memory-conversations"
 import { wheel } from "@/lib/wheel"
 import { deskCaller, deskErrorResponse } from "@/app/ncp/desk/lib/caller"
 import { DeskError, resolveDeskEpisode } from "@/app/ncp/desk/lib/desk-store"
@@ -77,9 +81,16 @@ export async function POST(request: Request, { params }: Context) {
     if ("response" in who) return who.response
     const body = await request.json().catch(() => null)
     const question = typeof body?.question === "string" ? body.question.trim() : ""
-    if (!question) throw new DeskError(400, "Ask a question.")
+    const retryOf = typeof body?.retry_of === "string" && body.retry_of.trim() ? body.retry_of.trim() : null
+    const conversationId = typeof body?.conversation === "string" && body.conversation.trim() ? body.conversation.trim() : null
+    if (!question && !retryOf) throw new DeskError(400, "Ask a question.")
     if (question.length > MAX_QUESTION) throw new DeskError(400, `A question holds at most ${MAX_QUESTION} characters.`)
-    const scope = body?.scope === "circle" || body?.scope === "mine" ? body.scope : "episode"
+    const place = { kind: "desk" as const, episode: who.episode.name }
+    const conversation = conversationId ? await conversationToContinue(who.identity, conversationId, place) : null
+    const asked = reachKindOf(conversation, body?.scope === "circle" || body?.scope === "mine" ? body.scope : "episode")
+    const scope = asked === "circle" || asked === "mine" ? asked : "episode"
+    // A reply keeps the circle its conversation was opened with.
+    const circle = conversation && typeof conversation.metadata?.circle === "string" ? (conversation.metadata.circle as string) : typeof body?.circle === "string" ? body.circle : ""
 
     let reach: Ceremony[]
     if (scope === "episode") {
@@ -88,42 +99,34 @@ export async function POST(request: Request, { params }: Context) {
         ceremonyReader(who.identity),
       )
     } else if (scope === "circle") {
-      const circle = typeof body?.circle === "string" ? body.circle : ""
       if (!circle) throw new DeskError(400, "Name the circle to ask.")
       // Only a circle the author sits in, and only its ceremonies they may read.
       reach = await keep(((await wheel().ceremonies.list({ circle_id: circle, limit: "all" })).items as Ceremony[]), ceremonyReader(who.identity, { seatOnly: true }))
     } else {
       reach = await keep((await wheel().ceremonies.list({ limit: "all" })).items as Ceremony[], ceremonyReader(who.identity, { seatOnly: true }))
     }
-    if (reach.length === 0) {
-      return NextResponse.json({ mode: "empty", answer: null, note: "No ceremony you may read is held there yet.", scope, reached: 0, sources: [] }, { headers: { "cache-control": "no-store" } })
-    }
-    const held = new Map(reach.map((c) => [c.id, c]))
-    const out = await wheel().memory.ask({ question, scope: { ceremonies: [...held.keys()] }, reasoning_level: "low", limit: 8 })
-    return NextResponse.json(
-      {
-        mode: out.mode,
-        answer: out.answer ?? null,
-        note: out.note ?? null,
-        scope,
-        reached: reach.length,
-        sources: out.sources.map((s) => {
-          const ceremonyOf = s.ceremony_id ? held.get(s.ceremony_id) : undefined
-          return {
-            id: `${s.provider}:${s.wheel_id}`,
-            kind: s.wheel_kind,
-            speaker: s.speaker_name ?? s.speaker ?? "",
-            speaker_kind: s.speaker_kind ?? null,
-            content: s.excerpt,
-            created_at: s.at ?? null,
-            ceremony: ceremonyOf ? { id: ceremonyOf.id, title: ceremonyHeadline(ceremonyOf).title, timestamp: ceremonyOf.timestamp } : null,
-          }
-        }),
-      },
-      { headers: { "cache-control": "no-store" } },
-    )
+    // An empty reach is still a turn: the wheel answers "empty" and the thread says so, as at the other doors.
+    const [circles, saved] = await Promise.all([circlesById(), currentMemoryTemplate()])
+    const out = await askAndKeep({
+      identity: who.identity,
+      place,
+      question,
+      conversation,
+      retryOf,
+      reach,
+      reachKind: scope,
+      circles,
+      template: { text: saved.text, name: saved.name, version: saved.version, source: saved.source },
+      traceName: "desk-memory-ask",
+      tags: ["miadi", "circle-memory", "desk"],
+      limit: 8,
+      ...(scope === "circle" && !conversation ? { metadata: { circle } } : {}),
+    })
+    return NextResponse.json(out, { headers: { "cache-control": "no-store" } })
   } catch (error) {
     if (error instanceof DeskError) return deskErrorResponse(error)
+    const refused = refusalOf(error)
+    if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status })
     return wheelFailure(error, "desk memory")
   }
 }

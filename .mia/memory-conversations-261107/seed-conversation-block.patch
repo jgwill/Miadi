@@ -1,0 +1,178 @@
+diff --git a/lib/memory-prompt.ts b/lib/memory-prompt.ts
+index 5746fd64..e66a3398 100644
+--- a/lib/memory-prompt.ts
++++ b/lib/memory-prompt.ts
+@@ -9,6 +9,12 @@
+  * @miadi/tracing-langfuse's write door; the built-in one below answers when
+  * the provider has none or cannot be reached. jgwill/Miadi#884
+  *
++ * A conversation with the memory (lib/memory-chats.ts) sends its earlier
++ * turns with each reply, as {{conversation}}: a template that does not name
++ * it gets them before its own text. The whole prompt stays within
++ * MAX_PROMPT, which Honcho's dialectic accepts (10,000 characters); older
++ * turns are left out first. jgwill/Miadi#690
++ *
+  * Dependency-free apart from types, so tests/memory-prompt.test.mjs can
+  * compile it alone.
+  */
+@@ -17,9 +23,15 @@ export const MEMORY_PROMPT_NAME = "circle-memory-ask"
+ export const MEMORY_PROMPT_DOMAIN = "ceremony"
+ export const MEMORY_PROMPT_LABEL = "production"
+ export const MAX_TEMPLATE = 8000
++/** The longest prompt sent: Honcho's dialectic takes 10,000 characters, less a margin. */
++export const MAX_PROMPT = 9500
++const TURN_QUESTION_CHARS = 600
++const TURN_ANSWER_CHARS = 1500
+ 
+ export const DEFAULT_MEMORY_TEMPLATE = `You are the memory of the talking circles {{person}} sits in. Your answer may draw only on what was said and written in {{ceremonies}} ceremonies of {{circles}} circles: {{circle_names}}.
+ 
++{{conversation}}
++
+ {{person}} asks: {{question}}
+ 
+ Answer in the language of the question. Name the circle and the person behind each thing you draw on. When the circles hold nothing about it, say so plainly instead of guessing.`
+@@ -31,15 +43,27 @@ export const MEMORY_PROMPT_VARIABLES: Record<string, string> = {
+   circles: "how many circles the answer may draw on",
+   ceremonies: "how many ceremonies the answer may draw on",
+   circle_names: "the names of those circles, up to twelve",
++  conversation: "the earlier turns of this conversation, empty on its first question",
+   today: "today's date, YYYY-MM-DD",
+ }
+ 
++/** One earlier turn of a conversation, as the prompt shows it. */
++export interface ConversationTurn {
++  /** Who asked it. */
++  by: string
++  question: string
++  /** The memory's reasoned answer; null when it answered with the closest words only. */
++  answer: string | null
++}
++
+ export interface MemoryPromptValues {
+   question: string
+   person: string
+   circles: number
+   ceremonies: number
+   circle_names: string[]
++  /** Earlier turns, oldest first. */
++  conversation?: ConversationTurn[]
+   today?: string
+ }
+ 
+@@ -59,10 +83,38 @@ export function templateProblem(template: string): string | null {
+   return null
+ }
+ 
++const cut = (text: string, max: number) => {
++  const t = text.trim()
++  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t
++}
++
++/**
++ * The earlier turns as one block, newest kept first when they do not all fit
++ * in `budget` characters, shown oldest first. Empty when there are none or
++ * none fits.
++ */
++export function conversationBlock(turns: readonly ConversationTurn[], budget: number): string {
++  if (!turns.length) return ""
++  const head = "Earlier in this conversation (it says what the next question refers to; the answer still draws on the circles):"
++  const kept: string[] = []
++  let used = head.length
++  for (let i = turns.length - 1; i >= 0; i--) {
++    const t = turns[i]
++    const line = `${t.by} asked: ${cut(t.question, TURN_QUESTION_CHARS)}\nThe memory answered: ${t.answer?.trim() ? cut(t.answer, TURN_ANSWER_CHARS) : "(no reasoned answer; it showed the closest words)"}`
++    if (used + line.length + 2 > budget) break
++    kept.unshift(line)
++    used += line.length + 2
++  }
++  if (!kept.length) return ""
++  const left = turns.length - kept.length
++  return [head, ...(left ? [`(${left} earlier ${left === 1 ? "turn is" : "turns are"} left out.)`] : []), ...kept].join("\n\n")
++}
++
+ /**
+  * The template with its variables filled. A template that never names
+  * {{question}} gets the question appended, so the person's words always reach
+- * the memory.
++ * the memory. Earlier turns go where {{conversation}} stands, or before the
++ * template when it does not name it, in what MAX_PROMPT leaves.
+  */
+ export function renderMemoryPrompt(template: string, values: MemoryPromptValues): string {
+   const names = values.circle_names.slice(0, 12)
+@@ -73,7 +125,17 @@ export function renderMemoryPrompt(template: string, values: MemoryPromptValues)
+     ceremonies: String(values.ceremonies),
+     circle_names: names.length ? `${names.join("; ")}${values.circle_names.length > names.length ? `; and ${values.circle_names.length - names.length} more` : ""}` : "none named",
+     today: values.today ?? new Date().toISOString().slice(0, 10),
++    conversation: "",
++  }
++  const named = templateVariables(template)
++  const fill = () => {
++    const out = template.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (whole, name: string) => (name in filled ? filled[name] : whole))
++    return named.includes("question") ? out : `${out.trimEnd()}\n\n${filled.question}`
+   }
+-  const out = template.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (whole, name: string) => (name in filled ? filled[name] : whole))
+-  return templateVariables(template).includes("question") ? out : `${out.trimEnd()}\n\n${filled.question}`
++  const bare = fill()
++  const block = conversationBlock(values.conversation ?? [], MAX_PROMPT - bare.length - 2)
++  if (!block) return named.includes("conversation") ? bare.replace(/\n{3,}/g, "\n\n") : bare
++  if (!named.includes("conversation")) return `${block}\n\n${bare}`
++  filled.conversation = block
++  return fill()
+ }
+diff --git a/tests/memory-prompt.test.mjs b/tests/memory-prompt.test.mjs
+index 78dfd005..2df6f2f3 100644
+--- a/tests/memory-prompt.test.mjs
++++ b/tests/memory-prompt.test.mjs
+@@ -16,7 +16,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..")
+ const outDir = mkdtempSync(join(tmpdir(), "miadi-memory-prompt-test-"))
+ execSync(`npx tsc lib/memory-prompt.ts --outDir ${outDir} --module es2022 --target es2022 --moduleResolution bundler --skipLibCheck`, { cwd: repoRoot, stdio: "inherit" })
+ writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
+-const { DEFAULT_MEMORY_TEMPLATE, renderMemoryPrompt, templateProblem, templateVariables } = await import(pathToFileURL(join(outDir, "memory-prompt.js")).href)
++const { DEFAULT_MEMORY_TEMPLATE, MAX_PROMPT, conversationBlock, renderMemoryPrompt, templateProblem, templateVariables } = await import(pathToFileURL(join(outDir, "memory-prompt.js")).href)
+ 
+ let passed = 0
+ const test = (name, fn) => { fn(); passed++; console.log(`ok - ${name}`) }
+@@ -49,5 +49,43 @@ test("an unknown variable, an empty or an oversized template is refused with the
+   assert.deepEqual(templateVariables("{{question}} {{person}} {{ question }}"), ["question", "person"])
+ })
+ 
++const turns = [
++  { by: "Guillaume", question: "What did we commit to?", answer: "Mia committed to the chat history." },
++  { by: "Guillaume", question: "Who else?", answer: null },
++]
++
++test("a first question leaves no conversation and no blank gap in the built-in template", () => {
++  const out = renderMemoryPrompt(DEFAULT_MEMORY_TEMPLATE, values)
++  assert.ok(!out.includes("Earlier in this conversation"))
++  assert.ok(!/\n{3,}/.test(out))
++})
++
++test("earlier turns stand where {{conversation}} is, oldest first, before the new question", () => {
++  const out = renderMemoryPrompt(DEFAULT_MEMORY_TEMPLATE, { ...values, question: "Say more about the first.", conversation: turns })
++  const at = (s) => out.indexOf(s)
++  assert.ok(at("Earlier in this conversation") > 0)
++  assert.ok(at("Guillaume asked: What did we commit to?") < at("Guillaume asked: Who else?"))
++  assert.ok(at("The memory answered: Mia committed to the chat history.") > 0)
++  assert.ok(out.includes("(no reasoned answer; it showed the closest words)"))
++  assert.ok(at("Guillaume asked: Who else?") < at("Guillaume asks: Say more about the first."))
++})
++
++test("a template that does not name {{conversation}} gets the turns before its own text", () => {
++  const out = renderMemoryPrompt("{{person}} asks: {{question}}", { ...values, question: "And then?", conversation: turns })
++  assert.ok(out.startsWith("Earlier in this conversation"))
++  assert.ok(out.endsWith("Guillaume asks: And then?"))
++})
++
++test("a long conversation keeps the newest turns within MAX_PROMPT and says how many were left out", () => {
++  const long = Array.from({ length: 30 }, (_, i) => ({ by: "Guillaume", question: `Question ${i + 1} ${"q".repeat(400)}`, answer: `Answer ${i + 1} ${"a".repeat(2000)}` }))
++  const out = renderMemoryPrompt(DEFAULT_MEMORY_TEMPLATE, { ...values, conversation: long })
++  assert.ok(out.length <= MAX_PROMPT, `${out.length} > ${MAX_PROMPT}`)
++  assert.ok(out.includes("Question 30 "))
++  assert.ok(!out.includes("Question 1 "))
++  assert.match(out, /\((\d+) earlier turns are left out\.\)/)
++  assert.ok(out.includes("Guillaume asks: What did we commit to?"))
++  assert.equal(conversationBlock(long, 50), "")
++})
++
+ rmSync(outDir, { recursive: true, force: true })
+ console.log(`\n${passed} passed`)

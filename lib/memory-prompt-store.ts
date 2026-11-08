@@ -57,7 +57,7 @@ export async function saveMemoryTemplate(text: string, by: string, note?: string
 }
 
 /** The provider's page for a trace or a prompt version, when the project can be named. */
-export async function tracingPage(resource: "trace" | "prompt", id: string, version?: number): Promise<string | null> {
+export async function tracingPage(resource: "trace" | "prompt" | "session", id: string, version?: number): Promise<string | null> {
   try {
     return await createTracingService(new LangfuseProvider()).uiUrl(tracingReference(MEMORY_PROMPT_DOMAIN, resource, id, version))
   } catch {

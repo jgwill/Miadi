@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { circleFromNode } from "@medicine-wheel/community-identity";
-import { may, requireIdentity, wheelFailure } from "@/lib/identity";
+import { requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
-import { ceremonyHeadline } from "@/lib/ceremony-view";
-import { renderMemoryPrompt, templateProblem } from "@/lib/memory-prompt";
-import { currentMemoryTemplate, tracingPage, traceMemoryAsk } from "@/lib/memory-prompt-store";
+import { templateProblem } from "@/lib/memory-prompt";
+import { currentMemoryTemplate } from "@/lib/memory-prompt-store";
+import { askAndKeep, circlesById, conversationToContinue, refusalOf } from "@/lib/memory-conversations";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -22,7 +21,11 @@ const MAX_QUESTION = 2000;
  * (jgwill/medicine-wheel#171). Each ask is recorded as a trace in the
  * Ceremonial tracing project. jgwill/Miadi#884
  *
- *   POST /api/circles/memory  { question, circle_ids?: string[], template?: string }
+ *   POST /api/circles/memory  { question, circle_ids?: string[], template?: string, conversation?, retry_of? }
+ *
+ * Every question is a turn of a conversation the wheel keeps
+ * (jgwill/medicine-wheel#174): a new one, a reply (`conversation`), or the
+ * latest question asked again (`retry_of`). The earlier turns go with a reply.
  *
  * `template` replaces the saved template for this one ask, so a person can
  * try a wording before an admin saves it. Asking is `ask_memory` (jgwill/Miadi#698).
@@ -34,7 +37,9 @@ export async function POST(request: Request) {
   if (me.id.startsWith("system:")) return NextResponse.json({ error: "Sign in as a person to ask your circles" }, { status: 403 });
   const body = await request.json().catch(() => null);
   const question = typeof body?.question === "string" ? body.question.trim() : "";
-  if (!question) return NextResponse.json({ error: "Ask a question" }, { status: 400 });
+  const retryOf = typeof body?.retry_of === "string" && body.retry_of.trim() ? body.retry_of.trim() : null;
+  const conversationId = typeof body?.conversation === "string" && body.conversation.trim() ? body.conversation.trim() : null;
+  if (!question && !retryOf) return NextResponse.json({ error: "Ask a question" }, { status: 400 });
   if (question.length > MAX_QUESTION) return NextResponse.json({ error: `A question holds at most ${MAX_QUESTION} characters` }, { status: 400 });
   const narrowed: string[] | null = Array.isArray(body?.circle_ids) ? body.circle_ids.filter((c: unknown): c is string => typeof c === "string") : null;
   const override = typeof body?.template === "string" ? body.template : null;
@@ -44,84 +49,35 @@ export async function POST(request: Request) {
   }
 
   try {
-    const startedAt = new Date();
-    const [ceremonies, circleNodes, saved] = await Promise.all([
-      wheel().ceremonies.list({ limit: "all" }),
-      wheel().nodes.list({ type: "circle", limit: "all" }),
-      currentMemoryTemplate(),
-    ]);
+    const place = { kind: "home" as const };
+    const conversation = conversationId ? await conversationToContinue(gate.identity, conversationId, place) : null;
+    const [ceremonies, circles, saved] = await Promise.all([wheel().ceremonies.list({ limit: "all" }), circlesById(), currentMemoryTemplate()]);
     const canRead = ceremonyReader(gate.identity, { seatOnly: true });
-    const openings = ceremonies.items.filter((c) => c.type !== "closing" && (!narrowed || (c.circle_id && narrowed.includes(c.circle_id))));
+    // A reply keeps the circles its conversation was opened with.
+    const within = conversation && Array.isArray(conversation.metadata?.circle_ids) ? (conversation.metadata!.circle_ids as string[]) : narrowed;
+    const openings = ceremonies.items.filter((c) => c.type !== "closing" && (!within || (c.circle_id && within.includes(c.circle_id))));
     const verdicts = await Promise.all(openings.map((c) => canRead(c)));
     const reach = openings.filter((_, i) => verdicts[i]);
-    const held = new Map(reach.map((c) => [c.id, c]));
-    const circles = new Map(circleNodes.items.map(circleFromNode).filter((c): c is NonNullable<typeof c> => c !== null).map((c) => [c.id, c]));
-    const reachedCircles = [...new Set(reach.map((c) => c.circle_id).filter((id): id is string => !!id && circles.has(id)))];
 
-    const template = override ?? saved.text;
-    const prompt = renderMemoryPrompt(template, {
+    const out = await askAndKeep({
+      identity: gate.identity,
+      place,
       question,
-      person: me.name,
-      circles: reachedCircles.length,
-      ceremonies: reach.length,
-      circle_names: reachedCircles.map((id) => circles.get(id)!.name),
-    });
-
-    const out = await wheel().memory.ask({ question, prompt, scope: { ceremonies: [...held.keys()] }, reasoning_level: "low", limit: 10 });
-    const prompted = out.prompted === true;
-    const promptRef = override === null && saved.version !== null ? { name: saved.name, version: saved.version } : undefined;
-
-    const sources = out.sources.map((s) => {
-      const c = s.ceremony_id ? held.get(s.ceremony_id) : undefined;
-      const circle = c?.circle_id ? circles.get(c.circle_id) : undefined;
-      return {
-        id: `${s.provider}:${s.wheel_id}`,
-        kind: s.wheel_kind,
-        speaker: s.speaker_name ?? s.speaker ?? "",
-        speaker_kind: s.speaker_kind ?? null,
-        content: s.excerpt,
-        created_at: s.at ?? null,
-        provider: s.provider,
-        ceremony: c ? { id: c.id, title: ceremonyHeadline(c).title, timestamp: c.timestamp } : null,
-        circle: circle ? { id: circle.id, name: circle.name, direction: circle.direction ?? "east" } : null,
-      };
-    });
-
-    const trace = out.mode === "empty" ? null : await traceMemoryAsk({
-      name: "circles-memory-ask",
-      input: { question, prompt, reach: { circles: reachedCircles.length, ceremonies: reach.length, narrowed: !!narrowed } },
-      output: { mode: out.mode, answer: out.answer ?? null, note: out.note ?? null, sources: sources.map((s) => s.id) },
-      metadata: { template: override !== null ? "edited for this ask" : saved.source === "provider" ? `${saved.name} v${saved.version}` : "built-in", prompted, provider: out.provider },
-      userId: me.id,
+      conversation,
+      retryOf,
+      reach,
+      reachKind: "mine",
+      circles,
+      template: override !== null ? { text: override, name: saved.name, version: null, source: "edited" } : { text: saved.text, name: saved.name, version: saved.version, source: saved.source },
+      traceName: "circles-memory-ask",
       tags: ["miadi", "circle-memory", "home"],
-      ...(promptRef ? { prompt: promptRef } : {}),
-      startedAt,
-      endedAt: new Date(),
+      limit: 10,
+      ...(within && !conversation ? { metadata: { circle_ids: within } } : {}),
     });
-    const admin = await may(gate.identity, "manage_people");
-
-    return NextResponse.json(
-      {
-        mode: out.mode,
-        answer: out.answer ?? null,
-        note: out.note ?? null,
-        scope: "mine",
-        reached: reach.length,
-        circles: reachedCircles.length,
-        sources,
-        prompt: {
-          name: saved.name,
-          version: override === null ? saved.version : null,
-          source: override !== null ? "edited" : saved.source,
-          prompted,
-          // The asker sees exactly what the memory was asked; it names only their own circles.
-          text: prompt,
-        },
-        ...(trace ? { trace: { id: trace.traceId, ...(admin ? { url: await tracingPage("trace", trace.traceId) } : {}) } } : {}),
-      },
-      { headers: { "cache-control": "no-store" } },
-    );
+    return NextResponse.json(out, { headers: { "cache-control": "no-store" } });
   } catch (err) {
+    const refused = refusalOf(err);
+    if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
     return wheelFailure(err, "circles memory");
   }
 }

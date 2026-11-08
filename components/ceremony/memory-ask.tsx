@@ -1,26 +1,27 @@
 "use client";
 
 /**
- * Ask the wheel's memory from inside a ceremony. Every turn and diary entry
- * already reaches Honcho through the chronicle wheel; this asks it a question
- * and lets the reader choose how far the answer may reach: this ceremony, its
- * circle, or every circle they sit in. The route decides which ceremonies that
- * is and Honcho reads nothing else. jgwill/Miadi#690
+ * Talk with the wheel's memory from inside a ceremony. Every turn and diary
+ * entry already reaches the memory through the chronicle wheel; here a person
+ * asks it a question, reads the answer, and replies to it in a conversation the
+ * wheel keeps (jgwill/medicine-wheel#174). A new conversation chooses how far it
+ * reaches: this ceremony, its circle, what is held about its subject, or every
+ * circle the reader sits in; its replies keep that reach. The holder may share a
+ * conversation in this ceremony, so the people who read it read it too.
+ * jgwill/Miadi#690
  *
- * The answer is drawn by components/memory/memory-answer.tsx, which the home
- * page's circles memory shares; Record turns what is said into the question
- * (jgwill/Miadi#884).
+ * The conversation is drawn by components/memory/memory-conversation.tsx, which
+ * the home page and the Author's Desk share.
  */
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useCallback, useEffect, useState } from "react";
+import { BrainCircuit } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
+import { MemoryConversationPanel } from "@/components/memory/memory-conversation";
 import { api } from "@/lib/community/client";
-import { MemoryAnswerView, type MemoryAnswer, type MemoryScope } from "@/components/memory/memory-answer";
-import { appendSaid, RecordButton } from "@/components/voice/voice";
+import type { MemoryScope } from "@/components/memory/memory-answer";
 
 export type { MemoryAnswer, MemoryScope, MemorySource } from "@/components/memory/memory-answer";
 
@@ -30,6 +31,8 @@ export interface MemoryAskProps {
   inCircle: boolean;
   /** What the ceremony is held about (a review, a PDE); with one, "everything held about it" is offered. */
   subject?: { id: string; name: string } | null;
+  /** Whether the reader may ask the memory. Without it they read the conversations shared in this ceremony, when there are some. */
+  canAsk?: boolean;
 }
 
 const REACH: { value: MemoryScope; label: string; hint: string }[] = [
@@ -39,59 +42,56 @@ const REACH: { value: MemoryScope; label: string; hint: string }[] = [
   { value: "mine", label: "All my circles", hint: "every circle you sit in" },
 ];
 
-export function MemoryAsk({ ceremonyId, inCircle, subject }: MemoryAskProps) {
-  const [question, setQuestion] = useState("");
+export function MemoryAsk({ ceremonyId, inCircle, subject, canAsk = true }: MemoryAskProps) {
   const [scope, setScope] = useState<MemoryScope>("ceremony");
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<MemoryAnswer | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function ask(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    const r = await api<MemoryAnswer>(`/api/ceremony/${encodeURIComponent(ceremonyId)}/memory`, { method: "POST", json: { question, scope } });
-    setBusy(false);
-    if (!r.ok) return setError(r.data.error ?? `HTTP ${r.status}`);
-    setResult(r.data);
-  }
-
-  const reachLabel = result?.scope === "subject" && subject ? `everything held about ${subject.name}` : REACH.find((r) => r.value === result?.scope)?.label.toLowerCase();
+  const extra = useCallback(() => ({ scope }), [scope]);
   const offered = REACH.filter((r) => r.value !== "subject" || subject);
+  // A reader who may not ask sees the card only when a conversation is shared here.
+  const [shared, setShared] = useState<number | null>(canAsk ? null : -1);
+  useEffect(() => {
+    if (canAsk) return;
+    let live = true;
+    void api<{ conversations: unknown[] }>(`/api/circles/memory/conversations?ceremony=${encodeURIComponent(ceremonyId)}`).then((r) => live && setShared(r.ok ? r.data.conversations.length : 0));
+    return () => { live = false; };
+  }, [canAsk, ceremonyId]);
+  if (!canAsk && (shared === null || shared <= 0)) return null;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Ask the circle&apos;s memory</CardTitle>
-        <CardDescription>Every turn and diary entry reaches the wheel&apos;s memory. Choose how far the answer may reach.</CardDescription>
+        <CardTitle className="flex items-center gap-2"><BrainCircuit className="size-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />Talk with the circle&apos;s memory</CardTitle>
+        <CardDescription>{canAsk ? <>Every turn and diary entry reaches the wheel&apos;s memory. Ask it, then reply to its answer; your conversations stay here.</> : <>Conversations with the wheel&apos;s memory that were shared in this ceremony.</>}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={ask} className="space-y-3">
-          <RadioGroup value={scope} onValueChange={(v) => setScope(v as MemoryScope)} className="flex flex-wrap gap-x-5 gap-y-2" aria-label="How far the answer may reach">
-            {offered.map((r) => {
-              const disabled = r.value === "circle" && !inCircle;
-              const label = r.value === "subject" && subject ? `About ${subject.name}` : r.label;
-              return (
-                <div key={r.value} className="flex items-center gap-2">
-                  <RadioGroupItem id={`reach-${r.value}`} value={r.value} disabled={disabled} />
-                  <Label htmlFor={`reach-${r.value}`} className={disabled ? "text-muted-foreground" : undefined} title={r.hint}>{label}</Label>
-                </div>
-              );
-            })}
-          </RadioGroup>
-          <div className="space-y-1.5">
-            <Label htmlFor="memory-question">Your question</Label>
-            <Textarea id="memory-question" required rows={2} maxLength={2000} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What is still unresolved? What did each of us commit to?" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <RecordButton onText={(t) => setQuestion(appendSaid(question, t.text))} disabled={busy} />
-            <Button type="submit" variant="secondary" className="max-sm:h-11" disabled={busy || !question.trim()}>{busy ? "The memory is thinking…" : "Ask"}</Button>
-          </div>
-        </form>
-
-        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-
-        {result && <MemoryAnswerView result={result} reachLabel={reachLabel} here={ceremonyId} />}
+      <CardContent>
+        <MemoryConversationPanel
+          ask={`/api/ceremony/${encodeURIComponent(ceremonyId)}/memory`}
+          listQuery={`?ceremony=${encodeURIComponent(ceremonyId)}`}
+          extra={extra}
+          here={ceremonyId}
+          shareIn={{ id: ceremonyId, title: "this ceremony" }}
+          canStart={canAsk}
+          placeholder="What is still unresolved? What did each of us commit to?"
+          starter={
+            <fieldset className="space-y-2">
+              <legend className="mb-1.5 text-xs font-medium text-muted-foreground">A new conversation reaches</legend>
+              <RadioGroup value={scope} onValueChange={(v) => setScope(v as MemoryScope)} className="grid gap-1.5 sm:grid-cols-2" aria-label="How far a new conversation reaches">
+                {offered.map((r) => {
+                  const disabled = r.value === "circle" && !inCircle;
+                  const label = r.value === "subject" && subject ? `About ${subject.name}` : r.label;
+                  return (
+                    <div key={r.value} className="flex min-h-[34px] items-start gap-2 py-1">
+                      <RadioGroupItem id={`reach-${r.value}`} value={r.value} disabled={disabled} className="mt-0.5" />
+                      <Label htmlFor={`reach-${r.value}`} className={`min-w-0 leading-snug ${disabled ? "text-muted-foreground" : ""}`}>
+                        <span className="block">{label}</span>
+                        <span className="block text-xs font-normal text-muted-foreground">{disabled ? "this ceremony is held in no circle" : r.hint}</span>
+                      </Label>
+                    </div>
+                  );
+                })}
+              </RadioGroup>
+            </fieldset>
+          }
+        />
       </CardContent>
     </Card>
   );

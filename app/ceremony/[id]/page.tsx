@@ -160,7 +160,8 @@ export default function CeremonyPage() {
 
       {episode && <EpisodeBelts episodePath={episode.episode_path} episodeNumber={episode.episode_number} />}
 
-      {can.ask && <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} />}
+      {/* Every reader of the room reads the conversations shared in it; asking stays the permission ask_memory. */}
+      <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} canAsk={!!can.ask} />
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
