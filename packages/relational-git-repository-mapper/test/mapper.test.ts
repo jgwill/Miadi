@@ -592,3 +592,30 @@ test("the shipped scan holds the medicine wheel's 13 skills, and an address find
   assert.equal(findCapability({ owner: "jgwill", repo: "coaiajs", kind: "skill", name: "fire-keeper-check" }), undefined, "another repository does not provide it");
 });
 
+
+// ── Related capabilities, and the package readings a host keeps (0.5.2, Episode 568: P20) ──
+import { readPackages } from "../src/index";
+
+test("an address finds what is beside it: what a package consumes, what consumes it, the commands it ships, the package a command comes from", () => {
+  const pkg = findCapability({ owner: "jgwill", repo: "Miadi", kind: "package", name: "@miadi/inquiry-weave" });
+  assert.ok(pkg?.related.some((r) => r.relation === "consumed-by" && r.name === "@miadi/reference-ui" && r.address === "miadi-capability://jgwill/Miadi/package/@miadi/reference-ui"));
+  assert.ok(pkg?.related.some((r) => r.relation === "consumes" && r.name === "@miadi/episodic-memory-schema"));
+  assert.ok(pkg?.related.some((r) => r.relation === "ships" && r.kind === "cli" && r.name === "inquiry-weave"));
+  const cli = findCapability({ owner: "jgwill", repo: "medicine-wheel", kind: "cli", name: "mw" });
+  assert.deepEqual(cli?.related.map((r) => [r.relation, r.name, r.address]), [["shipped-by", "@medicine-wheel/app", "miadi-capability://jgwill/medicine-wheel/package/@medicine-wheel/app"]]);
+  assert.deepEqual(findCapability({ owner: "jgwill", repo: "medicine-wheel", kind: "skill", name: "fire-keeper-check" })?.related, []);
+});
+
+test("a host's package readings come before the shipped ones, the first to name a package speaks", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mapper-packages-"));
+  try {
+    const file = join(dir, "packages.jsonl");
+    writeFileSync(file, JSON.stringify({ capability: "capability:package-miadi-inquiry-weave", name: "@miadi/inquiry-weave", version: "9.9.9", repository: "repository:jgwill/Miadi", path: "packages/inquiry-weave/package.json", commit: "abc", dependsOn: {} }) + "\n");
+    const read = readPackages(file);
+    assert.equal(read.packages.filter((p) => p.name === "@miadi/inquiry-weave").map((p) => p.version).join(), "9.9.9");
+    assert.ok(read.packages.length > 100, "the shipped readings are still there");
+    assert.match(readPackages(join(dir, "missing.jsonl")).issues[0]?.message ?? "", /could not read/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

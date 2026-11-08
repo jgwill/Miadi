@@ -132,3 +132,16 @@ test("a correction amends one holding's relation and evidence, and the edge take
   await assert.rejects(amendEpisodeCapability(ctx, "572", { capability: MAPPER, version: "9.9.9", relation: "uses" }), (e) => e instanceof EpisodeServiceError && e.code === "invalid_field")
 })
 
+
+test("miadi-chronicle:<N>/capabilities names what an episode holds, and resolves to the room when it holds any", async (t) => {
+  const { parseMiadiChronicleUri } = await import("../dist/references.js")
+  const { resolveArtifactTarget } = await import("../dist/chronicle-terminal.js")
+  const parsed = parseMiadiChronicleUri("miadi-chronicle://568/capabilities")
+  assert.deepEqual([parsed.artifact, parsed.episodeSegments], ["capabilities", ["568"]])
+
+  const { ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "registry", goal: "g", references: ["jgwill/Miadi#901"], number: 573 })
+  assert.equal(await resolveArtifactTarget("capabilities", ep.identity.dir), null, "an episode holding none has no such list")
+  await attachEpisodeCapability(ctx, "573", { capability: MAPPER, relation: "uses", version: "0.5.1" })
+  assert.deepEqual(await resolveArtifactTarget("capabilities", ep.identity.dir), { kind: "capabilities", path: join(ep.identity.dir, "episode.yaml") })
+})

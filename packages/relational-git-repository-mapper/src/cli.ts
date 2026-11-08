@@ -17,7 +17,8 @@
 //
 // `capabilities <owner/name>` answers what a repository provides: its
 // packages, CLIs and skills as capability nodes, each with a `provides` edge.
-// `scan` reads a clone's default branch from git objects (never its working
+// `scan` reads a clone's default branch from git objects, its own
+// .miadi/capabilities.jsonl first when it holds one (never its working
 // tree) and prints those rows as JSONL, pending until a person reads them.
 // --capabilities adds a host's JSONL before the shipped rows (default
 // MIADI_REPOSITORY_CAPABILITIES).
@@ -40,7 +41,7 @@ import { writeFileSync } from "node:fs";
 import { repositoryCapabilities, repositoryDetail, repositoryImpact, repositoryLineage, repositoryListing } from "./read";
 import { checkWhere } from "./where";
 import type { BumpLevel } from "./impact";
-import { scanRepository } from "./scan";
+import { readRepositoryCapabilities } from "./scan";
 import type { LineageLink } from "./lineage";
 import type { HubState, RepositorySession } from "./types";
 
@@ -174,8 +175,9 @@ async function main(): Promise<number> {
     const rows = [];
     const packages = [];
     for (const clone of clones) {
-      const result = await scanRepository(clone, { ref: value(flags, "ref"), repository: value(flags, "repository"), observedBy });
-      console.error(`${result.repository.replace(/^repository:/, "")} @ ${result.commit.slice(0, 12)} (${result.ref}): ${result.capabilities.length} capabilities`);
+      const result = await readRepositoryCapabilities(clone, { ref: value(flags, "ref"), repository: value(flags, "repository"), observedBy });
+      for (const i of result.issues) console.error(`${i.severity} ${result.repository.replace(/^repository:/, "")} ${i.file ?? ""}${i.line ? `:${i.line}` : ""} — ${i.message}`);
+      console.error(`${result.repository.replace(/^repository:/, "")} @ ${result.commit.slice(0, 12)} (${result.ref}): ${result.capabilities.length} capabilities, from ${result.source === "file" ? "its own .miadi/capabilities.jsonl" : "its files"}`);
       rows.push(...result.capabilities);
       packages.push(...result.packages);
     }

@@ -409,6 +409,16 @@ export async function resolveArtifactTarget(
     const held = (await heldPrototypes(episodeDir)).filter((p) => !name || p.id === name)
     return held.length > 0 ? { kind, path: join(episodeDir, "episode.yaml"), prototypes: held } : null
   }
+  if (kind === "capabilities") {
+    // `568/capabilities` is what episode.yaml holds of what repositories provide (SPEC §13).
+    const path = join(episodeDir, "episode.yaml")
+    try {
+      const doc = parseYaml(await readFile(path, "utf8")) as { capabilities?: unknown }
+      return Array.isArray(doc?.capabilities) && doc.capabilities.length > 0 ? { kind, path } : null
+    } catch {
+      return null
+    }
+  }
   if (kind === "compaction") {
     // `557/compaction`, `557/compaction/<checkpoint>` or one layer file in it (SPEC §12).
     const path = join(episodeDir, "compaction", ...(name ? name.split("/") : []))

@@ -82,6 +82,10 @@ export const ARTIFACT_SEGMENTS = {
   // no reference could name what it wrote (2026-10-15, Episode 120's two
   // Author's Desk prototypes, found only by reading the yaml by hand).
   prototypes: "prototypes",
+  // What an episode did with what repositories provide (SPEC §13): `568/capabilities`
+  // is the list under `capabilities:` in episode.yaml. One capability has its
+  // own scheme, `miadi-capability:<owner>/<repo>/<kind>/<name>`.
+  capabilities: "capabilities",
   // An episode's compaction checkpoints (SPEC §12): `557/compaction` is the
   // folder, `557/compaction/<checkpoint>` one checkpoint, and
   // `557/compaction/<checkpoint>/<layer>` one of its files. The Author's Desk
