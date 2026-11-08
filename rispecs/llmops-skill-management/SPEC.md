@@ -66,20 +66,29 @@ The registry already counts a skill as a capability, so a skill in a repository 
 
 Git is where a skill is written, and the provider holds what was published. A skill may still be edited at the provider, and that edit returns to git.
 
-Each repository keeps one sync record outside its skill folders, because a file inside a folder would change the skill's hash on every sync. For each managed skill it holds the address, the last agreed version, the files hash and the commit.
+One command, `llmops skill sync`, compares each managed skill and acts. It runs after a change has landed on the repository's default branch, so a published version always points at a commit others can fetch. It also runs on a schedule, which is what brings a provider edit back.
 
-| repository changed since agreed | provider changed since agreed | action |
+Each repository keeps one sync record outside its skill folders, because a file inside a folder would change the skill's hash on every sync. For each managed skill it holds the address, the last agreed version, the files hash and the commit. The sync commits the record with whatever it changed. A commit that only updates the record changes no skill's hash, so the next run has nothing to do.
+
+| repository since agreed | provider since agreed | action |
 |---|---|---|
-| no | no | nothing |
-| yes | no | publish, update the record |
-| no | yes | write the named files, commit them, push, update the record |
-| yes | yes, same files | update the record |
-| yes | yes, different files | stop and report both sides |
+| no record | no such skill | publish, write the record |
+| no record | exists, same files | write the record |
+| no record | exists, different files | stop and report both sides |
+| unchanged | unchanged | nothing |
+| changed | unchanged | publish, update the record |
+| unchanged | new version | write the named files, commit them with the record, push |
+| changed | new version, same files | update the record |
+| changed | new version, different files | stop and report both sides |
+| the skill is gone | either | stop and report. Nothing is deleted automatically |
+| either | the skill is gone | stop and report. Nothing is deleted automatically |
 
-- Publishing never blocks a commit or a push. A failure is reported and retried.
-- A pull commits only the skill's named files.
+A label that moves changes no file. The sync commits nothing for it, and a label is read from the provider when it is needed.
+
+- Publishing never blocks a commit or a push. A failure is reported and retried on the next run.
+- A sync commits only the skill's named files and the record.
 - `publish` reuses a version when the files have not changed, so a retry creates nothing.
-- A short maintenance skill describes this cycle, written once the commands exist.
+- A short maintenance skill describes this cycle, written once the command exists.
 
 ## Phases
 
@@ -87,7 +96,7 @@ Each repository keeps one sync record outside its skill folders, because a file 
 |---|---|---|
 | 1 | The capability, the address, the episode holding, the first skill, this specification | jgwill/Miadi#978 |
 | 2 | A skill provider interface, the first adapter, `llmops skill status` and `push`, the first skill published to `eng` | jgwill/Miadi#979 |
-| 3 | The sync record, the repository hook, `llmops skill pull`, the maintenance skill | jgwill/Miadi#979 |
+| 3 | The sync record, `llmops skill sync` and what starts it, the maintenance skill | jgwill/Miadi#979 |
 | 4 | The episode door and room hold a skill. `@miadi/reference-ui` and the terminal opener read the address | jgwill/Miadi#978 |
 | 5 | A registry row and a published skill name each other. jgwill/medicine-wheel only if `@medicine-wheel/capabilities` needs a change | jgwill/Miadi#978 |
 | 6 | Skills inside plugins, and one skill across many agent types | later |
@@ -103,10 +112,13 @@ Each repository keeps one sync record outside its skill folders, because a file 
 
 ## Questions still open
 
+The codes continue those of the exploration's `discussion.md`.
+
 | code | question | starting position |
 |---|---|---|
 | Q6 | Which domain holds a system-level skill used across domains? | `eng` for the first phases |
 | Q8 | Which of the 27 skills that name a person, a host or a path may be published to a cloud provider, and are they published as they are or cleaned first? | Publish none of them until this is answered. `miadi-llmops` has none of those |
-| Q10 | Which hook publishes: a local `pre-push`, a commit hook, or a CI action holding the keys? | `pre-push`, so a published version points at a commit others can fetch |
+| Q10 | What starts the sync after a change lands: a CI action holding the keys, or a local hook? | A CI action on the default branch. A `pre-push` hook runs before the push is accepted, so a version could point at a commit that never lands |
+| Q13 | What brings a provider edit back: a schedule, or an event from the provider? | A schedule first |
 | Q11 | Who moves the `production` label? | A person, or a seat whose reading of the version finds it ready, as with `creative-ready` |
 | Q12 | When does the first write to the Engineering project happen? | After this pull request is reviewed |

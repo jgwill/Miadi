@@ -1,6 +1,6 @@
 ---
 name: miadi-llmops
-description: Understand and use @miadi/llmops, the layer that holds the records, instruments and assessments of language-model work. Load when reading or writing a miadi-tracing:, miadi-trace:, miadi-prompt:, miadi-score: or miadi-skill: address, when pinning a prompt version or resuming a mission from one, when deciding which domain a resource belongs to, or when a change to what this layer means needs discussing in a talking circle.
+description: "Understand and use @miadi/llmops, the layer that holds the records, instruments and assessments of language-model work. Load when reading or writing a miadi-tracing:, miadi-trace:, miadi-prompt:, miadi-score: or miadi-skill: address, when pinning a prompt version or resuming a mission from one, when deciding which domain a resource belongs to, or when a change to what this layer means needs discussing in a talking circle."
 ---
 
 # @miadi/llmops
@@ -20,7 +20,7 @@ Describe anything held here along these.
 | status | fact, hypothesis, envisioned, fiction |
 | source | captured, given, reported, retrieved, inferred, assumed |
 
-`source` is the one to check first when reading a trace. `captured` was recorded by the system. `reported` was written by the agent it describes.
+`source` says how a record knows what it says. `captured` was kept as it happened, and `reported` came second-hand.
 
 ## Choosing a domain
 
@@ -51,7 +51,7 @@ llmops address miadi-prompt:eng/some-prompt@2 miadi-skill:eng/miadi-llmops
 llmops rehydrate --domain ceremony --mission some-prompt.v2
 ```
 
-Run `npx @miadi/llmops` when the command is not on the PATH. One JSON line answers for each address, and an address that names nothing exits 1.
+Run `npx @miadi/llmops` when the command is not on the PATH. One JSON line answers for each address, and an address that names nothing exits 1. `miadi-skill:` needs `@miadi/llmops` 0.4.0 or later.
 
 ## In code
 
@@ -63,7 +63,7 @@ import { fromMiadiRun, readMissionRecords } from "@miadi/llmops/missions"
 - `createLlmopsService()` answers metadata only: names, versions, labels, sessions, counts. A key, a prompt body, or a trace's input and output never cross it. A host that needs a body reads the provider directly, on purpose.
 - A mission is `<prompt-name>.v<N>`. A prompt that is not pinned to a version cannot resume a session.
 - Prompt versions carry labels. `creative-ready` marks a `ceremony` prompt version ready to steer the Author's Desk. A label can be moved back, and the prompt stays in its domain.
-- An episode holds a skill under `skills:`, read by `readEpisodeSkills` in `@miadi/episodic-memory-schema`. The relation is `uses`, `revises`, `brings-into-being` or `discusses`.
+- An episode's manifest can record a skill under `skills:`, read by `readEpisodeSkills` in `@miadi/episodic-memory-schema`, with the relation `uses`, `revises`, `brings-into-being` or `discusses`. No door or room shows that holding yet.
 
 ## Evolving this skill
 

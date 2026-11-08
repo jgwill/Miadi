@@ -11,7 +11,7 @@
 | relative | where it lives | what it asks of us |
 |---|---|---|
 | The three domains | `@miadi/episodic-memory-schema`, `TRACING_DOMAINS` | A skill's domain is one of these, and a fourth arrives through that list |
-| The vocabulary | `foundations/tracing-provider-vocabulary/vocabulary.md` | The sixth capability is written there when this merges |
+| The vocabulary | `foundations/tracing-provider-vocabulary/vocabulary.md` | The sixth capability is written there in this change, and the packet is released after it merges |
 | Skill Management at the first provider | Langfuse, beta | Its routes and headers can change, so it stays behind one adapter |
 
 ## Relies on us

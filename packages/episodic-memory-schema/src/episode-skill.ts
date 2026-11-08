@@ -53,7 +53,8 @@ export interface SkillRef {
 }
 
 const ADDRESS_RE = /^miadi-skill:(?:\/\/)?([a-z]+)\/([^/@?#\s]+)(?:@([1-9][0-9]{0,8}))?$/i
-const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
+const NAME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/
+const MAX_VERSION = 999_999_999
 const LABEL_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 const EVIDENCE_RE = /^[^\s\u0000-\u001f\u007f-\u009f]{1,200}$/
 
@@ -105,7 +106,7 @@ function text(value: unknown): string | undefined {
 
 function positiveInteger(value: unknown): number | undefined {
   const n = typeof value === "number" ? value : typeof value === "string" && /^[0-9]+$/.test(value.trim()) ? Number(value.trim()) : Number.NaN
-  return Number.isSafeInteger(n) && n > 0 ? n : undefined
+  return Number.isSafeInteger(n) && n > 0 && n <= MAX_VERSION ? n : undefined
 }
 
 /** Tolerant reader for one `skills:` item. Null when it names no skill. */
@@ -119,7 +120,8 @@ export function toEpisodeSkillEntry(raw: unknown): EpisodeSkillEntry | null {
     skill: skillReference(parsed.domain, parsed.name),
     relation: isSkillRelation(relation) ? relation : DEFAULT_SKILL_RELATION,
   }
-  const version = positiveInteger(r.version) ?? parsed.version
+  // A version written in the address is what the address names, so it wins over the key.
+  const version = parsed.version ?? positiveInteger(r.version)
   if (version !== undefined) entry.version = version
   const label = text(r.label)
   if (label && LABEL_RE.test(label)) entry.label = label

@@ -15,7 +15,7 @@ Its vocabulary is `miadi-foundation:tracing-provider-vocabulary/vocabulary.md` i
 
 - **The vocabulary as types.** Six axes, each with its own values and an English and French label:
   domain (Creative, Ceremonial, Engineering), class (record, instrument, assessment), capability
-  (tracing, prompt management, dataset management, evaluation, usage accounting), circle (Story,
+  (tracing, prompt management, dataset management, evaluation, usage accounting, skill management), circle (Story,
   Stewardship, Engineering, Evaluation, Continuity), status (fact, hypothesis, envisioned, fiction,
   from jgwill/Miadi#815) and source (captured, given, reported, retrieved, inferred, assumed). Each
   resource an address names sits on class and capability: a `score-config` is a metric, an instrument
@@ -108,7 +108,7 @@ promptLabelsOf({ labels: ["production", "creative-ready"] })  // ["production", 
 isCreativeReady({ label: "creative-ready" })                   // true, an episode's tracing entry
 ```
 
-## Skills
+## Skills (0.4.0)
 
 A skill is an instrument, managed apart from prompts. Its address is its own canonical form and names no provider:
 
@@ -124,7 +124,7 @@ parseSkillAddress("miadi-skill:eng/some-skill@3")
 //   class: "instrument", capability: "skill-management", version: 3 }
 ```
 
-`parseAddress` keeps reading the five `miadi-tracing:` resources and answers null for a skill. `llmops address` answers for both. This release holds the address. Publishing a skill is not part of it yet.
+`parseAddress` keeps reading the five `miadi-tracing:` resources and answers null for a skill. `llmops address` answers for both. Publishing a skill is not part of this release.
 
 ## Left for later
 

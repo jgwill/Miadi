@@ -33,7 +33,7 @@ own short list of values. None of them is a kind of another.
 |---|---|---|---|
 | domain | in which project, under which keys? | Creative / Créatif (`creative`), Ceremonial / Cérémoniel (`ceremony`), Engineering / Ingénierie (`eng`) | `domain` key, one provider project each |
 | class | what kind of thing is it? | record / enregistrement, instrument / instrument, assessment / évaluation | this list |
-| capability | which part of LLMOps handles it? | tracing / traçage, prompt management / gestion des consignes, dataset management / gestion des jeux de données, evaluation / évaluation, usage accounting / comptabilité d'usage | proposed: wheel `capability` nodes |
+| capability | which part of LLMOps handles it? | tracing / traçage, prompt management / gestion des consignes, dataset management / gestion des jeux de données, evaluation / évaluation, usage accounting / comptabilité d'usage, skill management / gestion des compétences † | proposed: wheel `capability` nodes |
 | circle | who is accountable for it? | Story / Récit, Stewardship / Intendance, Engineering / Ingénierie, Evaluation / Évaluation, Continuity / Continuité | circles of jgwill/Miadi#815 |
 | status | how real is what it says? | fact / fait constaté †, hypothesis / hypothèse de travail, envisioned / envisagé †, fiction / fiction | proposed key |
 | source | how does the record know it? | captured / capté, given / donné, reported / rapporté, retrieved / récupéré, inferred / inféré, assumed / présumé | proposed key |
@@ -82,6 +82,7 @@ feature `realizes` one. Example: "a prompt held by its label is pinned to the ve
 | dataset management | dataset management | gestion des jeux de données | Keeping datasets with their purpose and version, and the runs made over them. | instruments | `dcat:Dataset` (L4) |
 | evaluation | evaluation | évaluation | Assessing records against criteria, by a rule, a judge model or a person. | assessments | DQV, EARL, `oa:assessing` (L1, L5) |
 | usage accounting | usage accounting | comptabilité d'usage † | Counting what a run consumed (tokens, time) and computing its cost from a dated price. | measures on records | `gen_ai.usage.*`, `gen_ai.client.operation.duration` (L6-F6); FinOps reads it (L6-F7) |
+| skill management | skill management | gestion des compétences † | Keeping the instructions and files an agent runs with as versioned skills, with pointers that say which version is in use. | instruments | Langfuse skills, `lrm:Work` (L4) |
 
 ### Records (what happened)
 

@@ -9,7 +9,7 @@ test("a skill address reads to its domain, name and version, // dropped", () => 
 })
 
 test("a form without a known domain, a folder in the name or a version that is not a positive integer names nothing", () => {
-  for (const bad of ["miadi-skill:miadi-llmops", "miadi-skill:story/x", "miadi-skill:eng/a/b", "miadi-skill:eng/x@0", "miadi-skill:eng/x@latest", "miadi-skill:eng/x?y=1", "miadi-tracing:eng/skill/x", "", null, 3]) {
+  for (const bad of ["miadi-skill:miadi-llmops", "miadi-skill:story/x", "miadi-skill:eng/a/b", "miadi-skill:eng/Upper", "miadi-skill:eng/a_b", "miadi-skill:eng/x@0", "miadi-skill:eng/x@latest", "miadi-skill:eng/x?y=1", "miadi-tracing:eng/skill/x", "", null, 3]) {
     assert.equal(parseSkillRef(bad), null, String(bad))
   }
 })
@@ -24,6 +24,12 @@ test("an entry keeps its relation, version, label and evidence, and a version in
     added: "2026-11-08T00:00:00.000Z",
   })
   assert.deepEqual(toEpisodeSkillEntry("miadi-skill:eng/x@2"), { skill: "miadi-skill:eng/x", relation: "uses", version: 2 })
+})
+
+test("a version in the address wins over the version key, and a version out of range is not kept", () => {
+  assert.equal(toEpisodeSkillEntry({ skill: "miadi-skill:eng/x@2", version: 3 }).version, 2)
+  assert.equal(toEpisodeSkillEntry({ skill: "miadi-skill:eng/x", version: 99999999999 }).version, undefined)
+  assert.equal(toEpisodeSkillEntry({ skill: "miadi-skill:eng/x", version: 0 }).version, undefined)
 })
 
 test("an unknown relation reads as uses, and an item that names no skill is no entry", () => {
