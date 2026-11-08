@@ -20,7 +20,16 @@ interface CapabilityView {
   added?: string
 }
 
+interface RelatedView {
+  relation: "consumes" | "consumed-by" | "ships" | "shipped-by"
+  name: string
+  address: string
+}
+
 const RELATIONS = ["uses", "revises", "brings-into-being"] as const
+const RELATED_WORDS: Record<RelatedView["relation"], string> = { consumes: "consumes", "consumed-by": "consumed by", ships: "ships", "shipped-by": "shipped by" }
+/** How many capabilities beside this one a row shows; its page shows them all. */
+const RELATED_SHOWN = 6
 const api = (episode: string) => `/api/chronicle/episodes/${encodeURIComponent(episode)}/capabilities`
 const openDoor = (address: string) => `/api/chronicle/open?uri=${encodeURIComponent(address)}`
 
@@ -54,6 +63,7 @@ function evidenceUrl(e: string): string | null {
 
 export function EpisodeCapabilities({ episode }: { episode: string }) {
   const [held, setHeld] = useState<CapabilityView[] | null>(null)
+  const [related, setRelated] = useState<Record<string, RelatedView[]>>({})
   const [error, setError] = useState<string | null>(null)
   const [canAdd, setCanAdd] = useState(false)
   const [open, setOpen] = useState(false)
@@ -67,9 +77,10 @@ export function EpisodeCapabilities({ episode }: { episode: string }) {
   const load = useCallback(async () => {
     try {
       const r = await fetch(api(episode), { credentials: "include", cache: "no-store" })
-      const body = (await r.json().catch(() => ({}))) as { capabilities?: CapabilityView[]; message?: string; error?: string }
+      const body = (await r.json().catch(() => ({}))) as { capabilities?: CapabilityView[]; related?: Record<string, RelatedView[]>; message?: string; error?: string }
       if (!r.ok) return setError(body.message ?? body.error ?? `HTTP ${r.status}`)
       setHeld(body.capabilities ?? [])
+      setRelated(body.related ?? {})
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -150,8 +161,10 @@ export function EpisodeCapabilities({ episode }: { episode: string }) {
       {held === null && !error && <div style={{ fontSize: 12.5, color: PALETTE.muted }}>Reading the capabilities…</div>}
       {held?.length === 0 && <div style={{ fontSize: 12.5, color: PALETTE.muted, fontStyle: "italic" }}>No capability held by this episode yet.</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {held?.map((c) => {
+        {held?.map((c, index) => {
           const p = partsOf(c.capability)
+          // Two versions of one capability show what is beside it once.
+          const beside = held.findIndex((h) => h.capability === c.capability) === index ? (related[c.capability] ?? []) : []
           return (
             <div key={`${c.capability}@${c.version ?? ""}`} style={{ display: "flex", flexDirection: "column", gap: 4 }} data-capability={c.capability}>
               <div style={{ fontSize: 13, lineHeight: 1.3 }}>
@@ -186,6 +199,28 @@ export function EpisodeCapabilities({ episode }: { episode: string }) {
                   )
                 })}
               </div>
+              {(["consumes", "consumed-by", "ships", "shipped-by"] as const).map((relation) => {
+                const links = beside.filter((b) => b.relation === relation)
+                if (links.length === 0) return null
+                return (
+                  <div key={relation} style={{ fontSize: 11.5, color: PALETTE.muted, lineHeight: 1.45 }}>
+                    {RELATED_WORDS[relation]}{" "}
+                    {links.slice(0, RELATED_SHOWN).map((b, i) => (
+                      <span key={b.address}>
+                        {i > 0 && ", "}
+                        <a href={openDoor(b.address)} style={{ color: PALETTE.textDim }}>
+                          {b.name}
+                        </a>
+                      </span>
+                    ))}
+                    {links.length > RELATED_SHOWN && (
+                      <a href={openDoor(c.capability)} style={{ color: PALETTE.muted }}>
+                        {` and ${links.length - RELATED_SHOWN} more`}
+                      </a>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )
         })}

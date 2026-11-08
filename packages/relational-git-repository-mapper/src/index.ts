@@ -63,7 +63,7 @@ export {
 } from "./capabilities";
 
 export { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_SOURCE } from "./shipped-capabilities";
-export { scanRepository, type ScanOptions, type ScanResult } from "./scan";
+export { readRepositoryCapabilities, scanRepository, type RepositoryCapabilities, type ScanOptions, type ScanResult } from "./scan";
 
 export {
   PackageReadingSchema,
@@ -109,6 +109,7 @@ export {
   repositoryImpact,
   findCapability,
   type CapabilityRecord,
+  type RelatedCapability,
   type ReadOptions,
   type MapperRead,
   type LineageRead,

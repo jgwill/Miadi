@@ -65,6 +65,7 @@ export default function CapabilityPage() {
   const impact = answer?.impact
   const direct = impact?.consumers.filter((x) => x.depth === 1) ?? []
   const further = impact?.consumers.filter((x) => x.depth > 1) ?? []
+  const commands = answer?.related.filter((r) => r.relation === "ships" || r.relation === "shipped-by") ?? []
   return (
     <main style={PAGE_STYLE}>
       <div style={COLUMN_STYLE}>
@@ -126,6 +127,20 @@ export default function CapabilityPage() {
                 </div>
               ))
             )}
+          </Card>
+        )}
+
+        {commands.length > 0 && (
+          <Card title={c?.kind === "cli" ? "Shipped by" : "Commands it ships"}>
+            {commands.map((r) => {
+              const p = parseCapabilityUri(r.address)
+              return (
+                <div key={r.address} style={line}>
+                  {p ? <Link href={capabilityPageRoute(p)} style={{ color: PALETTE.accent, textDecoration: "none" }}>{r.name}</Link> : r.name}
+                  <span style={{ ...mono, color: PALETTE.muted }}> {r.address}</span>
+                </div>
+              )
+            })}
           </Card>
         )}
 

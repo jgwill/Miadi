@@ -68,13 +68,25 @@ export function readWhere(path: string | undefined = process.env.MIADI_REPOSITOR
 }
 
 /** The packages the shipped scan read, with their versions and first-party ranges. */
-export function readPackages(): { packages: PackageReading[]; issues: MappingIssue[] } {
+export function readPackages(file: string | undefined = process.env.MIADI_REPOSITORY_PACKAGES): { packages: PackageReading[]; issues: MappingIssue[] } {
   const packages: PackageReading[] = [];
   const issues: MappingIssue[] = [];
+  // A host's own reading first (`mw-repomap capabilities map --packages <file>`): the first to name a package speaks for it.
+  if (file) {
+    try {
+      const parsed = parseJsonl(readFileSync(file, "utf8"), PackageReadingSchema, file);
+      packages.push(...parsed.rows);
+      issues.push(...parsed.issues);
+    } catch (error) {
+      issues.push({ severity: "error", file, message: `could not read: ${(error as Error).message}` });
+    }
+  }
+  const named = new Set(packages.map((p) => p.name));
   SHIPPED_PACKAGES.forEach((row, index) => {
     const parsed = PackageReadingSchema.safeParse(row);
-    if (parsed.success) packages.push(parsed.data);
-    else issues.push({ severity: "error", file: SHIPPED_CAPABILITIES_SOURCE, line: index + 1, message: parsed.error.issues.map((i) => i.message).join("; ") });
+    if (parsed.success) {
+      if (!named.has(parsed.data.name)) packages.push(parsed.data);
+    } else issues.push({ severity: "error", file: SHIPPED_CAPABILITIES_SOURCE, line: index + 1, message: parsed.error.issues.map((i) => i.message).join("; ") });
   });
   return { packages, issues };
 }
@@ -172,6 +184,17 @@ export function repositoryCapabilities(repository?: string, options: Pick<ReadOp
   return { from: read.from, scans: read.scans, issues: read.issues, ...(id ? { repository: id } : {}), counts, capabilities, provides };
 }
 
+/** A capability beside another one, with the address that opens it. */
+export interface RelatedCapability {
+  relation: "consumes" | "consumed-by" | "ships" | "shipped-by";
+  kind: CapabilityKind;
+  name: string;
+  address: string;
+  version?: string;
+  /** for `consumes` and `consumed-by`: the range declared */
+  range?: string;
+}
+
 export interface CapabilityRecord {
   /** the row, with its kind and the address a person cites it by */
   capability: CapabilityFacet & { kind: CapabilityKind; address: string };
@@ -179,6 +202,8 @@ export interface CapabilityRecord {
   repository: string;
   /** for a package: its version, the manifest and commit it was read at, and what it consumes and what consumes it */
   impact?: ImpactAnswer;
+  /** the capabilities beside it: what a package consumes, what consumes it, the commands it ships, the package a command comes from */
+  related: RelatedCapability[];
   scans: typeof SHIPPED_CAPABILITIES_SCANS;
 }
 
@@ -198,11 +223,24 @@ export function findCapability(
     if (kind !== parts.kind || c.name !== parts.name) continue;
     const provider = c.providedBy.find((p) => p.toLowerCase() === repository);
     if (!provider) continue;
-    const impact = kind === "package" ? impactOf(c.name, readPackages().packages) : undefined;
+    const { packages } = readPackages();
+    const impact = kind === "package" ? impactOf(c.name, packages) : undefined;
+    const related: RelatedCapability[] = [];
+    const version = (v?: string) => (v ? { version: v } : {});
+    if (impact) {
+      for (const l of impact.consumes) related.push({ relation: "consumes", kind: "package", name: l.name, address: capabilityAddress(l.repository, "package", l.name), ...version(l.version), range: l.range });
+      for (const l of impact.consumers.filter((x) => x.depth === 1)) related.push({ relation: "consumed-by", kind: "package", name: l.name, address: capabilityAddress(l.repository, "package", l.name), ...version(l.version), range: l.range });
+      for (const bin of packages.find((p) => p.name === c.name)?.bins ?? []) related.push({ relation: "ships", kind: "cli", name: bin, address: capabilityAddress(provider, "cli", bin) });
+    }
+    if (kind === "cli") {
+      const shipper = packages.find((p) => p.repository.toLowerCase() === repository && p.bins?.includes(c.name));
+      if (shipper) related.push({ relation: "shipped-by", kind: "package", name: shipper.name, address: capabilityAddress(shipper.repository, "package", shipper.name), ...version(shipper.version) });
+    }
     return {
       capability: { ...c, kind, address: capabilityAddress(provider, kind, c.name) },
       repository: provider,
       ...(impact ? { impact } : {}),
+      related,
       scans: read.scans,
     };
   }

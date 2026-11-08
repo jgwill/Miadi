@@ -667,6 +667,10 @@ corrects one holding and `DELETE …/capabilities {capability, version?}` stops
 holding it (every version when none is given); both then make the wheel edge
 agree with the manifest: removed once no holding of the capability remains,
 the first holding's relation otherwise. The capability node stays.
+`miadi-chronicle:<N>/capabilities` opens the room on that card. The door's GET
+adds, for a reader the registry's read tier admits, the capabilities beside
+each held one: what a package consumes, what consumes it, the commands it
+ships, the package a command comes from, each with its address.
 
 ## 14. Tmux sessions (v1.8)
 

@@ -97,6 +97,7 @@ test("every reserved artifact segment is recognised and stripped", () => {
     "circles",
     "foundations",
     "prototypes",
+    "capabilities",
     "compaction",
   ])
   const inv = parseMiadiChronicleUri("miadi-chronicle:311/services-inventory")

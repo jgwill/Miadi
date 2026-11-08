@@ -68,6 +68,11 @@ export function openRouteFor(
     const file = `file=${encodeURIComponent(`foundations/${parsed.artifactName}/README.md`)}`
     return `${head}${head.includes("?") ? "&" : "?"}${file}${hash === -1 ? "" : room.slice(hash)}`
   }
+  // What an episode holds of what repositories provide (SPEC §13): the room, on its Capabilities card.
+  if (parsed.artifact === "capabilities") {
+    const room = routeAt(parsed.episodeSegments)
+    return room ? `${room.split("#")[0]}#capabilities` : null
+  }
   if (isInventoryRef(parsed)) return routeAt(inventoryEpisodeSegments(parsed))
   if (wheelListKind(parsed)) return routeAt(wheelListEpisodeSegments(parsed))
   // An explicit diagram whose episode does not resolve falls back to the whole

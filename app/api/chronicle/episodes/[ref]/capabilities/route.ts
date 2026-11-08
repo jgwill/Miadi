@@ -15,6 +15,9 @@
  */
 
 import { amendEpisodeCapability, attachEpisodeCapability, listEpisodeCapabilities, removeEpisodeCapability } from "@miadi/inquiry-weave";
+import { parseCapabilityRef } from "@miadi/episodic-memory-schema";
+import { findCapability, type RelatedCapability } from "@miadi/relational-git-repository-mapper";
+import { requireApiAccess } from "@/lib/api-access";
 import { requireHolding } from "@/lib/chronicle-holdings";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
 import {
@@ -38,7 +41,16 @@ export async function GET(request: Request, context: RefRouteContext) {
     if (await episodeHiddenFromRequest(request, identity.name)) {
       return noStore({ error: "episode_not_found", message: "No episode answers to that reference" }, 404);
     }
-    return noStore({ episode: { path: identity.name, number: identity.number }, capabilities, count: capabilities.length });
+    // The capabilities beside each held one, for a reader the registry's read tier admits.
+    const related: Record<string, RelatedCapability[]> = {};
+    if ((await requireApiAccess(request, { readOnly: true })) === null) {
+      for (const address of new Set(capabilities.map((c) => c.capability))) {
+        const ref = parseCapabilityRef(address);
+        const record = ref ? findCapability(ref) : undefined;
+        if (record && record.related.length > 0) related[address] = record.related;
+      }
+    }
+    return noStore({ episode: { path: identity.name, number: identity.number }, capabilities, count: capabilities.length, related });
   } catch (error) {
     return errorResponse(error);
   }

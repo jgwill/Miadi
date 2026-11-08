@@ -176,6 +176,7 @@ test("a capability address answers its record: a skill read from cli/skills.ts, 
 
   const pkg = await (await capability.GET(req(`/api/repositories/capability?address=${encodeURIComponent("miadi-capability:jgwill/Miadi/package/@miadi/inquiry-weave")}`))).json()
   assert.equal(pkg.impact.package.name, "@miadi/inquiry-weave")
+  assert.ok(pkg.related.some((r) => r.relation === "ships" && r.address === "miadi-capability://jgwill/Miadi/cli/inquiry-weave"))
   assert.ok(pkg.impact.consumers.some((c) => c.name === "@miadi/reference-ui"))
 
   assert.equal((await capability.GET(req(`/api/repositories/capability?address=${encodeURIComponent("miadi-capability:jgwill/medicine-wheel/skill/no-such-skill")}`))).status, 404)
