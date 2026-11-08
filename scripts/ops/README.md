@@ -184,16 +184,17 @@ variables below first. The right column is eury, measured 2026-11-08.
 
 ### Where the values go
 
-- **Interactive shells:** `export` lines in `~/.bash_env`, which `~/.bashrc`
-  sources. Do not use `~/.env`: it holds plain `NAME=value` lines, `export` does
-  not belong in a `.env`, and without it the value never reaches a script.
-  Confirm from a new shell: `bash -ic env | grep ^MIADI_`.
-- **systemd timers and services:** they do not read `~/.env`. A host running
-  `miadi-delivery.timer` needs `Environment=MIADI_PROJECT_DIR=…` and
-  `Environment=MIADI_MODE_FILE=…` on the unit. `miadi-delivery.sh` finds its own
-  checkout from its location, but the `miadi-refresh.sh` it calls does not.
-- **Not `/etc/miadi/miadi.env`:** the `miadi-config` package owns it, so a package
-  upgrade replaces local edits.
+- **Host settings:** `sudo miadi-config set NAME VALUE` writes them to
+  `/etc/miadi/miadi.env`, which the `miadi-config` package keeps across upgrades.
+  `miadi-paths.sh` reads `MIADI_PROJECT_DIR` and `MIADI_MODE_FILE` back through
+  `miadi-config get`, so they reach a script from a login shell, a plain terminal
+  or a systemd timer. Confirm with
+  `miadi-config show MIADI_PROJECT_DIR MIADI_MODE_FILE`.
+- **Secrets:** `miadi-config set` refuses them because `miadi.env` is world-readable.
+  They stay in `~/.env` or the service's own env file.
+- **`~/.env`:** plain `NAME=value` lines only. `export` does not belong in it.
+- **`miadi-fresh-restart.sh`** does not load `miadi-paths.sh`, so it still needs
+  `MIADI_PROJECT_DIR` in its environment.
 
 ### Launcher and unit on a host without the root layout
 
