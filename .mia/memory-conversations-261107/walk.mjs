@@ -173,8 +173,14 @@ try {
     await page.goto(`${BASE}/search?q=${encodeURIComponent("how a cycle of work closes")}`, { waitUntil: "domcontentloaded" })
     const askCircles = page.getByRole("button", { name: /Ask your circles:/ })
     if (await askCircles.waitFor({ timeout: 90000 }).then(() => true).catch(() => false)) {
-      await askCircles.click()
-      await page.getByRole("link", { name: /kept as a conversation/ }).waitFor({ timeout: 180000 }).catch(() => note(`${width}: no kept-conversation link`))
+      await page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {})
+      // Clicked before the page hydrates, the button does nothing: click until it is asking.
+      for (let i = 0; i < 10; i++) {
+        await askCircles.click().catch(() => {})
+        await page.waitForTimeout(1500)
+        if (!(await askCircles.isVisible().catch(() => false)) || /thinking/.test(await askCircles.innerText().catch(() => ""))) break
+      }
+      await page.getByRole("link", { name: /kept as a conversation/ }).waitFor({ timeout: 240000 }).catch(() => note(`${width}: no kept-conversation link`))
       await page.getByRole("link", { name: /kept as a conversation/ }).scrollIntoViewIfNeeded().catch(() => {})
       await page.screenshot({ path: `${OUT}/8-search-${width}.png` })
       note(`${width}: search center links the kept conversation: ${await page.getByRole("link", { name: /kept as a conversation/ }).count()}`)
