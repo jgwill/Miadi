@@ -30,6 +30,10 @@ import {
   Mic,
   Square,
   Volume2,
+  Share2,
+  Eye,
+  BookmarkCheck,
+  Repeat2,
   MessageSquarePlus,
   MessagesSquare,
   Network,
@@ -103,7 +107,7 @@ const ICONS: ConversationIcons = {
   outbound: I(ArrowUpRight),
 };
 
-const iconButton = "miadi-press inline-flex size-[34px] shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:text-[#737373] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a843]";
+const iconButton = "miadi-press inline-flex size-[34px] shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:text-[#737373] disabled:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a843]";
 const goldConfirm = "miadi-press inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#d4a843] px-3 text-sm font-semibold text-[#151515] hover:bg-[#e8c471] disabled:bg-muted disabled:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a843]";
 
 const CLASSES: ConversationClassNames = {
@@ -116,7 +120,7 @@ const CLASSES: ConversationClassNames = {
   listOpen: "miadi-press grid min-h-[34px] min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 rounded-md py-1 text-left text-sm text-foreground",
   listTitle: "min-w-0 truncate",
   listFacts: "miadi-facts col-start-2 flex min-w-0 items-center overflow-hidden whitespace-nowrap font-mono text-[11px] text-muted-foreground tabular-nums",
-  listActions: "flex shrink-0 md:invisible md:group-hover:visible md:group-focus-within:visible md:group-data-[active=true]:visible",
+  listActions: "flex shrink-0 md:hidden md:group-hover:flex md:group-focus-within:flex md:group-data-[active=true]:flex",
   listUnfold: "flex basis-full flex-wrap items-center justify-between gap-2 border-t border-[#d4a843] px-1 pb-1 pt-2 text-sm",
   listEmpty: "px-1 text-sm text-muted-foreground",
   thread: "space-y-5",
@@ -221,7 +225,11 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
       },
       async ask(input) {
         const r = await api<{ conversation?: Row; turn?: ViewTurn; session_url?: string | null }>(ask, { method: "POST", json: { ...(extra?.() ?? {}), ...input } });
-        if (!r.ok) throw fail(r);
+        if (!r.ok) {
+          const e = fail(r);
+          // The question that failed is back in the box; say so, so no one presses the answer above it to retry.
+          throw new Error(input.retry_of ? e.message : `${e.message} Your question is back in the box below.`);
+        }
         if (!r.data.conversation || !r.data.turn) throw new Error("The memory answered, but this sign-in keeps no conversation.");
         return { conversation: { ...r.data.conversation, ...(r.data.session_url ? { session_url: r.data.session_url } : {}) }, turn: r.data.turn };
       },
@@ -312,7 +320,7 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
 
   return (
     <div className={cn(layout === "split" ? "grid gap-4 md:grid-cols-[minmax(0,17.5rem)_minmax(0,1fr)]" : "space-y-3", className)}>
-      {layout === "split" && <aside className="hidden min-w-0 md:sticky md:top-20 md:block md:self-start" aria-label="Your conversations with the memory">{list}</aside>}
+      {layout === "split" && <aside className="hidden min-w-0 md:block md:max-h-[min(68vh,46rem)] md:self-start md:overflow-y-auto" aria-label="Your conversations with the memory">{list}</aside>}
       {/* Folded above the thread: on a phone in the split layout, and always in the stacked one. One row per conversation, so the open one is not listed twice. */}
       <div className={cn("rounded-[10px] border", layout === "split" && "md:hidden")}>
         <button
@@ -368,17 +376,30 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
           />
         )}
         {!active && state.error && <p role="alert" className="flex items-center gap-1.5 text-sm text-red-700 dark:text-[#ff7b72]"><CircleX className="size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />{state.error}</p>}
+        {closed ? (
+          <div className="space-y-2 rounded-2xl border border-dashed p-3" role="note">
+            <p className="flex items-start gap-2 text-sm text-muted-foreground"><CircleSlash className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" /><span>{closed}</span></p>
+            {continueAt && active && (
+              <a href={continueAt} className="miadi-row miadi-press flex min-h-10 items-center gap-2 rounded-[10px] border py-[3px] pl-2.5 pr-[3px] text-sm" title="Continue this conversation where it was opened">
+                <MessagesSquare className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.9} aria-hidden="true" />
+                <span className="shrink-0 text-xs text-muted-foreground">continue in {active.opened_from?.startsWith("chronicle:") ? "the desk" : active.opened_from ? "its ceremony" : "your home page"}</span>
+                <span className="min-w-0 flex-1 truncate text-[#d4a843]">{active.title}</span>
+                <span className="inline-flex size-[34px] shrink-0 items-center justify-center"><ArrowUpRight className="size-4" strokeWidth={1.9} aria-hidden="true" /></span>
+              </a>
+            )}
+          </div>
+        ) : (
         <ConversationComposer
           state={state}
           icons={ICONS}
           classNames={classes}
           labels={labels}
-          disabledReason={closed ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5"><CircleSlash className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />{closed}{continueAt && <a href={continueAt} className="miadi-press inline-flex items-center gap-1 rounded px-1 text-foreground underline-offset-2 hover:underline">Continue it there<ArrowUpRight className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" /></a>}</span> : null}
-          renderActions={({ append, busy }) => (voice?.record ? voice.record(append, busy || !!closed) : <SayIt onText={(text) => append(appendSaid("", text))} disabled={busy || !!closed} />)}
-          footnote={state.busy === "ask"
-            ? <span className="inline-flex items-center gap-1.5 text-foreground" role="status"><LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" strokeWidth={1.9} aria-hidden="true" />The memory is reading…</span>
-            : footnote !== undefined ? footnote : (active ? <ReachLine active={active} /> : null)}
+          renderActions={({ append, busy }) => (voice?.record ? voice.record(append, busy) : <SayIt onText={(text) => append(appendSaid("", text))} disabled={busy} />)}
+          footnote={state.busy === "ask" && layout === "split"
+            ? <span className="hidden items-center gap-1.5 text-foreground md:inline-flex" aria-hidden="true"><LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" strokeWidth={1.9} aria-hidden="true" />The memory is reading…</span>
+            : state.busy === "ask" ? null : footnote !== undefined ? footnote : (active ? <ReachLine active={active} /> : null)}
         />
+        )}
       </section>
     </div>
   );
@@ -451,7 +472,7 @@ function ActiveBar({ active, holds, shareIn, busy, onNew, onShare, newHiddenWide
         )}
         {holds && shareIn && !active.shared_in && (
           <button type="button" className={iconButton} aria-expanded={sharing} aria-label={sharing ? "Close the share plan" : `Share in ${shareIn.title}`} title={`Share in ${shareIn.title}`} onClick={() => setSharing(!sharing)}>
-            <Users className="size-4" strokeWidth={1.9} aria-hidden="true" />
+            <Share2 className="size-4" strokeWidth={1.9} aria-hidden="true" />
           </button>
         )}
         {holds && active.shared_in && (
@@ -466,7 +487,7 @@ function ActiveBar({ active, holds, shareIn, busy, onNew, onShare, newHiddenWide
       {unsharing && (
         <div className="space-y-1.5 border-t border-[#d4a843] px-3 py-2.5 text-sm" role="group" aria-label="Plan to stop sharing">
           <p className="flex gap-2"><UserMinus className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />The people who read {sharedHere && shareIn ? shareIn.title : "the ceremony it is shared in"} lose this conversation now, their own questions in it included.</p>
-          <p className="flex gap-2"><MessagesSquare className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />You keep it, every turn.</p>
+          <p className="flex gap-2"><BookmarkCheck className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />You keep it, every turn.</p>
           <div className="flex justify-end gap-1 pt-1">
             <button type="button" className={iconButton} aria-label="Cancel" title="Cancel" onClick={() => setUnsharing(false)}><X className="size-4" strokeWidth={1.9} aria-hidden="true" /></button>
             <button type="button" className={goldConfirm} disabled={busy} onClick={async () => { if (await onShare(null)) setUnsharing(false); }}>
@@ -477,14 +498,14 @@ function ActiveBar({ active, holds, shareIn, busy, onNew, onShare, newHiddenWide
       )}
       {sharing && shareIn && (
         <div className="space-y-1.5 border-t border-[#d4a843] px-3 py-2.5 text-sm" role="group" aria-label="Share plan">
-          <p className="flex gap-2"><Users className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Everyone who may read {shareIn.title} will read every question and answer, and may reply if they hold the permission to ask the memory.</p>
+          <p className="flex gap-2"><Eye className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Everyone who may read {shareIn.title} will read every question and answer, and may reply if they hold the permission to ask the memory.</p>
           <p className="flex gap-2"><Network className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />The answers drew on {drewOn.length ? drewOn.join(", ") : "this ceremony"}. They summarise what was said there.</p>
           <p className="flex gap-2"><Lock className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Each reader sees the quotes from circles they sit in. For any other circle, they see only its name.</p>
           {askers.length > 1 && <p className="flex gap-2"><CircleDashed className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Asked by {askers.join(", ")}.</p>}
           <div className="flex justify-end gap-1 pt-1">
             <button type="button" className={iconButton} aria-label="Cancel" title="Cancel" onClick={() => setSharing(false)}><X className="size-4" strokeWidth={1.9} aria-hidden="true" /></button>
             <button type="button" className={goldConfirm} disabled={busy} onClick={async () => { if (await onShare(shareIn.id)) setSharing(false); }}>
-              <Users className="size-4" strokeWidth={1.9} aria-hidden="true" />Share
+              <Share2 className="size-4" strokeWidth={1.9} aria-hidden="true" />Share
             </button>
           </div>
         </div>
@@ -515,7 +536,7 @@ function TurnFacts({ turn, prev }: { turn: ViewTurn; prev: ViewTurn | null }) {
   return (
     <span className="miadi-facts mt-1 flex justify-end overflow-hidden whitespace-nowrap font-mono text-[10px] text-muted-foreground tabular-nums">
       {facts.map((f) => <span key={f}>{f}</span>)}
-      {turn.retry_of && <span className="inline-flex items-center gap-0.5"><RotateCcw className="size-3" strokeWidth={1.9} aria-hidden="true" />asked again</span>}
+      {turn.retry_of && <span className="inline-flex items-center gap-0.5"><Repeat2 className="size-3" strokeWidth={1.9} aria-hidden="true" />asked again</span>}
     </span>
   );
 }

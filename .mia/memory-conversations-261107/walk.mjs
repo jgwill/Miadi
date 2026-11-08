@@ -134,7 +134,7 @@ try {
     })
     await page.goto(`${BASE}/ceremony/${encodeURIComponent(CEREMONY)}?conversation=${encodeURIComponent(CONV)}`, { waitUntil: "domcontentloaded" })
     await page.locator('[data-mw-part="thread"]').first().waitFor()
-    await page.locator('[data-mw-part="composer"]').scrollIntoViewIfNeeded()
+    await page.getByRole("note").scrollIntoViewIfNeeded().catch(() => {})
     await page.waitForTimeout(600)
     await page.screenshot({ path: `${OUT}/5c-other-reader-${width}.png` })
     note(`${width}: as another reader: asker named ${await page.locator('[data-mw-part="asker"]').count()}, ask again ${await page.getByRole("button", { name: "Ask again" }).count()}`)
@@ -164,10 +164,10 @@ try {
     // 6b. Home opened on the ceremony's conversation: it is read here, continued where it was opened.
     await page.goto(`${BASE}/?conversation=${encodeURIComponent(CONV)}`, { waitUntil: "domcontentloaded" })
     await page.getByRole("dialog").locator('[data-mw-part="thread"]').waitFor({ timeout: 120000 }).catch(() => note(`${width}: home did not open the conversation`))
-    await page.getByRole("dialog").locator('[data-mw-part="composer"]').scrollIntoViewIfNeeded().catch(() => {})
+    await page.getByRole("dialog").getByRole("note").scrollIntoViewIfNeeded().catch(() => {})
     await page.waitForTimeout(600)
     await page.screenshot({ path: `${OUT}/7b-home-refused-${width}.png` })
-    note(`${width}: home on a ceremony conversation: ${(await page.getByRole("dialog").locator('[data-mw-part="composerFoot"]').innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 120)}; dialogs open ${await page.getByRole("dialog").count()}`)
+    note(`${width}: home on a ceremony conversation: ${(await page.getByRole("dialog").getByRole("note").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 160)}; dialogs open ${await page.getByRole("dialog").count()}`)
 
     // 6c. The Search Center: the memory answer links the conversation it kept.
     await page.goto(`${BASE}/search?q=${encodeURIComponent("how a cycle of work closes")}`, { waitUntil: "domcontentloaded" })

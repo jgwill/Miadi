@@ -79,7 +79,7 @@ export function MemoryAsk({ ceremonyId, inCircle, subject, canAsk = true }: Memo
                   const disabled = r.value === "circle" && !inCircle;
                   const label = r.value === "subject" && subject ? `About ${subject.name}` : r.label;
                   return (
-                    <div key={r.value} className="flex min-h-[34px] items-start gap-2 py-1">
+                    <div key={r.value} className={`flex min-h-[34px] items-start gap-2 py-1 ${r.value === "subject" ? "sm:col-span-2" : ""}`}>
                       <RadioGroupItem id={`reach-${r.value}`} value={r.value} disabled={disabled} className="mt-0.5" />
                       <Label htmlFor={`reach-${r.value}`} className={`min-w-0 leading-snug ${disabled ? "text-muted-foreground" : ""}`}>
                         <span className="block">{label}</span>

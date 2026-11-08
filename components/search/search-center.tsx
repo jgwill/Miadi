@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, BrainCircuit, KeyRound, Link2, MessagesSquare, Search, Telescope } from "lucide-react";
+import { ArrowUpRight, BrainCircuit, CircleX, KeyRound, Link2, MessagesSquare, Search, Telescope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -195,7 +195,7 @@ function MemoryResult({ query }: { query: string }) {
       <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><BrainCircuit className="size-4" aria-hidden="true" />Your circles&apos; memory</CardTitle><CardDescription className="text-xs">Asked only when you choose: the memory reasons, which takes a moment.</CardDescription></CardHeader>
       <CardContent className="space-y-3 text-sm">
         {!result && <Button type="button" variant="secondary" onClick={ask} disabled={busy} className="h-auto min-h-11 whitespace-normal text-left">{busy ? "The memory is thinking…" : `Ask your circles: “${query}”`}</Button>}
-        {error && <p className="text-destructive" role="alert">{error}</p>}
+        {error && <p className="flex items-center gap-1.5 text-red-700 dark:text-[#ff7b72]" role="alert"><CircleX className="size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />{error}</p>}
         {result && <><MemoryAnswerView result={result} reachLabel="every circle you sit in" groupByCircle /><MemoryPromptLine result={result} /></>}
         {result && conversationOf(result) && (
           <Link href={`/?conversation=${encodeURIComponent(conversationOf(result)!)}`} className="miadi-row miadi-press flex min-h-10 items-center gap-2 rounded-[10px] border py-[3px] pl-2.5 pr-[3px] text-sm" title="Reply to it on your home page">
