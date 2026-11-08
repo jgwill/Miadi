@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getAllArticles, isDraft } from './lib/parseArticles';
 import { currentMayWrite } from '@/lib/session';
 import { ArticleGrid } from './components/ArticleGrid';

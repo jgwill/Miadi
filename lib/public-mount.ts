@@ -51,9 +51,12 @@ const encoder = new TextEncoder();
  * piece is held back in case a match spans two pieces.
  */
 export function mountChunkUrls(mount: string): TransformStream<Uint8Array, Uint8Array> {
-  const needle = encoder.encode('"/_next/');
-  const insert = encoder.encode(`"${mount}/_next/`);
+  // A quote and /_next/, as bytes. A proxy that rewrites this path in JavaScript would
+  // otherwise rewrite the search itself, and it would never match.
+  const needle = new Uint8Array([34, 47, 95, 110, 101, 120, 116, 47]);
   const quoteLength = 1;
+  const mountBytes = encoder.encode(mount);
+  const insert = new Uint8Array([needle[0], ...mountBytes, ...needle.slice(quoteLength)]);
   let held = new Uint8Array(0);
 
   const rewrite = (bytes: Uint8Array, flush: boolean, controller: TransformStreamDefaultController<Uint8Array>) => {
