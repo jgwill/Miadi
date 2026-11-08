@@ -9,26 +9,26 @@
 
 ## 🎯 Core Creative Intent
 
-The Live Story Monitor enables users to **create a real-time ceremonial experience** that transforms their development work into living story scenes across three interconnected narrative universes. Users see themselves as protagonists embedded in meaningful narrative arcs derived from their actual work context.
+The Live Story Monitor enables users to **create a real-time ceremonial experience** that transforms their development work into living story scenes across three interconnected narrative perspectives. Users see themselves as protagonists embedded in meaningful narrative arcs derived from their actual work context.
 
 ---
 
 ## Overview
 
-The Live Story Monitor is a three-universe narrative dashboard that:
+The Live Story Monitor is a three-perspective narrative dashboard that:
 
 1. **Ingests context** from multiple sources (GitHub webhooks, Langfuse traces, manual reflections)
 2. **Remixes data** into immersive story scenes using archetypal mapping
-3. **Displays scenes** with perspective-switching between three universes
+3. **Displays scenes** with perspective-switching between three perspectives
 4. **Preserves memories** through Walkmemory™ ceremonial archival
 
-### Three Universes
+### Three Perspectives
 
-| Universe | Archetype | Color Theme | Perspective |
+| Perspective | Archetype | Color Theme | Focus |
 |----------|-----------|-------------|-------------|
-| **Engineer's World** | The Builder | Cyan | Technical precision, structural integrity |
-| **Ceremony World** | The Keeper | Purple | Ritual intention, sacred reflection |
-| **Story Engine World** | The Weaver | Pink | Narrative synthesis, plot awareness |
+| **Engineer Perspective** | The Builder | Cyan | Technical precision, structural integrity |
+| **Ceremony Perspective** | The Keeper | Purple | Ritual intention, sacred reflection |
+| **Story Engine Perspective** | The Weaver | Pink | Narrative synthesis, plot awareness |
 
 ---
 
@@ -63,7 +63,7 @@ The tension resolves through the **Narrative Remixing Pipeline**, which:
 | `02-speclang-events-integration.spec.md` | ✅ Mock event system & scene templates (SpecLang Portal demo) |
 | `03-context-stream.spec.md` | Left panel: Real-time context ingestion |
 | `04-narrative-mirror.spec.md` | Center panel: Scene display with tension meter |
-| `05-universe-navigation.spec.md` | Header: Three-universe tab switching |
+| `05-perspective-navigation.spec.md` | Header: Three-perspective tab switching |
 | `06-integration-points.spec.md` | Connections to existing Miadi systems |
 
 ---
@@ -104,7 +104,7 @@ The tension resolves through the **Narrative Remixing Pipeline**, which:
 - Create `/live-story-monitor` page
 - Implement three-panel layout (ContextStream, NarrativeMirror, header)
 - Use mock data for demonstration
-- Add universe tab switching with theme changes
+- Add perspective tab switching with theme changes
 
 ### Phase 2: Context Integration (Week 2)
 - Connect to GitHub webhook ETL queue
@@ -138,7 +138,7 @@ The tension resolves through the **Narrative Remixing Pipeline**, which:
 - `GET /api/live-story-monitor/stream` - SSE for real-time context
 - `POST /api/live-story-monitor/refresh` - Generate new scene
 - `POST /api/live-story-monitor/archive` - Save to Walkmemory™
-- `GET /api/live-story-monitor/scene?universe=X` - Get scene for universe
+- `GET /api/live-story-monitor/scene?perspective=X` - Get scene for perspective (`universe` is an accepted alias)
 
 ### Data Flow
 \`\`\`
@@ -162,7 +162,7 @@ GitHub Webhook → workflow/webhook/route.ts
 ## Success Metrics
 
 - **Contextual Relevance**: Generated scenes reference actual work context
-- **Perspective Coherence**: Each universe maintains distinct voice
+- **Perspective Coherence**: Each perspective maintains distinct voice
 - **User Engagement**: Refresh and archive actions indicate value
 - **Integration Completeness**: All data sources connected
 
@@ -188,9 +188,9 @@ These specifications should be adapted for Miadi's existing architecture.
 
 Inspired by the **Winter Solstice Three-Act Structure**:
 
-**Act 1 (Setup)**: Three universes introduced, each processing shared events differently  
-**Act 2 (Confrontation)**: Cross-universe challenges emerge  
-**Act 3 (Resolution)**: Universes collaborate, integrating ceremonial accountability
+**Act 1 (Setup)**: Three perspectives introduced, each processing shared events differently  
+**Act 2 (Confrontation)**: Cross-perspective challenges emerge  
+**Act 3 (Resolution)**: Perspectives collaborate, integrating ceremonial accountability
 
 ---
 

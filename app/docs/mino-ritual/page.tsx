@@ -5,9 +5,11 @@ import { MermaidRenderer } from "@/components/mermaid-renderer"
 import { Code, DiagramCard, IssuePill, Pill, Section, SpecRef } from "../mighty-eagle/_components/ui"
 import { DIAGRAM_RITUAL_CIRCLE } from "./_diagrams"
 import { MOVEMENTS, RITUAL_ISSUE_REFS, RITUAL_STATUS, SEATS } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "The Mino Session Ritual — Docs",
+  title: pageTitle("Mino Ritual"),
   description:
     "How the STC steering seat opens, works, and closes a day: four movements walked sunwise, a primer that costs one paste, and the rebuild gate that keeps a finished-sounding report honest.",
 }
@@ -33,7 +35,7 @@ function RitualShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function MinoRitualPage() {
+function MinoRitualPage() {
   return (
     <RitualShell>
       <header className="mb-8">
@@ -44,7 +46,7 @@ export default function MinoRitualPage() {
           The Mino Session Ritual
         </h1>
         <p className="text-base md:text-lg text-neutral-400 leading-relaxed">
-          <Link href="/docs" className="text-emerald-400 hover:text-emerald-300">
+          <Link href="/docs/stcbot" className="text-emerald-400 hover:text-emerald-300">
             The steering spec
           </Link>{" "}
           describes the machinery: a mention becomes a rendered prompt and is typed into a live tmux
@@ -105,6 +107,14 @@ scripts/start-mino-session.sh --both     # state, then primer`}
             </div>
           ))}
         </div>
+
+        <p className="text-sm text-neutral-400 leading-relaxed mt-5">
+          The same day exists at machine resolution:{" "}
+          <Link href="/docs/mino-ritual/wheel" className="text-emerald-400 hover:text-emerald-300">
+            the steering day as a state machine
+          </Link>{" "}
+          — fourteen states and twenty-four events, pulled from the live definition rather than drawn.
+        </p>
       </Section>
 
       <Section id="rebuild-gate" eyebrow="The step that was missing" title="The rebuild gate">
@@ -206,4 +216,12 @@ curl -s -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:3335/<new-route>`}
       </Section>
     </RitualShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function MinoRitualPageDoor() {
+  const door = await accessDoor("signed-in", "The mino ritual is the steering seat's practice, written for the people who work on this platform.")
+  if (door) return door
+  return <MinoRitualPage />
 }

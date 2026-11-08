@@ -1,0 +1,7 @@
+# packages/feedback
+
+Workspace/spec area. No package metadata was confirmed in this PR snapshot.
+
+Do not claim `pnpm add @miadi/feedback` unless a package manifest or registry package confirms it.
+
+Use this area for feedback-loop concepts until it becomes a package.

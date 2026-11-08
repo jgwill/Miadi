@@ -1,0 +1,31 @@
+#!/bin/bash
+set -e -E
+
+GEMINI_API_KEY="$GEMINI_API_KEY"
+
+cat << EOF > request.json
+{
+    "model": "models/gemini-3.7-flash",
+    "input": "INSERT_INPUT_HERE",
+    "system_instruction": "You help be prepare what is bellow from a given Youtube video (probably you use the transcription)\n\n\ngo over the data points in terms of a narrative and the aspect that are touched inside of this video less than 55 words per aspect excluding the title that you will give to each of the aspect that you find in the video \n\n\n\nexpand with the actual end result of implementation that we are capable of doing with this and start by showing us the core aspect of that in less than 55 words then named it and results \n\n\nyou organize into great markdown sections starting with the Title of the Miadi-Review, \nthe video URL\n\n\nthe content",
+    "tools": [
+        {
+            "type": "google_search"
+        },
+        {
+            "type": "url_context"
+        }
+    ],
+    "generation_config": {
+        "max_output_tokens": 65536,
+        "top_p": 0.95,
+        "thinking_level": "high"
+    }
+}
+EOF
+
+curl \
+-X POST \
+-H "Content-Type: application/json" \
+"https://generativelanguage.googleapis.com/v1beta/interactions?key=${GEMINI_API_KEY}" -d '@request.json'
+

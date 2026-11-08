@@ -1,7 +1,7 @@
 /**
  * Live Story Monitor - Type Definitions
  * 
- * TypeScript interfaces for the three-universe narrative dashboard.
+ * TypeScript interfaces for the three-perspective narrative dashboard.
  * Aligns with NCP (Narrative Context Protocol) concepts.
  */
 
@@ -10,9 +10,25 @@
 // ============================================================================
 
 /**
- * The three narrative universes/perspectives
+ * The three perspectives on one event (jgwill/Miadi#676). These uppercase
+ * values are the API's enum values and stay as they are.
  */
-export type UniverseType = 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
+export type PerspectiveType = 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
+
+/** @deprecated use PerspectiveType */
+export type UniverseType = PerspectiveType;
+
+export const PERSPECTIVE_TYPES: readonly PerspectiveType[] = ['ENGINEER', 'CEREMONY', 'STORY_ENGINE'];
+
+/**
+ * Read any stored or legacy spelling of a perspective: 'ENGINEER', 'engineer',
+ * 'engineer-world', 'story_engine' and 'story-engine-world' all resolve.
+ */
+export function toPerspectiveType(value: unknown): PerspectiveType | undefined {
+  if (typeof value !== 'string') return undefined;
+  const bare = value.trim().toUpperCase().replace(/[-_\s]WORLD$/, '').replace(/[-\s]/g, '_');
+  return (PERSPECTIVE_TYPES as readonly string[]).includes(bare) ? (bare as PerspectiveType) : undefined;
+}
 
 /**
  * A single immersive narrative scene displayed in the Narrative Mirror.
@@ -21,8 +37,8 @@ export interface StoryScene {
   /** Unique scene identifier (e.g., "eng-1", "cer-2") */
   id: string;
   
-  /** Which universe this scene belongs to */
-  universe: UniverseType;
+  /** Which perspective this scene reads the work from */
+  perspectiveType: PerspectiveType;
   
   /** Scene title displayed in header */
   title: string;
@@ -39,7 +55,7 @@ export interface StoryScene {
   /** Active archetype (e.g., "The Builder", "The Keeper") */
   archetype: string;
   
-  /** Guiding questions from this universe's perspective */
+  /** Guiding questions from this perspective */
   reflections: string[];
   
   /** Potential plot developments (for future continuity) */
@@ -73,8 +89,8 @@ export interface ContextLog {
   /** The log message content */
   content: string;
   
-  /** Which universe context this relates to */
-  activeUniverse: UniverseType;
+  /** Which perspective this entry relates to */
+  activePerspective: PerspectiveType;
   
   /** Optional: Webhook event type (for GitHub events) */
   eventType?: WebhookEventType;
@@ -122,12 +138,15 @@ export interface ToastMessage {
 // ============================================================================
 
 /**
- * Theme configuration per universe.
+ * Theme configuration per perspective.
  */
-export interface UniverseTheme {
+export interface PerspectiveTheme {
   color: 'cyan' | 'purple' | 'pink';
   label: string;
 }
+
+/** @deprecated use PerspectiveTheme */
+export type UniverseTheme = PerspectiveTheme;
 
 /**
  * Full theme style configuration.
@@ -147,7 +166,9 @@ export interface ThemeStyles {
 // ============================================================================
 
 export interface SceneGenerationRequest {
-  universe: UniverseType;
+  perspective?: PerspectiveType;
+  /** @deprecated accepted alias of `perspective` */
+  universe?: PerspectiveType;
   context?: ContextLog[];
   previousSceneId?: string;
 }
@@ -168,6 +189,30 @@ export interface ArchiveResponse {
   spiralKey?: string;
   archivedAt?: string;
   error?: string;
+}
+
+// ============================================================================
+// Readers for records written before jgwill/Miadi#676
+// ============================================================================
+
+/**
+ * Archived scenes and stream entries written before the perspective rename
+ * carry `universe` / `activeUniverse`. Readers accept both keys; writers emit
+ * `perspectiveType` / `activePerspective` only.
+ */
+export function normalizeStoryScene(raw: unknown): StoryScene {
+  const scene = { ...(raw as Record<string, unknown>) };
+  scene.perspectiveType = toPerspectiveType(scene.perspectiveType) ?? toPerspectiveType(scene.universe) ?? 'ENGINEER';
+  delete scene.universe;
+  return scene as unknown as StoryScene;
+}
+
+export function normalizeContextLog(raw: unknown): ContextLog {
+  const log = { ...(raw as Record<string, unknown>) };
+  log.activePerspective =
+    toPerspectiveType(log.activePerspective) ?? toPerspectiveType(log.activeUniverse) ?? 'ENGINEER';
+  delete log.activeUniverse;
+  return log as unknown as ContextLog;
 }
 
 // ============================================================================

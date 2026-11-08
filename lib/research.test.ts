@@ -1,0 +1,91 @@
+/**
+ * My Research's read model: a person sees only their own records and folders,
+ * records that cite each other form one thread, each kind keeps its own state
+ * words, and decisions list only requests awaiting approval.
+ *
+ * Run:
+ *   node --experimental-strip-types --test lib/research.test.ts
+ *
+ * Ref: jgwill/Miadi#879
+ */
+
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { approvalEffect, readResearch, recordStatus } from "./research.ts"
+
+const ME = { id: "node:human:1:me", name: "Guillaume" }
+const OTHER = { id: "node:human:2:other", name: "Someone else" }
+const actor = (p: { id: string; name: string }) => ({ person_id: p.id, name: p.name, client_id: "c", client_name: "ChatGPT" })
+
+const rec = (over: Record<string, unknown>) => ({ refs: [], evidence_refs: [], body: {}, created_at: "2026-10-27T10:00:00Z", actor: actor(ME), ...over }) as any
+
+const LEDGER = [
+  rec({ id: "inquiry:q", kind: "inquiry", state: "pending", circle: "stewardship", body: { question: "How can Quinless inform the factory?" }, refs: ["https://doi.org/10.3138/9781487530099"] }),
+  rec({ id: "handoff:h", kind: "handoff", state: "pending", from_circle: "stewardship", to_circle: "engineering", refs: ["inquiry:q"], body: { desired_contribution: "Audit" }, created_at: "2026-10-27T10:05:00Z" }),
+  rec({ id: "run_request:r", kind: "run_request", state: "pending", approval_state: "awaiting_approval", refs: ["handoff:h"], body: { task: "Build the bridge" }, created_at: "2026-10-27T10:06:00Z" }),
+  rec({ id: "research_artifact:a", kind: "research_artifact", state: "completed", refs: ["inquiry-artefact:quinless-261027-x", "owner/shelf#9"], body: { title: "Quinless report", artefact: "quinless-261027-x", issue: "owner/shelf#9", issue_url: "https://github.com/owner/shelf/issues/9", visibility: "private" }, created_at: "2026-10-27T11:00:00Z" }),
+  rec({ id: "work_proposal:o", kind: "work_proposal", approval_state: "awaiting_approval", actor: actor(OTHER), body: { title: "Someone else's proposal" } }),
+  rec({ id: "inquiry:o", kind: "inquiry", state: "pending", actor: actor(OTHER), body: { question: "Not mine" } }),
+]
+
+const SHELF = [
+  { name: "quinless-261027-x", weave: { weave: 1, artefact: "quinless-261027-x", episodes: [], owner: { person_id: ME.id, name: ME.name }, visibility: "private", issue: "owner/shelf#9", issue_url: "https://github.com/owner/shelf/issues/9", source: { kind: "deep_research_report", file: "report.md", sha256: "0", bytes: 1, saved_at: "2026-10-27T11:00:00Z", refs: ["inquiry:q"] } } },
+  { name: "theirs-261027-y", weave: { weave: 1, artefact: "theirs-261027-y", episodes: [], owner: { person_id: OTHER.id }, visibility: "private" } },
+  { name: "ep297-old", weave: { weave: 1, artefact: "ep297-old", episodes: [{ path: "x", number: 297 }] } },
+] as any
+
+test("a person sees only their own records and folders, joined into one thread", async () => {
+  const r = await readResearch(ME, { mayApprove: false, ledger: LEDGER, shelf: SHELF })
+  const refs = r.threads.flatMap((t) => t.items.map((i) => i.ref))
+  assert.ok(!refs.includes("inquiry:o"))
+  assert.ok(!refs.includes("work_proposal:o"))
+  assert.ok(!refs.includes("inquiry-artefact:theirs-261027-y"))
+  assert.equal(r.threads.length, 1, "the inquiry, its handoff, run, report and folder cite each other")
+  assert.equal(r.threads[0].title, "Quinless report")
+  assert.equal(r.threads[0].visibility, "private")
+  assert.equal(r.threads[0].items.length, 5)
+  assert.deepEqual(r.unowned, [], "folders with no owner are listed only for people who may approve")
+  const folder = r.threads[0].items.find((i) => i.kind === "inquiry-artefact")!
+  assert.equal(folder.artefact, "quinless-261027-x", "a shelf folder carries its name for the episode doors")
+  assert.equal(folder.issue, "owner/shelf#9")
+  assert.equal(folder.status, "On the shelf, episode not assigned")
+})
+
+test("decisions: every awaiting request for an approver, only one's own otherwise", async () => {
+  const mine = await readResearch(ME, { mayApprove: false, ledger: LEDGER, shelf: SHELF })
+  assert.deepEqual(mine.decisions.map((d) => d.ref), ["run_request:r"])
+  assert.ok(mine.decisions[0].approval_url.endsWith("/approve/run_request%3Ar"))
+  const approver = await readResearch(ME, { mayApprove: true, ledger: LEDGER, shelf: SHELF })
+  assert.deepEqual(approver.decisions.map((d) => d.ref).sort(), ["run_request:r", "work_proposal:o"])
+  assert.deepEqual(approver.unowned.map((u) => u.ref), ["inquiry-artefact:ep297-old"])
+  const other = await readResearch(OTHER, { mayApprove: false, ledger: LEDGER, shelf: SHELF })
+  assert.ok(!other.threads.some((t) => t.items.some((i) => i.ref === "inquiry:q")))
+})
+
+test("each kind keeps its own state words", () => {
+  assert.equal(recordStatus(LEDGER[0]).status, "Research pending, no approval needed")
+  assert.equal(recordStatus(LEDGER[1]).status, "Waiting for engineering to accept")
+  assert.deepEqual(recordStatus(LEDGER[2]), { status: "Awaiting approval", standing: "waiting" })
+  assert.equal(recordStatus(LEDGER[3]).status, "Report saved on the shelf")
+  assert.equal(recordStatus(rec({ kind: "run_request", approval_state: "approved", state: "in_progress", completion_receipt: { outcome: "queued" } })).status, "Approved, queued")
+  assert.equal(recordStatus(rec({ kind: "inquiry_episode_request", approval_state: "declined" })).standing, "stopped")
+})
+
+test("a decision says what approving does and carries the request as written", async () => {
+  const r = await readResearch(ME, { mayApprove: true, ledger: LEDGER, shelf: SHELF })
+  const run = r.decisions.find((d) => d.ref === "run_request:r")!
+  assert.match(run.effect, /starts the task: a terminal session receives it/)
+  assert.equal(run.summary, "Build the bridge", "the request's main text is its summary")
+  assert.deepEqual(run.refs, ["handoff:h"])
+  assert.match(approvalEffect(rec({ kind: "inquiry_episode_request", body: { artefact: "x", episode: "560", visibility: "private" } })), /copies the private folder into miadi-chronicle:\/\/560/)
+  assert.match(approvalEffect(rec({ kind: "work_proposal", body: {} })), /starts the work/)
+  const items = r.threads.flatMap((t) => t.items)
+  assert.ok(!items.some((i) => i.links.some((l) => l.href.includes("/approve/"))), "no record links to the connector's approval page")
+})
+
+test("a request sent back or approved with changes keeps the approver's words", () => {
+  const back = rec({ kind: "work_proposal", approval_state: "revision_requested", state: "pending", completion_receipt: { decision: "request_revision", instructions: "Split it" } })
+  assert.deepEqual(recordStatus(back), { status: "Sent back for revision", standing: "waiting" })
+  const changed = rec({ kind: "work_proposal", approval_state: "approved", state: "in_progress", completion_receipt: { decision: "approve_with_changes", outcome: "queued" } })
+  assert.equal(recordStatus(changed).status, "Approved with changes, queued")
+})

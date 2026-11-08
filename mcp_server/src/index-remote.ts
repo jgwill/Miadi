@@ -2,12 +2,14 @@
 
 import express from 'express';
 import cors from 'cors';
+import { httpSecurity } from './http-security.js';
 import { randomUUID } from 'node:crypto';
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 
 import { getEnvVar } from './utils.js';
+import { toFailure } from './api-error.js';
 import { memoryTools } from './tools/memory-tools.js';
 import { sessionTools } from './tools/session-tools.js';
 import { capabilityTools } from './tools/capability-tools.js';
@@ -18,9 +20,7 @@ import { spiralMemoryTools } from './tools/spiral-memory-tools.js';
 import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools.js';
 import { storytellingTools } from './tools/storytelling-tools.js';
 import { liveStoryMonitorTools } from './tools/live-story-monitor-tools.js';
-import { narrativeBridgeTools } from './tools/narrative-bridge-tools.js';
 import { stcTools } from './tools/stc-tools.js';
-import { narrativePerformanceTools } from './tools/narrative-performance-tools.js';
 import { dataStructureTools } from './tools/data-structure-tools.js';
 import { ragTools } from './tools/rag-tools.js';
 import { databaseIntelligenceTools } from './tools/database-intelligence-tools.js';
@@ -28,7 +28,11 @@ import { integrationTools } from './tools/integration-tools.js';
 
 // Validate required environment variables
 try {
-  getEnvVar('EH_TOKEN');
+  // One of the two supported names must carry a value; api-client resolves
+  // which tier it is and says so on stderr.
+  if (!process.env.MIADI_API_TOKEN_WRITER && !process.env.MIADI_API_TOKEN_READER) {
+    throw new Error('MIADI_API_TOKEN_WRITER or MIADI_API_TOKEN_READER is required');
+  }
   const apiUrl = process.env.MIADI_MCP_API_URL || 'http://localhost:3335';
   console.log(`✅ Environment variables validated (API: ${apiUrl})`);
 } catch (error: any) {
@@ -156,7 +160,9 @@ function createConfiguredServer(): McpServer {
       { description, inputSchema },
       async (args) => {
         try {
-          console.log(`[${name}] Called with:`, JSON.stringify(args, null, 2));
+          if (process.env.LOG_LEVEL === 'debug') {
+            console.error(`[${name}] args:`, JSON.stringify(args));
+          }
           const result = await handler(args);
           return {
             content: [{
@@ -165,11 +171,16 @@ function createConfiguredServer(): McpServer {
             }]
           };
         } catch (error: any) {
-          console.error(`[${name}] Error:`, error);
+          // A failure is data too: status, endpoint, the portal's own body and a
+          // hint about what to do next — never a bare sentence the agent has to
+          // parse. `isError` tells the client this is not a normal answer.
+          const failure = toFailure(error, name);
+          console.error(`[${name}] ${failure.status ?? '—'} ${failure.message}`);
           return {
+            isError: true,
             content: [{
               type: 'text',
-              text: `Error in ${name}: ${error.message}`
+              text: JSON.stringify(failure, null, 2)
             }]
           };
         }
@@ -177,19 +188,36 @@ function createConfiguredServer(): McpServer {
     );
   }
 
-  function registerSimpleGroup(
+  /**
+   * Register a group of tools with an EXPLICIT argument mapping.
+   *
+   * The previous version passed the whole MCP arguments object as the first
+   * positional parameter of every function in the group. Since these tool
+   * functions take positional arguments — setIntention(participant, intention),
+   * getStoryContext(topic), getArchivedScenes(limit, perspective) — each one
+   * received `{participant: …, intention: …}` where it expected a string. Tools
+   * did not error; they interpolated "[object Object]" into a query and came
+   * back empty, which is the worst way for a tool to be broken: it looks like
+   * an answer.
+   *
+   * `argsFor` names the parameter order for each tool. A tool with no entry is
+   * called with no arguments, which is correct for the getters.
+   */
+  function registerGroup(
     toolModule: Record<string, Function>,
     category: string,
-    schema: Record<string, z.ZodType<any>>
+    schema: Record<string, z.ZodType<any>>,
+    argsFor: Record<string, (a: any) => any[]>
   ) {
     Object.entries(toolModule).forEach(([name, handler]) => {
       const miadiName = toMiadiName(name);
       if (!shouldRegisterTool(name, miadiName, category)) { skippedCount++; return; }
+      const map = argsFor[name];
       registerMiadiTool(
         name,
         `Miadi ${name.replace('miadi-', '').replace(/-/g, ' ')} operation`,
         schema,
-        handler as (args: any) => Promise<any>
+        (args: any) => (handler as Function)(...(map ? map(args ?? {}) : []))
       );
       registeredCount++;
     });
@@ -268,38 +296,72 @@ function createConfiguredServer(): McpServer {
   });
 
   // Session tools
-  registerSimpleGroup(sessionTools, 'session', {
-    persona: z.string().optional().describe('Agent persona'),
-    mode: z.string().optional().describe('Agent mode'),
-    context: z.any().optional().describe('Session context')
+  registerGroup(sessionTools, 'session', {
+    persona: z.string().optional().describe('Agent persona id (see getAgentInfo for valid ids)'),
+    mode: z.string().optional().describe('Agent mode id'),
+    sessionId: z.string().optional().describe('Session ID'),
+    userId: z.string().optional().describe('User identifier'),
+    newMode: z.string().optional().describe('Mode to switch to'),
+    newPersona: z.string().optional().describe('Persona to switch to'),
+    preserveMode: z.boolean().optional().describe('Keep the current mode when switching persona'),
+    contextOverrides: z.array(z.any()).optional().describe('Context variable overrides'),
+    limit: z.number().optional().describe('Maximum sessions to return'),
+    offset: z.number().optional().describe('Result offset')
+  }, {
+    startSession: a => [a.persona, a.mode, a.userId, a.contextOverrides],
+    getCurrentSession: a => [a.sessionId],
+    switchMode: a => [a.sessionId, a.newMode ?? a.mode, a.contextOverrides],
+    switchPersona: a => [a.sessionId, a.newPersona ?? a.persona, a.preserveMode],
+    endSession: a => [a.sessionId],
+    listSessions: a => [a.userId, a.limit, a.offset]
   });
 
   // Capability tools
-  registerSimpleGroup(capabilityTools, 'capability', {
-    persona: z.string().optional().describe('Agent persona'),
-    mode: z.string().optional().describe('Agent mode'),
-    text: z.string().optional().describe('Text input')
+  registerGroup(capabilityTools, 'capability', {
+    persona: z.string().optional().describe('Agent persona id'),
+    mode: z.string().optional().describe('Agent mode id'),
+    text: z.string().optional().describe('Text to inspect for cues'),
+    context: z.array(z.any()).optional().describe('Context variables'),
+    currentSession: z.any().optional().describe('Current session object'),
+    availableModes: z.array(z.string()).optional().describe('Modes the caller can switch to'),
+    availablePersonas: z.array(z.string()).optional().describe('Personas the caller can switch to')
+  }, {
+    resolveCapabilities: a => [a.persona, a.mode, a.context],
+    getAgentInfo: () => [],
+    detectCues: a => [a.text, a.currentSession, a.availableModes, a.availablePersonas]
   });
 
   // AI tools
-  registerSimpleGroup(aiTools, 'ai', {
-    prompt: z.string().optional().describe('AI prompt'),
-    model: z.string().optional().describe('AI model'),
-    messages: z.array(z.any()).optional().describe('Chat messages')
+  registerGroup(aiTools, 'ai', {
+    prompt: z.string().optional().describe('Prompt text'),
+    modelId: z.string().optional().describe('Model identifier'),
+    maxTokens: z.number().optional().describe('Maximum tokens to generate'),
+    temperature: z.number().optional().describe('Sampling temperature'),
+    stream: z.boolean().optional().describe('Stream the response')
+  }, {
+    openaiRequest: a => [a.prompt, a.modelId, a.maxTokens, a.temperature, a.stream],
+    aiRequest: a => [a.prompt, a.modelId, a.maxTokens, a.temperature]
   });
 
   // Workflow tools
-  registerSimpleGroup(workflowTools, 'workflow', {
-    agent: z.string().optional().describe('Agent identifier'),
-    event: z.string().optional().describe('Event type'),
-    data: z.any().optional().describe('Event data')
+  registerGroup(workflowTools, 'workflow', {
+    agentId: z.string().optional().describe('Agent identifier'),
+    eventTypes: z.array(z.string()).optional().describe('GitHub event types to subscribe to'),
+    callbackUrl: z.string().optional().describe('Callback URL for notifications'),
+    topic: z.string().optional().describe('HOWTO topic (omit to list available topics)')
+  }, {
+    registerAgent: a => [a.agentId, a.eventTypes, a.callbackUrl],
+    getAgentEvents: a => [a.agentId],
+    getWorkflowHowto: a => [a.topic]
   });
 
   // Forge tools
-  registerSimpleGroup(forgeTools, 'forge', {
-    state: z.any().optional().describe('Forge state'),
-    glyph: z.string().optional().describe('Glyph identifier'),
-    operation: z.string().optional().describe('Forge operation')
+  registerGroup(forgeTools, 'forge', {
+    state: z.boolean().optional().describe('Forge open (true) or closed (false)')
+  }, {
+    getForgeState: () => [],
+    updateForgeState: a => [a.state],
+    getGlyphMap: () => []
   });
 
   // Spiral memory tools
@@ -349,86 +411,89 @@ function createConfiguredServer(): McpServer {
   });
 
   // Ceremonial diary tools
-  registerSimpleGroup(ceremonialDiaryTools, 'diary', {
+  registerGroup(ceremonialDiaryTools, 'diary', {
     participant: z.string().optional().describe('Participant name'),
+    entry: z.any().optional().describe('Full diary entry object'),
     intention: z.string().optional().describe('Ceremony intention'),
     reflection: z.string().optional().describe('Reflection text'),
-    location: z.string().optional().describe('Walking location'),
-    duration: z.number().optional().describe('Duration in minutes'),
-    query: z.string().optional().describe('Search query'),
-    format: z.string().optional().describe('Export format')
+    content: z.string().optional().describe('Entry content'),
+    agent: z.string().optional().describe('Agent name'),
+    sessionId: z.string().optional().describe('Session ID'),
+    tags: z.array(z.string()).optional().describe('Tags'),
+    learnings: z.array(z.string()).optional().describe('Learnings'),
+    gratitude: z.array(z.string()).optional().describe('Gratitude notes'),
+    location: z.any().optional().describe('Walking location {latitude, longitude}'),
+    activity: z.string().optional().describe('Walking activity'),
+    weather: z.string().optional().describe('Weather note'),
+    filters: z.any().optional().describe('Query filters object'),
+    startDate: z.number().optional().describe('Start timestamp (ms)'),
+    endDate: z.number().optional().describe('End timestamp (ms)'),
+    limit: z.number().optional().describe('Maximum results'),
+    transcript: z.string().optional().describe('Ceremony transcript'),
+    ceremony: z.any().optional().describe('Ceremony object to create'),
+    ceremonyCount: z.number().optional().describe('Ceremony count for phase lookup')
+  }, {
+    createDiaryEntry: a => [a.entry ?? a],
+    setIntention: a => [a.participant, a.intention, a.agent, a.tags],
+    addReflection: a => [a.participant, a.reflection, a.sessionId, a.learnings, a.gratitude],
+    createWalkingEntry: a => [a.participant, a.content, a.location, a.activity, a.weather],
+    queryEntries: a => [a.filters ?? { participant: a.participant, tags: a.tags, startDate: a.startDate, endDate: a.endDate, limit: a.limit }],
+    getStatistics: a => [a.participant],
+    findPatterns: a => [a.participant],
+    exportMarkdown: a => [a.participant, a.startDate, a.endDate],
+    processCeremonyTranscript: a => [a.participant, a.transcript, a.sessionId],
+    ceremonyList: a => [a.filters ?? { limit: a.limit }],
+    ceremonyCreate: a => [a.ceremony ?? a],
+    ceremonyDirections: () => [],
+    ceremonyPhase: a => [a.ceremonyCount]
   });
 
   // Storytelling tools
-  registerSimpleGroup(storytellingTools, 'storytelling', {
+  registerGroup(storytellingTools, 'storytelling', {
+    participant: z.string().optional().describe('Participant name'),
+    agent: z.string().optional().describe('Agent name'),
+    intention: z.string().optional().describe('Session intention'),
+    tags: z.array(z.string()).optional().describe('Tags'),
+    topic: z.string().optional().describe('Story topic'),
+    context: z.string().optional().describe('Story context to retrieve by'),
     sessionId: z.string().optional().describe('Story session ID'),
-    context: z.string().optional().describe('Story context'),
-    outline: z.any().optional().describe('Story outline'),
-    styleGuide: z.any().optional().describe('Style guide'),
-    remixParams: z.any().optional().describe('Remix parameters')
+    request: z.any().optional().describe('Story generation request object'),
+    reflection: z.string().optional().describe('Closing reflection'),
+    learnings: z.array(z.string()).optional().describe('Learnings'),
+    futureIntentions: z.array(z.string()).optional().describe('Future intentions'),
+    storyIds: z.array(z.string()).optional().describe('Story IDs to remix'),
+    newPerspective: z.string().optional().describe('Perspective for the remix'),
+    style: z.string().optional().describe('Story style'),
+    story: z.any().optional().describe('Generated story object'),
+    ceremonialPhase: z.string().optional().describe('Ceremonial phase')
+  }, {
+    beginSession: a => [a.participant, a.agent, a.intention, a.tags],
+    generateOutline: a => [a.topic, a.context, a.sessionId],
+    generateStory: a => [a.request ?? a],
+    closeSession: a => [a.sessionId, a.reflection, a.learnings, a.futureIntentions],
+    getStoryContext: a => [a.topic ?? a.context],
+    remixStories: a => [a.storyIds, a.newPerspective, a.style],
+    getActiveSessions: a => [a.participant, a.context ?? a.topic],
+    storeStoryInSpiral: a => [a.story, a.topic, a.ceremonialPhase]
   });
 
   // Live story monitor tools
-  registerSimpleGroup(liveStoryMonitorTools, 'live-story-monitor', {
-    universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Universe type'),
+  registerGroup(liveStoryMonitorTools, 'live-story-monitor', {
+    perspective: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Perspective the scene is read from'),
+    universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Accepted alias of perspective'),
     context: z.array(z.any()).optional().describe('Context logs'),
     previousSceneId: z.string().optional().describe('Previous scene ID'),
-    scene: z.any().optional().describe('Story scene'),
+    scene: z.any().optional().describe('Story scene object'),
     reflection: z.string().optional().describe('Scene reflection'),
     limit: z.number().optional().describe('Limit results'),
-    pattern: z.string().optional().describe('Event pattern')
+    pattern: z.string().optional().describe('Event key pattern')
+  }, {
+    generateScene: a => [a.perspective ?? a.universe, a.context ?? [], a.previousSceneId],
+    archiveScene: a => [a.scene, a.reflection],
+    getArchivedScenes: a => [a.limit ?? 10, a.perspective ?? a.universe],
+    getRecentEvents: a => [a.pattern ?? 'Workspace.jgwill.*', a.limit ?? 20]
   });
 
-  // Narrative bridge tools
-  Object.entries(narrativeBridgeTools).forEach(([name, handler]) => {
-    const miadiName = toMiadiName(name);
-    if (!shouldRegisterTool(name, miadiName, 'narrative')) { skippedCount++; return; }
-    registeredCount++;
-    registerMiadiTool(
-      name,
-      `Miadi narrative bridge ${name} operation`,
-      {
-        eventType: z.string().optional().describe('Webhook event type'),
-        eventId: z.string().optional().describe('Event identifier'),
-        repository: z.string().optional().describe('Repository name'),
-        action: z.string().optional().describe('Event action'),
-        timestamp: z.string().optional().describe('Event timestamp (ISO 8601)'),
-        sender: z.string().optional().describe('Event sender'),
-        payload: z.record(z.unknown()).optional().describe('Full webhook payload'),
-        analysis: z.any().optional().describe('Three-universe analysis result'),
-        rawPayload: z.record(z.unknown()).optional().describe('Original webhook payload'),
-        beatId: z.string().optional().describe('Story beat ID'),
-        days: z.number().optional().describe('Number of days to look back'),
-        limit: z.number().optional().describe('Maximum results')
-      },
-      (args: any) => {
-        switch (name) {
-          case 'analyzeEvent':
-            return (handler as Function)(
-              args.eventType, args.eventId, args.repository, args.action,
-              args.timestamp, args.sender, args.payload
-            );
-          case 'createBeat':
-            return (handler as Function)(args.eventId, args.analysis, args.rawPayload);
-          case 'getNarrativePosition':
-            return (handler as Function)();
-          case 'processWebhookEvent':
-            return (handler as Function)(
-              args.eventType, args.eventId, args.repository, args.action,
-              args.timestamp, args.sender, args.payload
-            );
-          case 'listBeats':
-            return (handler as Function)(args.limit);
-          case 'getBeat':
-            return (handler as Function)(args.beatId);
-          case 'getRecentBeats':
-            return (handler as Function)(args.days, args.limit);
-          default:
-            return (handler as Function)(args);
-        }
-      }
-    );
-  });
 
   // STC tools
   Object.entries(stcTools).forEach(([name, handler]) => {
@@ -484,39 +549,6 @@ function createConfiguredServer(): McpServer {
     );
   });
 
-  // Narrative performance tools
-  Object.entries(narrativePerformanceTools).forEach(([name, handler]) => {
-    const miadiName = toMiadiName(name);
-    if (!shouldRegisterTool(name, miadiName, 'narrative-performance')) { skippedCount++; return; }
-    registeredCount++;
-    registerMiadiTool(
-      name,
-      `Miadi narrative performance ${name} operation`,
-      {
-        textContent: z.string().optional().describe('Text content to transform into audio'),
-        mode: z.enum(['soft_ritual', 'emotional_storytelling', 'technical_epic']).optional().describe('Performance mode'),
-        performerName: z.string().optional().describe('Performer/narrator name'),
-        voiceGender: z.enum(['MALE', 'FEMALE', 'NEUTRAL']).optional().describe('Voice gender'),
-        languageCode: z.string().optional().describe('Language code'),
-        sessionId: z.string().optional().describe('Performance session ID')
-      },
-      (args: any) => {
-        switch (name) {
-          case 'createPerformance':
-            return (handler as Function)(
-              args.textContent, args.mode, args.performerName, args.voiceGender, args.languageCode
-            );
-          case 'getPerformance':
-          case 'deletePerformance':
-            return (handler as Function)(args.sessionId);
-          case 'listPerformances':
-            return (handler as Function)();
-          default:
-            return (handler as Function)(args);
-        }
-      }
-    );
-  });
 
   // Data structure tools
   Object.entries(dataStructureTools).forEach(([name, handler]) => {
@@ -636,7 +668,6 @@ function createConfiguredServer(): McpServer {
         chatflowId: z.string().optional().describe('Flowise chatflow ID'),
         question: z.string().optional().describe('Question for Flowise'),
         sessionId: z.string().optional().describe('Session ID'),
-        data: z.any().optional().describe('Data to synchronize'),
         pattern: z.string().optional().describe('Cache key pattern to clear')
       },
       (args: any) => {
@@ -647,7 +678,6 @@ function createConfiguredServer(): McpServer {
             return (handler as Function)({ name: args.name, color: args.color, description: args.description });
           case 'getWebhooks':
           case 'getNarrativeTemplates':
-          case 'getMultiverseState':
           case 'getCacheStats':
             return (handler as Function)();
           case 'configureWebhook':
@@ -656,8 +686,6 @@ function createConfiguredServer(): McpServer {
             return (handler as Function)({ name: args.name, template: args.template, variables: args.variables });
           case 'executeFlowiseChatflow':
             return (handler as Function)(args.chatflowId, args.question, args.sessionId);
-          case 'syncMultiverse':
-            return (handler as Function)(args.data);
           case 'clearCache':
             return (handler as Function)(args.pattern);
           default:
@@ -681,18 +709,15 @@ function createConfiguredServer(): McpServer {
 console.log('📝 Registering Miadi tools...');
 
 // Create Express app for HTTP transport
+const security = httpSecurity();
 const app = express();
+// Check caller and Origin before parsing a body or allocating a session.
+app.use('/mcp', security.authenticate);
 const PORT = parseInt(getEnvVar('MCP_PORT', '3330'));
 
 // CORS configuration for Claude.ai
 app.use(cors({
-  origin: [
-    'https://claude.ai',
-    'https://api.claude.ai',
-    'https://app.claude.ai',
-    /\.ngrok\.io$/,
-    /\.ngrok-free\.app$/
-  ],
+  origin: security.origins,
   credentials: true,
   methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Mcp-Session-Id']
@@ -796,9 +821,9 @@ app.get('/mcp', handleMcpRequest);
 app.delete('/mcp', handleMcpRequest);
 
 // Start server
-const httpServer = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Miadi MCP Official Server listening on http://0.0.0.0:${PORT}`);
-  console.log(`📡 MCP endpoint: http://0.0.0.0:${PORT}/mcp`);
+const httpServer = app.listen(PORT, security.host, () => {
+  console.log(`🚀 Miadi MCP Official Server listening on http://${security.host}:${PORT}`);
+  console.log(`📡 MCP endpoint: http://${security.host}:${PORT}/mcp`);
   console.log(`🔧 Tools registered per session (first connection triggers count)`);
 });
 

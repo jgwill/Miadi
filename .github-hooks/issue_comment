@@ -28,6 +28,23 @@ echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 LOG_FILE="/a/src/logs.miadi.log"
+
+# THE RECORD — a comment lands on the issue's own chart through coaia-narrative's
+# writer (lib/stc/issue-charts.ts). Backgrounded and bounded so nothing here waits
+# on it; the payload goes by stdin, never argv. jgwill/Miadi#679
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
+if [ "$(echo "$PAYLOAD" | jq -r '.issue.isPullRequest // false')" != "true" ] && [ "$(curl -s "http://localhost:3335/api/stc/workspaces?repository=${WEBHOOK_REPOSITORY}" | jq -r '.exists // false')" = "true" ]; then
+  (
+    RESPONSE=$(printf '%s' "$PAYLOAD" \
+      | jq -c --arg repo "$WEBHOOK_REPOSITORY" --arg act "$WEBHOOK_ACTION" \
+          '{action: "issue-event", repository: $repo, eventAction: $act, payload: .}' 2>/dev/null \
+      | curl -s -m 60 -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
+          -H "Content-Type: application/json" --data-binary @- 2>/dev/null)
+    RESULT=$(printf '%s' "$RESPONSE" | jq -c '{chartId, parentChartId, childChartId, changes, error} | with_entries(select(.value != null))' 2>/dev/null)
+    [ -n "$RESULT" ] || RESULT='{"error":"no answer from the charts API"}'
+    echo "📈 Comment on the issue chart #$ISSUE_NUMBER ($WEBHOOK_ACTION): $RESULT" >> "$WEBHOOK_OUTPUT_FILE"
+  ) &
+fi
 echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.issue_comment\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":$ISSUE_NUMBER,\"author\":\"$COMMENT_AUTHOR\",\"action\":\"$WEBHOOK_ACTION\"}}" >> "$LOG_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

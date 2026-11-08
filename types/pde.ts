@@ -15,16 +15,19 @@ import { z } from 'zod';
 // Provenance Schema (v4 enhancement)
 // ============================================================================
 
+// Provenance carries whatever the producer wrote (miaco versions differ, and
+// episode records nest a second `provenance` object inside). Known keys are
+// typed, unknown keys pass through, and null/absent is fine.
 export const ProvenanceSchema = z.object({
   repository: z.string().optional(),
   milestoneNumber: z.number().optional(),
   milestoneTitle: z.string().optional(),
   issueNumber: z.number().optional(),
-  issueUrl: z.string().url().optional(),
-  kind: z.enum(['milestone-root', 'issue-root', 'none']).optional(),
-  parentPdeId: z.string().uuid().optional(),
+  issueUrl: z.string().optional(),
+  kind: z.string().optional(),
+  parentPdeId: z.string().optional(),
   childPdeId: z.string().optional(),
-}).strict().optional();
+}).passthrough().nullable().optional();
 
 export type Provenance = z.infer<typeof ProvenanceSchema>;
 
@@ -32,30 +35,37 @@ export type Provenance = z.infer<typeof ProvenanceSchema>;
 // Child Entry (when root lists its children)
 // ============================================================================
 
+// On disk `children[]` holds objects {uuid, kind, created_at} and, from some
+// producers, bare uuid strings. `kind` values seen: issue, sub-task, follow-up,
+// refinement, sibling, claude-code-parent-session-fork.
 export const ChildEntrySchema = z.object({
-  uuid: z.string().uuid('Invalid child UUID'),
-  kind: z.enum(['issue', 'sub-issue', 'orchestration', 'standalone']),
-  created_at: z.string().datetime(),
-});
+  uuid: z.string(),
+  kind: z.string().optional(),
+  created_at: z.string().optional(),
+}).passthrough();
 
 export type ChildEntry = z.infer<typeof ChildEntrySchema>;
+
+const ChildrenSchema = z.array(z.union([ChildEntrySchema, z.string()])).optional();
 
 // ============================================================================
 // Base PDE Meta Schema (Common to All Versions)
 // ============================================================================
 
+// Describes what miaco 0.x through 0.14 actually wrote (2026-09-05 scan of 158
+// meta.json files: schema_version 1..7; engine claude/codex/copilot/pva/ollama/
+// opencode or absent; session_id null in 19; extra keys such as strategy,
+// strategy_pass_count, parent_pde_dir, mino, fallback). The previous strict
+// schema (max version 4, three engines, no extra keys) rejected most of them.
 const BasePDESchema = z.object({
-  schema_version: z.number().int().min(1).max(4),
-  root_pde_id: z.string().uuid('Invalid root_pde_id'),
-  engine: z.enum(['claude', 'codex', 'copilot']),
-  model: z.string(),
-  session_id: z.string().uuid('session_id must be a valid UUID').nullable().refine(
-    val => val !== null,
-    { message: 'session_id cannot be null; PDE must have valid session lineage' }
-  ),
-  session_id_source: z.enum(['engine', 'system']).optional(),
-  created_at: z.string().datetime(),
-  updated_at: z.string().datetime(),
+  schema_version: z.number().int().min(1),
+  root_pde_id: z.string().optional(),
+  engine: z.string().nullable().optional(),
+  model: z.string().nullable().optional(),
+  session_id: z.string().nullable().optional(),
+  session_id_source: z.string().nullable().optional(),
+  created_at: z.string().optional(),
+  updated_at: z.string().optional(),
   // Note: pde_id is NOT stored in meta.json; it's derived from folder name
   // Format: <timestamp>--<uuid> (e.g., "2605021440--caee75fa-bc79-...")
   // This makes pde_id immutable and filesystem-coherent
@@ -66,18 +76,17 @@ const BasePDESchema = z.object({
 // ============================================================================
 
 export const RootPDESchema = BasePDESchema.extend({
-  parent_pde_id: z.string().uuid().optional().refine(
-    val => val === undefined,
+  parent_pde_id: z.string().nullable().optional().refine(
+    val => val === undefined || val === null,
     { message: 'Root PDE should not have parent_pde_id' }
   ),
-  // Note: parent_pde_dir removed. In nested structure, parent path is derivable from filesystem.
   // Root PDEs are located at: .pde/<timestamp>--<uuid>/meta.json
   // Child PDEs are located at: .pde/<root-timestamp>--<root-uuid>/<child-timestamp>--<child-uuid>/meta.json
-  child_kind: z.enum(['issue', 'orchestration', 'milestone']).optional(),
-  children: z.array(ChildEntrySchema).optional(),
+  child_kind: z.string().nullable().optional(),
+  children: ChildrenSchema,
   provenance: ProvenanceSchema,
   add_dirs: z.array(z.string()).optional(),
-}).strict();
+}).passthrough();
 
 export type RootPDE = z.infer<typeof RootPDESchema>;
 
@@ -86,19 +95,14 @@ export type RootPDE = z.infer<typeof RootPDESchema>;
 // ============================================================================
 
 export const ChildPDESchema = BasePDESchema.extend({
-  parent_pde_id: z.string().uuid('Invalid parent_pde_id'),
-  // Note: parent_pde_dir removed. In nested structure:
-  // - Child folder is nested directly under parent folder
-  // - Parent path is derivable from current path: path.parent()
-  // - Session ID must match parent's session_id (enforced at creation time by miaco)
-  children: z.array(ChildEntrySchema).optional().refine(
-    val => val === undefined || val.length === 0,
-    { message: 'Child PDEs should not have children array' }
-  ),
-  child_kind: z.string().optional(),
+  parent_pde_id: z.string(),
+  // Child folder is nested directly under parent folder; parent path is
+  // derivable from the filesystem.
+  children: ChildrenSchema,
+  child_kind: z.string().nullable().optional(),
   provenance: ProvenanceSchema,
   add_dirs: z.array(z.string()).optional(),
-}).strict();
+}).passthrough();
 
 export type ChildPDE = z.infer<typeof ChildPDESchema>;
 
@@ -185,7 +189,7 @@ export function validateParentChildLinkage(
 
     // Parent should list child in its children[] array (if present)
     if (parent.children && parent.children.length > 0) {
-      const childEntry = parent.children.find(c => c.uuid === childPde.root_pde_id);
+      const childEntry = parent.children.find(c => (typeof c === 'string' ? c : c.uuid) === childPde.root_pde_id);
       if (!childEntry) {
         console.warn(
           `Orphaned child warning: Child ${childId} claims parent ${parent.root_pde_id}, but parent doesn't list it`

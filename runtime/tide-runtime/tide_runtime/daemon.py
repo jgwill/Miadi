@@ -35,17 +35,52 @@ import os
 import signal
 import stat
 import sys
+import time
 from pathlib import Path
 
 from tide_runtime.audit import AuditLogger
+from tide_runtime import clock
+from tide_runtime import pane_drafts
 from tide_runtime.config import NavigatorConfig, load_config, save_config
 from tide_runtime.context_engine import ContextEngine
 from tide_runtime.models import NavigatorMode
 from tide_runtime.domain_detector import DomainDetector
+from tide_runtime.paths import get_config_dir
 
 DAEMON_CONTRACT_VERSION = "miadi.tide.daemon.v2"
 _CONTRACT_VERSION = DAEMON_CONTRACT_VERSION
 _MAX_REQUEST_BYTES = 64 * 1024  # 64 KiB
+
+
+def _is_tide_daemon_process(pid: int) -> bool:
+    """True when ``pid`` is a process, not a thread, and its command line runs a tide daemon.
+
+    A pid file left by a daemon that died with the machine can name a pid that belongs,
+    after the reboot, to another program or to a thread of one. On 2026-09-28 pid 2216 was
+    a thread of smcraft-bridge: ``os.kill(pid, 0)`` accepts thread ids, the owner was the
+    same user, and the daemon refused every start for four and a half hours
+    (jgwill/Miadi#691). Without /proc there is nothing to check, and the answer stays True,
+    which keeps the previous refuse-to-start behaviour.
+    """
+    status = Path(f"/proc/{pid}/status")
+    try:
+        lines = status.read_text().splitlines()
+    except OSError:
+        return True
+    for line in lines:
+        if line.startswith("Tgid:"):
+            try:
+                if int(line.split()[1]) != pid:
+                    return False
+            except (IndexError, ValueError):
+                pass
+            break
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return True
+    words = [Path(part.decode(errors="replace")).name for part in raw.split(b"\0") if part]
+    return "daemon" in words and any("tide" in word or "ironsilk" in word for word in words)
 
 
 def _make_response(request_id: str | None, ok: bool, data: object = None, error: dict | None = None) -> dict:
@@ -104,9 +139,20 @@ class NavigatorDaemon:
             self._cleanup_stale(pid_file)
             return
 
+        # The pid file can name this very process: a container restarted from the same image, or a
+        # host after a reboot, starts the daemon at the same pid the file kept from the last run.
+        if existing_pid == os.getpid():
+            self._cleanup_stale(pid_file)
+            return
+
         # Check if the process is live and belongs to us
         try:
             os.kill(existing_pid, 0)
+            # Alive is not enough: after a reboot the pid can be another program's, or a
+            # thread of one. Only a running tide daemon blocks the start.
+            if not _is_tide_daemon_process(existing_pid):
+                self._cleanup_stale(pid_file)
+                return
             # Process exists — is it owned by the same user?
             try:
                 proc_stat = Path(f"/proc/{existing_pid}/status")
@@ -274,6 +320,52 @@ class NavigatorDaemon:
         return server
 
     # ------------------------------------------------------------------
+    # The clock of delayed resolution (tide_runtime/clock.py)
+    # ------------------------------------------------------------------
+
+    async def _run_clock(self) -> None:
+        """Tick the clock until cancelled. clock.yml is read again at each tick; a failing tick is logged, never fatal."""
+        while True:
+            interval = clock.DEFAULT_INTERVAL_SECONDS
+            try:
+                config = clock.load_clock_config()
+                interval = config.interval_seconds
+                await asyncio.to_thread(clock.tick, config, log=self._audit.log_daemon_event)
+            except Exception as error:
+                self._audit.log_daemon_event("clock.error", error=f"{type(error).__name__}: {error}")
+            await asyncio.sleep(max(interval, 1.0))
+
+    # ------------------------------------------------------------------
+    # Unsent drafts at shell prompts (tide_runtime/pane_drafts.py)
+    # ------------------------------------------------------------------
+
+    async def _run_drafts(self, interval: float = pane_drafts.DEFAULT_INTERVAL_SECONDS) -> None:
+        """Observe the drafts until cancelled, more often than snapshots: a crash takes what was typed since."""
+        store = pane_drafts.DraftStore(get_config_dir())
+        wake = store.root / "wake"
+        hooked = 0.0
+        while True:
+            looked = time.time()
+            try:
+                started = await asyncio.to_thread(pane_drafts.tmux_server_started)
+                if started != hooked:  # hooks live on the tmux server and go with it
+                    store.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+                    await asyncio.to_thread(pane_drafts.install_wake_hooks, wake)
+                    hooked = started
+                await asyncio.to_thread(pane_drafts.observe, store, server_started=started)
+                await asyncio.to_thread(pane_drafts.due, store, server_started=started)
+            except Exception as error:
+                self._audit.log_daemon_event("drafts.error", error=f"{type(error).__name__}: {error}")
+            # Look again at the interval, or within a second of a hook touching the wake file.
+            for _ in range(max(int(interval), 1)):
+                await asyncio.sleep(1.0)
+                try:
+                    if wake.stat().st_mtime > looked:
+                        break
+                except OSError:
+                    pass
+
+    # ------------------------------------------------------------------
     # Main run loop
     # ------------------------------------------------------------------
 
@@ -305,11 +397,13 @@ class NavigatorDaemon:
                     self._engine.start_continuous(interval)
                 )
                 server_task = asyncio.create_task(server.serve_forever())
+                clock_task = asyncio.create_task(self._run_clock())
+                drafts_task = asyncio.create_task(self._run_drafts())
                 shutdown_task = asyncio.create_task(shutdown_event.wait())
 
                 try:
                     done, _ = await asyncio.wait(
-                        {engine_task, server_task, shutdown_task},
+                        {engine_task, server_task, clock_task, drafts_task, shutdown_task},
                         return_when=asyncio.FIRST_COMPLETED,
                     )
                     # Re-raise unexpected task failures (not triggered by shutdown)
@@ -317,12 +411,14 @@ class NavigatorDaemon:
                         for task in done:
                             task.result()
                 finally:
-                    for task in (engine_task, server_task, shutdown_task):
+                    for task in (engine_task, server_task, clock_task, drafts_task, shutdown_task):
                         if not task.done():
                             task.cancel()
                     await asyncio.gather(
                         engine_task,
                         server_task,
+                        clock_task,
+                        drafts_task,
                         shutdown_task,
                         return_exceptions=True,
                     )

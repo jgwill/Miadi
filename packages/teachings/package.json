@@ -1,0 +1,28 @@
+{
+  "name": "@miadi/teachings",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Teachings that explain how the Miadi Factory works, read from the teachings/ folder of each Chronicle episode, and the record of a person's request for one.",
+  "keywords": ["miadi", "miette", "teachings", "chronicle", "factory"],
+  "license": "MIT",
+  "author": "Miadi",
+  "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/teachings",
+  "repository": { "type": "git", "url": "git+https://github.com/jgwill/Miadi.git", "directory": "packages/teachings" },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.4.0"
+  }
+}

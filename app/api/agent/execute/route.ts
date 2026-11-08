@@ -3,6 +3,7 @@ import { kv } from '@vercel/kv';
 
 import { trace } from '@/lib/tracer';
 import { claudeCodeExecutor, AgentExecutionRequest, AgentExecutionResponse } from '@/lib/claude-code-executor';
+import { isWriterRequest } from "@/lib/api-access";
 
 // Vercel Pro plan allows max 60 seconds for API routes
 export const maxDuration = 60;
@@ -56,8 +57,8 @@ const VALID_AGENT_TYPES = ['storytelling', 'research', 'analysis', 'code-review'
 
 /**
  * Writer gate. Same shape as `app/api/stc/steer` and `app/api/tide/steer`:
- * enforced in production, loud warning and continue outside it so local
- * development keeps working. Accepts the same tokens as `lib/auth-utils.ts`.
+ * enforced in every environment. Accepts the writer tier of
+ * `lib/api-access.ts`: the writer token, or an admin's own token.
  *
  * This is the sharpest edge in the whole app. POST here reaches
  * `spawn('claude', ['--print', …, task])` with a caller-supplied prompt, and
@@ -70,12 +71,8 @@ const VALID_AGENT_TYPES = ['storytelling', 'research', 'analysis', 'code-review'
  *
  * Ref: jgwill/Miadi#564
  */
-function isAuthorizedWriter(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-  return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
-  );
+async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
 /**
@@ -135,17 +132,12 @@ function generateExecutionId(): string {
 // No longer needed - AgentExecutor handles execution
 
 export async function POST(request: NextRequest) {
-  if (!isAuthorizedWriter(request)) {
-    if (process.env.NODE_ENV === 'production') {
-      trace('agent.execute.unauthorized', { source: 'http' });
-      return NextResponse.json(
-        { error: 'Unauthorized', message: 'Writer token required to execute an agent' },
-        { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
-      );
-    }
-    // Outside production, serve the request but make the gap audible rather
-    // than silent — this is the line that tells us a caller needs the header.
-    console.warn('[agent/execute] unauthenticated agent execution accepted (NODE_ENV != production)');
+  if (!(await isAuthorizedWriter(request))) {
+    trace('agent.execute.unauthorized', { source: 'http' });
+    return NextResponse.json(
+      { error: 'Unauthorized', message: 'Writer token required to execute an agent' },
+      { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } },
+    );
   }
 
   try {

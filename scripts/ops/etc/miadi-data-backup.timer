@@ -1,0 +1,11 @@
+[Unit]
+Description=Archive Miadi data into /g daily
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+# A host that was off at 03:30 still archives when it comes back.
+Persistent=true
+RandomizedDelaySec=900
+
+[Install]
+WantedBy=timers.target

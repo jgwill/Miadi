@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense, useMemo } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   type CeremonyLog,
   type DirectionName,
@@ -12,33 +13,80 @@ import {
 } from "@medicine-wheel/ontology-core";
 import { toast } from "sonner";
 import { CeremonyNav } from "../page";
+import {
+  contextFor,
+  episodeNumber,
+  participantName,
+  readListContext,
+  EMPTY_LIST_CONTEXT,
+  type CeremonyListContext,
+  type CeremonyRecord,
+} from "@/lib/ceremony-view";
+import { CeremonyCard } from "@/components/ceremony/ceremony-card";
+import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
+
+/** A ceremony as the list API returns it: the log, with the wheel's bindings. */
+type ListedCeremony = CeremonyLog & Pick<CeremonyRecord, "episode_path" | "circle_id" | "closes">;
+
+/** Read a list response: the ceremonies, and the titles and names around them. */
+function parseList(data: unknown): { ceremonies: ListedCeremony[]; context: CeremonyListContext } {
+  const d = data as { ceremonies?: unknown } | null;
+  return {
+    ceremonies: Array.isArray(d?.ceremonies) ? d.ceremonies : Array.isArray(data) ? data : [],
+    context: readListContext(data),
+  };
+}
 
 function CeremoniesContent() {
   const searchParams = useSearchParams();
-  const [ceremonies, setCeremonies] = useState<CeremonyLog[]>([]);
+  const [ceremonies, setCeremonies] = useState<ListedCeremony[]>([]);
+  const [context, setContext] = useState<CeremonyListContext>(EMPTY_LIST_CONTEXT);
   const [filterDir, setFilterDir] = useState<string>(
     searchParams.get("direction") || "all"
   );
   const [filterType, setFilterType] = useState<string>("all");
   const [showForm, setShowForm] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // An episode room or a circle opens this list on its own ceremonies (jgwill/medicine-wheel#141).
+  const rawEpisode = searchParams.get("episode_path")?.trim() ?? "";
+  const episodePath = EPISODE_PATH.test(rawEpisode) ? rawEpisode : "";
+  const circleId = searchParams.get("circle_id")?.trim() ?? "";
 
-  useEffect(() => {
+  const listQuery = useMemo(() => {
     const params = new URLSearchParams();
     if (filterDir !== "all") params.set("direction", filterDir);
     if (filterType !== "all") params.set("type", filterType);
-    fetch(`/api/ceremony/list?${params}`)
+    if (episodePath) params.set("episode_path", episodePath);
+    if (circleId) params.set("circle_id", circleId);
+    if (episodePath || circleId) params.set("limit", "all");
+    return params.toString();
+  }, [filterDir, filterType, episodePath, circleId]);
+
+  // A closing names the ceremony it closes; those ceremonies read as closed.
+  const closedIds = useMemo(
+    () => new Set(ceremonies.map((c) => c.closes).filter((id): id is string => Boolean(id))),
+    [ceremonies]
+  );
+
+  useEffect(() => {
+    fetch(`/api/ceremony/list?${listQuery}`)
       .then((r) => r.json())
-      .then((data) => setCeremonies(Array.isArray(data?.ceremonies) ? data.ceremonies : Array.isArray(data) ? data : []))
-      .catch(() => setCeremonies([]));
-  }, [filterDir, filterType]);
+      .then((data) => {
+        const list = parseList(data);
+        setCeremonies(list.ceremonies);
+        setContext(list.context);
+      })
+      .catch(() => {
+        setCeremonies([]);
+        setContext(EMPTY_LIST_CONTEXT);
+      });
+  }, [listQuery]);
 
   async function logCeremony(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const rawType = (form.get("type") as string).replace(/^[^\w]+/, "").trim();
     const body = {
-      id: `cer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       type: rawType.replace(/\s+/g, "_"),
       direction: form.get("direction") as string,
       participants: (form.get("participants") as string)
@@ -51,6 +99,7 @@ function CeremoniesContent() {
         .filter(Boolean),
       intentions: [(form.get("intention") as string)].filter(Boolean),
       research_context: (form.get("context") as string) || undefined,
+      ...(episodePath ? { episode_path: episodePath } : {}),
     };
     const res = await fetch("/api/ceremony/list", {
       method: "POST",
@@ -60,8 +109,9 @@ function CeremoniesContent() {
     if (res.ok) {
       toast.success("Ceremony logged");
       setShowForm(false);
-      const data = await fetch("/api/ceremony/list").then((r) => r.json());
-      setCeremonies(Array.isArray(data?.ceremonies) ? data.ceremonies : Array.isArray(data) ? data : []);
+      const list = parseList(await fetch(`/api/ceremony/list?${listQuery}`).then((r) => r.json()));
+      setCeremonies(list.ceremonies);
+      setContext(list.context);
     } else {
       toast.error("Failed to log ceremony");
     }
@@ -113,9 +163,29 @@ function CeremoniesContent() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold">Ceremonies</h1>
+            <h1 className="text-2xl font-bold">
+              {episodePath ? `Ceremonies of episode ${episodeNumber(episodePath) ?? episodePath}` : circleId ? "Ceremonies of one circle" : "Ceremonies"}
+            </h1>
             <p className="text-sm text-muted-foreground">
               {ceremonies.length} ceremony logs
+              {(episodePath || circleId) && (
+                <>
+                  {" · "}
+                  {episodePath && (
+                    <>
+                      <Link href={episodeWheelHref.room(episodePath)} className="underline">back to the episode</Link>
+                      {" · "}
+                    </>
+                  )}
+                  {circleId && (
+                    <>
+                      <Link href={episodeWheelHref.circle(circleId)} className="underline">the circle</Link>
+                      {" · "}
+                    </>
+                  )}
+                  <Link href="/ceremony/ceremonies" className="underline">all ceremonies</Link>
+                </>
+              )}
             </p>
           </div>
           <button
@@ -267,103 +337,15 @@ function CeremoniesContent() {
             </div>
           )}
           {ceremonies.map((c) => (
-            <div
+            <CeremonyCard
               key={c.id}
-              className="border rounded-lg bg-card overflow-hidden cursor-pointer hover:border-ring/50 transition-colors"
-              style={{
-                borderTopColor: DIRECTION_COLORS[c.direction],
-                borderTopWidth: 3,
-              }}
-              onClick={() =>
-                setExpandedId(expandedId === c.id ? null : c.id)
-              }
-            >
-              <div className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">{CEREMONY_ICONS[c.type]}</span>
-                  <div>
-                    <div className="font-medium text-sm capitalize">
-                      {c.type.replace("_", " ")}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {c.direction} ·{" "}
-                      {new Date(c.timestamp).toLocaleString()}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {c.participants.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-secondary text-xs">
-                      {c.participants.length} participant
-                      {c.participants.length !== 1 ? "s" : ""}
-                    </span>
-                  )}
-                  {c.medicines_used.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-secondary text-xs">
-                      🌿 {c.medicines_used.length}
-                    </span>
-                  )}
-                </div>
-              </div>
-              {expandedId === c.id && (
-                <div className="px-4 pb-4 space-y-3 border-t pt-3">
-                  {c.intentions.length > 0 && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                        Intentions
-                      </div>
-                      {c.intentions.map((int, i) => (
-                        <p key={i} className="text-sm">
-                          {int}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                  {c.participants.length > 0 && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                        Participants
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {c.participants.map((p) => (
-                          <span
-                            key={p}
-                            className="px-2 py-0.5 rounded bg-secondary text-xs"
-                          >
-                            {p}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {c.medicines_used.length > 0 && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                        Medicines
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {c.medicines_used.map((m) => (
-                          <span
-                            key={m}
-                            className="px-2 py-0.5 rounded bg-secondary text-xs"
-                          >
-                            🌿 {m}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {c.research_context && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground uppercase mb-1">
-                        Research Context
-                      </div>
-                      <p className="text-sm">{c.research_context}</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+              ceremony={c}
+              context={contextFor(c, context)}
+              nameOf={(id) => participantName(id, context)}
+              closed={closedIds.has(c.id)}
+              expanded={expandedId === c.id}
+              onToggle={() => setExpandedId(expandedId === c.id ? null : c.id)}
+            />
           ))}
         </div>
       </div>

@@ -1,0 +1,37 @@
+[Unit]
+Description=Miadi Next.js Server
+After=network.target
+
+[Service]
+Type=forking
+WorkingDirectory=/a/src/Miadi-18
+ExecStart=/etc/jgwill/miadi-server.sh start
+ExecStop=/etc/jgwill/miadi-server.sh stop
+PIDFile=/tmp/miadi-server.pid
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=development
+Environment=HOSTNAME=127.0.0.1
+Environment=TIDE_ALLOW_NON_INTERACTIVE_RUN=1
+Environment=PATH=/home/mia/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin
+# herdr resolves by bare PATH in @miadi/tide, and this unit deliberately pins a
+# narrow PATH that excludes ~/.local/bin where the only herdr binary lives
+# (rispecs/stc-delegation SPEC S5 forbids widening it — the same one-line change
+# would arm a bare-spawn process route). So the binary is named explicitly:
+# without this, /api/tide/peek?multiplexer=herdr answers 500 "spawn herdr ENOENT"
+# for panes that are demonstrably live, and a herdr steer misreports the same
+# ENOENT as "target is not currently resolved in the live inventory".
+Environment=TIDE_HERDR_BIN=/home/mia/.local/bin/herdr
+# The `tide` CLI the Node side shells out to. Without this, client.ts falls
+# through `which tide` to a hardcoded /home/jgi/anaconda3/bin/tide — a DIFFERENT
+# INSTALL from the one the daemon runs, so the portal and the daemon were reading
+# the same runtime at two versions. Same binary as tide-runtime.service's ExecStart.
+Environment=TIDE_BIN=/home/mia/.local/share/tide-runtime/venv/bin/tide
+# The review loop's replies and marks, in the data root the backup carries,
+# mia's folders: what miadi-config's env.sh gives mia's login shells, so the
+# app and `tan` share one store (jgwill/miadi-orchestration-kit#96).
+Environment=PLANNOTATOR_TMUX_REVIEW_DIR=/srv/miadi/tide/reviews/mia
+Environment=PLANNOTATOR_DATA_DIR=/srv/miadi/tide/annotations/mia
+
+[Install]
+WantedBy=default.target

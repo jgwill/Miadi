@@ -64,8 +64,8 @@ export {
   addChartObservation,
   addChartActionStep,
   addChartNarrativeBeat,
-  getCoaiaDir,
-  getSTCChartPath,
   type WorkspaceChart,
   type ChartRecord,
-} from './chart-manager';
+} from './workspace-charts';
+
+export { getCoaiaDir, isAutoCommitEnabled, autoCommitChartChanges } from './chart-commit';

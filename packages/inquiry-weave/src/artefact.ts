@@ -6,10 +6,10 @@
  * (and their chosen ceremonies), never by this package.
  */
 
-import { appendFile, mkdir, readFile } from "node:fs/promises"
+import { appendFile, mkdir, readFile, rename } from "node:fs/promises"
 import { existsSync, statSync } from "node:fs"
 import { randomUUID } from "node:crypto"
-import { basename, isAbsolute, join, resolve } from "node:path"
+import { basename, dirname, isAbsolute, join, resolve } from "node:path"
 
 export interface ArtefactIdentity {
   name: string
@@ -18,12 +18,41 @@ export interface ArtefactIdentity {
 
 export class ArtefactResolutionError extends Error {}
 
+export interface PrefixArtefactResult {
+  artefact: ArtefactIdentity
+  renamedFrom?: string
+}
+
+/** Give a prepared artefact its episode identity before issue/weave writes. */
+export async function ensureEpisodePrefix(
+  artefact: ArtefactIdentity,
+  episodeNumber: number,
+  options: { dryRun?: boolean } = {},
+): Promise<PrefixArtefactResult> {
+  if (/^ep\d+-/.test(artefact.name)) return { artefact }
+  const targetName = `ep${episodeNumber}-${artefact.name}`
+  const targetDir = join(dirname(artefact.dir), targetName)
+  if (existsSync(targetDir)) {
+    throw new ArtefactResolutionError(
+      `cannot prefix artefact: destination already exists: ${targetDir}`,
+    )
+  }
+  if (!options.dryRun) await rename(artefact.dir, targetDir)
+  return {
+    artefact: { name: targetName, dir: targetDir },
+    renamedFrom: artefact.dir,
+  }
+}
+
 export function resolveArtefact(inquiryRoot: string, ref: string): ArtefactIdentity {
-  const trimmed = ref.trim().replace(/\/+$/, "")
-  const candidates = [
-    join(inquiryRoot, trimmed),
-    isAbsolute(trimmed) ? trimmed : resolve(trimmed),
-  ]
+  const trimmed = ref.trim().replace(/\/+$/, "") || "."
+  // `.` and `./x` / `../x` name the working directory, never the shelf: joined to the
+  // inquiry root first, `.` resolved to the root itself, and a sync of `.` once
+  // copied 31 865 files (1.5 GB) of the shelf into an episode (2026-09-04).
+  const cwdRelative = trimmed === "." || trimmed === ".." || /^\.\.?\//.test(trimmed)
+  const candidates = cwdRelative
+    ? [resolve(trimmed)]
+    : [join(inquiryRoot, trimmed), isAbsolute(trimmed) ? trimmed : resolve(trimmed)]
   for (const candidate of candidates) {
     if (existsSync(candidate) && statSync(candidate).isDirectory()) {
       return { name: basename(candidate), dir: candidate }
@@ -71,6 +100,8 @@ export async function scaffoldVessel(
 export interface BackLinkInput {
   episodeAbsPath: string
   issue?: string
+  /** Issues that follow from `issue`, each written as its own line. */
+  related?: Array<{ issue: string; kind?: string }>
 }
 
 /**
@@ -87,6 +118,9 @@ export async function appendBackLink(
   if (existing.includes(input.episodeAbsPath)) return false
   const lines = [`\`${input.episodeAbsPath}\``]
   if (input.issue) lines.push(`related issue ${input.issue}`)
+  for (const related of input.related ?? []) {
+    lines.push(`related issue ${related.issue}${related.kind ? ` (${related.kind})` : ""}`)
+  }
   const separator = existing === "" || existing.endsWith("\n") ? "" : "\n"
   await appendFile(filePath, `${separator}${existing === "" ? "" : "\n"}${lines.join("\n")}\n`)
   return true

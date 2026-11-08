@@ -1,21 +1,17 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getGlyphPatterns } from "@/lib/glyph-map"
 import { scanKeys } from "@/lib/scan-subkeys"
+import { validateApiToken } from "@/lib/api-access"
 
 // Validate the token
-function validateToken(request: Request): boolean {
-  const authHeader = request.headers.get("Authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-  const token = authHeader.substring(7)
-  return token === process.env.ITERAX_TOKEN || token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
+async function validateToken(request: Request): Promise<boolean> {
+  return validateApiToken(request)
 }
 
 export async function GET(request: NextRequest) {
   try {
     // Validate the token
-    if (!validateToken(request)) {
+    if (!(await validateToken(request))) {
       return NextResponse.json(
         { 
           error: "Unauthorized",

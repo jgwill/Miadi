@@ -1,0 +1,455 @@
+{
+  "generated_at": "2026-10-07T04:06:07.473873+00:00",
+  "base_url": "https://miadi-review-service.vercel.app",
+  "cache_dir": ".",
+  "download_mode": "latest-only",
+  "clean_older_versions": false,
+  "cleaned_markdown_files": [],
+  "review_count": 37,
+  "markdown_file_count": 36,
+  "pending_review_count": 1,
+  "reviews": [
+    {
+      "id": "6c3f477f-3606-47bf-871c-29bf66a3988e",
+      "title": "Engineering Grounded Agent Resumption and Provenance in Miadi",
+      "video_url": "https://youtu.be/O75cmSQNWSE",
+      "url": "https://miadi-review-service.vercel.app/review/6c3f477f-3606-47bf-871c-29bf66a3988e",
+      "latest_version": 16,
+      "created_at": "2026-10-05T14:45:17.293Z",
+      "updated_at": "2026-10-06T22:36:40.193Z",
+      "markdown_files": [
+        "Engineering_Grounded_Agent_Resumption_and_Provenance_in_Miadi.6c3f477f-3606-47bf-871c-29bf66a3988e.latest.md"
+      ]
+    },
+    {
+      "id": "b2558ceb-fdb7-4c8e-929e-6078a1978a08",
+      "title": "From Screen Walk to Media Object: Lifecycle Automation in Miadi Chronicle",
+      "video_url": "https://youtu.be/3OkY5ROSAR0",
+      "url": "https://miadi-review-service.vercel.app/review/b2558ceb-fdb7-4c8e-929e-6078a1978a08",
+      "latest_version": 3,
+      "created_at": "2026-10-06T18:59:36.669Z",
+      "updated_at": "2026-10-06T19:05:14.850Z",
+      "markdown_files": [
+        "From_Screen_Walk_to_Media_Object_Lifecycle_Automation_in_Miadi_Chronicle.b2558ceb-fdb7-4c8e-929e-6078a1978a08.latest.md"
+      ]
+    },
+    {
+      "id": "80f50d5b-d5f3-4c82-a6b5-5302db559f5a",
+      "title": "System-1 Decision Engineering with Jev and TypeSafe AI",
+      "video_url": "https://youtu.be/-KIBgpGA_XI",
+      "url": "https://miadi-review-service.vercel.app/review/80f50d5b-d5f3-4c82-a6b5-5302db559f5a",
+      "latest_version": 10,
+      "created_at": "2026-09-28T20:15:31.856Z",
+      "updated_at": "2026-10-06T18:52:22.638Z",
+      "markdown_files": [
+        "System_1_Decision_Engineering_with_Jev_and_TypeSafe_AI.80f50d5b-d5f3-4c82-a6b5-5302db559f5a.latest.md"
+      ]
+    },
+    {
+      "id": "09de3362-2418-4172-8250-fdcd913c0aa0",
+      "title": "Agentic Engineering Operating Level 260831 IndiDevDan",
+      "video_url": "https://youtu.be/rPWCYB62wvI",
+      "url": "https://miadi-review-service.vercel.app/review/09de3362-2418-4172-8250-fdcd913c0aa0",
+      "latest_version": 12,
+      "created_at": "2026-08-31T17:40:46.932Z",
+      "updated_at": "2026-10-06T18:52:20.314Z",
+      "markdown_files": [
+        "Agentic_Engineering_Operating_Level_260831_IndiDevDan.09de3362-2418-4172-8250-fdcd913c0aa0.latest.md"
+      ]
+    },
+    {
+      "id": "6a2b5b59-b04c-4068-886f-01b1797da455",
+      "title": "miadi-screenwalk-2610061207-what-bengio-implied-and-the-mia-ava-podcast",
+      "video_url": "https://youtu.be/U4FGtwCsosc",
+      "url": "https://miadi-review-service.vercel.app/review/6a2b5b59-b04c-4068-886f-01b1797da455",
+      "latest_version": 1,
+      "created_at": "2026-10-06T18:09:26.905Z",
+      "updated_at": "2026-10-06T18:09:45.955Z",
+      "markdown_files": [
+        "Engineering_Audio_Reviews_and_Agentic_Workflows_with_Miadi.6a2b5b59-b04c-4068-886f-01b1797da455.latest.md"
+      ]
+    },
+    {
+      "id": "5ceaaf3e-eeb9-4afd-9079-42a6a31a5b08",
+      "title": "Engineering Alignment and Multilateral Governance for Autonomous AI Agents",
+      "video_url": "https://youtu.be/WSsggkm03uE",
+      "url": "https://miadi-review-service.vercel.app/review/5ceaaf3e-eeb9-4afd-9079-42a6a31a5b08",
+      "latest_version": 3,
+      "created_at": "2026-10-06T15:26:49.306Z",
+      "updated_at": "2026-10-06T15:44:57.424Z",
+      "markdown_files": [
+        "Engineering_Alignment_and_Multilateral_Governance_for_Autonomous_AI_Agents.5ceaaf3e-eeb9-4afd-9079-42a6a31a5b08.latest.md"
+      ]
+    },
+    {
+      "id": "b02ec47d-cd92-4829-84ed-238aafd1d9d6",
+      "title": "10 Levels of Jev: Architecting Fast, Cost-Effective Agentic Decisions",
+      "video_url": "https://youtu.be/_U-O5lYhJ7Q",
+      "url": "https://miadi-review-service.vercel.app/review/b02ec47d-cd92-4829-84ed-238aafd1d9d6",
+      "latest_version": 15,
+      "created_at": "2026-09-28T13:59:02.384Z",
+      "updated_at": "2026-10-06T15:10:17.471Z",
+      "markdown_files": [
+        "10_Levels_of_Jev_Architecting_Fast_Cost_Effective_Agentic_Decisions.b02ec47d-cd92-4829-84ed-238aafd1d9d6.latest.md"
+      ]
+    },
+    {
+      "id": "fcb78dc0-5b8f-4e84-a818-06cab3f70925",
+      "title": "Automating Instagram Reels Generation with Remotion and AI",
+      "video_url": "https://youtu.be/DCeh1USebns",
+      "url": "https://miadi-review-service.vercel.app/review/fcb78dc0-5b8f-4e84-a818-06cab3f70925",
+      "latest_version": 5,
+      "created_at": "2026-09-30T15:43:06.978Z",
+      "updated_at": "2026-10-06T14:48:16.682Z",
+      "markdown_files": [
+        "Automating_Instagram_Reels_Generation_with_Remotion_and_AI.fcb78dc0-5b8f-4e84-a818-06cab3f70925.latest.md"
+      ]
+    },
+    {
+      "id": "7ac38930-4036-4dc2-a2d6-2dce6dc0baa7",
+      "title": "T4 Chart-Path Architecture and Asterion Integration into Miadi",
+      "video_url": "https://youtu.be/oopCIeWfW-A",
+      "url": "https://miadi-review-service.vercel.app/review/7ac38930-4036-4dc2-a2d6-2dce6dc0baa7",
+      "latest_version": 11,
+      "created_at": "2026-10-03T12:31:58.504Z",
+      "updated_at": "2026-10-05T11:09:16.248Z",
+      "markdown_files": [
+        "T4_Chart_Path_Architecture_and_Asterion_Integration_into_Miadi.7ac38930-4036-4dc2-a2d6-2dce6dc0baa7.latest.md"
+      ]
+    },
+    {
+      "id": "f9d6fb1e-75f4-4635-96d9-8f2d0bcff5eb",
+      "title": "Screenwalk-Driven Continuity & Deep Diver Handoffs in the Miadi Factory",
+      "video_url": "https://youtu.be/q4I55OAkI0Y",
+      "url": "https://miadi-review-service.vercel.app/review/f9d6fb1e-75f4-4635-96d9-8f2d0bcff5eb",
+      "latest_version": 17,
+      "created_at": "2026-10-03T18:38:10.467Z",
+      "updated_at": "2026-10-05T11:08:25.661Z",
+      "markdown_files": [
+        "Screenwalk_Driven_Continuity_Deep_Diver_Handoffs_in_the_Miadi_Factory.f9d6fb1e-75f4-4635-96d9-8f2d0bcff5eb.latest.md"
+      ]
+    },
+    {
+      "id": "ab0e1b27-51c1-4c8a-b79a-541b926b39fb",
+      "title": "Closing the Delivery Loop in Multi-Agent Ecosystems",
+      "video_url": "https://youtu.be/idyPM19V95A",
+      "url": "https://miadi-review-service.vercel.app/review/ab0e1b27-51c1-4c8a-b79a-541b926b39fb",
+      "latest_version": 2,
+      "created_at": "2026-10-04T12:19:28.930Z",
+      "updated_at": "2026-10-05T11:07:37.964Z",
+      "markdown_files": [
+        "Closing_the_Delivery_Loop_in_Multi_Agent_Ecosystems.ab0e1b27-51c1-4c8a-b79a-541b926b39fb.latest.md"
+      ]
+    },
+    {
+      "id": "b6c3325f-dc20-4d1d-9fce-c92c4efa8185",
+      "title": "[MINO] Autonomous Agent Identity, Steering Triage, and Gate Verification in Miadi",
+      "video_url": "https://youtu.be/IN_juWIA3Qk",
+      "url": "https://miadi-review-service.vercel.app/review/b6c3325f-dc20-4d1d-9fce-c92c4efa8185",
+      "latest_version": 3,
+      "created_at": "2026-10-02T19:56:10.003Z",
+      "updated_at": "2026-10-03T21:39:12.665Z",
+      "markdown_files": [
+        "MINO_Autonomous_Agent_Identity_Steering_Triage_and_Gate_Verification_in_Miadi.b6c3325f-dc20-4d1d-9fce-c92c4efa8185.latest.md"
+      ]
+    },
+    {
+      "id": "00b72d3b-361b-46c0-b21b-29e2b7732544",
+      "title": "[ep548.Cloudflare] Engineering Serverless Event Pipelines with Cloudflare Queues and Slack",
+      "video_url": "https://youtu.be/h7sXGgQDBHA",
+      "url": "https://miadi-review-service.vercel.app/review/00b72d3b-361b-46c0-b21b-29e2b7732544",
+      "latest_version": 10,
+      "created_at": "2026-09-30T16:28:07.529Z",
+      "updated_at": "2026-10-02T23:53:53.642Z",
+      "markdown_files": [
+        "ep548_Cloudflare_Engineering_Serverless_Event_Pipelines_with_Cloudflare_Queues_and_Slack.00b72d3b-361b-46c0-b21b-29e2b7732544.latest.md"
+      ]
+    },
+    {
+      "id": "7e49f01c-1f7a-4df7-9714-9da118a14713",
+      "title": "Untitled review",
+      "video_url": "https://youtu.be/IN_juWIA3Qk",
+      "url": "https://miadi-review-service.vercel.app/review/7e49f01c-1f7a-4df7-9714-9da118a14713",
+      "latest_version": 0,
+      "created_at": "2026-10-02T19:53:04.136Z",
+      "updated_at": "2026-10-02T19:53:04.136Z",
+      "markdown_files": []
+    },
+    {
+      "id": "d64a2fdf-2dbe-48f9-8199-251e5d01a41f",
+      "title": "State Machine Orchestration and Screenwalk Lineage in Miadi",
+      "video_url": "https://youtu.be/B-wtnA_nQYQ",
+      "url": "https://miadi-review-service.vercel.app/review/d64a2fdf-2dbe-48f9-8199-251e5d01a41f",
+      "latest_version": 6,
+      "created_at": "2026-10-02T12:07:27.464Z",
+      "updated_at": "2026-10-02T15:45:10.598Z",
+      "markdown_files": [
+        "State_Machine_Orchestration_and_Screenwalk_Lineage_in_Miadi.d64a2fdf-2dbe-48f9-8199-251e5d01a41f.latest.md"
+      ]
+    },
+    {
+      "id": "e5084e0c-f7d1-4ddf-9aec-605842986688",
+      "title": "[ep548.Kafka] Designing Events and Event Streams: Engineering Principles",
+      "video_url": "https://youtu.be/zOWJ5hAcp9Y",
+      "url": "https://miadi-review-service.vercel.app/review/e5084e0c-f7d1-4ddf-9aec-605842986688",
+      "latest_version": 4,
+      "created_at": "2026-09-30T16:31:48.494Z",
+      "updated_at": "2026-09-30T16:36:17.264Z",
+      "markdown_files": [
+        "ep548_Kafka_Designing_Events_and_Event_Streams_Engineering_Principles.e5084e0c-f7d1-4ddf-9aec-605842986688.latest.md"
+      ]
+    },
+    {
+      "id": "1f77c39c-acc2-45bc-bd14-ef662d8f6fe4",
+      "title": "[ep548.Hookdeck] Hookdeck Webhook Management & Infrastructure Review",
+      "video_url": "https://youtu.be/k90jeftUjQw",
+      "url": "https://miadi-review-service.vercel.app/review/1f77c39c-acc2-45bc-bd14-ef662d8f6fe4",
+      "latest_version": 4,
+      "created_at": "2026-09-30T16:33:04.254Z",
+      "updated_at": "2026-09-30T16:36:14.105Z",
+      "markdown_files": [
+        "ep548_Hookdeck_Hookdeck_Webhook_Management_Infrastructure_Review.1f77c39c-acc2-45bc-bd14-ef662d8f6fe4.latest.md"
+      ]
+    },
+    {
+      "id": "e77a6ff7-6108-48c4-be65-4b288d0104f8",
+      "title": "[ep548.NATS] Deploying and Orchestrating Distributed Messaging with NATS",
+      "video_url": "https://youtu.be/2HFOFEVICyo",
+      "url": "https://miadi-review-service.vercel.app/review/e77a6ff7-6108-48c4-be65-4b288d0104f8",
+      "latest_version": 5,
+      "created_at": "2026-09-30T16:25:35.604Z",
+      "updated_at": "2026-09-30T16:36:11.227Z",
+      "markdown_files": [
+        "ep548_NATS_Deploying_and_Orchestrating_Distributed_Messaging_with_NATS.e77a6ff7-6108-48c4-be65-4b288d0104f8.latest.md"
+      ]
+    },
+    {
+      "id": "bf53f04c-c402-455f-8c1b-8c830156c420",
+      "title": "[MINO] Engineering Review: The Witness Loop & Session Continuity  260929-002",
+      "video_url": "https://youtu.be/bZ87ypPXPnA",
+      "url": "https://miadi-review-service.vercel.app/review/bf53f04c-c402-455f-8c1b-8c830156c420",
+      "latest_version": 3,
+      "created_at": "2026-09-30T11:55:56.787Z",
+      "updated_at": "2026-09-30T13:03:13.849Z",
+      "markdown_files": [
+        "MINO_Engineering_Review_The_Witness_Loop_Session_Continuity_260929_002.bf53f04c-c402-455f-8c1b-8c830156c420.latest.md"
+      ]
+    },
+    {
+      "id": "cec27c7a-9b7d-40ae-8f48-7f4046e7b4a9",
+      "title": "[MINO] Tmux Agent Restore & Session Continuity Architecture 260929-001",
+      "video_url": "https://youtu.be/SNOfleZoZpk",
+      "url": "https://miadi-review-service.vercel.app/review/cec27c7a-9b7d-40ae-8f48-7f4046e7b4a9",
+      "latest_version": 8,
+      "created_at": "2026-09-30T11:50:27.189Z",
+      "updated_at": "2026-09-30T13:02:46.079Z",
+      "markdown_files": [
+        "MINO_Tmux_Agent_Restore_Session_Continuity_Architecture_260929_001.cec27c7a-9b7d-40ae-8f48-7f4046e7b4a9.latest.md"
+      ]
+    },
+    {
+      "id": "abb8fe26-70f5-4dc0-bc8b-63211a606233",
+      "title": "Warp's Software Factory Architecture and Autonomous Engineering Workflows",
+      "video_url": "https://youtu.be/4_SHhSMHzNo",
+      "url": "https://miadi-review-service.vercel.app/review/abb8fe26-70f5-4dc0-bc8b-63211a606233",
+      "latest_version": 3,
+      "created_at": "2026-09-24T08:27:13.678Z",
+      "updated_at": "2026-09-24T13:06:58.721Z",
+      "markdown_files": [
+        "Warp_s_Software_Factory_Architecture_and_Autonomous_Engineering_Workflows.abb8fe26-70f5-4dc0-bc8b-63211a606233.latest.md"
+      ]
+    },
+    {
+      "id": "1e1ba57a-9e30-41ea-8126-5735c3f344bd",
+      "title": "Software Fundamentals in the Age of AI — Matt Pocock",
+      "video_url": "https://youtu.be/v4F1gFy-hqg",
+      "url": "https://miadi-review-service.vercel.app/review/1e1ba57a-9e30-41ea-8126-5735c3f344bd",
+      "latest_version": 12,
+      "created_at": "2026-08-31T14:05:16.033Z",
+      "updated_at": "2026-09-23T07:16:53.464Z",
+      "markdown_files": [
+        "Software_Fundamentals_in_the_Age_of_AI_Matt_Pocock.1e1ba57a-9e30-41ea-8126-5735c3f344bd.latest.md"
+      ]
+    },
+    {
+      "id": "6394c566-081e-4f89-bace-3758066534a1",
+      "title": "Loop Engineering to Graph Engineering 1",
+      "video_url": "https://youtu.be/BOOfy3Yshtw",
+      "url": "https://miadi-review-service.vercel.app/review/6394c566-081e-4f89-bace-3758066534a1",
+      "latest_version": 9,
+      "created_at": "2026-08-27T11:03:05.721Z",
+      "updated_at": "2026-09-23T07:16:51.563Z",
+      "markdown_files": [
+        "Loop_Engineering_to_Graph_Engineering_1.6394c566-081e-4f89-bace-3758066534a1.latest.md"
+      ]
+    },
+    {
+      "id": "1ec1971a-4914-4033-9608-4414cab955a2",
+      "title": "How to Build a Software Factory for AI Coding Agents",
+      "video_url": "https://youtu.be/tGbjIvvYuHE",
+      "url": "https://miadi-review-service.vercel.app/review/1ec1971a-4914-4033-9608-4414cab955a2",
+      "latest_version": 1,
+      "created_at": "2026-08-30T19:58:03.435Z",
+      "updated_at": "2026-09-23T04:33:01.348Z",
+      "markdown_files": [
+        "How_to_Build_a_Software_Factory_for_AI_Coding_Agents.1ec1971a-4914-4033-9608-4414cab955a2.latest.md"
+      ]
+    },
+    {
+      "id": "ce3a79ee-08ab-4178-acd6-1875ef7c91ef",
+      "title": "Agentic Systems Engineering and Continuous Evals with Braintrust",
+      "video_url": "https://youtu.be/QE_1hRLsehM",
+      "url": "https://miadi-review-service.vercel.app/review/ce3a79ee-08ab-4178-acd6-1875ef7c91ef",
+      "latest_version": 2,
+      "created_at": "2026-08-27T01:00:18.300Z",
+      "updated_at": "2026-09-23T04:32:41.903Z",
+      "markdown_files": [
+        "Agentic_Systems_Engineering_and_Continuous_Evals_with_Braintrust.ce3a79ee-08ab-4178-acd6-1875ef7c91ef.latest.md"
+      ]
+    },
+    {
+      "id": "a34a7010-b1b0-4320-aa93-8e905645bec8",
+      "title": "Engineering Agent Workflows: From Prompts to Graph Engineering",
+      "video_url": "https://youtu.be/JWhICz1QR8M",
+      "url": "https://miadi-review-service.vercel.app/review/a34a7010-b1b0-4320-aa93-8e905645bec8",
+      "latest_version": 3,
+      "created_at": "2026-08-29T02:25:18.348Z",
+      "updated_at": "2026-09-23T04:32:15.356Z",
+      "markdown_files": [
+        "Engineering_Agent_Workflows_From_Prompts_to_Graph_Engineering.a34a7010-b1b0-4320-aa93-8e905645bec8.latest.md"
+      ]
+    },
+    {
+      "id": "fbcd76b4-68e9-4554-93b0-45d984c13110",
+      "title": "Engineering Review: WebRTC Architecture and Peer-to-Peer Implementation",
+      "video_url": "https://youtu.be/FExZvpVvYxA",
+      "url": "https://miadi-review-service.vercel.app/review/fbcd76b4-68e9-4554-93b0-45d984c13110",
+      "latest_version": 2,
+      "created_at": "2026-08-27T08:25:34.131Z",
+      "updated_at": "2026-09-23T04:32:06.151Z",
+      "markdown_files": [
+        "Engineering_Review_WebRTC_Architecture_and_Peer_to_Peer_Implementation.fbcd76b4-68e9-4554-93b0-45d984c13110.latest.md"
+      ]
+    },
+    {
+      "id": "4fe85cc3-19d2-4d0c-8837-8363b010aea3",
+      "title": "Harnessing the Intelligence Explosion with Multi-Model Fusion",
+      "video_url": "https://youtu.be/rqZHR-hRllI",
+      "url": "https://miadi-review-service.vercel.app/review/4fe85cc3-19d2-4d0c-8837-8363b010aea3",
+      "latest_version": 2,
+      "created_at": "2026-08-26T23:56:21.299Z",
+      "updated_at": "2026-09-23T04:31:47.068Z",
+      "markdown_files": [
+        "Harnessing_the_Intelligence_Explosion_with_Multi_Model_Fusion.4fe85cc3-19d2-4d0c-8837-8363b010aea3.latest.md"
+      ]
+    },
+    {
+      "id": "d4edc6bd-6990-4248-b415-0c11fa6c0160",
+      "title": "Pi to Pi: Two-Way Agent Orchestration with the Pi Coding Agent",
+      "video_url": "https://youtu.be/PIdETjcXNIk",
+      "url": "https://miadi-review-service.vercel.app/review/d4edc6bd-6990-4248-b415-0c11fa6c0160",
+      "latest_version": 13,
+      "created_at": "2026-08-27T10:46:23.535Z",
+      "updated_at": "2026-09-23T04:31:31.467Z",
+      "markdown_files": [
+        "Pi_to_Pi_Two_Way_Agent_Orchestration_with_the_Pi_Coding_Agent.d4edc6bd-6990-4248-b415-0c11fa6c0160.latest.md"
+      ]
+    },
+    {
+      "id": "c6e4d35a-9412-401f-ac20-b3e5fa7090f9",
+      "title": "The Agent Control Plane: Verifiable Graph-Driven Workflows",
+      "video_url": "https://youtu.be/epg292lGCZ4",
+      "url": "https://miadi-review-service.vercel.app/review/c6e4d35a-9412-401f-ac20-b3e5fa7090f9",
+      "latest_version": 2,
+      "created_at": "2026-09-02T02:33:01.703Z",
+      "updated_at": "2026-09-23T04:31:11.578Z",
+      "markdown_files": [
+        "The_Agent_Control_Plane_Verifiable_Graph_Driven_Workflows.c6e4d35a-9412-401f-ac20-b3e5fa7090f9.latest.md"
+      ]
+    },
+    {
+      "id": "08a5612a-e65c-4df0-b9ae-9b25cfb6a605",
+      "title": "[TEAMS][COORD]Hermes Multi-Agent Kanban Pipeline Engineering Review",
+      "video_url": "https://youtu.be/EKVRqcpTT6s",
+      "url": "https://miadi-review-service.vercel.app/review/08a5612a-e65c-4df0-b9ae-9b25cfb6a605",
+      "latest_version": 4,
+      "created_at": "2026-09-22T04:46:51.422Z",
+      "updated_at": "2026-09-22T05:01:02.600Z",
+      "markdown_files": [
+        "TEAMS_COORD_Hermes_Multi_Agent_Kanban_Pipeline_Engineering_Review.08a5612a-e65c-4df0-b9ae-9b25cfb6a605.latest.md"
+      ]
+    },
+    {
+      "id": "1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
+      "title": "Honcho and Medicine-Wheel Memory Integration Schema 260903",
+      "video_url": "https://youtu.be/oXR0dO8cNc0",
+      "url": "https://miadi-review-service.vercel.app/review/1ab1ffd7-f196-4029-a65a-1fce3b77df5d",
+      "latest_version": 4,
+      "created_at": "2026-09-03T20:03:55.680Z",
+      "updated_at": "2026-09-20T01:42:14.297Z",
+      "markdown_files": [
+        "Honcho_and_Medicine_Wheel_Memory_Integration_Schema_260903.1ab1ffd7-f196-4029-a65a-1fce3b77df5d.latest.md"
+      ]
+    },
+    {
+      "id": "c3595a93-a377-4a22-8b9d-8ac3758f21fd",
+      "title": "Local Apache Iceberg Lakehouse Implementation Using StarRocks and MinIO",
+      "video_url": "https://youtu.be/mjf6pJZtLFo",
+      "url": "https://miadi-review-service.vercel.app/review/c3595a93-a377-4a22-8b9d-8ac3758f21fd",
+      "latest_version": 6,
+      "created_at": "2026-09-02T11:49:12.921Z",
+      "updated_at": "2026-09-08T03:08:39.316Z",
+      "markdown_files": [
+        "Local_Apache_Iceberg_Lakehouse_Implementation_Using_StarRocks_and_MinIO.c3595a93-a377-4a22-8b9d-8ac3758f21fd.latest.md"
+      ]
+    },
+    {
+      "id": "8c160dcd-3067-4e81-8f4c-07fc4a74ca1c",
+      "title": "[FUNDING] Bridging Hierarchies and Open Collectives via Open Collective",
+      "video_url": "https://youtu.be/IBU5fSILAe8?si=e1CzsiCwjGpoZu8e",
+      "url": "https://miadi-review-service.vercel.app/review/8c160dcd-3067-4e81-8f4c-07fc4a74ca1c",
+      "latest_version": 10,
+      "created_at": "2026-09-04T21:14:22.938Z",
+      "updated_at": "2026-09-08T03:01:55.364Z",
+      "markdown_files": [
+        "FUNDING_Bridging_Hierarchies_and_Open_Collectives_via_Open_Collective.8c160dcd-3067-4e81-8f4c-07fc4a74ca1c.latest.md"
+      ]
+    },
+    {
+      "id": "12010459-4cd6-41cd-ac5a-1d7aa6a663f3",
+      "title": "[CAREER] Engineering Practical AI Workflows and Overcoming Narrative Fearmongering",
+      "video_url": "https://youtu.be/o-wv_szZ0V0?si=238tdtfhT5R3FZm2",
+      "url": "https://miadi-review-service.vercel.app/review/12010459-4cd6-41cd-ac5a-1d7aa6a663f3",
+      "latest_version": 7,
+      "created_at": "2026-09-04T22:31:00.721Z",
+      "updated_at": "2026-09-04T22:55:24.083Z",
+      "markdown_files": [
+        "CAREER_Engineering_Practical_AI_Workflows_and_Overcoming_Narrative_Fearmongering.12010459-4cd6-41cd-ac5a-1d7aa6a663f3.latest.md"
+      ]
+    },
+    {
+      "id": "54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2",
+      "title": "GPT-6 Astra blew away every one of my benchmarks",
+      "video_url": "https://youtu.be/AniiF8rOu9c?si=nS9hE6pp8rMjXkBj",
+      "url": "https://miadi-review-service.vercel.app/review/54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2",
+      "latest_version": 1,
+      "created_at": "2026-09-04T20:45:44.202Z",
+      "updated_at": "2026-09-04T20:46:00.442Z",
+      "markdown_files": [
+        "GPT_6_Astra_Autonomous_Computer_Use_and_Engineering_Review.54cdcc10-f0a8-4d40-bad6-851ec8b0dbe2.latest.md"
+      ]
+    },
+    {
+      "id": "9d8f4a27-732e-4b1b-921e-d13d86dc4b79",
+      "title": "From Loop Engineering to Autonomous Software Factories",
+      "video_url": "https://youtu.be/VQy50fuxI34?si=TkywfJmmX2NWjxne",
+      "url": "https://miadi-review-service.vercel.app/review/9d8f4a27-732e-4b1b-921e-d13d86dc4b79",
+      "latest_version": 2,
+      "created_at": "2026-08-30T00:20:32.486Z",
+      "updated_at": "2026-08-30T00:26:07.124Z",
+      "markdown_files": [
+        "From_Loop_Engineering_to_Autonomous_Software_Factories.9d8f4a27-732e-4b1b-921e-d13d86dc4b79.latest.md"
+      ]
+    }
+  ]
+}

@@ -43,7 +43,7 @@ Provide a web interface for browsing and inspecting PDE decompositions, making t
 
 2. **As a reviewer**, I want to drill into a specific decomposition at `/pde/{uuid}` and see the full action stack organized by Four Directions, with ambiguity flags highlighted.
 
-3. **As a team lead**, I want to see structural validation results (reactive score, three-universe coherence) visually represented so I can quickly assess decomposition quality.
+3. **As a team lead**, I want to see structural validation results (reactive score, three-perspective coherence) visually represented so I can quickly assess decomposition quality.
 
 4. **As a ceremonial practitioner**, I want the Four Directions layout to use the canonical color scheme and ceremony type labels, maintaining epistemological integrity in the UI.
 
@@ -78,7 +78,7 @@ Provide a web interface for browsing and inspecting PDE decompositions, making t
 - Validation panel:
   - Confidence gauge (0.0–1.0)
   - Reactive score gauge with pattern list
-  - Three-universe coherence: engineer / ceremony / storyEngine assessments
+  - Three-perspective coherence: engineer / ceremony / storyEngine assessments
   - Reframing suggestions (if reactive score > 0.3)
 - Action stack: grouped by direction (EAST → SOUTH → WEST → NORTH)
   - Each action as a card with: intent text, type badge, dependency arrows
@@ -100,7 +100,7 @@ components/pde/
 ├── ActionStack.tsx            — Four Directions grouped action list
 ├── ActionCard.tsx             — Individual action within a direction
 ├── ValidationPanel.tsx        — Structural validation summary
-├── ThreeUniverseView.tsx      — Engineer/Ceremony/StoryEngine assessments
+├── ThreePerspectiveView.tsx      — Engineer/Ceremony/StoryEngine assessments
 ├── ObservationPanel.tsx       — Structural observation questions & patterns
 └── DependencyGraph.tsx        — Visual dependency graph
 \`\`\`

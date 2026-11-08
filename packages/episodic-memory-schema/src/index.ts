@@ -4,6 +4,7 @@ export * from "./observation.js"
 export * from "./chronicle-manifest.js"
 export * from "./story-library-manifest.js"
 export * from "./adapters/composition.js"
+export * from "./adapters/episode-capture.js"
 export * from "./adapters/episode-yaml.js"
 export * from "./adapters/directory.js"
 export * from "./adapters/segment-grammar.js"
@@ -23,3 +24,290 @@ export {
   observationId,
   pathBasename,
 } from "./adapters/common.js"
+
+/**
+ * Artifact identity derived from the artifact itself, so a take has a name
+ * before any manifest gives it one. Document-derived ids are unchanged.
+ */
+export {
+  stableArtifactId,
+  tryStableArtifactId,
+  isStableArtifactId,
+  captureStableKey,
+} from "./adapters/common.js"
+export type { StableArtifactIdInput } from "./adapters/common.js"
+
+/**
+ * The ATTENTION contract — what needs a human, as data (ep332,
+ * jgwill/Miadi#615). One owner for the shape every surface renders. Since
+ * 0.17.0 an item names whom it is for, and the four Knowledge Focus Ethics
+ * criteria are the test an agent answers before adding one (jgwill/Miadi#868).
+ */
+export {
+  ATTENTION_FILE,
+  ATTENTION_SCHEMA_VERSION,
+  toAttentionItem,
+  parseAttentionStore,
+  serializeAttentionStore,
+  KNOWLEDGE_FOCUS_CRITERIA,
+  KNOWLEDGE_FOCUS_CRITERION_IDS,
+  isKnowledgeFocusCriterion,
+  knowledgeFocusVerdict,
+  toKnowledgeFocusAnswers,
+} from "./attention.js"
+export type {
+  AttentionItem,
+  AttentionStore,
+  ParsedAttentionStore,
+  KnowledgeFocusCriterion,
+  KnowledgeFocusAnswer,
+  KnowledgeFocusAnswers,
+  KnowledgeFocusVerdict,
+} from "./attention.js"
+
+/**
+ * The chronicle REVIEW contract — a Miadi review held by an episode, in the
+ * shape Episode 345 set (jgwill/Miadi#630).
+ */
+export {
+  REVIEW_SERVICE_BASE_URL,
+  REVIEW_REFERENCE_PREFIX,
+  REVIEW_NODE_PREFIX,
+  REVIEW_NODE_KIND,
+  REVIEW_ENTRY_KEYS,
+  isReviewId,
+  reviewNodeId,
+  reviewReference,
+  reviewPageUrl,
+  reviewJsonUrl,
+  parseReviewRef,
+  toEpisodeReviewEntry,
+  readEpisodeReviews,
+} from "./episode-review.js"
+export type { ReviewRef, EpisodeReviewEntry, ObservedEpisodeReview } from "./episode-review.js"
+
+/**
+ * A foundation packet held by an episode — the `foundations:` list in
+ * `episode.yaml`, and the wheel node kind it projects to (jgwill/Miadi#713).
+ */
+export {
+  FOUNDATION_REFERENCE_PREFIX,
+  FOUNDATION_NODE_PREFIX,
+  FOUNDATION_NODE_KIND,
+  FOUNDATION_ENTRY_KEYS,
+  EPISODE_FOUNDATIONS_DIR,
+  DEFAULT_FOUNDATION_RELATION,
+  isFoundationSlug,
+  foundationNodeId,
+  foundationSlugOf,
+  episodeFoundationPath,
+  toEpisodeFoundationEntry,
+  readEpisodeFoundations,
+  FOUNDATIONS_NOT_HELD_KEY,
+  foundationNotHeldMark,
+  readFoundationsNotHeld,
+  withFolderFoundations,
+} from "./episode-foundation.js"
+export type { FoundationSource, EpisodeFoundationEntry, ObservedEpisodeFoundation } from "./episode-foundation.js"
+
+/**
+ * The screenwalk record: a recording of a person working live with agent sessions, held in an
+ * episode as `captures/screenwalk-<id>/screenwalk.json` (Episode 550, jgwill/Miadi#707).
+ */
+export {
+  SCREENWALK_REFERENCE_PREFIX,
+  SCREENWALK_FOLDER_PREFIX,
+  SCREENWALK_FILE,
+  SCREENWALK_STATES,
+  SCREENWALK_OUTPUT_KINDS,
+  SCREENWALK_RECORD_KEYS,
+  LEGACY_SCREENWALK_KEYS,
+  isScreenwalkState,
+  isScreenwalkId,
+  screenwalkReference,
+  screenwalkFolder,
+  screenwalkPath,
+  parseScreenwalkRef,
+  parseScreenwalkStamp,
+  deriveScreenwalkState,
+  toScreenwalkRecord,
+  isScreenwalkRecord,
+} from "./screenwalk.js"
+export type {
+  ScreenwalkState,
+  ScreenwalkRef,
+  ScreenwalkStamp,
+  ScreenwalkRecording,
+  ScreenwalkVideo,
+  ScreenwalkReview,
+  ScreenwalkSession,
+  ScreenwalkClosing,
+  ScreenwalkTranscription,
+  ScreenwalkOutputKind,
+  ScreenwalkOutput,
+  ScreenwalkStill,
+  ScreenwalkRecord,
+} from "./screenwalk.js"
+
+/**
+ * The record beside a picture kept in an episode, `<media path>.yaml`: its role (cover, map,
+ * still…), alt, caption, origin, who made and who chose it (jgwill/Miadi#743).
+ */
+export {
+  EPISODE_MEDIA_ROLES,
+  EPISODE_MEDIA_ORIGIN_KINDS,
+  EPISODE_MEDIA_RECORD_KEYS,
+  episodeMediaRecordPath,
+  episodeMediaPathOfRecord,
+  isEpisodeMediaRole,
+  toEpisodeMediaRecord,
+  episodeMediaCredit,
+} from "./episode-media.js"
+export type {
+  EpisodeMediaRole,
+  EpisodeMediaOriginKind,
+  EpisodeMediaOrigin,
+  EpisodeMediaOriginal,
+  EpisodeMediaRecord,
+} from "./episode-media.js"
+
+/**
+ * A Deep Diver notebook held by an episode — the `notebooks:` list in
+ * `episode.yaml` as Episodes 120, 140 and 550 wrote it, and the wheel node kind
+ * it projects to (jgwill/miadi-orchestration-kit#80, A1).
+ */
+export {
+  NOTEBOOK_REFERENCE_PREFIX,
+  NOTEBOOK_NODE_PREFIX,
+  NOTEBOOK_NODE_KIND,
+  NOTEBOOK_URL_BASE,
+  NOTEBOOK_FOLDER_PREFIX,
+  NOTEBOOK_ENTRY_KEYS,
+  DEFAULT_NOTEBOOK_RELATION,
+  isNotebookId,
+  notebookNodeId,
+  notebookReference,
+  notebookUrl,
+  notebookFolder,
+  parseNotebookRef,
+  parseNotebookSource,
+  toEpisodeNotebookEntry,
+  readEpisodeNotebooks,
+} from "./episode-notebook.js"
+export type { NotebookRef, NotebookSourceRef, EpisodeNotebookEntry, ObservedEpisodeNotebook } from "./episode-notebook.js"
+
+/**
+ * A prototype made from an episode — the `prototypes:` list in `episode.yaml`,
+ * its `prototype:<slug>` node, and the rule that the editing address lives on
+ * the node and never in the manifest (jgwill/Miadi#769, A2).
+ */
+export {
+  PROTOTYPE_REFERENCE_PREFIX,
+  PROTOTYPE_NODE_PREFIX,
+  PROTOTYPE_NODE_KIND,
+  PROTOTYPE_ENTRY_KEYS,
+  DEFAULT_PROTOTYPE_RELATION,
+  isPrototypeSlug,
+  prototypeNodeId,
+  prototypeReference,
+  prototypeSlugOf,
+  prototypeUrlOf,
+  toEpisodePrototypeEntry,
+  readEpisodePrototypes,
+} from "./episode-prototype.js"
+export type { EpisodePrototypeEntry, ObservedEpisodePrototype } from "./episode-prototype.js"
+
+/**
+ * A decomposition an episode holds: by folder (the episode's own `.pde/`), by
+ * the `pdes:` list for one kept in a repository, or by the hand-written
+ * `root_pde:` field; addressed as `miadi-pde:<uuid>` (jgwill/Miadi#778).
+ */
+export {
+  PDE_REFERENCE_PREFIX,
+  DEFAULT_PDE_RELATION,
+  PDE_ENTRY_KEYS,
+  PDE_FOLDER_RE,
+  isPdeUuid,
+  isRelativePdePath,
+  pdeReference,
+  pdeUuidOf,
+  pdeFolderOf,
+  pdeTitleOf,
+  toEpisodePdeEntry,
+  readEpisodePdes,
+} from "./episode-pde.js"
+export type { EpisodePdeEntry, ObservedEpisodePde } from "./episode-pde.js"
+
+/**
+ * A tracing resource (trace, prompt, session, dataset, score config) held by an
+ * episode — the `tracing:` list in `episode.yaml`, one flat list keyed by
+ * domain (ceremony, creative, eng) and resource, never by provider
+ * (jgwill/Miadi#769, A3).
+ */
+export {
+  TRACING_REFERENCE_PREFIX,
+  TRACING_NODE_PREFIX,
+  TRACING_NODE_KIND,
+  TRACING_DOMAINS,
+  TRACING_RESOURCES,
+  TRACING_ENTRY_KEYS,
+  DEFAULT_TRACING_RELATION,
+  TRACING_RELATION_ALIASES,
+  isTracingDomain,
+  isTracingResource,
+  isTracingId,
+  tracingKey,
+  tracingNodeId,
+  tracingReference,
+  parseTracingRef,
+  defaultTracingRelation,
+  canonicalTracingRelation,
+  toEpisodeTracingEntry,
+  readEpisodeTracing,
+} from "./episode-tracing.js"
+export type { TracingDomain, TracingResource, TracingRef, EpisodeTracingEntry, ObservedEpisodeTracing } from "./episode-tracing.js"
+
+/**
+ * A RISE specification held by an episode — the `rispecs:` list in
+ * `episode.yaml`, addressed `rise://<owner>/<repo>/<path>[@<commit>]`, with
+ * `derived_from` and `system` closing the prototype → spec → drawing cycle
+ * (jgwill/Miadi#769, A4).
+ */
+export {
+  RISE_REFERENCE_PREFIX,
+  RISE_NODE_PREFIX,
+  RISPEC_NODE_KIND,
+  RISPEC_ENTRY_KEYS,
+  DEFAULT_RISPEC_RELATION,
+  riseReference,
+  riseNodeId,
+  parseRiseRef,
+  toEpisodeRispecEntry,
+  readEpisodeRispecs,
+} from "./episode-rispec.js"
+export type { RiseRef, EpisodeRispecEntry, ObservedEpisodeRispec, HostPathRepository, RiseParseOptions } from "./episode-rispec.js"
+export {
+  CAPABILITY_REFERENCE_PREFIX,
+  CAPABILITY_NODE_KIND,
+  CAPABILITY_RELATIONS,
+  DEFAULT_CAPABILITY_RELATION,
+  CAPABILITY_ENTRY_KEYS,
+  isCapabilityRelation,
+  isCapabilityVersion,
+  isCapabilityEvidence,
+  capabilityReference,
+  capabilityNodeId,
+  parseCapabilityRef,
+  toEpisodeCapabilityEntry,
+  capabilityHoldingKey,
+  readEpisodeCapabilities,
+} from "./episode-capability.js"
+export type { CapabilityRef, CapabilityRelation, EpisodeCapabilityEntry } from "./episode-capability.js"
+
+/**
+ * What an episode holds, every kind in one list: a host offers, gates or
+ * counts holdings from it, and a kind added here reaches all of them
+ * (jgwill/Miadi#830).
+ */
+export { EPISODE_HOLDING_KINDS, EPISODE_HOLDINGS, isEpisodeHoldingKind, tracingHoldingKind } from "./episode-holdings.js"
+export type { EpisodeHoldingKind, EpisodeHolding } from "./episode-holdings.js"

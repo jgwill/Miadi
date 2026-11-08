@@ -1,0 +1,54 @@
+{
+  "name": "@miadi/songbird",
+  "version": "0.1.1",
+  "description": "Sing a phrase, keep it as a MIDI take: Songbird's capture chain (save the voice, transcribe it, align it if asked, write the .mid, attach both to a composition), its key and intonation reading, and the piano-roll layout of a take. Browser-first and framework-free; the I/O is a transport the host passes.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && ../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm test"
+  },
+  "dependencies": {
+    "@miadi/ava8-core": "workspace:^",
+    "@miadi/ava8-measure": "workspace:^"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "songbird",
+    "singing",
+    "pitch",
+    "midi",
+    "composition",
+    "piano-roll"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/songbird"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}

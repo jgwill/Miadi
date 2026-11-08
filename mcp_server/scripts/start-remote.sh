@@ -65,38 +65,31 @@ if [[ -n "$ROLE" ]]; then
     echo "🎭 Role: $ROLE"
 fi
 
-# Load environment variables with fallback strategy
+# Load environment variables.
+# The token comes from mcp_server/.env (sourced above) or the process env; the
+# portal reads exactly two names and the name states the tier — see
+# lib/api-tokens.ts in the portal and .env.example here.
 load_environment() {
-    # First check if already set
-    if [[ -n "$EH_TOKEN" && -n "$EH_API_URL" ]]; then
-        echo "✅ Using existing environment variables"
-        return 0
+    if [[ -z "${MIADI_API_TOKEN_WRITER:-}" && -z "${MIADI_API_TOKEN_READER:-}" ]] && [[ -f "$PROJECT_DIR/.env" ]]; then
+        set -a
+        # shellcheck disable=SC1091
+        source "$PROJECT_DIR/.env"
+        set +a
     fi
-    
-    # Try to source $HOME/.env if it exists
-    if [[ -f "$HOME/.env" ]]; then
-        echo "🔍 Loading environment from $HOME/.env"
-        set -a  # Automatically export all variables
-        source "$HOME/.env"
-        set +a  # Turn off automatic export
-        
-        # Check again after sourcing
-        if [[ -n "$EH_TOKEN" && -n "$EH_API_URL" ]]; then
-            echo "✅ Environment variables loaded from $HOME/.env"
-            return 0
-        fi
-    fi
-    
-    # Final validation
-    if [[ -z "$EH_TOKEN" ]]; then
-        echo "❌ Error: EH_TOKEN environment variable is required"
-        echo "💡 Either export EH_TOKEN or add it to $HOME/.env"
+
+    if [[ -z "${MIADI_API_TOKEN_WRITER:-}" && -z "${MIADI_API_TOKEN_READER:-}" ]]; then
+        echo "❌ Error: MIADI_API_TOKEN_WRITER (preferred) or MIADI_API_TOKEN_READER is required"
+        echo "💡 Add it to $PROJECT_DIR/.env — see .env.example"
         exit 1
     fi
 
-    if [[ -z "$EH_API_URL" ]]; then
-        echo "⚠️ Warning: EH_API_URL not set. Defaulting to http://localhost:3335"
-        export EH_API_URL="http://localhost:3335"
+    if [[ -z "${MIADI_API_TOKEN_WRITER:-}" ]]; then
+        echo "⚠️ Reader-tier token only: writes, key listing and forge-state will answer 401"
+    fi
+
+    if [[ -z "${MIADI_MCP_API_URL:-}" ]]; then
+        echo "⚠️ MIADI_MCP_API_URL not set. Defaulting to http://localhost:3335"
+        export MIADI_MCP_API_URL="http://localhost:3335"
     fi
 }
 

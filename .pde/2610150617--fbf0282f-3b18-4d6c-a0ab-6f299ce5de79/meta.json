@@ -1,0 +1,43 @@
+{
+  "schema_version": 10,
+  "root_pde_id": "fbf0282f-3b18-4d6c-a0ab-6f299ce5de79",
+  "origin": {
+    "user": "mia",
+    "host": "gaia",
+    "platform": "linux",
+    "miaco_version": "0.20.6",
+    "git": {
+      "commit": "72040f0581c118637a11a97c5efab48caba1151f",
+      "branch": "main",
+      "dirty": true
+    },
+    "invoked_by": {
+      "kind": "agent",
+      "evidence": [
+        "env:CLAUDECODE",
+        "env:CLAUDE_CODE_ENTRYPOINT",
+        "no-tty:stdin"
+      ]
+    }
+  },
+  "engine": "claude",
+  "model": "opus",
+  "session_id": "31061b70-581a-43b0-9a68-962acfcc97ed",
+  "session_id_source": "engine",
+  "strategy": "standard",
+  "strategy_pass_count": 1,
+  "created_at": "2026-10-15T10:17:08.258Z",
+  "updated_at": "2026-10-15T10:27:30.760Z",
+  "children": [
+    {
+      "uuid": "569479dd-f586-4c89-84f2-669ccfcbae80",
+      "kind": "follow-up",
+      "created_at": "2026-10-15T10:24:20.476Z"
+    },
+    {
+      "uuid": "d5f57787-9e65-4a97-8cdf-5e6ede0f6029",
+      "kind": "follow-up",
+      "created_at": "2026-10-15T10:27:30.369Z"
+    }
+  ]
+}

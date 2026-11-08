@@ -25,6 +25,7 @@ export {
   buildAgentEnvelope,
   deriveIdempotencyKey,
   stableStringify,
+  terminalDomainId,
   type HookEventEnvelope,
   type HookEventSource,
   type PaneRole,

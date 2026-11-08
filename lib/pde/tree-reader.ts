@@ -126,9 +126,12 @@ export async function readTree(rootPath: string, depth: number = 0): Promise<PDE
 
   return {
     pde_id,
-    root_pde_id: meta.root_pde_id,
+    // root_pde_id is missing from one record on disk; the folder uuid is the fallback
+    root_pde_id: meta.root_pde_id ?? pde_id.split('--').slice(1).join('--'),
     parent_pde_id: meta.parent_pde_id || null,
-    session_id: meta.session_id,
+    // 19 records on disk carry session_id null; "(none)" keeps the node typed
+    // and is ignored by the lineage check below
+    session_id: meta.session_id ?? '(none)',
     kind,
     depth,
     folder_path: rootPath,
@@ -216,7 +219,7 @@ export function validateSessionLineage(tree: PDETreeNode): TreeValidation {
 
   // Check 1: All nodes have same session_id
   let session_lineage_pure = true;
-  const sessions = new Set(allNodes.map(n => n.session_id));
+  const sessions = new Set(allNodes.map(n => n.session_id).filter(sid => sid !== '(none)'));
   if (sessions.size > 1) {
     errors.push(
       `Session lineage broken: Tree contains ${sessions.size} different session_ids. ` +
@@ -298,61 +301,6 @@ export function printTree(node: PDETreeNode, indent: string = ''): string {
 }
 
 /**
- * Backward Compat: Read legacy flat-structure PDEs
- * Falls back to glob + reverse-lookup if nested structure not found
- */
-export async function readTreeLegacy(
-  rootUuid: string,
-  baseDir: string
-): Promise<PDETreeNode | null> {
-  try {
-    // Attempt glob to find legacy flat structure
-    const { glob } = await import('glob');
-    const matches = await glob(`${baseDir}/**/*${rootUuid}*/meta.json`);
-
-    if (matches.length === 0) return null;
-
-    const metaPath = matches[0];
-    const folderPath = path.dirname(metaPath);
-
-    const meta = await readPDEMeta(metaPath);
-    const pde_id = extractPDEId(folderPath);
-
-    // For legacy flat structure, build tree by glob + filter
-    const allMatches = await glob(`${baseDir}/**/meta.json`);
-    const childMetaFiles = allMatches.filter(m => {
-      const meta = JSON.parse(fs.readFileSync(m, 'utf-8'));
-      return meta.root_pde_id === rootUuid && meta.parent_pde_id === rootUuid;
-    });
-
-    const children: PDETreeNode[] = [];
-    for (const childMeta of childMetaFiles) {
-      const childFolder = path.dirname(childMeta);
-      const childNode = await readTree(childFolder, 1);
-      children.push(childNode);
-    }
-
-    const artifacts = await harvestArtifacts(folderPath);
-
-    return {
-      pde_id,
-      root_pde_id: meta.root_pde_id,
-      parent_pde_id: null,
-      session_id: meta.session_id,
-      kind: 'root',
-      depth: 0,
-      folder_path: folderPath,
-      meta,
-      children,
-      artifacts,
-    };
-  } catch (e) {
-    console.warn(`Legacy tree read failed: ${(e as any).message}`);
-    return null;
-  }
-}
-
-/**
  * Read tree from path, with automatic fallback to legacy structure
  *
  * Resolves baseDir against process.cwd() so it works from Next.js API
@@ -388,10 +336,9 @@ export async function readTreeAuto(folderPathOrUuid: string, baseDir: string = '
     }
   }
 
-  // Legacy flat-structure fallback
-  const legacyResult = await readTreeLegacy(targetUuid, absBase);
-  if (legacyResult) return legacyResult;
-
+  // (The glob-based flat-structure fallback was removed 2026-09-05: `glob` was
+  // never installed, so it always threw and returned null. The recursive
+  // folder search above covers the nested layout miaco has written since 0.14.)
   throw new Error(`Could not read PDE tree: ${folderPathOrUuid}`);
 }
 
@@ -418,7 +365,6 @@ async function findFolderByUuid(baseDir: string, uuid: string): Promise<string |
 export default {
   readTree,
   readTreeAuto,
-  readTreeLegacy,
   walkTree,
   harvestArtifacts,
   validateSessionLineage,

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
 import ReactMarkdown from "react-markdown"
@@ -29,29 +29,55 @@ export default function CeremonyPage() {
   const uuid = params.uuid
 
   const [data, setData] = useState<ConsumeResponse | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [started, setStarted] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  // Consuming writes a ceremony record, so it waits for the person to ask:
+  // opening the page used to write one (jgwill/Miadi#712).
+  async function consume() {
     if (!uuid) return
-    async function consume() {
-      try {
-        const res = await fetch("/api/pde/consume", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pde_id: uuid }),
-        })
-        const json: ConsumeResponse = await res.json()
-        if (!json.success) throw new Error(json.error || `HTTP ${res.status}`)
-        setData(json)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to consume tree")
-      } finally {
-        setLoading(false)
-      }
+    setStarted(true)
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch("/api/pde/consume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pde_id: uuid }),
+      })
+      const json: ConsumeResponse = await res.json()
+      if (!json.success) throw new Error(json.error || `HTTP ${res.status}`)
+      setData(json)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to consume tree")
+    } finally {
+      setLoading(false)
     }
-    consume()
-  }, [uuid])
+  }
+
+  if (!started) {
+    return (
+      <div className="space-y-4 max-w-2xl">
+        <Card>
+          <CardHeader>
+            <CardTitle>Ceremony Perspectives</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Consuming the tree harvests its artifacts, composes three perspectives and records them.
+            </p>
+            <div className="flex items-center gap-3">
+              <Button onClick={consume}>Consume the tree</Button>
+              <Link href={`/pde/${uuid}`} className="text-sm underline">
+                ← Back to PDE detail
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   if (loading) {
     return (

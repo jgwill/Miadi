@@ -6,10 +6,9 @@ import { join } from "node:path"
 import { runCli } from "../dist/cli.js"
 import {
   captureStream,
-  EP126_ENV,
   makeArtefact,
   makeEpisode,
-  makeFakeIssueLib,
+  makeFakeGh,
   makeRoots,
 } from "./fixtures.mjs"
 
@@ -29,19 +28,18 @@ function run(argv, { roots, env = {} } = {}) {
   }))
 }
 
-test("relate seeds the issue from legacy .hch and writes both weave files", async (t) => {
+test("relate records an explicit issue and writes both weave files", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  await makeArtefact(roots.inquiryRoot, "ep126-x", {
-    files: { "00-explore.md": "notes" },
-    hch: { "issue_245.env": EP126_ENV },
-  })
+  await makeArtefact(roots.inquiryRoot, "ep126-x", { files: { "00-explore.md": "notes" } })
   const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
-  const result = await run(["relate", "--artefact", "ep126-x", "--episode", "126"], { roots })
+  const result = await run([
+    "relate", "--artefact", "ep126-x", "--episode", "126",
+    "--issue", "miadisabelle/Etuaptmumk-RSM#245",
+  ], { roots })
   assert.equal(result.code, 0, result.stderr)
   assert.match(result.stdout, /miadisabelle\/Etuaptmumk-RSM#245/)
-  assert.match(result.stdout, /legacy-hch/)
   assert.ok(existsSync(join(episodeDir, "inquiry", "weave.yaml")))
   assert.ok(existsSync(join(roots.inquiryRoot, "ep126-x", ".weave.yaml")))
   const agents = await readFile(join(roots.inquiryRoot, "ep126-x", "AGENTS.md"), "utf8")
@@ -84,12 +82,12 @@ test("promote --new-episode scaffolds, relates and syncs", async (t) => {
 test("inquire creates an EMPTY vessel + issue + relation (mystery boundary)", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  const lib = await makeFakeIssueLib(roots.base, { issueNumber: 77 })
+  const gh = await makeFakeGh(roots.base, { issueNumber: 77 })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "new-question"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: lib } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } },
   )
   assert.equal(result.code, 0, result.stderr)
   assert.match(result.stdout, /fake\/repo#77/)
@@ -102,7 +100,192 @@ test("inquire creates an EMPTY vessel + issue + relation (mystery boundary)", as
 
   // Mystery boundary as an executable test: relation metadata only, zero content files.
   const entries = (await readdir(join(roots.inquiryRoot, vesselName))).sort()
-  assert.deepEqual(entries, [".hch", ".weave.yaml", "AGENTS.md"])
+  assert.deepEqual(entries, [".weave.yaml", "AGENTS.md"])
+})
+
+test("inquire creates an issue from an existing artefact and weaves it", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "existing-inquiry", {
+    files: { "inquiry.md": "# Existing inquiry\n\nSubstance." },
+  })
+  const gh = await makeFakeGh(roots.base, { issueNumber: 78 })
+  await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
+
+  const result = await run(
+    ["inquire", "--episode", "126", "--artefact", artefactDir],
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /fake\/repo#78/)
+  const prefixedDir = join(roots.inquiryRoot, "ep126-existing-inquiry")
+  assert.match(result.stdout, /renamed artefact/)
+  assert.ok(!existsSync(artefactDir))
+  assert.ok(existsSync(join(prefixedDir, "inquiry.md")))
+  assert.ok(existsSync(join(prefixedDir, ".weave.yaml")))
+  assert.ok(existsSync(join(roots.chronicleRoot, "2026-07-13-episode-126-mila", "inquiry", "weave.yaml")))
+})
+
+test("inquire can create issue, artefact, and episode together", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const gh = await makeFakeGh(roots.base, { issueNumber: 79 })
+
+  const result = await run(
+    ["inquire", "--new-episode", "fresh-episode", "--slug", "fresh-inquiry"],
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } },
+  )
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /scaffolded episode/)
+  assert.match(result.stdout, /fake\/repo#79/)
+  const episodes = await readdir(roots.chronicleRoot)
+  assert.ok(episodes.some((name) => name.includes("episode-001-fresh-episode")))
+  const episodeName = episodes.find((name) => name.includes("episode-001-fresh-episode"))
+  const manifest = await readFile(join(roots.chronicleRoot, episodeName, "episode.yaml"), "utf8")
+  assert.match(manifest, /issue_anchors:\n  - fake\/repo#79/)
+  const artefacts = await readdir(roots.inquiryRoot)
+  assert.ok(artefacts.some((name) => name.startsWith("ep1-fresh-inquiry-")))
+})
+
+test("issue creates an artefact's issue and records it in .weave.yaml, with no episode (jgwill/Miadi#722)", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "a-question", {
+    files: { "AGENTS.md": "agent notes", "notes.md": "# A question\n\nSubstance." },
+  })
+  const gh = await makeFakeGh(roots.base, { issueNumber: 270 })
+
+  const result = await run(["issue", "--artefact", "a-question"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } })
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /created: fake\/repo#270/)
+  const weave = await readFile(join(artefactDir, ".weave.yaml"), "utf8")
+  assert.match(weave, /issue: fake\/repo#270/)
+  assert.match(weave, /issue_url: https:\/\/github.com\/fake\/repo\/issues\/270/)
+  assert.match(weave, /episodes: \[\]/)
+  assert.ok(!existsSync(join(artefactDir, ".hch")))
+  assert.deepEqual(await readdir(roots.chronicleRoot), [])
+
+  // A recorded issue is never duplicated: gh is not called again.
+  const again = await run(["issue", "--artefact", "a-question"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.equal(again.code, 0, again.stderr)
+  assert.match(again.stdout, /already recorded: fake\/repo#270/)
+})
+
+test("issue --dry-run creates nothing, and a later relate carries the recorded issue into the episode", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "later", { files: { "q.md": "question" } })
+  const dry = await run(["issue", "--artefact", "later", "--dry-run", "--json"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.equal(dry.code, 0, dry.stderr)
+  assert.equal(JSON.parse(dry.stdout).status, "dry-run")
+  assert.ok(!existsSync(join(artefactDir, ".weave.yaml")))
+
+  const gh = await makeFakeGh(roots.base, { issueNumber: 271 })
+  assert.equal((await run(["issue", "--artefact", "later"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } })).code, 0)
+  const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
+  const related = await run(["relate", "--artefact", "later", "--episode", "126"], { roots })
+  assert.equal(related.code, 0, related.stderr)
+  assert.match(related.stdout, /fake\/repo#271 \[artefact-weave\]/)
+  assert.match(await readFile(join(episodeDir, "inquiry", "weave.yaml"), "utf8"), /issue: fake\/repo#271/)
+})
+
+/** A fake gh answering `issue view` with JSON and `issue comment` with a URL; it logs its argv. */
+async function makeThreadGh(base) {
+  const { writeFile, chmod } = await import("node:fs/promises")
+  const bin = join(base, "fake-thread-gh")
+  const log = join(base, "gh.log")
+  await writeFile(
+    bin,
+    [
+      "#!/bin/sh",
+      `printf '%s\\n' "$*" >> "${log}"`,
+      'if [ "$2" = "view" ]; then',
+      `  echo '{"number":270,"title":"a question","state":"OPEN","url":"https://github.com/fake/repo/issues/270","body":"the body","author":{"login":"mia"},"comments":[{"author":{"login":"ava"},"body":"first answer","createdAt":"2026-10-06T00:00:00Z"}]}'`,
+      'elif [ "$2" = "comment" ]; then',
+      '  echo "https://github.com/fake/repo/issues/270#issuecomment-1"',
+      "else exit 3; fi",
+      "",
+    ].join("\n"),
+  )
+  await chmod(bin, 0o755)
+  return { bin, log }
+}
+
+test("issue view and issue comment act on the issue the artefact records, by the artefact alone (jgwill/Miadi#722)", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "threaded", { files: { "q.md": "question" } })
+  const none = await run(["issue", "view", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.notEqual(none.code, 0)
+  assert.match(none.stderr, /no issue recorded.*inquiry-weave issue/)
+
+  const create = await makeFakeGh(roots.base, { issueNumber: 270 })
+  assert.equal((await run(["issue", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: create } })).code, 0)
+  const gh = await makeThreadGh(roots.base)
+
+  const view = await run(["issue", "view", "--artefact", "threaded"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh.bin } })
+  assert.equal(view.code, 0, view.stderr)
+  assert.match(view.stdout, /# a question \(OPEN\)/)
+  assert.match(view.stdout, /issue: +fake\/repo#270/)
+  assert.match(view.stdout, /## ava @ 2026-10-06T00:00:00Z\n\nfirst answer/)
+
+  const dry = await run(["issue", "comment", "--artefact", "threaded", "--body", "a note", "--dry-run"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh.bin } })
+  assert.equal(dry.code, 0, dry.stderr)
+  assert.match(dry.stdout, /would comment on fake\/repo#270/)
+
+  const posted = await run(["issue", "comment", "--artefact", artefactDir, "--body", "a note"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh.bin } })
+  assert.equal(posted.code, 0, posted.stderr)
+  assert.match(posted.stdout, /commented on fake\/repo#270/)
+  assert.match(posted.stdout, /issuecomment-1/)
+  const calls = (await readFile(gh.log, "utf8")).trim().split("\n")
+  assert.deepEqual(calls.map((c) => c.split(" ").slice(0, 5).join(" ")), [
+    "issue view 270 --repo fake/repo",
+    "issue comment 270 --repo fake/repo",
+  ])
+
+  const unknown = await run(["issue", "close", "--artefact", "threaded"], { roots })
+  assert.notEqual(unknown.code, 0)
+  assert.match(unknown.stderr, /'create' \(the default\), 'view' and 'comment'/)
+})
+
+test("issue refuses a folder issue_add already gave an issue, and --issue records that one (jgwill/Miadi#722)", async (t) => {
+  const { mkdir, writeFile } = await import("node:fs/promises")
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const artefactDir = await makeArtefact(roots.inquiryRoot, "hch-folder", { files: { "q.md": "question" } })
+  await mkdir(join(artefactDir, ".hch"))
+  await writeFile(join(artefactDir, ".hch", "issue_270.env"), 'issue_id=270\nissue_title="x"\nissue_url=https://github.com/o/r/issues/270\n')
+  await writeFile(join(artefactDir, ".hch", "issue_.env"), 'issue_id=12\nissue_title="no repo"\n')
+
+  const refused = await run(["issue", "--artefact", "hch-folder"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.notEqual(refused.code, 0)
+  assert.match(refused.stderr, /o\/r#270 \(\.hch\/issue_270\.env\).*--issue o\/r#270.*--force/)
+  assert.ok(!existsSync(join(artefactDir, ".weave.yaml")))
+
+  const recorded = await run(["issue", "--artefact", "hch-folder", "--issue", "o/r#270"], { roots, env: { INQUIRY_WEAVE_GH_BIN: "/bin/false" } })
+  assert.equal(recorded.code, 0, recorded.stderr)
+  assert.match(recorded.stdout, /recorded: o\/r#270/)
+  assert.match(await readFile(join(artefactDir, ".weave.yaml"), "utf8"), /issue: o\/r#270/)
+
+  const other = await makeArtefact(roots.inquiryRoot, "hch-forced", { files: { "q.md": "q" } })
+  await mkdir(join(other, ".hch"))
+  await writeFile(join(other, ".hch", "issue_5.env"), "issue_url=https://github.com/o/r/issues/5\n")
+  const gh = await makeFakeGh(roots.base, { issueNumber: 6 })
+  const forced = await run(["issue", "--artefact", "hch-forced", "--force"], { roots, env: { INQUIRY_WEAVE_GH_BIN: gh } })
+  assert.equal(forced.code, 0, forced.stderr)
+  assert.match(forced.stdout, /created: fake\/repo#6/)
+})
+
+test("weave is the verb: it relates and copies, as promote did (jgwill/Miadi#722)", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  await makeArtefact(roots.inquiryRoot, "ep126-woven", { files: { "q.md": "question" } })
+  const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
+  const result = await run(["weave", "--artefact", "ep126-woven", "--episode", "126", "--issue", "o/r#9"], { roots })
+  assert.equal(result.code, 0, result.stderr)
+  assert.match(result.stdout, /^woven: ep126-woven/m)
+  assert.ok(existsSync(join(episodeDir, "inquiry", "ep126-woven", "q.md")))
+  assert.match(await readFile(join(episodeDir, "inquiry", "weave.yaml"), "utf8"), /issue: o\/r#9/)
 })
 
 test("inquire --no-issue creates only the vessel and relation", async (t) => {
@@ -111,7 +294,7 @@ test("inquire --no-issue creates only the vessel and relation", async (t) => {
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "quiet", "--no-issue"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: "/nonexistent" } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: "/nonexistent" } },
   )
   assert.equal(result.code, 0, result.stderr)
   const vesselName = (await readdir(roots.inquiryRoot)).find((name) =>
@@ -122,16 +305,16 @@ test("inquire --no-issue creates only the vessel and relation", async (t) => {
   assert.match(result.stdout, /none woven/)
 })
 
-test("inquire with a missing issue lib exits 1 with remediation", async (t) => {
+test("inquire with a missing gh executable exits 1 with remediation", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "doomed"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: "/nonexistent/fn.sh" } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: "/nonexistent/gh" } },
   )
   assert.equal(result.code, 1)
-  assert.match(result.stderr, /fn_github_issue\.sh not found/)
+  assert.match(result.stderr, /gh issue create failed/)
 })
 
 test("sync --episode with several inquiries requires --all", async (t) => {
@@ -157,14 +340,14 @@ test("sync --episode with several inquiries requires --all", async (t) => {
 test("status --episode --json reports identities, freshness and episode.yaml warning", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  await makeArtefact(roots.inquiryRoot, "ep126-x", {
-    files: { "00-explore.md": "notes" },
-    hch: { "issue_245.env": EP126_ENV },
-  })
+  await makeArtefact(roots.inquiryRoot, "ep126-x", { files: { "00-explore.md": "notes" } })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila", {
     episodeYaml: "episode: 126\ntitle: Mila\nissue_anchors: []\n",
   })
-  await run(["relate", "--artefact", "ep126-x", "--episode", "126"], { roots })
+  await run([
+    "relate", "--artefact", "ep126-x", "--episode", "126",
+    "--issue", "miadisabelle/Etuaptmumk-RSM#245",
+  ], { roots })
   await run(["sync", "--artefact", "ep126-x", "--episode", "126"], { roots })
 
   const result = await run(["status", "--episode", "126", "--json"], { roots })
@@ -203,14 +386,11 @@ test("usage errors exit 2 and --help exits 0", async (t) => {
 test("relate --dry-run writes nothing and shows projected plan", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  await makeArtefact(roots.inquiryRoot, "ep126-x", {
-    files: { "00-explore.md": "notes" },
-    hch: { "issue_245.env": EP126_ENV },
-  })
+  await makeArtefact(roots.inquiryRoot, "ep126-x", { files: { "00-explore.md": "notes" } })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
   const result = await run(
-    ["relate", "--artefact", "ep126-x", "--episode", "126", "--dry-run"],
+    ["relate", "--artefact", "ep126-x", "--episode", "126", "--issue", "miadisabelle/Etuaptmumk-RSM#245", "--dry-run"],
     { roots },
   )
   assert.equal(result.code, 0, result.stderr)
@@ -226,12 +406,11 @@ test("relate --dry-run writes nothing and shows projected plan", async (t) => {
 test("inquire --dry-run writes nothing and shows projected plan", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  const lib = await makeFakeIssueLib(roots.base, { issueNumber: 99 })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "dry-probe", "--dry-run"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: lib } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: "/must-not-run" } },
   )
   assert.equal(result.code, 0, result.stderr)
   // Output shows the projected plan
@@ -242,26 +421,20 @@ test("inquire --dry-run writes nothing and shows projected plan", async (t) => {
     name.startsWith("ep126-dry-probe-"),
   )
   assert.ok(!vestibule, `unexpected vessel directory created: ${vestibule}`)
-  // Zero GitHub calls: no issue created even though lib was provided without --no-issue
-  // (verified by the fact that the fake lib writes .hch — that directory must not exist)
+  // Zero GitHub calls: the deliberately invalid executable was never invoked.
 })
 
 test("inquire --dry-run never calls createIssue even without --no-issue", async (t) => {
   const roots = await makeRoots()
   t.after(roots.cleanup)
-  // Supply a fake lib that would succeed — it must never be called during dry-run.
-  const lib = await makeFakeIssueLib(roots.base, { issueNumber: 42 })
   await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
 
   const result = await run(
     ["inquire", "--episode", "126", "--slug", "no-github-call", "--dry-run"],
-    { roots, env: { INQUIRY_WEAVE_ISSUE_LIB: lib } },
+    { roots, env: { INQUIRY_WEAVE_GH_BIN: "/must-not-run" } },
   )
   assert.equal(result.code, 0, result.stderr)
-  // If createIssue was called, the fake lib would write .hch inside the vessel dir.
-  // Since the vessel dir is never created in dry-run, there can be no .hch.
-  // But to confirm the issue lib was truly never invoked, check for no hch files
-  // anywhere under the inquiry root.
+  // The invalid executable proves createIssue was not called during dry-run.
   const allFiles = existsSync(roots.inquiryRoot)
     ? (await readdir(roots.inquiryRoot))
     : []
@@ -281,7 +454,7 @@ test("promote --dry-run --new-episode writes nothing and shows projected plan", 
   assert.equal(result.code, 0, result.stderr)
   // Output shows the projected plan
   assert.match(result.stdout, /would scaffold episode/)
-  assert.match(result.stdout, /would promote/)
+  assert.match(result.stdout, /would weave/)
   assert.match(result.stdout, /dry-run: ep130-y/)
   // Zero filesystem writes: no new episode directory created
   const dirs = await readdir(roots.chronicleRoot)
@@ -321,8 +494,25 @@ test("promote --dry-run --episode <existing> previews without persisting the rel
     { roots },
   )
   assert.equal(result.code, 0, result.stderr)
-  assert.match(result.stdout, /would promote/)
+  assert.match(result.stdout, /would weave/)
   assert.match(result.stdout, /dry-run: ep140-z/)
   assert.ok(!existsSync(join(roots.inquiryRoot, "ep140-z", ".weave.yaml")))
   assert.ok(!existsSync(join(episodeDir, "inquiry", "ep140-z")))
+})
+
+test("terminal says where the click went; install fails on stderr, an unknown action is usage", async () => {
+  const roots = await makeRoots()
+  try {
+    const show = await run(["terminal", "show"], { roots })
+    assert.equal(show.code, 0)
+    assert.match(show.stdout, /miadi-terminal apt package/)
+    const install = await run(["terminal", "install", "--enable"], { roots })
+    assert.equal(install.code, 1)
+    assert.equal(install.stdout, "")
+    assert.match(install.stderr, /terminal install moved to the miadi-terminal apt package/)
+    const unknown = await run(["terminal", "banana"], { roots })
+    assert.equal(unknown.code, 2)
+  } finally {
+    await roots.cleanup()
+  }
 })

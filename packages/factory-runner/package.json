@@ -1,0 +1,51 @@
+{
+  "name": "@miadi/factory-runner",
+  "version": "0.1.5",
+  "description": "Opens an agent session for each brief in the Miadi factory queue: the brief format the connector writes, queue delivery, tmux session opening, a launcher per provider and its session-start steps (Remote Control for Claude Code). Runs on Ubuntu and Termux, configured by one file.",
+  "license": "MIT",
+  "author": "Miadi",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./brief": {
+      "types": "./src/brief.d.ts",
+      "import": "./src/brief.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "miadi-factory-runner": "bin/miadi-factory-runner.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "miadi",
+    "factory",
+    "connector",
+    "tmux",
+    "claude-code",
+    "agent-sessions"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/factory-runner"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

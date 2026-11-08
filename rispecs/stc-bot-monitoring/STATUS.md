@@ -51,7 +51,7 @@
 - [x] Integration
   - [x] Integrated into webhook flow
   - [x] Handlers call storage API
-  - [x] Three-universe interpretations generated
+  - [x] Three-perspective interpretations generated
 
 ### 🟡 Phase 2: User Interface (IN PROGRESS)
 
@@ -61,7 +61,7 @@
   - [ ] Timeline visualization
   - [ ] Bot-specific views (tabs)
   - [ ] Link to GitHub issues/PRs
-  - [ ] Three-universe perspective toggle
+  - [ ] Three-perspective toggle
   - [ ] Auto-refresh option
   - [ ] Mobile responsive
 

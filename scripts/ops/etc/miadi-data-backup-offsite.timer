@@ -1,0 +1,10 @@
+[Unit]
+Description=Upload Miadi data to Dropbox weekly
+
+[Timer]
+OnCalendar=Sun *-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=900
+
+[Install]
+WantedBy=timers.target

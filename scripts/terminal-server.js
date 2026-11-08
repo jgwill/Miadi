@@ -21,6 +21,7 @@
 
 const PORT = parseInt(process.argv[2] || process.env.TERMINAL_PORT || '3001', 10)
 const HOST = process.env.TERMINAL_HOST || '127.0.0.1'
+const authorized = require('./lib/terminal-auth.cjs').terminalAuth()
 
 let pty, WebSocket
 
@@ -45,7 +46,7 @@ try {
   process.exit(1)
 }
 
-const wss = new WebSocket.Server({ host: HOST, port: PORT })
+const wss = new WebSocket.Server({ host: HOST, port: PORT, verifyClient: ({ req }) => authorized(req) })
 
 console.log(`[Terminal Server] Listening on ws://${HOST}:${PORT}`)
 if (HOST === '0.0.0.0' || HOST === '::') {

@@ -32,7 +32,7 @@ export const capabilityTools = {
 
       return await miadiApi.resolveCapabilities(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to resolve capabilities: ${error.message}`);
+      throw error;
     }
   },
 
@@ -43,7 +43,7 @@ export const capabilityTools = {
     try {
       return await miadiApi.getAgentInfo();
     } catch (error: any) {
-      throw new Error(`Failed to get agent info: ${error.message}`);
+      throw error;
     }
   },
 
@@ -71,7 +71,7 @@ export const capabilityTools = {
 
       return await miadiApi.detectCues(requestBody);
     } catch (error: any) {
-      throw new Error(`Failed to detect cues: ${error.message}`);
+      throw error;
     }
   }
 };

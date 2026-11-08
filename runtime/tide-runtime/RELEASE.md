@@ -17,6 +17,8 @@ From the `runtime/tide-runtime/` directory:
 ./release.sh [major|minor|patch]
 ```
 
+On gaia, `release.sh` stops at the upload: see "Publishing from gaia" below.
+
 Default is `patch`. This will:
 1. Clean previous builds
 2. Bump version in `pyproject.toml`
@@ -40,6 +42,39 @@ make upload-test
 
 # Actually upload to PyPI
 make upload
+```
+
+## Publishing from gaia: upload as jgi
+
+On gaia the PyPI token that can publish `ironsilk` is jgi's (`/home/jgi/.pypirc`). mia's token
+is refused with `403 Forbidden`, measured on 2026-09-28 while publishing 0.9.35. `./release.sh`
+and `make upload` upload as the current user, so on gaia build as yourself and upload as jgi:
+
+```bash
+cd runtime/tide-runtime
+python bump.py patch      # writes the version into pyproject.toml and tide_runtime/__init__.py
+make build                # needs `python -m build`; a scratch venv with build installed works
+sudo -u jgi -H /home/jgi/.local/bin/twine upload --non-interactive \
+  dist/ironsilk-<version>-py3-none-any.whl dist/ironsilk-<version>.tar.gz
+
+# The hashes PyPI serves must match the files you built:
+curl -s https://pypi.org/pypi/ironsilk/<version>/json | jq -r '.urls[] | "\(.digests.sha256)  \(.filename)"'
+sha256sum dist/ironsilk-<version>*
+```
+
+`https://pypi.org/pypi/ironsilk/json` can lag a few minutes behind the upload. The versioned URL
+above answers first.
+
+Then commit `pyproject.toml` and `tide_runtime/__init__.py` by path as `v<version>` with
+`Ref: jgwill/Miadi#<issue>`, tag `v<version>`, and push the commit and the tag. The Miadi worktree
+usually holds other seats' uncommitted work: never `git add .` or a bare `git commit`
+(`/a/src/Miadi/AGENTS.md`, Git Discipline).
+
+gaia's tide service runs from its own venv. Install the published version there and restart it:
+
+```bash
+~/.local/share/tide-runtime/venv/bin/pip install -U 'ironsilk==<version>'
+systemctl --user restart tide-runtime.service
 ```
 
 ## Makefile Targets

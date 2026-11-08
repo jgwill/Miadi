@@ -628,7 +628,7 @@ Next-session catalog. Items are ordered by dependency depth and estimated impact
 | **F-ext** | Count reconciliation on schedule | Cron job calling `reconcile-count` across all active chains; catches any drift from missed events | 🟠 Medium | — |
 | **Q** | Milestone subchart schema versioning | Header line + CI drift check on subchart format; prevents schema desync across hook updates | 🟠 Medium | — |
 | **R** | STC mention routing for milestone context | Bot mentions gain `milestoneNumber` context; STC entries enriched with milestone linkage | 🟠 Medium | — |
-| **S** | Three-universe perspectives on milestone-close | Engineer / Ceremony / Story Engine views of the close ceremony narrative export (item P extension) | 🟡 Medium | P (shipped) |
+| **S** | Three perspectives on milestone-close | Engineer / Ceremony / Story Engine views of the close ceremony narrative export (item P extension) | 🟡 Medium | P (shipped) |
 | **V** | QMD semantic queryability on chain events | Episodic memory records for chain lifecycle events; enables `qmd` queries over milestone history | 🟡 Medium | — |
 | **X** | Postgres as primary store | Flip Redis to hot-cache only; Neon becomes source of truth; Redis populated from Postgres on miss | 🟡 Medium | Neon shadow (shipped) |
 | **W** | Hook migration matrix | Audit all handlers for OpenClaw portability; document env-var surface area per hook | 🟢 Low-Medium | — |

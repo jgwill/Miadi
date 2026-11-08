@@ -1,10 +1,17 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
-import Script from "next/script"
+import { headers } from "next/headers"
 import "./globals.css"
+// Chips and cards for miadi-chronicle: / miadi-foundation: references, on every page that renders them (jgwill/Miadi#713).
+import "@miadi/reference-ui/styles.css"
 import { Redis } from "@upstash/redis"
 import { SiteChrome } from "@/components/site-chrome"
+import { currentViewer } from "@/lib/nav/current-viewer"
+import { NOBODY } from "@/lib/nav/model"
+import { pageTitle, SITE_NAME } from "@/lib/page-title"
+import { factoryOrigin, isWritingHost } from "@/lib/writing-host.mjs"
+import { isExplorerHost } from "@/lib/explorer-host.mjs"
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -12,7 +19,8 @@ export const dynamic = 'force-dynamic'
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Narrative Group Database",
+  // "<place> - Miadi Factory" on every page that names itself (lib/page-title.ts).
+  title: pageTitle(SITE_NAME),
   description: "Narrative computing hub for distributed systems",
   generator: "v0.dev",
   other: {
@@ -138,15 +146,28 @@ export default async function RootLayout({
     }
   }
 
+  // Asked only when a writing host is named; unset, the layout reads no header (Episode 567, S4).
+  const writingHost = process.env.MIADI_WRITING_HOST ? isWritingHost((await headers()).get("host")) : false
+  const explorerHost = process.env.MIADI_EXPLORER_HOST ? isExplorerHost((await headers()).get("host")) : false
+
+  // The menu is for a person; a restricted host draws none.
+  const viewer = writingHost || explorerHost ? NOBODY : await currentViewer()
+
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.className} flex flex-col min-h-screen`}>
-        <Script
+      <head>
+        {/* A plain inline <script> in <head>: it runs at parse time, before
+            hydration, which is the whole point of the guard. next/script with
+            beforeInteractive rendered it as a React element inside <body>, and
+            React 19 then logged "Encountered a script tag while rendering React
+            component" on every page load. */}
+        <script
           id="darkreader-hydration-guard"
-          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: darkReaderHydrationGuard }}
         />
-        <SiteChrome forgeState={forgeState}>{children}</SiteChrome>
+      </head>
+      <body className={`${inter.className} flex flex-col min-h-screen`}>
+        <SiteChrome forgeState={forgeState} viewer={viewer} factoryOrigin={writingHost || explorerHost ? factoryOrigin() : null} place={explorerHost ? "explorer" : "writing"}>{children}</SiteChrome>
       </body>
     </html>
   )

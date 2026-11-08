@@ -1,0 +1,85 @@
+{
+ "provider": "claude",
+ "case": "restart",
+ "version": "2.1.319 (Claude Code)",
+ "session_id": "4e7d8cf6-dc64-454a-b28d-530c8a37e551",
+ "started_at": "2026-11-07T00:38:32.792Z",
+ "ended_at": "2026-11-07T00:39:52.298Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "claude_hook_inbox",
+  "typed": false,
+  "forwarded": true,
+  "ms": 69
+ },
+ "before_drop": [
+  "step-1"
+ ],
+ "count": [
+  "step-1",
+  "PIVOT-942"
+ ],
+ "steps_after_correction": 0,
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "claude",
+  "behavior": "expected_action_seen",
+  "note": "Claude Code's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:39:10.147Z connector",
+   "forwarded_to_runtime 2026-11-07T00:39:10.131Z connector",
+   "queued_at_runtime 2026-11-07T00:39:10.131Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:39:21.014Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:39:28.855Z claude_transcript",
+   "acknowledged 2026-11-07T00:39:32.438Z claude_transcript",
+   "behavior_adjusted 2026-11-07T00:39:32.674Z claude_transcript"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:39:32.674Z",
+    "tool": "Bash",
+    "input": "{\"command\":\"echo PIVOT-942 >> count.txt\",\"description\":\"Append PIVOT-942 marker to count.txt\"}"
+   }
+  ]
+ },
+ "delivery_at_once": {
+  "state": "queued_at_runtime",
+  "provider": "claude",
+  "continuation": "next_tool_or_turn_end",
+  "note": "It waits in the session's inbox. The agent's next tool end, or the end of its turn, presents it. This does not yet show the model read it.",
+  "receipts": [
+   "authorized 2026-11-07T00:39:10.147Z connector",
+   "forwarded_to_runtime 2026-11-07T00:39:10.131Z connector",
+   "queued_at_runtime 2026-11-07T00:39:10.131Z runtime_inbox"
+  ]
+ },
+ "delivery_matches": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:39:21.014Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:72c4c8f7-c99c-478c-b9b6-1ed94e8a906b",
+   "state": "emitted",
+   "hook_event": "UserPromptSubmit"
+  }
+ ],
+ "inbox": {
+  "pending": 0,
+  "claimed": 1,
+  "expired": 0,
+  "withdrawn": 0,
+  "rejected": 0
+ },
+ "pending_while_dead": 1,
+ "killed_pid": 3300754,
+ "adapter": {
+  "provider": "claude",
+  "adapter": "miadi-session-observability",
+  "adapter_version": "0.1.39",
+  "contract": "miadi.steering/1",
+  "pane": "%93",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": "/home/mia/.claude/projects/-tmp-steer-probe-claude-YstVyd-w/4e7d8cf6-dc64-454a-b28d-530c8a37e551.jsonl"
+}

@@ -1,5 +1,7 @@
 import { Redis } from "@upstash/redis"
 import { smartGet, RedisDataType } from "@/lib/redis-smart"
+import { validateApiToken } from "@/lib/api-access"
+import { isSecretKey } from "@/lib/scan-allowlist"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -9,36 +11,15 @@ const redis = new Redis({
 
 
 // Validate token function that checks for both reader and writer tokens
-function validateToken(request: Request, requireWriter = false): boolean {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  if (requireWriter) {
-    // For operations that require writer access, check against the writer token or threeway token
-    return token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN
-  } else {
-    // For read operations, check against reader, writer, or threeway tokens
-    return (
-      token === process.env.ITERAX_TOKEN ||
-      token === process.env.ITERAX_TOKEN_WRITER ||
-      token === process.env.THREEWAY_TOKEN
-    )
-  }
+async function validateToken(request: Request, requireWriter = false): Promise<boolean> {
+  return validateApiToken(request, requireWriter)
 }
 
 // POST method to store key/value pairs (admin/system only)
 export async function POST(request: Request) {
   try {
     // Validate the token with writer permission required
-    if (!validateToken(request, true)) {
+    if (!(await validateToken(request, true))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",
@@ -129,7 +110,7 @@ export async function GET(request: Request) {
 
     if (listKeys) {
       // For listing keys, require writer permission
-      if (!validateToken(request, true)) {
+      if (!(await validateToken(request, true))) {
         return new Response(
           JSON.stringify({
             error: "Unauthorized",
@@ -165,7 +146,7 @@ export async function GET(request: Request) {
       )
     } else {
       // Regular key lookup - validate token (either reader or writer)
-      if (!validateToken(request)) {
+      if (!(await validateToken(request))) {
         return new Response(
           JSON.stringify({
             error: "Unauthorized",
@@ -195,6 +176,13 @@ export async function GET(request: Request) {
             status: 400,
             headers: { "Content-Type": "application/json" },
           },
+        )
+      }
+
+      if (isSecretKey(key) && !(await validateToken(request, true))) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden", message: "This key holds a credential; only the writer tier reads it." }),
+          { status: 403, headers: { "Content-Type": "application/json" } },
         )
       }
 

@@ -9,7 +9,6 @@ import {
   Play,
   Pause,
   LayoutGrid,
-  Sparkles,
   Activity,
   ChevronRight,
   ExternalLink,
@@ -32,7 +31,7 @@ interface AppMenuProps {
   /** Callback when config changes */
   onConfigChange: (config: MenuConfig) => void;
   /** Current page for highlighting */
-  currentPage?: 'live-story-monitor' | 'narrative-lattice' | 'other';
+  currentPage?: 'live-story-monitor' | 'other';
 }
 
 const STORAGE_KEY = 'miadi_menu_config';
@@ -134,21 +133,6 @@ export function AppMenu({ config, onConfigChange, currentPage }: AppMenuProps) {
               <span className="flex-1">Live Story Monitor</span>
               {currentPage === 'live-story-monitor' && (
                 <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-              )}
-            </Link>
-            <Link 
-              href="/narrative-lattice"
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
-                currentPage === 'narrative-lattice' 
-                  ? 'bg-pink-500/20 text-pink-400' 
-                  : 'hover:bg-slate-800 text-slate-300'
-              }`}
-              onClick={() => setIsOpen(false)}
-            >
-              <Sparkles size={16} />
-              <span className="flex-1">Narrative Lattice Weaver</span>
-              {currentPage === 'narrative-lattice' && (
-                <span className="w-2 h-2 rounded-full bg-pink-400"></span>
               )}
             </Link>
           </div>

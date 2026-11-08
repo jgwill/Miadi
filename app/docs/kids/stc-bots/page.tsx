@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 // Medicine Wheel Direction Data
 const directions = {
@@ -607,7 +607,15 @@ function MCPToolsReference() {
 export default function STCBotsPage() {
   const [activeDirection, setActiveDirection] = useState<keyof typeof directions | null>(null);
   const [activeTab, setActiveTab] = useState<'learn' | 'dashboard'>('learn');
-  
+  // The dashboard reads the operator's live STC routes, which answer only
+  // admins; a visitor is shown the teaching tab alone (jgwill/Miadi#712).
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    fetch('/api/identity/me', { cache: 'no-store' })
+      .then((res) => setSignedIn(res.ok))
+      .catch(() => setSignedIn(false));
+  }, []);
+
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 p-8">
       <div className="max-w-4xl mx-auto">
@@ -636,7 +644,7 @@ export default function STCBotsPage() {
           >
             🌸 Learn
           </button>
-          <button
+          {signedIn && <button
             onClick={() => setActiveTab('dashboard')}
             className={`px-6 py-2 rounded-lg font-medium transition-all ${
               activeTab === 'dashboard'
@@ -645,7 +653,7 @@ export default function STCBotsPage() {
             }`}
           >
             📡 Dashboard
-          </button>
+          </button>}
         </div>
 
         {activeTab === 'learn' && (

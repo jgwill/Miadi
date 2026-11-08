@@ -3,7 +3,14 @@
 /**
  * PDE Workbench — full-viewport interactive decomposition UI
  * Ported from Claude Design (claude.ai/design)
- * All state is currently local/sample-data only; no mount-time API load is implemented here.
+ * On mount (and on the sidebar Refresh button) the tree is loaded from
+ * GET /api/pde/list + GET /api/pde/<uuid> via `from-api.ts`. When the API is
+ * unreachable, unauthorised, or returns no decompositions, SAMPLE_DATA stays in
+ * place and the sidebar banner says so. Edits, steers and runner output remain
+ * local state; nothing here writes back to the API yet (jgwill/Miadi#286).
+ * The URL carries the place: ?pde=<uuid> (and ?workspace=, ?tab= when not the
+ * default), written with history.replaceState on every selection and read
+ * once on mount, so a bookmark returns to the same PDE.
  */
 
 import React, {
@@ -14,6 +21,9 @@ import React, {
   useCallback,
   Fragment,
 } from "react"
+import { authenticatedFetch } from "@/lib/client-auth"
+import type { PdeDetailResponse, PdeListResponse, PdeWorkspaceRef } from "@/lib/pde-types"
+import { storeFromDetails, steersFromApi } from "./from-api"
 
 // ─── UUID helper ──────────────────────────────────────────────────────────────
 
@@ -72,7 +82,7 @@ interface Decomposition {
   directions: Record<DirectionKey, DirectionData>
 }
 
-interface PdeMeta {
+export interface PdeMeta {
   schema_version: number
   root_pde_id: string
   parent_pde_id: string | null
@@ -120,10 +130,21 @@ interface FourQuestions {
   discrepancy: { id: string; q: string; source: string }[]
 }
 
-interface Steer {
+/**
+ * One `steers/<YYMMDDHHMMSS>.md` artifact, as `from-api.ts` maps it.
+ * `prompt`/`response` are the parsed sections; `body` is the fallback the
+ * timeline shows when a file carried neither (hand-written, or pre-header).
+ */
+export interface Steer {
   ts: string
   body: string
   engine: string
+  model?: string | null
+  sessionId?: string | null
+  prompt?: string
+  response?: string
+  file?: string
+  truncated?: boolean
 }
 
 export interface Pde {
@@ -144,9 +165,95 @@ export interface Pde {
   _runningStep?: number
 }
 
-interface PdeStore {
+export interface PdeStore {
   pdes: Record<string, Pde>
   rootIds: string[]
+}
+
+export type LoadState = "loading" | "live" | "sample" | "error"
+
+// ─── Workspace selection ──────────────────────────────────────────────────────
+// The tree can be scoped to one workspace (a `.pde` root known to the API) or to
+// all of them. The choice is persisted per-browser; the API is the authority on
+// which workspaces exist, so an unknown stored id falls back to "all".
+
+export const ALL_WORKSPACES = "all"
+const WORKSPACE_STORAGE_KEY = "pde-workbench.workspace"
+const DEFAULT_TAB = "decomposition"
+const KNOWN_TABS = new Set(["decomposition", "inquiry", "four-questions", "lineage", "steers", "meta", "json"])
+
+/** ?pde=, ?workspace=, ?tab= as the browser has them right now (client only). */
+function readUrlPlace(): { pde: string | null; workspace: string | null; tab: string | null } {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const pick = (k: string) => {
+      const v = params.get(k)?.trim()
+      return v ? v : null
+    }
+    return { pde: pick("pde"), workspace: pick("workspace"), tab: pick("tab") }
+  } catch {
+    return { pde: null, workspace: null, tab: null }
+  }
+}
+
+/** Write the place into the URL without a navigation (Next integrates replaceState). */
+function writeUrlPlace(place: { pde: string | null; workspace: string; tab: string }): void {
+  try {
+    const params = new URLSearchParams()
+    if (place.pde) params.set("pde", place.pde)
+    if (place.workspace !== ALL_WORKSPACES) params.set("workspace", place.workspace)
+    if (place.tab !== DEFAULT_TAB) params.set("tab", place.tab)
+    const next = params.toString()
+    const current = window.location.search.replace(/^\?/, "")
+    if (next === current) return
+    const url = next ? `${window.location.pathname}?${next}` : window.location.pathname
+    // null state, as the Next docs show: the router syncs useSearchParams without a navigation.
+    window.history.replaceState(null, "", url)
+  } catch {
+    // history unavailable: the selection still works, it is just not bookmarkable
+  }
+}
+
+function readStoredWorkspace(): string {
+  try {
+    const stored = window.localStorage.getItem(WORKSPACE_STORAGE_KEY)
+    return stored && stored.trim() ? stored : ALL_WORKSPACES
+  } catch {
+    return ALL_WORKSPACES
+  }
+}
+
+function writeStoredWorkspace(id: string): void {
+  try {
+    if (id === ALL_WORKSPACES) window.localStorage.removeItem(WORKSPACE_STORAGE_KEY)
+    else window.localStorage.setItem(WORKSPACE_STORAGE_KEY, id)
+  } catch {
+    // storage unavailable (private window, blocked site data) — selection stays in memory
+  }
+}
+
+/** Tolerates a list response written before the API carried `workspaces`. */
+function parseWorkspaces(raw: unknown): PdeWorkspaceRef[] {
+  if (!Array.isArray(raw)) return []
+  const out: PdeWorkspaceRef[] = []
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue
+    const rec = entry as Record<string, unknown>
+    const id = typeof rec.id === "string" ? rec.id : ""
+    if (!id) continue
+    out.push({
+      id,
+      label: typeof rec.label === "string" && rec.label ? rec.label : id,
+      path: typeof rec.path === "string" ? rec.path : "",
+      count: typeof rec.count === "number" ? rec.count : 0,
+    })
+  }
+  return out
+}
+
+function workspaceLabel(workspaces: PdeWorkspaceRef[], id: string): string {
+  if (id === ALL_WORKSPACES) return "all workspaces"
+  return workspaces.find((w) => w.id === id)?.label ?? id
 }
 
 // ─── Kind colours ─────────────────────────────────────────────────────────────
@@ -172,7 +279,9 @@ function fmtRel(ts: string): string {
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
   if (diff < 86400 * 30) return `${Math.floor(diff / 86400)}d ago`
-  return new Date(ts).toLocaleDateString()
+  // ISO date, not toLocaleDateString(): the server printed 2026-04-12 and the
+  // browser 4/12/2026, and the mismatch failed hydration on every load.
+  return ts.slice(0, 10)
 }
 
 function fmtTime(ts: string): string {
@@ -355,11 +464,11 @@ const SAMPLE_DATA: PdeStore = {
 
 type Action =
   | { type: "update"; uuid: string; path: string; value?: unknown }
-  | { type: "addSteer"; uuid: string; body: string }
   | { type: "setRunning"; uuid: string; step: number }
   | { type: "completeStep"; uuid: string; step: number }
   | { type: "addPde"; pde: Pde; parentId?: string }
-  | { type: "replaceAll"; store: PdeStore }
+  | { type: "replace"; store: PdeStore }
+  | { type: "setSteers"; uuid: string; steers: Steer[] }
 
 function deepClone<T>(x: T): T {
   return structuredClone(x)
@@ -368,7 +477,7 @@ function deepClone<T>(x: T): T {
 function reducer(state: PdeStore, action: Action): PdeStore {
   const next = deepClone(state)
   const p = next.pdes[("uuid" in action ? action.uuid : "")]
-  if (action.type === "replaceAll") return deepClone(action.store)
+  if (action.type === "replace") return deepClone(action.store)
   if (action.type === "update" && p) {
     const path = action.path
     const val = action.value
@@ -395,11 +504,7 @@ function reducer(state: PdeStore, action: Action): PdeStore {
     }
     p.meta.updated_at = new Date().toISOString()
   }
-  if (action.type === "addSteer" && p) {
-    p.steers = p.steers ?? []
-    p.steers.unshift({ ts: new Date().toISOString(), body: action.body, engine: p.meta.engine })
-    p.meta.updated_at = new Date().toISOString()
-  }
+  if (action.type === "setSteers" && p) p.steers = action.steers
   if (action.type === "setRunning" && p) p._runningStep = action.step
   if (action.type === "completeStep" && p) {
     let didMutate = false
@@ -429,7 +534,7 @@ function reducer(state: PdeStore, action: Action): PdeStore {
       if (parent) {
         parent.children.push(action.pde.uuid)
         parent.meta.children = parent.meta.children ?? []
-        parent.meta.children.push(action.pde.uuid)
+        parent.meta.children.push({ uuid: action.pde.uuid, kind: action.pde.kind, created_at: action.pde.timestamp })
       }
     } else {
       next.rootIds.push(action.pde.uuid)
@@ -462,6 +567,7 @@ function Icon({ name, size = 16 }: { name: string; size?: number }) {
     rotate:          <><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></>,
     eye:             <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
     "corner-down-right": <><polyline points="15 10 20 15 15 20" /><path d="M4 4v7a4 4 0 0 0 4 4h12" /></>,
+    copy:            <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
   }
   return <svg {...props}>{paths[name] ?? null}</svg>
 }
@@ -487,7 +593,7 @@ function Editable({
   className?: string
   placeholder?: string
 }) {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLSpanElement>(null)
   const [editing, setEditing] = useState(false)
 
   useEffect(() => {
@@ -497,8 +603,10 @@ function Editable({
     }
   }, [value, editing])
 
+  // A <span> (display:block via .editable): it sits inside <p> and <h1>, where a
+  // <div> is invalid HTML and React reported it on every workbench load.
   return (
-    <div
+    <span
       ref={ref}
       className={`editable ${editing ? "editing" : ""} ${className}`}
       contentEditable
@@ -600,6 +708,12 @@ function Sidebar({
   setKindFilter,
   search,
   setSearch,
+  loadState,
+  loadMessage,
+  onRefresh,
+  workspaces,
+  workspace,
+  onWorkspaceChange,
 }: {
   data: PdeStore
   selectedId: string | null
@@ -609,19 +723,57 @@ function Sidebar({
   setKindFilter: (f: Record<string, boolean>) => void
   search: string
   setSearch: (s: string) => void
+  loadState: LoadState
+  loadMessage: string
+  onRefresh: () => void
+  workspaces: PdeWorkspaceRef[]
+  workspace: string
+  onWorkspaceChange: (id: string) => void
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const toggle = (id: string) =>
     setExpanded((e) => ({ ...e, [id]: e[id] === false ? true : false }))
   const allKinds: ChildKind[] = ["milestone", "issue", "sub-task", "follow-up", "refinement", "sibling"]
+  const loading = loadState === "loading"
+  const totalCount = workspaces.reduce((sum, w) => sum + w.count, 0)
+  // An id the roster does not know about (stale localStorage) shows as "all".
+  const selectedWorkspace = workspaces.some((w) => w.id === workspace) ? workspace : ALL_WORKSPACES
 
   return (
     <div className="sidebar">
       <div className="sidebar-header">
         <span className="title">PDE Tree</span>
-        <button className="icon-btn" type="button" title="Refresh unavailable — data is local/sample only" disabled>
+        <button
+          className="icon-btn"
+          type="button"
+          title={loading ? "Loading decompositions…" : "Reload decompositions from /api/pde"}
+          disabled={loading}
+          onClick={onRefresh}
+        >
           <Icon name="rotate" size={14} />
         </button>
+      </div>
+      <div className="sidebar-workspace">
+        <label className="label-mini" htmlFor="wb-workspace-select">workspace</label>
+        <select
+          id="wb-workspace-select"
+          value={selectedWorkspace}
+          disabled={loading || workspaces.length === 0}
+          title="Scope the tree to one workspace"
+          onChange={(e) => onWorkspaceChange(e.target.value)}
+        >
+          <option value={ALL_WORKSPACES}>
+            {workspaces.length === 0 ? "All workspaces" : `All workspaces (${totalCount})`}
+          </option>
+          {workspaces.map((w) => (
+            <option key={w.id} value={w.id} title={w.path || w.id}>
+              {w.label} ({w.count})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className={`sidebar-load-state ${loadState}`} role="status" title={loadMessage}>
+        {loadMessage}
       </div>
       <button className="new-pde-btn" onClick={onCreate}>
         <Icon name="plus" size={14} /> New PDE — decompose a prompt
@@ -830,7 +982,7 @@ function DecompositionView({
           <div className="doc-eyebrow">
             <KindChip kind={pde.kind} />
             <span className="dot-sep" />
-            <span>{pde.folder}</span>
+            <span className="path">{pde.folder}</span>
             <span className="dot-sep" />
             <span>{fmtRel(pde.timestamp)}</span>
           </div>
@@ -967,8 +1119,8 @@ function MetaView({ pde }: { pde: Pde }) {
     ["Children", <span>{m.children.length} <span className="pill">{m.children.map((c) => c.kind).join(", ") || "—"}</span></span>],
     ["Engine", <span>{m.engine}<span className="pill engine">{m.model}</span></span>],
     ["Session ID", <span>{m.session_id || "—"}<span className={`pill ${m.session_id_source}`}>{m.session_id_source}</span></span>],
-    ["Created", <span>{fmtTime(m.created_at)}</span>],
-    ["Updated", <span>{fmtTime(m.updated_at)}</span>],
+    ["Created", <span suppressHydrationWarning>{fmtTime(m.created_at)}</span>],
+    ["Updated", <span suppressHydrationWarning>{fmtTime(m.updated_at)}</span>],
     ["Provenance", <span>{Object.keys(m.provenance ?? {}).length === 0 ? "—" : JSON.stringify(m.provenance)}</span>],
   ]
   return (
@@ -1010,7 +1162,7 @@ function InquiryView({ pde, onRunStep, onOpenRunner }: { pde: Pde; onRunStep: (u
     <div className="content">
       <div className="editorial">
         <div className="doc-header">
-          <div className="doc-eyebrow"><span>inquiry chain</span><span className="dot-sep" /><span>{pde.folder}</span></div>
+          <div className="doc-eyebrow"><span>inquiry chain</span><span className="dot-sep" /><span className="path">{pde.folder}</span></div>
           <h1 className="doc-title" style={{ fontSize: 28 }}>Ground the PDE in local knowledge</h1>
           <p className="doc-subtitle">Clarify obvious ambiguity, formulate focused QMD queries, enrich with retrieved context, then hand off to structural thinking.</p>
         </div>
@@ -1187,34 +1339,245 @@ function FourQuestionsView({ pde }: { pde: Pde }) {
 
 // ─── Steers view ──────────────────────────────────────────────────────────────
 
+/** `miaco steer` runs from the folder holding `.pde/`, not from the PDE folder. */
+function workdirOf(folder: string): string {
+  const i = folder.indexOf("/.pde/")
+  if (i > 0) return folder.slice(0, i)
+  if (folder.startsWith(".pde/")) return "."
+  return folder
+}
+
+/** POSIX single-quoting: the prompt is arbitrary prose and must survive a shell. */
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`
+}
+
+/** The equivalent terminal command — shown when the server could not run it. */
+function steerCommand(pde: Pde, draft: string, persist: boolean): string {
+  const workdir = workdirOf(pde.folder)
+  const parts = ["miaco steer", `--pde ${pde.uuid}`]
+  if (workdir && workdir !== ".") parts.push(`--workdir ${shellQuote(workdir)}`)
+  parts.push(`--prompt ${shellQuote(draft.trim())}`)
+  if (!persist) parts.push("--no-persist")
+  return parts.join(" ")
+}
+
+interface SteerJobView {
+  id: string
+  status: "running" | "done" | "failed"
+  prompt: string
+  engine: string | null
+  model: string | null
+  error: string | null
+  progress: string
+  artifact: string | null
+  response?: string | null
+}
+
+const STEER_POLL_MS = 2500
+
+/**
+ * The Steers tab: the `steers/*.md` timeline, and a composer that actually runs
+ * `miaco steer` on the server (POST /api/pde/<uuid>/steer, then poll the job).
+ *
+ * The POST is writer-gated — the workbench's browser token is reader-tier, so a
+ * run works from this host or with a writer token stored in the browser, and
+ * anywhere else the failure says so and hands over the terminal command.
+ */
 function SteersView({
   pde,
-  onAddSteer,
+  onSteersLoaded,
 }: {
   pde: Pde
-  onAddSteer: (uuid: string, body: string) => void
+  onSteersLoaded: (uuid: string, steers: Steer[]) => void
 }) {
   const [draft, setDraft] = useState("")
+  const [persist, setPersist] = useState(true)
+  const [job, setJob] = useState<SteerJobView | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const pollRef = useRef<number | null>(null)
+  const liveRef = useRef<HTMLDivElement | null>(null)
+
+  const steers = pde.steers ?? []
+  const busy = job?.status === "running"
+  // Only a PDE the API resolved on disk carries an absolute folder, and only
+  // such a PDE can be steered — the sample store's relative folders cannot.
+  const runnable = pde.folder.startsWith("/")
+  const ready = draft.trim().length > 0 && !busy && runnable
+
+  const stopPolling = () => {
+    if (pollRef.current !== null) {
+      window.clearInterval(pollRef.current)
+      pollRef.current = null
+    }
+  }
+  // A pending poll must not outlive the tab or a switch to another PDE.
+  useEffect(() => stopPolling, [pde.uuid])
+
+  const poll = useCallback(
+    async (jobId: string) => {
+      const res = await authenticatedFetch(`/api/pde/${pde.uuid}/steer?job=${jobId}`)
+      if (!res.ok) {
+        stopPolling()
+        setFailure(`polling the steer returned ${res.status}`)
+        setJob((j) => (j ? { ...j, status: "failed" } : j))
+        return
+      }
+      const body = await res.json()
+      const next = body.job as SteerJobView | null
+      const landed = Array.isArray(body.steers) ? steersFromApi(body.steers) : null
+      if (landed) onSteersLoaded(pde.uuid, landed)
+      if (next && next.status !== "running") {
+        stopPolling()
+        if (next.status !== "done") {
+          setJob(next)
+          setFailure(next.error ?? "the steer failed")
+          return
+        }
+        setDraft("")
+        // The artifact is now in the timeline below, so the live entry would be
+        // the same steer twice. It stays only when nothing was persisted —
+        // then it is the one place the answer exists.
+        const persisted = next.artifact && landed?.some((x) => x.file === next.artifact)
+        setJob(persisted ? null : next)
+        return
+      }
+      if (next) setJob(next)
+    },
+    [pde.uuid, onSteersLoaded]
+  )
+
+  // The timeline is newest-first, so a steer sent from the composer at the
+  // bottom appears at the top, off screen. Bring it to the eye that sent it.
+  useEffect(() => {
+    if (job) liveRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })
+  }, [job?.status])
+
+  // A steer outlives the page: it runs on the server. On mount, adopt whatever
+  // is still in flight for this PDE so a reload (or a second tab) rejoins it
+  // instead of showing a timeline that is quietly one artifact behind.
+  useEffect(() => {
+    if (!runnable) return
+    let live = true
+    void (async () => {
+      try {
+        const res = await authenticatedFetch(`/api/pde/${pde.uuid}/steer`)
+        if (!res.ok || !live) return
+        const body = await res.json()
+        if (Array.isArray(body.steers)) onSteersLoaded(pde.uuid, steersFromApi(body.steers))
+        const open = body.job as SteerJobView | null
+        if (open && open.status === "running") {
+          setJob(open)
+          stopPolling()
+          pollRef.current = window.setInterval(() => void poll(open.id), STEER_POLL_MS)
+        }
+      } catch {
+        // an unreachable runner is reported when a steer is actually sent
+      }
+    })()
+    return () => { live = false }
+  }, [pde.uuid, runnable, poll, onSteersLoaded])
+
+  const send = useCallback(async () => {
+    const prompt = draft.trim()
+    if (!prompt || busy) return
+    setFailure(null)
+    setJob({ id: "", status: "running", prompt, engine: pde.meta.engine || null, model: pde.meta.model || null, error: null, progress: "", artifact: null, response: null })
+    try {
+      const res = await authenticatedFetch(`/api/pde/${pde.uuid}/steer`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt, persist }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setJob((j) => (j ? { ...j, status: "failed" } : j))
+        setFailure(
+          res.status === 401
+            ? "Steering needs a writer token. Open the workbench on the host, or store MIADI_API_TOKEN_WRITER in this browser."
+            : body.message || `POST returned ${res.status}`
+        )
+        return
+      }
+      const started = body.job as SteerJobView
+      setJob(started)
+      stopPolling()
+      pollRef.current = window.setInterval(() => void poll(started.id), STEER_POLL_MS)
+    } catch (err) {
+      setJob((j) => (j ? { ...j, status: "failed" } : j))
+      setFailure(err instanceof Error ? err.message : String(err))
+    }
+  }, [draft, busy, persist, pde.uuid, pde.meta.engine, pde.meta.model, poll])
+
   return (
     <div className="content"><div className="editorial">
       <div className="doc-header">
         <div className="doc-eyebrow"><span>steers timeline</span><span className="dot-sep" /><span>steers/</span></div>
         <h1 className="doc-title" style={{ fontSize: 28 }}>Nudge the session</h1>
-        <p className="doc-subtitle">Non-interactive prompts into the existing PDE session. Each steer is persisted as a markdown artifact.</p>
+        <p className="doc-subtitle">
+          Non-interactive prompts into this PDE&apos;s engine session. Send one here and the server
+          runs <code>miaco steer</code> against the folder; the answer is persisted as a markdown
+          artifact under <code>steers/</code> and appears below when it lands.
+        </p>
       </div>
 
       <div className="timeline">
-        {pde.steers && pde.steers.length > 0 ? (
-          pde.steers.map((s, i) => (
-            <div key={i} className="steer">
-              <div className="steer-head">
-                <span className="steer-time">{fmtTime(s.ts)}</span>
-                <span className="steer-meta">via {s.engine} · session {pde.meta.session_id?.slice(0, 12) ?? "—"}</span>
+        {job ? (
+          <div ref={liveRef} className={`steer steer-live steer-${job.status}`}>
+            <div className="steer-head">
+              <span className="steer-time">
+                {job.status === "running" ? "running…" : job.status === "done" ? "just now" : "failed"}
+              </span>
+              <span className="steer-meta">
+                via {job.engine || pde.meta.engine || "—"}
+                {job.model || pde.meta.model ? ` (${job.model || pde.meta.model})` : ""}
+                {" · session "}
+                {pde.meta.session_id?.slice(0, 12) ?? "—"}
+              </span>
+              {job.status !== "running" ? (
+                <button className="btn tiny subtle" onClick={() => { setJob(null); setFailure(null) }}>dismiss</button>
+              ) : null}
+            </div>
+            <div className="steer-prompt">{job.prompt}</div>
+            {job.progress ? <pre className="steer-progress">{job.progress}</pre> : null}
+            {job.response ? <div className="steer-body">{job.response}</div> : null}
+            {job.status === "done" && !job.artifact ? (
+              <div className="steer-note">Not persisted — this answer is not on disk.</div>
+            ) : null}
+            {failure ? (
+              <div className="steer-error">
+                <div>{failure}</div>
+                <div className="steer-cmd-label">run it in a terminal instead</div>
+                <pre className="steer-cmd">{steerCommand(pde, job.prompt, persist)}</pre>
               </div>
-              <div className="steer-body">{s.body}</div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {steers.length > 0 ? (
+          steers.map((s, i) => (
+            <div key={s.file || `${s.ts}-${i}`} className="steer">
+              <div className="steer-head">
+                <span className="steer-time" suppressHydrationWarning>{fmtTime(s.ts)}</span>
+                <span className="steer-meta">
+                  via {s.engine || "—"}{s.model ? ` (${s.model})` : ""}
+                  {" · session "}
+                  {(s.sessionId ?? pde.meta.session_id)?.slice(0, 12) ?? "—"}
+                </span>
+                {s.file ? <span className="steer-file">steers/{s.file}</span> : null}
+              </div>
+              {s.prompt ? <div className="steer-prompt">{s.prompt}</div> : null}
+              {s.response ? (
+                <div className="steer-body">{s.response}</div>
+              ) : !s.prompt && s.body ? (
+                <div className="steer-body">{s.body}</div>
+              ) : null}
+              {s.truncated ? (
+                <div className="steer-note">Cut at 64 KB — the artifact on disk holds the rest.</div>
+              ) : null}
             </div>
           ))
-        ) : (
+        ) : job ? null : (
           <div className="placeholder-block">No steers yet. Send the first nudge below.</div>
         )}
       </div>
@@ -1224,18 +1587,18 @@ function SteersView({
           className="steer-input"
           placeholder="Steering prompt — focus the next pass…"
           value={draft}
+          disabled={busy}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send() }}
         />
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <button
-            className="btn primary"
-            onClick={() => { if (draft.trim()) { onAddSteer(pde.uuid, draft); setDraft("") } }}
-          >
-            <Icon name="send" size={12} /> Send steer
+          <button className="btn primary" disabled={!ready} onClick={() => void send()}>
+            <Icon name="send" size={12} /> {busy ? "Steering…" : "Send steer"}
           </button>
           <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--wb-fg-3)" }}>
-            <input type="checkbox" defaultChecked /> persist artifact
+            <input type="checkbox" checked={persist} disabled={busy} onChange={(e) => setPersist(e.target.checked)} /> persist artifact
           </label>
+          <span className="steer-hint">{runnable ? "⌘/Ctrl + Enter" : "sample data"}</span>
         </div>
       </div>
     </div></div>
@@ -1478,15 +1841,133 @@ export function PdeWorkbench() {
   const [creating, setCreating] = useState(false)
   const [runnerOpen, setRunnerOpen] = useState(false)
   const [runnerLines, setRunnerLines] = useState<{ text: string; cls: string }[]>([])
+  const [loadState, setLoadState] = useState<LoadState>("loading")
+  const [loadMessage, setLoadMessage] = useState("Loading decompositions from /api/pde…")
+  const [workspaces, setWorkspaces] = useState<PdeWorkspaceRef[]>([])
+  const [workspace, setWorkspace] = useState<string>(ALL_WORKSPACES)
+  // localStorage is read after mount so the server and first client render agree.
+  const [hydrated, setHydrated] = useState(false)
+  // The PDE a bookmark asked for; honoured by the next successful load even
+  // when the workspace filter would not have listed it.
+  const wantedPdeRef = useRef<string | null>(null)
+  // Monotonic counter so a stale load (Refresh pressed twice) cannot land after a newer one.
+  const loadSeq = useRef(0)
 
   const pde = creating ? null : (selectedId ? data.pdes[selectedId] ?? null : null)
+
+  const loadFromApi = useCallback(async (wsId: string = ALL_WORKSPACES) => {
+    const seq = ++loadSeq.current
+    const isCurrent = () => seq === loadSeq.current
+    setLoadState("loading")
+    setLoadMessage("Loading decompositions from /api/pde…")
+
+    const fallback = (state: "sample" | "error", reason: string) => {
+      if (!isCurrent()) return
+      setLoadState(state)
+      setLoadMessage(`Sample data — ${reason}`)
+    }
+    const describe = (res: Response, what: string) =>
+      res.status === 401 ? "reader token missing" : `${what} returned ${res.status}`
+
+    try {
+      const query =
+        wsId && wsId !== ALL_WORKSPACES
+          ? `/api/pde/list?limit=60&workspace=${encodeURIComponent(wsId)}`
+          : "/api/pde/list?limit=60"
+      const listRes = await authenticatedFetch(query)
+      if (!listRes.ok) return fallback("error", describe(listRes, "GET /api/pde/list"))
+      const list = (await listRes.json()) as PdeListResponse
+      // The roster is the full set regardless of the filter; keep the previous
+      // one if this response predates the workspaces field.
+      const roster = parseWorkspaces(list.workspaces)
+      if (isCurrent() && roster.length > 0) setWorkspaces(roster)
+      const ids = (list.items ?? []).map((it) => it.id).filter(Boolean)
+      const wanted = wantedPdeRef.current
+      if (wanted && !ids.includes(wanted)) ids.push(wanted)
+      if (ids.length === 0) return fallback("sample", "API returned no decompositions")
+
+      const details: PdeDetailResponse[] = []
+      const BATCH = 8
+      for (let i = 0; i < ids.length; i += BATCH) {
+        const batch = ids.slice(i, i + BATCH)
+        const responses = await Promise.all(batch.map((id) => authenticatedFetch(`/api/pde/${id}`)))
+        for (let j = 0; j < responses.length; j++) {
+          const res = responses[j]
+          if (!res.ok) {
+            // A bookmarked uuid that no longer exists is dropped, not fatal.
+            if (batch[j] === wanted) {
+              wantedPdeRef.current = null
+              continue
+            }
+            return fallback("error", describe(res, `GET /api/pde/${shortUuid(batch[j])}`))
+          }
+          details.push((await res.json()) as PdeDetailResponse)
+        }
+      }
+
+      const store = storeFromDetails(details)
+      if (!isCurrent()) return
+      if (store.rootIds.length === 0) return fallback("sample", "API returned no decompositions")
+      dispatch({ type: "replace", store })
+      // Bookmark first, then whatever was selected before a refresh, then the newest root.
+      setSelectedId((prev) =>
+        wanted && store.pdes[wanted] ? wanted : prev && store.pdes[prev] ? prev : store.rootIds[0]
+      )
+      wantedPdeRef.current = null
+      setLoadState("live")
+      setLoadMessage(
+        `Live — ${Object.keys(store.pdes).length} decompositions · ${workspaceLabel(roster, wsId)}`
+      )
+    } catch (err) {
+      fallback("error", err instanceof Error ? err.message : String(err))
+    }
+  }, [])
+
+  useEffect(() => {
+    // A bookmark wins over the browser's stored workspace.
+    const place = readUrlPlace()
+    if (place.workspace) {
+      setWorkspace(place.workspace)
+      writeStoredWorkspace(place.workspace)
+    } else {
+      setWorkspace(readStoredWorkspace())
+    }
+    if (place.pde) wantedPdeRef.current = place.pde
+    if (place.tab && KNOWN_TABS.has(place.tab)) setTab(place.tab)
+    setHydrated(true)
+  }, [])
+
+  // Keep the URL on the place the person is looking at, once live data is in.
+  useEffect(() => {
+    if (!hydrated || loadState !== "live") return
+    writeUrlPlace({ pde: creating ? null : selectedId, workspace, tab })
+  }, [hydrated, loadState, creating, selectedId, workspace, tab])
+
+  useEffect(() => {
+    if (!hydrated) return
+    void loadFromApi(workspace)
+  }, [hydrated, workspace, loadFromApi])
+
+  // A stored id the API no longer knows about falls back to all workspaces.
+  useEffect(() => {
+    if (workspace === ALL_WORKSPACES || workspaces.length === 0) return
+    if (!workspaces.some((w) => w.id === workspace)) {
+      setWorkspace(ALL_WORKSPACES)
+      writeStoredWorkspace(ALL_WORKSPACES)
+    }
+  }, [workspaces, workspace])
+
+  const onWorkspaceChange = useCallback((id: string) => {
+    writeStoredWorkspace(id)
+    setWorkspace(id)
+  }, [])
 
   const onUpdate = useCallback(
     (uuid: string, path: string, value?: unknown) => dispatch({ type: "update", uuid, path, value }),
     []
   )
-  const onAddSteer = useCallback(
-    (uuid: string, body: string) => dispatch({ type: "addSteer", uuid, body }),
+  const onSteersLoaded = useCallback(
+    (uuid: string, steers: Steer[]) => dispatch({ type: "setSteers", uuid, steers }),
     []
   )
 
@@ -1598,6 +2079,9 @@ export function PdeWorkbench() {
               <span className="glyph">M</span>
               Miadi <small>PDE Workbench</small>
             </div>
+            <a className="titlebar-home" href="/pde" title="Back to the PDE dashboard">
+              ← PDE
+            </a>
             <div className="titlebar-spacer" />
             {pde && (
               <div className="global-session">
@@ -1657,6 +2141,12 @@ export function PdeWorkbench() {
             setKindFilter={setKindFilter}
             search={search}
             setSearch={setSearch}
+            loadState={loadState}
+            loadMessage={loadMessage}
+            onRefresh={() => { void loadFromApi(workspace) }}
+            workspaces={workspaces}
+            workspace={workspace}
+            onWorkspaceChange={onWorkspaceChange}
           />
         </div>
 
@@ -1688,7 +2178,7 @@ export function PdeWorkbench() {
                 {tab === "inquiry"        && <InquiryView pde={pde} onRunStep={onRunStep} onOpenRunner={() => setRunnerOpen(true)} />}
                 {tab === "four-questions" && <FourQuestionsView pde={pde} />}
                 {tab === "lineage"        && <LineageGraph pde={pde} allPdes={data.pdes} onSelect={(id) => setSelectedId(id)} />}
-                {tab === "steers"         && <SteersView pde={pde} onAddSteer={onAddSteer} />}
+                {tab === "steers"         && <SteersView pde={pde} onSteersLoaded={onSteersLoaded} />}
                 {tab === "meta"           && <MetaView pde={pde} />}
                 {tab === "json"           && <JsonInspectorView pde={pde} />}
               </>
@@ -1705,7 +2195,7 @@ export function PdeWorkbench() {
         {/* Status bar */}
         <div className="app-statusbar">
           <div className="statusbar">
-            <span className="item"><span className="dot" />connected · localhost:miaco</span>
+            <span className="item" title={loadMessage}><span className={`dot ${loadState}`} />{loadMessage}</span>
             <span className="item">{Object.keys(data.pdes).length} PDEs · {data.rootIds.length} roots</span>
             {pde && <span className="item">{pde.kind} · {shortUuid(pde.uuid)} · updated {fmtRel(pde.meta.updated_at)}</span>}
             <span className="spacer" />

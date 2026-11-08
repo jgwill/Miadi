@@ -241,6 +241,7 @@ fields:
         url: https://arxiv.org/abs/2507.04067
         identifier: "arXiv:2507.04067v1"
         local_pdf: foundations/sources/HAWK/2507.04067v1.pdf
+        dedicated_packet: foundations/hAWK/
         verified: true
         notes: |
           5-layer hierarchical workflow (User, Workflow, Operator, Agent, Resource) + 16
@@ -275,6 +276,44 @@ fields:
       - soft Medicine Wheel compass (light dressing)
       - Cultural Protocol Steward pause gate
       - source ledger as relational accountability document
+    references:
+      - id: wilson-2008
+        author: Wilson, S.
+        title: "Research Is Ceremony: Indigenous Research Methods"
+        year: 2008
+        identifier: "ISBN 978-1-55266-281-6"
+        verified: true
+        verified_on: 2026-10-07
+        verified_against: "Guillaume's private page study of the book (miadisabelle/Etuaptmumk-RSM, sources/wilson-2008-research-is-ceremony/: INDEX, GUIDANCE, LEDGER). The page text stays private; the field quotes briefly with page numbers."
+        notes: |
+          Every Wilson claim in field.md carries a page. Lines from pp. 99-125 are credited
+          to the speaker as Wilson's composed conversation credits them (p. 98). The field's
+          other references (Smith 1999, Marshall, Kimmerer 2013, Battiste 2000) are not
+          checked against a primary source, so the field stays a stub for them.
+          2026-10-08: pp. 61, 109 and 112 added for the section on the role of a
+          firekeeper in digital ceremonies (jgwill/Miadi#748).
+      - id: running-wolf-firekeeper-question
+        author: Running Wolf, M.
+        title: "What is the role of a firekeeper in digital ceremonies?"
+        year: 2026
+        identifier: "miadi-chronicle:354"
+        verified: false
+        notes: |
+          A research question as Guillaume reports it on 2026-10-08, in the session recorded
+          as Episode 354. Its first telling is not yet recorded; record where and when it was
+          asked before quoting it beyond the question itself.
+      - id: guillaume-fire-in-the-forge-2026-10-08
+        author: Guillaume
+        title: "The fire in the forge (session, Episode 354)"
+        year: 2026
+        identifier: "miadi-chronicle:354"
+        verified: true
+        verified_on: 2026-10-08
+        verified_against: "Guillaume's words in the Claude Code session miadi-forge-and-mino-steering, quoted verbatim in field.md and in the episode's synopsis.md."
+        notes: |
+          A firekeeper's reading: "we dont do anything when there's 'no sacred fire in the
+          forge'", and of Wilson pp. 60-61: the ceremony is the event, and preparing is
+          ceremony too, a different state the platform should show.
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Crosswalk — fielded packets that live in their own subfolder with a local
@@ -291,4 +330,14 @@ packets:
       - Release Engineering & Continuous Delivery
       - Configuration Management
     grounds_issues: [jgwill/Miadi#521, jgwill/Miadi#520, jgwill/Miadi#515]
+    bundled_by: "@miadi/foundations"
+  - id: lattice
+    folder: lattice/
+    generated: 2026-09-23
+    ledger: lattice/source-ledger.yaml
+    fields:
+      - Order theory / lattice theory
+      - Formal Concept Analysis
+      - Interactive narrative
+    grounds_issues: [jgwill/Miadi#679]
     bundled_by: "@miadi/foundations"

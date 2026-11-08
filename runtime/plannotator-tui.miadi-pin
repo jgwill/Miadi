@@ -1,0 +1,22 @@
+pinned: 8ea366fb9c1849650fee4fce1887f54eb1d09b0b
+fork: https://github.com/miadisabelle/mia-plannotator-tui.git
+upstream: https://github.com/plannotator/plannotator-tui.git
+version: 0.9.4
+reason: >-
+  plannotator-tui is the annotation engine of the review loop that @miadi/tide
+  serves in the browser (app/api/tide/annotate/*) and `tan` serves in a
+  terminal. The submodule points at OUR FORK, not upstream: fixes found while
+  building miadi-factory are made there, used right away, and offered
+  upstream (miadisabelle/mia-plannotator-tui#1 became
+  plannotator/plannotator-tui#93). At this SHA the fork's main matches
+  upstream v0.9.4 exactly.
+issue: jgwill/gaia#87
+date: 2026-09-25
+note: >-
+  Same shape as hermes-agent.miadi-pin: the pin lives in the parent repo and
+  `update = none` keeps a plain clone from fetching it. The kit's
+  packages/miadi/deb/prep/miadi-tide.sh builds this exact submodule commit and
+  installs it with the review loop from packages/tide/scripts. Provenance is
+  /usr/share/miadi-tide/SOURCE. Build and runtime need no Gaia checkout. Move
+  the gitlink and pin together when updating the fork, then build, test,
+  publish and install miadi-tide. Ref: jgwill/Miadi#851.

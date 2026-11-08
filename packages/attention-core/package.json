@@ -1,0 +1,64 @@
+{
+  "name": "@miadi/attention-core",
+  "version": "0.1.1",
+  "description": "Chronicle ATTENTION without a framework: the item vocabulary, the panel's behaviour as plain functions, its visual specification, an HTML-string renderer for servers, and a vanilla DOM mount. @miadi/attention-ui is the React host over the same core. Nothing here fetches, holds a token, or knows a URL.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "style": "./src/attention-panel.css",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./dom": {
+      "types": "./dist/dom.d.ts",
+      "import": "./dist/dom.js",
+      "default": "./dist/dom.js"
+    },
+    "./styles.css": "./src/attention-panel.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/attention-core"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "chronicle",
+    "attention",
+    "human-in-the-loop",
+    "headless",
+    "vanilla"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1",
+    "typescript": "^5.4.0"
+  }
+}

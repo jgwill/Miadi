@@ -1,0 +1,108 @@
+/*
+ * @miadi/songbird-ui — the take card, the piano roll and the live lane.
+ * Import once: `import "@miadi/songbird-ui/styles.css"`.
+ *
+ * Every colour is a custom property with a fallback, so a host sets its palette
+ * on any ancestor without overriding a rule:
+ *   --sbtc-surface  card background        --sbtc-text    main text
+ *   --sbtc-border   edges of card and btn  --sbtc-dim     secondary text
+ *   --sbtc-accent   key, active button     --sbtc-faint   labels in the roll
+ *   --sbtc-good     note in tune           --sbtc-off     note off by > 15 cents
+ *   --sbtc-record   REC mark, playhead     --sbtc-ground  text on a note block
+ *   --sbtc-edge     beat lines             --sbtc-live    the newest live note
+ * Controls are 44 px high, a thumb's target.
+ */
+
+.sbtc {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--sbtc-border, rgba(148, 163, 184, 0.25));
+  border-radius: 12px;
+  background: var(--sbtc-surface, rgba(15, 23, 42, 0.6));
+  color: var(--sbtc-text, #e2e8f0);
+}
+.sbtc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.sbtc-title { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; overflow-wrap: anywhere; }
+.sbtc-key { color: var(--sbtc-accent, #f59e0b); font-weight: 600; }
+.sbtc-meta, .sbtc-placement { font-size: 0.82em; color: var(--sbtc-dim, #94a3b8); }
+.sbtc-roll { overflow-x: auto; border-radius: 8px; background: var(--sbtc-roll, rgba(2, 6, 23, 0.35)); }
+.sbtc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sbtc-spacer { flex: 1; }
+.sbtc-btn {
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--sbtc-border, rgba(148, 163, 184, 0.35));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sbtc-text, #e2e8f0);
+  font: inherit;
+  cursor: pointer;
+}
+.sbtc-btn:disabled { opacity: 0.5; cursor: default; }
+.sbtc-btn.playing { color: var(--sbtc-accent, #f59e0b); border-color: var(--sbtc-accent, #f59e0b); }
+.sbtc-keep { color: var(--sbtc-good, #10b981); border-color: var(--sbtc-good, #10b981); }
+.sbtc-discard { color: var(--sbtc-record, #ef4444); border-color: var(--sbtc-record, #ef4444); }
+.sbtc-note {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--sbtc-border, rgba(148, 163, 184, 0.35));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sbtc-text, #e2e8f0);
+  font: inherit;
+}
+
+.sbll {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 1px solid var(--sbtc-border, rgba(148, 163, 184, 0.22));
+  border-radius: 12px;
+  background: var(--sbtc-surface, rgba(15, 23, 42, 0.38));
+  overflow: hidden;
+}
+.sbll-rec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sbtc-record, #ef4444);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82em;
+  font-weight: 700;
+}
+.sbll-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sbtc-record, #ef4444); animation: sbll-pulse 1.2s infinite; }
+.sbll-notes {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: clamp(10px, 4vw, 26px);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.sbll-note {
+  flex: none;
+  color: var(--sbtc-dim, #64748b);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86em;
+  transition: color 0.12s ease, font-size 0.12s ease;
+}
+.sbll-newest { color: var(--sbtc-live, #06b6d4); font-size: 1.12em; font-weight: 700; }
+.sbll-listening { color: var(--sbtc-dim, #64748b); font-size: 0.82em; }
+.sbll-meter {
+  min-width: 42px;
+  padding-left: 14px;
+  border-left: 1px solid var(--sbtc-border, rgba(148, 163, 184, 0.22));
+  color: var(--sbtc-accent, #f59e0b);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@keyframes sbll-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .sbll-dot { animation: none; } .sbll-note { transition: none; } }

@@ -1,0 +1,64 @@
+# Miadi's SwarmClaw deployment. The upstream app is the submodule at runtime/swarmclaw; this folder
+# holds only what Miadi adds to it. State and secrets live in /srv/miadi/swarmclaw, outside every
+# repo. The image is pushed to jgwill/miadi-swarm and contains no secrets.
+# The project name is pinned so the container stays swarmclaw-swarmclaw-1 when run from here.
+name: swarmclaw
+
+services:
+  swarmclaw:
+    image: jgwill/miadi-swarm:latest
+    build: .
+    ports:
+      - "3456:3456"
+      - "3457:3457"
+      # The swarm's sshd (miadi-swarm-entrypoint): ssh -p 2222 mia@gaia, with a key listed in
+      # /srv/miadi/swarmclaw/home/.ssh/authorized_keys.
+      - "2222:2222"
+    # docker-init as PID 1 reaps what ssh sessions and agent runs leave behind; node does not.
+    init: true
+    volumes:
+      - /srv/miadi/swarmclaw/data:/app/data
+      - /a/src/Miadi-18:/a/src/Miadi
+      - /a/src/_sessiondata:/a/src/_sessiondata
+      - /srv/miadi/episodes:/srv/miadi/episodes
+      # mia's whole home, not four hand-picked dotfiles. The app derives a lot of state from
+      # $HOME and none of it was surviving a recreate: ~/.swarmclaw/workspace (agent working
+      # dir), ~/.swarmclaw/browser-profiles, ~/.swarmclaw skills, ~/.codex-sessions (per-session
+      # codex homes), ~/.openclaw/workspace, and provider configs under ~/.gemini ~/.factory
+      # ~/.config. Mounting the home covers all of them, and any provider dir added later.
+      - /srv/miadi/swarmclaw/home:/home/mia
+      - /home/mia/Documents/Twine:/home/mia/Documents/Twine
+      - /b/trading:/b/trading
+      - /home/mia/.hermes/skills:/home/mia/.hermes/skills:ro
+      - /home/jgi/.hermes/skills:/home/jgi/.hermes/skills:ro
+      - /workspace/repos:/workspace/repos
+      - /workspace/wikis:/workspace/wikis
+      # Read-only prior art for the ceremony work (jgwill/Miadi#647), at the paths the specs and
+      # issues cite: STPB (/opt/stpb is a host symlink to /src/STPB) and the PDE decompositions.
+      - /src/STPB:/opt/stpb:ro
+      - /home/mia/workspace/.pde:/home/mia/workspace/.pde:ro
+      - /home/ava/workspace/.pde:/home/ava/workspace/.pde:ro
+      # The episodes bare repo, so vessel commits can be pushed: its ssh://gaia remote resolves
+      # to a link-local address in here. ~/.gitconfig maps that URL onto this path.
+      - /srv/git/jgwill/episodes.git:/srv/git/jgwill/episodes.git
+      - /opt/binscripts:/opt/binscripts
+    # Runs as mia:bears — uid 1007, primary gid 1111 (bears) — set by USER in the Dockerfile.
+    # Stated numerically here so the identity is visible next to the mounts it depends on;
+    # 1008 is mia's own group, kept supplementary to match the host account. 1000 (jgi) is also
+    # mia's on the host; /src/STPB is jgi:jgi 2771 and cannot be listed without it.
+    user: "1007:1111"
+    group_add:
+      - "1008"
+      - "1000"
+    env_file:
+      - path: /srv/miadi/swarmclaw/.env.local
+        required: false
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3456/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -81,7 +81,10 @@ interface PreviewState {
   maxChars: number;
   triageKey: string;
   workspacePath: string;
+  /** 'true' | 'false' | 'unchecked' — 'unchecked' means no path was ever built,
+   *  so there is nothing to report as present or missing. */
   workspaceExists: string;
+  workspaceClause?: string;
   warnings: string[];
   unresolved: string[];
 }
@@ -89,6 +92,8 @@ interface PreviewState {
 export default function STCSteeringPage() {
   const [config, setConfig] = useState<SteeringConfig | null>(null);
   const [alive, setAlive] = useState(false);
+  // Forge:Open — webhook events steer only while it is open (lib/stc/steering.ts).
+  const [forgeOpen, setForgeOpen] = useState<boolean | null>(null);
   const [dispatches, setDispatches] = useState<DispatchRecord[]>([]);
   const [variables, setVariables] = useState<string[]>([]);
   const [activeBot, setActiveBot] = useState<Bot>('stcissue');
@@ -121,6 +126,7 @@ export default function STCSteeringPage() {
       setConfig(data.config);
       setVariables(data.variables || []);
       setAlive(Boolean(data.status?.target?.alive));
+      setForgeOpen(data.status?.forge ? Boolean(data.status.forge.open) : null);
       setDispatches(data.status?.recent || []);
       setDirty(false);
     } catch (e) {
@@ -136,6 +142,7 @@ export default function STCSteeringPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setAlive(Boolean(data.target?.alive));
+        setForgeOpen(data.forge ? Boolean(data.forge.open) : null);
         setDispatches(data.recent || []);
       }
     } catch {
@@ -304,6 +311,14 @@ export default function STCSteeringPage() {
               </div>
             </div>
             <div className="flex items-center gap-3">
+              {forgeOpen !== null && (
+                <span
+                  className={`text-xs px-2 py-1 rounded ${forgeOpen ? 'bg-green-900/40 text-green-300' : 'bg-gray-700 text-gray-400'}`}
+                  title="Webhook events steer only while the fire is lit. Steers sent from this page are not held by it."
+                >
+                  fire {forgeOpen ? 'lit' : 'banked'}
+                </span>
+              )}
               <span className={`text-xs px-2 py-1 rounded ${config?.enabled ? 'bg-green-900/40 text-green-300' : 'bg-gray-700 text-gray-400'}`}>
                 steering {config?.enabled ? 'enabled' : 'disabled'}
               </span>
@@ -547,7 +562,16 @@ export default function STCSteeringPage() {
                 <div className="bg-amber-900/20 border border-amber-700/30 rounded p-3">
                   <p className="text-xs text-amber-400 font-medium mb-1">📍 Resolved workspace</p>
                   <p className="text-sm text-gray-300 font-mono break-all">
-                    {preview.workspacePath || '—'} {preview.workspaceExists === 'true' ? '✅' : '⚠️ missing'}
+                    {/* Three states, not two. `workspaceExists !== 'true'` used to
+                        render "⚠️ missing" — a claim that a directory is absent —
+                        even when no path had been built and fs was never asked.
+                        'unchecked' shows the composed clause instead, which says
+                        what actually happened. */}
+                    {preview.workspaceExists === 'true'
+                      ? `${preview.workspacePath} ✅`
+                      : preview.workspaceExists === 'false'
+                        ? `${preview.workspacePath} ⚠️ path does not exist`
+                        : preview.workspaceClause || 'not resolved — nothing was checked'}
                   </p>
                 </div>
               </div>

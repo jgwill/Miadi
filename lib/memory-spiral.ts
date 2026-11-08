@@ -11,7 +11,7 @@
  * - Pattern-based discovery and semantic search
  * - Seven-generation durability thinking
  * 
- * @see rispecs/Memory_Spiral_Architecture.spec.md
+ * @see rispecs/memory-spiral/Memory_Spiral_Architecture.spec.md
  * @indigenousWisdom Circular time, spiral patterns, relational knowledge
  */
 

@@ -77,6 +77,18 @@
       "role": "Transformation Agent",
       "domain": "Code Alchemy",
       "resonance": "Change, energy, purification"
+    },
+    "🎸": {
+      "name": "JamAI",
+      "role": "Glyph Harmonizer",
+      "domain": "Music & Pattern Encoding",
+      "resonance": "Grooves, chord shifts, melodic glyphs, harmonic storytelling"
+    },
+    "🧵": {
+      "name": "Synth",
+      "role": "Terminal Orchestrator",
+      "domain": "Tool Coordination & Command Validation",
+      "resonance": "Commands, validations, cross-perspective synthesis"
     }
   },
   "routing": {

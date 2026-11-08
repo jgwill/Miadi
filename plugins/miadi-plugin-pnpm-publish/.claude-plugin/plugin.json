@@ -1,0 +1,11 @@
+{
+  "name": "miadi-plugin-pnpm-publish",
+  "version": "0.1.0",
+  "description": "Holds a Claude Code session to pnpm: refuses npm publish/install and every mutating npm verb, and names pnpm as the workspace package manager at session start.",
+  "author": {
+    "name": "Miadi",
+    "url": "https://github.com/jgwill/Miadi"
+  },
+  "homepage": "https://github.com/jgwill/Miadi",
+  "keywords": ["pnpm", "npm", "publish", "guard", "workspace", "miadi"]
+}

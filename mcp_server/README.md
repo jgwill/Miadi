@@ -2,7 +2,7 @@
 
 A **Model Context Protocol (MCP) server** that exposes the **Miadi Three-Pathway Agent System** as tools for Claude, VS Code, Copilot, and any MCP-compatible client.
 
-**Version**: 1.4.8 | **Tools**: 103 across 17 categories | **SDK**: Official MCP TypeScript SDK
+**Version**: 1.4.8 | **Tools**: 101 across 17 categories | **SDK**: Official MCP TypeScript SDK
 
 ---
 
@@ -19,7 +19,7 @@ Or clone and build:
 \`\`\`bash
 cd mcp_server
 npm install
-cp .env.example .env   # Configure EH_TOKEN and EH_API_URL
+cp ../.env.example .env # Configure portal credentials/URL and MCP_AUTH_TOKEN for HTTP
 npm run build
 npm start              # stdio transport (local clients)
 npm run start:remote   # HTTP transport (remote clients)
@@ -29,8 +29,11 @@ npm run start:remote   # HTTP transport (remote clients)
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `EH_TOKEN` | Yes | Miadi API authentication token |
-| `EH_API_URL` | Yes | Miadi API base URL |
+| `MIADI_API_TOKEN_WRITER` | Yes* | Portal token, write tier (*or `MIADI_API_TOKEN_READER` for read-only) |
+| `MIADI_MCP_API_URL` | No | Portal base URL (default: `http://localhost:3335`) |
+| `MCP_AUTH_TOKEN` | HTTP only | Distinct random ingress token, at least 32 characters |
+| `MCP_HOST` | No | HTTP bind address (default: `127.0.0.1`) |
+| `MCP_ALLOWED_ORIGINS` | No | Exact comma-separated allowed browser origins |
 | `MCP_PORT` | No | HTTP server port (default: `3330`) |
 | `MIADI_TOOLS_ROLE` | No | Predefined role for tool selection |
 | `MIADI_TOOLS_ENABLED` | No | Categories or tools to enable |
@@ -52,8 +55,8 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
       "command": "npx",
       "args": ["-y", "@miadi/mcp"],
       "env": {
-        "EH_TOKEN": "your_token",
-        "EH_API_URL": "https://your-instance.com"
+        "MIADI_API_TOKEN_WRITER": "your_writer_token",
+        "MIADI_MCP_API_URL": "https://your-instance.com"
       }
     }
   }
@@ -74,12 +77,12 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) o
    - **Name**: `miadi`
    - **URL**: `https://your-domain.example.com/mcp`
 
-**Authentication**: The server requires a Bearer token on `/mcp`. By default it uses `EH_TOKEN`. To set a separate token:
-\`\`\`bash
-export MCP_AUTH_TOKEN=your-secret-token
+**Authentication**: Both HTTP servers require a distinct `MCP_AUTH_TOKEN` of at least 32 characters and bind loopback by default. Store a randomly generated value in private host configuration. Clients must supply it as a Bearer header on `/mcp`:
+\`\`\`http
+Authorization: Bearer <privately-provisioned-ingress-token>
 \`\`\`
 
-Claude.ai sends the token via the Authorization header automatically when configured.
+Verify that the chosen client or authenticated gateway supports the required header; a connector URL alone does not grant access. See the [deployment notes](../docs/security-deployment.md) for ingress requirements and remaining multi-user work.
 
 ### VS Code / Copilot
 
@@ -109,8 +112,8 @@ Or for local stdio:
         "command": "npx",
         "args": ["-y", "@miadi/mcp"],
         "env": {
-          "EH_TOKEN": "your_token",
-          "EH_API_URL": "https://your-instance.com"
+          "MIADI_API_TOKEN_WRITER": "your_writer_token",
+          "MIADI_MCP_API_URL": "https://your-instance.com"
         }
       }
     }
@@ -134,7 +137,7 @@ curl https://your-domain.example.com/health
 # MCP initialize (Bearer token required)
 curl -X POST https://your-domain.example.com/mcp \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Authorization: Bearer $MCP_AUTH_TOKEN" \
   -d '{"jsonrpc":"2.0","method":"initialize","id":1,"params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}'
 \`\`\`
 
@@ -212,7 +215,7 @@ MIADI_TOOLS_DISABLED=miadi-rag-execute-and-wait
 | spiral | 8 | Spiral memory descent and search |
 | diary | 9 | Ceremonial diary with five-phase protocol |
 | storytelling | 8 | Story session management and generation |
-| live-story-monitor | 5 | Three-universe narrative dashboard |
+| live-story-monitor | 5 | Three-perspective narrative dashboard |
 | capability | 3 | Dynamic capability resolution |
 | ai | 2 | OpenAI and generic AI requests |
 | workflow | 3 | GitHub event workflows |
@@ -222,8 +225,8 @@ MIADI_TOOLS_DISABLED=miadi-rag-execute-and-wait
 | data-structures | 9 | Lattices, redstones, cluster visualization |
 | rag | 4 | Research queries with Two-Eyed Seeing |
 | database-intelligence | 3 | System analytics and health |
-| integration | 11 | GitHub, Flowise, multiverse, cache |
-| narrative | 4 | Three-universe event analysis |
+| integration | 9 | GitHub, Flowise, cache |
+| narrative | 4 | Three-perspective event analysis |
 
 See [ROLES.md](./ROLES.md) for role definitions and [TOOLS_REFERENCE.md](./TOOLS_REFERENCE.md) for parameter documentation.
 

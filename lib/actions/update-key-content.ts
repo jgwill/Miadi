@@ -1,6 +1,7 @@
 "use server"
 
 import { Redis } from "@upstash/redis"
+import { currentMayWrite } from "@/lib/session"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -9,6 +10,15 @@ const redis = new Redis({
 })
 
 export async function updateKeyContent(key: string, content: string) {
+  // A server action is a public POST endpoint: without this check anyone who
+  // could load a page carrying it could overwrite any key in this Redis.
+  if (!(await currentMayWrite())) {
+    return {
+      success: false,
+      error: "Not authorized",
+      message: "Editing a key needs an admin signed in on this site (or the writer token at /me).",
+    }
+  }
   try {
     console.log(`[Server Action] Updating key: ${key}`)
     console.log(`[Server Action] Content type: ${typeof content}`)

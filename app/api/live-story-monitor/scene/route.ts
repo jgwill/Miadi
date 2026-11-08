@@ -1,5 +1,7 @@
 import { Redis } from "@upstash/redis";
 import { NextResponse } from "next/server";
+import { toPerspectiveType } from "@/types/live-story-monitor";
+import { requireApiAccess } from "@/lib/api-access";
 
 /**
  * Live Story Monitor - Scene Generation API
@@ -12,8 +14,8 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN!,
 });
 
-// Scene prompt builders per universe
-const UNIVERSE_PROMPTS = {
+// Scene prompt builders per perspective
+const PERSPECTIVE_PROMPTS = {
   ENGINEER: {
     archetype: 'The Builder',
     perspective: `You are The Builder, viewing work through the lens of technical precision and structural integrity. 
@@ -37,7 +39,7 @@ Focus on: story arcs, character development, plot twists from bugs, narrative te
   }
 };
 
-// Reflection seeds per universe
+// Reflection seeds per perspective
 const REFLECTIONS = {
   ENGINEER: [
     "Is the code serving the function, or is the function shaping the code?",
@@ -63,14 +65,19 @@ const REFLECTIONS = {
 };
 
 export async function POST(request: Request) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
-    const { universe, context = [], previousSceneId } = await request.json();
+    const body = await request.json();
+    const { context = [], previousSceneId } = body;
+    // `perspective` is the argument; `universe` stays an accepted alias (jgwill/Miadi#676).
+    const perspective = toPerspectiveType(body.perspective ?? body.universe);
     
-    if (!universe || !['ENGINEER', 'CEREMONY', 'STORY_ENGINE'].includes(universe)) {
-      return NextResponse.json({ success: false, error: 'Invalid universe' }, { status: 400 });
+    if (!perspective) {
+      return NextResponse.json({ success: false, error: 'Invalid perspective' }, { status: 400 });
     }
     
-    const universeConfig = UNIVERSE_PROMPTS[universe as keyof typeof UNIVERSE_PROMPTS];
+    const perspectiveConfig = PERSPECTIVE_PROMPTS[perspective];
     
     // Build context summary from recent logs
     const contextSummary = context.slice(0, 5)
@@ -78,7 +85,7 @@ export async function POST(request: Request) {
       .join('\n');
     
     // Prepare prompt for Gemini
-    const prompt = `${universeConfig.perspective}
+    const prompt = `${perspectiveConfig.perspective}
 
 Recent development context:
 ${contextSummary || '- No specific context provided. Generate a scene about the creative coding journey.'}
@@ -88,7 +95,7 @@ Generate a 2-3 paragraph immersive narrative scene that:
 2. References the development context naturally if provided
 3. Creates a sense of meaningful progression and discovery
 4. Ends with a moment of reflection or decision point
-5. Uses rich, evocative language appropriate to the ${universe} perspective
+5. Uses rich, evocative language appropriate to the ${perspective} perspective
 
 The scene should feel like a moment from a TV series episode, not a tutorial.
 Do NOT generate generic business scenarios. Make it feel personal and epic.
@@ -108,7 +115,7 @@ Format the response as JSON:
       // Fallback to mock scene if no API key
       return NextResponse.json({
         success: true,
-        scene: generateMockScene(universe, context)
+        scene: generateMockScene(perspective, context)
       });
     }
     
@@ -131,7 +138,7 @@ Format the response as JSON:
       console.error('Gemini API error:', await geminiResponse.text());
       return NextResponse.json({
         success: true,
-        scene: generateMockScene(universe, context)
+        scene: generateMockScene(perspective, context)
       });
     }
     
@@ -152,20 +159,20 @@ Format the response as JSON:
       console.error('Failed to parse Gemini response:', responseText);
       return NextResponse.json({
         success: true,
-        scene: generateMockScene(universe, context)
+        scene: generateMockScene(perspective, context)
       });
     }
     
     // Build complete scene
     const scene = {
-      id: `${universe.toLowerCase()}-${Date.now()}`,
-      universe,
+      id: `${perspective.toLowerCase()}-${Date.now()}`,
+      perspectiveType: perspective,
       title: parsedScene.title || "Untitled Scene",
       narrativeText: parsedScene.narrativeText || "The narrative unfolds...",
-      emotionalResonance: universeConfig.emotionalPalette[Math.floor(Math.random() * universeConfig.emotionalPalette.length)],
+      emotionalResonance: perspectiveConfig.emotionalPalette[Math.floor(Math.random() * perspectiveConfig.emotionalPalette.length)],
       tensionLevel: Math.min(100, Math.max(0, parsedScene.tensionLevel || 50)),
-      archetype: universeConfig.archetype,
-      reflections: selectReflections(universe, 2),
+      archetype: perspectiveConfig.archetype,
+      reflections: selectReflections(perspective, 2),
       nextSeeds: [],
       generatedAt: new Date().toISOString()
     };
@@ -178,14 +185,14 @@ Format the response as JSON:
   }
 }
 
-function selectReflections(universe: string, count: number): string[] {
-  const pool = REFLECTIONS[universe as keyof typeof REFLECTIONS] || REFLECTIONS.ENGINEER;
+function selectReflections(perspective: string, count: number): string[] {
+  const pool = REFLECTIONS[perspective as keyof typeof REFLECTIONS] || REFLECTIONS.ENGINEER;
   const shuffled = [...pool].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count);
 }
 
-function generateMockScene(universe: string, context: any[]): any {
-  const universeConfig = UNIVERSE_PROMPTS[universe as keyof typeof UNIVERSE_PROMPTS];
+function generateMockScene(perspective: string, context: any[]): any {
+  const perspectiveConfig = PERSPECTIVE_PROMPTS[perspective as keyof typeof PERSPECTIVE_PROMPTS];
   
   const mockScenes: Record<string, any> = {
     ENGINEER: {
@@ -205,15 +212,15 @@ function generateMockScene(universe: string, context: any[]): any {
     }
   };
   
-  const base = mockScenes[universe] || mockScenes.ENGINEER;
+  const base = mockScenes[perspective] || mockScenes.ENGINEER;
   
   return {
-    id: `${universe.toLowerCase()}-${Date.now()}`,
-    universe,
+    id: `${perspective.toLowerCase()}-${Date.now()}`,
+    perspectiveType: perspective,
     ...base,
-    emotionalResonance: universeConfig.emotionalPalette[Math.floor(Math.random() * universeConfig.emotionalPalette.length)],
-    archetype: universeConfig.archetype,
-    reflections: selectReflections(universe, 2),
+    emotionalResonance: perspectiveConfig.emotionalPalette[Math.floor(Math.random() * perspectiveConfig.emotionalPalette.length)],
+    archetype: perspectiveConfig.archetype,
+    reflections: selectReflections(perspective, 2),
     nextSeeds: [],
     generatedAt: new Date().toISOString()
   };

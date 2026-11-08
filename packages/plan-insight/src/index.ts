@@ -17,8 +17,10 @@ export {
   toPerspectiveRecord,
 } from "./record"
 export {
+  MW_URL_ENV_VARS,
   PerspectiveRegistrationError,
   httpTransport,
+  mwUrlFromEnv,
   mergePerspectiveRecords,
   registerPerspectiveRecord,
   registerPerspectiveSession,

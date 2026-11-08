@@ -157,48 +157,13 @@ function validatePerspective(
   return { verdict, confidence, checked_dimensions: dimensions, warnings }
 }
 
-// ─── STC creation (best-effort) ──────────────────────────────────────────────
+// ─── STC (not written) ───────────────────────────────────────────────────────
+// This used to append "[plan-insight] …" to the current reality of jgwill/Miadi's
+// workspace chart, which made that chart an event log, and it has answered 401
+// since jgwill/Miadi#657 (no writer token). A perspective is not a change to that
+// chart's reality, so nothing is written; the result says so.
 
 type StcReference = NonNullable<PlanInsightResult["stc_reference"]>
-
-async function tryCreateStcObservation(
-  payload: PlanInsightPayload,
-  jobId: string
-): Promise<StcReference> {
-  const baseUrl = process.env.MIADI_API_URL || "http://localhost:3335"
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 5000) // 5s timeout
-  try {
-    const res = await fetch(`${baseUrl}/api/stc/charts`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        action: "add-observation",
-        repository: "jgwill/Miadi",
-        observation:
-          `[plan-insight] ${payload.plan_filename} from session ` +
-          `${payload.session_id.slice(0, 8)} via ${payload.source_agent} ` +
-          `(job=${jobId})`,
-        autoCommit: false,
-      }),
-    })
-    clearTimeout(timeoutId)
-
-    if (res.ok) {
-      return { status: "created" }
-    }
-    const errText = await res.text()
-    return { status: "failed", error: `HTTP ${res.status}: ${errText.slice(0, 200)}` }
-  } catch (err: any) {
-    clearTimeout(timeoutId)
-    const isTimeout = err?.name === "AbortError"
-    return {
-      status: "failed",
-      error: isTimeout ? "STC fetch timed out after 5s" : (err?.message || String(err)),
-    }
-  }
-}
 
 // ─── Main export ─────────────────────────────────────────────────────────────
 
@@ -246,7 +211,7 @@ export async function generatePerspective(
   })
 
   // 3. Best-effort STC observation
-  const stcReference = await tryCreateStcObservation(payload, jobId)
+  const stcReference: StcReference = { status: "skipped" }
   trace("plan-insight.stc.attempt", { job_id: jobId, stc_status: stcReference.status })
 
   // 4. Langfuse / coaia trace — currently logged via local tracer only.

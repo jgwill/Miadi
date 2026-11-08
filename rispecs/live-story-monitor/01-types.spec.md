@@ -8,18 +8,18 @@
 
 ## 🎯 Desired Outcome Definition
 
-Define TypeScript interfaces that model narrative data flowing through the Live Story Monitor, enabling type-safe scene rendering and context streaming across three universes while aligning with NCP (Narrative Context Protocol) concepts.
+Define TypeScript interfaces that model narrative data flowing through the Live Story Monitor, enabling type-safe scene rendering and context streaming across three perspectives while aligning with NCP (Narrative Context Protocol) concepts.
 
 ---
 
 ## Core Types
 
-### UniverseType
+### PerspectiveType
 \`\`\`typescript
 /**
- * The three narrative universes/perspectives
+ * The three narrative perspectives
  */
-export type UniverseType = 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
+export type PerspectiveType = 'ENGINEER' | 'CEREMONY' | 'STORY_ENGINE';
 \`\`\`
 
 ### StoryScene
@@ -32,8 +32,8 @@ export interface StoryScene {
   /** Unique scene identifier (e.g., "eng-1", "cer-2") */
   id: string;
   
-  /** Which universe this scene belongs to */
-  universe: UniverseType;
+  /** Which perspective this scene belongs to */
+  perspectiveType: PerspectiveType;
   
   /** Scene title displayed in header */
   title: string;
@@ -50,7 +50,7 @@ export interface StoryScene {
   /** Active archetype (e.g., "The Builder", "The Keeper") */
   archetype: string;
   
-  /** Guiding questions from this universe's perspective */
+  /** Guiding questions from this perspective */
   reflections: string[];
   
   /** Potential plot developments (for future continuity) */
@@ -85,8 +85,8 @@ export interface ContextLog {
   /** The log message content */
   content: string;
   
-  /** Which universe context this relates to */
-  activeUniverse: UniverseType;
+  /** Which perspective context this relates to */
+  activePerspective: PerspectiveType;
   
   /** Optional: Raw event data for processing */
   rawEvent?: unknown;
@@ -117,19 +117,19 @@ export interface ToastMessage {
 
 ## Theme Types
 
-### UniverseTheme
+### PerspectiveTheme
 \`\`\`typescript
 /**
- * Theme configuration per universe.
+ * Theme configuration per perspective.
  */
-export interface UniverseTheme {
+export interface PerspectiveTheme {
   /** Color key for dynamic class generation */
   color: 'cyan' | 'purple' | 'pink';
   
   /** Lucide icon component */
   icon: React.ComponentType<{ size?: number; className?: string }>;
   
-  /** Human-readable universe name */
+  /** Human-readable perspective name */
   label: string;
 }
 
@@ -168,7 +168,9 @@ export interface StreamMessage {
  * Request to generate a new scene.
  */
 export interface SceneGenerationRequest {
-  universe: UniverseType;
+  perspective?: PerspectiveType;
+  /** @deprecated accepted alias of `perspective` */
+  universe?: PerspectiveType;
   context?: ContextLog[];
   previousSceneId?: string;
   style?: 'immersive' | 'analytical' | 'ceremonial';
@@ -265,13 +267,13 @@ export interface NarrativeMirrorProps {
 }
 \`\`\`
 
-### UniverseTabProps
+### PerspectiveTabProps
 \`\`\`typescript
-export interface UniverseTabProps {
-  universe: UniverseType;
+export interface PerspectiveTabProps {
+  perspective: PerspectiveType;
   isActive: boolean;
   onClick: () => void;
-  theme: UniverseTheme;
+  theme: PerspectiveTheme;
 }
 \`\`\`
 
@@ -297,11 +299,11 @@ The type system aligns with Narrative Context Protocol concepts:
 
 ### Scene Variations Structure
 \`\`\`typescript
-export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
+export const SCENE_VARIATIONS: Record<PerspectiveType, StoryScene[]> = {
   ENGINEER: [
     {
       id: 'eng-1',
-      universe: 'ENGINEER',
+      perspectiveType: 'ENGINEER',
       title: "The Architect's Dilemma",
       archetype: 'The Builder',
       narrativeText: "You stand before the intricate lattice of code...",
@@ -323,7 +325,7 @@ export const STREAM_MESSAGES = [
   { 
     source: 'GITHUB', 
     content: 'Pull Request #42: "Add emotional resonance field"', 
-    universe: 'ENGINEER' 
+    perspectiveType: 'ENGINEER' 
   },
   // ... more messages
 ] as const;
@@ -338,7 +340,7 @@ export const STREAM_MESSAGES = [
 **YES** if:
 - All scene data conforms to `StoryScene` interface
 - All stream entries conform to `ContextLog` interface
-- Universe switching discriminates on `UniverseType`
+- Perspective switching discriminates on `PerspectiveType`
 - Toast system uses `ToastMessage`
 - API requests/responses match defined types
 

@@ -3,9 +3,9 @@
 # Universal hook that processes all events through narrative intelligence
 #
 # This script is called by individual hooks (issues, push, etc.) to:
-# 1. Send events to the narrative bridge API for three-universe analysis
+# 1. Send events to the narrative bridge API for three-perspective analysis
 # 2. Create story beats from analyzed events
-# 3. Route to appropriate universe-specific processing
+# 3. Route to appropriate perspective-specific processing
 #
 # Usage: echo "$PAYLOAD" | ./narrative_processor.sh
 
@@ -41,10 +41,10 @@ echo "⏰ Timestamp: $TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # ═══════════════════════════════════════════════════════════════════
-# STEP 1: Send to narrative bridge for three-universe analysis
+# STEP 1: Send to narrative bridge for three-perspective analysis
 # ═══════════════════════════════════════════════════════════════════
 
-echo "🔍 Step 1: Three-universe analysis..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🔍 Step 1: Three-perspective analysis..." | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # Build the analysis request
 ANALYSIS_REQUEST=$(cat <<EOF
@@ -77,24 +77,24 @@ if [ -n "$ANALYSIS_RESULT" ] && [ "$ANALYSIS_RESULT" != "null" ]; then
     echo "📝 Continuing with local fallback..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     ANALYSIS_RESULT=""
   else
-    echo "✅ Three-universe analysis complete" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "✅ Three-perspective analysis complete" | tee -a "$WEBHOOK_OUTPUT_FILE"
     
-    # Extract lead universe and coherence
-    LEAD_UNIVERSE=$(echo "$ANALYSIS_RESULT" | jq -r '.lead_universe // "story_engine"')
+    # Extract lead perspective and coherence (lead_universe is the pre-#676 key)
+    LEAD_PERSPECTIVE=$(echo "$ANALYSIS_RESULT" | jq -r '.lead_perspective // .lead_universe // "story_engine"')
     COHERENCE=$(echo "$ANALYSIS_RESULT" | jq -r '.coherence_score // 0')
     
-    # Extract individual universe intents
+    # Extract each perspective's intent
     ENGINEER_INTENT=$(echo "$ANALYSIS_RESULT" | jq -r '.engineer.intent // "unknown"')
     CEREMONY_INTENT=$(echo "$ANALYSIS_RESULT" | jq -r '.ceremony.intent // "unknown"')
     STORY_INTENT=$(echo "$ANALYSIS_RESULT" | jq -r '.story_engine.intent // "unknown"')
     
     echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    echo "🎭 Three Universe Perspectives:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "🎭 Three Perspectives:" | tee -a "$WEBHOOK_OUTPUT_FILE"
     echo "   🔧 Engineer (Mia): $ENGINEER_INTENT" | tee -a "$WEBHOOK_OUTPUT_FILE"
     echo "   🟣 Ceremony (Ava8): $CEREMONY_INTENT" | tee -a "$WEBHOOK_OUTPUT_FILE"
     echo "   🌸 Story Engine (Miette): $STORY_INTENT" | tee -a "$WEBHOOK_OUTPUT_FILE"
     echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    echo "🌍 Lead Universe: $LEAD_UNIVERSE" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "🌍 Lead Perspective: $LEAD_PERSPECTIVE" | tee -a "$WEBHOOK_OUTPUT_FILE"
     echo "🔗 Coherence Score: $COHERENCE" | tee -a "$WEBHOOK_OUTPUT_FILE"
     
     # ═══════════════════════════════════════════════════════════════════
@@ -141,20 +141,20 @@ EOF
     fi
     
     # ═══════════════════════════════════════════════════════════════════
-    # STEP 3: Trigger universe-specific processing
+    # STEP 3: Trigger perspective-specific processing
     # ═══════════════════════════════════════════════════════════════════
     
     echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    echo "🎯 Step 3: Universe-specific routing..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "🎯 Step 3: Perspective-specific routing..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     
-    case "$LEAD_UNIVERSE" in
+    case "$LEAD_PERSPECTIVE" in
       "engineer")
-        echo "🔧 Routing to Engineer World flows..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "🔧 Routing to Engineer Perspective flows..." | tee -a "$WEBHOOK_OUTPUT_FILE"
         # Future: Invoke technical analysis flows
         # curl -s "$FLOWISE_URL/api/v1/prediction/tech-analyzer" -d "..."
         ;;
       "ceremony")
-        echo "🙏 Routing to Ceremony World flows..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "🙏 Routing to Ceremony Perspective flows..." | tee -a "$WEBHOOK_OUTPUT_FILE"
         # Future: Invoke relational accountability flows
         # curl -s "$FLOWISE_URL/api/v1/prediction/sacred-pause" -d "..."
         ;;
@@ -164,7 +164,7 @@ EOF
         # curl -s "$FLOWISE_URL/api/v1/prediction/narrative-analyzer" -d "..."
         ;;
       *)
-        echo "🌐 Default routing (no specific universe)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        echo "🌐 Default routing (no specific perspective)" | tee -a "$WEBHOOK_OUTPUT_FILE"
         ;;
     esac
     
@@ -173,9 +173,9 @@ else
   echo "⚠️ Narrative analysis unavailable, processing locally" | tee -a "$WEBHOOK_OUTPUT_FILE"
   echo "   (API at $NARRATIVE_BRIDGE_URL may not be running)" | tee -a "$WEBHOOK_OUTPUT_FILE"
   
-  # Fallback: Local three-universe interpretation
+  # Fallback: Local three-perspective interpretation
   echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-  echo "🎭 Local Three Universe Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "🎭 Local Three Perspective Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
   
   case "$EVENT_TYPE" in
     "issues")
@@ -210,7 +210,7 @@ fi
 # LOG TO STRUCTURED LOG FILE
 # ═══════════════════════════════════════════════════════════════════
 
-echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"narrative.processor\",\"data\":{\"event_type\":\"$EVENT_TYPE\",\"event_id\":\"$EVENT_ID\",\"lead_universe\":\"${LEAD_UNIVERSE:-local}\",\"coherence\":${COHERENCE:-0},\"beat_id\":\"${BEAT_ID:-none}\"}}" >> "$LOG_FILE"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"narrative.processor\",\"data\":{\"event_type\":\"$EVENT_TYPE\",\"event_id\":\"$EVENT_ID\",\"lead_perspective\":\"${LEAD_PERSPECTIVE:-local}\",\"coherence\":${COHERENCE:-0},\"beat_id\":\"${BEAT_ID:-none}\"}}" >> "$LOG_FILE"
 
 # ═══════════════════════════════════════════════════════════════════
 # FOOTER

@@ -5,7 +5,7 @@
  * Now includes real webhook event patterns based on actual ETL logs.
  */
 
-import { StoryScene, ContextLog, UniverseType, WebhookEventType } from './live-story-monitor';
+import { StoryScene, ContextLog, PerspectiveType, WebhookEventType } from './live-story-monitor';
 
 // ============================================================================
 // Initial Logs (Based on real webhook events from logs.miadi.log)
@@ -17,7 +17,7 @@ export const INITIAL_LOGS: ContextLog[] = [
     timestamp: '4:58 PM',
     source: 'GITHUB',
     content: '🚀 Push: jgwill/Miadi @ 110-live-story-monitor (6 commits)',
-    activeUniverse: 'ENGINEER',
+    activePerspective: 'ENGINEER',
     eventType: 'push',
     repository: 'jgwill/Miadi',
     metadata: { branch: '110-live-story-monitor', commits: 6, pusher: 'jgwill' }
@@ -27,14 +27,14 @@ export const INITIAL_LOGS: ContextLog[] = [
     timestamp: '5:00 PM',
     source: 'SYSTEM',
     content: 'Narrative lattice initialized. Webhook stream connected.',
-    activeUniverse: 'STORY_ENGINE'
+    activePerspective: 'STORY_ENGINE'
   },
   {
     id: 'init-3',
     timestamp: '5:05 PM',
     source: 'GITHUB',
     content: '📋 Issue #131 opened: "251216" on jgwill/Miadi',
-    activeUniverse: 'ENGINEER',
+    activePerspective: 'ENGINEER',
     eventType: 'issue',
     repository: 'jgwill/Miadi',
     metadata: { issueNumber: 131, issueTitle: '251216', action: 'opened' }
@@ -48,7 +48,7 @@ export const INITIAL_LOGS: ContextLog[] = [
 export const STREAM_MESSAGES: Array<{
   source: 'GITHUB' | 'LANGFUSE' | 'REFLECTION' | 'SYSTEM';
   content: string;
-  universe: UniverseType;
+  perspectiveType: PerspectiveType;
   eventType?: WebhookEventType;
   repository?: string;
   metadata?: ContextLog['metadata'];
@@ -57,7 +57,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '🚀 Push: jgwill/Miadi @ 110-live-story-monitor (2 commits)', 
-    universe: 'ENGINEER',
+    perspectiveType: 'ENGINEER',
     eventType: 'push',
     repository: 'jgwill/Miadi',
     metadata: { branch: '110-live-story-monitor', commits: 2, pusher: 'jgwill' }
@@ -65,7 +65,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '🚀 Push: miadisabelle/AetherialProject @ main (1 commit)', 
-    universe: 'ENGINEER',
+    perspectiveType: 'ENGINEER',
     eventType: 'push',
     repository: 'miadisabelle/AetherialProject',
     metadata: { branch: 'main', commits: 1, pusher: 'miadisabelle' }
@@ -73,7 +73,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '🚀 Push: jgwill/src @ main - "sync:llms"', 
-    universe: 'ENGINEER',
+    perspectiveType: 'ENGINEER',
     eventType: 'push',
     repository: 'jgwill/src',
     metadata: { branch: 'main', commits: 1, pusher: 'jgwill' }
@@ -82,7 +82,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '📋 Issue #130 opened: "rispecs.prototypes" on jgwill/Miadi', 
-    universe: 'CEREMONY',
+    perspectiveType: 'CEREMONY',
     eventType: 'issue',
     repository: 'jgwill/Miadi',
     metadata: { issueNumber: 130, issueTitle: 'rispecs.prototypes', action: 'opened' }
@@ -90,7 +90,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '📋 Issue #36 opened: "fork-34-narrative-weaver-mcp" on miadisabelle/AetherialProject', 
-    universe: 'CEREMONY',
+    perspectiveType: 'CEREMONY',
     eventType: 'issue',
     repository: 'miadisabelle/AetherialProject',
     metadata: { issueNumber: 36, issueTitle: 'fork-34-narrative-weaver-mcp', action: 'opened' }
@@ -98,7 +98,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '📋 Issue #123 closed: "🐛 sub_issues webhook hook receiving #0"', 
-    universe: 'CEREMONY',
+    perspectiveType: 'CEREMONY',
     eventType: 'issue',
     repository: 'jgwill/Miadi',
     metadata: { issueNumber: 123, action: 'closed' }
@@ -107,7 +107,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '💬 Comment on #111 by vercel[bot]: deployment updated', 
-    universe: 'ENGINEER',
+    perspectiveType: 'ENGINEER',
     eventType: 'issue_comment',
     repository: 'jgwill/Miadi',
     metadata: { issueNumber: 111, author: 'vercel[bot]', action: 'edited' }
@@ -115,7 +115,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '💬 Comment on #119 by jgwill: "@avadisabelle, next step..."', 
-    universe: 'CEREMONY',
+    perspectiveType: 'CEREMONY',
     eventType: 'issue_comment',
     repository: 'jgwill/Miadi',
     metadata: { issueNumber: 119, author: 'jgwill', action: 'created' }
@@ -124,7 +124,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '🔗 Sub-issue: #73 added to parent #72 on miadisabelle/Etuaptmumk-RSM', 
-    universe: 'STORY_ENGINE',
+    perspectiveType: 'STORY_ENGINE',
     eventType: 'sub_issues',
     repository: 'miadisabelle/Etuaptmumk-RSM',
     metadata: { parentIssue: 72, subIssue: 73, action: 'sub_issue_added' }
@@ -132,7 +132,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '🔗 Parent #1 linked to sub-issue #2 on miadisabelle/...Chronicles-Presentation', 
-    universe: 'STORY_ENGINE',
+    perspectiveType: 'STORY_ENGINE',
     eventType: 'sub_issues',
     repository: 'miadisabelle/97e1e1b9-ce3f-42c5-9945-e719eefb5338--002-Miadi-Chronicles-Presentation',
     metadata: { parentIssue: 1, subIssue: 2, action: 'parent_issue_added' }
@@ -141,7 +141,7 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'GITHUB', 
     content: '🔀 PR #111 updated on jgwill/Miadi: "110-live-story-monitor"', 
-    universe: 'ENGINEER',
+    perspectiveType: 'ENGINEER',
     eventType: 'pull_request',
     repository: 'jgwill/Miadi',
     metadata: { prNumber: 111 }
@@ -150,44 +150,44 @@ export const STREAM_MESSAGES: Array<{
   { 
     source: 'LANGFUSE', 
     content: 'Trace: Story generation completed in 1.2s', 
-    universe: 'STORY_ENGINE' 
+    perspectiveType: 'STORY_ENGINE' 
   },
   { 
     source: 'LANGFUSE', 
     content: 'Trace: Agent persona switch from Mia to Miette', 
-    universe: 'CEREMONY' 
+    perspectiveType: 'CEREMONY' 
   },
   { 
     source: 'SYSTEM', 
     content: 'ETL: webhook.queue.pushed - event stored to Redis', 
-    universe: 'ENGINEER' 
+    perspectiveType: 'ENGINEER' 
   },
   { 
     source: 'SYSTEM', 
     content: 'Hook executed: push hook completed successfully', 
-    universe: 'ENGINEER' 
+    perspectiveType: 'ENGINEER' 
   },
   { 
     source: 'SYSTEM', 
     content: 'Memory spiral descent to depth 3 complete.', 
-    universe: 'STORY_ENGINE' 
+    perspectiveType: 'STORY_ENGINE' 
   },
   // Reflections  
   { 
     source: 'REFLECTION', 
     content: 'Walking through the park, watching leaves fall like commits to main.', 
-    universe: 'CEREMONY' 
+    perspectiveType: 'CEREMONY' 
   },
   { 
     source: 'REFLECTION', 
     content: 'The code wants to breathe. Maybe step back and listen.', 
-    universe: 'CEREMONY' 
+    perspectiveType: 'CEREMONY' 
   },
   // New repository webhook events
   { 
     source: 'GITHUB', 
     content: '🌊 New repo webhook: miadisabelle/97e1e1b9...Miadi-Chronicles-Presentation', 
-    universe: 'STORY_ENGINE',
+    perspectiveType: 'STORY_ENGINE',
     eventType: 'ping',
     repository: 'miadisabelle/97e1e1b9-ce3f-42c5-9945-e719eefb5338--002-Miadi-Chronicles-Presentation'
   }
@@ -197,11 +197,11 @@ export const STREAM_MESSAGES: Array<{
 // Scene Variations
 // ============================================================================
 
-export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
+export const SCENE_VARIATIONS: Record<PerspectiveType, StoryScene[]> = {
   ENGINEER: [
     {
       id: 'eng-1',
-      universe: 'ENGINEER',
+      perspectiveType: 'ENGINEER',
       title: "The Architect's Dilemma",
       archetype: 'The Builder',
       narrativeText: "You stand before the intricate lattice of code, the neon structures of the API humming with potential energy. A fracture appears in the ingestion pipeline—a dissonance between the raw data streams and the structural integrity of the schema. Your fingers hover over the keyboard, feeling the weight of architectural decisions that will ripple through seven generations of this system. The Redis keys pulse like digital ley lines, awaiting your alignment.",
@@ -215,7 +215,7 @@ export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
     },
     {
       id: 'eng-2',
-      universe: 'ENGINEER',
+      perspectiveType: 'ENGINEER',
       title: "Structural Synthesis",
       archetype: 'The Architect',
       narrativeText: "The system hums in equilibrium. You've channeled entropy into elegant order, transforming chaos into clean abstractions. Each component speaks to its neighbors through well-defined interfaces. The monitoring dashboard glows green, a testament to structural integrity achieved through patience and precision. For this moment, you are the conductor of a digital symphony.",
@@ -231,7 +231,7 @@ export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
   CEREMONY: [
     {
       id: 'cer-1',
-      universe: 'CEREMONY',
+      perspectiveType: 'CEREMONY',
       title: "The Threshold of Silence",
       archetype: 'The Keeper',
       narrativeText: "You pause at the threshold between doing and being. The bug that haunted the morning session now speaks to you differently—not as an enemy to vanquish, but as a teacher offering its lesson. You close your laptop gently, honoring the work already done. The afternoon light streams through the window, casting digital shadows into sacred geometry. In this quiet moment, you remember why you build.",
@@ -245,7 +245,7 @@ export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
     },
     {
       id: 'cer-2',
-      universe: 'CEREMONY',
+      perspectiveType: 'CEREMONY',
       title: "Ritual of the Commit",
       archetype: 'The Scribe',
       narrativeText: "Your fingers compose the commit message with ceremonial intention. Each word is a stone placed upon a cairn marking this passage through the code. You speak the changes aloud—not for the machine, but for yourself—honoring the transformation you've witnessed and participated in. The push is not an ending but an offering, a gift to future selves who will walk this path.",
@@ -261,7 +261,7 @@ export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
   STORY_ENGINE: [
     {
       id: 'story-1',
-      universe: 'STORY_ENGINE',
+      perspectiveType: 'STORY_ENGINE',
       title: "Weaving the Echo",
       archetype: 'The Weaver',
       narrativeText: "The logs stream before you like golden threads on a cosmic loom. Each GitHub webhook is a plot point; each Langfuse trace, a character arc unfolding. You recognize the narrative structure emerging from chaos—the inciting incident was yesterday's bug, the rising action continues through this refactor. A syntax error becomes a plot twist, not an obstacle. You are no longer debugging. You are authoring.",
@@ -275,7 +275,7 @@ export const SCENE_VARIATIONS: Record<UniverseType, StoryScene[]> = {
     },
     {
       id: 'story-2',
-      universe: 'STORY_ENGINE',
+      perspectiveType: 'STORY_ENGINE',
       title: "The Narrative Branch",
       archetype: 'The Voyager',
       narrativeText: "You stand at a crossroads in the repository of possibility. One branch leads to the known library—safe, documented, traveled by many before you. The other branch disappears into unexplored territory, where custom solutions await those brave enough to write them. The tension is not between right and wrong, but between the story already written and the story you might create. Which author will you be?",

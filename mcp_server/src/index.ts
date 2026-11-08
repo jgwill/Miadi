@@ -15,9 +15,7 @@ import { spiralMemoryTools } from './tools/spiral-memory-tools';
 import { ceremonialDiaryTools } from './tools/ceremonial-diary-tools';
 import { storytellingTools } from './tools/storytelling-tools';
 import { liveStoryMonitorTools } from './tools/live-story-monitor-tools';
-import { narrativeBridgeTools } from './tools/narrative-bridge-tools';
 import { stcTools } from './tools/stc-tools';
-import { narrativePerformanceTools } from './tools/narrative-performance-tools';
 import { dataStructureTools } from './tools/data-structure-tools';
 import { ragTools } from './tools/rag-tools';
 import { databaseIntelligenceTools } from './tools/database-intelligence-tools';
@@ -39,7 +37,11 @@ dotenv.config();
 
 // Validate required environment variables
 try {
-  getEnvVar('EH_TOKEN');
+  // One of the two supported names must carry a value; api-client resolves
+  // which tier it is and says so on stderr.
+  if (!process.env.MIADI_API_TOKEN_WRITER && !process.env.MIADI_API_TOKEN_READER) {
+    throw new Error('MIADI_API_TOKEN_WRITER or MIADI_API_TOKEN_READER is required');
+  }
   const apiUrl = getEnvVar('EH_API_URL', 'http://localhost:3335');
   console.error(`✅ Environment variables validated (API: ${apiUrl})`);
 } catch (error: any) {
@@ -517,114 +519,6 @@ function defineAllTools(): void {
     }
   });
 
-  // Narrative Bridge Operations
-  toolRegistry.register({
-    name: 'miadi-analyze-narrative-event',
-    category: 'narrative',
-    description: 'Analyze a GitHub event through three-universe narrative lens',
-    schema: {
-      eventType: z.string().describe('Type of webhook event (issues, push, pull_request, etc.)'),
-      eventId: z.string().describe('Unique identifier for the event'),
-      repository: z.string().describe('Repository name'),
-      action: z.string().describe('Action associated with the event'),
-      timestamp: z.string().describe('Event timestamp in ISO 8601 format'),
-      sender: z.string().describe('User or entity that triggered the event'),
-      payload: z.record(z.unknown()).describe('Full webhook payload as JSON')
-    },
-    handler: async (args: any) => {
-      logToolUsage('miadi-analyze-narrative-event', args);
-      const { eventType, eventId, repository, action, timestamp, sender, payload } = args;
-      const result = await narrativeBridgeTools.analyzeEvent(
-        eventType,
-        eventId,
-        repository,
-        action,
-        timestamp,
-        sender,
-        payload
-      );
-      return createMCPResponse(result, 'miadi-analyze-narrative-event');
-    }
-  });
-
-  toolRegistry.register({
-    name: 'miadi-create-story-beat',
-    category: 'narrative',
-    description: 'Create a story beat from analyzed narrative event',
-    schema: {
-      eventId: z.string().describe('Event identifier'),
-      analysis: z.object({
-        engineer: z.object({
-          intent: z.string(),
-          confidence: z.number(),
-          suggested_flows: z.array(z.string()),
-          context: z.record(z.unknown())
-        }),
-        ceremony: z.object({
-          intent: z.string(),
-          confidence: z.number(),
-          suggested_flows: z.array(z.string()),
-          context: z.record(z.unknown())
-        }),
-        story_engine: z.object({
-          intent: z.string(),
-          confidence: z.number(),
-          suggested_flows: z.array(z.string()),
-          context: z.record(z.unknown())
-        }),
-        lead_universe: z.enum(['engineer', 'ceremony', 'story_engine']),
-        coherence_score: z.number()
-      }).describe('Three-universe analysis result'),
-      rawPayload: z.record(z.unknown()).describe('Original webhook payload')
-    },
-    handler: async (args: any) => {
-      logToolUsage('miadi-create-story-beat', args);
-      const { eventId, analysis, rawPayload } = args;
-      const result = await narrativeBridgeTools.createBeat(eventId, analysis, rawPayload);
-      return createMCPResponse(result, 'miadi-create-story-beat');
-    }
-  });
-
-  toolRegistry.register({
-    name: 'miadi-get-narrative-position',
-    category: 'narrative',
-    description: 'Get current position in narrative arc with story beats and progression metrics',
-    schema: {},
-    handler: async (args: any) => {
-      logToolUsage('miadi-get-narrative-position', args);
-      const result = await narrativeBridgeTools.getNarrativePosition();
-      return createMCPResponse(result, 'miadi-get-narrative-position');
-    }
-  });
-
-  toolRegistry.register({
-    name: 'miadi-process-webhook-event',
-    category: 'narrative',
-    description: 'Process complete webhook event flow: analyze, create beat, get position',
-    schema: {
-      eventType: z.string().describe('Type of webhook event (issues, push, pull_request, etc.)'),
-      eventId: z.string().describe('Unique identifier for the event'),
-      repository: z.string().describe('Repository name'),
-      action: z.string().describe('Action associated with the event'),
-      timestamp: z.string().describe('Event timestamp in ISO 8601 format'),
-      sender: z.string().describe('User or entity that triggered the event'),
-      payload: z.record(z.unknown()).describe('Full webhook payload as JSON')
-    },
-    handler: async (args: any) => {
-      logToolUsage('miadi-process-webhook-event', args);
-      const { eventType, eventId, repository, action, timestamp, sender, payload } = args;
-      const result = await narrativeBridgeTools.processWebhookEvent(
-        eventType,
-        eventId,
-        repository,
-        action,
-        timestamp,
-        sender,
-        payload
-      );
-      return createMCPResponse(result, 'miadi-process-webhook-event');
-    }
-  });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // STC Bot Management Operations
@@ -744,78 +638,6 @@ function defineAllTools(): void {
       const result = await stcTools.chartAction(action, repository, payload);
       return createMCPResponse(result, 'miadi-stc-chart-action');
     }
-  });
-
-  // ============================================================================
-  // NARRATIVE PERFORMANCE TOOLS
-  // ============================================================================
-
-  toolRegistry.register({
-    name: 'miadi-create-performance',
-    category: 'narrative-performance',
-    description: '❔ UNTESTED (v2.0): Create narrative performance session (text-to-audio with ceremonial pacing). Implementation complete but not validated against live API.',
-    schema: {
-      textContent: z.string().describe('Text content to transform into audio'),
-      mode: z.enum(['soft_ritual', 'emotional_storytelling', 'technical_epic']).optional().describe('Performance mode'),
-      performerName: z.string().optional().describe('Name of performer/narrator'),
-      voiceGender: z.enum(['MALE', 'FEMALE', 'NEUTRAL']).optional().describe('Voice gender'),
-      languageCode: z.string().optional().describe('Language code (e.g., en-US)')
-    },
-    handler: async (args: any) => {
-      logToolUsage('miadi-create-performance', args);
-      const result = await narrativePerformanceTools.createPerformance(
-        args.textContent, args.mode, args.performerName, args.voiceGender, args.languageCode
-      );
-      return createMCPResponse(result, 'miadi-create-performance');
-    },
-    status: 'untested',
-    statusNote: 'New v2.0 tool - needs validation against live API'
-  });
-
-  toolRegistry.register({
-    name: 'miadi-get-performance',
-    category: 'narrative-performance',
-    description: '❔ UNTESTED (v2.0): Get narrative performance session details. Implementation complete but not validated against live API.',
-    schema: {
-      sessionId: z.string().describe('Performance session ID')
-    },
-    handler: async (args: any) => {
-      logToolUsage('miadi-get-performance', args);
-      const result = await narrativePerformanceTools.getPerformance(args.sessionId);
-      return createMCPResponse(result, 'miadi-get-performance');
-    },
-    status: 'untested',
-    statusNote: 'New v2.0 tool - needs validation against live API'
-  });
-
-  toolRegistry.register({
-    name: 'miadi-delete-performance',
-    category: 'narrative-performance',
-    description: '❔ UNTESTED (v2.0): Delete a narrative performance session. Implementation complete but not validated against live API.',
-    schema: {
-      sessionId: z.string().describe('Performance session ID to delete')
-    },
-    handler: async (args: any) => {
-      logToolUsage('miadi-delete-performance', args);
-      const result = await narrativePerformanceTools.deletePerformance(args.sessionId);
-      return createMCPResponse(result, 'miadi-delete-performance');
-    },
-    status: 'untested',
-    statusNote: 'New v2.0 tool - needs validation against live API'
-  });
-
-  toolRegistry.register({
-    name: 'miadi-list-performances',
-    category: 'narrative-performance',
-    description: '❔ UNTESTED (v2.0): List all performance sessions. Implementation complete but not validated against live API.',
-    schema: {},
-    handler: async (_args: any) => {
-      logToolUsage('miadi-list-performances', {});
-      const result = await narrativePerformanceTools.listPerformances();
-      return createMCPResponse(result, 'miadi-list-performances');
-    },
-    status: 'untested',
-    statusNote: 'New v2.0 tool - needs validation against live API'
   });
 
   // ============================================================================
@@ -1068,7 +890,7 @@ function defineAllTools(): void {
   });
 
   // ============================================================================
-  // INTEGRATION TOOLS (GitHub, Flowise, Multiverse, Cache)
+  // INTEGRATION TOOLS (GitHub, Flowise, Cache)
   // ============================================================================
 
   toolRegistry.register({
@@ -1172,32 +994,6 @@ function defineAllTools(): void {
         args.chatflowId, args.question, args.sessionId
       );
       return createMCPResponse(result, 'miadi-execute-flowise');
-    }
-  });
-
-  toolRegistry.register({
-    name: 'miadi-get-multiverse-state',
-    category: 'integration',
-    description: 'Get multiverse narrative state',
-    schema: {},
-    handler: async (_args: any) => {
-      logToolUsage('miadi-get-multiverse-state', {});
-      const result = await integrationTools.getMultiverseState();
-      return createMCPResponse(result, 'miadi-get-multiverse-state');
-    }
-  });
-
-  toolRegistry.register({
-    name: 'miadi-sync-multiverse',
-    category: 'integration',
-    description: 'Synchronize across multiverse',
-    schema: {
-      data: z.any().describe('Data to synchronize')
-    },
-    handler: async (args: any) => {
-      logToolUsage('miadi-sync-multiverse', args);
-      const result = await integrationTools.syncMultiverse(args.data);
-      return createMCPResponse(result, 'miadi-sync-multiverse');
     }
   });
 
@@ -1715,16 +1511,17 @@ function defineAllTools(): void {
   toolRegistry.register({
     name: 'miadi-live-story-generate-scene',
     category: 'live-story-monitor',
-    description: 'Generate a live story scene from system events for a universe perspective',
+    description: 'Generate a live story scene from system events, read from one perspective',
     schema: {
-      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).describe('Universe perspective'),
+      perspective: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Perspective the scene is read from'),
+      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Accepted alias of perspective'),
       context: z.array(z.any()).optional().describe('Context logs to incorporate'),
       previousSceneId: z.string().optional().describe('ID of previous scene for continuity')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-live-story-generate-scene', args);
       const result = await liveStoryMonitorTools.generateScene(
-        args.universe, args.context, args.previousSceneId
+        args.perspective ?? args.universe, args.context, args.previousSceneId
       );
       return createMCPResponse(result, 'miadi-live-story-generate-scene');
     }
@@ -1751,11 +1548,12 @@ function defineAllTools(): void {
     description: 'Get archived live story scenes',
     schema: {
       limit: z.number().optional().describe('Maximum scenes to return'),
-      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Filter by universe')
+      perspective: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Filter by perspective'),
+      universe: z.enum(['ENGINEER', 'CEREMONY', 'STORY_ENGINE']).optional().describe('Accepted alias of perspective')
     },
     handler: async (args: any) => {
       logToolUsage('miadi-live-story-get-archived-scenes', args);
-      const result = await liveStoryMonitorTools.getArchivedScenes(args.limit, args.universe);
+      const result = await liveStoryMonitorTools.getArchivedScenes(args.limit, args.perspective ?? args.universe);
       return createMCPResponse(result, 'miadi-live-story-get-archived-scenes');
     }
   });

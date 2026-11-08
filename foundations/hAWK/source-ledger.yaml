@@ -1,0 +1,111 @@
+meta:
+  packet: hAWK
+  generated: 2026-08-20
+  method: deep-research-foundations
+  verification_status: live-web-verified
+  primary_source_version: "arXiv:2507.04067v1"
+  local_primary_sha256: aa4d916fb433a71f709c2d18d8bc4b75eaba40acae2dbc714dbba72eb95679a7
+  notes: >
+    HAWK claims were checked against the local v1 PDF and the live arXiv record.
+    Companion primary sources establish adjacent fields and cautions; they do
+    not independently reproduce CreAgentive's reported measurements.
+
+fields:
+  - multi-agent systems and workflow architecture
+  - computational narrative and creative-agent systems
+  - software contracts, provenance, and operational assurance
+
+sources:
+  - id: cheng-2025-hawk
+    field: multi-agent workflow architecture / computational narrative
+    author: "Cheng, Y., Xu, Y., Yu, C., & Zhao, Y."
+    title: "HAWK: A Hierarchical Workflow Framework for Multi-Agent Collaboration"
+    year: 2025
+    date: 2025-07-05
+    type: preprint
+    url: https://arxiv.org/abs/2507.04067
+    doi: https://doi.org/10.48550/arXiv.2507.04067
+    identifier: "arXiv:2507.04067v1"
+    local_pdf: foundations/sources/HAWK/2507.04067v1.pdf
+    sha256: aa4d916fb433a71f709c2d18d8bc4b75eaba40acae2dbc714dbba72eb95679a7
+    supports: five-layer/twenty-module architecture, sixteen interfaces, and the CreAgentive prototype
+    verified: true
+
+  - id: fipa-2002-agent-management
+    field: multi-agent systems and agent lifecycle
+    author: Foundation for Intelligent Physical Agents
+    title: "FIPA Agent Management Specification"
+    year: 2002
+    url: https://www.fipa.org/specs/fipa00023/SC00023J.html
+    identifier: FIPA00023
+    supports: formal precedent for agent identity, registration, directory services, discovery, and lifecycle
+    verified: true
+
+  - id: chen-2023-agentverse
+    field: multi-agent collaboration
+    author: "Chen, W. et al."
+    title: "AgentVerse: Facilitating Multi-Agent Collaboration and Exploring Emergent Behaviors"
+    year: 2023
+    url: https://arxiv.org/abs/2308.10848
+    identifier: "arXiv:2308.10848"
+    supports: dynamic multi-agent composition and the need to manage beneficial and harmful group behaviors
+    verified: true
+
+  - id: pichlmair-2024-drama-engine
+    field: computational narrative and creative-agent systems
+    author: "Pichlmair, M., Raj, R., & Putney, C."
+    title: "Drama Engine: A Framework for Narrative Agents"
+    year: 2024
+    url: https://arxiv.org/abs/2408.11574
+    identifier: "arXiv:2408.11574"
+    supports: narrative-agent workflows, delegation, dynamic prompt assembly, and model-agnostic creative systems
+    verified: true
+
+  - id: zhang-2024-multi-agent-poetry
+    field: computational creativity
+    author: "Zhang, R., & Eger, S."
+    title: "LLM-based Multi-Agent Poetry Generation in Non-Cooperative Environments"
+    year: 2024
+    url: https://arxiv.org/abs/2409.03659
+    identifier: "arXiv:2409.03659"
+    supports: evidence that agent interaction design and model heterogeneity affect creative diversity
+    verified: true
+
+  - id: liu-2024-teller
+    field: interpretable decision systems
+    author: "Liu, H., Wang, W., Li, H., & Li, H."
+    title: "TELLER: A Trustworthy Framework for Explainable, Generalizable and Controllable Fake News Detection"
+    year: 2024
+    url: https://aclanthology.org/2024.findings-acl.919/
+    doi: https://doi.org/10.18653/v1/2024.findings-acl.919
+    supports: provenance of the cognition/decision and differentiable-DNF pattern adapted by HAWK
+    verified: true
+    caution: TELLER validates fake-news detection, not HAWK's narrative predicate rubric
+
+  - id: cemri-2025-mas-failures
+    field: multi-agent operational assurance
+    author: "Cemri, M. et al."
+    title: "Why Do Multi-Agent LLM Systems Fail?"
+    year: 2025
+    url: https://arxiv.org/abs/2503.13657
+    identifier: "arXiv:2503.13657"
+    supports: failure taxonomy spanning system design, inter-agent misalignment, and verification/termination
+    verified: true
+
+repo_sources:
+  - id: miadi-hawk-rispec
+    path: rispecs/a2a/06-hawk-inspired-next-gen.spec.md
+    supports: Miadi translation from HAWK into A2A v2 direction
+    verified: true
+  - id: miadi-a2a-contracts
+    path: packages/a2a-contracts/
+    supports: Miadi-authored TypeScript realization of the I1-I16 vocabulary
+    verified: true
+  - id: miadi-a2a-runtime
+    path: lib/a2a-v2/
+    supports: typed coordination over the historical Redis broker
+    verified: true
+  - id: miadi-episodic-memory
+    path: packages/episodic-memory-schema/
+    supports: Miadi interpretation of versioned narrative state and HAWK evaluation vocabulary
+    verified: true

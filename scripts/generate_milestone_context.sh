@@ -181,11 +181,11 @@ Create \`$CONTEXT_FILE\` with this structure:
 - This Issue: $ISSUE_URL
 - Previous Issues: [links to #$PREVIOUS_ISSUES]
 
-## 🌊 Three-Universe Perspective
+## 🌊 Three Perspectives
 
-**🔧 Engineer's World**: [Technical implementation]
-**🟣 Ceremony World**: [Creative intention and milestone significance]
-**🌸 Story Engine World**: [Narrative of progress]
+**🔧 Engineer Perspective**: [Technical implementation]
+**🟣 Ceremony Perspective**: [Creative intention and milestone significance]
+**🌸 Story Engine Perspective**: [Narrative of progress]
 \`\`\`
 
 ### 5. Update Langfuse Trace
@@ -285,11 +285,11 @@ Create \`$CONTEXT_FILE\` with this structure:
 - Issue: $ISSUE_URL
 - Documentation: [links to relevant docs]
 
-## 🌊 Three-Universe Perspective
+## 🌊 Three Perspectives
 
-**🔧 Engineer's World**: [Technical implementation requirements]
-**🟣 Ceremony World**: [Creative intention and milestone significance]
-**🌸 Story Engine World**: [Narrative of progress toward milestone]
+**🔧 Engineer Perspective**: [Technical implementation requirements]
+**🟣 Ceremony Perspective**: [Creative intention and milestone significance]
+**🌸 Story Engine Perspective**: [Narrative of progress toward milestone]
 \`\`\`
 
 ### 3. Create Langfuse Trace with Container

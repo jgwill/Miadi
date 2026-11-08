@@ -28,9 +28,9 @@ Exploit details and local secrets belong in private review artifacts.
 |-------|----------------|
 | Terminal focus | Wrong focus can route commands into the wrong domain |
 | Shell command bytes | Misleading proposal text can hide destructive commands |
-| `~/.hermes/sessions.db` | Stores session continuity and pending action state |
-| `~/.hermes/context/log.ndjson` | Reveals working directories and recent commands |
-| `~/.hermes/daemon.sock` | Local control plane for every interface |
+| `~/.miadi/navigator/sessions.db` | Stores session continuity and pending action state |
+| `~/.miadi/navigator/context/log.ndjson` | Reveals working directories and recent commands |
+| `~/.miadi/navigator/daemon.sock` | Local control plane for every interface |
 | Telegram bot token | Remote channel access to session and proposal surfaces |
 | Domain registry | Determines where actions and context are scoped |
 | Audit logs | Evidence for review and recovery |
@@ -44,7 +44,7 @@ Human UI boundary
   CLI / Desktop Overlay / Telegram
       |
       v
-Daemon socket boundary (~/.hermes/daemon.sock, local user only)
+Daemon socket boundary (~/.miadi/navigator/daemon.sock, local user only)
       |
       v
 Tide Runtime service boundary
@@ -111,7 +111,7 @@ Active-controller mode may execute approved actions only when:
 ## Telegram Security Contract
 
 - Single-user v1: only allowlisted Telegram user IDs can call the bridge.
-- Bot token lives in `~/.hermes/secrets/telegram.env` or equivalent local secret
+- Bot token lives in `~/.miadi/navigator/secrets/telegram.env` or equivalent local secret
   storage; it never appears in `domains.yml`, specs, commits, or PR comments.
 - Pairing is explicit: first-run CLI command prints the authorized user ID flow;
   unauthenticated messages receive no session data.
@@ -128,9 +128,9 @@ Active-controller mode may execute approved actions only when:
 Required logs:
 
 ```text
-~/.hermes/audit/actions.ndjson
-~/.hermes/audit/daemon.ndjson
-~/.hermes/audit/telegram.ndjson
+~/.miadi/navigator/audit/actions.ndjson
+~/.miadi/navigator/audit/daemon.ndjson
+~/.miadi/navigator/audit/telegram.ndjson
 ```
 
 Audit records must include:

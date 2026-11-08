@@ -58,7 +58,7 @@ session continuation payloads, or context snapshots.
 
 ## Domain Schema Extensions
 
-`~/.hermes/domains.yml` gains optional relational fields:
+`~/.miadi/navigator/domains.yml` gains optional relational fields:
 
 ```yaml
 domains:

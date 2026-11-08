@@ -3,13 +3,15 @@ import { Code, DiagramCard, IssuePill, PageShell, Section, SpecRef } from "../_c
 import { PackageTable } from "../_components/package-table"
 import { DIAGRAM_SUBSTRATE_SEAMS } from "./_diagrams"
 import { MW_ENDPOINTS, PACKAGES, SUBSTRATE_ISSUE_REFS, TELEGRAM_SURFACES } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Substrate — MightyEagle Docs",
+  title: pageTitle("Substrate"),
   description: "The workspace packages the herd stands on, their seams, and the three policies that keep them coherent.",
 }
 
-export default function SubstratePage() {
+function SubstratePage() {
   return (
     <PageShell crumb="substrate">
       <header className="mb-8">
@@ -190,4 +192,12 @@ export default function SubstratePage() {
       </footer>
     </PageShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function SubstratePageDoor() {
+  const door = await accessDoor("signed-in", "The MightyEagle documentation is for the people who work on this platform.")
+  if (door) return door
+  return <SubstratePage />
 }

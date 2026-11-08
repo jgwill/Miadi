@@ -1,0 +1,13 @@
+{
+  "//": "REPAIRED 2026-08-07. This file shipped a literal credential — 8153408f-… under the key MIADI_API_TOKEN_WRITER. It was not the writer token: it is the value of NEXT_PUBLIC_MIADI_API_TOKEN_READER, a browser-shipped read-only credential, wearing a writer's name. Two defects in one line — a credential in a tracked file, and a credential lying about its own grade, which is how a seat spends an afternoon debugging 403s that were correct all along. The tier is stated by the NAME here (lib/api-tokens.ts); putting a reader value under the writer name defeats the one thing that convention is for.",
+  "mcpServers": {
+    "miadi": {
+      "command": "node",
+      "args": ["${MIADI_SRC}/mcp_server/dist/index.js"],
+      "env": {
+        "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER}",
+        "EH_API_URL": "${EH_API_URL}",
+      }
+    }
+  }
+}

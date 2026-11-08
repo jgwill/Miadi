@@ -48,7 +48,7 @@ See sections below.
 
 ### E - Export
 
-- Python daemon: `runtime/tide-runtime/hermes_navigator/daemon.py`
+- Python daemon: `runtime/tide-runtime/tide_runtime/daemon.py`
 - CLI entrypoint: `tide daemon`
 - Socket contract: newline-delimited JSON over Unix domain socket
 - Supervisor templates: future `runtime/tide-runtime/supervisors/`
@@ -63,8 +63,8 @@ See sections below.
 
 ```text
 tide daemon
-  -> write ~/.hermes/daemon.pid
-  -> bind ~/.hermes/daemon.sock
+  -> write ~/.miadi/navigator/daemon.pid
+  -> bind ~/.miadi/navigator/daemon.sock
   -> start ContextEngine polling loop
   -> serve newline-delimited JSON requests
   -> remove PID/socket on clean shutdown
@@ -86,7 +86,7 @@ service is required before the desktop overlay becomes always-on.
 
 ### Single Instance Rule
 
-Before binding the socket, the daemon checks whether `~/.hermes/daemon.pid`
+Before binding the socket, the daemon checks whether `~/.miadi/navigator/daemon.pid`
 points at a live process owned by the same user. If it does, startup exits with
 a structured error:
 
@@ -96,7 +96,7 @@ a structured error:
   "error": {
     "code": "daemon_already_running",
     "pid": 12345,
-    "socket": "~/.hermes/daemon.sock"
+    "socket": "~/.miadi/navigator/daemon.sock"
   }
 }
 ```
@@ -110,7 +110,7 @@ and continue. Stale cleanup must be logged.
 
 ### Transport
 
-- Unix domain socket at `~/.hermes/daemon.sock`
+- Unix domain socket at `~/.miadi/navigator/daemon.sock`
 - File mode: `0600`
 - Parent directory mode: `0700`
 - Protocol: one JSON request per line, one JSON response per line
@@ -190,7 +190,7 @@ shape stays stable.
 ### Files
 
 ```text
-~/.hermes/
+~/.miadi/navigator/
   daemon.pid
   daemon.sock
   config.yml

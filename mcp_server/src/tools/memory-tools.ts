@@ -1,20 +1,28 @@
 import { miadiApi } from '../api-client';
+import { isNotFound, notFoundResult } from '../api-error';
 import { GetMemoryResponse, StoreMemoryRequest, StoreMemoryResponse, ScanResponse, GatherMemoryResponse } from '../types';
 
 export const memoryTools = {
   /**
-   * Retrieve memory data from Redis storage
+   * Retrieve memory data from Redis storage.
+   *
+   * An absent key is an answer, not a failure: it comes back as
+   * `{ found: false }` so an agent can branch on it instead of catching a
+   * stack trace that reads like the portal fell over.
    */
   getMemory: async (
     key?: string,
     list?: boolean,
     pattern?: string,
     type?: 'auto' | 'string' | 'hash' | 'list' | 'set' | 'zset'
-  ): Promise<GetMemoryResponse> => {
+  ): Promise<GetMemoryResponse | any> => {
     try {
       return await miadiApi.getMemory(key, list, pattern, type);
     } catch (error: any) {
-      throw new Error(`Failed to retrieve memory: ${error.message}`);
+      if (isNotFound(error)) {
+        return notFoundResult('memory key', key, { suggestion: 'Use scanKeys or gatherMemoryValues to find keys by pattern.' });
+      }
+      throw error;
     }
   },
 
@@ -27,26 +35,18 @@ export const memoryTools = {
     ttl?: number,
     type?: 'string' | 'hash' | 'list'
   ): Promise<StoreMemoryResponse> => {
-    try {
-      const requestBody: StoreMemoryRequest = { key, value };
-      if (ttl !== undefined) requestBody.ttl = ttl;
-      if (type) requestBody.type = type;
-      
-      return await miadiApi.storeMemory(requestBody);
-    } catch (error: any) {
-      throw new Error(`Failed to store memory: ${error.message}`);
-    }
+    const requestBody: StoreMemoryRequest = { key, value };
+    if (ttl !== undefined) requestBody.ttl = ttl;
+    if (type) requestBody.type = type;
+
+    return await miadiApi.storeMemory(requestBody);
   },
 
   /**
    * Update TTL for an existing memory key
    */
   updateMemoryTTL: async (key: string, ttl: number): Promise<any> => {
-    try {
-      return await miadiApi.updateMemoryTTL(key, ttl);
-    } catch (error: any) {
-      throw new Error(`Failed to update memory TTL: ${error.message}`);
-    }
+    return await miadiApi.updateMemoryTTL(key, ttl);
   },
 
   /**
@@ -56,7 +56,8 @@ export const memoryTools = {
     try {
       return await miadiApi.getMemoryMeta(key);
     } catch (error: any) {
-      throw new Error(`Failed to get memory metadata: ${error.message}`);
+      if (isNotFound(error)) return notFoundResult('memory key', key);
+      throw error;
     }
   },
 
@@ -68,11 +69,7 @@ export const memoryTools = {
     regex?: string,
     limit?: number
   ): Promise<ScanResponse> => {
-    try {
-      return await miadiApi.scanKeys(pattern, regex, limit);
-    } catch (error: any) {
-      throw new Error(`Failed to scan keys: ${error.message}`);
-    }
+    return await miadiApi.scanKeys(pattern, regex, limit);
   },
 
   /**
@@ -84,38 +81,31 @@ export const memoryTools = {
     limit?: number,
     scanLimit?: number
   ): Promise<GatherMemoryResponse> => {
-    try {
-      return await miadiApi.gatherMemoryValues(pattern, regex, limit, scanLimit);
-    } catch (error: any) {
-      throw new Error(`Failed to gather memory values: ${error.message}`);
-    }
+    return await miadiApi.gatherMemoryValues(pattern, regex, limit, scanLimit);
   },
 
   /**
    * Collect specific memory values by keys
    */
   collectMemory: async (keys: string[]): Promise<any> => {
-    try {
-      if (!keys || keys.length === 0) {
-        throw new Error('Keys array is required and cannot be empty');
-      }
-      return await miadiApi.collectMemory(keys);
-    } catch (error: any) {
-      throw new Error(`Failed to collect memory: ${error.message}`);
+    if (!keys || keys.length === 0) {
+      throw new Error('Keys array is required and cannot be empty');
     }
+    return await miadiApi.collectMemory(keys);
   },
 
   /**
    * View key content for cluster operations
    */
   viewKeyContent: async (key: string): Promise<any> => {
+    if (!key) {
+      throw new Error('Key is required');
+    }
     try {
-      if (!key) {
-        throw new Error('Key is required');
-      }
       return await miadiApi.viewKeyContent(key);
     } catch (error: any) {
-      throw new Error(`Failed to view key content: ${error.message}`);
+      if (isNotFound(error)) return notFoundResult('memory key', key);
+      throw error;
     }
   },
 
@@ -123,14 +113,10 @@ export const memoryTools = {
    * Search cluster for keys
    */
   searchCluster: async (term: string): Promise<{ keys: string[] }> => {
-    try {
-      if (!term) {
-        throw new Error('Search term is required');
-      }
-      return await miadiApi.searchCluster(term);
-    } catch (error: any) {
-      throw new Error(`Failed to search cluster: ${error.message}`);
+    if (!term) {
+      throw new Error('Search term is required');
     }
+    return await miadiApi.searchCluster(term);
   }
 };
 

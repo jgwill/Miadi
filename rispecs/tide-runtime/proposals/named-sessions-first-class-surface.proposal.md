@@ -11,7 +11,7 @@
 
 ## Context
 
-The Tide Runtime spec at `rispecs/tide-runtime/00-tide-runtime-master.spec.md` already mentions named sessions and cross-channel continuity, but the *defining* properties live as implicit subtext. The operational scaffolding around it — ECF (jgwill/Miadi#279), daemon install (jgwill/Miadi#290), overlay reads (jgwill/Miadi#291), universe mapping (jgwill/Miadi#292), polling cost (jgwill/Miadi#293), workspace registry (jgwill/Miadi#294), Terminator-first proof slice (jgwill/Miadi#300) — has been built without the four shaping properties being named in one place. They need to be central, not inferred.
+The Tide Runtime spec at `rispecs/tide-runtime/00-tide-runtime-master.spec.md` already mentions named sessions and cross-channel continuity, but the *defining* properties live as implicit subtext. The operational scaffolding around it — ECF (jgwill/Miadi#279), daemon install (jgwill/Miadi#290), overlay reads (jgwill/Miadi#291), domain mapping (jgwill/Miadi#292), polling cost (jgwill/Miadi#293), workspace registry (jgwill/Miadi#294), Terminator-first proof slice (jgwill/Miadi#300) — has been built without the four shaping properties being named in one place. They need to be central, not inferred.
 
 ## Desired State
 
@@ -30,7 +30,7 @@ A claude-code run that takes forty minutes survives me closing the laptop, walki
 3. Cross-reference the operational issues: ECF (jgwill/Miadi#279) owns the daemon lifecycle, jgwill/Miadi#290 installs it, jgwill/Miadi#291 lets the overlay read from it, jgwill/Miadi#294 holds the workspace→session mapping, jgwill/Miadi#300 is where the Terminator proof slice tests properties (1) and (3) end-to-end.
 4. Spec the auth model: short-lived HMAC-signed attach URLs with `ro|rw` scope, issued via Telegram control commands; document the trust boundary explicitly.
 5. Add a **Prior Art** appendix noting tmate as the closest existing equivalent, tmux+mosh+ttyd as the self-hosted assembly, and why claude-code must run *inside* the session rather than as a sibling.
-6. Re-evaluate the polling-cost work (jgwill/Miadi#293) and universe mapping (jgwill/Miadi#292) against the new property set — both should derive their requirements from the four properties, not the other way around.
+6. Re-evaluate the polling-cost work (jgwill/Miadi#293) and domain mapping (jgwill/Miadi#292) against the new property set — both should derive their requirements from the four properties, not the other way around.
 
 ## Structural Tension
 
@@ -45,7 +45,7 @@ The tension between these states resolves by editing the spec to make the proper
 - jgwill/Miadi#279 — ECF (daemon lifecycle that owns the tmux server)
 - jgwill/Miadi#290 — daemon install (boots the named-session runtime)
 - jgwill/Miadi#291 — overlay reads daemon (consumes the session registry)
-- jgwill/Miadi#292 — universe mapping (must derive from property 3)
+- jgwill/Miadi#292 — domain mapping (must derive from property 3)
 - jgwill/Miadi#293 — polling cost (must derive from properties 2 and 4)
 - jgwill/Miadi#294 — workspace registry (the `sessions.db` adjacent layer)
 - jgwill/Miadi#300 — Terminator-first proof slice (validates 1 and 3 first)

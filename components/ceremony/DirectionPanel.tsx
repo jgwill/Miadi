@@ -110,12 +110,6 @@ export function DirectionPanel({ direction, onClose }: DirectionPanelProps) {
           >
             View Ceremonies
           </Link>
-          <Link
-            href="/ceremony/dashboard"
-            className="px-4 py-2 rounded-md border text-sm font-medium hover:bg-secondary"
-          >
-            Spiral Dashboard
-          </Link>
         </div>
       </CardContent>
     </Card>

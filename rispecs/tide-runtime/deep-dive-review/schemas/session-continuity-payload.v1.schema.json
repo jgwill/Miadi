@@ -11,7 +11,7 @@
     "traceId": { "type": "string", "minLength": 1 },
     "createdAt": { "type": "string", "format": "date-time" },
     "expiresAt": { "type": "string", "format": "date-time" },
-    "activeUniverseId": { "type": "string" },
+    "activeDomainId": { "type": "string" },
     "conversationSummary": { "type": "string" },
     "openWork": {
       "type": "array",
@@ -22,7 +22,7 @@
           "id": { "type": "string" },
           "description": { "type": "string" },
           "status": { "enum": ["pending", "in_progress", "blocked", "needs_human", "done"] },
-          "universeId": { "type": "string" },
+          "domainId": { "type": "string" },
           "artifactRefs": {
             "type": "array",
             "items": { "$ref": "a2a-envelope.v1.schema.json#/$defs/payloadRef" }
@@ -31,7 +31,7 @@
         "additionalProperties": false
       }
     },
-    "universeContextRef": { "$ref": "a2a-envelope.v1.schema.json#/$defs/payloadRef" },
+    "domainContextRef": { "$ref": "a2a-envelope.v1.schema.json#/$defs/payloadRef" },
     "rispecRefs": {
       "type": "array",
       "items": { "type": "string" }

@@ -81,7 +81,7 @@ cat > "$BRIEF" <<BRIEF_EOF
 A seat triaged this and it is yours to carry out. The triage is below verbatim;
 everything in it was written by the seat, not by this script.
 
-- **Repository:** ${REPO_SLUG//-//} (slug \`${REPO_SLUG}\`)
+- **Repository:** ${REPO_SLUG/-//} (slug \`${REPO_SLUG}\`)
 - **Seat:** @${BOT}
 - **Subject:** ${DISCRIM}
 - **Verdict:** ${VERDICT}  ·  **Confidence:** ${CONFIDENCE}
@@ -105,8 +105,11 @@ Verify before you trust: the triage above was honest when written and may have
 aged. Check the claims you are about to act on, and say so if one no longer
 holds — a stale premise reported is worth more than work done on it.
 
-Do not send anything to GitHub on a human's behalf. Drafts are welcome; sending
-is theirs. If the work needs a consent you do not have, stop and name it.
+Reversible + a repo we own -> do it and report it. That includes commits, pushes
+to a feature branch, builds, restarts, and opening and merging issues and PRs in
+repos we own. HOLD only: force-push, rewritten history, npm publish, release tags,
+deletions, and anything in someone else's repository. If you hold, name the act
+and its owner in one line -- do not stop the rest of the work.
 
 When you are done, record what changed against the same namespace:
 
@@ -137,8 +140,31 @@ if [ -z "$WS" ]; then
 fi
 echo "workspace opened: $WS ($LABEL)"
 
-herdr agent start "$LABEL" --cwd "$CWD" --workspace "$WS" --no-focus \
-  -- claude --model "$MODEL" --dangerously-skip-permissions >/dev/null 2>&1
+# EVERY DISPATCHED LANE CARRIES THE BELL. Until 2026-07-30 this line spawned a
+# bare `claude`, so no lane this seat ever dispatched could receive mail in its
+# own turn, and none of them announced their own completion — MINO.md §3c's whole
+# apparatus of polling pane status exists because of this one omission. The
+# plugin was built, hardened against a real prompt-injection attack, and proven
+# live end to end while applying to zero lanes.
+#
+# MIADI_WORKER_ID is the lane's inbox address and the label is the right value
+# for it: the label is what a human, a chart and a triage key already call this
+# lane, and unlike a pane id it survives a herdr restart. The plugin stays silent
+# when the variable is absent (hooks/on-stop.sh approves and says nothing), so a
+# lane started any other way is unaffected.
+PLUGIN_DIR="${STC_LANE_PLUGIN_DIR:-$REPO_ROOT/plugins/miadi-worker}"
+if [ -d "$PLUGIN_DIR" ]; then
+  herdr agent start "$LABEL" --cwd "$CWD" --workspace "$WS" --no-focus \
+    --env "MIADI_WORKER_ID=$LABEL" \
+    -- claude --model "$MODEL" --dangerously-skip-permissions \
+       --plugin-dir "$PLUGIN_DIR" >/dev/null 2>&1
+else
+  # Named rather than silent: a lane without the bell is a lane the seat must go
+  # and look at, which is the thing this whole path exists to stop needing.
+  echo "WARNING: $PLUGIN_DIR not found — this lane runs WITHOUT the bell and will not announce its own completion" >&2
+  herdr agent start "$LABEL" --cwd "$CWD" --workspace "$WS" --no-focus \
+    -- claude --model "$MODEL" --dangerously-skip-permissions >/dev/null 2>&1
+fi
 
 # Do not trust the start response for the pane id — its shape varies by herdr
 # version, and reading it wrong reports "the agent did not start" about an agent

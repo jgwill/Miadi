@@ -1,6 +1,11 @@
 # @miadi/foundations-wampum-narrative-engine
 
-> A travelling **beacon** for the Wampum Narrative Engine academic foundation.
+> The research behind the Wampum Narrative Engine, and the cultural protocol that governs its
+> use, as an installable package.
+
+In the Miadi stack, this is the foundation under `@miadi/wampum-narrative-engine`: the academic
+fields it stands on, their cited sources, how it relates to the Narrative Context Protocol,
+and the governance that binds any presentation of wampum belt meanings.
 
 Install this package and you can reach — *without depending on the studio team* —
 the grounded academic fields behind the Wampum Narrative Engine, their cited
@@ -62,25 +67,9 @@ node_modules/@miadi/foundations-wampum-narrative-engine/manifest/fields.json
 
 Each field's `doc` points to the full markdown under `foundations/`.
 
-## It's a beacon — it gets brighter
+## Updates
 
-The canonical foundation lives at `foundations/wampum-narrative-engine/` in
-[`jgwill/Miadi`](https://github.com/jgwill/Miadi). As the work advances, this
-package is re-bundled and republished so the public reading stays current:
-
-```bash
-pnpm sync          # re-copy the canonical foundation prose into this package
-pnpm build         # emit dist/
-# bump version, then publish
-```
-
-## Provenance
-
-- **Pull request:** https://github.com/jgwill/Miadi/pull/440
-- **Issue lanes:** foundations `jgwill/Miadi#437` · NCP bridge `jgwill/Miadi#438` · package surface `jgwill/Miadi#439`
-- **Origin artifact:** the Wampum Narrative Engine Android/Gemini prototype, `pto-wampum-belt-sequencing-non-linear-storytelling2606`
-- **Chronicle episode:** Miadi Chronicle Episode 057 — *Miadi Wampum Narrative Engine Foundations*
-- **Method:** `deep-research-foundations` (Research Diamond; live-web-verified + local-source-grounded)
+The foundation is still being written. New versions of this package carry the current text.
 
 ## License
 

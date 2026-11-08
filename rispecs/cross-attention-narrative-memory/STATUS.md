@@ -1,5 +1,11 @@
 # Cross-Attention Narrative Memory — Status
 
+## Review notes from GUILLAUME/William:
+
+* I have no memory of actually using this so either it would be useful or that would be replaced by something else.  It would be good to know what is the goal of this and how does that serve what we are trying to achieve in the filming/musical-composition process.  Either it gets enhanced and integrated (finished) or replaced.  
+* * Potential aread of evaluation for complement or replacement are the 'honcho memory' deployed on eury and locally accessible in `/workspace/repos/miadisabelle/mia-honcho` branch 'deploy/eury-8133' repo github : 'miadisabelle/mia-honcho'
+* does the jgwill/Miadi branch 'copilot/add-global-reference-cross-attention' PR `https://github.com/jgwill/Miadi/pull/175` merged into 'main' branch, it semes... for sure, I feel there's lots of considerations to give to this and put it into a defined schedule for the developper attention.
+
 ## Implementation Status
 
 | Component | Status | Location |
@@ -37,20 +43,20 @@ Attention Scores (which scenes matter most)
        ↓
 Blended Context = Text × (1-λ) + Memory × λ
        ↓
-Three-Universe Analysis
+Three-Perspective Analysis
 ├── Engineer: structural dependencies
 ├── Ceremony: relational threads
 └── Story Engine: narrative arc patterns
 \`\`\`
 
-## Three-Universe Achievement Views
+## Three-Perspective Achievement Views
 
-Each universe interprets cross-attention results differently. The API's `includeThreeUniverse` flag on queries returns per-universe interpretations:
+Each perspective interprets cross-attention results differently. The API's `includeThreePerspective` flag on queries returns per-perspective interpretations:
 
-| Universe | What It Reveals | Key Metrics |
+| Perspective | What It Reveals | Key Metrics |
 |----------|----------------|-------------|
 | **Engineer** (Mia) | Structural dependencies, λ schedule diagnostics, capacity metrics | Confidence, dependency graph consistency |
-| **Ceremony** (Ava8) | Relational threads, emotional tone patterns, K'é connections | Character relationship strength, emotional arc coherence |
+| **Ceremony** (Ava8) | Relational threads, emotional tone patterns, connections | Character relationship strength, emotional arc coherence |
 | **Story Engine** (Miette) | Act distribution (setup/confrontation/resolution), motif tracking, throughline | Narrative arc balance, motif echo density |
 
 ## Key Concepts
@@ -59,7 +65,7 @@ Each universe interprets cross-attention results differently. The API's `include
 - **λ Schedule**: Linear weight ramp from text-faithful to memory-consistent
 - **Memory Bank**: Ordered collection of scene embeddings forming the story spine
 - **Scene Embedding**: Semantic summary capturing characters, mood, act, motifs
-- **Three-Universe Analysis**: Every cross-attention result viewed through Engineer, Ceremony, Story Engine lenses
+- **Three-Perspective Analysis**: Every cross-attention result viewed through Engineer, Ceremony, Story Engine lenses
 
 ## Redis Key Patterns
 

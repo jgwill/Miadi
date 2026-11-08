@@ -1,0 +1,110 @@
+/**
+ * The connector's own state, kept in one directory (default
+ * /srv/miadi/connector, which the daily /srv/miadi backup carries).
+ *
+ * - oauth.json   registered OAuth clients, pending sign-ins, codes and tokens.
+ *                Tokens are stored as sha256 digests, never as issued. The
+ *                person's Miadi token is kept so the connector can act as
+ *                them; the directory is created 0700 for that reason.
+ * - ledger.jsonl the records people contribute through the connector
+ *                (observations, handoffs, proposals). Append-only: a record
+ *                is never edited, a later record supersedes it.
+ */
+import { appendFileSync, chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, statSync, writeSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { join } from "node:path";
+import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit/json";
+
+export function digest(secret: string): string {
+  return createHash("sha256").update(secret).digest("hex");
+}
+
+export function newSecret(bytes = 32): string {
+  return randomBytes(bytes).toString("base64url");
+}
+
+export function ensureStateDir(dir: string): void {
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true, mode: 0o700 });
+  try {
+    chmodSync(dir, 0o700);
+  } catch {
+    /* a directory owned by another user keeps its mode; reads still work */
+  }
+}
+
+export class JsonFile<T> {
+  constructor(
+    private readonly path: string,
+    private readonly empty: () => T,
+  ) {}
+
+  read(): T {
+    const r = readJsonSafe<T>(this.path);
+    if (r.ok) return r.data;
+    if (r.missing) return this.empty();
+    throw new Error(`${this.path} could not be read (${r.corrupt ? "corrupt" : r.code})`);
+  }
+
+  write(value: T): void {
+    writeJsonAtomic(this.path, value);
+  }
+
+  update(fn: (value: T) => void): T {
+    const value = this.read();
+    fn(value);
+    this.write(value);
+    return value;
+  }
+}
+
+export class Ledger<R extends { id: string }> {
+  /** The parsed file, reused until its size or modification time changes. */
+  private cache: { size: number; mtimeMs: number; records: R[] } | null = null;
+
+  constructor(private readonly path: string) {}
+
+  append(record: R): R {
+    appendFileSync(this.path, JSON.stringify(record) + "\n", { mode: 0o600 });
+    return record;
+  }
+
+  /** A processing receipt is committed to disk before its dependent stage starts. */
+  appendDurable(record: R): R {
+    const fd = openSync(this.path, "a", 0o600);
+    try {
+      // Keep a torn crash tail separate from this record, as all() skips invalid lines.
+      const old = readFileSync(this.path);
+      const line = Buffer.from((old.length && old[old.length - 1] !== 10 ? "\n" : "") + JSON.stringify(record) + "\n");
+      let written = 0;
+      while (written < line.length) written += writeSync(fd, line, written, line.length - written);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    return record;
+  }
+
+  all(): R[] {
+    if (!existsSync(this.path)) return [];
+    const st = statSync(this.path);
+    if (this.cache && this.cache.size === st.size && this.cache.mtimeMs === st.mtimeMs) return [...this.cache.records];
+    const out: R[] = [];
+    for (const line of readFileSync(this.path, "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        out.push(JSON.parse(line) as R);
+      } catch {
+        /* a torn last line from a crash is skipped, not fatal */
+      }
+    }
+    this.cache = { size: st.size, mtimeMs: st.mtimeMs, records: out };
+    return [...out];
+  }
+}
+
+export function statePaths(dir: string) {
+  return {
+    oauth: join(dir, "oauth.json"),
+    ledger: join(dir, "ledger.jsonl"),
+  };
+}

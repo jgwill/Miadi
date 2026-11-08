@@ -1,0 +1,16 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch({ channel: "chrome", headless: true });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+const p = await ctx.newPage();
+const cdp = await ctx.newCDPSession(p);
+await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "coarse" }, { name: "hover", value: "none" }] });
+const read = () => p.evaluate(() => ({ coarse: matchMedia("(pointer: coarse)").matches, scrubH: document.querySelector("[role=slider]")?.getBoundingClientRect().height ?? null }));
+await p.goto("http://127.0.0.1:3335/ncp", { waitUntil: "networkidle" });
+console.log("after /ncp", await read());
+await p.goto("http://127.0.0.1:3335/ncp/studio/catalyst-of-change?view=graph", { waitUntil: "networkidle" });
+await p.waitForTimeout(1000);
+console.log("after 2nd goto", await read());
+await p.goto("http://127.0.0.1:3335/ncp/studio/catalyst-of-change?view=storybeats", { waitUntil: "networkidle" });
+await p.waitForTimeout(1000);
+console.log("after 3rd goto", await read());
+await b.close();

@@ -57,6 +57,8 @@ import type {
   TideResumeLink,
   TideAudioManifestLink,
   TidePendingApproval,
+  TidePaneAgentState,
+  TidePaneAgent,
   TerminalContext,
   WindowEvent,
   ContextSnapshot,
@@ -138,6 +140,8 @@ export type _laneRole = Expect<Exact<EpisodeLaneRole, gen.EpisodeLaneRole>>
 export type _laneVerification = Expect<
   Exact<EpisodeLaneVerificationState, gen.EpisodeLaneVerificationState>
 >
+export type _paneAgentState = Expect<Exact<TidePaneAgentState, gen.PaneAgentState>>
+export type _paneAgent = Expect<Exact<TidePaneAgent, gen.PaneAgent>>
 export type _terminalContext = Expect<Exact<TerminalContext, gen.TerminalContext>>
 export type _windowEvent = Expect<Exact<WindowEvent, gen.WindowEvent>>
 export type _contextSnapshot = Expect<Exact<ContextSnapshot, gen.ContextSnapshot>>

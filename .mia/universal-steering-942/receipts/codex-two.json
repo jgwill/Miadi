@@ -1,0 +1,76 @@
+{
+ "provider": "codex",
+ "case": "two",
+ "version": "codex-cli 0.166.0",
+ "session_ids": [
+  "01a1b36e-2626-7201-b6d6-6016383fd4ec",
+  "01a1b36e-5c1c-77d1-8708-292c2e0dd262"
+ ],
+ "started_at": "2026-11-07T00:34:49.686Z",
+ "ended_at": "2026-11-07T00:36:25.934Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "codex_hook_inbox",
+  "runtime_session_id": "01a1b36e-2626-7201-b6d6-6016383fd4ec",
+  "typed": false,
+  "ms": 47
+ },
+ "corrected": [
+  "step-1",
+  "step-2",
+  "PIVOT-942"
+ ],
+ "untouched": [
+  "step-1",
+  "step-2",
+  "step-3",
+  "step-4",
+  "step-5",
+  "step-6"
+ ],
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "codex",
+  "behavior": "expected_action_seen",
+  "note": "Codex CLI's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:35:22.769Z connector",
+   "forwarded_to_runtime 2026-11-07T00:35:22.763Z connector",
+   "queued_at_runtime 2026-11-07T00:35:22.763Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:35:25.322Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:35:25.366Z codex_rollout",
+   "acknowledged 2026-11-07T00:35:27.399Z codex_rollout",
+   "behavior_adjusted 2026-11-07T00:35:27.760Z codex_rollout"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:35:27.760Z",
+    "tool": "exec",
+    "input": "text(await tools.exec_command({cmd:\"echo PIVOT-942 >> count.txt\"}));\n"
+   }
+  ]
+ },
+ "reached_the_bound_session": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:35:25.322Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:be6b938e-7dd8-4ce1-b2eb-951d83e8168c",
+   "state": "emitted",
+   "hook_event": "PostToolUse",
+   "tool_use_id": "exec-27af2536-76bf-4ae5-be90-83ca3b17f9ef",
+   "tool_name": "Bash"
+  }
+ ],
+ "other_receipts": [],
+ "adapter": {
+  "provider": "codex",
+  "adapter": "miadi-steering (Codex hooks)",
+  "adapter_version": "0.1.0",
+  "contract": "miadi.steering/1",
+  "pane": "%86",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": null
+}

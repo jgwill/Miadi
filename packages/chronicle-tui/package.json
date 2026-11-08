@@ -1,0 +1,74 @@
+{
+  "name": "@miadi/chronicle-tui",
+  "version": "0.23.3",
+  "description": "Browse the Miadi Chronicle from a terminal and take part in its talking circles: list and filter every episode, search their text, read a vessel's files with their references as chips, open the room, the wheel or the vessel as clickable links or a QR code, answer attention, relate episodes, attach inquiries, open what an episode holds, open an episode's companion seat, open tmux sessions on the right of the chronicle with what their agents did, mark an agent's reply and deliver the marks, and speak, witness, keep the diary and close a ceremony as yourself. With `teams` (or `mct`), or `N` in the browser, list the factory's teams and start a tmux session on one with its agent named after it, open to Remote Control and started on a primer prompt or a prepared miadi-run mission. Every operation is an action in one registry, so writes join the same list later.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "miadi-chronicle": "dist/bin.js",
+    "mct": "dist/mct.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && ../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "miadi",
+    "chronicle",
+    "episode",
+    "terminal",
+    "tui",
+    "ink",
+    "osc8",
+    "talking-circle",
+    "ceremony",
+    "teams"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/chronicle-tui"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "dependencies": {
+    "@miadi/attention-core": "workspace:*",
+    "@miadi/episode-vessel": "workspace:*",
+    "@miadi/episodic-memory-schema": "workspace:*",
+    "@miadi/hooks-interpreter": "workspace:*",
+    "@miadi/inquiry-weave": "workspace:*",
+    "ink": "^7.1.1",
+    "react": "^19.3.0",
+    "string-width": "^8.3.0",
+    "uqr": "^0.1.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.3",
+    "@types/react": "^19.2.17",
+    "ink-testing-library": "^4.0.0",
+    "typescript": "^5.9.3"
+  }
+}

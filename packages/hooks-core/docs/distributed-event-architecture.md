@@ -102,7 +102,7 @@ type HookEventEnvelope = {
     | {
         kind: "terminal";
         runtime: "tide-runtime";
-        universe_id?: string;
+        domain_id?: string; // universe_id is still read for records written before jgwill/Miadi#676
         pane_id?: string;
         pane_role?: "chat" | "exec" | "read_only" | "unknown";
       };
@@ -163,7 +163,7 @@ Existing packages to cross-check before creating anything new:
 - `foundations/tide-runtime-tmuxai`
 
 If those already expose reusable event, memory, or runtime contracts, reuse them
-rather than creating a parallel schema universe.
+rather than creating a parallel set of schemas.
 
 ## Distributed Topology
 

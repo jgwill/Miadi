@@ -50,7 +50,7 @@ Automate the full PDE+Structural-Thinking pipeline at Miadi's server level so th
 
 ### User Stories
 
-1. **As a main agent**, I call `pde_decompose_and_store(prompt)` and get back a decomposition that has already been structurally validated (reactive patterns flagged, three-universe cross-check complete).
+1. **As a main agent**, I call `pde_decompose_and_store(prompt)` and get back a decomposition that has already been structurally validated (reactive patterns flagged, three-perspective cross-check complete).
 
 2. **As a partner agent**, I read `pde:decompositions:{uuid}` from Redis and receive both the decomposition AND the structural-thinking validation results — no separate MCP tool calls needed.
 
@@ -62,7 +62,7 @@ Automate the full PDE+Structural-Thinking pipeline at Miadi's server level so th
 - [ ] New MCP tool category: PDE (6 tools) registered in `tool-registry.ts`
 - [ ] API routes: `GET /api/pde/:uuid`, `GET /api/pde/list`, `POST /api/pde/decompose`
 - [ ] Redis indexing: `pde:index:timestamp` sorted set, `pde:sessions:{session_id}` lists
-- [ ] Structural-thinking auto-validation: decomposition triggers `structural_thinking_observe` + `detect_reactive_patterns` + `three_universe_analysis`
+- [ ] Structural-thinking auto-validation: decomposition triggers `structural_thinking_observe` + `detect_reactive_patterns` + `three_perspective_analysis`
 - [ ] Validation results stored alongside decomposition in Redis
 - [ ] Partner notification via `pde:events:queue` includes validation status
 
@@ -112,7 +112,7 @@ interface StructuralValidation {
   reactiveScore: number;              // 0.0–1.0 from detect_reactive_patterns
   reactivePatterns: string[];
   reframingSuggestions: string[];
-  threeUniverseAnalysis: {
+  threePerspectiveAnalysis: {
     engineer: string;                 // Technical assessment
     ceremony: string;                 // Relational assessment
     storyEngine: string;              // Narrative assessment

@@ -1,7 +1,8 @@
 title: Miadi-18
 theme: jekyll-theme-primer
 
-# Exclude directories that are not part of the static site
+# Exclude directories that are not part of the static site.
+# packages/ is published on purpose. Do not exclude it whole.
 exclude:
   - node_modules
   - vendor
@@ -19,6 +20,24 @@ exclude:
   - feat-*
   - issue-*
   - rispecs
+  - runtime
+  - app
+  # Application source and host configuration stay out of the public site,
+  # like app/ and scripts/: workspace maps, view roots, MCP configs, webhook
+  # samples and logs describe this host, not the docs. jgwill/Miadi#665
+  - lib
+  - components
+  - hooks
+  - types
+  - styles
+  - config
+  - etc
+  - data
+  - docker
+  - samples
+  - webhook-replay-fixtures
+  - mcp_server
+  - llms/
   - scripts
   - tests
   - tmp
@@ -64,3 +83,8 @@ exclude:
   - STCI6_GENERATE.sh
   - release.sh
   - ngrokserve.sh
+  # Directories with code examples that trigger Liquid syntax errors
+  - packages/review-service/prompts
+  - packages/ava8/rispecs
+  - foundations/resource-addressing-and-terminal-hypermedia
+  - docs/examples

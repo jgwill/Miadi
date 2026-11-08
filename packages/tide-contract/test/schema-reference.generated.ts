@@ -81,9 +81,33 @@ export type TidePendingApproval = {
   created_at: string
 }
 
+export type PaneAgentState = "running" | "exited" | "lost"
+
+export type PaneAgent = {
+  kind: string
+  state: PaneAgentState
+  session_id: string
+  name?: string
+  name_source?: string
+  status?: string
+  updated_at?: number | string | null
+  pid?: number
+  cwd?: string
+  argv?: Array<string>
+  launch_alias?: string
+  at?: string
+  reason?: string
+  [key: string]: unknown
+}
+
 export type TerminalContext = {
   multiplexer?: Multiplexer
   tmux_pane: string
+  session_name?: string
+  window_name?: string
+  window_index?: number | null
+  pane_index?: number | null
+  agent?: PaneAgent | null
   pid: number
   cwd: string
   domain_id: string | null

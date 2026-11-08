@@ -3,12 +3,10 @@
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
-import type {
-  PdeStoredEvent,
-  StructuralValidation,
-  Direction,
-} from "@/lib/pde-types"
-import { DIRECTIONS } from "@/lib/pde-types"
+import type { Direction, DecompositionResult, PdeDetailResponse } from "@/lib/pde-types"
+import { DIRECTIONS, normalizeStructuralValidation } from "@/lib/pde-types"
+import { shortEpisode, formatBytes } from "@/lib/pde-view"
+import { authenticatedFetch } from "@/lib/client-auth"
 import { DirectionCard } from "@/components/pde/direction-card"
 import { ActionStack } from "@/components/pde/action-stack"
 import { AmbiguityFlags } from "@/components/pde/ambiguity-flags"
@@ -17,27 +15,33 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 
-interface DetailResponse {
-  event: PdeStoredEvent
-  validation: StructuralValidation | null
+function metaString(meta: Record<string, unknown> | undefined, key: string): string | null {
+  const v = meta?.[key]
+  return typeof v === "string" && v.length > 0 ? v : null
+}
+
+function pct(n: number | undefined): string | null {
+  return typeof n === "number" && Number.isFinite(n) ? `${Math.round(n * 100)}%` : null
 }
 
 export default function PdeDetailPage() {
   const params = useParams<{ uuid: string }>()
   const uuid = params.uuid
 
-  const [data, setData] = useState<DetailResponse | null>(null)
+  const [data, setData] = useState<PdeDetailResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!uuid) return
-    // NOTE: In production, add Authorization: Bearer <token> header
     async function load() {
       try {
-        const res = await fetch(`/api/pde/${uuid}`)
+        const res = await authenticatedFetch(`/api/pde/${uuid}`)
         if (!res.ok) throw new Error(`Failed to fetch: ${res.status}`)
-        const json: DetailResponse = await res.json()
+        const json: PdeDetailResponse = await res.json()
+        if (!json || typeof json !== "object" || !json.decomposition?.result) {
+          throw new Error(`Unexpected response from /api/pde/${uuid}: missing decomposition.result`)
+        }
         setData(json)
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load decomposition")
@@ -71,8 +75,35 @@ export default function PdeDetailPage() {
     )
   }
 
-  const { event, validation } = data
-  const result = event.result
+  const { decomposition, meta, artifacts } = data
+  // Validations stored before jgwill/Miadi#676 carry threeUniverseAnalysis; read both.
+  const validation = normalizeStructuralValidation(data.validation)
+  const result: DecompositionResult = decomposition.result
+  const primary = result.primary
+  const secondary = result.secondary ?? []
+  const actionStack = result.actionStack ?? []
+  const ambiguities = result.ambiguities ?? []
+  const context = result.context
+  const outputs = result.outputs
+  const decomposedAt = decomposition.timestamp ?? data.timestamp
+
+  const engine = metaString(meta, "engine")
+  const model = metaString(meta, "model")
+  const sessionId = metaString(meta, "session_id")
+  const engineModel = [engine, model].filter(Boolean).join("/")
+  const provenance: Array<{ label: string; value: string; mono?: boolean; title?: string }> = []
+  if (data.episode) provenance.push({ label: "episode", value: shortEpisode(data.episode), mono: true, title: data.episode })
+  if (data.folderPath) provenance.push({ label: "folder", value: data.folderPath, mono: true })
+  if (engineModel) provenance.push({ label: "engine", value: engineModel, mono: true })
+  if (sessionId) provenance.push({ label: "session", value: sessionId, mono: true })
+  if (data.source) provenance.push({ label: "source", value: data.source })
+
+  // StructuralValidation keeps questions under structuralObservation, grouped by kind.
+  const openQuestions: Array<{ kind: string; text: string }> = validation?.structuralObservation?.questions
+    ? Object.entries(validation.structuralObservation.questions).flatMap(([kind, qs]) =>
+        Array.isArray(qs) ? qs.map((text) => ({ kind, text })) : [],
+      )
+    : []
 
   return (
     <div className="space-y-8">
@@ -90,30 +121,50 @@ export default function PdeDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">
-            {result.primaryIntent.action}{" "}
+            {primary?.action ?? "—"}{" "}
             <span className="text-muted-foreground font-normal">
-              {result.primaryIntent.target}
+              {primary?.target ?? ""}
             </span>
           </CardTitle>
           <CardDescription>
-            Decomposed {new Date(event.timestamp).toLocaleString()}
+            Decomposed {decomposedAt ? new Date(decomposedAt).toLocaleString() : "—"}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            {result.primaryIntent.urgency && (
-              <Badge variant={result.primaryIntent.urgency === "high" ? "destructive" : "secondary"}>
-                urgency: {result.primaryIntent.urgency}
+            {primary?.urgency && (
+              <Badge variant={primary.urgency === "immediate" ? "destructive" : "secondary"}>
+                urgency: {primary.urgency}
               </Badge>
             )}
-            {result.primaryIntent.confidence !== undefined && (
-              <Badge variant="outline">
-                confidence: {Math.round(result.primaryIntent.confidence * 100)}%
-              </Badge>
+            {pct(primary?.confidence) && (
+              <Badge variant="outline">confidence: {pct(primary.confidence)}</Badge>
             )}
           </div>
+          {decomposition.prompt && (
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted-foreground select-none">
+                Full prompt ({decomposition.prompt.length} chars)
+              </summary>
+              <pre className="mt-2 whitespace-pre-wrap break-words rounded-md border bg-muted/40 p-3 text-xs font-mono">
+                {decomposition.prompt}
+              </pre>
+            </details>
+          )}
         </CardContent>
       </Card>
+
+      {/* Provenance */}
+      {provenance.length > 0 && (
+        <p className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
+          {provenance.map((p) => (
+            <span key={p.label} title={p.title}>
+              {p.label}:{" "}
+              <span className={p.mono ? "font-mono break-all" : undefined}>{p.value}</span>
+            </span>
+          ))}
+        </p>
+      )}
 
       {/* Four Directions Grid */}
       <section>
@@ -130,21 +181,21 @@ export default function PdeDetailPage() {
       </section>
 
       {/* Action Stack */}
-      {result.actions && result.actions.length > 0 && (
+      {actionStack.length > 0 && (
         <section>
-          <ActionStack items={result.actions} />
+          <ActionStack items={actionStack} />
         </section>
       )}
 
       {/* Ambiguity Flags */}
-      {result.ambiguityFlags && result.ambiguityFlags.length > 0 && (
+      {ambiguities.length > 0 && (
         <section>
-          <AmbiguityFlags flags={result.ambiguityFlags} />
+          <AmbiguityFlags flags={ambiguities} />
         </section>
       )}
 
       {/* Secondary Intents */}
-      {result.secondaryIntents && result.secondaryIntents.length > 0 && (
+      {secondary.length > 0 && (
         <section>
           <Card>
             <CardHeader className="pb-3">
@@ -152,16 +203,24 @@ export default function PdeDetailPage() {
             </CardHeader>
             <CardContent>
               <ul className="space-y-2">
-                {result.secondaryIntents.map((intent, i) => (
+                {secondary.map((intent, i) => (
                   <li key={i} className="text-sm flex items-start gap-2">
                     <span className="text-muted-foreground shrink-0">•</span>
-                    <div>
+                    <div className="min-w-0">
                       <span className="font-medium">{intent.action}</span>{" "}
                       <span className="text-muted-foreground">{intent.target}</span>
-                      {intent.confidence !== undefined && (
+                      {intent.implicit && (
+                        <span className="ml-2 text-xs italic text-muted-foreground">(implicit)</span>
+                      )}
+                      {pct(intent.confidence) && (
                         <Badge variant="outline" className="ml-2 text-xs">
-                          {Math.round(intent.confidence * 100)}%
+                          {pct(intent.confidence)}
                         </Badge>
+                      )}
+                      {intent.dependency && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          depends on: {intent.dependency}
+                        </p>
                       )}
                     </div>
                   </li>
@@ -173,18 +232,18 @@ export default function PdeDetailPage() {
       )}
 
       {/* Context Requirements */}
-      {result.context && (
+      {context && (
         <section>
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Context Requirements</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {result.context.filesNeeded && result.context.filesNeeded.length > 0 && (
+              {context.files_needed && context.files_needed.length > 0 && (
                 <div>
                   <p className="text-sm font-medium mb-1">Files Needed</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {result.context.filesNeeded.map((f, i) => (
+                    {context.files_needed.map((f, i) => (
                       <Badge key={i} variant="secondary" className="text-xs font-mono">
                         {f}
                       </Badge>
@@ -192,11 +251,11 @@ export default function PdeDetailPage() {
                   </div>
                 </div>
               )}
-              {result.context.toolsRequired && result.context.toolsRequired.length > 0 && (
+              {context.tools_required && context.tools_required.length > 0 && (
                 <div>
                   <p className="text-sm font-medium mb-1">Tools Required</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {result.context.toolsRequired.map((t, i) => (
+                    {context.tools_required.map((t, i) => (
                       <Badge key={i} variant="outline" className="text-xs">
                         {t}
                       </Badge>
@@ -204,11 +263,11 @@ export default function PdeDetailPage() {
                   </div>
                 </div>
               )}
-              {result.context.assumptions && result.context.assumptions.length > 0 && (
+              {context.assumptions && context.assumptions.length > 0 && (
                 <div>
                   <p className="text-sm font-medium mb-1">Assumptions</p>
                   <ul className="text-sm text-muted-foreground space-y-1">
-                    {result.context.assumptions.map((a, i) => (
+                    {context.assumptions.map((a, i) => (
                       <li key={i}>• {a}</li>
                     ))}
                   </ul>
@@ -220,18 +279,18 @@ export default function PdeDetailPage() {
       )}
 
       {/* Expected Outputs */}
-      {result.expectedOutputs && (
+      {outputs && (
         <section>
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-lg">Expected Outputs</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {result.expectedOutputs.artifacts && result.expectedOutputs.artifacts.length > 0 && (
+              {outputs.artifacts && outputs.artifacts.length > 0 && (
                 <div>
                   <p className="text-sm font-medium mb-1">Artifacts</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {result.expectedOutputs.artifacts.map((a, i) => (
+                    {outputs.artifacts.map((a, i) => (
                       <Badge key={i} variant="secondary" className="text-xs font-mono">
                         {a}
                       </Badge>
@@ -239,26 +298,51 @@ export default function PdeDetailPage() {
                   </div>
                 </div>
               )}
-              {result.expectedOutputs.updates && result.expectedOutputs.updates.length > 0 && (
+              {outputs.updates && outputs.updates.length > 0 && (
                 <div>
                   <p className="text-sm font-medium mb-1">Updates</p>
                   <ul className="text-sm text-muted-foreground space-y-1">
-                    {result.expectedOutputs.updates.map((u, i) => (
+                    {outputs.updates.map((u, i) => (
                       <li key={i}>• {u}</li>
                     ))}
                   </ul>
                 </div>
               )}
-              {result.expectedOutputs.communications && result.expectedOutputs.communications.length > 0 && (
+              {outputs.communications && outputs.communications.length > 0 && (
                 <div>
                   <p className="text-sm font-medium mb-1">Communications</p>
                   <ul className="text-sm text-muted-foreground space-y-1">
-                    {result.expectedOutputs.communications.map((c, i) => (
+                    {outputs.communications.map((c, i) => (
                       <li key={i}>• {c}</li>
                     ))}
                   </ul>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </section>
+      )}
+
+      {/* Folder artifacts */}
+      {artifacts && artifacts.length > 0 && (
+        <section>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">
+                Artifacts{" "}
+                <span className="text-sm font-normal text-muted-foreground">({artifacts.length})</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="text-sm space-y-1">
+                {artifacts.map((a) => (
+                  <li key={a.path} className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono truncate" title={a.path}>{a.name}</span>
+                    <Badge variant="outline" className="text-[10px] shrink-0">{a.kind}</Badge>
+                    <span className="text-xs text-muted-foreground shrink-0">{formatBytes(a.size_bytes)}</span>
+                  </li>
+                ))}
+              </ul>
             </CardContent>
           </Card>
         </section>
@@ -292,16 +376,16 @@ export default function PdeDetailPage() {
                 </div>
               )}
 
-              {validation.threeUniverseAnalysis && (
+              {validation.threePerspectiveAnalysis && (
                 <div>
-                  <p className="text-sm font-medium mb-1">Three-Universe Analysis</p>
+                  <p className="text-sm font-medium mb-1">Three-Perspective Analysis</p>
                   <div className="grid gap-2 sm:grid-cols-3">
-                    {Object.entries(validation.threeUniverseAnalysis).map(([universe, analysis]) => (
+                    {Object.entries(validation.threePerspectiveAnalysis).map(([perspective, analysis]) => (
                       <div
-                        key={universe}
+                        key={perspective}
                         className="rounded-md border p-3 text-sm"
                       >
-                        <p className="font-medium capitalize mb-1">{universe}</p>
+                        <p className="font-medium capitalize mb-1">{perspective}</p>
                         <p className="text-muted-foreground text-xs">{String(analysis)}</p>
                       </div>
                     ))}
@@ -309,14 +393,17 @@ export default function PdeDetailPage() {
                 </div>
               )}
 
-              {validation.questions && validation.questions.length > 0 && (
+              {openQuestions.length > 0 && (
                 <div>
                   <p className="text-sm font-medium mb-1">Open Questions</p>
                   <ul className="text-sm text-muted-foreground space-y-1">
-                    {validation.questions.map((q, i) => (
+                    {openQuestions.map((q, i) => (
                       <li key={i} className="flex items-start gap-1.5">
                         <span className="text-amber-500">?</span>
-                        {q}
+                        <span>
+                          <span className="text-xs uppercase tracking-wide mr-1.5 opacity-70">{q.kind}</span>
+                          {q.text}
+                        </span>
                       </li>
                     ))}
                   </ul>

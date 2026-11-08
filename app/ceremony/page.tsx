@@ -1,13 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ReturnLink } from "@/components/community/return-link";
 import {
   DIRECTIONS,
   DIRECTION_COLORS,
   type DirectionName,
 } from "@medicine-wheel/ontology-core";
 import { DirectionPanel } from "@/components/ceremony/DirectionPanel";
+import { CeremonyList } from "@/components/ceremony/ceremony-list";
+import {
+  EMPTY_LIST_CONTEXT,
+  holdCeremonies,
+  readListContext,
+  type CeremonyListContext,
+  type CeremonyRecord,
+} from "@/lib/ceremony-view";
 
 function CeremonyNav({ active }: { active: string }) {
   const links = [
@@ -35,6 +44,66 @@ function CeremonyNav({ active }: { active: string }) {
 }
 
 export { CeremonyNav };
+
+/** What is happening on the wheel now: the latest ceremonies, each saying what it is about, and the doors onward. */
+function LiveOnTheWheel() {
+  const [live, setLive] = useState<{ ceremonies: CeremonyRecord[]; context: CeremonyListContext; total?: number } | null>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    // A few more than are shown: closings fold into the ceremonies they close.
+    fetch("/api/ceremony/list?limit=12")
+      .then((r) => r.json())
+      .then((d) => setLive({ ceremonies: Array.isArray(d?.ceremonies) ? d.ceremonies : [], context: readListContext(d), total: d?.total }))
+      .catch(() => setLive({ ceremonies: [], context: EMPTY_LIST_CONTEXT }));
+    fetch("/api/identity/me", { credentials: "include" }).then((r) => setSignedIn(r.ok)).catch(() => setSignedIn(false));
+  }, []);
+  const open = live ? holdCeremonies(live.ceremonies).filter((h) => h.open).length : 0;
+  const door = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs hover:bg-secondary transition-colors";
+
+  return (
+    <section className="w-full max-w-2xl rounded-lg border bg-card/50 p-4 space-y-3" aria-labelledby="live-heading">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="live-heading" className="font-medium flex items-center gap-2">
+            <span aria-hidden="true">🔥</span> Live on the wheel
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5">
+            {live?.total !== undefined && <span>{live.total} ceremonies</span>}
+            {live?.total !== undefined && open > 0 && <span aria-hidden="true">·</span>}
+            {open > 0 && (
+              <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-yellow-400">
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-current" aria-hidden="true" />
+                {open} open among the latest
+              </span>
+            )}
+            {live && live.total === undefined && open === 0 && <span>The latest held</span>}
+          </p>
+        </div>
+        <nav className="flex flex-wrap gap-1.5" aria-label="Onward">
+          <Link href="/ceremony/ceremonies" className={door}><span aria-hidden="true">📜</span> All ceremonies</Link>
+          <Link href="/circles" className={door}><span aria-hidden="true">⭕</span> Circles</Link>
+          {signedIn ? (
+            <Link href="/me" className={door}><span aria-hidden="true">👤</span> Me</Link>
+          ) : (
+            <ReturnLink className={door}><span aria-hidden="true">👤</span> Sign in</ReturnLink>
+          )}
+        </nav>
+      </div>
+      {!live ? (
+        <p className="text-sm text-muted-foreground">Asking the wheel…</p>
+      ) : (
+        <CeremonyList
+          ceremonies={live.ceremonies}
+          context={live.context}
+          limit={6}
+          showEpisode
+          hideSummary
+          emptyText={signedIn === false ? "Sign in to see the ceremonies of your circles." : "The wheel is quiet, or unreachable."}
+        />
+      )}
+    </section>
+  );
+}
 
 export default function CeremonyWheelPage() {
   const [selected, setSelected] = useState<DirectionName | null>(null);
@@ -78,6 +147,8 @@ export default function CeremonyWheelPage() {
             teachings, ceremonies, and relational obligations.
           </p>
         </div>
+
+        <LiveOnTheWheel />
 
         {/* SVG Medicine Wheel */}
         <div className="relative">

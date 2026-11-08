@@ -1,5 +1,10 @@
 "use client"
 
+import { ink } from "@/lib/ui-ink"
+
+/** The cockpit's head ground, where the badge sits (pane-inspector.tsx `.tide-inspector__head`). */
+const GROUND = "#141414"
+
 const DOMAIN_COLORS: Record<string, string> = {
   miadi: "#FFD700",
   aureon: "#DC143C",
@@ -10,13 +15,13 @@ const DOMAIN_COLORS: Record<string, string> = {
 }
 
 export function domainColor(id: string | null): string {
-  if (!id) return "#404040"
+  if (!id) return "#8a8a8a"  // no domain: readable on the cockpit grounds (5.2:1 on #171717), never #404040
   return DOMAIN_COLORS[id] ?? "#5a9ec6"
 }
 
 export function DomainBadge({ domainId, confidence }: { domainId: string | null; confidence?: number }) {
   const color = domainColor(domainId)
-  const label = domainId ?? "unknown"
+  const label = domainId ?? "no domain"
   const sig =
     confidence === undefined ? null :
     confidence >= 100 ? "EXPLICIT" :
@@ -35,9 +40,9 @@ export function DomainBadge({ domainId, confidence }: { domainId: string | null;
         fontFamily: "monospace", fontSize: 11,
       }}
     >
-      <span style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0 }} />
-      <span style={{ color }}>{label}</span>
-      {sig && <span style={{ color: "#686868", fontSize: 9 }}>{sig}</span>}
+      <span style={{ width: 6, height: 6, borderRadius: "50%", background: ink(color, GROUND, 3), flexShrink: 0 }} />
+      <span style={{ color: ink(color, GROUND) }}>{label}</span>
+      {sig && <span style={{ color: "#8a8a8a", fontSize: 9 }}>{sig}</span>}
     </span>
   )
 }

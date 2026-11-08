@@ -13,6 +13,7 @@ import {
 } from "@/lib/pr-review-session"
 import { Redis } from "@upstash/redis"
 import type { FeedbackRequest, PRReviewWorkItem } from "@/types/pr-review"
+import { requireApiAccess } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL!,
@@ -23,6 +24,8 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ owner: string; repo: string; number: string }> }
 ) {
+  const denied = await requireApiAccess(request, { write: true })
+  if (denied) return denied
   try {
     const { owner, repo, number: numStr } = await params
     const prNumber = parseInt(numStr, 10)

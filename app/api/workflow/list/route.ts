@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis"
+import { isWriterRequest } from "@/lib/api-access"
 
 // Initialize Redis client using environment variables
 const redis = new Redis({
@@ -8,27 +9,15 @@ const redis = new Redis({
 
 
 // Validate the token (require writer token)
-function validateWriterToken(request: Request): boolean {
-  // Get the Authorization header
-  const authHeader = request.headers.get("Authorization")
-
-  // Check if the header exists and starts with "Bearer "
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
-
-  // Extract the token
-  const token = authHeader.substring(7) // Remove "Bearer " prefix
-
-  // For workflow operations, require writer permission
-  return token === process.env.ITERAX_TOKEN_WRITER
+async function validateWriterToken(request: Request): Promise<boolean> {
+  return isWriterRequest(request)
 }
 
 // GET endpoint to list workflow runs
 export async function GET(request: Request) {
   try {
     // Validate the token
-    if (!validateWriterToken(request)) {
+    if (!(await validateWriterToken(request))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized",

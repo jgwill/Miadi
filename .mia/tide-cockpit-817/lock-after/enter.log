@@ -1,0 +1,8 @@
+can't find session: tide-enter-probe-261019
+probe pane %185
+Shift+Enter keeps the text in the box: "first line\nsecond line" | status: ""
+Enter sent: "✓ sent + Enter · %185" | box emptied: true
+the shell ran it: true
+after ↑: "↑ pressed · %185" | view: screen
+after ⏎: "⏎ pressed · %185" | the shell ran it twice: true
+probe session removed: true

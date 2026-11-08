@@ -1,10 +1,24 @@
 import path from "node:path"
 import { MarkdownContent } from "@/app/components/markdown-content"
+import { assetHref } from "./asset-types"
+import { accessDoor } from "@/components/community/access-door"
+import { isPublicChronicleFile } from "@/lib/chronicle-audience"
 import { loadViewFile } from "./file-loader"
-import { rewriteFileLinksInHtml } from "./rewrite-file-links"
+import { mintViewAssetKey, VIEW_PERMISSION } from "./viewer-access"
 
 export async function ViewFilePage({ requestedPath }: { requestedPath?: string }) {
+  // The roots hold this private checkout and home scratchpads, so the viewer is
+  // for admins and editors; a file a public episode room already shows stays
+  // public. Only someone who passed the gate gets the asset key, which opens
+  // the framed page's directory for six hours (jgwill/Miadi#712).
+  const publicFile = Boolean(requestedPath) && isPublicChronicleFile(requestedPath!)
+  if (!publicFile) {
+    const door = await accessDoor({ permission: VIEW_PERMISSION }, "The file viewer reads this host's working folders.")
+    if (door) return door
+  }
   const file = await loadViewFile(requestedPath)
+  // Scoped to the framed page's directory (app/v/viewer-access.ts).
+  const assetKey = publicFile || !("filePath" in file) ? null : mintViewAssetKey(path.dirname(file.filePath))
 
   return (
     <main className="min-h-screen bg-white text-gray-950 dark:bg-gray-950 dark:text-gray-50">
@@ -31,6 +45,15 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
         >
           View
         </button>
+        {file.kind === "html" || file.kind === "markdown" ? (
+          // /e checks who may edit; this only offers the door (jgwill/Miadi#710).
+          <a
+            href={`/e?p=${encodeURIComponent(file.filePath)}`}
+            className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800"
+          >
+            Edit
+          </a>
+        ) : null}
       </form>
 
       {file.kind === "empty" ? (
@@ -43,11 +66,16 @@ export async function ViewFilePage({ requestedPath }: { requestedPath?: string }
           {file.message}
         </section>
       ) : file.kind === "html" ? (
+        // `src`, never `srcDoc`: a document handed to srcDoc has no URL, so its
+        // stylesheet, its modules, its audio and its captions have nothing to
+        // resolve against and silently fail. Served from /v/asset it carries its
+        // own directory as a base, and the page runs as authored.
         <iframe
           title={path.basename(file.filePath)}
-          srcDoc={rewriteFileLinksInHtml(file.content)}
+          src={assetHref(file.filePath, assetKey)}
           className="h-[calc(100vh-58px)] w-full border-0 bg-white"
-          sandbox="allow-forms allow-modals allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
+          allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
+          sandbox="allow-downloads allow-scripts"
         />
       ) : (
         <article className="mx-auto max-w-5xl px-4 py-8">

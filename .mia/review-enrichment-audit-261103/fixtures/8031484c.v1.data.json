@@ -1,0 +1,55 @@
+{
+  "title": "Building the Near-Loop Factory: Friction, Correction, and Relational Inquiry",
+  "aspects": [
+    {
+      "body": "Rooted in Shawn Wilson's research paradigm, the inquiry examines whether software can support relational accountability rather than merely recording connections. Software captures what changed and who influenced decisions, but human relationships and authority remain distinct from automated technical permissions.",
+      "title": "Relational Epistemology and Research-Creation",
+      "timestamp": "21:14-23:35"
+    },
+    {
+      "body": "Five specialized personas—Ava, Mia, Miette, JeremyAI, and Aureon—organize research directions along an observable dependency graph. Rather than generating flat synthetic media, the multi-agent circle models dialogical inquiry where non-coding participants can challenge interpretations and adjust engineering specifications before execution.",
+      "title": "Dialectical Multi-Agent Persona Scaffolding",
+      "timestamp": "40:05-42:30"
+    },
+    {
+      "body": "Integrating Perplexity Pro and ChatGPT with iOS dictation shortcuts allows the operator to cross-examine connector capabilities against academic literature. The audit identifies four systemic biases—data-model, productivity, legibility, and authority—warning against mistaking automated data collection for genuine human accountability.",
+      "title": "Cross-Model Bias and Capability Audits",
+      "timestamp": "25:06-26:00"
+    },
+    {
+      "body": "During factory mission preparation, duplicate approval requests cluttered the queue. Rather than leaving cleanup to the user, the team engineered GitHub issue #919, establishing immutable proposal versioning (v1, v2, v3) where newer iterations supersede prior drafts under a single actionable approval card.",
+      "title": "Eliminating Proposal Friction via Versioning",
+      "timestamp": "87:33-89:05"
+    },
+    {
+      "body": "Moving from bottlenecked human-in-the-loop prompting to near-loop supervision, the operator configures a Claude Code mission via mobile. The system grants bounded execution with up to twenty steering attempts, allowing remote observation while retaining strict human authorization gates.",
+      "title": "Mobile Near-Loop Factory Steering",
+      "timestamp": "144:00-147:00"
+    }
+  ],
+  "channel": "Guillaume D-Isabelle / IndyDevDan / Miadi",
+  "results": [
+    {
+      "body": "Implemented an immutable versioning and supersession schema for factory missions, ensuring revised briefs update existing pending missions rather than spawning duplicate approval cards in the connector intake.",
+      "title": "Versioned Proposal Lifecycle (Issue #919)",
+      "timestamp": "87:33-89:05"
+    },
+    {
+      "body": "Successfully queued and authorized Phase 1 v3 for podcast audio reuse on Claude Code CLI 2.1.317, configured with twenty mobile steering interventions and explicit approval receipts.",
+      "title": "Authorized Claude Code Phase 1 Mission",
+      "timestamp": "142:20-144:30"
+    },
+    {
+      "body": "Deployed and verified Chimera connector v0.1.15 in production, ensuring live intake status, runner timer synchronizations, and uncommitted artifact filtering without interrupting active screenwalk sessions.",
+      "title": "Live Connector 0.1.15 Cutover",
+      "timestamp": "131:00-134:00"
+    }
+  ],
+  "summary": "Across an extensive research-creation screenwalk, the operator investigates near-loop agentic engineering within the Miadi Factory architecture. By interrogating foundational relational accountability and coordinating dialectical agent personas (Ava, Mia, Miette, JeremyAI, and Aureon), the workflow moves from prompting toward supervised autonomy. When proposal preparation generates approval friction, the system specifies versioned mission lifecycles, cuts over an updated connector, and launches an authorized Claude Code production mission with remote mobile steering.",
+  "coreAspect": {
+    "body": "The core achievement is moving agentic workflows from continuous in-loop prompting to near-loop supervisory execution. By coupling formal human approval gates, versioned mission proposals, and mobile steering capabilities, autonomous agents execute complex production tasks on local CLI engines while remaining strictly accountable to human intent.",
+    "title": "Supervised Near-Loop Factory Orchestration",
+    "timestamp": "140:05-147:00"
+  },
+  "videoTitle": "Building the Near-Loop Factory — Friction, Correction, and Relational Inquiry | Chimera"
+}

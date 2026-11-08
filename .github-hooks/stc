@@ -7,6 +7,11 @@
 BOT_NAME=${1:-"unknown"}
 PAYLOAD=$(cat)
 
+# Every write to the Miadi API needs the writer token, even from this machine, since
+# jgwill/Miadi#657 (2026-09-20). This hook inherits it from the server's environment.
+# Without it each chart call below answered 401 and, being silent, lost every write.
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
+
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 LOG_FILE="/a/src/logs.miadi.log"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,13 +20,24 @@ REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 # Configuration: Auto-commit charts (default: disabled)
 AUTO_COMMIT_CHARTS="${AUTO_COMMIT_CHARTS:-false}"
 
+# THE SUBJECT — whatever surface carried the matter to this seat. Prefers the
+# STC_SUBJECT_* environment the server sets when it routed a mention
+# (lib/stc-bot-detector.ts::getHookEnv); falls back to the same jq this file has
+# always used, so every existing caller — including .github-hooks/issues, which
+# sets no subject at all — produces byte-identical values.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/stc-subject.sh
+. "$SCRIPT_DIR/lib/stc-subject.sh" 2>/dev/null || true
+stc_subject_load "$PAYLOAD"
+
 # Extract common event information
 EVENT_TYPE=$(echo "$PAYLOAD" | jq -r '.eventType // "unknown"')
 REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown"')
-ISSUE_NUMBER=$(echo "$PAYLOAD" | jq -r '.issue.number // 0')
-ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // "Untitled"')
+ISSUE_NUMBER="$STC_SUBJECT_ISSUE_NUMBER"
+ISSUE_TITLE="${STC_SUBJECT_TITLE:-Untitled}"
 COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // .sender.login // "unknown"')
-COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 500)
+[ "$COMMENT_AUTHOR" = "unknown" ] && [ -n "$STC_SUBJECT_AUTHOR" ] && COMMENT_AUTHOR="$STC_SUBJECT_AUTHOR"
+COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 500)
 PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // ""')
 
 # ── Milestone detection for chart routing ──
@@ -173,17 +189,26 @@ STCGOAL_TEMPLATE
       STC_FILE="STCISSUE.md"
       if [ -f "$STC_FILE" ]; then
         echo "   ✓ Found $STC_FILE - appending issue link" | tee -a "$WEBHOOK_OUTPUT_FILE"
+        # The link is the subject's OWN url. Building
+        # ".../issues/${ISSUE_NUMBER}" unconditionally produced
+        # ".../issues/0" for every non-issue surface — a well-formed,
+        # clickable URL pointing at nothing, which a reader cannot tell from a
+        # real one by looking at it.
+        SUBJECT_LINK="${STC_SUBJECT_URL:-}"
+        [ -z "$SUBJECT_LINK" ] && [ "$STC_SUBJECT_KIND" = "issue" ] && \
+          SUBJECT_LINK="https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}"
         ISSUE_ENTRY="
-## Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE}
+## ${STC_SUBJECT_LABEL} - ${ISSUE_TITLE}
 
 - **Repository**: ${REPO_FULL_NAME}
+- **Surface**: ${STC_SUBJECT_KIND}
 - **State**: open
 - **Category**: technical
 - **Logged**: $(date -u +%Y-%m-%dT%H:%M:%SZ)
-- **GitHub Link**: https://github.com/${REPO_FULL_NAME}/issues/${ISSUE_NUMBER}
+- **Link**: ${SUBJECT_LINK:-(none)}
 
 ### Current Reality
-${COMMENT_BODY:-Issue being tracked via @stcissue bot.}
+${COMMENT_BODY:-Matter being tracked via @stcissue bot.}
 "
         echo "$ISSUE_ENTRY" >> "$STC_FILE"
         echo "   ✓ Appended issue to $STC_FILE" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -333,11 +358,11 @@ STCKIN_TEMPLATE
 fi
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# WORKSPACE CHART MANAGEMENT - Initialize/update coaia-narrative chart
+# WORKSPACE CHARTS - commit the checkout's .coaia/ when autoSync asks
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
-  echo "📊 Managing workspace coaia-narrative chart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
+  echo "📊 Workspace charts..." | tee -a "$WEBHOOK_OUTPUT_FILE"
   
   # Build chart name JSON fragment for milestone-aware routing
   CHART_NAME_JSON=""
@@ -348,61 +373,44 @@ if [ "$WORKSPACE_EXISTS" = "true" ] && [ -d "$WORKSPACE_PATH" ]; then
   # Check workspace autoSync config for this bot
   WORKSPACE_AUTO_SYNC=$(echo "$WORKSPACE_INFO" | jq -r ".workspace.bots.${BOT_NAME}.autoSync // false")
   
-  # Initialize chart if it doesn't exist
-  CHART_INIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
-    -H "Content-Type: application/json" \
-    -d "{\"action\": \"initialize\", \"repository\": \"$REPO_FULL_NAME\"$CHART_NAME_JSON}" 2>/dev/null)
-  
-  CHART_INIT_SUCCESS=$(echo "$CHART_INIT_RESPONSE" | jq -r '.success // false')
-  if [ "$CHART_INIT_SUCCESS" = "true" ]; then
-    CHART_LABEL="${CHART_NAME:-default}"
-    echo "   ✓ Chart ready for $REPO_FULL_NAME (chart: $CHART_LABEL)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    
-    # Add observation about this webhook event
-    # Dedup: When a new issue is created inside a milestone, GitHub fires BOTH
-    # issues.opened and issues.milestoned. Skip the opened observation when the
-    # issue already has a milestone — the milestoned event will write it instead.
-    SKIP_OBSERVATION=false
-    if [ "$WEBHOOK_ACTION" = "opened" ] && [ -n "$MILESTONE_NUMBER" ]; then
-      SKIP_OBSERVATION=true
-      echo "   ℹ️  Skipping opened observation (issue has milestone — milestoned event will write it)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    fi
+  # The bots write no chart line (P2, jgwill/Miadi#679). They used to create
+  # <owner>-<repo>.jsonl (or milestone-N-<owner>-<repo>.jsonl) and append
+  # "@bot triggered: …" to its current reality on every mention, which made those
+  # files event logs no reader could project. What a mention concerns is recorded
+  # where it belongs: an issue's events, comments and sub-issues on the issue's own
+  # chart, through coaia-narrative's writer (the issues, issue_comment and
+  # sub_issues hooks), and a steer on the chart the seat is handed (P3). A mention
+  # on a commit or a pull request is kept in the STC*.md files and the logs above.
+  echo "   ⓘ No chart line from @${BOT_NAME}: an issue's own chart holds what happened to it" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-    if [ "$SKIP_OBSERVATION" = "false" ]; then
-      OBSERVATION="@${BOT_NAME} triggered: Issue #${ISSUE_NUMBER} - ${ISSUE_TITLE} (${EVENT_TYPE})"
-      curl -s -X POST http://localhost:3335/api/stc/charts \
-        -H "Content-Type: application/json" \
-        -d "{\"action\": \"add-observation\", \"repository\": \"$REPO_FULL_NAME\", \"observation\": \"$(echo "$OBSERVATION" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" >/dev/null 2>&1
-      
-      echo "   ✓ Chart observation added" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    fi
+  # Auto-commit: enabled if env var is true OR workspace autoSync is true
+  SHOULD_COMMIT="false"
+  if [ "$AUTO_COMMIT_CHARTS" = "true" ]; then
+    SHOULD_COMMIT="true"
+  elif [ "$WORKSPACE_AUTO_SYNC" = "true" ]; then
+    SHOULD_COMMIT="true"
+  fi
+  
+  if [ "$SHOULD_COMMIT" = "true" ]; then
+    # The "[coaia]" prefix is load-bearing, not decoration: this commit is
+    # committed AND PUSHED by lib/stc/chart-commit.ts, its text contains
+    # "@${BOT_NAME}", and the push comes back as a webhook. The marker is what
+    # lib/stc-bot-detector.ts excludes on, and without it the platform steers
+    # itself in a loop. Do not remove it.
+    COMMIT_MSG="[coaia] @${BOT_NAME} ${STC_SUBJECT_LABEL} - ${EVENT_TYPE}"
+    COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts -H "$MIADI_AUTH_HEADER" \
+      -H "Content-Type: application/json" \
+      -d "{\"action\": \"commit\", \"repository\": \"$REPO_FULL_NAME\", \"message\": \"$(echo "$COMMIT_MSG" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" 2>/dev/null)
     
-    # Auto-commit: enabled if env var is true OR workspace autoSync is true
-    SHOULD_COMMIT="false"
-    if [ "$AUTO_COMMIT_CHARTS" = "true" ]; then
-      SHOULD_COMMIT="true"
-    elif [ "$WORKSPACE_AUTO_SYNC" = "true" ]; then
-      SHOULD_COMMIT="true"
-    fi
-    
-    if [ "$SHOULD_COMMIT" = "true" ]; then
-      COMMIT_MSG="[coaia] @${BOT_NAME} Issue #${ISSUE_NUMBER} - ${EVENT_TYPE}"
-      COMMIT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/stc/charts \
-        -H "Content-Type: application/json" \
-        -d "{\"action\": \"commit\", \"repository\": \"$REPO_FULL_NAME\", \"message\": \"$(echo "$COMMIT_MSG" | sed 's/"/\\"/g')\"$CHART_NAME_JSON}" 2>/dev/null)
-      
-      COMMIT_SUCCESS=$(echo "$COMMIT_RESPONSE" | jq -r '.success // false')
-      COMMIT_MESSAGE=$(echo "$COMMIT_RESPONSE" | jq -r '.message // "unknown"')
-      if [ "$COMMIT_SUCCESS" = "true" ]; then
-        echo "   ✓ $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
-      else
-        echo "   ⚠ Auto-commit: $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
-      fi
+    COMMIT_SUCCESS=$(echo "$COMMIT_RESPONSE" | jq -r '.success // false')
+    COMMIT_MESSAGE=$(echo "$COMMIT_RESPONSE" | jq -r '.message // "unknown"')
+    if [ "$COMMIT_SUCCESS" = "true" ]; then
+      echo "   ✓ $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
     else
-      echo "   ⓘ Auto-commit disabled (workspace.bots.${BOT_NAME}.autoSync=false)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+      echo "   ⚠ Auto-commit: $COMMIT_MESSAGE" | tee -a "$WEBHOOK_OUTPUT_FILE"
     fi
   else
-    echo "   ⚠ Chart initialization skipped (API unavailable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+    echo "   ⓘ Auto-commit disabled (workspace.bots.${BOT_NAME}.autoSync=false)" | tee -a "$WEBHOOK_OUTPUT_FILE"
   fi
   
   echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
@@ -412,16 +420,37 @@ fi
 # REDIS STORAGE - Store mention for monitoring/reporting
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-ISSUE_TITLE=$(echo "$PAYLOAD" | jq -r '.issue.title // ""')
-COMMENT_BODY=$(echo "$PAYLOAD" | jq -r '.comment.body // ""' | head -c 200)
+ISSUE_TITLE="$STC_SUBJECT_TITLE"
+# A commit body carries the sha, the branch, the pusher and the files the triage
+# has to look at. An issue body carries the whole matter — measured 2026-08-13 on
+# jgwill/Miadi#604 and #605, both over 10,000 characters, both arriving as a title.
+# 200 characters is an excerpt; a seat cannot triage an excerpt.
+#
+# The budget, measured across all 309 dispatches 2026-07-25..08-13 (jgwill/Miadi#605):
+# prompt length min 1572 / median 2187 / max 5127, against prepareForTmux's
+# maxChars 6000 — which has therefore never truncated anything. The stcissue
+# boilerplate floor is 2652, so a 3000-character body lands at ~5652, inside the
+# budget, and anything longer degrades by truncation rather than by loss.
+if [ "$STC_SUBJECT_KIND" = "commit" ]; then
+  COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 1200)
+else
+  COMMENT_BODY=$(printf '%s' "$STC_SUBJECT_BODY" | head -c 3000)
+fi
 COMMENT_AUTHOR=$(echo "$PAYLOAD" | jq -r '.comment.author // "unknown"')
+[ "$COMMENT_AUTHOR" = "unknown" ] && [ -n "$STC_SUBJECT_AUTHOR" ] && COMMENT_AUTHOR="$STC_SUBJECT_AUTHOR"
 PR_NUMBER=$(echo "$PAYLOAD" | jq -r '.pullRequest.number // ""')
 TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
 MENTION_ID="stc_$(date +%s)000_${BOT_NAME}"
 WEBHOOK_KEY="${WEBHOOK_STRUCTURED_KEY:-unknown}"
 
 # Determine context
-if [ "$EVENT_TYPE" = "issue_comment" ]; then
+if [ "$STC_SUBJECT_KIND" = "commit" ]; then
+  # First, and by the SUBJECT rather than by the event type. A commit-borne
+  # mention arrives with eventType "push", which matched none of the tests below
+  # and fell all the way through to CONTEXT="pr" — the same class of bug the two
+  # comments further down were written about.
+  CONTEXT="commit"
+elif [ "$EVENT_TYPE" = "issue_comment" ]; then
   CONTEXT="comment"
 elif case "$EVENT_TYPE" in issues*) true ;; *) false ;; esac && [ "$WEBHOOK_ACTION" = "assigned" ]; then
   # Prefix match, not equality. `.github-hooks/issues` rewrites the event type
@@ -440,7 +469,7 @@ else
   CONTEXT="pr"
 fi
 
-# Three-universe interpretations
+# Three-perspective interpretations
 case "$BOT_NAME" in
   "stcgoal")
     ENGINEER_INTERP="Goal tracking system activated"
@@ -469,43 +498,48 @@ case "$BOT_NAME" in
     ;;
 esac
 
-# Create mention JSON
-MENTION_JSON=$(cat <<EOF
-{
-  "id": "$MENTION_ID",
-  "bot": "$BOT_NAME",
-  "timestamp": "$TIMESTAMP",
-  "context": "$CONTEXT",
-  "event_type": "$EVENT_TYPE",
-  "event_id": "${WEBHOOK_EVENT_ID:-unknown}",
-  "repository": "$REPO_FULL_NAME",
-  "issue_number": $ISSUE_NUMBER,
-  "issue_title": "$(echo "$ISSUE_TITLE" | sed 's/"/\\"/g')",
-  "pr_number": $PR_NUMBER,
-  "comment_body": "$(echo "$COMMENT_BODY" | sed 's/"/\\"/g')",
-  "author": "$COMMENT_AUTHOR",
-  "webhook_key": "$WEBHOOK_KEY",
-  "interpretations": {
-    "engineer": "$ENGINEER_INTERP",
-    "ceremony": "$CEREMONY_INTERP",
-    "story_engine": "$STORY_INTERP"
-  },
-  "processed": true,
-  "actions_taken": ["logged", "stored"]
-}
-EOF
-)
+# Create mention JSON. jq builds it: the hand-written heredoc it replaces wrote
+# `"pr_number": ,` whenever the mention was not on a pull request, and a body
+# with a newline was invalid as well, so the store answered 500 "Failed to store
+# mention" on nearly every mention (seen 2026-10-12).
+MENTION_JSON=$(jq -n \
+  --arg id "$MENTION_ID" \
+  --arg bot "$BOT_NAME" \
+  --arg timestamp "$TIMESTAMP" \
+  --arg context "$CONTEXT" \
+  --arg event_type "$EVENT_TYPE" \
+  --arg event_id "${WEBHOOK_EVENT_ID:-unknown}" \
+  --arg repository "$REPO_FULL_NAME" \
+  --arg issue_number "$ISSUE_NUMBER" \
+  --arg issue_title "$ISSUE_TITLE" \
+  --arg pr_number "$PR_NUMBER" \
+  --arg comment_body "$COMMENT_BODY" \
+  --arg author "$COMMENT_AUTHOR" \
+  --arg webhook_key "$WEBHOOK_KEY" \
+  --arg engineer "$ENGINEER_INTERP" \
+  --arg ceremony "$CEREMONY_INTERP" \
+  --arg story_engine "$STORY_INTERP" \
+  '{id:$id, bot:$bot, timestamp:$timestamp, context:$context,
+    event_type:$event_type, event_id:$event_id, repository:$repository,
+    issue_title:$issue_title, comment_body:$comment_body, author:$author,
+    webhook_key:$webhook_key,
+    interpretations:{engineer:$engineer, ceremony:$ceremony, story_engine:$story_engine},
+    processed:true, actions_taken:["logged","stored"]}
+   + (if ($issue_number|test("^[0-9]+$")) then {issue_number:($issue_number|tonumber)} else {} end)
+   + (if ($pr_number|test("^[0-9]+$")) then {pr_number:($pr_number|tonumber)} else {} end)')
 
-# Store via API (background)
-# The writer token is required in production and its absence would be invisible
-# here, since this curl is backgrounded. Failures now land in the webhook log
-# instead of /dev/null. See jgwill/Miadi#556.
-(curl -sS -X POST http://localhost:3335/api/stc/store-mention \
+# Store via API (background). Only a failure is written, on its own line: the
+# response used to be appended raw, mid-way through whatever line came next.
+# The writer token is required in production. See jgwill/Miadi#556.
+(STORE_OUT=$(curl -sS -m 15 -w '\n%{http_code}' -X POST http://localhost:3335/api/stc/store-mention \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer ${ITERAX_TOKEN_WRITER}" \
-  -d "$MENTION_JSON" >>"$WEBHOOK_OUTPUT_FILE" 2>&1) &
+  -H "Authorization: Bearer ${MIADI_API_TOKEN_WRITER}" \
+  -d "$MENTION_JSON" 2>&1)
+ STORE_CODE="${STORE_OUT##*$'\n'}"
+ [ "$STORE_CODE" = "200" ] || \
+   echo "   ⚠ Mention $MENTION_ID not stored (http $STORE_CODE): $(printf '%s' "${STORE_OUT%$'\n'*}" | head -c 300)" >>"$WEBHOOK_OUTPUT_FILE") &
 
-echo "💾 Stored mention: $MENTION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "💾 Storing mention: $MENTION_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # STEERING - Hand the mention to the agent in the tmux session
@@ -527,12 +561,20 @@ STEER_REQUEST=$(jq -n \
   --arg action "$WEBHOOK_ACTION" \
   --arg context "$CONTEXT" \
   --arg mention_id "$MENTION_ID" \
+  --arg subject_kind "$STC_SUBJECT_KIND" \
+  --arg subject_id "$STC_SUBJECT_ID" \
+  --arg subject_ref "$STC_SUBJECT_REF" \
+  --arg subject_title "$STC_SUBJECT_TITLE" \
+  --arg subject_url "$STC_SUBJECT_URL" \
   --argjson issue_number "${ISSUE_NUMBER:-0}" \
   --argjson pr_number "${PR_NUMBER:-0}" \
   '{bot:$bot, repository:$repository, issue_number:$issue_number,
     issue_title:$issue_title, pr_number:$pr_number, comment_body:$comment_body,
     author:$author, event_type:$event_type, action:$action, context:$context,
-    mention_id:$mention_id, source:"webhook"}' 2>/dev/null)
+    mention_id:$mention_id,
+    subject_kind:$subject_kind, subject_id:$subject_id, subject_ref:$subject_ref,
+    subject_title:$subject_title, subject_url:$subject_url,
+    source:"webhook"}' 2>/dev/null)
 
 if [ -n "$STEER_REQUEST" ]; then
   # The writer token is required in production. This curl captures its response,
@@ -540,7 +582,7 @@ if [ -n "$STEER_REQUEST" ]; then
   # See jgwill/Miadi#556.
   STEER_RESPONSE=$(curl -s -m 25 -X POST http://localhost:3335/api/stc/steer \
     -H "Content-Type: application/json" \
-    -H "Authorization: Bearer ${ITERAX_TOKEN_WRITER}" \
+    -H "Authorization: Bearer ${MIADI_API_TOKEN_WRITER}" \
     -d "$STEER_REQUEST" 2>/dev/null)
 
   STEER_DISPATCHED=$(echo "$STEER_RESPONSE" | jq -r '.dispatched // false' 2>/dev/null)
@@ -557,95 +599,6 @@ else
   echo "   ⚠ Could not build steer request (is jq installed?)" | tee -a "$WEBHOOK_OUTPUT_FILE"
 fi
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# NARRATIVE BEAT GENERATION - Create story beat via narrative-bridge API
-# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-echo "🎭 Generating narrative beat..." | tee -a "$WEBHOOK_OUTPUT_FILE"
-
-# Determine narrative function based on bot
-case "$BOT_NAME" in
-  "stcgoal")
-    NARRATIVE_FUNCTION="goal_established"
-    ACT=1
-    PHASE="setup"
-    ;;
-  "stcissue")
-    NARRATIVE_FUNCTION="conflict_introduced"
-    ACT=2
-    PHASE="confrontation"
-    ;;
-  "stcmastery")
-    NARRATIVE_FUNCTION="growth_milestone"
-    ACT=3
-    PHASE="resolution"
-    ;;
-  "stckin")
-    NARRATIVE_FUNCTION="relationship_mapped"
-    ACT=2
-    PHASE="integration"
-    ;;
-  *)
-    NARRATIVE_FUNCTION="event_processed"
-    ACT=2
-    PHASE="development"
-    ;;
-esac
-
-# Create analysis JSON for narrative beat
-NARRATIVE_ANALYSIS=$(cat <<EOF
-{
-  "engineer": {
-    "intent": "$ENGINEER_INTERP",
-    "confidence": 0.85,
-    "suggested_flows": ["process_webhook", "update_stc_files"],
-    "context": {"workspace": "$WORKSPACE_PATH", "bot": "$BOT_NAME"}
-  },
-  "ceremony": {
-    "intent": "$CEREMONY_INTERP",
-    "confidence": 0.80,
-    "suggested_flows": ["honor_intention", "acknowledge_tension"],
-    "context": {"direction": "east", "medicine": "cedar"}
-  },
-  "story_engine": {
-    "intent": "$NARRATIVE_FUNCTION",
-    "confidence": 0.90,
-    "suggested_flows": ["advance_narrative", "capture_beat"],
-    "context": {"act": $ACT, "phase": "$PHASE"}
-  },
-  "lead_universe": "story_engine",
-  "coherence_score": 0.85
-}
-EOF
-)
-
-# Create beat request
-CREATE_BEAT_REQUEST=$(cat <<EOF
-{
-  "event_id": "$MENTION_ID",
-  "analysis": $NARRATIVE_ANALYSIS,
-  "raw_payload": {
-    "issue": {"number": $ISSUE_NUMBER, "title": "$(echo "$ISSUE_TITLE" | sed 's/"/\\"/g')"},
-    "repository": "$REPO_FULL_NAME",
-    "bot": "$BOT_NAME",
-    "comment": {"body": "$(echo "$COMMENT_BODY" | head -c 200 | sed 's/"/\\"/g')"}
-  }
-}
-EOF
-)
-
-# Call narrative-bridge API to create beat (background)
-BEAT_RESPONSE=$(curl -s -X POST http://localhost:3335/api/narrative-bridge/create-beat \
-  -H "Content-Type: application/json" \
-  -d "$CREATE_BEAT_REQUEST" 2>/dev/null)
-
-BEAT_ID=$(echo "$BEAT_RESPONSE" | jq -r '.beat_id // "unknown"')
-if [ "$BEAT_ID" != "unknown" ] && [ "$BEAT_ID" != "null" ]; then
-  echo "   🎬 Created narrative beat: $BEAT_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
-else
-  echo "   ⚠ Narrative beat creation skipped (API unavailable)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-fi
 
 echo "✅ Unified STC processing complete for @$BOT_NAME" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"

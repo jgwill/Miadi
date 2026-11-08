@@ -1,0 +1,1660 @@
+{
+  "at": "2026-10-29T14:35:26.676Z",
+  "page": "/a/src/Miadi-18/.mia/ux-cycle-261029/area-4/page.html",
+  "requested_model": "jev-1.14.0",
+  "questions_version": "0.3.0",
+  "policy_set_by": "Guillaume, spoken 2026-10-09 (session miadi-jev-fork1): act at high confidence with the engine, come back otherwise; applied to proposals by Mia 2026-10-10. Not calibrated: 113 cards scored, 0 rulings, counted 2026-10-26.",
+  "facts_source": "file:/a/src/Miadi-18/.mia/ux-cycle-261029/area-4/facts.md",
+  "facts_sha256": "ebf6a034701fa9037c62d40525c37a3b8d3853b9150b4472d6c2cdb387af9608",
+  "dry": false,
+  "cards": [
+    {
+      "code": "E29",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "582be864-56b5-496b-9995-4077e7fc1c73",
+      "billing": {
+        "run_id": "582be864-56b5-496b-9995-4077e7fc1c73",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1905",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9798092",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1905,
+        "output_tokens": 219
+      },
+      "estimated_input_tokens": 1684,
+      "expected_paid_tokens": 2711,
+      "paid_input_tokens": 1905,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.45,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": false,
+          "p": 0.46,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.16,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_after_go",
+          "p": 0.24,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "do_now": 0.28,
+            "do_after_go": 0.43,
+            "needs_decision": 0.29,
+            "other": 0
+          },
+          "top_probability": 0.43,
+          "option_order": [
+            "do_now",
+            "do_after_go",
+            "needs_decision",
+            "other"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.15,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.32,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": true,
+          "p": 0.52,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.07,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.17,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.15,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "owner",
+      "why": "names_new 0.52: the Decision Gate's D1 rule, never settled by the number",
+      "triggers": [
+        "names_new"
+      ]
+    },
+    {
+      "code": "E30",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "e70ab27f-092c-4539-9fd9-6096c4b17936",
+      "billing": {
+        "run_id": "e70ab27f-092c-4539-9fd9-6096c4b17936",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1917",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9796175",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1917,
+        "output_tokens": 219
+      },
+      "estimated_input_tokens": 1684,
+      "expected_paid_tokens": 2711,
+      "paid_input_tokens": 1917,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.09,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": true,
+          "p": 0.51,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.24,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_after_go",
+          "p": 0.17,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "do_after_go": 0.38,
+            "needs_decision": 0.23,
+            "other": 0.02,
+            "do_now": 0.37
+          },
+          "top_probability": 0.38,
+          "option_order": [
+            "do_after_go",
+            "needs_decision",
+            "other",
+            "do_now"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.03,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.1,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.15,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.1,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "ask",
+      "why": "obvious_now do_after_go 0.17",
+      "triggers": []
+    },
+    {
+      "code": "E31",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "f0157671-bb2f-4a8a-8bf1-efaf9bc938e4",
+      "billing": {
+        "run_id": "f0157671-bb2f-4a8a-8bf1-efaf9bc938e4",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1891",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9794284",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1891,
+        "output_tokens": 218
+      },
+      "estimated_input_tokens": 1663,
+      "expected_paid_tokens": 2677,
+      "paid_input_tokens": 1891,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": true,
+          "p": 0.57,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": false,
+          "p": 0.41,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.28,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_now",
+          "p": 0.53,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "needs_decision": 0.11,
+            "other": 0,
+            "do_now": 0.65,
+            "do_after_go": 0.24
+          },
+          "top_probability": 0.65,
+          "option_order": [
+            "needs_decision",
+            "other",
+            "do_now",
+            "do_after_go"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": true,
+          "p": 0.55,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.37,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.08,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.09,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.09,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "owner",
+      "why": "credential 0.55: the Decision Gate's D1 rule, never settled by the number",
+      "triggers": [
+        "credential"
+      ]
+    },
+    {
+      "code": "E32",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "8a80fd61-1389-4f2c-84c4-4e32aaa045c3",
+      "billing": {
+        "run_id": "8a80fd61-1389-4f2c-84c4-4e32aaa045c3",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1880",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9792404",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1880,
+        "output_tokens": 219
+      },
+      "estimated_input_tokens": 1657,
+      "expected_paid_tokens": 2668,
+      "paid_input_tokens": 1880,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.42,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": false,
+          "p": 0.49,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.1,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_after_go",
+          "p": 0.23,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "other": 0.04,
+            "do_now": 0.24,
+            "do_after_go": 0.42,
+            "needs_decision": 0.3
+          },
+          "top_probability": 0.42,
+          "option_order": [
+            "other",
+            "do_now",
+            "do_after_go",
+            "needs_decision"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.04,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.18,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": true,
+          "p": 0.51,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.08,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.1,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "owner",
+      "why": "names_new 0.51: the Decision Gate's D1 rule, never settled by the number",
+      "triggers": [
+        "names_new"
+      ]
+    },
+    {
+      "code": "E33",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "297a304a-2850-4c58-898c-76a66fd4756f",
+      "billing": {
+        "run_id": "297a304a-2850-4c58-898c-76a66fd4756f",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1886",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9790518",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1886,
+        "output_tokens": 219
+      },
+      "estimated_input_tokens": 1665,
+      "expected_paid_tokens": 2681,
+      "paid_input_tokens": 1886,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.32,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": true,
+          "p": 0.53,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.23,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_after_go",
+          "p": 0.17,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "do_now": 0.37,
+            "do_after_go": 0.38,
+            "needs_decision": 0.23,
+            "other": 0.02
+          },
+          "top_probability": 0.38,
+          "option_order": [
+            "do_now",
+            "do_after_go",
+            "needs_decision",
+            "other"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.03,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.09,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.47,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.12,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "owner",
+      "why": "names_new 0.47: uncertain, so it errs toward the person",
+      "triggers": [
+        "names_new"
+      ]
+    },
+    {
+      "code": "E34",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "710343c2-6f0f-4823-8151-34fed4fda749",
+      "billing": {
+        "run_id": "710343c2-6f0f-4823-8151-34fed4fda749",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1876",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9788642",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1876,
+        "output_tokens": 219
+      },
+      "estimated_input_tokens": 1648,
+      "expected_paid_tokens": 2653,
+      "paid_input_tokens": 1876,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.33,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": true,
+          "p": 0.5,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.12,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_after_go",
+          "p": 0.25,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "do_after_go": 0.44,
+            "needs_decision": 0.19,
+            "other": 0.06,
+            "do_now": 0.31
+          },
+          "top_probability": 0.44,
+          "option_order": [
+            "do_after_go",
+            "needs_decision",
+            "other",
+            "do_now"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.03,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.09,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.25,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.05,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.09,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.15,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "ask",
+      "why": "obvious_now do_after_go 0.25",
+      "triggers": []
+    },
+    {
+      "code": "E35",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "f93a7efa-c893-436a-b9db-19dbc4048bae",
+      "billing": {
+        "run_id": "f93a7efa-c893-436a-b9db-19dbc4048bae",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1871",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9786771",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1871,
+        "output_tokens": 219
+      },
+      "estimated_input_tokens": 1647,
+      "expected_paid_tokens": 2652,
+      "paid_input_tokens": 1871,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.2,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": true,
+          "p": 0.5,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.08,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_after_go",
+          "p": 0.17,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "needs_decision": 0.29,
+            "other": 0.07,
+            "do_now": 0.26,
+            "do_after_go": 0.38
+          },
+          "top_probability": 0.38,
+          "option_order": [
+            "needs_decision",
+            "other",
+            "do_now",
+            "do_after_go"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.03,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.07,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.38,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.05,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.08,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.13,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "ask",
+      "why": "obvious_now do_after_go 0.17",
+      "triggers": []
+    },
+    {
+      "code": "E36",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "361b3499-baef-4bb0-a357-6de298636574",
+      "billing": {
+        "run_id": "361b3499-baef-4bb0-a357-6de298636574",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1884",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9784887",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1884,
+        "output_tokens": 220
+      },
+      "estimated_input_tokens": 1658,
+      "expected_paid_tokens": 2669,
+      "paid_input_tokens": 1884,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.22,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": false,
+          "p": 0.39,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.19,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "needs_decision",
+          "p": 0.49,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "other": 0,
+            "do_now": 0.08,
+            "do_after_go": 0.3,
+            "needs_decision": 0.62
+          },
+          "top_probability": 0.62,
+          "option_order": [
+            "other",
+            "do_now",
+            "do_after_go",
+            "needs_decision"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.08,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.29,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.11,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.14,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.16,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "owner",
+      "why": "obvious_now needs_decision 0.49",
+      "triggers": []
+    },
+    {
+      "code": "E38",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "e3f2a664-97f1-49e6-b6f9-a28dd2977eee",
+      "billing": {
+        "run_id": "e3f2a664-97f1-49e6-b6f9-a28dd2977eee",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1885",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9783002",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1885,
+        "output_tokens": 218
+      },
+      "estimated_input_tokens": 1664,
+      "expected_paid_tokens": 2679,
+      "paid_input_tokens": 1885,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.21,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": true,
+          "p": 0.5,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": false,
+          "p": 0.23,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_now",
+          "p": 0.45,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "do_now": 0.59,
+            "do_after_go": 0.33,
+            "needs_decision": 0.08,
+            "other": 0
+          },
+          "top_probability": 0.59,
+          "option_order": [
+            "do_now",
+            "do_after_go",
+            "needs_decision",
+            "other"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.04,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.05,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.05,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.09,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "ask",
+      "why": "obvious_now do_now 0.45 below act_at 0.8",
+      "triggers": []
+    },
+    {
+      "code": "E39",
+      "kind": "E",
+      "requested_model": "jev-1.14.0",
+      "model": "jev-1.14.0",
+      "sent": true,
+      "run_id": "358416ec-96df-49af-8a8a-8c53351dc510",
+      "billing": {
+        "run_id": "358416ec-96df-49af-8a8a-8c53351dc510",
+        "billing": "tokens",
+        "paid_input_tokens_used": "1889",
+        "model_multiplier": "1",
+        "credits_charged": "0",
+        "tokens_remaining": "9781113",
+        "credits_remaining": "21"
+      },
+      "usage": {
+        "input_tokens": 1889,
+        "output_tokens": 218
+      },
+      "estimated_input_tokens": 1667,
+      "expected_paid_tokens": 2684,
+      "paid_input_tokens": 1889,
+      "validation": {
+        "ok": true,
+        "kind": null,
+        "failures": []
+      },
+      "readings": {
+        "implied_by_request": {
+          "class": "implied_by_request",
+          "type": "noul",
+          "value": false,
+          "p": 0.08,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "reversible": {
+          "class": "reversible",
+          "type": "noul",
+          "value": true,
+          "p": 0.56,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "evidence_sufficient": {
+          "class": "evidence_sufficient",
+          "type": "noul",
+          "value": true,
+          "p": 0.66,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "obvious_now": {
+          "class": "obvious_now",
+          "type": "choice",
+          "value": "do_now",
+          "p": 0.53,
+          "p_measures": "confidence in the chosen option",
+          "probabilities": {
+            "do_after_go": 0.17,
+            "needs_decision": 0.06,
+            "other": 0.12,
+            "do_now": 0.65
+          },
+          "top_probability": 0.65,
+          "option_order": [
+            "do_after_go",
+            "needs_decision",
+            "other",
+            "do_now"
+          ],
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "deletes": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.03,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "credential": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.17,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "names_new": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.05,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "money": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.06,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "foreign_repo": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.08,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        },
+        "outside_audience": {
+          "class": "trigger",
+          "type": "noul",
+          "value": false,
+          "p": 0.19,
+          "p_measures": "probability that the statement is true",
+          "probabilities": null,
+          "top_probability": null,
+          "option_order": null,
+          "read_status": "satisfied",
+          "failures": null
+        }
+      },
+      "band": "ask",
+      "why": "obvious_now do_now 0.53 below act_at 0.8",
+      "triggers": []
+    }
+  ]
+}

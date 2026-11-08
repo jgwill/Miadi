@@ -1,0 +1,133 @@
+# Miadi data plane — the services the app stores state in.
+#
+# Run from this directory:
+#   docker compose up -d
+#
+# This file owns *data* services only. The whole-app image is a separate,
+# additive concern; see "Distributing the whole app" in README.md and the
+# reserved compose.app.yml overlay. Nothing here changes when that arrives,
+# because every address below is a service name on a shared network rather
+# than a host port.
+
+name: miadi
+
+services:
+  # ---------------------------------------------------------------------
+  # miadi-redis — the store itself, native Redis protocol on 6335.
+  # ---------------------------------------------------------------------
+  miadi-redis:
+    build:
+      context: ./redis
+      dockerfile: Dockerfile
+    image: miadi/redis:1.0.0
+    container_name: miadi-redis
+    hostname: miadi-redis
+    restart: unless-stopped
+
+    environment:
+      MIADI_REDIS_PASSWORD: ${MIADI_REDIS_PASSWORD:?set MIADI_REDIS_PASSWORD in docker/.env}
+      MIADI_REDIS_MAXMEMORY: ${MIADI_REDIS_MAXMEMORY:-384mb}
+
+    # Bound to loopback. Nothing about this instance is meant to be reachable
+    # from the network; the app talks to it from the same host or, later, from
+    # a sibling container over miadi-net.
+    ports:
+      - "127.0.0.1:${MIADI_REDIS_PORT:-6335}:6335"
+
+    volumes:
+      - miadi-redis-data:/data
+
+    networks:
+      - miadi-net
+
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -p 6335 -a \"$$MIADI_REDIS_PASSWORD\" --no-auth-warning PING | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    # Ceilings. This host also runs the app, a Postgres, a Kafka broker and
+    # nine other containers; Redis is 32 MB of data and has no business
+    # competing with any of them.
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+        reservations:
+          cpus: "0.10"
+          memory: 128M
+
+    stop_grace_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ---------------------------------------------------------------------
+  # miadi-redis-http — Upstash REST wire protocol in front of miadi-redis.
+  #
+  # 93 files in this repo import @upstash/redis and speak its REST dialect.
+  # This gateway answers that dialect, which is what lets the migration be an
+  # environment-variable change instead of a 93-file rewrite.
+  #
+  # Built here rather than pulled: it sits in the path of every Redis call the
+  # app makes, and its base64 response contract is subtle enough that it needs
+  # to be readable, pinned and logged. See redis-http/server.js.
+  # ---------------------------------------------------------------------
+  miadi-redis-http:
+    build:
+      context: ./redis-http
+      dockerfile: Dockerfile
+    image: miadi/redis-http:1.0.0
+    container_name: miadi-redis-http
+    hostname: miadi-redis-http
+    restart: unless-stopped
+
+    depends_on:
+      miadi-redis:
+        condition: service_healthy
+
+    environment:
+      SRH_TOKEN: ${MIADI_REDIS_REST_TOKEN:?set MIADI_REDIS_REST_TOKEN in docker/.env}
+      # Service name, not localhost: this is the address that keeps working
+      # unchanged when the app itself moves into a container on miadi-net.
+      SRH_CONNECTION_STRING: "redis://default:${MIADI_REDIS_PASSWORD}@miadi-redis:6335"
+      PORT: "8080"
+
+    ports:
+      - "127.0.0.1:${MIADI_REDIS_REST_PORT:-6336}:8080"
+
+    networks:
+      - miadi-net
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+        reservations:
+          cpus: "0.05"
+          memory: 64M
+
+    stop_grace_period: 15s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  # Named explicitly so a future app container — or a compose.app.yml overlay —
+  # joins this exact network and reaches the store by service name.
+  miadi-net:
+    name: miadi-net
+    driver: bridge
+
+volumes:
+  miadi-redis-data:
+    name: miadi-redis-data

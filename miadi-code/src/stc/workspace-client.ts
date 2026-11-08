@@ -18,12 +18,17 @@ import {
   ChartOperationResponse,
   APIResponse,
 } from './stc-types.js';
+import { getMiadiBackendUrl, MIADI_BACKEND_DEFAULT } from '../platform.js';
 
 // ═══════════════════════════════════════════════════════════════════
 // Configuration
 // ═══════════════════════════════════════════════════════════════════
 
-const DEFAULT_BASE_URL = 'http://localhost:3335';
+// Resolved through the platform module so `MIADI_API_URL` and
+// `MIADI_BACKEND_URL` reach this client and `config.miadiBackendUrl` alike —
+// they described the same port 3335 surface but were read independently, so
+// setting one left the other on its default.
+const DEFAULT_BASE_URL = MIADI_BACKEND_DEFAULT;
 
 export interface STCClientConfig {
   baseUrl?: string;
@@ -39,7 +44,7 @@ export class STCWorkspaceClient {
   private timeout: number;
 
   constructor(config: STCClientConfig = {}) {
-    this.baseUrl = config.baseUrl || process.env.MIADI_API_URL || DEFAULT_BASE_URL;
+    this.baseUrl = config.baseUrl || getMiadiBackendUrl();
     this.timeout = config.timeout || 10000;
   }
 

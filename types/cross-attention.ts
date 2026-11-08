@@ -161,43 +161,43 @@ export interface AttentionScore {
 }
 
 // ============================================================================
-// Three-Universe Cross-Attention Types
+// Three-Perspective Cross-Attention Types
 // ============================================================================
 
 /**
- * Universe-specific cross-attention perspective.
- * Each universe interprets the attention differently.
+ * The perspective a cross-attention reading comes from (jgwill/Miadi#676).
+ * Each perspective interprets the attention differently.
  */
-export type CrossAttentionUniverse = 'engineer' | 'ceremony' | 'story_engine';
+export type CrossAttentionPerspective = 'engineer' | 'ceremony' | 'story_engine';
 
 /**
- * Three-universe cross-attention analysis of a narrative beat.
+ * Three-perspective cross-attention analysis of a narrative beat.
  */
-export interface ThreeUniverseCrossAttention {
+export interface ThreePerspectiveCrossAttention {
   /** Engineer perspective: structural dependencies and data flow */
-  engineer: UniverseAttentionView;
+  engineer: PerspectiveAttentionView;
 
-  /** Ceremony perspective: relational threads and K'é connections */
-  ceremony: UniverseAttentionView;
+  /** Ceremony perspective: relational threads and connections */
+  ceremony: PerspectiveAttentionView;
 
   /** Story Engine perspective: narrative arcs and thematic resonance */
-  storyEngine: UniverseAttentionView;
+  storyEngine: PerspectiveAttentionView;
 
-  /** Which universe's attention view should lead */
-  leadUniverse: CrossAttentionUniverse;
+  /** Which perspective's attention view should lead */
+  leadPerspective: CrossAttentionPerspective;
 
-  /** Overall cross-universe coherence (0-1) */
+  /** Overall cross-perspective coherence (0-1) */
   coherenceScore: number;
 }
 
 /**
- * A single universe's view of the cross-attention results.
+ * A single perspective's view of the cross-attention results.
  */
-export interface UniverseAttentionView {
-  /** Universe identifier */
-  universe: CrossAttentionUniverse;
+export interface PerspectiveAttentionView {
+  /** Perspective identifier */
+  perspectiveType: CrossAttentionPerspective;
 
-  /** What this universe sees as the key reference scenes */
+  /** What this perspective sees as the key reference scenes */
   keyReferences: string[];
 
   /** Interpretation of the attention pattern */
@@ -206,9 +206,16 @@ export interface UniverseAttentionView {
   /** Confidence in this interpretation (0-1) */
   confidence: number;
 
-  /** Suggested next narrative actions from this universe */
+  /** Suggested next narrative actions from this perspective */
   suggestedActions: string[];
 }
+
+/** @deprecated use CrossAttentionPerspective */
+export type CrossAttentionUniverse = CrossAttentionPerspective;
+/** @deprecated use ThreePerspectiveCrossAttention */
+export type ThreeUniverseCrossAttention = ThreePerspectiveCrossAttention;
+/** @deprecated use PerspectiveAttentionView */
+export type UniverseAttentionView = PerspectiveAttentionView;
 
 // ============================================================================
 // API Types
@@ -271,14 +278,17 @@ export interface QueryAttentionRequest {
   /** Optional character filter */
   characterFilter?: string[];
 
-  /** Whether to include three-universe analysis */
+  /** Whether to include three-perspective analysis */
+  includeThreePerspective?: boolean;
+
+  /** @deprecated accepted alias of includeThreePerspective */
   includeThreeUniverse?: boolean;
 }
 
 export interface QueryAttentionResponse {
   success: boolean;
   result?: CrossAttentionResult;
-  threeUniverse?: ThreeUniverseCrossAttention;
+  threePerspective?: ThreePerspectiveCrossAttention;
   error?: string;
 }
 

@@ -7,6 +7,9 @@
  * Ported from `Miadi Chronicle.dc.html`.
  */
 
+import type { CSSProperties } from "react"
+import type { ArcKey, DirectionKey } from "@miadi/inquiry-weave/readings"
+
 export const PALETTE = {
   bg: "#151515",
   panel: "#1c1c1c",
@@ -35,11 +38,35 @@ export const PALETTE = {
 export const FONT_SANS = "'Nunito', system-ui, -apple-system, sans-serif"
 export const FONT_MONO = "'JetBrains Mono', ui-monospace, monospace"
 
-export type DirectionKey = "east" | "south" | "west" | "north"
-export type ArcKey =
-  | "Book I · The Threshold"
-  | "Book II · The Orchard"
-  | "Book III · The Council"
+/**
+ * The palette as typography variables, for `MarkdownDocument`
+ * (components/markdown). Set inline, they win over the plugin's light and
+ * dark defaults, so a script reads on this surface whatever the app theme is.
+ */
+export const PROSE_VARS = {
+  "--tw-prose-body": PALETTE.textDim,
+  "--tw-prose-headings": PALETTE.text,
+  "--tw-prose-lead": PALETTE.textDim3,
+  "--tw-prose-links": PALETTE.accent,
+  "--tw-prose-bold": PALETTE.text,
+  "--tw-prose-counters": PALETTE.muted,
+  "--tw-prose-bullets": PALETTE.muted2,
+  "--tw-prose-hr": PALETTE.borderSubtle,
+  "--tw-prose-quotes": PALETTE.accentSoft,
+  "--tw-prose-quote-borders": PALETTE.accent,
+  "--tw-prose-captions": PALETTE.muted,
+  "--tw-prose-kbd": PALETTE.text,
+  "--tw-prose-code": PALETTE.accentSoft,
+  "--tw-prose-pre-code": PALETTE.textStrong,
+  "--tw-prose-pre-bg": PALETTE.canvas,
+  "--tw-prose-th-borders": PALETTE.border,
+  "--tw-prose-td-borders": PALETTE.borderSubtle,
+  "--tw-prose-th-backgrounds": PALETTE.cardAlt,
+  "--md-code-bg": PALETTE.card,
+  "--md-font-mono": FONT_MONO,
+} as CSSProperties
+
+export type { ArcKey, DirectionKey }
 
 export interface DirectionMeta {
   key: DirectionKey
@@ -91,13 +118,11 @@ export interface ArcMeta {
   key: ArcKey
   label: string
   color: string
-  /** Inclusive episode-number ceiling for this arc (undefined = open-ended). */
-  maxNumber?: number
 }
 
 export const ARCS: ArcMeta[] = [
-  { key: "Book I · The Threshold", label: "Book I · The Threshold", color: "#d4a843", maxNumber: 27 },
-  { key: "Book II · The Orchard", label: "Book II · The Orchard", color: "#e8913a", maxNumber: 103 },
+  { key: "Book I · The Threshold", label: "Book I · The Threshold", color: "#d4a843" },
+  { key: "Book II · The Orchard", label: "Book II · The Orchard", color: "#e8913a" },
   { key: "Book III · The Council", label: "Book III · The Council", color: "#E8E8E8" },
 ]
 

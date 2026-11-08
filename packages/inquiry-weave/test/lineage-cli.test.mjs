@@ -111,7 +111,10 @@ test("lineage refuses an episode without an episode.yaml (exit 1)", async (t) =>
   })
   const result = await run(["lineage", "--from", "44", "--to", "1", "--relation", "x"], { roots })
   assert.equal(result.code, 1)
-  assert.match(result.stderr, /not found/)
+  assert.match(result.stderr, /is missing/)
+  // The dead end is the defect: a resolvable directory with no manifest must
+  // send the operator to the repair, not merely report the absence.
+  assert.match(result.stderr, /mkepisode --adopt/)
 })
 
 test("lineage rejects a bad --kind (exit 2) and missing flags (exit 2)", async (t) => {

@@ -1,0 +1,31 @@
+{
+  "schema_version": 10,
+  "root_pde_id": "9b844c7a-8e56-443a-8931-59b13f4c1eb2",
+  "origin": {
+    "user": "mia",
+    "host": "gaia",
+    "platform": "linux",
+    "miaco_version": "0.20.14",
+    "git": {
+      "commit": "c2c900fabef344cf5ce23abbae419b798f89b828",
+      "branch": "feat/942-universal-steering",
+      "dirty": true
+    },
+    "invoked_by": {
+      "kind": "agent",
+      "evidence": [
+        "env:CLAUDECODE",
+        "env:CLAUDE_CODE_ENTRYPOINT",
+        "no-tty:stdin"
+      ]
+    }
+  },
+  "engine": "claude",
+  "model": "opus",
+  "session_id": "bd49de99-c6f9-4e24-b078-40fcfbade58e",
+  "session_id_source": "engine",
+  "strategy": "standard",
+  "strategy_pass_count": 1,
+  "created_at": "2026-11-06T23:48:08.836Z",
+  "updated_at": "2026-11-06T23:48:08.984Z"
+}

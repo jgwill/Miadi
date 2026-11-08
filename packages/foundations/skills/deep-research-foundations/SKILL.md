@@ -73,6 +73,17 @@ foundations/<topic>/
   <field-slug>.md
 ```
 
+### The packet's address
+
+In a Miadi repo a packet is addressed `miadi-foundation:<slug>`, where `<slug>` is
+its directory name, and one of its files `miadi-foundation:<slug>/<file>`. Write
+the address on the README's metadata line, so a reader can cite the packet from an
+article, an episode, a review or a terminal note and every surface opens the same
+page. A small packet an episode writes for itself lives under
+`<episode>/foundations/<topic>/` and is addressed
+`miadi-chronicle:<episode>/foundations/<topic>`. Grammar: jgwill/Miadi
+`rispecs/miadi-chronicle-dsl/SPEC.md` §10 (jgwill/Miadi#713).
+
 ## Explicit Layer Separation
 
 ### 1) Context-Layer

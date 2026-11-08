@@ -1,0 +1,103 @@
+/*
+ * The writing column of the Author's Desk: the frame and the card being written,
+ * on paper (Episode 560, B7). The palette and type are the outside prototype's
+ * (the Codex Sites build of 2026-10-13: paper #f4f1e9, ink #283c36, a green and
+ * an ochre, a display serif over Georgia). Backstage and the panels keep the
+ * studio look. Light and dark follow the reader's system. Ref: jgwill/Miadi#780.
+ */
+.desk-paper {
+  --paper: #f4f1e9;
+  --paper-field: #fbf9f3;
+  --paper-ink: #283c36;
+  --paper-muted: #6b7166;
+  --paper-line: #d6d8cb;
+  --paper-green: #355c49;
+  --paper-ochre: #9c6235;
+  --paper-display: "Libre Caslon Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --paper-text: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  background-color: var(--paper);
+  color: var(--paper-ink);
+  border: 1px solid var(--paper-line);
+  box-shadow: 0 1px 0 rgba(40, 60, 54, 0.06), 0 12px 32px -18px rgba(40, 60, 54, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  .desk-paper {
+    --paper: #25221c;
+    --paper-field: #1d1a15;
+    --paper-ink: #ece5d3;
+    --paper-muted: #b2aa96;
+    --paper-line: #4a443a;
+    --paper-green: #9fc5ae;
+    --paper-ochre: #dba878;
+    box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* The author's words and titles are set in serif. */
+.desk-paper textarea,
+.desk-paper pre,
+.desk-paper .desk-paper-text {
+  font-family: var(--paper-text);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+.desk-paper #desk-title {
+  font-family: var(--paper-display);
+  font-size: 1.375rem;
+  letter-spacing: 0.01em;
+}
+
+/* Fields sit on a lighter sheet with a hairline. */
+.desk-paper textarea,
+.desk-paper input:not([type="file"]),
+.desk-paper select {
+  background-color: var(--paper-field);
+  color: var(--paper-ink);
+  border-color: var(--paper-line);
+}
+.desk-paper textarea:focus,
+.desk-paper input:focus,
+.desk-paper select:focus {
+  border-color: var(--paper-green);
+}
+.desk-paper textarea::placeholder,
+.desk-paper input::placeholder {
+  color: var(--paper-muted);
+  font-style: italic;
+}
+
+/* The studio's slate text and surfaces, read on paper. */
+.desk-paper .text-white,
+.desk-paper .text-slate-100,
+.desk-paper .text-slate-200,
+.desk-paper .text-slate-300 {
+  color: var(--paper-ink);
+}
+.desk-paper .text-slate-400,
+.desk-paper .text-slate-500 {
+  color: var(--paper-muted);
+}
+.desk-paper .tracking-widest {
+  color: var(--paper-green);
+}
+.desk-paper .bg-slate-950,
+.desk-paper .bg-slate-900 {
+  background-color: var(--paper-field);
+}
+.desk-paper .border-slate-700,
+.desk-paper .border-slate-800 {
+  border-color: var(--paper-line);
+}
+.desk-paper .text-indigo-300 {
+  color: var(--paper-ochre);
+}
+
+/* The author's own act stays the one filled button: green ink on paper. */
+.desk-paper .bg-indigo-600 {
+  background-color: var(--paper-green);
+  color: var(--paper);
+}
+.desk-paper .bg-indigo-600:hover {
+  background-color: var(--paper-ink);
+}

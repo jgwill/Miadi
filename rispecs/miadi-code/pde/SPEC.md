@@ -263,7 +263,7 @@ interface StructuralValidation {
   reactiveScore: number;              // 0.0–1.0 from detect_reactive_patterns
   reactivePatterns: string[];
   reframingSuggestions: string[];
-  threeUniverseAnalysis: {
+  threePerspectiveAnalysis: {
     engineer: string;                 // Technical assessment
     ceremony: string;                 // Relational assessment
     storyEngine: string;              // Narrative assessment

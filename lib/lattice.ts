@@ -9,6 +9,7 @@ import {
   isStoryLattice,
   isStoryLatticeString,
 } from "@/types/lattice"
+import { LATTICE_DIRECTION_PALETTE, LATTICE_NODE_TEXT } from "./lattice-palette"
 import type {
   StoryLattice,
   LatticeAnalysis,
@@ -188,18 +189,24 @@ const EDGE_STYLES: Record<LatticeEdgeType, string> = {
   echoes: "-.->"
 }
 
-const DIRECTION_COLORS: Record<string, string> = {
-  east: "#FFD700",   // Gold — Vision
-  south: "#2ECC71",  // Green — Growth
-  west: "#3498DB",   // Blue — Reflection
-  north: "#E74C3C",  // Red — Wisdom
+export interface MermaidDagOptions {
+  /** `TD` stacks levels top to bottom, `LR` left to right. Default `TD`. */
+  direction?: "TD" | "LR"
+}
+
+/**
+ * Left to right when the lattice is much wider than it is deep, so a wide level
+ * of siblings becomes a column instead of a row the page has to shrink to fit.
+ */
+export function suggestDagDirection(lattice: StoryLattice, depth: number): "TD" | "LR" {
+  return depth > 0 && lattice.nodes.length / depth > 3 ? "LR" : "TD"
 }
 
 /**
  * Generate a Mermaid flowchart string from a StoryLattice.
  */
-export function generateMermaidDag(lattice: StoryLattice): string {
-  const lines: string[] = ["graph TD"]
+export function generateMermaidDag(lattice: StoryLattice, options: MermaidDagOptions = {}): string {
+  const lines: string[] = [`graph ${options.direction ?? "TD"}`]
 
   // Add nodes
   for (const node of lattice.nodes) {
@@ -240,8 +247,9 @@ export function generateMermaidDag(lattice: StoryLattice): string {
     if (typeStyles[node.type]) {
       lines.push(`  style ${node.id} ${typeStyles[node.type]}`)
     }
-    if (node.direction && DIRECTION_COLORS[node.direction]) {
-      lines.push(`  style ${node.id} fill:${DIRECTION_COLORS[node.direction]}20,stroke:${DIRECTION_COLORS[node.direction]}`)
+    const palette = node.direction ? LATTICE_DIRECTION_PALETTE[node.direction] : undefined
+    if (palette) {
+      lines.push(`  style ${node.id} fill:${palette.fill},stroke:${palette.stroke},color:${LATTICE_NODE_TEXT}`)
     }
   }
 

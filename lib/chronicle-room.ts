@@ -1,0 +1,16 @@
+/**
+ * What an episode room shows, and what it does not.
+ *
+ * A ceremony's notes (circle, intention, participants) under `ceremonies/` and
+ * capture bundles (recordings) under `captures/` are not part of the room. The
+ * room's file listing leaves them out, its reader refuses them to anyone who
+ * cannot write there, and `/v` does not serve them to a visitor
+ * (jgwill/Miadi#712, jgwill/Miadi#680). Two kinds of file under `captures/` are
+ * not recordings and are in the room: a notebook's media (`captures/notebook-<id>/`)
+ * and a screenwalk's record (`captures/screenwalk-<id>/screenwalk.json`).
+ *
+ * The rule itself lives in @miadi/episode-vessel, so the terminal browser
+ * (@miadi/chronicle-tui) keeps the same room (jgwill/Miadi#706).
+ */
+
+export { isOutsideTheRoom } from "@miadi/episode-vessel"

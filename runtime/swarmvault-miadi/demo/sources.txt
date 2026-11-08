@@ -1,0 +1,34 @@
+# Sources for the SwarmVault demo vault, one per line.
+# Paths may use $MIADI_INQUIRY_DIR, $MIADI_CHRONICLE_ROOT and $MIADI_WIKIS_DIR.
+# A line ending in / is ingested as a directory (markdown and yaml only, .pde/ excluded).
+
+# Wiki layer: /workspace/wikis/Miadi
+$MIADI_WIKIS_DIR/Miadi/Home.md
+$MIADI_WIKIS_DIR/Miadi/Knowledge-Layers.md
+$MIADI_WIKIS_DIR/Miadi/Wiki-Knowledge-Handling.md
+$MIADI_WIKIS_DIR/Miadi/Promotion-Lifecycle.md
+
+# Inquiry layer: miadisabelle/Etuaptmumk-RSM#195 (Karpathy LLM Wiki + RISE + QMD episodic)
+$MIADI_INQUIRY_DIR/deep-search--karpathy--LLM-Wiki--and--RISE-Framework--QMD-Episodic--implication--2604210620--c08d048c-8710-439f-b1a2-542d3ed39df5/sources/karpathy-llm-wiki-gist/llm-wiki.md
+$MIADI_INQUIRY_DIR/deep-search--karpathy--LLM-Wiki--and--RISE-Framework--QMD-Episodic--implication--2604210620--c08d048c-8710-439f-b1a2-542d3ed39df5/miadi/01-miadi-implications.md
+$MIADI_INQUIRY_DIR/deep-search--karpathy--LLM-Wiki--and--RISE-Framework--QMD-Episodic--implication--2604210620--c08d048c-8710-439f-b1a2-542d3ed39df5/llms-txt/01-rise-qmd-implications.md
+$MIADI_INQUIRY_DIR/deep-search--karpathy--LLM-Wiki--and--RISE-Framework--QMD-Episodic--implication--2604210620--c08d048c-8710-439f-b1a2-542d3ed39df5/qmd-contrib/q1-episodic-memory-inquiry-routing.md
+$MIADI_INQUIRY_DIR/deep-search--karpathy--LLM-Wiki--and--RISE-Framework--QMD-Episodic--implication--2604210620--c08d048c-8710-439f-b1a2-542d3ed39df5/qmd-contrib/q2-governance-provenance-wiki.md
+$MIADI_INQUIRY_DIR/deep-search--karpathy--LLM-Wiki--and--RISE-Framework--QMD-Episodic--implication--2604210620--c08d048c-8710-439f-b1a2-542d3ed39df5/qmd-contrib/q3-qmd-routing-vs-search.md
+
+# Inquiry layer: miadisabelle/Etuaptmumk-RSM#196 (CTXL context layers)
+$MIADI_INQUIRY_DIR/deep-search--CTXL--Context-Layers-in-Agentic-AI--Semantic-Layers--Ontologies--Provenance--and--Decision-Memory--2604230252--b1708f9f-328f-4fa0-b775-16c45b7c5d85/Article.perplexity.01.md
+
+# Chronicle layer: episodes that carry an inquiry/weave.yaml, so each brings its woven inquiry
+$MIADI_CHRONICLE_ROOT/2026-05-11-episode-011-tushell-portal-of-knowledge-miadi-house-of-orchestration/
+$MIADI_CHRONICLE_ROOT/2026-07-10-episode-122-chronicle-runtime-and-forgewright-interface/
+$MIADI_CHRONICLE_ROOT/2026-07-19-episode-250-routing-in-relation-to-jerry/
+$MIADI_CHRONICLE_ROOT/2026-07-20-episode-290-gaia-and-eury/
+$MIADI_CHRONICLE_ROOT/2026-08-01-episode-304-the-review-became-a-place/
+$MIADI_CHRONICLE_ROOT/2026-08-03-episode-305-the-factory-says-its-name-and-the-seat-holds-the-door/
+$MIADI_CHRONICLE_ROOT/2026-08-03-episode-307-contextual-transposition-names-what-the-house-was-doing/
+$MIADI_CHRONICLE_ROOT/2026-08-05-episode-312-the-house-answers-from-outside-itself/
+$MIADI_CHRONICLE_ROOT/2026-08-07-episode-315-the-last-mile-what-is-made-and-not-shared-was-not-made/
+$MIADI_CHRONICLE_ROOT/2026-08-13-episode-323-an-empty-answer-is-not-an-empty-world/
+$MIADI_CHRONICLE_ROOT/2026-08-13-episode-324-reachable-is-not-the-same-word-as-done/
+$MIADI_CHRONICLE_ROOT/2026-08-18-episode-338-the-dotted-lines-refuse-to-become-walls/

@@ -89,9 +89,9 @@ export function EventDetailModal({ event, isOpen, onClose }: EventDetailModalPro
     }
   };
 
-  // Get universe color
-  const getUniverseColor = () => {
-    switch (event.activeUniverse) {
+  // Get perspective color
+  const getPerspectiveColor = () => {
+    switch (event.activePerspective) {
       case 'ENGINEER': return 'border-cyan-500/50 bg-cyan-500/10';
       case 'CEREMONY': return 'border-purple-500/50 bg-purple-500/10';
       case 'STORY_ENGINE': return 'border-pink-500/50 bg-pink-500/10';
@@ -102,7 +102,7 @@ export function EventDetailModal({ event, isOpen, onClose }: EventDetailModalPro
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
       <div 
-        className={`w-full max-w-2xl mx-4 bg-slate-900 border rounded-xl shadow-2xl overflow-hidden ${getUniverseColor()}`}
+        className={`w-full max-w-2xl mx-4 bg-slate-900 border rounded-xl shadow-2xl overflow-hidden ${getPerspectiveColor()}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -134,7 +134,7 @@ export function EventDetailModal({ event, isOpen, onClose }: EventDetailModalPro
             </p>
           </div>
 
-          {/* Timestamp & Universe */}
+          {/* Timestamp & Perspective */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
@@ -144,9 +144,9 @@ export function EventDetailModal({ event, isOpen, onClose }: EventDetailModalPro
             </div>
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                <Hash size={12} /> Universe
+                <Hash size={12} /> Perspective
               </label>
-              <p className="text-slate-300">{event.activeUniverse}</p>
+              <p className="text-slate-300">{event.activePerspective}</p>
             </div>
           </div>
 

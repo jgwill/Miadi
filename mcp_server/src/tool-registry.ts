@@ -6,6 +6,7 @@
  */
 
 import { z } from "zod";
+import { toFailure } from './api-error';
 
 /**
  * Definition of a tool that can be registered with the MCP server
@@ -101,7 +102,7 @@ export const TOOL_CATEGORIES = {
   integration: [
     'miadi-get-labels', 'miadi-upsert-label', 'miadi-get-webhooks', 'miadi-configure-webhook',
     'miadi-get-narrative-templates', 'miadi-upsert-narrative-template',
-    'miadi-execute-flowise', 'miadi-get-multiverse-state', 'miadi-sync-multiverse',
+    'miadi-execute-flowise',
     'miadi-get-cache-stats', 'miadi-clear-cache'
   ],
   pde: [
@@ -345,8 +346,23 @@ export class ToolRegistry {
       enabledWithIssues.forEach(tool => console.error(`   - ${tool}`));
     }
     
+    // Same failure shape as the remote server: a thrown portal error becomes a
+    // structured, self-explaining result rather than a JSON-RPC error carrying
+    // one flattened sentence.
     enabledTools.forEach(tool => {
-      server.tool(tool.name, tool.description, tool.schema, tool.handler);
+      const guarded = async (args: any) => {
+        try {
+          return await tool.handler(args);
+        } catch (error: any) {
+          const failure = toFailure(error, tool.name);
+          console.error(`[${tool.name}] ${failure.status ?? '—'} ${failure.message}`);
+          return {
+            isError: true,
+            content: [{ type: 'text', text: JSON.stringify(failure, null, 2) }]
+          };
+        }
+      };
+      server.tool(tool.name, tool.description, tool.schema, guarded);
     });
 
     console.error(`✅ ${enabledTools.length} tools registered successfully`);

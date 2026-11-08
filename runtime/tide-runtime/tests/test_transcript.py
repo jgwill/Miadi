@@ -1,0 +1,101 @@
+# Ref: jgwill/Miadi#726
+"""The dialogue read from a Claude Code transcript: every human input, every agent reply."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from tide_runtime.transcript import claude_transcript_path, format_dialogue, read_dialogue
+
+SESSION = "0296bc73-5dee-436d-ad77-c2b0a2221e22"
+
+
+def _write(path: Path, records: list[dict]) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(json.dumps(r) for r in records) + "\nnot json\n")
+    return path
+
+
+def _user(content, **extra) -> dict:
+    return {"type": "user", "timestamp": "2026-10-04T12:00:00Z", "message": {"role": "user", "content": content}, **extra}
+
+
+def _assistant(*blocks) -> dict:
+    return {"type": "assistant", "timestamp": "2026-10-04T12:00:01Z", "message": {"role": "assistant", "content": list(blocks)}}
+
+
+def _queued(prompt: str, origin: str | None = "human") -> dict:
+    attachment = {"type": "queued_command", "prompt": prompt, "commandMode": "prompt"}
+    if origin is not None:
+        attachment["origin"] = {"kind": origin}
+    return {"type": "attachment", "timestamp": "2026-10-04T12:00:02Z", "attachment": attachment}
+
+
+def test_dialogue_keeps_every_human_input_and_every_reply(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [
+        {"type": "custom-title", "customTitle": "x"},
+        _user("<command-name>/rename</command-name>\n<command-message>rename</command-message>\n"
+              "<command-args>tide-dialogue</command-args>"),
+        _user("<local-command-stdout>renamed</local-command-stdout>"),
+        _user("<system-reminder>named</system-reminder>", isMeta=True),
+        _user([{"type": "text", "text": "show me the whole dialogue"}, {"type": "image", "source": {}}]),
+        _assistant({"type": "thinking", "thinking": ""}, {"type": "text", "text": "Reading the transcript."}),
+        _assistant({"type": "tool_use", "name": "Bash", "input": {"command": "ls", "description": "List files"}}),
+        _user([{"type": "tool_result", "tool_use_id": "t1", "content": "a\nb"}]),
+        _assistant({"type": "tool_use", "name": "Read", "input": {"file_path": "/a/b.py"}}),
+        _queued("and the queued ones too"),
+        _queued("<task-notification>done</task-notification>", origin="task-notification"),
+        _user("<task-notification>\n<task-id>b1</task-id>\n</task-notification>"),
+        _assistant({"type": "text", "text": "Both are in."}),
+        {**_assistant({"type": "text", "text": "a subagent's words"}), "isSidechain": True},
+    ])
+
+    entries = read_dialogue(path)
+
+    assert [(e["role"], e["kind"]) for e in entries] == [
+        ("human", "command"), ("human", "prompt"), ("agent", "text"),
+        ("tools", "tools"), ("human", "queued"), ("agent", "text"),
+    ]
+    assert entries[0]["text"] == "/rename tide-dialogue"
+    assert entries[1]["text"] == "show me the whole dialogue\n[image]"
+    assert entries[3]["tools"] == [{"name": "Bash", "brief": "List files"}, {"name": "Read", "brief": "/a/b.py"}]
+    assert entries[4]["text"] == "and the queued ones too"
+
+
+def test_queued_message_without_origin_counts_unless_the_harness_wrote_it(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [
+        _queued("typed while it worked", origin=None),
+        _queued("<task-notification>x</task-notification>", origin=None),
+    ])
+    assert [e["text"] for e in read_dialogue(path)] == ["typed while it worked"]
+
+
+def test_a_message_sent_twice_from_the_queue_appears_once(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [_queued("once"), _user("once")])
+    assert [e["text"] for e in read_dialogue(path)] == ["once"]
+
+
+def test_compact_summary_is_a_note(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [
+        _user("This session is being continued from a previous conversation that ran out of context."),
+        _user("summary flagged by the harness", isCompactSummary=True),
+    ])
+    assert [(e["role"], e["kind"]) for e in read_dialogue(path)] == [("note", "compact"), ("note", "compact")]
+
+
+def test_transcript_path_from_cwd_then_by_search(tmp_path: Path) -> None:
+    by_cwd = _write(tmp_path / "-a-src-Miadi-18" / f"{SESSION}.jsonl", [])
+    assert claude_transcript_path(SESSION, "/a/src/Miadi-18", tmp_path) == by_cwd
+    assert claude_transcript_path(SESSION, "/elsewhere", tmp_path) == by_cwd
+    assert claude_transcript_path("../etc", "", tmp_path) is None
+    assert claude_transcript_path("missing", "", tmp_path) is None
+
+
+def test_format_dialogue_marks_each_role() -> None:
+    text = format_dialogue([
+        {"role": "human", "kind": "prompt", "text": "hi"},
+        {"role": "agent", "kind": "text", "text": "hello"},
+        {"role": "tools", "kind": "tools", "text": "", "tools": [{"name": "Bash", "brief": ""}]},
+    ])
+    assert text == "› hi\n\n⏺ hello\n\n  ⎿ 1 tool calls: Bash"

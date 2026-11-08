@@ -2,6 +2,16 @@
 
 Types + JSON Schema for **episodic memory** — the durable session-to-session memory layer in the Miadi orchestration kit.
 
+In the Miadi stack, this is the shared record format. An episode is the unit everything is
+filed under, and this package defines its shapes: the authored `EpisodicMemory` a session
+leaves behind, and the read-only observations, manifests and catalogs other packages build
+from existing episode folders. It has no dependencies and touches no filesystem: callers read
+the files and hand it what they read.
+
+Most of the stack depends on it: `@miadi/inquiry-weave`, `passages`, `@miadi/capture`,
+`@miadi/episode-capture`, `@miadi/transcription`, `@miadi/plan-insight` and
+`@miadi/musical-composition-to-episode`.
+
 When a Storyweaver session closes, the Export Steward extracts an episodic-memory object and feeds it back to Miadi world memory. The next commission inherits what this one built.
 
 ---
@@ -35,7 +45,7 @@ EpisodicMemory
 
 ### Narrative layer is NCP-aligned
 
-The `narrative` layer mirrors the [Narrative Context Protocol](https://github.com/) two-layer model:
+The `narrative` layer mirrors the Narrative Context Protocol (NCP) two-layer model:
 
 - **Subtext** — authorial intent: perspectives, players, storypoints, storybeats, dynamics
 - **Storytelling** — surface presentation: overviews, moments
@@ -52,7 +62,7 @@ An NCP-consuming agent can read the narrative layer directly. Episodic-memory ad
 ## Install
 
 ```bash
-pnpm add @miadi/episodic-memory-schema
+npm i @miadi/episodic-memory-schema
 ```
 
 ## Usage
@@ -158,12 +168,51 @@ modifies source material.
 
 ---
 
+## Also in this package
+
+- **Chronicle and story-library manifests.** `observeChronicleManifest`,
+  `EpisodeManifestEntry`, `chronicleEpisodeNodeId`, `linkEpisodeCaptures`;
+  `observeStoryLibrary`, `StoryManifestEntry`, `indexStoriesByEpisode`, `linkStoryForms`. They
+  shape a snapshot of the chronicle, or of a library of stories made from episodes, that the
+  caller hands in.
+- **Episode captures.** `EpisodeCaptureRecord` and its parts: the descriptor of a recording
+  filed into an episode. `CaptureProvenance` is the provenance a capture carries.
+- **Attention items.** The `attention.json` store an episode keeps for questions waiting on a
+  person (`ATTENTION_FILE`, schema `chronicle.attention.v1`). Since 0.17.0 an item may name whom
+  it is `for`, and may keep in `focus` the adding agent's answers to the four Knowledge Focus
+  Ethics criteria (`KNOWLEDGE_FOCUS_CRITERIA`: relational responsibility, epistemic worthiness,
+  intentional attention, output optimisation excluded; review 2c8c8f1d). An agent answers the
+  four before it adds an item; `knowledgeFocusVerdict(answers)` admits it only when all four are
+  answered and hold. Items without these fields read back unchanged.
+- **Reviews held by an episode.** `parseReviewRef`, `readEpisodeReviews`, `reviewNodeId` and
+  `EpisodeReviewEntry` type a Miadi review inside `episode.yaml` (`reviews:`), with its
+  `review:<uuid>` node id. Pure: no fs, no fetch.
+- **Screenwalks.** `ScreenwalkRecord` types a screenwalk, a recording of a person working live
+  with agent sessions, as an episode holds it in `captures/screenwalk-<id>/screenwalk.json`: its
+  id is the stamp the person names when recording starts (`miadi-screenwalk:<yymmddHHMM>`), and
+  it gathers the sessions on screen with their ledgers, the video, the review, transcriptions,
+  witness closings and outputs (dialogue, chapters, shorts). `toScreenwalkRecord` also reads the
+  screenwalk `capture.json` files written by hand before the record existed, `isScreenwalkRecord`
+  guards the written form, and `@miadi/episodic-memory-schema/schema/screenwalk` is its JSON
+  Schema. A record lists its `stills` (frames kept as images, with the minute) and its `seeds`
+  (the images the walk starts from). Pure: no fs, no fetch.
+- **Notebooks held by an episode.** `readEpisodeNotebooks`, `toEpisodeNotebookEntry`, `parseNotebookRef`,
+  `parseNotebookSource`, `notebookNodeId` and `EpisodeNotebookEntry` type a Deep Diver notebook inside
+  `episode.yaml` (`notebooks:`): its Gemini Notebook address, the `captures/notebook-<uuid>/` folder the
+  episode keeps, who made it, what it was built from (a source may carry the review version it was read
+  at, `… v10`), and its `notebook:<uuid>` node id. Pure: no fs, no fetch.
+- **Media records.** `EpisodeMediaRecord` is the record kept beside a picture in an episode,
+  `<media path>.yaml`: its role (cover, map, still, illustration, photo, screenshot), alt text,
+  caption, origin (generated, photo, screenshot, frame, drawn, imported, with the tool, notebook
+  or screenwalk), who made it, who chose it, its digest and the original it was stored from.
+  `toEpisodeMediaRecord` reads one tolerantly in file order; `episodeMediaCredit` gives the line
+  a surface shows at the bottom of the picture. `EpisodeManifestEntry.cover` carries the cover
+  `episode.yaml` names.
+
 ## Versioning
 
-- v0.2.0 (current) — compatibility-first observation adapters for composition manifests, parsed episode YAML, and descriptor-light directory snapshots
-- v0.1.1 — strict authored episodic-memory types and JSON Schema
-- The package release is `0.2.0`; the authored memory schema remains `episodic-memory.v1.0`
-- Schema version is encoded in the `schemaVersion` field, independently of the package version
+The package version and the authored memory schema version move independently. The schema is
+`episodic-memory.v1.0`, carried in the `schemaVersion` field.
 
 ---
 
@@ -176,7 +225,7 @@ modifies source material.
 | W3C PROV-DM | Source / agent / activity attribution |
 | OAIS reference model + FAIR (Wilkinson 2016) | Archival packaging frame |
 | HAWK (Cheng et al. 2025, arXiv:2507.04067) | 10-predicate evaluation rubric; versioned chapter-state audit trail |
-| Storyweaver foundations (`foundations/narrative-studies-and-digital-storytelling/`) | Domain integration |
+| Storyweaver foundations (narrative studies and digital storytelling) | Domain integration |
 
 ## License
 

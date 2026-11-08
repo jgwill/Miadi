@@ -1,6 +1,6 @@
 {
   "name": "@miadi/webweave",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TypeScript facade over Miadi Webweave. Resolves the active webweave session for a directory — the primitive every platform surface needs before it can read or write a note.",
   "publishConfig": {
     "access": "public"

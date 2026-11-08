@@ -1,3 +1,4 @@
+import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 /**
  * STC Mentions Storage Endpoint
  * Internal endpoint for webhook handlers to store STC bot mentions
@@ -16,7 +17,10 @@ export interface STCMention {
   id: string;
   bot: STCBotName;
   timestamp: string;
-  context: 'issue' | 'comment' | 'pr' | 'assignment' | 'review' | 'member';
+  // 'commit' is a real surface, not a stray value: a matter can arrive on a
+  // commit message exactly as it arrives on an issue. Without it here the store
+  // would accept an off-contract string in silence.
+  context: 'issue' | 'comment' | 'pr' | 'assignment' | 'review' | 'member' | 'commit';
   
   // GitHub event data
   event_type: string;
@@ -35,7 +39,7 @@ export interface STCMention {
   webhook_key: string;
   beat_key?: string;
   
-  // Three-universe interpretation
+  // Three-perspective interpretation
   interpretations: {
     engineer: string;
     ceremony: string;
@@ -58,25 +62,23 @@ const MENTION_TTL_SECONDS = Number.parseInt(process.env.STC_MENTION_TTL || '7776
  * Writer gate. Follows the house pattern used by the other webhook-ish routes
  * (`app/api/workflow/webhook`, `app/api/notion/webhook`, `app/api/pde/webhook`):
  * enforced in production, open outside it so local development keeps working.
- * Accepts the same tokens as `lib/auth-utils.ts`.
+ * Accepts the writer tier of `lib/api-access.ts`: the writer token, or an admin's own token.
  *
  * The only live caller is `.github-hooks/stc`, whose curl runs backgrounded with
  * output discarded — so a 401 here would be invisible. It must send the header;
- * `ITERAX_TOKEN_WRITER` is already in the environment the hook inherits.
+ * `MIADI_API_TOKEN_WRITER` is already in the environment the hook inherits.
  *
  * Ref: jgwill/Miadi#556
  */
-function isAuthorizedWriter(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization');
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
-  return Boolean(
-    token && (token === process.env.ITERAX_TOKEN_WRITER || token === process.env.THREEWAY_TOKEN),
-  );
+async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
+  return isWriterRequest(request);
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
-    if (!isAuthorizedWriter(request)) {
+    if (!(await isAuthorizedWriter(request))) {
       if (process.env.NODE_ENV === 'production') {
         return NextResponse.json(
           { error: 'Unauthorized', message: 'Writer token required to store a mention' },

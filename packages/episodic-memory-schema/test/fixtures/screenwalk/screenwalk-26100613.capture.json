@@ -1,0 +1,27 @@
+{
+ "stem": "screenwalk-26100613",
+ "video": "https://youtu.be/3OkY5ROSAR0",
+ "title": "miadi-screenwalk-2610061 3MM-review-upgrades-fork1-the-screenwalk-becomes-a-record",
+ "review": "miadi-review:b2558ceb-fdb7-4c8e-929e-6078a1978a08",
+ "transcriptions": [
+  {
+   "file": "transcription-gemini.txt",
+   "source": "Gemini via transcribe-video.mjs --speaker William, 2026-10-06",
+   "coverage": "53 minutes. William's live voice is heard once, at 16:37 ('m-screenwalk how it goes'). The rest is the synthetic voice reading agent replies and long silences (14:18-16:37, 16:40-19:55, 23:42-29:37, 36:18-45:18, 49:43-53:00).",
+   "complete": false
+  }
+ ],
+ "finding": "The second screenwalk of 2026-10-06 without William's voice beyond a few words, after 2610061207, which had one minute. The microphone appears to be lost again; unconfirmed whether by dictation as on 2026-10-04.",
+ "stamp_estimate": {
+  "stamp": "2610061342",
+  "reference": "miadi-screenwalk:2610061342",
+  "evidence": "The seat's closing sent at 14:27:11 is read from 45:18, and its reply sent at about 14:12 is read from 29:37: both give a start at about 13:41:53. The title's '2610061 3MM' is the placeholder the seat handed over."
+ },
+ "seat_ledgers": [
+  {
+   "file": "seat-miadi-review-upgrades-261006-fork1.md",
+   "seat": "miadi-review-upgrades-261006-fork1",
+   "session": "21e0b7a5-621d-4594-a55f-c9c7dc3a77fc"
+  }
+ ]
+}

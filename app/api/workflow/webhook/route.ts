@@ -1,10 +1,12 @@
+import { validateGitHubWebhook } from "@/lib/github-signature";
 // This is the ONE endpoint GitHub calls for ALL events
 // It's like the central nervous system of your GitHub integration
 
 import { Redis } from "@upstash/redis"
 import { GitHubWebhookETL } from "@/lib/github-webhook-etl"
 import { GitHubWebhookHooks } from "@/lib/github-webhook-hooks"
-import { STCBotDetector } from "@/lib/stc-bot-detector"
+import { STCBotDetector, claimCommitDelivery } from "@/lib/stc-bot-detector"
+import { scanThread, watchThread } from "@/lib/github-reactions-store"
 import { trace } from "@/lib/tracer"
 
 // Initialize Redis client using environment variables
@@ -15,41 +17,11 @@ const redis = new Redis({
 
 // Validate GitHub webhook signature - this is the handshake that proves
 // the message truly came from GitHub and not an impostor
-async function validateGitHubWebhook(request: Request): Promise<boolean> {
-  const signature = request.headers.get("x-hub-signature-256")
-  // In non-production (e.g. local tests) allow request through even if signature missing
-  if (!signature) {
-    if (process.env.NODE_ENV !== "production") return true
-    return false
-  }
-
-  const webhookSecret = process.env.GITHUB_WEBHOOK_SECRET
-  if (!webhookSecret) {
-    console.error("GitHub webhook secret is not configured")
-    return false
-  }
-
-  try {
-    const clonedRequest = request.clone()
-    const payload = await clonedRequest.text()
-    const crypto = require("crypto")
-    const hmac = crypto.createHmac("sha256", webhookSecret)
-    hmac.update(payload)
-    const calculatedSignature = `sha256=${hmac.digest("hex")}`
-    const match = calculatedSignature === signature
-    // Allow mismatch during local tests if override flag set
-    if (!match && process.env.NODE_ENV !== "production") return true
-    return match
-  } catch (error) {
-    console.error("Error validating GitHub webhook signature:", error)
-    return false
-  }
-}
 
 // POST endpoint to handle GitHub webhooks - the single entry point for all GitHub events
 export async function POST(request: Request) {
   try {
-    trace("webhook.received", { headers: Object.fromEntries(request.headers), method: request.method })
+    trace("webhook.received", { event: request.headers.get("x-github-event"), delivery: request.headers.get("x-github-delivery"), method: request.method })
     // First, verify this is truly from GitHub
     const isValidWebhook = await validateGitHubWebhook(request)
     if (!isValidWebhook) {
@@ -83,7 +55,7 @@ export async function POST(request: Request) {
       body = await request.json()
     }
 
-    console.log("Received Webhook Body:", JSON.stringify(body, null, 2));
+    // Payloads can contain private repository/community data; log metadata only.
 
     trace("webhook.body.parsed", { eventType: request.headers.get("x-github-event"), size: JSON.stringify(body).length })
 
@@ -441,11 +413,29 @@ export async function POST(request: Request) {
       
       // Execute STC bot handlers for each detected mention
       stcMentions.forEach(mention => {
+        // A commit-borne mention is claimed before it is dispatched. GitHub
+        // retries deliveries and a human can re-send one from the repository
+        // settings page days later; the debounce downstream is a 120-second
+        // window, which is not an answer to "have we already handed this exact
+        // commit to this seat". The claim is atomic, so a redelivery — however
+        // much later — stops here instead of waking the seat twice.
+        if (mention.context === 'commit' && mention.subject) {
+          const repoFullName = body.repository?.full_name || agentFriendlyData.repository.fullName;
+          if (!claimCommitDelivery(repoFullName, mention.subject.ref, mention.bot)) {
+            trace("stc.bot.commit.already_delivered", {
+              bot: mention.bot,
+              repository: repoFullName,
+              ref: mention.subject.ref,
+            });
+            return;
+          }
+        }
+
         const stcEnv = {
           ...hookEnv,
           ...STCBotDetector.getHookEnv(mention, body),
         };
-        
+
         // Execute specific STC bot handler
         GitHubWebhookHooks.executeHooks(
           mention.bot, // Use bot name as event type (e.g., "stcgoal")
@@ -459,6 +449,22 @@ export async function POST(request: Request) {
       });
     }
     // --- END: STC Bot Detection and Routing ---
+
+    // --- START: Reaction capture ---
+    // GitHub sends no event for a reaction (jgwill/Miadi#688). Every issue or
+    // comment event marks its thread as active, which puts it on the poll list,
+    // and reads its reactions now. New ones run .github-hooks/reaction.
+    const reactionIssue = body.issue?.number
+    const reactionRepo = body.repository?.full_name
+    if ((eventType === "issues" || eventType === "issue_comment") && reactionIssue && reactionRepo
+      && !(eventType === "issues" && body.action === "deleted")) {
+      const [owner, repo] = String(reactionRepo).split("/")
+      const thread = { owner, repo, issue: Number(reactionIssue) }
+      watchThread(thread)
+        .then(() => scanThread(thread))
+        .catch(error => trace("reactions.scan.error", { repository: reactionRepo, issue: reactionIssue, error: String(error) }))
+    }
+    // --- END: Reaction capture ---
 
     // Execute local hooks (non-blocking)
     GitHubWebhookHooks.executeHooks(

@@ -12,7 +12,10 @@ A2A gives Miadi a durable handoff surface where one agent, session, or future ex
 - `03-http-api.spec.md` — send/receive/read/clear/health contracts
 - `04-session-inheritance-and-agent-handoff.spec.md` — child-session continuation and future external-agent collaboration
 - `05-miadi-agent-runtime-extension.spec.md` — pointer from the A2A foundation to Miadi-Agent runtime-boundary usage
-- `06-hawk-inspired-next-gen.spec.md` — **v2 direction-setting spec** drawn from Cheng et al. 2025 (HAWK). Reading-only seed for the next generation; pairs with `@miadi/episodic-memory-schema` and the functional `@miadi/a2a-contracts` stub
+- `06-hawk-inspired-next-gen.spec.md` — **v2 direction-setting spec** drawn
+  from Cheng et al. 2025 (HAWK). Its I1–I16 contract layer is implemented in
+  `@miadi/a2a-contracts`; the complete HAWK runtime remains future work. The
+  source boundary lives in `foundations/hAWK/`.
 - `STATUS.md` — implementation grounding, commit provenance, and next gaps
 
 ## How to Use These Specs

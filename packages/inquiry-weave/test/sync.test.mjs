@@ -18,14 +18,13 @@ async function relatedFixture(t) {
   t.after(roots.cleanup)
   const artefactDir = await makeArtefact(roots.inquiryRoot, "ep126-x", {
     files: { "00-explore.md": "notes", "deep/data.txt": "data" },
-    hch: { "issue_245.env": "issue_id=245\nissue_url=https://github.com/o/r/issues/245\n" },
   })
   const episodeDir = await makeEpisode(roots.chronicleRoot, "2026-07-13-episode-126-mila")
   const episode = await resolveEpisode(roots.chronicleRoot, "126")
   await relate({
     artefact: { name: "ep126-x", dir: artefactDir },
     episode,
-    fallbackRepo: "o/r",
+    issue: "o/r#245",
   })
   return { roots, artefactDir, episodeDir, episode }
 }
@@ -38,14 +37,13 @@ test("sync requires an existing relation", async (t) => {
   await assert.rejects(() => syncArtefact(artefactDir, episodeDir), WeaveError)
 })
 
-test("sync mirrors the artefact (incl. .hch and .weave.yaml) and is idempotent", async (t) => {
+test("sync mirrors the artefact (including .weave.yaml) and is idempotent", async (t) => {
   const { artefactDir, episodeDir } = await relatedFixture(t)
   const first = await syncArtefact(artefactDir, episodeDir)
   assert.equal(first.status, "synced")
   const copyDir = join(episodeDir, "inquiry", "ep126-x")
   assert.ok(existsSync(join(copyDir, "00-explore.md")))
   assert.ok(existsSync(join(copyDir, "deep/data.txt")))
-  assert.ok(existsSync(join(copyDir, ".hch/issue_245.env")))
   assert.ok(existsSync(join(copyDir, ".weave.yaml")))
 
   const weaveBefore = await readEpisodeWeave(episodeDir)

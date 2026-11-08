@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 import { boundedRedisKeyScan, intelligenceErrorMessage } from "@/lib/database-intelligence"
+import { requireApiAccess } from "@/lib/api-access"
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL || "",
   token: process.env.KV_REST_API_TOKEN || "",
 })
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireApiAccess(request)
+  if (denied) return denied
   try {
     // Basic health check: test Redis connectivity
     const startTime = Date.now()

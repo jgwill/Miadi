@@ -45,10 +45,10 @@ export const SLASH_COMMANDS: SlashCommand[] = [
     args: []
   },
   {
-    name: "universe",
-    aliases: [],
-    description: "Set/show universe focus (engineer, ceremony, story_engine)",
-    args: [{ name: "name", description: "Universe name to focus on", required: false }]
+    name: "perspective",
+    aliases: ["universe"],
+    description: "Set/show perspective focus (engineer, ceremony, story_engine)",
+    args: [{ name: "name", description: "Perspective name to focus on", required: false }]
   },
   {
     name: "position",

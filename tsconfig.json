@@ -34,17 +34,39 @@
       ],
       "@miadi/tide": [
         "./packages/tide/src/index.ts"
+      ],
+      "@miadi/voice": [
+        "./packages/voice/src/index.ts"
+      ],
+      "@miadi/voice-client": [
+        "./packages/voice-client/dist/index.js"
       ]
     }
   },
   "include": [
     "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
+    "*.ts",
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "components/**/*.ts",
+    "components/**/*.tsx",
+    "lib/**/*.ts",
+    "lib/**/*.tsx",
+    "hooks/**/*.ts",
+    "hooks/**/*.tsx",
+    "types/**/*.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-build/types/**/*.ts",
+    ".next-build/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "archives",
+    "packages/asterion",
+    "downloads_miadi",
+    "lib/coaia-narrative",
+    ".next",
+    "plugins"
   ]
 }

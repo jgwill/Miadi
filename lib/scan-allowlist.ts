@@ -106,3 +106,16 @@ export function readerPatternRefusal(decision: PatternDecision): Response {
     { status: 403, headers: { "Content-Type": "application/json" } },
   )
 }
+
+/**
+ * Keys that hold a credential. Only the writer tier reads them, whatever route
+ * asks: the reader tier includes a person browsing keys at /c through the
+ * cookie, and an API key has no business on that screen. `openai:config:<id>`
+ * holds a provider key unmasked (`lib/openai-config.ts`), and the browser-shipped
+ * reader token could once read it by name (jgwill/Miadi#712).
+ */
+export const SECRET_KEY_PREFIXES = ["openai:config:"] as const
+
+export function isSecretKey(key: string): boolean {
+  return SECRET_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))
+}

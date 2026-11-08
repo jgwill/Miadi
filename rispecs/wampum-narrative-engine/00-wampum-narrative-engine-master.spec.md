@@ -87,8 +87,8 @@ reference this master spec when next revised:
 | Spec / artifact | Why affected |
 |---|---|
 | `packages/ncp-story-studio/AGENTS.md` | Already names the Wampum foundation; gains a `/wampum` sub-package target |
-| `rispecs/coaia-narrative-integration.spec.md` | Narrative integration now has a non-linear/relational mode |
-| `rispecs/Storytelling_Lattice.spec.md` | Lattice can hold belt anchors as spatial nodes |
+| `rispecs/coaia-narrative-integration/coaia-narrative-integration.spec.md` | Narrative integration now has a non-linear/relational mode |
+| `rispecs/storytelling/Storytelling_Lattice.spec.md` | Lattice can hold belt anchors as spatial nodes |
 | `rispecs/narrative-clustering-314/` | Clustering gains a perspective axis (relational readings) |
 | `rispecs/editor-operator-surface/` | Editor surface gains a Belt view + perspective switcher |
 | `NCP_STUDIO_VISION.md` | Four Directions scene model aligns with belt categories/relational stance |

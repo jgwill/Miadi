@@ -16,7 +16,7 @@ Users want to create **demonstration-quality narrative scenes** that showcase th
 
 1. ✅ **Proof-of-concept validation** - Show how development work transforms into story
 2. ✅ **Template library** - Provide scene blueprints for other contexts
-3. ✅ **Cross-universe storytelling** - Demonstrate perspective switching
+3. ✅ **Cross-perspective storytelling** - Demonstrate perspective switching
 4. ✅ **NCP alignment demonstration** - Show Narrative Context Protocol in practice
 
 ---
@@ -38,7 +38,7 @@ Users want to create **demonstration-quality narrative scenes** that showcase th
    - `REFLECTION` entries: Meta-awareness, creative insights
    - `SYSTEM` notifications: File counts, validation results
 
-3. **Universe-Specific Scene Crafting**: Same events, three perspectives
+3. **Perspective-Specific Scene Crafting**: Same events, three perspectives
    - **ENGINEER**: Technical precision ("The Specification Forge", "Interface Archaeology")
    - **CEREMONY**: Sacred reflection ("The Recursive Mirror", "The Seven Pages")
    - **STORY_ENGINE**: Meta-narrative ("The Meta-Narrative", "The Living Document")
@@ -52,7 +52,7 @@ Users want to create **demonstration-quality narrative scenes** that showcase th
    - **Archetype**: Character perspective (Builder, Keeper, Weaver, Voyager)
    - **Emotional Resonance**: Tone descriptors ("Methodical, Creative")
    - **Tension Level**: Narrative stakes (15-85 scale)
-   - **Reflections**: Guiding questions from this universe
+   - **Reflections**: Guiding questions from this perspective
    - **Next Seeds**: Plot development hooks
 
 ---
@@ -79,7 +79,7 @@ Raw Development Events (commits, file changes)
   ↓
 Context Log Entries (timestamped, source-tagged)
   ↓
-Universe Filtering (ENGINEER vs CEREMONY vs STORY_ENGINE)
+Perspective Filtering (ENGINEER vs CEREMONY vs STORY_ENGINE)
   ↓
 Archetypal Mapping (Builder, Keeper, Weaver perspectives)
   ↓
@@ -105,7 +105,7 @@ This is an **advancing pattern** - each step builds narrative depth, moving from
 export const SPECLANG_PORTAL_EVENTS: Array<{
   source: 'GITHUB' | 'LANGFUSE' | 'REFLECTION' | 'SYSTEM';
   content: string;
-  universe: UniverseType;
+  perspectiveType: PerspectiveType;
 }>
 \`\`\`
 
@@ -116,7 +116,7 @@ export const SPECLANG_PORTAL_EVENTS: Array<{
    {
      source: 'GITHUB',
      content: 'Created rispecs/speclang-portal/ directory - RISE specifications initialized',
-     universe: 'ENGINEER'
+     perspectiveType: 'ENGINEER'
    }
    \`\`\`
 
@@ -125,7 +125,7 @@ export const SPECLANG_PORTAL_EVENTS: Array<{
    {
      source: 'LANGFUSE',
      content: 'Trace: RISE Phase 1 (Reverse-Engineering) complete. 7 pages analyzed.',
-     universe: 'STORY_ENGINE'
+     perspectiveType: 'STORY_ENGINE'
    }
    \`\`\`
 
@@ -134,7 +134,7 @@ export const SPECLANG_PORTAL_EVENTS: Array<{
    {
      source: 'REFLECTION',
      content: 'The specifications capture intent, not implementation. This feels like the right abstraction level.',
-     universe: 'CEREMONY'
+     perspectiveType: 'CEREMONY'
    }
    \`\`\`
 
@@ -143,7 +143,7 @@ export const SPECLANG_PORTAL_EVENTS: Array<{
    {
      source: 'SYSTEM',
      content: 'SpecLang Portal rispecs: 6 specification files generated.',
-     universe: 'STORY_ENGINE'
+     perspectiveType: 'STORY_ENGINE'
    }
    \`\`\`
 
@@ -153,16 +153,16 @@ export const SPECLANG_PORTAL_EVENTS: Array<{
 
 ### Data Structure: SPECLANG_PORTAL_SCENES
 
-**Purpose**: Pre-crafted story scenes demonstrating universe-specific narrative styles
+**Purpose**: Pre-crafted story scenes demonstrating perspective-specific narrative styles
 
 **Type Signature**:
 \`\`\`typescript
-export const SPECLANG_PORTAL_SCENES: Record<UniverseType, StoryScene[]>
+export const SPECLANG_PORTAL_SCENES: Record<PerspectiveType, StoryScene[]>
 \`\`\`
 
-**Scene Structure Per Universe**:
+**Scene Structure Per Perspective**:
 
-#### ENGINEER Universe Scenes
+#### ENGINEER Perspective Scenes
 
 **Scene 1: "The Specification Forge"**
 - **Archetype**: The Builder
@@ -184,7 +184,7 @@ export const SPECLANG_PORTAL_SCENES: Record<UniverseType, StoryScene[]>
   - "How do the interfaces reveal the system's structure?"
 - **Next Seeds**: ["Components connect", "Patterns emerge"]
 
-#### CEREMONY Universe Scenes
+#### CEREMONY Perspective Scenes
 
 **Scene 1: "The Recursive Mirror"**
 - **Archetype**: The Keeper
@@ -206,7 +206,7 @@ export const SPECLANG_PORTAL_SCENES: Record<UniverseType, StoryScene[]>
   - "How does sequence become ceremony?"
 - **Next Seeds**: ["The demo awaits", "Integration completes"]
 
-#### STORY_ENGINE Universe Scenes
+#### STORY_ENGINE Perspective Scenes
 
 **Scene 1: "The Meta-Narrative"**
 - **Archetype**: The Weaver
@@ -247,28 +247,28 @@ export const SPECLANG_INITIAL_LOGS: ContextLog[]
     timestamp: '12:14 AM',
     source: 'SYSTEM',
     content: 'RISE Framework session initiated for speclangportal250529',
-    activeUniverse: 'ENGINEER'
+    activePerspective: 'ENGINEER'
   },
   {
     id: 'spec-2',
     timestamp: '12:15 AM',
     source: 'GITHUB',
     content: 'Reading REQUEST_251204.txt - Task: Create rispecs for portal recreation',
-    activeUniverse: 'ENGINEER'
+    activePerspective: 'ENGINEER'
   },
   {
     id: 'spec-3',
     timestamp: '12:16 AM',
     source: 'LANGFUSE',
     content: 'Trace: Analyzing llms-rise-framework.txt for methodology guidance',
-    activeUniverse: 'STORY_ENGINE'
+    activePerspective: 'STORY_ENGINE'
   },
   {
     id: 'spec-4',
     timestamp: '12:18 AM',
     source: 'REFLECTION',
     content: 'The portal is what created the RISE Framework. Now RISE will preserve the portal.',
-    activeUniverse: 'CEREMONY'
+    activePerspective: 'CEREMONY'
   }
 ]
 \`\`\`
@@ -299,7 +299,7 @@ When Live Story Monitor loads without real-time data:
            timestamp: new Date().toLocaleTimeString(),
            source: nextEvent.source,
            content: nextEvent.content,
-           activeUniverse: nextEvent.universe
+           activePerspective: nextEvent.perspectiveType
          }])
        }
      }, 3000) // Event every 3 seconds
@@ -307,16 +307,16 @@ When Live Story Monitor loads without real-time data:
    }, [])
    \`\`\`
 
-3. **Load Universe-Specific Scenes**:
+3. **Load Perspective-Specific Scenes**:
    \`\`\`typescript
-   const currentScene = SPECLANG_PORTAL_SCENES[activeUniverse][sceneIndex]
+   const currentScene = SPECLANG_PORTAL_SCENES[activePerspective][sceneIndex]
    \`\`\`
 
 4. **Cycle Through Scene Variations**:
    \`\`\`typescript
    function handleRefresh() {
      setSceneIndex(prev =>
-       (prev + 1) % SPECLANG_PORTAL_SCENES[activeUniverse].length
+       (prev + 1) % SPECLANG_PORTAL_SCENES[activePerspective].length
      )
    }
    \`\`\`
@@ -332,7 +332,7 @@ ENGINEER scene "The Specification Forge" displays
   ↓
 Every 3 seconds, new event from SPECLANG_PORTAL_EVENTS
   ↓
-User switches to CEREMONY universe
+User switches to CEREMONY perspective
   ↓
 Scene changes to "The Recursive Mirror"
   ↓
@@ -359,7 +359,7 @@ Scene preserved to Memory Spiral (future implementation)
 1. User opens Live Story Monitor
 2. System loads SpecLang Portal event sequence
 3. User watches events populate Context Stream in real-time (simulated)
-4. User switches between three universes to see different perspectives
+4. User switches between the three perspectives
 5. User reads immersive scenes that embed them in the creative process
 6. User clicks reflections to deepen understanding
 7. User archives meaningful scenes for later reference
@@ -367,7 +367,7 @@ Scene preserved to Memory Spiral (future implementation)
 **Achieved Outcome**: User viscerally understands RISE framework through narrative immersion
 
 **Supporting Features**:
-- Universe tab switching preserves event stream
+- Perspective tab switching preserves event stream
 - Scene refresh shows alternative perspectives on same events
 - Archive confirms ceremonial value
 
@@ -379,12 +379,12 @@ Scene preserved to Memory Spiral (future implementation)
 
 **Natural Progression Steps**:
 1. Developer reads `live-story-monitor-speclang-events.ts` source code
-2. Identifies pattern: `source` + `content` + `universe` mapping
+2. Identifies pattern: `source` + `content` + `perspectiveType` mapping
 3. Creates own event array for their project (e.g., "Building E-Commerce Checkout")
-4. Crafts universe-specific scenes using SpecLang templates as blueprints
+4. Crafts perspective-specific scenes using SpecLang templates as blueprints
 5. Replaces `SPECLANG_PORTAL_EVENTS` with custom events
 6. Tests in Live Story Monitor demo mode
-7. Validates narrative coherence across universes
+7. Validates narrative coherence across perspectives
 
 **Achieved Outcome**: Developer has working custom story templates for their domain
 
@@ -403,7 +403,7 @@ This implementation embodies an **advancing pattern** because:
 
 1. **Clear source material**: Real SpecLang Portal creation session (not fabricated)
 2. **Natural event progression**: Follows actual RISE framework workflow
-3. **Perspective coherence**: Each universe maintains distinct voice
+3. **Perspective coherence**: Each perspective maintains distinct voice
 4. **Template reusability**: Structure works for any development context
 5. **NCP alignment**: Maps cleanly to Narrative Context Protocol concepts
 
@@ -413,7 +413,7 @@ What makes this template library valuable:
 
 - **Authenticity**: Based on real work, not imagined scenarios
 - **Immersion**: Second-person narrative puts user in the story
-- **Variety**: 6 unique scenes across 3 universes (18 total variations)
+- **Variety**: 6 unique scenes across 3 perspectives (18 total variations)
 - **Meta-awareness**: Recursive nature of using SpecLang to document SpecLang
 - **Practical utility**: Developers can adapt for their own projects
 - **Ceremonial depth**: Reflections and seeds add meaning layers
@@ -426,7 +426,7 @@ What makes this template library valuable:
 |--------|-------------------|---------------------|
 | **Authenticity** | Real development session | Made-up scenarios |
 | **Complexity** | 26 events across 4 sources | 3-5 simple events |
-| **Perspective depth** | 3 universes, distinct archetypes | Single perspective |
+| **Perspective depth** | 3 perspectives, distinct archetypes | Single perspective |
 | **Meta-narrative** | Self-referential (SpecLang on SpecLang) | Surface-level story |
 | **Educational value** | Demonstrates RISE framework | Shows feature list |
 | **Emotional resonance** | "Reflective, Honored" precision | Generic "exciting, cool" |
@@ -440,7 +440,7 @@ While the current template set is complete, potential extensions:
 1. **Additional Event Domains**: E-commerce, data science, game dev templates
 2. **Archetype Expansion**: More character perspectives (The Debugger, The Optimizer)
 3. **Dynamic Scene Generation**: AI-generated scenes using these as training examples
-4. **Cross-Universe Plot Threads**: Events that span multiple universe scenes
+4. **Cross-Perspective Plot Threads**: Events that span multiple perspective scenes
 5. **Tension Calculation Algorithm**: Auto-compute tension from event patterns
 6. **Scene Graph Visualization**: Show how scenes connect through nextSeeds
 

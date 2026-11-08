@@ -95,7 +95,7 @@ fi
 
 # Test 8: Create beat (narrative bridge)
 test_api "Create narrative beat" "POST" "/api/narrative-bridge/create-beat" \
-  '{"event_id": "test_123", "analysis": {"engineer": {"intent": "test", "confidence": 0.8, "suggested_flows": [], "context": {}}, "ceremony": {"intent": "test", "confidence": 0.8, "suggested_flows": [], "context": {}}, "story_engine": {"intent": "test_event", "confidence": 0.9, "suggested_flows": [], "context": {"act": 1, "phase": "test"}}, "lead_universe": "engineer", "coherence_score": 0.85}, "raw_payload": {"test": true}}' \
+  '{"event_id": "test_123", "analysis": {"engineer": {"intent": "test", "confidence": 0.8, "suggested_flows": [], "context": {}}, "ceremony": {"intent": "test", "confidence": 0.8, "suggested_flows": [], "context": {}}, "story_engine": {"intent": "test_event", "confidence": 0.9, "suggested_flows": [], "context": {"act": 1, "phase": "test"}}, "lead_perspective": "engineer", "coherence_score": 0.85}, "raw_payload": {"test": true}}' \
   "beat_id"
 
 # Summary

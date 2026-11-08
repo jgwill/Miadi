@@ -30,6 +30,7 @@ from rich.table import Table
 from rich import print as rprint
 
 from tide_runtime.audit import AuditLogger
+from tide_runtime.companion import SEATS as COMPANION_SEATS
 from tide_runtime.config import load_config, save_config, NavigatorConfig
 from tide_runtime.context_engine import ContextEngine
 from tide_runtime.daemon import NavigatorDaemon, query_daemon
@@ -69,7 +70,7 @@ from tide_runtime.terminal_checkpoint import (
 from tide_runtime.terminal_inventory import (
     TerminalInventory,
     attach_commands,
-    capture_target,
+    capture_pane,
     run_attach,
 )
 from tide_runtime.tmux_session import (
@@ -572,6 +573,405 @@ def _focus_desktop_windows(
 
 
 @main.group()
+def agents() -> None:
+    """Agents in tmux panes: which one each pane holds, and bringing them back after a restore."""
+
+
+@agents.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per pane.")
+def agents_list(as_json: bool) -> None:
+    """Show which agent runs, or ran, in each pane of the running tmux server."""
+    from tide_runtime.agent_restore import current_panes, tmux_server
+    from tide_runtime.pane_agents import PaneAgentResolver
+
+    try:
+        socket_path, started = tmux_server()
+        panes = current_panes()
+    except Exception as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    resolver = PaneAgentResolver(socket_path, started)
+    for (session, window, pane), now in sorted(panes.items()):
+        agent = resolver.agent_for(now.pane_pid, session, window, pane)
+        if as_json:
+            click.echo(json.dumps({"session": session, "window": window, "pane": pane,
+                                   "pane_id": now.pane_id, "command": now.command, "agent": agent}))
+        elif agent:
+            click.echo(f"{session}:{window}.{pane}  {agent.get('kind') or 'claude':<7} {agent['state']:<8} "
+                       f"{agent['session_id'][:8]}  {agent.get('name') or '-'}")
+
+
+@agents.command("restore")
+@click.option("--dry-run", is_flag=True, default=False, help="Print the plan and touch nothing.")
+@click.option("--force", is_flag=True, default=False,
+              help="Run even when tmux did not just start, or this server was already restored.")
+@click.option("--pace", type=float, default=10.0, show_default=True,
+              help="Seconds between two relaunches.")
+@click.option("--memory-floor-gb", type=float, default=16.0, show_default=True,
+              help="Below this much available memory, type the command instead of running it.")
+@click.option("--agent-memory-mb", type=float, default=384.0, show_default=True,
+              help="Memory one agent is counted for, to decide how many start above the floor.")
+@click.option("--max-server-age", type=float, default=1800.0, show_default=True,
+              help="Only restore a tmux server that started less than this many seconds ago.")
+@click.pass_context
+def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
+                   memory_floor_gb: float, agent_memory_mb: float, max_server_age: float) -> None:
+    """Bring back the agents of tide's last snapshot from before this tmux server started.
+
+    Agents that were running are relaunched with their launch alias and --resume, one at a
+    time: the most recently active ones that fit in memory, oldest of them first, so the
+    sessions keep their order by last activity. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
+    shows them, and `tide agents resume` brings one back. A session of shells that the tmux
+    save holds and the newer snapshot no longer names was closed before tmux stopped: it is
+    closed again. Called by the tmux-resurrect post-restore hook (jgwill/gaia#89,
+    jgwill/Miadi#691).
+    """
+    from tide_runtime.agent_restore import restore
+    from tide_runtime.launchers import load_launchers
+
+    config = ctx.obj["config"]
+    try:
+        restore(
+            get_config_dir(),
+            config.context_log_path.parent / "snapshots.sqlite3",
+            load_launchers,
+            dry_run=dry_run,
+            force=force,
+            max_server_age=max_server_age,
+            pace=pace,
+            memory_floor=int(memory_floor_gb * 1024**3),
+            agent_memory=int(agent_memory_mb * 1024**2),
+            echo=click.echo,
+        )
+    except Exception as error:
+        raise click.ClickException(str(error))
+
+
+@agents.command("resume")
+@click.argument("target", required=False)
+@click.option("--print", "print_only", is_flag=True, default=False,
+              help="Print the resume command and leave the pane as it is.")
+def agents_resume(target: str | None, print_only: bool) -> None:
+    """Resume the agent a restore noted in a pane, because it was not running at the crash.
+
+    TARGET is a pane (%12, or a session's $N:window.pane); it defaults to the pane this runs
+    in. The command goes to the pane with Enter, and the note is removed.
+    """
+    from tide_runtime.pane_agents import RESUME_NOTE_OPTION
+
+    target = target or os.environ.get("TMUX_PANE", "")
+    if not target:
+        raise click.ClickException("no pane: give a target, or run this inside tmux")
+
+    def tmux(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["tmux", *args], capture_output=True, text=True, timeout=5)
+
+    shown = tmux("show-options", "-p", "-v", "-t", target, RESUME_NOTE_OPTION)
+    try:
+        note = json.loads(shown.stdout) if shown.returncode == 0 and shown.stdout.strip() else None
+    except ValueError:
+        note = None
+    if not isinstance(note, dict) or not note.get("command"):
+        raise click.ClickException(f"no exited agent is noted for pane {target}")
+    click.echo(f"{note.get('kind', 'claude')} {note.get('session_id', '')} {note.get('name') or ''}".rstrip())
+    click.echo(note["command"])
+    if print_only:
+        return
+    for args in (("send-keys", "-t", target, "-l", note["command"]),
+                 ("send-keys", "-t", target, "Enter"),
+                 ("set-option", "-p", "-u", "-t", target, RESUME_NOTE_OPTION)):
+        result = tmux(*args)
+        if result.returncode != 0:
+            raise click.ClickException(result.stderr.strip() or f"tmux {args[0]} failed")
+
+
+@agents.command("open")
+@click.argument("session")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Resume it when it does not run, instead of printing the plan.")
+@click.option("--expect", default="",
+              help="With --run: the fingerprint of the plan the person approved; another plan does not start.")
+@click.pass_context
+def agents_open(ctx: click.Context, session: str, fmt: str, run_it: bool, expect: str) -> None:
+    """Open one agent session by its id: the pane it runs in, or resumed in tmux (jgwill/Miadi#868).
+
+    SESSION is a session id, or its first 8 characters or more. When it runs in a pane, the
+    answer is that pane and nothing starts. When it does not, the plan resumes it with its launch
+    alias in a new tmux session of the name it last ran under, or in a new window of that session
+    when one of that name exists. Nothing is typed into an existing pane, and a headless call opens
+    as a conversation without its prompt. Dry run by default. Exits 4 when it cannot be opened (it
+    runs outside tmux, it belongs to another account, its folder is gone, no rule resumes it) or
+    when --expect names another plan.
+    """
+    from tide_runtime.agent_open import (
+        REFUSED,
+        RESUME,
+        build_open_plan,
+        execute_open_plan,
+        find_running_pane,
+        format_open_plan,
+        mark_opened,
+        opening_lock,
+        session_records,
+        tmux_pane_alive,
+        tmux_session_exists,
+    )
+    from tide_runtime.launchers import load_launchers
+
+    opened = get_config_dir() / "agent-open"
+
+    def plan_for(key: str):
+        return build_open_plan(key, find_running=find_running_pane, session_exists=tmux_session_exists,
+                               launchers=load_launchers, opened=opened, pane_alive=tmux_pane_alive)
+
+    def answer(plan, executed: bool) -> None:
+        if fmt == "json":
+            click.echo(json.dumps({**plan.to_dict(), "executed": executed}, indent=2))
+        else:
+            click.echo(format_open_plan(plan))
+
+    try:
+        session_id, _ = session_records(session)
+        if not run_it:
+            plan = plan_for(session_id)
+            answer(plan, False)
+            sys.exit(4 if plan.state == REFUSED else 0)
+        with opening_lock(opened, session_id):
+            plan = plan_for(session_id)
+            if plan.state == REFUSED:
+                answer(plan, False)
+                sys.exit(4)
+            if plan.state != RESUME:
+                answer(plan, False)
+                return
+            if expect and expect != plan.fingerprint:
+                plan.changed = True
+                plan.reason = f"the plan changed since it was shown: {plan.reason}"
+                answer(plan, False)
+                sys.exit(4)
+            _require_controller_execution(ctx.obj["config"], "Resuming an agent session")
+            try:
+                execute_open_plan(plan)
+            except RuntimeError as exc:
+                console.print(f"[red]{exc}[/red]")
+                sys.exit(1)
+            mark_opened(opened, plan)
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+    answer(plan, True)
+
+
+@main.group()
+def drafts() -> None:
+    """Unsent lines at shell prompts: kept while they wait, typed back after a restore."""
+
+
+@drafts.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False,
+              help="One JSON object per draft, without its words (what /tide shows, observers included).")
+@click.option("--text", "with_text", is_flag=True, default=False, help="With --json: the words too, as `text`.")
+@click.option("--all", "show_all", is_flag=True, default=False, help="Closed drafts of the last 7 days too.")
+def drafts_list(as_json: bool, with_text: bool, show_all: bool) -> None:
+    """Show each unsent draft: its state, pane, age, length, and the team and session a mctgo draft names."""
+    from tide_runtime.pane_drafts import OPEN_STATES, DraftStore, describe, public
+
+    for draft in DraftStore(get_config_dir()).read():
+        if not show_all and draft.state not in OPEN_STATES:
+            continue
+        if as_json:
+            click.echo(json.dumps({**public(draft), **({"text": draft.text} if with_text else {})}))
+        else:
+            click.echo(describe(draft))
+
+
+def _seconds(text: str) -> float:
+    """``90s``, ``45m``, ``1h``, ``4h30m``, ``2d``: a duration in seconds."""
+    import re
+
+    parts = re.findall(r"(\d+(?:\.\d+)?)([smhd])", text.strip())
+    if not parts or "".join(n + u for n, u in parts) != text.strip():
+        raise click.BadParameter(f"not a duration: {text!r} (90s, 45m, 1h, 4h30m, 2d)")
+    return sum(float(n) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[u] for n, u in parts)
+
+
+def _moment(text: str) -> float:
+    """``HH:MM`` (today, or tomorrow once passed) or an ISO time, as epoch seconds."""
+    from datetime import datetime, timedelta
+    import time as _time
+
+    value = text.strip()
+    try:
+        if len(value) <= 5 and ":" in value:
+            hour, minute = (int(x) for x in value.split(":"))
+            moment = datetime.now().replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if moment.timestamp() <= _time.time():
+                moment += timedelta(days=1)
+            return moment.timestamp()
+        moment = datetime.fromisoformat(value)
+        return moment.timestamp()  # a time without an offset is local
+    except ValueError as error:
+        raise click.BadParameter(f"not a time: {text!r} (14:30, 2026-10-31T14:30)") from error
+
+
+@drafts.command("ready")
+@click.argument("draft_id")
+@click.option("--at", "at", default=None, help="Send at this time: 14:30, or 2026-10-31T14:30.")
+@click.option("--in", "delay", default=None, help="Send after this long: 1h, 4h, 90m.")
+@click.option("--judged", is_flag=True, default=False, help="A scheduler seat chooses the moment (none runs yet).")
+@click.option("--window", default="1h", show_default=True, help="How late after the moment it may still go.")
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_ready(draft_id: str, at: str | None, delay: str | None, judged: bool, window: str, by: str) -> None:
+    """Flag a mctgo draft's text as ready, to be sent at a moment: tide.draft.readied.
+
+    At the moment tide presses Enter once, only if the pane still shows this exact text, runs a
+    shell, the pane-write-guard says clear and no focused terminal shows it; otherwise it holds
+    and says why (tide.draft.due). Changing the text ends the flag. Episode 548, R1 and R2."""
+    import time as _time
+
+    from tide_runtime.pane_drafts import DraftStore, ready
+
+    if sum(x is not None and x is not False for x in (at, delay, judged or None)) != 1:
+        raise click.UsageError("say when, once: --at, --in, or --judged")
+    send_at = _moment(at) if at else (_time.time() + _seconds(delay) if delay else 0.0)
+    try:
+        events = ready(DraftStore(get_config_dir()), draft_id, send_at=send_at, judged=judged, window=_seconds(window),
+                       by=by)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    flagged = events[-1]
+    payload = flagged["payload"]
+    click.echo(f"{flagged['event_type']}  {flagged['subject']['id']}  {payload['pane']}  "
+               f"{payload.get('send_at') or 'judged'}  window {payload['window_seconds']} s")
+
+
+@drafts.command("unready")
+@click.argument("draft_id")
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_unready(draft_id: str, by: str) -> None:
+    """End a draft's ready flag: tide.draft.unreadied. It stays at its prompt, unsent."""
+    from tide_runtime.pane_drafts import DraftStore, unready
+
+    try:
+        (event,) = unready(DraftStore(get_config_dir()), draft_id, by=by)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}")
+
+
+@drafts.command("reopen")
+@click.argument("draft_id")
+@click.option("--reason", default="", help="Why the closure was wrong, written in the event.")
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_reopen(draft_id: str, reason: str, by: str) -> None:
+    """Undo a wrong closure: tide.draft.reopened. The draft keeps its id, session id and versions.
+
+    When its tmux server has ended, `tide drafts restore` types it back at its prompt."""
+    from tide_runtime.pane_drafts import DraftStore, reopen
+
+    try:
+        event = reopen(DraftStore(get_config_dir()), draft_id, reason, by=by)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}  "
+               f"was {event['payload']['closed_as']}")
+
+
+@drafts.command("withdraw")
+@click.argument("draft_id")
+@click.option("--reason", default="", help="Why it will not be sent, written in the event.")
+@click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
+def drafts_withdraw(draft_id: str, reason: str, by: str) -> None:
+    """Decide a draft will not be sent: tide.draft.withdrawn. A restore never types it back.
+
+    DRAFT_ID is a draft's id (`tide drafts list`), `draft:<id>`, or a prefix naming one draft."""
+    from tide_runtime.pane_drafts import DraftStore, withdraw
+
+    try:
+        event = withdraw(DraftStore(get_config_dir()), draft_id, reason, by=by)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}  {event['payload']['reason']}")
+
+
+@drafts.command("observe")
+@click.option("--pane", "pane_id", default=None, help="Only this pane (%N), as a tmux hook on it would.")
+@click.option("--idle", type=float, default=300.0, show_default=True,
+              help="Seconds unchanged after which a draft in view is parked.")
+def drafts_observe(pane_id: str | None, idle: float) -> None:
+    """Read the draft at every shell prompt now and record what changed. The daemon does this on its own."""
+    from tide_runtime.pane_drafts import DraftStore, observe
+
+    try:
+        events = observe(DraftStore(get_config_dir()), only_pane=pane_id, idle=idle)
+    except Exception as error:
+        raise click.ClickException(f"no tmux server to read: {error}")
+    for event in events:
+        payload = event["payload"]
+        click.echo(f"{event['event_type']:<20} {payload['pane']}  {payload['chars']} chars")
+
+
+@drafts.command("restore")
+@click.option("--dry-run", is_flag=True, default=False, help="Print the plan and touch nothing.")
+def drafts_restore(dry_run: bool) -> None:
+    """Type the drafts of an earlier tmux server back at their prompts, without Enter.
+
+    `tide agents restore` does this after every tmux start; this is for when it did not run."""
+    from tide_runtime.agent_restore import restore_drafts
+
+    try:
+        restore_drafts(get_config_dir(), dry_run=dry_run, echo=click.echo)
+    except Exception as error:
+        raise click.ClickException(str(error))
+
+
+@main.group()
+@click.option("--config", "config_path", type=click.Path(path_type=Path), default=None,
+              help="A clock.yml other than <state root>/clock.yml.")
+@click.pass_context
+def clock(ctx: click.Context, config_path: Path | None) -> None:
+    """The clock of delayed resolution: a delay's event and its circle, shortly before its date."""
+    from tide_runtime.clock import load_clock_config
+
+    ctx.obj["clock_config"] = load_clock_config(config_path)
+
+
+@clock.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per delay.")
+@click.pass_context
+def clock_list(ctx: click.Context, as_json: bool) -> None:
+    """Every open delay the clock reads, by date: waiting, due, or owed, and whether it was announced."""
+    from datetime import datetime, timezone
+
+    from tide_runtime.clock import announced, is_due, read_delays
+
+    config = ctx.obj["clock_config"]
+    now = datetime.now(timezone.utc)
+    seen = announced(config.state_dir)
+    for delay in read_delays(config):
+        state = "owed" if now >= delay.resolve_by else "due" if is_due(delay, now, config.lead_minutes) else "waiting"
+        prompt = (delay.follow_up_prompt or {}).get("address")
+        if as_json:
+            click.echo(json.dumps({"delay": delay.key, "resolve_by": delay.resolve_by.isoformat(),
+                                   "state": state, "announced": delay.announcement in seen,
+                                   "title": delay.title, "follow_up_prompt": prompt,
+                                   "sources": delay.sources}, ensure_ascii=False))
+        else:
+            mark = "announced" if delay.announcement in seen else "-"
+            click.echo(f"{delay.resolve_by.astimezone():%Y-%m-%d %H:%M}  {state:<7} {mark:<9}  "
+                       f"{delay.title[:70]}  {prompt or '(no follow-up prompt)'}")
+
+
+@clock.command("tick")
+@click.pass_context
+def clock_tick(ctx: click.Context) -> None:
+    """Run one tick now, as the daemon does: announce what is due and open its circle."""
+    from tide_runtime.clock import tick
+
+    for event in tick(ctx.obj["clock_config"], log=AuditLogger().log_daemon_event):
+        click.echo(json.dumps(event, ensure_ascii=False))
+
+
+@main.group()
 def operator() -> None:
     """Operator-facing prototype commands."""
 
@@ -881,7 +1281,8 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
     """Capture recent scrollback for a tmux target without attaching."""
     cfg: NavigatorConfig = ctx.obj["config"]
     resolved = TerminalInventory(_get_detector(cfg)).find_target(target)
-    content = capture_target(resolved, target, lines=lines)
+    capture = capture_pane(resolved, target, lines=lines)
+    content = capture.content
 
     if content is None:
         if fmt == "json":
@@ -889,6 +1290,7 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
                 "target": target,
                 "resolved": None,
                 "content": None,
+                "alternate_screen": capture.alternate_screen,
             }, indent=2))
             return
         console.print(f"[yellow]Could not capture tmux target:[/yellow] {target}")
@@ -899,6 +1301,7 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
             "target": target,
             "resolved": resolved.to_dict() if resolved is not None else None,
             "content": content,
+            "alternate_screen": capture.alternate_screen,
         }, indent=2))
         return
 
@@ -908,6 +1311,28 @@ def operator_peek(ctx: click.Context, target: str, lines: int, fmt: str) -> None
             f"[dim]pane={resolved.pane_id} cwd={resolved.cwd}[/dim]"
         )
     click.echo(content)
+
+
+@operator.command("transcript")
+@click.argument("target")
+@click.option("--limit", default=0, type=int, help="Newest entries to return; 0 returns the whole dialogue.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+def operator_transcript(target: str, limit: int, fmt: str) -> None:
+    """The dialogue of the agent in a tmux pane, read from its transcript (jgwill/Miadi#726).
+
+    A Claude Code pane draws on the alternate screen, so `operator peek` holds one
+    screenful. This reads the human inputs and the agent's replies from the session file.
+    """
+    from tide_runtime.transcript import format_dialogue, pane_dialogue
+
+    result = pane_dialogue(target, limit=max(0, limit))
+    if fmt == "json":
+        click.echo(json.dumps(result, indent=2))
+        return
+    if result["error"]:
+        console.print(f"[yellow]{result['error']}[/yellow]")
+        sys.exit(1)
+    click.echo(format_dialogue(result["entries"]))
 
 
 @operator.group("registry")
@@ -1495,6 +1920,159 @@ async def _resume_or_record_named_tmux_session(
     if session_obj is not None:
         return session_obj
     return await _record_named_tmux_session(cfg, plan)
+
+
+# ---------------------------------------------------------------------------
+# companion group (jgwill/Miadi#714)
+# ---------------------------------------------------------------------------
+
+
+@main.group()
+def companion() -> None:
+    """Companion seats bound to an episode: open, re-arm or archive (jgwill/Miadi#714)."""
+
+
+@companion.command("open")
+@click.option("--episode", "episode_ref", required=True,
+              help="Episode number, vessel folder name, or vessel path.")
+@click.option("--seat", "seat_key", default="mia", show_default=True,
+              type=click.Choice(sorted(COMPANION_SEATS)),
+              help="Which companion seat to open.")
+@click.option("--add-dir", "add_dirs", multiple=True, type=click.Path(
+    exists=True, file_okay=False, path_type=Path,
+), help="Extra directory for the seat (repeatable), passed to the launcher.")
+@click.option("--brief", type=click.Path(exists=True, dir_okay=False, path_type=Path), default=None,
+              help="A handoff the starter prompt asks the seat to read first.")
+@click.option("--archive", is_flag=True, default=False,
+              help="On the person's word: rename the existing session -arch-<yyMMddHHmm> and open a new one.")
+@click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
+@click.option("--ready-timeout", default=120.0, show_default=True, type=float,
+              help="Seconds to wait for the seat's prompt before typing anything.")
+@click.option("--run", "run_it", is_flag=True, default=False,
+              help="Carry out the plan instead of printing it.")
+@click.pass_context
+def companion_open(
+    ctx: click.Context,
+    episode_ref: str,
+    seat_key: str,
+    add_dirs: tuple[Path, ...],
+    brief: Path | None,
+    archive: bool,
+    fmt: str,
+    ready_timeout: float,
+    run_it: bool,
+) -> None:
+    """Leave a companion seat listening on an episode, primed with where it stands.
+
+    Dry run by default. The session is episode-<N>-<seat>-companion in the episode vessel.
+    An existing session is re-armed; --archive renames it and opens a new one.
+    """
+    from tide_runtime.companion import (
+        build_companion_plan,
+        execute_companion_plan,
+        format_companion_plan,
+        resolve_episode,
+        source_command_for_companion,
+    )
+
+    cfg: NavigatorConfig = ctx.obj["config"]
+    seat = COMPANION_SEATS[seat_key]
+    resolved_dirs = [directory.expanduser().resolve() for directory in add_dirs]
+    brief_path = brief.expanduser().resolve() if brief else None
+    try:
+        episode = resolve_episode(episode_ref)
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
+    plan = build_companion_plan(
+        episode,
+        seat,
+        add_dirs=resolved_dirs,
+        brief=brief_path,
+        archive=archive,
+        source_command=source_command_for_companion(
+            episode_ref, seat_key, add_dirs=resolved_dirs, brief=brief_path,
+            archive=archive, fmt=fmt, run=run_it,
+        ),
+    )
+
+    if not run_it:
+        if fmt == "json":
+            click.echo(json.dumps(plan.to_dict(), indent=2))
+        else:
+            click.echo(format_companion_plan(plan))
+        return
+
+    _require_controller_execution(cfg, "Opening a companion seat")
+    if plan.refused:
+        if fmt == "json":
+            click.echo(json.dumps({**plan.to_dict(), "executed": False}, indent=2))
+        else:
+            click.echo(format_companion_plan(plan))
+        sys.exit(4)
+    try:
+        result = execute_companion_plan(plan, ready_timeout=ready_timeout)
+    except RuntimeError as exc:
+        console.print(f"[red]{exc}[/red]")
+        sys.exit(1)
+    recorded = asyncio.run(_record_companion_session(cfg, plan, result))
+
+    if fmt == "json":
+        payload = plan.to_dict()
+        payload["executed"] = True
+        payload["run"] = result.to_dict()
+        payload["session_id"] = recorded.session_id if recorded else None
+        click.echo(json.dumps(payload, indent=2))
+    else:
+        click.echo(format_companion_plan(plan))
+        click.echo("")
+        click.echo("Run")
+        for step in result.steps:
+            detail = " ".join(f"{key}={value}" for key, value in step.items() if key not in ("at", "step"))
+            click.echo(f"  {step['at']}  {step['step']}" + (f"  {detail}" if detail else ""))
+        for warning in result.warnings:
+            click.echo(f"  warning: {warning}")
+        if recorded:
+            click.echo(f"tide session row: {recorded.session_id[:8]}")
+    if result.warnings:
+        sys.exit(3)
+
+
+async def _record_companion_session(cfg: NavigatorConfig, plan: Any, result: Any) -> NamedSession | None:
+    """Keep tide's session row in step with the tmux session the plan acted on."""
+    from tide_runtime.companion import ARCHIVE_CREATE, CREATE, REARM_LISTENING
+
+    store = SessionStore(cfg.session_db_path)
+    existing = await store.get_session(plan.session)
+    if plan.state == ARCHIVE_CREATE and existing is not None:
+        await store.update_session(
+            existing.session_id,
+            context_refs=existing.context_refs,
+            continuation={**existing.continuation, "archived_as": plan.archive_name},
+        )
+        await store.archive_session(existing.session_id)
+        existing = None
+    if existing is None:
+        session_obj = await store.create_session(plan.session)
+    elif plan.state in (CREATE, REARM_LISTENING):
+        session_obj = existing
+    else:
+        session_obj = await store.resume_session(plan.session, channel="tmux") or existing
+    continuation = {
+        **session_obj.continuation,
+        "runtime": "tmux",
+        "tmux_session": plan.session,
+        "cwd": plan.episode.path,
+        "command": plan.launch,
+        "companion": {
+            "seat": plan.seat.key,
+            "episode": plan.episode.folder,
+            "state": plan.state,
+            "agent_session_id": result.agent_session_id,
+        },
+    }
+    await store.update_session(session_obj.session_id, context_refs=session_obj.context_refs,
+                               continuation=continuation)
+    return await store.get_session(plan.session) or session_obj
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,5 @@
+{
+  "name": "miadi-worker",
+  "description": "Given to agents the Miadi platform spawns. Declares its own hooks so a worker's completion reaches the platform and its mail reaches the worker, without touching any shared configuration.",
+  "version": "0.1.0"
+}

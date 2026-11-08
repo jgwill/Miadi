@@ -1,4 +1,5 @@
 import { miadiApi } from '../api-client';
+import { isNotFound, notFoundResult } from '../api-error';
 
 /**
  * Data Structure Tools
@@ -94,8 +95,9 @@ export const dataStructureTools = {
       ]);
 
       if (fallback) return fallback;
+      if (isNotFound(error)) return notFoundResult('lattice', cleanKey, { searched: [`lattices:${cleanKey}`, `lattice:${cleanKey}`] });
 
-      throw new Error(`Failed to get lattice: ${error.message}`);
+      throw error;
     }
   },
 
@@ -109,7 +111,7 @@ export const dataStructureTools = {
       }
       return await miadiApi.storeLattice({ key, content, metadata });
     } catch (error: any) {
-      throw new Error(`Failed to store lattice: ${error.message}`);
+      throw error;
     }
   },
 
@@ -123,7 +125,7 @@ export const dataStructureTools = {
       }
       return await miadiApi.deleteLattice(key);
     } catch (error: any) {
-      throw new Error(`Failed to delete lattice: ${error.message}`);
+      throw error;
     }
   },
 
@@ -134,7 +136,7 @@ export const dataStructureTools = {
     try {
       return await miadiApi.listLattices(pattern);
     } catch (error: any) {
-      throw new Error(`Failed to list lattices: ${error.message}`);
+      throw error;
     }
   },
 
@@ -156,8 +158,9 @@ export const dataStructureTools = {
       const fallback = await readMemoryFallback(cleanKey, [`redstones:${cleanKey}`]);
 
       if (fallback) return fallback;
+      if (isNotFound(error)) return notFoundResult('redstone', cleanKey, { searched: [`redstones:${cleanKey}`] });
 
-      throw new Error(`Failed to get redstone: ${error.message}`);
+      throw error;
     }
   },
 
@@ -171,7 +174,7 @@ export const dataStructureTools = {
       }
       return await miadiApi.storeRedstone({ key, content, metadata });
     } catch (error: any) {
-      throw new Error(`Failed to store redstone: ${error.message}`);
+      throw error;
     }
   },
 
@@ -185,7 +188,7 @@ export const dataStructureTools = {
       }
       return await miadiApi.deleteRedstone(key);
     } catch (error: any) {
-      throw new Error(`Failed to delete redstone: ${error.message}`);
+      throw error;
     }
   },
 
@@ -196,7 +199,7 @@ export const dataStructureTools = {
     try {
       return await miadiApi.listRedstones(pattern);
     } catch (error: any) {
-      throw new Error(`Failed to list redstones: ${error.message}`);
+      throw error;
     }
   },
 
@@ -214,7 +217,7 @@ export const dataStructureTools = {
       }
       return await miadiApi.getClusterVisualization(centerKey, depth);
     } catch (error: any) {
-      throw new Error(`Failed to get cluster visualization: ${error.message}`);
+      throw error;
     }
   }
 };

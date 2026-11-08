@@ -1,10 +1,15 @@
 # `@miadi/webweave`
 
-TypeScript facade over **Miadi Webweave** — the terminal↔Simplenote bridge.
+Find the active Webweave session for a folder, from TypeScript.
 
-Miadi Webweave puts Simplenote notes under terminal control. Simplenote has no public API, so the Python package drives a real Chrome over CDP/Playwright and reads and writes notes as if there were one. A note becomes an *address that follows you to every device* — the cheapest shared surface between a human at a terminal, a human on a phone, and an agent.
+Miadi Webweave puts Simplenote notes under terminal control. Simplenote has no public API, so
+the Python package drives a real Chrome over CDP and Playwright and reads and writes notes as
+if there were one. A note becomes an address that follows you to every device: the cheapest
+shared surface between a person at a terminal, a person on a phone, and an agent.
 
-This package is the typed boundary. The implementation is [`miadi-webweave`](https://pypi.org/project/miadi-webweave/) on PyPI.
+In the Miadi stack, that shared note is one of the places a working session leaves a trace a
+person can read from anywhere. This package is the typed boundary to it. The implementation is
+[`miadi-webweave`](https://pypi.org/project/miadi-webweave/) on PyPI.
 
 ## What it wraps
 
@@ -47,9 +52,7 @@ console.log(info.ok, info.session?.session_id)
 
 Our records store a note address as a bare 32-hex id (e.g. `weave_id: a2c4150ced044cffaa0cd1ab58c516b2`) or as `simplenote://note/<id>`. The Python side accepts neither: every call site either hardcodes `https://app.simplenote.com/` or expects the `/p/<token>` *publish* form. Passing a bare id to `read` reaches Chrome and then fails with `Cannot navigate to invalid URL`, and `https://app.simplenote.com/note/<id>` returns **404** — so the resolution is a lookup nobody has written.
 
-The identifier we store is not an identifier the tool consumes. That belongs in `miadi_webweave`, not here: fixing it in a facade would repair it for one consumer and leave the CLI, the 35 MCP tools, and every future caller broken. Tracked in `jgwill/Miadi#562`.
-
-A facade with one working verb is a package. A facade with five unproven ones is a promise.
+The identifier we store is not an identifier the tool consumes. The fix belongs in `miadi_webweave`, not here: fixing it in a facade would repair it for one consumer and leave the CLI, the MCP tools, and every future caller broken.
 
 ## Requirements
 

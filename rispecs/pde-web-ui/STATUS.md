@@ -28,7 +28,7 @@
 | ActionStack | `components/pde/ActionStack.tsx` | ⬜ Not Started |
 | ActionCard | `components/pde/ActionCard.tsx` | ⬜ Not Started |
 | ValidationPanel | `components/pde/ValidationPanel.tsx` | ⬜ Not Started |
-| ThreeUniverseView | `components/pde/ThreeUniverseView.tsx` | ⬜ Not Started |
+| ThreePerspectiveView | `components/pde/ThreePerspectiveView.tsx` | ⬜ Not Started |
 | ObservationPanel | `components/pde/ObservationPanel.tsx` | ⬜ Not Started |
 | DependencyGraph | `components/pde/DependencyGraph.tsx` | ⬜ Not Started |
 

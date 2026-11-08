@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access";
 import { NextRequest, NextResponse } from "next/server"
 import { SessionManager } from "@/lib/session-manager"
 import { CachedDataLoader } from "@/lib/data-cache"
@@ -5,6 +6,8 @@ import { trace } from "@/lib/tracer"
 import type { SessionStartRequest, SessionStartResponse } from "@/types/agent-system"
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { write: true });
+  if (denied) return denied;
   try {
     trace("api.session.start.req", { url: request.url })
     const body: SessionStartRequest = await request.json()

@@ -126,5 +126,5 @@ WHERE THE DEPTH LIVES — this primer is deliberately thin. It tells you how to
 SURFACES
   console      http://127.0.0.1:3335/stc-steering    preview any seat's prompt
   read back    http://127.0.0.1:3335/api/stc/triage?repository=…&bot=…
-  dispatch log .stc/dispatches.jsonl
+  dispatch log .stc/dispatches.<host>.jsonl (short hostname, untracked)
   diary        /home/mia/workspace/.mino/

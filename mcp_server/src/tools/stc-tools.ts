@@ -1,12 +1,16 @@
 import axios from 'axios';
+import { miadiApi, attachErrorNormalizer } from '../api-client';
 
 const STC_API_BASE = process.env.STC_API_URL || 'http://localhost:3335';
 
-const stcClient = axios.create({
+// The STC routes sit behind lib/api-gate: a loopback Host passes, anything
+// through the tunnel must present a token. Sending one unconditionally is what
+// lets this server sit somewhere other than the portal's own machine.
+const stcClient = attachErrorNormalizer(axios.create({
   baseURL: STC_API_BASE,
-  headers: { 'Content-Type': 'application/json' },
+  headers: miadiApi.authHeaders(),
   timeout: 15000,
-});
+}));
 
 export const stcTools = {
   /**
@@ -18,7 +22,7 @@ export const stcTools = {
       const res = await stcClient.get('/api/stc/workspaces', { params });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to list STC workspaces: ${error.message}`);
+      throw error;
     }
   },
 
@@ -38,7 +42,7 @@ export const stcTools = {
       });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to upsert STC workspace: ${error.message}`);
+      throw error;
     }
   },
 
@@ -50,7 +54,7 @@ export const stcTools = {
       const res = await stcClient.delete(`/api/stc/workspaces?id=${encodeURIComponent(id)}`);
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to delete STC workspace: ${error.message}`);
+      throw error;
     }
   },
 
@@ -65,7 +69,7 @@ export const stcTools = {
       const res = await stcClient.get('/api/stc/stats', { params });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to get STC stats: ${error.message}`);
+      throw error;
     }
   },
 
@@ -91,7 +95,7 @@ export const stcTools = {
       const res = await stcClient.get('/api/stc/mentions', { params });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to get STC mentions: ${error.message}`);
+      throw error;
     }
   },
 
@@ -111,7 +115,7 @@ export const stcTools = {
       });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed STC chart action '${action}': ${error.message}`);
+      throw error;
     }
   },
 
@@ -125,7 +129,7 @@ export const stcTools = {
       const res = await stcClient.get('/api/stc/charts', { params });
       return res.data;
     } catch (error: any) {
-      throw new Error(`Failed to get STC charts: ${error.message}`);
+      throw error;
     }
   },
 };

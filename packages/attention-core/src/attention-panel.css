@@ -1,0 +1,147 @@
+.attention-panel-heading {
+  text-wrap: balance;
+}
+
+.attention-panel-heading-meta,
+.attention-panel-meta,
+.attention-panel-identity code {
+  overflow-wrap: anywhere;
+}
+
+.attention-panel-summary,
+.attention-panel-toggle,
+.attention-panel-history-toggle,
+.attention-panel-tab,
+.attention-panel-submit {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--attention-accent) 24%, transparent);
+  touch-action: manipulation;
+}
+
+.attention-panel-toggle,
+.attention-panel-history-toggle,
+.attention-panel-tab,
+.attention-panel-submit {
+  min-height: 40px;
+}
+
+.attention-panel-summary:focus-visible,
+.attention-panel-toggle:focus-visible,
+.attention-panel-history-toggle:focus-visible,
+.attention-panel-tab:focus-visible,
+.attention-panel-submit:focus-visible,
+.attention-panel-form textarea:focus-visible,
+.attention-panel-context summary:focus-visible {
+  outline: 2px solid var(--attention-accent);
+  outline-offset: 3px;
+}
+
+.attention-panel-form textarea:focus-visible {
+  border-color: var(--attention-accent) !important;
+}
+
+.attention-panel-toggle:active:not(:disabled),
+.attention-panel-history-toggle:active:not(:disabled),
+.attention-panel-tab:active:not(:disabled),
+.attention-panel-submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.attention-panel-toggle:disabled,
+.attention-panel-submit:disabled {
+  cursor: not-allowed !important;
+  opacity: 0.58;
+}
+
+@media (hover: hover) {
+  .attention-panel-summary:hover .attention-panel-question {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--attention-accent) 70%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  .attention-panel-toggle:hover:not(:disabled),
+  .attention-panel-history-toggle:hover:not(:disabled),
+  .attention-panel-tab:hover:not(:disabled),
+  .attention-panel-submit:hover:not(:disabled) {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--attention-accent) 45%, transparent);
+  }
+}
+
+/* A global inbox gives every row a different room. The row summary is a
+   disclosure button and cannot hold a link, so the host's reference sits
+   beside it; the package styles only its inherited colour and underline. */
+.attention-panel-item-ref a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dotted currentColor;
+}
+
+.attention-panel-item-ref a:hover,
+.attention-panel-item-ref a:focus-visible {
+  border-bottom-style: solid;
+}
+
+@media (max-width: 640px) {
+  .attention-panel {
+    padding: 12px !important;
+  }
+
+  .attention-panel-heading {
+    display: grid;
+    gap: 3px;
+  }
+
+  .attention-panel-header {
+    align-items: flex-start !important;
+  }
+
+  .attention-panel-heading-meta {
+    margin-left: 0 !important;
+    line-height: 1.45;
+  }
+
+  .attention-panel-item-row {
+    flex-direction: column;
+  }
+
+  .attention-panel-toggle {
+    align-self: flex-start;
+    min-height: 44px;
+  }
+
+  .attention-panel-history-toggle,
+  .attention-panel-tab {
+    min-height: 44px;
+  }
+
+  .attention-panel-toggle[aria-expanded="true"] {
+    align-self: flex-end;
+  }
+
+  .attention-panel-dialogue {
+    padding: 10px !important;
+  }
+
+  .attention-panel-context pre {
+    max-height: 300px !important;
+  }
+
+  .attention-panel-form-actions {
+    align-items: stretch !important;
+  }
+
+  .attention-panel-counter {
+    margin-left: auto;
+  }
+
+  .attention-panel-submit {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .attention-panel-item-ref a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

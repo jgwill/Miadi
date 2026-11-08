@@ -31,9 +31,8 @@ const ACCENT: Record<DocsNavSection["accent"], { text: string; border: string; b
 export function DocsSectionNav({ sections = DOCS_SECTIONS, className = "" }: DocsSectionNavProps) {
   const pathname = usePathname() ?? ""
 
-  const active = sections.find(
-    (s) => pathname === s.rootHref || pathname.startsWith(s.rootHref + "/"),
-  )
+  const owns = (root: string) => pathname === root || pathname.startsWith(root + "/")
+  const active = sections.find((s) => owns(s.rootHref) || (s.also ?? []).some(owns))
 
   // Outside the documented trees this nav renders nothing at all —
   // /docs/kids, /docs/apis, /docs/usage and siblings stay untouched.

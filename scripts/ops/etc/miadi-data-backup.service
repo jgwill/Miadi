@@ -1,0 +1,14 @@
+[Unit]
+Description=Archive /srv/miadi and /srv/git into /g/miadi-backups
+Documentation=https://github.com/jgwill/Miadi/issues/646
+Documentation=file:///a/src/Miadi/scripts/ops/DISASTER-RECOVERY.md
+
+[Service]
+Type=oneshot
+# Reads about 7.6 GB from NVMe and writes about as much to the /g HDD. Low
+# priority, so the Miadi service and the agents on this host do not feel it.
+ExecStart=/a/src/Miadi/scripts/ops/miadi-data-backup.sh local
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=6h

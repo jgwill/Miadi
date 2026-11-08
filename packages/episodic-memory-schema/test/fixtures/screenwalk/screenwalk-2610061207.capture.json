@@ -1,0 +1,36 @@
+{
+ "stem": "screenwalk-2610061207",
+ "video": "https://youtu.be/U4FGtwCsosc",
+ "title": "miadi-screenwalk-2610061207-what-bengio-implied-and-the-mia-ava-podcast",
+ "review": "miadi-review:6a2b5b59-b04c-4068-886f-01b1797da455",
+ "related": [
+  "miadi-review:5ceaaf3e-eeb9-4afd-9079-42a6a31a5b08 (Yoshua Bengio, Hors des ondes avec Patrice Roy, with Guillaume's notes)"
+ ],
+ "transcriptions": [
+  {
+   "file": "transcription-gemini.txt",
+   "source": "Gemini via transcribe-video.mjs --speaker William, 2026-10-06. The review service also holds its own transcript (gemini-3.7-flash, stored 18:11).",
+   "coverage": "William's voice is present from 00:04 to 01:07 only: he opens the screenwalk on the review service's evolution and on Shawn Wilson's Research Is Ceremony as 'an intellectual home'. From 01:50 to 24:27 the audio is the synthetic voice reading the Mia and Ava script, with silences at 02:18-05:48 and 06:15-09:17. Bengio is not named anywhere in the audio.",
+   "complete": false
+  }
+ ],
+ "finding": "His voice stops after the first minute. On 2026-10-04 a dictation started during an iOS screen recording silenced the microphone for the rest of the recording; this has the same shape, unconfirmed.",
+ "reference": "miadi-screenwalk:2610061207",
+ "recording": {
+  "length": "about 24:30",
+  "started_estimate": "about 12:23:35 EDT, not 12:07",
+  "evidence": "The full Mia and Ava dialogue, sent by the session at 12:33:05, starts being read at 09:30, and the session's 12:32:03 status line is read at 09:17. Both give a start at or after 12:23:35. The Apple Intelligence text read at 01:50 then falls at 12:25:25, before Guillaume pasted it at 12:26:25, and that dictated message falls at about 02:50, inside the silence 02:18-05:48, which fits the dictation finding below.",
+  "retake": "Guillaume, 2026-10-06: the same screenwalk. At one moment of the first recording nothing could be heard, so he played the previous one back in a new recording, and that new recording is the uploaded video. 2610061207 stays its stamp; the video's own clock starts at about 12:23:35."
+ },
+ "sessions": [
+  "fdf496aa-5413-45d6-98db-c252f8d6e6f2 (miadi-review-upgrades-261006; its replies are what the synthetic voice reads)",
+  "21e0b7a5-621d-4594-a55f-c9c7dc3a77fc (its fork1, created the review on this host at 14:07 and stored its transcript)"
+ ],
+ "seat_ledgers": [
+  {
+   "file": "seat-miadi-review-upgrades-261006.md",
+   "seat": "miadi-review-upgrades-261006",
+   "written": "2026-10-06 by its fork; video times corrected after the transcript"
+  }
+ ]
+}

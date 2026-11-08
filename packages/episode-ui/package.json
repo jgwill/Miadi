@@ -1,0 +1,87 @@
+{
+  "name": "@miadi/episode-ui",
+  "version": "0.7.0",
+  "description": "The episode files workspace, re-exported from @medicine-wheel/episode-ui: browse, read, preview markdown, edit in CodeMirror, React components for a ceremony's notes and the episode shelf, the stylesheet and the no-bundler browser build. The same entry points as before; the workspace is written in jgwill/medicine-wheel.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "style": "./dist/episode-ui.css",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./chronicle-theme": {
+      "types": "./dist/chronicle-theme.d.ts",
+      "import": "./dist/chronicle-theme.js",
+      "default": "./dist/chronicle-theme.js"
+    },
+    "./styles.css": "./dist/episode-ui.css",
+    "./package.json": "./package.json",
+    "./browser": "./dist/browser/episode-files.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && ../../node_modules/.bin/tsc -p tsconfig.build.json && node -e \"const fs=require('fs'),p=require('path');const dep=p.dirname(require.resolve('@medicine-wheel/episode-ui/package.json'));fs.copyFileSync(p.join(dep,'src','episode-ui.css'),'dist/episode-ui.css');fs.mkdirSync('dist/browser',{recursive:true});fs.copyFileSync(p.join(dep,'dist','browser','episode-files.js'),'dist/browser/episode-files.js')\"",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
+  },
+  "dependencies": {
+    "@medicine-wheel/episode-ui": "^0.25.0"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@miadi/episode-vessel": "workspace:^",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "chronicle",
+    "episode",
+    "vessel",
+    "react",
+    "headless",
+    "file-browser",
+    "ceremony",
+    "codemirror",
+    "editor"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/episode-ui"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  }
+}

@@ -128,11 +128,11 @@ Informed by LangSmith Agent Builder surface analysis and honest assessment of wh
 - `mcp_server/REMOTE_MCP_TRANSFORMATION_GUIDE.md` — guide for remote deployment
 **Spec needed**: `rispecs/agent-builder/06-mcp-remote-deployment.spec.md`
 
-##### Cross-Universe KINSHIP (Pillar 1)
+##### Cross-Perspective KINSHIP (Pillar 1)
 - **`jgwill/StorytellingPlatformBlueprint2510`** — rispecs to refactor main workflows (TODO: connect repo)
 - **`jgwill/tushellplatform`** → `https://tushell.com` (Vercel) — conceptually inspired by Blueprint, recently upgraded
 - Pattern: when `mcp.tushell.com` achieves working remote MCP, trigger same implementation in Miadi
-- All `miadi-action-trigger-*` packages developed here, consumed internally, published for community/sibling universes
+- All `miadi-action-trigger-*` packages developed here, consumed internally, published for community/sibling projects
 
 
 #### ⏰ Pillar 2: Trigger Configuration
@@ -156,7 +156,7 @@ Informed by LangSmith Agent Builder surface analysis and honest assessment of wh
 **Assets**:
 - `lib/memory.ts` — Redis memory operations
 - `app/api/memory/` — memory API endpoints
-- `rispecs/Memory_Spiral_Architecture.spec.md` — spiral memory spec
+- `rispecs/memory-spiral/Memory_Spiral_Architecture.spec.md` — spiral memory spec
 - `rispecs/RAG_Vector_Store.spec.md` — vector search spec (unimplemented)
 **Spec needed**: `rispecs/agent-builder/08-miadi-data-store.spec.md`
 

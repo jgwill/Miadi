@@ -64,10 +64,13 @@ def validate_session_name(name: str) -> None:
 
 
 def tmux_session_exists(name: str) -> bool:
-    """Return True when tmux currently has a session with this name."""
+    """Return True when tmux currently has a session with exactly this name.
+
+    Without ``=``, tmux also accepts a session whose name starts with ``name``.
+    """
     try:
         result = subprocess.run(
-            ["tmux", "has-session", "-t", name],
+            ["tmux", "has-session", "-t", f"={name}"],
             capture_output=True,
             text=True,
             timeout=5,

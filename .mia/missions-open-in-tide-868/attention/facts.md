@@ -1,0 +1,7 @@
+- jgwill/Miadi main is 2c4416c7 (2026-11-03 18:40 EST): /missions and /tide open each other, the Miadi UI signature (skills/miadi-ui-signature) and its gate (scripts/ui-gate, Stop hook in .claude/settings.json) are merged and pushed; :3335 runs build ZfMXJFyhVFTKJF6ZMkfae.
+- ironsilk 0.9.71 is on PyPI and installed in the tide daemon venv and jgi's conda; @miadi/tide 0.6.11 is on npm.
+- PR jgwill/Miadi#912 (branch fix/114-restore-bare-claude-folder-prompt, open since 2026-11-02) bumps ironsilk to 0.9.70, a version already published from #868; its launcher fix would stop `claudeissue` being inferred for a bare `claude`, which the resume path did on 2026-11-03.
+- /api/tide/steer judges a reader token over the tailnet as no person, so it skips the tide_submit check on Enter; /api/tide/agents/open was fixed for the same shape (review finding F6).
+- The UI gate's three Jev questions are uncalibrated: policy.json fail_at is null, 0 rulings; the first run read 0.81 on a file whose controls all have icons.
+- The delivery sweep holds 4 lines from before this work: miadi-config 0.2.9 not on apt, @miadi/jeremyai 0.2.0 and @miadi/miette-echo 0.1.0 never published, 20 first-party ranges behind what is published.
+- Review miadi-review://d04556fd-b698-447e-95d2-7db2d03a379d asks whether /missions keeps the person near the loop, and whether a Jev loop can score a mission's title and description before it is approved.

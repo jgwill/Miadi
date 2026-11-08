@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/api-access"
 import { NextResponse } from "next/server"
 import { Redis } from "@upstash/redis"
 import {
@@ -11,7 +12,9 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN || "",
 })
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireApiAccess(request);
+  if (denied) return denied;
   try {
     const keyScan = await boundedRedisKeyScan(redis)
     const allKeys = keyScan.keys

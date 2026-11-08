@@ -1,0 +1,112 @@
+{
+  "checked_at": "2026-11-04T14:12:36.894Z",
+  "methods": [
+    "GET"
+  ],
+  "writes": 0,
+  "provider_calls": 0,
+  "review_id": "2df86bf3-1bfc-44e9-a505-b4321a146498",
+  "video_id": "uqqTMx47SbY",
+  "latest_version": 3,
+  "updated_at": "2026-11-04T13:35:15.031Z",
+  "versions": [
+    {
+      "version": 3,
+      "model": "manual-import",
+      "sha256": "3cfd51db0c1851c9405cd6b8552d9180918d5e1a760f40890c99689277fffb1a",
+      "bytes": 18394,
+      "markdown_json_parity": true
+    },
+    {
+      "version": 2,
+      "model": "manual-import",
+      "sha256": "f6964ca392b2d5092b3cb0d6a684cb68ae50e856b04a0639f999837de43b5704",
+      "bytes": 12336,
+      "markdown_json_parity": true
+    },
+    {
+      "version": 1,
+      "model": "gemini-3.7-flash",
+      "sha256": "22589c632ba96a357f988990d2eebfb39e9fa0403d78c59e89a8417dd85f38b5",
+      "bytes": 3241,
+      "markdown_json_parity": true
+    }
+  ],
+  "transcript": {
+    "status": 404,
+    "present": false,
+    "next_action": "Existing review has no retrievable transcript. Engineering mission does not authorize acquisition, regeneration or attachment."
+  },
+  "catalog": {
+    "status": 200,
+    "body": {
+      "events": [
+        "review.workflow_requested",
+        "review.workflow_withdrawn"
+      ],
+      "kinds": [
+        {
+          "kind": "ui-screenwalk",
+          "label": "Interface screenwalk",
+          "description": "A person walks a Miadi interface on screen and says what should change in it.",
+          "workflow": "ui-change-spec",
+          "seat": "new-per-review",
+          "team": null,
+          "endpoint": "/api/factory/review-workflow",
+          "team_note": "teams.json has no team for the interface yet; naming one is Guillaume's."
+        },
+        {
+          "kind": "deep-diver",
+          "label": "Deep Diver",
+          "description": "The review and its video become a notebook whose media land in the episode that holds the review.",
+          "workflow": "deepdive",
+          "seat": "standing",
+          "team": "T6",
+          "endpoint": "/api/factory/review-workflow"
+        },
+        {
+          "kind": "explainer-feedback",
+          "label": "Explainer feedback",
+          "description": "A person comments aloud on a Deep Diver explainer video, and each point goes to the repository that owns the change before the notebook is made again.",
+          "workflow": "explainer-feedback-loop",
+          "seat": "standing",
+          "team": null,
+          "endpoint": "/api/factory/review-workflow",
+          "team_note": "The witness seat runs it with the explainer-feedback-loop skill (plugin miadi-witness); teams.json names no team for it."
+        },
+        {
+          "kind": "decomposition-chain",
+          "label": "Decomposition chain",
+          "description": "The review is decomposed into the person's points and the lanes that carry them, each linked to its episode.",
+          "workflow": "decompose-review",
+          "seat": "new-per-review",
+          "team": null,
+          "endpoint": "/api/factory/review-workflow",
+          "team_note": "miaco decompose review (jgwill/mia-code 7d5dbd7) is not in a released miaco yet; teams.json names no team for it."
+        },
+        {
+          "kind": "research-inquiry",
+          "label": "Research inquiry screenwalk",
+          "description": "An academic inquiry walked on screen: its questions, methods, sources and relations, surveyed into a proposed second version. It asks for no interface change.",
+          "workflow": "research-inquiry",
+          "seat": "new-per-review",
+          "team": null,
+          "endpoint": "/api/factory/review-workflow",
+          "team_note": "teams.json names no team for research inquiry yet; naming one is Guillaume's."
+        }
+      ]
+    }
+  },
+  "atomic_import_capability": {
+    "status": 401,
+    "implemented": false,
+    "authenticated_probe": {
+      "authenticated": true,
+      "status": 500,
+      "checked_at": "2026-11-04T14:14:41.487Z",
+      "negotiated": false
+    },
+    "interpretation": "Not negotiated: public probe 401 and host-authenticated probe 500. Local v0 snapshot has no atomic capability/import extension."
+  },
+  "unchanged_during_read": true
+}

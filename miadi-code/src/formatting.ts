@@ -7,8 +7,8 @@ import chalk from 'chalk';
 import { 
   GLYPHS, 
   AGENT_NAMES, 
-  Universe, 
-  ThreeUniverseState, 
+  PerspectiveType, 
+  ThreePerspectiveState, 
   EngineEvent,
   StoryBeat,
   NarrativePosition,
@@ -27,7 +27,7 @@ export function formatHeader(
   const lines = [
     chalk.bold.magenta('━'.repeat(60)),
     chalk.bold.magenta(`${GLYPHS.miadi} MIADI-CODE`) + 
-      chalk.dim(` - Three-Universe Terminal Agent`),
+      chalk.dim(` - Three-Perspective Terminal Agent`),
     chalk.dim(`  ${GLYPHS.mia} Mia | ${GLYPHS.miette} Miette | ${GLYPHS.ava} Ava`),
     chalk.bold.magenta('━'.repeat(60)),
     chalk.dim(`📁 project: ${projectRoot}`),
@@ -51,10 +51,11 @@ ${chalk.bold('Commands:')}
   ${chalk.cyan('/session')}          Show current session info
   ${chalk.cyan('/sessions')}         List saved sessions
   ${chalk.cyan('/history')}          Show chat history for current session
-  ${chalk.cyan('/universe <u>')}     Focus on universe (engineer|ceremony|story)
+  ${chalk.cyan('/perspective <p>')}  Focus on a perspective (engineer|ceremony|story_engine)
   ${chalk.cyan('/position')}         Show narrative position
   ${chalk.cyan('/add-dir <path>')}   Add directory for tool access
   ${chalk.cyan('/config')}           Show configuration
+  ${chalk.cyan('/doctor, /platform')} Probe Miadi platform surfaces and engines
   ${chalk.cyan('/exit, /q')}         Exit miadi-code
 
 ${chalk.bold('Chart Commands:' + chalk.dim(' (Claude engine only)'))}
@@ -110,38 +111,38 @@ ${chalk.bold('Modes:')}
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// Universe Formatting
+// Perspective Formatting
 // ═══════════════════════════════════════════════════════════════════
 
-export function formatUniverseAnalysis(state: ThreeUniverseState): string {
+export function formatPerspectiveAnalysis(state: ThreePerspectiveState): string {
   const lines = [
-    chalk.bold.blue('━━━ Three-Universe Analysis ━━━'),
+    chalk.bold.blue('━━━ Three-Perspective Analysis ━━━'),
     '',
-    formatUniversePerspective('engineer', state.engineer),
-    formatUniversePerspective('ceremony', state.ceremony),
-    formatUniversePerspective('story_engine', state.storyEngine),
+    formatPerspectiveReading('engineer', state.engineer),
+    formatPerspectiveReading('ceremony', state.ceremony),
+    formatPerspectiveReading('story_engine', state.storyEngine),
     '',
-    chalk.bold(`${GLYPHS.success} Lead Universe: `) + 
-      formatUniverseTag(state.leadUniverse),
+    chalk.bold(`${GLYPHS.success} Lead Perspective: `) + 
+      formatPerspectiveTag(state.leadPerspective),
     chalk.dim(`Coherence: ${(state.coherenceScore * 100).toFixed(0)}%`),
   ];
   
   return lines.join('\n');
 }
 
-function formatUniversePerspective(universe: Universe, p: { intent: string; confidence: number }): string {
-  const glyph = getUniverseGlyph(universe);
-  const agent = AGENT_NAMES[universe];
+function formatPerspectiveReading(perspective: PerspectiveType, p: { intent: string; confidence: number }): string {
+  const glyph = getPerspectiveGlyph(perspective);
+  const agent = AGENT_NAMES[perspective];
   const bar = renderProgressBar(p.confidence, 10);
   
   return `${glyph} ${chalk.bold(agent)}: ${p.intent} ${bar}`;
 }
 
-function formatUniverseTag(universe: Universe): string {
-  const glyph = getUniverseGlyph(universe);
-  const agent = AGENT_NAMES[universe];
+function formatPerspectiveTag(perspective: PerspectiveType): string {
+  const glyph = getPerspectiveGlyph(perspective);
+  const agent = AGENT_NAMES[perspective];
   
-  switch (universe) {
+  switch (perspective) {
     case 'engineer':
       return chalk.cyan(`${glyph} ${agent}`);
     case 'ceremony':
@@ -151,8 +152,8 @@ function formatUniverseTag(universe: Universe): string {
   }
 }
 
-function getUniverseGlyph(universe: Universe): string {
-  switch (universe) {
+function getPerspectiveGlyph(perspective: PerspectiveType): string {
+  switch (perspective) {
     case 'engineer': return GLYPHS.engineer;
     case 'ceremony': return GLYPHS.ceremony;
     case 'story_engine': return GLYPHS.storyEngine;
@@ -194,7 +195,7 @@ export function formatNarrativePosition(position: NarrativePosition): string {
 
 export function formatBeatSummary(beat: StoryBeat): string {
   const glyph = GLYPHS.beat;
-  const leadGlyph = getUniverseGlyph(beat.leadUniverse);
+  const leadGlyph = getPerspectiveGlyph(beat.leadPerspective);
   return chalk.dim(`  ${glyph} ${beat.id.slice(0, 8)}: ${beat.content.slice(0, 40)}... ${leadGlyph}`);
 }
 
@@ -217,7 +218,7 @@ ${chalk.dim('Perspectives:')}
   ${GLYPHS.ceremony} Ceremony: ${beat.perspectives.ceremony}
   ${GLYPHS.storyEngine} Story: ${beat.perspectives.storyEngine}
 
-${chalk.dim('Lead:')} ${formatUniverseTag(beat.leadUniverse)}
+${chalk.dim('Lead:')} ${formatPerspectiveTag(beat.leadPerspective)}
 ${chalk.dim('Coherence:')} ${(beat.coherence * 100).toFixed(0)}%
 `;
 }
@@ -279,9 +280,9 @@ export function formatThinking(): string {
   return chalk.dim(`${GLYPHS.thinking} thinking...`);
 }
 
-export function formatProcessing(universe: Universe): string {
-  const glyph = getUniverseGlyph(universe);
-  const agent = AGENT_NAMES[universe];
+export function formatProcessing(perspective: PerspectiveType): string {
+  const glyph = getPerspectiveGlyph(perspective);
+  const agent = AGENT_NAMES[perspective];
   return chalk.dim(`${glyph} ${agent} processing...`);
 }
 

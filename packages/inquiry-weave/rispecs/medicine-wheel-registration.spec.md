@@ -20,8 +20,6 @@ Status: **implemented in v0.2** — `register` targets `POST {MW_API_URL}/api/in
   interface; nothing registers weaves into it today.
 - forgewright renders episode data from medicine-wheel but has no notion of an Inquiry
   Weave.
-- Legacy `.hch/` is a per-artefact issue cache with an unsettled fate (formalize / map /
-  retire — see README). Registration must not depend on it.
 
 ## Intent
 
@@ -59,8 +57,7 @@ registration moves metadata, never inquiry content.
 ## Exportation (implementation-ready notes)
 
 - Implement as `src/register.ts` consuming `toWeaveRecords()`; add a `register`
-  subcommand in `cli.ts`; keep the transport injectable (test seam like
-  `INQUIRY_WEAVE_ISSUE_LIB`).
+  subcommand in `cli.ts`; keep the transport injectable for tests.
 - Do not implement until the medicine-wheel spec lands its storage contract; then pin the
   agreed endpoint/tool name here.
 - Companion agent sessions (copilot/codex panes in the medicine-wheel and forgewright

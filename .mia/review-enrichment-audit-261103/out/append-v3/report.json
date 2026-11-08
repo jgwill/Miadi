@@ -1,0 +1,156 @@
+{
+  "plan": "plan-append-v3.json",
+  "mode": "append",
+  "base_version": 3,
+  "latest_version": 3,
+  "base_sha256": "2088fc4422dc00a4de48705615e36c34654f93133d8e45e7877211203f763c8b",
+  "composed_sha256": "81a7ef051af91613d650d910c3143b9f027a1eca228691d2d747bf13501099fe",
+  "base_chars": 4145,
+  "composed_chars": 8127,
+  "edits": [
+    "added ## Academic Fields",
+    "added ## Candidate Narrative Beats",
+    "added ## Sources"
+  ],
+  "replaced": [],
+  "checks": [
+    {
+      "check": "unrelated_bytes_identical",
+      "ok": true,
+      "detail": "4145 base chars outside the edits, identical in the composed text: True"
+    },
+    {
+      "check": "base_paragraphs_kept",
+      "ok": true,
+      "detail": {
+        "kept": 20,
+        "of": 20,
+        "lost_first_lines": []
+      }
+    },
+    {
+      "check": "base_timestamps_kept",
+      "ok": true,
+      "detail": {
+        "lost": []
+      }
+    },
+    {
+      "check": "data_titles_in_markdown",
+      "ok": true,
+      "detail": {
+        "missing": []
+      }
+    },
+    {
+      "check": "structured_data_carried",
+      "ok": true,
+      "detail": {
+        "aspects": 5,
+        "results": 3
+      }
+    },
+    {
+      "check": "no_duplicate_sections",
+      "ok": true,
+      "detail": {
+        "duplicates": []
+      }
+    },
+    {
+      "check": "added_timestamps_come_from_base",
+      "ok": true,
+      "detail": {
+        "invented": []
+      }
+    },
+    {
+      "check": "unverified_label:added ## Academic Fields",
+      "ok": true,
+      "detail": "section reuses 4 time ranges; label present: True"
+    },
+    {
+      "check": "academic_fields_max_55_words",
+      "ok": true,
+      "detail": {
+        "fields": [
+          {
+            "title": "Supervisory control and automation (human factors engineering)",
+            "words": 45
+          },
+          {
+            "title": "Distributed cognition (cognitive science)",
+            "words": 51
+          },
+          {
+            "title": "Provenance (knowledge representation)",
+            "words": 49
+          },
+          {
+            "title": "Research-creation (communication and media studies)",
+            "words": 52
+          },
+          {
+            "title": "Relational research paradigm (Indigenous research methodology)",
+            "words": 48
+          }
+        ],
+        "over": []
+      }
+    },
+    {
+      "check": "academic_fields_after_summary",
+      "ok": true,
+      "detail": {
+        "order": [
+          "Summary",
+          "Academic Fields",
+          "Aspects",
+          "End-results and Core Aspect",
+          "Candidate Narrative Beats",
+          "Sources"
+        ]
+      }
+    },
+    {
+      "check": "every_field_backed_by_a_source",
+      "ok": true,
+      "detail": {
+        "unbacked": [],
+        "sources": [
+          "Bainbridge",
+          "Chapman",
+          "Hutchins",
+          "Moreau",
+          "PROV",
+          "Wilson"
+        ]
+      }
+    },
+    {
+      "check": "sources_last",
+      "ok": true,
+      "detail": {
+        "last": "Sources"
+      }
+    },
+    {
+      "check": "beats_are_not_tickets",
+      "ok": true,
+      "detail": {
+        "not_a_ticket_line": true,
+        "ticket_shapes": []
+      }
+    },
+    {
+      "check": "carried_from_v4",
+      "ok": true,
+      "detail": {
+        "paragraphs": 4,
+        "missing": []
+      }
+    }
+  ],
+  "all_passed": true,
+  "network_request_sent": false
+}

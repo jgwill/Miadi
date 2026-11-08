@@ -7,20 +7,36 @@ export interface ErrorResponse {
 }
 
 // Narrative Bridge Types
-export interface UniversePerspective {
+
+/** The three perspectives on one event (jgwill/Miadi#676). Stored values stay bare. */
+export type PerspectiveType = 'engineer' | 'ceremony' | 'story_engine';
+
+/** One perspective's reading of an event. */
+export interface PerspectiveReading {
   intent: string;
   confidence: number;
   suggested_flows: string[];
   context: Record<string, unknown>;
 }
 
-export interface ThreeUniverseAnalysis {
-  engineer: UniversePerspective;
-  ceremony: UniversePerspective;
-  story_engine: UniversePerspective;
-  lead_universe: 'engineer' | 'ceremony' | 'story_engine';
+/**
+ * Records written before jgwill/Miadi#676 carry `lead_universe`; read
+ * `lead_perspective ?? lead_universe`. Writers emit `lead_perspective`.
+ */
+export interface ThreePerspectiveAnalysis {
+  engineer: PerspectiveReading;
+  ceremony: PerspectiveReading;
+  story_engine: PerspectiveReading;
+  lead_perspective?: PerspectiveType;
+  /** @deprecated read lead_perspective */
+  lead_universe?: PerspectiveType;
   coherence_score: number;
 }
+
+/** @deprecated use PerspectiveReading */
+export type UniversePerspective = PerspectiveReading;
+/** @deprecated use ThreePerspectiveAnalysis */
+export type ThreeUniverseAnalysis = ThreePerspectiveAnalysis;
 
 export interface NarrativeBridgeAnalyzeRequest {
   event_type: string;
@@ -32,13 +48,7 @@ export interface NarrativeBridgeAnalyzeRequest {
   payload: Record<string, unknown>;
 }
 
-export interface NarrativeBridgeAnalyzeResponse {
-  engineer: UniversePerspective;
-  ceremony: UniversePerspective;
-  story_engine: UniversePerspective;
-  lead_universe: 'engineer' | 'ceremony' | 'story_engine';
-  coherence_score: number;
-}
+export type NarrativeBridgeAnalyzeResponse = ThreePerspectiveAnalysis;
 
 export interface StoryBeat {
   id: string;
@@ -54,7 +64,9 @@ export interface StoryBeat {
     ceremony: string;
     story_engine: string;
   };
-  lead_universe: string;
+  lead_perspective?: PerspectiveType;
+  /** @deprecated read lead_perspective */
+  lead_universe?: string;
   coherence: number;
   content: string;
   tones: string[];
@@ -64,7 +76,7 @@ export interface StoryBeat {
 
 export interface CreateBeatRequest {
   event_id: string;
-  analysis: ThreeUniverseAnalysis;
+  analysis: ThreePerspectiveAnalysis;
   raw_payload: Record<string, unknown>;
 }
 
@@ -79,11 +91,9 @@ export interface NarrativePosition {
   current_phase: 'setup' | 'confrontation' | 'resolution';
   beat_count: number;
   recent_beats: StoryBeat[];
-  universe_distribution: {
-    engineer: number;
-    ceremony: number;
-    story_engine: number;
-  };
+  perspective_distribution?: Record<PerspectiveType, number>;
+  /** @deprecated read perspective_distribution */
+  universe_distribution?: Record<PerspectiveType, number>;
   narrative_functions: Record<string, number>;
   average_coherence: number;
   suggested_next: string;
@@ -92,7 +102,9 @@ export interface NarrativePosition {
 export interface BeatsQuery {
   startDate?: string;
   endDate?: string;
-  universe?: 'engineer' | 'ceremony' | 'story_engine';
+  perspective?: PerspectiveType;
+  /** @deprecated accepted alias of `perspective` */
+  universe?: PerspectiveType;
   act?: number;
   narrativeFunction?: string;
   limit?: number;
@@ -108,6 +120,8 @@ export interface BeatsListResponse {
   filters: {
     startDate: string;
     endDate: string;
+    perspective_type?: PerspectiveType;
+    /** @deprecated read perspective_type */
     universe?: string;
     act?: number;
     narrativeFunction?: string;

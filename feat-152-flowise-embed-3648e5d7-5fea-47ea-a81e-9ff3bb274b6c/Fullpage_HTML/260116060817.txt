@@ -1,8 +1,0 @@
-<flowise-fullchatbot></flowise-fullchatbot>
-<script type="module">
-    import Chatbot from "https://cdn.jsdelivr.net/npm/flowise-embed/dist/web.js"
-    Chatbot.initFull({
-        chatflowid: "69618090-65f7-4547-a342-86c7428cd7ab",
-        apiHost: "http://localhost:3222",
-    })
-</script>

@@ -5,9 +5,10 @@ import { MermaidRenderer } from "@/components/mermaid-renderer"
 import { Code, DiagramCard, IssuePill, Pill, Section, SpecRef } from "../mighty-eagle/_components/ui"
 import { DIAGRAM_WEBWEAVE_PLACEMENT } from "./_diagrams"
 import { EXPORTS, FAMILY, WEBWEAVE_ISSUE_REFS, WEBWEAVE_STATUS } from "./_data"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata: Metadata = {
-  title: "Webweave — Docs",
+  title: pageTitle("Webweave"),
   description:
     "@miadi/webweave: a TypeScript facade over Miadi Webweave that wraps one proven verb — session resolution — and says nothing about what does not work yet.",
 }

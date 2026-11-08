@@ -13,9 +13,10 @@ import {
   type ConsultationStepStatus,
 } from '@/lib/consultation-peek'
 import { CONSULTATION_PEEK_FIXTURES } from '@/lib/consultation-peek-fixture'
+import { pageTitle } from '@/lib/page-title'
 
 export const metadata: Metadata = {
-  title: 'Consultation Peek | Miadi',
+  title: pageTitle('Consult Peek'),
 }
 
 const models = CONSULTATION_PEEK_FIXTURES.map(buildConsultationPeekModel)

@@ -1,4 +1,8 @@
-import type { ArtifactKind, EpisodeSourceFormat } from "../observation.js"
+import type {
+  ArtifactKind,
+  CaptureProvenance,
+  EpisodeSourceFormat,
+} from "../observation.js"
 
 export type JsonRecord = Record<string, unknown>
 
@@ -64,6 +68,87 @@ export function observationId(
   relativePath: string,
 ): string {
   return `episode-observation:${format}:${encodeURIComponent(relativePath)}`
+}
+
+/**
+ * Marks an id derived from the artifact itself rather than from the document
+ * that named it. `encodeURIComponent` escapes "@" to "%40", so no path-derived
+ * id can ever begin its key segment with this sentinel — the two id namespaces
+ * are disjoint by construction, and existing ids keep their exact spelling.
+ */
+const SELF_DERIVED_KEY_SENTINEL = "@"
+
+export interface StableArtifactIdInput {
+  kind: ArtifactKind
+  /**
+   * A key belonging to the artifact itself — a content hash is ideal. Supplied
+   * by the caller because hashing is I/O, and this package does no I/O.
+   */
+  stableKey?: string
+  /** Used when no `stableKey` is given: the device and the instant it began. */
+  capture?: CaptureProvenance
+}
+
+/**
+ * The capture identity of a take: which device, and which instant it began.
+ *
+ * One device cannot start two recordings in the same second — the recording
+ * spec refuses a second start while one is active — so this pair identifies a
+ * take without consulting the file. Returns undefined when either half is
+ * missing, because half an identity is not a weaker identity, it is none.
+ */
+export function captureStableKey(capture: CaptureProvenance): string | undefined {
+  const device = capture.device?.trim()
+  const startedAt = capture.startedAt?.trim()
+  if (!device || !startedAt) return undefined
+  return `capture:${device}@${startedAt}`
+}
+
+function resolveStableKey(input: StableArtifactIdInput): string | undefined {
+  const explicit = input.stableKey?.trim()
+  if (explicit) return explicit
+  if (input.capture) return captureStableKey(input.capture)
+  return undefined
+}
+
+/**
+ * An artifact id derived from the artifact's own properties.
+ *
+ * Adapters mint ids from the containing document's path, which means an
+ * artifact has no identity until some manifest names it — a recording that
+ * exists on a device is nameless until it is written into a manifest, and the
+ * same take referenced from two manifests becomes two ids. This derivation
+ * gives an artifact an identity it carries on its own, before and independent of
+ * any document.
+ *
+ * Throws when no key can be resolved, mirroring `validateRelativePath`; use
+ * `tryStableArtifactId` where an absence should be handled rather than raised.
+ */
+export function stableArtifactId(input: StableArtifactIdInput): string {
+  if (typeof input.kind !== "string" || input.kind.length === 0) {
+    throw new TypeError("stableArtifactId requires an artifact kind")
+  }
+  const key = resolveStableKey(input)
+  if (key === undefined) {
+    throw new TypeError(
+      "stableArtifactId requires a stableKey, or a capture carrying both device and startedAt",
+    )
+  }
+  return `artifact:${input.kind}:${SELF_DERIVED_KEY_SENTINEL}${encodeURIComponent(key)}`
+}
+
+export function tryStableArtifactId(input: StableArtifactIdInput): string | undefined {
+  try {
+    return stableArtifactId(input)
+  } catch {
+    return undefined
+  }
+}
+
+/** Whether an id was derived from the artifact itself rather than from a document. */
+export function isStableArtifactId(id: string): boolean {
+  const key = id.split(":").slice(2).join(":")
+  return id.startsWith("artifact:") && key.startsWith(SELF_DERIVED_KEY_SENTINEL)
 }
 
 export function resolveSiblingPath(

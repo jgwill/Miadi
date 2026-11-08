@@ -52,7 +52,7 @@ export const AGENTS: Agent[] = [
     outputs: ["session.state", "next.agent", "session.closure"],
     handoff: "Receives nothing from upstream — opens the session. Hands control to Brief Archaeologist on intake, to Export Steward on closure.",
     working_rules: ["Never write story prose.", "Always log the agent-to-agent handoff event.", "Pause the loop on Protocol Steward signal."],
-    respects: ["Wilson's Three R's", "OCAP®"]
+    respects: ["Respect", "Reciprocity", "Responsibility", "OCAP®"]
   },
   {
     id: "brief-archaeologist",
@@ -173,7 +173,7 @@ export const AGENTS: Agent[] = [
     outputs: ["protocol.gate", "consent.record", "pause.signal"],
     handoff: "Gates the pipeline at brief, outline, and pre-export stages. Routes to human.",
     working_rules: ["Never adjudicate sacred material alone.", "Document every gate decision.", "Default to pause when uncertain."],
-    respects: ["Respect", "OCAP®", "Wilson's Three R's"]
+    respects: ["Respect", "Reciprocity", "Responsibility", "OCAP®"]
   },
   {
     id: "export-steward",
@@ -360,7 +360,7 @@ export interface EpisodicSchemaField {
 export const EPISODE_SCHEMA: EpisodicSchemaField[] = [
   // Episode metadata
   { key: "episode.sessionId",         layer: "episode",    description: "Unique session identifier (e.g. sw-2026-05-19-001)." },
-  { key: "episode.charter",           layer: "episode",    description: "Session purpose and the protocols (Wilson 3 R's, OCAP) the session honored." },
+  { key: "episode.charter",           layer: "episode",    description: "Session purpose and the protocols the session honored. wilson-3rs is our tag for respect, reciprocity and responsibility (Wilson 2008, p. 77; p. 99); Wilson notes that Cora Weber-Pillwax calls these the 3 R's of Indigenous research and learning (p. 77)." },
   { key: "episode.parentEpisodeId",   layer: "episode",    description: "Lineage pointer to the episode this one inherits from." },
 
   // Narrative (NCP-aligned subtext + storytelling)

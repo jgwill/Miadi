@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
+import { symlink } from "node:fs/promises"
 import { join } from "node:path"
 import {
   allocateEpisodeNumber,
@@ -8,6 +9,9 @@ import {
   parseEpisodeName,
   resolveEpisode,
   scaffoldEpisode,
+  episodeManifestPath,
+  hasEpisodeManifest,
+  missingManifestRemedy,
 } from "../dist/index.js"
 import { makeEpisode, makeRoots } from "./fixtures.mjs"
 
@@ -77,4 +81,40 @@ test("scaffoldEpisode creates dir, minimal episode.yaml, inquiry/, padded number
   assert.match(yaml, /episode: 7/)
   assert.match(yaml, /series: miadi-chronicle/)
   assert.match(yaml, /status: scaffold/)
+})
+
+test("resolution and the manifest are two different questions", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  // A folder made by hand: it resolves by name and holds the number, and it
+  // carries no manifest — which is exactly how episodes went invisible.
+  const dir = await makeEpisode(roots.chronicleRoot, "2026-06-19-episode-067-renaud-meeting")
+  const identity = await resolveEpisode(roots.chronicleRoot, "67")
+  assert.equal(identity.number, 67)
+  assert.equal(hasEpisodeManifest(identity.dir), false)
+  assert.equal(episodeManifestPath(dir), join(dir, "episode.yaml"))
+
+  const withManifest = await makeEpisode(roots.chronicleRoot, "2026-05-04-episode-001-portal", {
+    episodeYaml: "episode: 1\n",
+  })
+  assert.equal(hasEpisodeManifest(withManifest), true)
+})
+
+test("the missing-manifest remedy names the repair, not just the absence", () => {
+  const message = missingManifestRemedy("/chronicle/2026-06-19-episode-067-renaud-meeting")
+  assert.match(message, /episode\.yaml is missing/)
+  assert.match(message, /mkepisode --adopt/)
+})
+
+test("a symlinked episode directory resolves instead of minting a duplicate", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  const real = await makeEpisode(roots.chronicleRoot, "storage-target-no-number")
+  await symlink(real, join(roots.chronicleRoot, "2026-06-19-episode-106-linked"))
+  // isDirectory() is false for a symlink; before this, resolution missed it and
+  // scaffoldEpisode created a SECOND directory carrying 106.
+  const identity = await resolveEpisode(roots.chronicleRoot, "106")
+  assert.equal(identity.number, 106)
+  assert.equal(identity.name, "2026-06-19-episode-106-linked")
+  assert.ok((await allocateEpisodeNumber(roots.chronicleRoot)) > 106)
 })

@@ -13,9 +13,10 @@ import {
   BookOpen, RefreshCw, Plus, Save, X, GitCommit, ArrowLeft,
   Pencil, Trash2, Telescope, ChevronRight
 } from "lucide-react";
-import { parseJSONL, organizeData } from '@/lib/coaia/jsonl-parser';
-import { ChartEditor } from '@/lib/coaia/chart-editor';
-import type { Chart, ParsedData, EntityRecord } from '@/lib/coaia/types';
+// The server reads chart memories through coaia-narrative's contract and applies
+// edits through its writer (app/api/stc/chart-memory, P5). This panel never holds
+// or sends a file.
+import type { ChartMemoryView, ChartView } from '@/lib/stc/chart-view';
 
 interface WorkspaceChartPanelProps {
   repository: string;
@@ -24,9 +25,9 @@ interface WorkspaceChartPanelProps {
 
 export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPanelProps) {
   // Data states
-  const [parsedData, setParsedData] = useState<ParsedData | null>(null);
-  const [chartFiles, setChartFiles] = useState<{ file: string; content: string }[]>([]);
-  const [activeFileIdx, setActiveFileIdx] = useState(0);
+  const [view, setView] = useState<ChartMemoryView | null>(null);
+  const [chartFiles, setChartFiles] = useState<{ file: string; editable: boolean }[]>([]);
+  const [activeFile, setActiveFile] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -54,29 +55,32 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch(`/api/stc/jsonl?repository=${encodeURIComponent(repository)}`);
+      const params = new URLSearchParams({ repository });
+      if (activeFile) params.set('file', activeFile);
+      const res = await fetch(`/api/stc/chart-memory?${params}`);
       const data = await res.json();
-      if (data.success && data.files?.length > 0) {
-        setChartFiles(data.files);
-        // Parse the active file
-        const idx = Math.min(activeFileIdx, data.files.length - 1);
-        const records = parseJSONL(data.files[idx].content);
-        const organized = organizeData(records);
-        setParsedData(organized);
-        // Set initial chart if stack empty
-        if (chartStack.length === 0 && organized.rootCharts.length > 0) {
-          setChartStack([organized.rootCharts[0].id]);
-        }
+      if (data.success) {
+        setChartFiles(data.files ?? []);
+        const next: ChartMemoryView | null = data.view ?? null;
+        setView(next);
+        if (next && !activeFile) setActiveFile(next.file);
+        // Keep the open chart when it is still there; otherwise open the first root.
+        setChartStack(prev => {
+          const top = prev[prev.length - 1];
+          if (next && top && next.charts.some(c => c.id === top)) return prev;
+          return next && next.rootChartIds.length > 0 ? [next.rootChartIds[0]] : [];
+        });
       } else {
-        setParsedData(null);
+        setView(null);
         setChartFiles([]);
+        setError(data.error ?? null);
       }
     } catch (err) {
       setError('Failed to load chart data');
     } finally {
       setLoading(false);
     }
-  }, [repository, activeFileIdx]);
+  }, [repository, activeFile]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -85,39 +89,23 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
     setTimeout(() => setCommitStatus(null), 3000);
   }
 
-  // Apply an edit via ChartEditor and save JSONL
-  async function applyEdit(editFn: (editor: ChartEditor) => void, statusMsg?: string) {
-    if (!parsedData || chartFiles.length === 0) return;
+  // Send one edit; the server applies it through coaia-narrative's writer and
+  // answers with the file's view.
+  async function send(op: Record<string, unknown>, file: string | null = view?.file ?? null) {
     setSubmitting(true);
     try {
-      const editor = new ChartEditor(parsedData);
-      editFn(editor);
-      const updatedData = editor.getUpdatedData();
-      const jsonlContent = editor.exportToJSONL();
-      const activeFile = chartFiles[activeFileIdx];
-
-      const res = await fetch('/api/stc/jsonl', {
-        method: 'PUT',
+      const res = await fetch('/api/stc/chart-memory', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          repository,
-          file: activeFile.file,
-          content: jsonlContent,
-          commitMessage: statusMsg ? `[coaia] ${statusMsg}` : '[coaia] Chart updated',
-        }),
+        body: JSON.stringify({ repository, ...(file ? { file } : {}), ...op }),
       });
       const result = await res.json();
       if (result.success) {
-        setParsedData(updatedData);
-        showStatus(statusMsg || '✓ Saved');
-        // Update cached file content
-        const newFiles = [...chartFiles];
-        newFiles[activeFileIdx] = { ...activeFile, content: jsonlContent };
-        setChartFiles(newFiles);
-        return updatedData;
-      } else {
-        setError(result.error);
+        if (result.view) setView(result.view);
+        showStatus(result.message || '✓ Saved');
+        return result as { chartId?: string; step?: string; view?: ChartMemoryView };
       }
+      setError(result.error || 'The change was refused');
     } catch (err) {
       setError('Failed to save changes');
     } finally {
@@ -126,39 +114,25 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
     return null;
   }
 
-  // Initialize chart via old API (for new workspaces)
+  // A checkout with no chart yet gets one in its own chart memory, <owner>-<repo>.jsonl.
   async function initializeChart() {
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/stc/charts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'initialize',
-          repository,
-          options: {
-            desiredOutcome: `Successful development and collaboration on ${repository}`,
-            currentReality: 'Repository initialized with STC bot integration',
-          }
-        })
-      });
-      const data = await res.json();
-      if (data.success) {
-        await loadData();
-      } else {
-        setError(data.error);
-      }
-    } catch (err) {
-      setError('Failed to initialize chart');
-    } finally {
-      setSubmitting(false);
+    const result = await send({
+      op: 'create-chart',
+      desiredOutcome: `Successful development and collaboration on ${repository}`,
+      currentReality: 'Repository initialized with STC bot integration',
+    }, null);
+    if (result?.view) {
+      setActiveFile(result.view.file);
+      if (result.chartId) setChartStack([result.chartId]);
     }
   }
 
   // Get active chart from navigation stack
-  const activeChart: Chart | null = parsedData && chartStack.length > 0
-    ? parsedData.charts.find(c => c.id === chartStack[chartStack.length - 1]) || null
+  const activeChart: ChartView | null = view && chartStack.length > 0
+    ? view.charts.find(c => c.id === chartStack[chartStack.length - 1]) || null
     : null;
+  const chartById = (id: string) => view?.charts.find(c => c.id === id);
+  const editable = view?.editable ?? false;
 
   // Navigate into a sub-chart
   function navigateToSubChart(chartId: string) {
@@ -177,111 +151,56 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
   // ─── Handlers ──────────────────────────────────────
   async function handleSaveDO() {
     if (!editDOText.trim() || !activeChart) return;
-    const result = await applyEdit(
-      editor => editor.updateDesiredOutcome(activeChart.id, editDOText.trim()),
-      'Desired outcome updated'
-    );
+    const result = await send({ op: 'update-desired-outcome', chartId: activeChart.id, text: editDOText.trim() });
     if (result) { setEditingDO(false); setEditDOText(''); }
   }
 
   async function handleAddObservation() {
     if (!newObservation.trim() || !activeChart) return;
-    const result = await applyEdit(
-      editor => editor.addCurrentRealityObservation(activeChart.id, `[${new Date().toISOString()}] ${newObservation.trim()}`),
-      'Observation added'
-    );
+    const result = await send({ op: 'add-observation', chartId: activeChart.id, text: newObservation.trim() });
     if (result) { setNewObservation(''); setShowAddObservation(false); }
   }
 
   async function handleUpdateCR(index: number) {
     if (!editCRText.trim() || !activeChart) return;
-    const result = await applyEdit(
-      editor => editor.updateCurrentRealityObservation(activeChart.id, index, editCRText.trim()),
-      'Current reality updated'
-    );
+    const result = await send({ op: 'update-observation', chartId: activeChart.id, index, text: editCRText.trim() });
     if (result) { setEditingCRIndex(null); setEditCRText(''); }
   }
 
   async function handleDeleteCR(index: number) {
     if (!activeChart) return;
-    await applyEdit(
-      editor => editor.deleteCurrentRealityObservation(activeChart.id, index),
-      'Observation deleted'
-    );
+    await send({ op: 'delete-observation', chartId: activeChart.id, index });
   }
 
   async function handleAddAction() {
     if (!newActionTitle.trim() || !activeChart) return;
-    try {
-      const result = await applyEdit(
-        editor => editor.addSimpleActionStep(activeChart.chartEntity.name, newActionTitle.trim()),
-        `Action added: ${newActionTitle.trim().substring(0, 50)}`
-      );
-      if (result) { setNewActionTitle(''); setNewActionCR(''); setShowAddAction(false); }
-    } catch (err: any) {
-      // If addActionStep requires due date, fall back to old API
-      const res = await fetch('/api/stc/charts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'add-action', repository, title: newActionTitle.trim() })
-      });
-      const data = await res.json();
-      if (data.success) {
-        showStatus('Action step added');
-        setNewActionTitle(''); setNewActionCR(''); setShowAddAction(false);
-        await loadData();
-      } else {
-        setError(data.error || err.message);
-      }
-    }
+    const result = await send({ op: 'add-action', chartId: activeChart.id, title: newActionTitle.trim() });
+    if (result) { setNewActionTitle(''); setNewActionCR(''); setShowAddAction(false); }
   }
 
   async function handleUpdateAction(actionName: string) {
     if (!editActionText.trim() || !activeChart) return;
-    const result = await applyEdit(
-      editor => editor.updateActionStep(activeChart.id, actionName, editActionText.trim()),
-      'Action step updated'
-    );
+    const result = await send({ op: 'update-action', step: actionName, title: editActionText.trim() });
     if (result) { setEditingActionId(null); setEditActionText(''); }
   }
 
   async function handleDeleteAction(actionName: string) {
     if (!activeChart) return;
-    await applyEdit(
-      editor => editor.deleteActionStep(actionName),
-      'Action step deleted'
-    );
+    await send({ op: 'delete-action', chartId: activeChart.id, step: actionName });
   }
 
-  async function handleToggleAction(actionName: string) {
+  async function handleToggleAction(actionName: string, completed: boolean) {
     if (!activeChart) return;
-    await applyEdit(
-      editor => editor.toggleActionCompletion(actionName),
-      'Action toggled'
-    );
+    await send({ op: 'set-action-completion', step: actionName, complete: !completed });
   }
 
   async function handleTelescopeAction(actionName: string) {
     if (!activeChart) return;
-    try {
-      const result = await applyEdit(editor => {
-        const newId = editor.createTelescopedChartFromAction(activeChart.chartEntity.name, actionName, telescopeCR || undefined);
-        // Mark original action as telescoped
-        const entity = (editor as any).entities?.get(actionName);
-        if (entity) {
-          entity.metadata.isTelescopedChart = true;
-          entity.metadata.telescopedChartId = newId;
-        }
-      }, 'Sub-chart created via telescope');
-      if (result) {
-        setTelescopeActionId(null);
-        setTelescopeCR('');
-        // Navigate to the new sub-chart
-        const newChart = result.charts.find(c => c.parentChart && c.desiredOutcome?.observations[0] === activeChart.actions.find(a => a.name === actionName)?.observations[0]);
-        if (newChart) navigateToSubChart(newChart.id);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Telescope failed');
+    const result = await send({ op: 'telescope-action', step: actionName, currentReality: telescopeCR || undefined });
+    if (result) {
+      setTelescopeActionId(null);
+      setTelescopeCR('');
+      if (result.chartId) navigateToSubChart(result.chartId);
     }
   }
 
@@ -307,7 +226,7 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
     );
   }
 
-  if (!parsedData || !activeChart) {
+  if (!view || !activeChart) {
     return (
       <Card className="bg-gray-800/50 border-gray-700">
         <CardHeader>
@@ -332,35 +251,27 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
   return (
     <Card className="bg-gray-800/50 border-gray-700">
       <CardHeader className="pb-3">
-        {/* File selector if multiple JSONL files */}
+        {/* File selector if multiple chart memories */}
         {chartFiles.length > 1 && (
           <div className="flex gap-1 mb-2 flex-wrap">
-            {chartFiles.map((f, idx) => (
+            {chartFiles.map(f => (
               <Button
                 key={f.file}
-                variant={idx === activeFileIdx ? "default" : "outline"}
+                variant={f.file === view.file ? "default" : "outline"}
                 size="sm"
                 className="h-6 text-xs"
-                onClick={() => {
-                  setActiveFileIdx(idx);
-                  setChartStack([]);
-                  const records = parseJSONL(f.content);
-                  const organized = organizeData(records);
-                  setParsedData(organized);
-                  if (organized.rootCharts.length > 0) {
-                    setChartStack([organized.rootCharts[0].id]);
-                  }
-                }}
+                title={f.editable ? undefined : 'Read-only here'}
+                onClick={() => { setChartStack([]); setActiveFile(f.file); }}
               >
-                {f.file.replace('.jsonl', '')}
+                {f.file.replace('.jsonl', '')}{f.editable ? '' : ' 🔒'}
               </Button>
             ))}
           </div>
         )}
         {/* Multiple root charts selector */}
-        {parsedData.rootCharts.length > 1 && chartStack.length <= 1 && (
+        {view.rootChartIds.length > 1 && chartStack.length <= 1 && (
           <div className="flex gap-1 mb-2 flex-wrap">
-            {parsedData.rootCharts.map(rc => (
+            {view.rootChartIds.map(chartById).filter((rc): rc is ChartView => Boolean(rc)).map(rc => (
               <Button
                 key={rc.id}
                 variant={chart.id === rc.id ? "default" : "outline"}
@@ -377,7 +288,7 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
         {chartStack.length > 1 && (
           <div className="flex items-center gap-1 mb-2 text-xs text-gray-400 flex-wrap">
             {chartStack.map((cid, idx) => {
-              const c = parsedData.charts.find(ch => ch.id === cid);
+              const c = chartById(cid);
               return (
                 <span key={cid} className="flex items-center gap-1">
                   {idx > 0 && <ChevronRight className="w-3 h-3" />}
@@ -421,6 +332,9 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
             <Badge variant="outline" className="bg-green-900/30 text-green-400 border-green-700 text-xs">{commitStatus}</Badge>
           )}
         </div>
+        {!editable && view.readOnlyReason && (
+          <p className="mt-2 text-xs text-gray-400">🔒 {view.readOnlyReason}</p>
+        )}
         {error && (
           <div className="mt-2 text-red-400 text-xs flex items-center gap-2">
             <span>{error}</span>
@@ -438,7 +352,7 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
                 <Target className="w-4 h-4 text-emerald-400" />
                 <h4 className="text-sm font-medium text-emerald-400">Desired Outcome</h4>
               </div>
-              {!editingDO && (
+              {!editingDO && editable && (
                 <Button variant="ghost" size="sm" onClick={() => { setEditingDO(true); setEditDOText(chart.desiredOutcome!.observations[0] || ''); }} className="text-emerald-400 hover:text-emerald-300 h-6 px-2">
                   <Pencil className="w-3 h-3" />
                 </Button>
@@ -473,9 +387,11 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
                 Action Steps {chart.actions.length > 0 ? `(${chart.actions.length})` : ''}
               </h4>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setShowAddAction(!showAddAction)} className="text-blue-400 hover:text-blue-300 h-6 px-2">
-              <Plus className="w-3 h-3 mr-1" />Add
-            </Button>
+            {editable && (
+              <Button variant="ghost" size="sm" onClick={() => setShowAddAction(!showAddAction)} className="text-blue-400 hover:text-blue-300 h-6 px-2">
+                <Plus className="w-3 h-3 mr-1" />Add
+              </Button>
+            )}
           </div>
           {showAddAction && (
             <div className="mb-2 bg-blue-900/30 border border-blue-700/30 rounded-lg p-3 space-y-2">
@@ -493,11 +409,11 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
           {chart.actions.length > 0 ? (
             <div className="space-y-2">
               {chart.actions.map((action) => {
-                const isComplete = action.metadata?.completionStatus === true;
-                const isTelescoped = action.metadata?.isTelescopedChart === true;
+                const isComplete = action.completed;
+                const isTelescoped = Boolean(action.childChartId);
                 const isEditingThis = editingActionId === action.name;
                 const isTelescopingThis = telescopeActionId === action.name;
-                const subChart = isTelescoped ? chart.subCharts.find(sc => sc.desiredOutcome?.observations[0] === action.observations[0]) : undefined;
+                const subChart = action.childChartId ? chartById(action.childChartId) : undefined;
 
                 return (
                   <div key={action.name} className={`group relative bg-blue-900/20 border rounded p-2 ${isComplete ? 'border-green-700/30 bg-green-900/10' : isTelescoped ? 'border-purple-700/30 bg-purple-900/10' : 'border-blue-700/30'}`}>
@@ -511,7 +427,7 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
                       </div>
                     ) : isTelescopingThis ? (
                       <div className="space-y-2">
-                        <p className="text-xs text-purple-300 mb-1">🔭 Telescope &quot;{action.observations[0]}&quot; into a sub-chart</p>
+                        <p className="text-xs text-purple-300 mb-1">🔭 Telescope &quot;{action.title}&quot; into a sub-chart</p>
                         <Textarea value={telescopeCR} onChange={e => setTelescopeCR(e.target.value)} placeholder="Current reality for this sub-chart..." className="bg-gray-900 border-purple-700/50 text-sm" rows={2} autoFocus />
                         <div className="flex gap-2">
                           <Button size="sm" onClick={() => handleTelescopeAction(action.name)} disabled={submitting} className="bg-purple-600 hover:bg-purple-700 h-6 text-xs">
@@ -522,11 +438,11 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
                       </div>
                     ) : (
                       <div className="flex items-start gap-2">
-                        <button onClick={() => handleToggleAction(action.name)} className="mt-0.5 flex-shrink-0" title={isComplete ? 'Mark incomplete' : 'Mark complete'}>
+                        <button onClick={() => handleToggleAction(action.name, isComplete)} disabled={!editable || submitting} className="mt-0.5 flex-shrink-0" title={!editable ? 'Read-only here' : isComplete ? 'Mark incomplete' : 'Mark complete'}>
                           {isComplete ? <CheckCircle2 className="w-4 h-4 text-green-400" /> : <Circle className="w-4 h-4 text-blue-400" />}
                         </button>
                         <span className={`text-sm flex-1 ${isComplete ? 'text-gray-500 line-through' : 'text-gray-300'}`}>
-                          {action.observations[0] || action.name}
+                          {action.title || action.name}
                           {isTelescoped && (
                             <Badge variant="outline" className="ml-2 text-xs bg-purple-900/30 text-purple-300 border-purple-700 cursor-pointer"
                               onClick={() => subChart ? navigateToSubChart(subChart.id) : undefined}
@@ -544,7 +460,7 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
                               <ChevronRight className="w-3 h-3" />
                             </Button>
                           )}
-                          {!isTelescoped && (
+                          {editable && !isTelescoped && (
                             <Button variant="ghost" size="sm" className="h-5 w-5 p-0 text-purple-400 hover:text-purple-300"
                               onClick={() => { setTelescopeActionId(action.name); setTelescopeCR(''); }}
                               title="Telescope into sub-chart"
@@ -552,18 +468,22 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
                               <Telescope className="w-3 h-3" />
                             </Button>
                           )}
-                          <Button variant="ghost" size="sm" className="h-5 w-5 p-0 text-gray-400 hover:text-white"
-                            onClick={() => { setEditingActionId(action.name); setEditActionText(action.observations[0] || ''); }}
-                            title="Edit"
-                          >
-                            <Pencil className="w-3 h-3" />
-                          </Button>
-                          <Button variant="ghost" size="sm" className="h-5 w-5 p-0 text-red-400 hover:text-red-300"
-                            onClick={() => handleDeleteAction(action.name)}
-                            title="Delete"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </Button>
+                          {editable && (
+                            <>
+                              <Button variant="ghost" size="sm" className="h-5 w-5 p-0 text-gray-400 hover:text-white"
+                                onClick={() => { setEditingActionId(action.name); setEditActionText(action.title || ''); }}
+                                title="Edit"
+                              >
+                                <Pencil className="w-3 h-3" />
+                              </Button>
+                              <Button variant="ghost" size="sm" className="h-5 w-5 p-0 text-red-400 hover:text-red-300"
+                                onClick={() => handleDeleteAction(action.name)}
+                                title="Delete"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </div>
                     )}
@@ -577,16 +497,16 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
         </div>
 
         {/* Sub-charts list */}
-        {chart.subCharts.length > 0 && (
+        {chart.subChartIds.length > 0 && (
           <>
             <Separator className="bg-gray-700" />
             <div>
               <h4 className="text-sm font-medium text-purple-400 mb-2 flex items-center gap-2">
                 <Telescope className="w-4 h-4" />
-                Sub-Charts ({chart.subCharts.length})
+                Sub-Charts ({chart.subChartIds.length})
               </h4>
               <div className="space-y-1">
-                {chart.subCharts.map(sc => (
+                {chart.subChartIds.map(chartById).filter((sc): sc is ChartView => Boolean(sc)).map(sc => (
                   <button
                     key={sc.id}
                     onClick={() => navigateToSubChart(sc.id)}
@@ -614,9 +534,11 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
                 <MapPin className="w-4 h-4 text-amber-400" />
                 <h4 className="text-sm font-medium text-amber-400">Current Reality</h4>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setShowAddObservation(!showAddObservation)} className="text-amber-400 hover:text-amber-300 h-6 px-2">
-                <Plus className="w-3 h-3 mr-1" />Add
-              </Button>
+              {editable && (
+                <Button variant="ghost" size="sm" onClick={() => setShowAddObservation(!showAddObservation)} className="text-amber-400 hover:text-amber-300 h-6 px-2">
+                  <Plus className="w-3 h-3 mr-1" />Add
+                </Button>
+              )}
             </div>
             {showAddObservation && (
               <div className="mb-2 bg-amber-900/30 border border-amber-700/30 rounded-lg p-3 space-y-2">
@@ -644,12 +566,12 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
                     ) : (
                       <div className="flex items-start gap-2 pr-12">
                         <p className="text-sm text-gray-300 flex-1">{obs}</p>
-                        <div className="absolute right-0 top-0 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        {editable && <div className="absolute right-0 top-0 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <Button variant="ghost" size="sm" className="h-5 w-5 p-0 text-amber-400 hover:text-amber-300" onClick={() => { setEditingCRIndex(idx); setEditCRText(obs); }} title="Edit"><Pencil className="w-3 h-3" /></Button>
                           {chart.currentReality!.observations.length > 1 && (
                             <Button variant="ghost" size="sm" className="h-5 w-5 p-0 text-red-400 hover:text-red-300" onClick={() => handleDeleteCR(idx)} title="Delete"><Trash2 className="w-3 h-3" /></Button>
                           )}
-                        </div>
+                        </div>}
                       </div>
                     )}
                   </div>
@@ -679,15 +601,17 @@ export function WorkspaceChartPanel({ repository, localPath }: WorkspaceChartPan
         )}
 
         {/* Chart metadata */}
-        {chart.chartEntity?.metadata && (
+        {(chart.createdAt || chart.updatedAt) && (
           <div className="mt-4 pt-4 border-t border-gray-700">
             <div className="flex items-center gap-4 text-xs text-gray-500">
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3 h-3" />
-                Created: {new Date(chart.chartEntity.metadata.createdAt).toLocaleDateString()}
-              </span>
-              {chart.chartEntity.metadata.updatedAt && (
-                <span>Updated: {new Date(chart.chartEntity.metadata.updatedAt).toLocaleDateString()}</span>
+              {chart.createdAt && (
+                <span className="flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />
+                  Created: {new Date(chart.createdAt).toLocaleDateString()}
+                </span>
+              )}
+              {chart.updatedAt && (
+                <span>Updated: {new Date(chart.updatedAt).toLocaleDateString()}</span>
               )}
             </div>
           </div>

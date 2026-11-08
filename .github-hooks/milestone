@@ -12,6 +12,12 @@
 
 PAYLOAD=$(cat)
 
+# Every write to the Miadi API needs the writer token, even from this machine, since
+# jgwill/Miadi#657 (2026-09-20). This hook inherits it from the server's environment.
+# Without it each milestone-chain and chart write below answered 401 and, being silent,
+# left the chain unregistered while miaco still decomposed.
+MIADI_AUTH_HEADER="Authorization: Bearer ${MIADI_API_TOKEN_WRITER:-}"
+
 WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
 MIADI_API="http://localhost:3335"
 LOG_FILE="/a/src/logs.miadi.log"
@@ -30,6 +36,11 @@ if [ -f "$SCRIPT_DIR/handlers/root_decompose_helpers.sh" ]; then
     source "$SCRIPT_DIR/handlers/root_decompose_helpers.sh"
 fi
 
+# Source the chain that follows a root decomposition (C10 guard, C3 memory resolve)
+if [ -f "$SCRIPT_DIR/handlers/milestone_chain_helpers.sh" ]; then
+    source "$SCRIPT_DIR/handlers/milestone_chain_helpers.sh"
+fi
+
 # Source engine binary resolver — resolves nvm-managed bins for PATH-restricted
 # webhook server contexts and exports MIA_CODE_*_BIN for miaco to consume.
 if [ -f "$SCRIPT_DIR/handlers/resolve_engine_bin.sh" ]; then
@@ -43,6 +54,7 @@ fi
 # Bare milestone event has .milestone at top level, NOT .issue.milestone
 MILESTONE_NUMBER=$(echo "$PAYLOAD" | jq -r '.milestone.number // 0')
 MILESTONE_TITLE=$(echo "$PAYLOAD" | jq -r '.milestone.title // ""')
+MILESTONE_DESCRIPTION=$(echo "$PAYLOAD" | jq -r '.milestone.description // ""')
 MILESTONE_STATE=$(echo "$PAYLOAD" | jq -r '.milestone.state // ""')
 MILESTONE_DUE=$(echo "$PAYLOAD" | jq -r '.milestone.due_on // ""')
 GH_MILESTONE_CREATED_AT=$(echo "$PAYLOAD" | jq -r '.milestone.created_at // ""')
@@ -50,6 +62,8 @@ REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown/unkno
 REPO_OWNER="${REPO_FULL_NAME%%/*}"
 REPO_NAME="${REPO_FULL_NAME#*/}"
 ACTION=$(echo "$PAYLOAD" | jq -r '.action // ""')
+# Who opened it: their person on the wheel is found by metadata.github_handle (jgwill/Miadi#874)
+MILESTONE_SENDER=$(echo "$PAYLOAD" | jq -r '.sender.login // ""')
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # VALIDATION
@@ -111,6 +125,7 @@ case "$ACTION" in
     echo "🔗 Registering milestone chain (created)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     CHAIN_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"get-or-create\",
         \"repository\": \"$REPO_FULL_NAME\",
@@ -131,6 +146,7 @@ case "$ACTION" in
     echo "📊 Initializing milestone subchart..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     CHART_INIT=$(curl -s -X POST "${MIADI_API}/api/stc/charts" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"initialize\",
         \"repository\": \"$REPO_FULL_NAME\",
@@ -161,7 +177,19 @@ case "$ACTION" in
         else
             MIACO_BIN=$(resolve_miaco_bin "$WORKSPACE_PATH" 2>/dev/null) || MIACO_BIN=""
             if [ -x "$MIACO_BIN" ]; then
+                # The description is the milestone's content. Without it the decomposition
+                # sees a title only and marks every direction as implicit (July, M#1 of
+                # Etuaptmumk-RSM). Truncated at 12 KB to stay well under the argv limit.
+                DESCRIPTION_TRUNCATED=$(printf '%s' "$MILESTONE_DESCRIPTION" | head -c 12288)
+                if [ ${#MILESTONE_DESCRIPTION} -gt ${#DESCRIPTION_TRUNCATED} ]; then
+                    DESCRIPTION_TRUNCATED="${DESCRIPTION_TRUNCATED}…(truncated)"
+                fi
                 MILESTONE_PROMPT="Milestone: ${MILESTONE_TITLE} (${REPO_FULL_NAME}#milestone-${MILESTONE_NUMBER}). Due: ${MILESTONE_DUE:-unset}. State: ${MILESTONE_STATE}."
+                if [ -n "$DESCRIPTION_TRUNCATED" ]; then
+                    MILESTONE_PROMPT="${MILESTONE_PROMPT}
+
+${DESCRIPTION_TRUNCATED}"
+                fi
                 METADATA_JSON=$(jq -n \
                   --arg repo "$REPO_FULL_NAME" \
                   --argjson ms "$MILESTONE_NUMBER" \
@@ -175,8 +203,16 @@ case "$ACTION" in
                 echo "   🧠 Triggering root PDE decomposition for milestone #$MILESTONE_NUMBER..." | tee -a "$WEBHOOK_OUTPUT_FILE"
                 echo "   📍 miaco: $MIACO_BIN | workspace: $WORKSPACE_PATH | owned UUID: $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
-                # FOREGROUND — root UUID must be in Redis before first issue webhook arrives.
+                # BACKGROUND, like the issues hook runs milestone_issue_handler. The server
+                # kills this hook at 120 s (lib/github-webhook-timeouts.ts), and a title-only
+                # decomposition already took 74 s in July; with the description it can take
+                # longer, and a killed hook never calls reset-root. Running in the foreground
+                # never kept an issue webhook waiting anyway: each webhook runs its own hook,
+                # so an issue added before reset-root finds a synthetic root either way and
+                # milestone_issue_handler skips it. Output goes to the log file only, so the
+                # server's pipes close when this script exits.
                 # Pass --uuid so miaco uses our caller-owned UUID (no UUID scraping needed).
+                (
                 MIACO_OUTPUT=$(cd "$WORKSPACE_PATH" && "$MIACO_BIN" decompose run \
                     --uuid "$OWNED_UUID" \
                     --engine claude \
@@ -187,14 +223,40 @@ case "$ACTION" in
                     -p "$MILESTONE_PROMPT" 2>&1)
                 MIACO_EXIT=$?
 
-                # Materialization check: success if miaco exited 0 OR the PDE dir was created.
-                if [ "$MIACO_EXIT" -eq 0 ] || check_pde_materialized "$WORKSPACE_PATH" "$OWNED_UUID"; then
+                # Materialization check: success if miaco exited 0 OR the PDE dir was created,
+                # and (C10) the record holds something. An empty decomposition also exits 0,
+                # and a root with nothing in it gives the chain nothing to walk.
+                if { [ "$MIACO_EXIT" -eq 0 ] || check_pde_materialized "$WORKSPACE_PATH" "$OWNED_UUID"; } \
+                   && ! pde_has_content "$WORKSPACE_PATH" "$OWNED_UUID"; then
+                    echo "   ❌ Root PDE $OWNED_UUID is empty: no direction items and no actions (miaco $("$MIACO_BIN" --version 2>/dev/null), exit $MIACO_EXIT). Not calling reset-root; the root stays synthetic ($ROOT_PDE_ID)" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                    echo "   📄 miaco output: $MIACO_OUTPUT" >> "$WEBHOOK_OUTPUT_FILE"
+                elif [ "$MIACO_EXIT" -eq 0 ] || check_pde_materialized "$WORKSPACE_PATH" "$OWNED_UUID"; then
                     RESET_RESPONSE=$(curl -sX POST "${MIADI_API}/api/pde/milestone-chain" \
                         -H "Content-Type: application/json" \
+                        -H "$MIADI_AUTH_HEADER" \
                         -d "{\"action\":\"reset-root\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER,\"rootPdeId\":\"$OWNED_UUID\"}")
                     RESET_OK=$(echo "$RESET_RESPONSE" | jq -r '.success // false' 2>/dev/null)
                     if [ "$RESET_OK" = "true" ]; then
                         echo "   ✅ Root PDE: $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                        # A8: the milestone's own episode, its Root Circle named on the chain,
+                        # the PDE recorded in it and on the wheel (Q5, D9 of episode 549).
+                        milestone_episode_step "$WORKSPACE_PATH" "$OWNED_UUID" "$REPO_FULL_NAME" \
+                            "$MILESTONE_NUMBER" "$MILESTONE_TITLE" "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE"
+                        # C3: ask the wheel's memory about the root's open items, scoped to
+                        # the episodes the description names, (C12) the episodes about what it
+                        # names, (A9) the episodes Jev finds about its subject, and the
+                        # milestone's circle and episode. C3b: Jev routes what memory left
+                        # inferred or open to the author, the circle or an agent. C3c: an agent
+                        # settles from the files what is not the author's. C15: what was
+                        # resolved and settled revises the PDE.
+                        if milestone_memory_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" \
+                            "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE" "$REPO_FULL_NAME" \
+                            ${MILESTONE_CIRCLE:+"$MILESTONE_CIRCLE"} ${MILESTONE_EPISODE:+"$MILESTONE_EPISODE"}; then
+                            milestone_routing_step "$WORKSPACE_PATH" "$OWNED_UUID" \
+                                "$MILESTONE_TITLE" "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE"
+                            milestone_settle_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" "$WEBHOOK_OUTPUT_FILE"
+                            milestone_apply_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" "$WEBHOOK_OUTPUT_FILE"
+                        fi
                     else
                         echo "   ⚠️  reset-root call returned non-success for UUID $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
                         echo "   📄 response: $RESET_RESPONSE" >> "$WEBHOOK_OUTPUT_FILE"
@@ -203,6 +265,8 @@ case "$ACTION" in
                     echo "   ⚠️  miaco exited $MIACO_EXIT and no PDE dir found — root stays synthetic ($ROOT_PDE_ID)" | tee -a "$WEBHOOK_OUTPUT_FILE"
                     echo "   📄 miaco output: $MIACO_OUTPUT" >> "$WEBHOOK_OUTPUT_FILE"
                 fi
+                ) </dev/null >/dev/null 2>&1 &
+                echo "   ⏳ Root decomposition running in the background; '✅ Root PDE: $OWNED_UUID' marks it done. Add issues to the milestone after that line." | tee -a "$WEBHOOK_OUTPUT_FILE"
             else
                 echo "   ⚠️  miaco not found — root decomposition deferred for M#$MILESTONE_NUMBER" | tee -a "$WEBHOOK_OUTPUT_FILE"
             fi
@@ -215,6 +279,7 @@ case "$ACTION" in
     echo "🔒 Closing milestone chain..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     STATUS_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"update-status\",
         \"repository\": \"$REPO_FULL_NAME\",
@@ -232,6 +297,7 @@ case "$ACTION" in
       CHAIN_DATA=$(curl -s "${MIADI_API}/api/pde/milestone-chain?repo=${REPO_FULL_NAME}&milestone=${MILESTONE_NUMBER}")
       CHILDREN_DATA=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
         -H 'Content-Type: application/json' \
+        -H "$MIADI_AUTH_HEADER" \
         -d "{\"action\":\"list-children\",\"repository\":\"$REPO_FULL_NAME\",\"milestoneNumber\":$MILESTONE_NUMBER}")
 
       SUMMARY_DIR="/src/Miadi/.pde/milestone-close-summaries"
@@ -283,6 +349,7 @@ CEREMONY_EOF
         echo "🌳 Triggering PDE tree consume for root: $CHAIN_ROOT_PDE" | tee -a "$WEBHOOK_OUTPUT_FILE"
         CONSUME_RESPONSE=$(curl -sS -X POST "${MIADI_API}/api/pde/consume" \
           -H "Content-Type: application/json" \
+          -H "$MIADI_AUTH_HEADER" \
           -d "{\"pde_id\": \"$CHAIN_ROOT_PDE\"}" 2>&1 || echo '{"success":false,"error":"curl failed"}')
         CONSUME_SUCCESS=$(echo "$CONSUME_RESPONSE" | jq -r '.success // false' 2>/dev/null)
         if [ "$CONSUME_SUCCESS" = "true" ]; then
@@ -303,6 +370,7 @@ CEREMONY_EOF
     echo "🗃️  Archiving milestone chain (milestone deleted)..." | tee -a "$WEBHOOK_OUTPUT_FILE"
     STATUS_RESPONSE=$(curl -s -X POST "${MIADI_API}/api/pde/milestone-chain" \
       -H "Content-Type: application/json" \
+      -H "$MIADI_AUTH_HEADER" \
       -d "{
         \"action\": \"update-status\",
         \"repository\": \"$REPO_FULL_NAME\",

@@ -23,7 +23,9 @@
 
 import { readFile, writeFile } from "node:fs/promises"
 import { existsSync } from "node:fs"
+import { dirname } from "node:path"
 import { isMap, isSeq, parseDocument } from "yaml"
+import { missingManifestRemedy } from "./episode.js"
 
 export class LineageError extends Error {}
 
@@ -113,9 +115,9 @@ export async function appendLineageEdge(
     throw new LineageError("a lineage edge needs a target episode number or path")
   }
   if (!existsSync(input.episodeYamlPath)) {
-    throw new LineageError(
-      `episode.yaml not found: ${input.episodeYamlPath} — author edits an existing manifest only`,
-    )
+    // Author edits an existing manifest only — but a missing one is now
+    // repairable, so say how rather than leaving the caller at a dead end.
+    throw new LineageError(missingManifestRemedy(dirname(input.episodeYamlPath)))
   }
 
   const before = await readFile(input.episodeYamlPath, "utf8")
@@ -130,7 +132,7 @@ export async function appendLineageEdge(
     throw new LineageError(`episode.yaml ${input.episodeYamlPath} is not a mapping`)
   }
 
-  const entry = buildEntry(input.target, relation)
+  let entry = buildEntry(input.target, relation)
   const entryNode = buildEntryNode(input.target, relation)
   let lineageCreated = false
   let fieldCreated = false
@@ -155,8 +157,13 @@ export async function appendLineageEdge(
         `lineage.${input.field} in ${input.episodeYamlPath} is not a list — refusing to overwrite`,
       )
     } else {
-      alreadyPresent = fieldNode.items.some((item) => targetMatchesItem(item, input.target))
+      const existing = fieldNode.items.find((item) => targetMatchesItem(item, input.target))
+      alreadyPresent = existing !== undefined
       if (!alreadyPresent) doc.addIn(["lineage", input.field], entryNode)
+      // The manifest keeps the sentence it already holds; report that one, so the
+      // wheel is given the words the manifest carries, never the caller's new ones.
+      const kept = isMap(existing) ? existing.get("relation") : undefined
+      if (typeof kept === "string" && kept.trim()) entry = { ...entry, relation: kept.trim() }
     }
   }
 

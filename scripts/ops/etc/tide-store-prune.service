@@ -1,0 +1,12 @@
+[Unit]
+Description=Prune the tide runtime snapshot store
+Documentation=https://github.com/jgwill/Miadi/issues/265
+
+[Service]
+Type=oneshot
+# The package has no retention of any kind, so this is the only thing standing
+# between a 16 KB-per-minute append and another 4.2 GiB. Keeps 7 days, never
+# fewer than 200 rows, and exits 0 when the daemon holds the lock.
+ExecStart=/a/src/Miadi/scripts/ops/tide-store-prune.sh
+Nice=15
+IOWeight=20

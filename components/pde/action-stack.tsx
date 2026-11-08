@@ -48,9 +48,9 @@ export function ActionStack({ items }: ActionStackProps) {
                     {meta && <span className="text-sm">{meta.emoji}</span>}
                     <span className="font-medium">{item.text}</span>
                   </div>
-                  {item.dependsOn && item.dependsOn.length > 0 && (
+                  {item.dependency && (
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      depends on: {item.dependsOn.join(", ")}
+                      depends on: {item.dependency}
                     </p>
                   )}
                 </div>

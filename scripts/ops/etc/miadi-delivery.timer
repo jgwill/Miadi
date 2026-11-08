@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the Miadi delivery sweep daily
+
+[Timer]
+# After the 03:30 data backup.
+OnCalendar=*-*-* 05:30:00
+# A host that was off at 05:30 still sweeps when it comes back.
+Persistent=true
+RandomizedDelaySec=900
+
+[Install]
+WantedBy=timers.target

@@ -158,7 +158,7 @@ export default function NarrativeBridgePage() {
               <span className="text-4xl">🌌</span>
               <div>
                 <p className="font-bold text-purple-900">2. The Narrative Bridge Catches It</p>
-                <p className="text-purple-800">And sends it to all three universes!</p>
+                <p className="text-purple-800">And sends it to all three perspectives!</p>
               </div>
             </div>
 
@@ -225,28 +225,28 @@ export default function NarrativeBridgePage() {
           {/* Three perspectives */}
           <div className="grid md:grid-cols-3 gap-6">
             {[
-              { universe: event.mia, name: "Mia", position: "left" },
-              { universe: event.ava8, name: "Ava8", position: "center" },
-              { universe: event.miette, name: "Miette", position: "right" },
+              { reading: event.mia, name: "Mia", position: "left" },
+              { reading: event.ava8, name: "Ava8", position: "center" },
+              { reading: event.miette, name: "Miette", position: "right" },
             ].map((item, idx) => (
               <motion.div
                 key={item.name}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.7 + idx * 0.1 }}
-                className={`bg-gradient-to-br ${item.universe.color} rounded-2xl p-6 text-white shadow-xl`}
+                className={`bg-gradient-to-br ${item.reading.color} rounded-2xl p-6 text-white shadow-xl`}
               >
-                <div className="text-5xl mb-4 text-center">{item.universe.emoji}</div>
+                <div className="text-5xl mb-4 text-center">{item.reading.emoji}</div>
                 <h3 className="text-2xl font-bold text-center mb-4">{item.name}</h3>
 
                 <div className="bg-white bg-opacity-20 rounded-lg p-4 mb-4">
                   <p className="text-sm font-semibold mb-1">She Sees:</p>
-                  <p className="text-lg font-bold">{item.universe.sees}</p>
+                  <p className="text-lg font-bold">{item.reading.sees}</p>
                 </div>
 
                 <div className="bg-white bg-opacity-10 rounded-lg p-4">
                   <p className="text-sm font-semibold mb-1">She Thinks:</p>
-                  <p className="text-base leading-relaxed">{item.universe.thinks}</p>
+                  <p className="text-base leading-relaxed">{item.reading.thinks}</p>
                 </div>
               </motion.div>
             ))}
@@ -276,7 +276,7 @@ export default function NarrativeBridgePage() {
         >
           <h2 className="text-2xl font-bold text-indigo-900 mb-4 text-center">💫 The Bridge Is the Magic! 💫</h2>
           <p className="text-lg text-gray-800 leading-relaxed text-center">
-            The Narrative Bridge translates the same event into three different languages. Each universe understands what's
+            The Narrative Bridge translates the same event into three different languages. Each perspective understands what's
             happening from their own perspective, and together they create a complete picture of what's really going on!
           </p>
         </motion.div>
@@ -288,14 +288,14 @@ export default function NarrativeBridgePage() {
           animate={{ opacity: 1 }}
           transition={{ delay: 1.2 }}
         >
-          <Link href="/docs/kids/three-universes">
+          <Link href="/docs/kids/three-perspectives">
             <motion.button
               className="bg-gray-500 hover:bg-gray-600 text-white font-bold py-4 px-8 rounded-xl shadow-lg flex items-center gap-3 transition-all"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
             >
               <ChevronLeft className="h-6 w-6" />
-              Back: The Three Universes
+              Back: The Three Perspectives
             </motion.button>
           </Link>
 

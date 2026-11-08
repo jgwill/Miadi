@@ -36,10 +36,10 @@ echo "🪝 Hook ID: $HOOK_ID" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "⏰ Timestamp: $WEBHOOK_TIMESTAMP" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "🎭 Three Universe Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🔧 Engineer's World: New data source connected" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🟣 Ceremony World: Invitation accepted, relationship formed" | tee -a "$WEBHOOK_OUTPUT_FILE"
-echo "   🌸 Story Engine World: New protagonist entering the narrative" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "🎭 Three Perspective Interpretation:" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🔧 Engineer Perspective: New data source connected" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🟣 Ceremony Perspective: Invitation accepted, relationship formed" | tee -a "$WEBHOOK_OUTPUT_FILE"
+echo "   🌸 Story Engine Perspective: New protagonist entering the narrative" | tee -a "$WEBHOOK_OUTPUT_FILE"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 LOG_FILE="/a/src/logs.miadi.log"
@@ -95,14 +95,14 @@ fi
 #   }" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 # Future enhancement: Initialize Live Story Monitor session for this repo
-# This would create the first "scene" in the multiverse narrative
+# This would create the first "scene" in the three-perspective narrative
 #
 # curl -X POST http://localhost:3335/api/live-story-monitor/init \
 #   -H "Content-Type: application/json" \
 #   -d "{
 #     \"repository\": \"$REPO_FULL_NAME\",
 #     \"eventType\": \"ping\",
-#     \"universes\": [\"engineer\", \"ceremony\", \"story\"]
+#     \"perspective_types\": [\"engineer\", \"ceremony\", \"story_engine\"]
 #   }" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
 
 exit 0

@@ -1,0 +1,17 @@
+{
+  "description": "Self-sufficient worker hooks. The platform reads only what these produce — never the host's global hook output, which the platform does not own and cannot verify.",
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/on-stop.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

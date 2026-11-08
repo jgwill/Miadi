@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "charts__issue-169--aa53488d-b9e3-42d0-af67-e069d89caa69--2602120005": {
-      "command": "npx",
-      "args": ["-y", "${CNCV}", "--memory-path", "/a/src/Miadi-18/issue-169--aa53488d-b9e3-42d0-af67-e069d89caa69--2602120005/.coaia/charts__issue-169--aa53488d-b9e3-42d0-af67-e069d89caa69--2602120005.coaia-narrative.jsonl"]
-    }
-  }
-}

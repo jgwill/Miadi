@@ -1,7 +1,8 @@
 import KeyNavigationComponentsPageClient from "./KeyNavigationComponentsPageClient"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Key Navigation Components | Narrative Group Database",
+  title: pageTitle("Key Nav"),
   description: "Documentation for the key navigation components in the Narrative Group Database",
 }
 

@@ -227,7 +227,7 @@ export const REFLECTIONS = [
   {
     n: "RQ-04",
     title: "What does the Navigator owe the domain it's observing?",
-    body: "Wilson's Three R's — Respect, Reciprocity, Responsibility — apply to a daemon polling 120 panes every 5 seconds.",
+    body: "Wilson asks research for respect, reciprocity and responsibility (Research Is Ceremony, 2008, p. 77; p. 99). We hold that they apply to a daemon polling 120 panes every 5 seconds.",
     voices: [
       { who: "mia" as const, text: "Concretely: redact env var values, never persist password-prompt scrollback, log every approved action with rationale + outcome to ~/.hermes/audit/." },
       { who: "ava8" as const, text: "An audit log without ceremony is surveillance. Once a week the Navigator should offer its own summary: what it noticed, what it acted on, what it deferred." },

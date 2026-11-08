@@ -15,7 +15,7 @@
 | Multiline Input | `src/multiline-input.ts` | `multiline-input/SPEC.md` | ✅ Complete |
 | PDE (Prompt Decomposition) | `src/pde/` | `PDE_SPEC.md` | ✅ Complete |
 | Hierarchical Charting | `src/context/` | `hierarchical-charting.rispecs.md` | 📝 Documented |
-| Three-Universe Processor | `src/universes/` | `SPEC.md` (referenced) | ✅ Complete |
+| Three-Perspective Processor | `src/perspectives/` | `SPEC.md` (referenced) | ✅ Complete |
 | Multi-Engine Support | `src/engines/` | `SPEC.md` (referenced) | ✅ Complete |
 
 ---

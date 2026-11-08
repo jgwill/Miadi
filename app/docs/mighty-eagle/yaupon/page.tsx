@@ -9,13 +9,15 @@ import {
   WORKAROUNDS,
   YAUPON_ISSUE_REFS,
 } from "./_data"
+import { accessDoor } from "@/components/community/access-door"
+import { pageTitle } from "@/lib/page-title"
 
 export const metadata = {
-  title: "Yaupon — MightyEagle Docs",
+  title: pageTitle("Yaupon"),
   description: "How a Termux/Android device joins the herd at the pinned SHA, oneshot-first.",
 }
 
-export default function YauponPage() {
+function YauponPage() {
   return (
     <PageShell crumb="yaupon">
       <header className="mb-8">
@@ -226,4 +228,12 @@ export default function YauponPage() {
       </footer>
     </PageShell>
   )
+}
+
+// Gated where it renders, not only in a layout: a server page renders even
+// when its layout withholds it (jgwill/Miadi#712).
+export default async function YauponPageDoor() {
+  const door = await accessDoor("admin", "The yaupon page describes a personal device; it is for the people who run this host.")
+  if (door) return door
+  return <YauponPage />
 }

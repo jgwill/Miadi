@@ -43,8 +43,21 @@ specsToInclude.forEach((spec) => {
   }
 });
 
-// Also look for rispecs that reference STC
-const rispecFiles = fs.readdirSync(rispesSourceDir).filter((f) => f.endsWith('.md') || f.endsWith('.rispec.md'));
+// Also look for rispecs that reference STC. Specs live in topic folders since
+// jgwill/Miadi#782 (the rispecs/ root holds README.md and AGENTS.md only), so
+// these are the folders whose specs this scan used to find at the root.
+const stcRispecFolders = [
+  'coaia-narrative-integration',
+  'milestone-chart-routing',
+  'pde-orchestration-ceremony',
+  'memory-spiral',
+  'storytelling',
+];
+const rispecFiles = stcRispecFolders.flatMap((folder) => {
+  const dir = path.join(rispesSourceDir, folder);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => path.join(folder, f));
+});
 
 const stcRelevantRispecs = rispecFiles.filter((f) => {
   const content = fs.readFileSync(path.join(rispesSourceDir, f), 'utf8');
@@ -53,7 +66,7 @@ const stcRelevantRispecs = rispecFiles.filter((f) => {
 
 stcRelevantRispecs.forEach((rispec) => {
   const sourcePath = path.join(rispesSourceDir, rispec);
-  const destPath = path.join(specsDir, rispec);
+  const destPath = path.join(specsDir, path.basename(rispec));
   fs.copyFileSync(sourcePath, destPath);
   console.log(`✓ Copied rispec: ${rispec}`);
   copiedCount++;

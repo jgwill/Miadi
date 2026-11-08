@@ -1,0 +1,29 @@
+#!/bin/bash
+# .github-hooks/reaction
+# Run for each reaction added to an issue or an issue comment.
+#
+# GitHub sends no webhook for reactions. lib/github-reactions-store.ts polls the
+# Reactions API and runs this hook for every reaction it had not seen before.
+# The reaction is in the environment:
+#   WEBHOOK_REPOSITORY  WEBHOOK_ISSUE_NUMBER  WEBHOOK_COMMENT_ID (empty on the issue body)
+#   WEBHOOK_REACTION_CONTENT (+1 -1 laugh hooray confused heart rocket eyes)
+#   WEBHOOK_REACTION_EMOJI  WEBHOOK_REACTION_USER  WEBHOOK_REACTION_SUBJECT (issue|comment)
+#   WEBHOOK_REACTION_ID  WEBHOOK_REACTION_URL
+# stdin carries the same envelope as other hooks, with the record under .reaction.
+#
+# Delegating a reaction to an agent lane in tmux is the next step (jgwill/Miadi#688).
+# The open choices (which reaction, which lane, whose reactions count) are in
+# the skill jgwill/miadi-orchestration-kit → skills/miadi-react (jgwill/miadi-orchestration-kit#57).
+
+cat > /dev/null
+
+WEBHOOK_OUTPUT_FILE="/src/logs-webhook-output.log"
+SUBJECT="#${WEBHOOK_ISSUE_NUMBER}"
+[ -n "$WEBHOOK_COMMENT_ID" ] && SUBJECT="#${WEBHOOK_ISSUE_NUMBER} comment ${WEBHOOK_COMMENT_ID}"
+
+echo "${WEBHOOK_REACTION_EMOJI} Reaction ${WEBHOOK_REACTION_CONTENT} by ${WEBHOOK_REACTION_USER} on ${WEBHOOK_REPOSITORY}${SUBJECT} ${WEBHOOK_REACTION_URL}" | tee -a "$WEBHOOK_OUTPUT_FILE"
+
+LOG_FILE="/a/src/logs.miadi.log"
+echo "{\"ts\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)\",\"label\":\"hook.reaction\",\"data\":{\"repo\":\"$WEBHOOK_REPOSITORY\",\"issue\":${WEBHOOK_ISSUE_NUMBER:-0},\"comment\":\"$WEBHOOK_COMMENT_ID\",\"content\":\"$WEBHOOK_REACTION_CONTENT\",\"user\":\"$WEBHOOK_REACTION_USER\"}}" >> "$LOG_FILE"
+
+exit 0

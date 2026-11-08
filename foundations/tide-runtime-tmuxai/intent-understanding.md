@@ -7,7 +7,7 @@
 The runtime previously sketched as **hermes-navigator** has been renamed
 **tide-runtime**. Before the next implementation wave, we need a grounded view
 of how an existing, working terminal-AI fork (**TmuxAI**) maps onto tide-runtime's
-intent, what it validates, what it is missing for our multiverse case, and how
+intent, what it validates, what it is missing for our multi-domain case, and how
 the runtime should feed **miadi-agent**.
 
 ## Audience
@@ -22,29 +22,29 @@ the runtime should feed **miadi-agent**.
 A single next-wave GitHub issue plus a RISE spec that:
 - adopt TmuxAI's proven primitives (pane observation, isolated exec pane,
   approval loop, knowledge base + skills, context squashing) where they fit,
-- keep tide-runtime's distinct value (multiverse/universe scoping, always-on
-  background context, cross-channel continuity, relational universe learning),
+- keep tide-runtime's distinct value (multi-domain/domain scoping, always-on
+  background context, cross-channel continuity, relational domain learning),
 - define the seam by which tide-runtime hands context/observations to miadi-agent
   rather than becoming a second agent implementation.
 
 ## Current reality
 
-- tide-runtime v1 spec covers universe auto-detection, always-on context,
+- tide-runtime v1 spec covers domain auto-detection, always-on context,
   approval UX, two interface modes, cross-channel continuity, skill packaging.
 - No runtime currently *reads live pane content* or *acts in an isolated exec
   pane* — TmuxAI proves both are tractable in a single-window model.
 - TmuxAI is single-window/one-instance-per-window; tide-runtime needs
-  multi-window, multi-universe scope (~120 terminals / 3 universes).
+  multi-window, multi-domain scope (~120 terminals / 3 domains).
 
 ## Structural tension being resolved
 
-Desired: a legible, observable, safely-actionable multiverse terminal substrate
+Desired: a legible, observable, safely-actionable multi-domain terminal substrate
 that miadi-agent can reason over.
 Current: fragmented terminals; navigator specs exist but lack a proven
 observation/act harness; TmuxAI proves the harness but only at single-window
-scope and without universe semantics.
+scope and without domain semantics.
 The tension resolves by **importing TmuxAI's harness pattern under a
-universe-scoped, multi-window tide-runtime contract**, with a clean handoff to
+domain-scoped, multi-window tide-runtime contract**, with a clean handoff to
 miadi-agent.
 
 ## Decisions this packet must strengthen
@@ -59,5 +59,5 @@ miadi-agent.
 ## What success makes easier downstream
 
 - miadi-agent gains a real, safe terminal-sensing input instead of a sketch.
-- Universe context becomes queryable ("what was happening in Miadi 30 min ago").
+- Domain context becomes queryable ("what was happening in Miadi 30 min ago").
 - A clear fork-vs-reimplement decision unblocks the next coding wave.

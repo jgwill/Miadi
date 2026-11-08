@@ -1,0 +1,5 @@
+{
+ "_": "The published tolerances for the SPECTRAL / accumulated tier of the conformance harness. Structural results are not covered here: they are compared for exact equality. These two numbers are stated in README.md and asserted against it by test/conformance.test.mjs, so they cannot drift apart. See README.md for how they were chosen.",
+ "relative": 1e-9,
+ "absoluteFloor": 1e-12
+}

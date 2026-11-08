@@ -63,7 +63,7 @@ table so channel switches retain their own timestamps.
 
 ## Storage Backend
 
-**v1:** SQLite at `~/.hermes/sessions.db` — zero infrastructure, human-inspectable.
+**v1:** SQLite at `~/.miadi/navigator/sessions.db` — zero infrastructure, human-inspectable.
 **v2 path:** Redis for multi-host shared sessions (additive upgrade, same API).
 
 ### DB Schema
@@ -132,7 +132,7 @@ class SessionStore:
 When `tide session resume <name>` (or Telegram `/resume <name>`) is called:
 
 1. Load session by name from SQLite
-2. Load the most recent `context_ref` snapshot from `~/.hermes/context/log.ndjson`
+2. Load the most recent `context_ref` snapshot from `~/.miadi/navigator/context/log.ndjson`
 3. Build response:
    - Session metadata (created, last active, channels used)
    - Last 5 context refs summary (domain, terminal count, last cwd)

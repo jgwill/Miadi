@@ -1,0 +1,29 @@
+{
+  // Resolution posture is `bundler`, not `NodeNext`, and that is a deliberate
+  // match rather than a preference: `@miadi/voice` is authored with extensionless
+  // relative imports (its own tsconfig sets `moduleResolution: "bundler"`) and
+  // publishes raw TypeScript — `main` and `types` are both ./src/index.ts. Under
+  // NodeNext every one of its internal imports is an error, so a consumer that
+  // wants its types must meet it where it is.
+  //
+  // Emit stays valid for Node ESM because THIS package writes explicit `.js`
+  // specifiers in its own source; `bundler` accepts them and tsc passes them
+  // through unchanged, so `node dist/index.js` resolves.
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "es2022",
+    "lib": ["es2022"],
+    "strict": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src"]
+}

@@ -14,11 +14,12 @@
 const http = require('http')
 const { execFile } = require('child_process')
 const os = require('os')
+const authorized = require('./lib/terminal-auth.cjs').terminalAuth(process.env, true)
 
 const PORT = parseInt(process.argv[2] || process.env.TMUX_TERMINAL_PORT || '3002', 10)
 const HOST = process.env.TMUX_TERMINAL_HOST || process.env.TERMINAL_HOST || '127.0.0.1'
 const TMUX_BIN = process.env.TMUX_BIN || 'tmux'
-const CORS_ORIGIN = process.env.TMUX_TERMINAL_ORIGIN || '*'
+const CORS_ORIGIN = process.env.TMUX_TERMINAL_ORIGIN || 'null'
 const CURRENT_USER = os.userInfo().username
 const ALLOWED_USERS = (process.env.TMUX_TERMINAL_USERS || CURRENT_USER)
   .split(',')
@@ -262,6 +263,11 @@ const server = http.createServer(async (req, res) => {
     return
   }
 
+  if (!authorized(req)) {
+    writeJson(res, 401, { error: 'Unauthorized' })
+    return
+  }
+
   if (req.method === 'GET' && url.pathname === '/tmux-sessions') {
     try {
       const tmuxList = await listTmuxSessions()
@@ -290,6 +296,11 @@ const server = http.createServer(async (req, res) => {
 const wss = new WebSocket.Server({ noServer: true })
 
 server.on('upgrade', (req, socket, head) => {
+  if (!authorized(req)) {
+    socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
+    socket.destroy()
+    return
+  }
   const url = new URL(req.url || '/', `http://${req.headers.host || `${HOST}:${PORT}`}`)
 
   if (url.pathname !== '/tmux-terminal') {

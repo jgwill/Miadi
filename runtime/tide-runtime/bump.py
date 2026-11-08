@@ -6,6 +6,9 @@ import sys
 from pathlib import Path
 
 PYPROJECT = Path("pyproject.toml")
+# The second place the version is declared. Keeping them in step is the whole
+# job of update_version(); the release gate asserts they agree.
+INIT = Path("tide_runtime/__init__.py")
 
 
 def parse_version(version_str: str) -> tuple[int, int, int]:
@@ -41,17 +44,37 @@ def get_current_version() -> str:
 
 
 def update_version(new_version: str) -> None:
-    """Update version in pyproject.toml."""
-    content = PYPROJECT.read_text()
-    new_content = re.sub(
+    """Update the version in BOTH places that declare it.
+
+    pyproject.toml alone was not enough, and the proof is on PyPI: the published
+    0.9.32 wheel carries ``__version__ = "0.9.31"`` because this function only
+    ever rewrote the manifest. ``tests/test_release_gate.py`` exists to catch
+    exactly that disagreement and did catch it — after the release.
+
+    Both writes happen or neither does. A bump that updates one file and fails on
+    the second leaves the tree in the state it is being fixed for.
+    """
+    pyproject_content = PYPROJECT.read_text()
+    new_pyproject = re.sub(
         r'(version\s*=\s*)"([^"]+)"',
         rf'\1"{new_version}"',
-        content
+        pyproject_content
     )
-    if new_content == content:
+    if new_pyproject == pyproject_content:
         raise ValueError("Failed to update version in pyproject.toml")
-    PYPROJECT.write_text(new_content)
-    print(f"✅ Updated version to {new_version}")
+
+    init_content = INIT.read_text()
+    new_init = re.sub(
+        r'(__version__\s*=\s*)"([^"]+)"',
+        rf'\1"{new_version}"',
+        init_content
+    )
+    if new_init == init_content:
+        raise ValueError(f"Failed to update __version__ in {INIT}")
+
+    PYPROJECT.write_text(new_pyproject)
+    INIT.write_text(new_init)
+    print(f"✅ Updated version to {new_version} in {PYPROJECT} and {INIT}")
 
 
 def main():
