@@ -108,7 +108,7 @@ const ICONS: ConversationIcons = {
 };
 
 const iconButton = "miadi-press inline-flex size-[34px] shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:text-[#737373] disabled:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a843]";
-const goldConfirm = "miadi-press inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#d4a843] px-3 text-sm font-semibold text-[#151515] hover:bg-[#e8c471] disabled:bg-muted disabled:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a843]";
+const goldConfirm = "miadi-press inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#d4a843] px-3 text-sm font-semibold text-[#151515] hover:bg-[#e8c471] disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a843]";
 
 const CLASSES: ConversationClassNames = {
   list: "min-w-0 space-y-2",
@@ -116,11 +116,11 @@ const CLASSES: ConversationClassNames = {
   listSearch: "relative flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-background px-2.5 text-muted-foreground focus-within:border-[#d4a843]",
   input: "min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground",
   listItems: "space-y-1",
-  listItem: "group flex flex-wrap items-center gap-0.5 rounded-[10px] border bg-card py-[3px] pl-2.5 pr-[3px] data-[active=true]:border-[#d4a843]",
+  listItem: "group relative flex flex-wrap items-center gap-0.5 rounded-[10px] border bg-card py-[3px] pl-2.5 pr-[3px] data-[active=true]:border-[#d4a843]",
   listOpen: "miadi-press grid min-h-[34px] min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 rounded-md py-1 text-left text-sm text-foreground",
   listTitle: "min-w-0 truncate",
   listFacts: "miadi-facts col-start-2 flex min-w-0 items-center overflow-hidden whitespace-nowrap font-mono text-[11px] text-muted-foreground tabular-nums",
-  listActions: "flex shrink-0 md:hidden md:group-hover:flex md:group-focus-within:flex md:group-data-[active=true]:flex",
+  listActions: "flex shrink-0 md:absolute md:right-[3px] md:top-[3px] md:hidden md:rounded-md md:bg-card md:shadow-[-12px_0_12px_-4px_hsl(var(--card))] md:group-hover:flex md:group-focus-within:flex md:group-data-[active=true]:flex",
   listUnfold: "flex basis-full flex-wrap items-center justify-between gap-2 border-t border-[#d4a843] px-1 pb-1 pt-2 text-sm",
   listEmpty: "px-1 text-sm text-muted-foreground",
   thread: "space-y-5",
@@ -132,7 +132,7 @@ const CLASSES: ConversationClassNames = {
   answerFoot: "flex flex-wrap items-center gap-0.5",
   pager: "inline-flex items-center gap-0.5 font-mono text-[11px] text-muted-foreground tabular-nums",
   pending: "inline-flex items-center gap-2 text-sm text-muted-foreground",
-  error: "flex items-center gap-1.5 text-sm text-red-700 dark:text-[#ff7b72]",
+  error: "flex items-start gap-1.5 text-sm text-red-700 dark:text-[#ff7b72] [&>svg]:mt-0.5",
   composer: "space-y-1.5 rounded-2xl border bg-background p-2 shadow-sm focus-within:border-[#d4a843]",
   composerInput: "block min-h-[3.25rem] w-full resize-none bg-transparent px-1.5 py-1 text-sm leading-relaxed outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
   composerFoot: "flex flex-wrap items-center gap-2 text-xs text-muted-foreground",
@@ -290,7 +290,12 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
         <span className="flex gap-2 text-muted-foreground"><Activity className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Its traces stay in the tracing project; they are a record of what was asked, not a copy you can restore.</span>
       </span>
     ),
-    unshareFirst: "It is shared in a ceremony. Stop sharing it before deleting it.",
+    unshareFirst: (
+      <span className="block space-y-1.5">
+        <span className="flex gap-2"><Users className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />It is shared in a ceremony, and holds its readers&apos; questions too.</span>
+        <span className="flex gap-2 text-muted-foreground"><UserMinus className="mt-0.5 size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />Open it and stop sharing it from its bar; then it can be deleted.</span>
+      </span>
+    ),
     placeholder: placeholder ?? "Ask the memory…",
     empty: "No conversation here yet. Your first question starts one.",
   };
@@ -382,7 +387,7 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
             {continueAt && active && (
               <a href={continueAt} className="miadi-row miadi-press flex min-h-10 items-center gap-2 rounded-[10px] border py-[3px] pl-2.5 pr-[3px] text-sm" title="Continue this conversation where it was opened">
                 <MessagesSquare className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.9} aria-hidden="true" />
-                <span className="shrink-0 text-xs text-muted-foreground">continue in {active.opened_from?.startsWith("chronicle:") ? "the desk" : active.opened_from ? "its ceremony" : "your home page"}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{active.opened_from?.startsWith("chronicle:") ? "desk" : active.opened_from ? "ceremony" : "home"}</span>
                 <span className="min-w-0 flex-1 truncate text-[#d4a843]">{active.title}</span>
                 <span className="inline-flex size-[34px] shrink-0 items-center justify-center"><ArrowUpRight className="size-4" strokeWidth={1.9} aria-hidden="true" /></span>
               </a>

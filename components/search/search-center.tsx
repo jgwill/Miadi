@@ -198,9 +198,9 @@ function MemoryResult({ query }: { query: string }) {
         {error && <p className="flex items-center gap-1.5 text-red-700 dark:text-[#ff7b72]" role="alert"><CircleX className="size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />{error}</p>}
         {result && <><MemoryAnswerView result={result} reachLabel="every circle you sit in" groupByCircle /><MemoryPromptLine result={result} /></>}
         {result && conversationOf(result) && (
-          <Link href={`/?conversation=${encodeURIComponent(conversationOf(result)!)}`} className="miadi-row miadi-press flex min-h-10 items-center gap-2 rounded-[10px] border py-[3px] pl-2.5 pr-[3px] text-sm" title="Reply to it on your home page">
+          <Link href={`/?conversation=${encodeURIComponent(conversationOf(result)!)}`} className="miadi-row miadi-press flex min-h-10 items-center gap-2 rounded-[10px] border py-[3px] pl-2.5 pr-[3px] text-sm" title="Kept as a conversation: reply to it on your home page" aria-label={`Kept as a conversation: ${query}. Reply to it on your home page`}>
             <MessagesSquare className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.9} aria-hidden="true" />
-            <span className="shrink-0 text-xs text-muted-foreground">kept as a conversation</span>
+            <span className="shrink-0 text-xs text-muted-foreground">kept</span>
             <span className="min-w-0 flex-1 truncate text-[#d4a843]">{query}</span>
             <span className="inline-flex size-[34px] shrink-0 items-center justify-center"><ArrowUpRight className="size-4" strokeWidth={1.9} aria-hidden="true" /></span>
           </Link>

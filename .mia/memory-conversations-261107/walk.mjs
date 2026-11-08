@@ -180,10 +180,10 @@ try {
         await page.waitForTimeout(1500)
         if (!(await askCircles.isVisible().catch(() => false)) || /thinking/.test(await askCircles.innerText().catch(() => ""))) break
       }
-      await page.getByRole("link", { name: /kept as a conversation/ }).waitFor({ timeout: 240000 }).catch(() => note(`${width}: no kept-conversation link`))
-      await page.getByRole("link", { name: /kept as a conversation/ }).scrollIntoViewIfNeeded().catch(() => {})
+      await page.getByRole("link", { name: /kept as a conversation/i }).waitFor({ timeout: 240000 }).catch(() => note(`${width}: no kept-conversation link`))
+      await page.getByRole("link", { name: /kept as a conversation/i }).scrollIntoViewIfNeeded().catch(() => {})
       await page.screenshot({ path: `${OUT}/8-search-${width}.png` })
-      note(`${width}: search center links the kept conversation: ${await page.getByRole("link", { name: /kept as a conversation/ }).count()}`)
+      note(`${width}: search center links the kept conversation: ${await page.getByRole("link", { name: /kept as a conversation/i }).count()}`)
     } else note(`${width}: search center offered no memory question`)
 
     // 7. The desk's memory tab.

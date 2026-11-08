@@ -173,7 +173,7 @@ export async function canOf(identity: Identity, c: Pick<MemoryConversation, "hel
   const refused = !me
     ? "Sign in as a person to keep conversations with the memory."
     : !asks
-      ? "Asking the memory is a permission given in /admin; you can read this conversation."
+      ? "Asking the memory is a permission an admin gives; you can read this conversation."
       : !placed
         ? "This conversation is continued where it was opened."
         : !(holds || !!c.shared_in)
