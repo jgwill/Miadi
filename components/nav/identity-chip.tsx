@@ -9,6 +9,7 @@ import { BarPanel } from "@/components/nav/bar-panel";
 import { useViewer } from "@/components/nav/viewer";
 import { api, initials } from "@/lib/community/client";
 import { cn } from "@/lib/utils";
+import { mountedPath } from "@/lib/public-mount";
 
 /**
  * Who is here, in the bar. Not signed in: a sign-in door and a register door. Signed in: the person,
@@ -21,7 +22,7 @@ export function IdentityChip() {
 
   async function signOut() {
     await api("/api/identity/login", { method: "DELETE" });
-    window.location.href = "/me";
+    window.location.href = mountedPath("/me");
   }
 
   if (pending === "asking") {

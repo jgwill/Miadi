@@ -37,6 +37,7 @@ import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
 import { FONT_MONO, PALETTE } from "../lib/theme"
 import { MARK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
 import { EpisodeHandoff } from "./EpisodeHandoff"
+import { mountedPath } from "@/lib/public-mount"
 
 /** The person the seat speaks with, as the seat names them (mia-episode-companion's SKILL.md). */
 const TAKE_SPEAKER = "William"
@@ -79,7 +80,7 @@ function openMarkHere(episode: string) {
 /** From the conversation page, the mark opens in the room, where the board is. */
 function openMarkInRoom(episode: string) {
   return (turn: CompanionMarkTurn) => {
-    window.location.href = `/chronicle/${encodeURIComponent(episode)}?mark=${encodeURIComponent(turn.id)}#diagrams`
+    window.location.href = mountedPath(`/chronicle/${encodeURIComponent(episode)}?mark=${encodeURIComponent(turn.id)}#diagrams`)
   }
 }
 
@@ -101,7 +102,7 @@ function walkHere(episode: string) {
 /** From the conversation page, the walk happens in the room, where the board is. */
 function walkInRoom(episode: string) {
   return (turn: CompanionReplyTurn) => {
-    window.location.href = `/chronicle/${encodeURIComponent(episode)}?walk=${encodeURIComponent(turn.id)}#diagrams`
+    window.location.href = mountedPath(`/chronicle/${encodeURIComponent(episode)}?walk=${encodeURIComponent(turn.id)}#diagrams`)
   }
 }
 
