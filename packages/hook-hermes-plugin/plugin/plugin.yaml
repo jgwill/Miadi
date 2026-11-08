@@ -1,0 +1,3 @@
+name: miadi-hooks-core
+version: 0.1.0
+description: Opt-in native Hermes lifecycle adapter into @miadi/hooks-core; local-only, with no outbound publication.

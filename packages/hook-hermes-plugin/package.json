@@ -1,0 +1,30 @@
+{
+  "name": "@miadi/hook-hermes-plugin",
+  "version": "0.1.0",
+  "description": "Opt-in Hermes lifecycle adapter into @miadi/hooks-core, with Medicine Wheel-oriented installation.",
+  "license": "MIT",
+  "author": "Miadi",
+  "publishConfig": { "access": "public" },
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "bin": { "miadi-hermes-hook-plugin": "dist/cli.js" },
+  "files": ["dist", "plugin/__init__.py", "plugin/plugin.yaml", "README.md"],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json && chmod +x dist/cli.js",
+    "prepublishOnly": "npm run build",
+    "test": "d=$(mktemp -d \"$PWD/.test-dist.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && ../../node_modules/.bin/tsc -p tsconfig.test.json --outDir \"$d\" && node --test \"$d\"/test/*.test.js"
+  },
+  "dependencies": {
+    "@medicine-wheel/brainstorming": "0.5.4",
+    "@medicine-wheel/creative-problem-solving": "0.5.4",
+    "@miadi/hooks-core": "0.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.4.0"
+  }
+}
