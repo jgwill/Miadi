@@ -8,10 +8,8 @@
 import {
   Activity,
   BookOpen,
-  BrainCircuit,
   Coins,
   Compass,
-  Cpu,
   Database,
   Factory,
   Feather,
@@ -32,7 +30,6 @@ import {
   ScanSearch,
   ScrollText,
   ShieldCheck,
-  SlidersHorizontal,
   Split,
   SquareTerminal,
   Target,
@@ -141,16 +138,13 @@ export const SITE_MAP: NavMap<LucideIcon> = [
         label: "Access and settings",
         items: [
           { href: "/admin", label: "People and circles", description: "Who holds what: roles, tokens, proposals", Icon: UsersRound, need: "admin" },
-          { href: "/c/admin", label: "Agent config", description: "Personas, capabilities and modes", Icon: SlidersHorizontal, need: "admin" },
           { href: "/view-roots", label: "View roots", description: "What the /v viewer may show", Icon: FolderOpen, need: "admin" },
           { href: "/admin/forge-toggle", label: "Forge toggle", description: "Light or bank the fire in the forge", Icon: Power, need: "admin" },
         ],
       },
       {
-        label: "Models and tools",
+        label: "Tools",
         items: [
-          { href: "/admin/ai-models", label: "AI models", description: "The models this host offers", Icon: BrainCircuit, need: "admin" },
-          { href: "/admin/openai-models", label: "OpenAI models", description: "Named OpenAI configurations", Icon: Cpu, need: "admin" },
           { href: "/admin/workflows", label: "Workflows", description: "GitHub workflow runs", Icon: Workflow, need: "admin" },
           { href: "/admin/scan", label: "Key scanner", description: "Search Redis keys by pattern", Icon: ScanSearch, need: "admin" },
         ],

@@ -114,7 +114,7 @@ function isUnder(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-/** The destination a page belongs to. The longest match wins: /c/admin is not /c. */
+/** The destination a page belongs to. The longest match wins: /admin/scan is not /admin. */
 export function currentDestination<Icon>(
   groups: readonly NavGroup<Icon>[],
   pathname: string,
