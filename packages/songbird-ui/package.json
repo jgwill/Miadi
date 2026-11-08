@@ -1,9 +1,11 @@
 {
   "name": "@miadi/songbird-ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React surface for a Songbird take: the piano roll of a sung phrase (rows for the pitches sung, blocks coloured by intonation, ghosts where alignment moved a note, beat lines) and the take card that plays it, plays the voice, and carries the singer's note and actions.",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -11,10 +13,12 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./styles.css": "./styles.css"
   },
   "files": [
     "dist",
+    "styles.css",
     "README.md"
   ],
   "scripts": {

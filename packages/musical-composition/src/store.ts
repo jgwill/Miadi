@@ -32,6 +32,7 @@ import {
   isCompositionSlug,
   isMediaName,
   isMidiName,
+  isVoiceName,
   isPlainFilename,
   slugifyTitle,
 } from "./names.js"
@@ -577,6 +578,7 @@ export class CompositionStore {
     return fail("Neither the canonical recording nor composition clip is valid audio")
   }
 
+  /** Take a clip out, its copy with it; a `.mid` clip's `midi[]` entry goes too. The recording stays. */
   removeClip(slug: string, filename: string): Promise<CompositionResult> {
     return this.change(slug, async (data, dir) => {
       if (!isPlainFilename(filename)) return fail("Invalid recording filename")
@@ -586,6 +588,8 @@ export class CompositionStore {
       }
       await fs.rm(path.join(dir, filename), { force: true })
       data.clips = (Array.isArray(data.clips) ? data.clips : []).filter((clip) => clip?.filename !== filename)
+      // A `.mid` clip's notes live in `midi[]`; without its file that entry would list a take nobody can open.
+      if (isMidiName(filename)) data.midi = (Array.isArray(data.midi) ? data.midi : []).filter((item) => item?.source !== filename)
     })
   }
 
@@ -686,10 +690,17 @@ export class CompositionStore {
     })
   }
 
-  removeText(slug: string, index: number): Promise<CompositionResult> {
+  /**
+   * Take out the text at `index`, its file with it. With `expectedFilename`, the
+   * text there must still be that one when this change's turn comes, so a list
+   * that moved under a page (a transcription attached, another text removed)
+   * removes nothing.
+   */
+  removeText(slug: string, index: number, expectedFilename?: string): Promise<CompositionResult> {
     return this.change(slug, async (data, dir) => {
       const texts = Array.isArray(data.texts) ? data.texts : []
       if (!Number.isInteger(index) || index < 0 || index >= texts.length) return fail("Text not found")
+      if (expectedFilename !== undefined && texts[index]?.filename !== expectedFilename) return fail("Text moved")
       const [removed] = texts.splice(index, 1)
       if (isPlainFilename(removed?.filename)) await fs.rm(path.join(dir, removed.filename), { force: true })
       data.texts = texts
@@ -785,12 +796,24 @@ export class CompositionStore {
   /**
    * Discard a Songbird take: its MIDI and voice leave the composition (files
    * and metadata) and the recordings folder, with the voice's `.nyro.json`
-   * analysis, so a retake leaves nothing behind.
+   * analysis, so a retake leaves nothing behind. The voice is audio or the
+   * `.webm` a browser without mp4 recording saves (`VOICE_EXTENSIONS`). Only a
+   * take the composition holds (a `midi[]` or section take naming both files)
+   * is removed: the recordings folder is shared.
    */
   removeSongbirdTake(slug: string, mid: string, voice: string): Promise<CompositionResult> {
     return this.change(slug, async (data, dir) => {
-      if (!isPlainFilename(mid) || !isMidiName(mid) || !isPlainFilename(voice) || !isAudioName(voice)) {
+      if (!isPlainFilename(mid) || !isMidiName(mid) || !isPlainFilename(voice) || !isVoiceName(voice)) {
         return fail("Invalid Songbird take filenames")
+      }
+      // The recordings folder is shared by every composition of the shelf: only a
+      // take this composition holds, MIDI and voice as one pair, is removed from it.
+      const takes = [
+        ...(Array.isArray(data.midi) ? data.midi : []),
+        ...(Array.isArray(data.sections) ? data.sections : []).map((section) => section?.midi),
+      ]
+      if (!takes.some((take) => take?.source === mid && take?.voice === voice)) {
+        return fail("Not a Songbird take of this composition")
       }
       data.clips = (Array.isArray(data.clips) ? data.clips : []).filter((clip) => clip && clip.filename !== mid && clip.filename !== voice)
       data.midi = (Array.isArray(data.midi) ? data.midi : []).filter((item) => item && item.source !== mid)

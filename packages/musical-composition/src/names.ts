@@ -16,8 +16,20 @@ export const RESERVED_COMPOSITION_DIRS: ReadonlySet<string> = new Set(["plans-in
 
 export const MANIFEST_FILENAME = "composition.json"
 
-export const AUDIO_EXTENSIONS: readonly string[] = [".m4a", ".opus", ".aac", ".wav", ".amr"]
+/**
+ * `.mp3` since 0.1.4: twelve clips across the studio's compositions are `.mp3`
+ * (rendered mixes, jamai/op004), and a host reading this table showed them as
+ * neither audio nor video.
+ */
+export const AUDIO_EXTENSIONS: readonly string[] = [".m4a", ".opus", ".aac", ".wav", ".amr", ".mp3"]
 export const VIDEO_EXTENSIONS: readonly string[] = [".mp4", ".webm", ".mov"]
+/**
+ * What a Songbird voice may be: audio, or the `.webm` a browser records when it
+ * cannot record mp4 (`@miadi/songbird` `pickRecorderFormat`, Chrome on Android).
+ * A `.webm` is listed as video elsewhere, because a file with that name may hold
+ * a picture; a voice the Songbird chain saved does not.
+ */
+export const VOICE_EXTENSIONS: readonly string[] = [...AUDIO_EXTENSIONS, ".webm"]
 export const MIDI_EXTENSIONS: readonly string[] = [".mid"]
 export const IMAGE_EXTENSIONS: readonly string[] = [".jpg", ".jpeg", ".png", ".webp"]
 export const MEDIA_EXTENSIONS: readonly string[] = [...AUDIO_EXTENSIONS, ...VIDEO_EXTENSIONS, ...MIDI_EXTENSIONS]
@@ -54,6 +66,19 @@ export const extensionOf = (name: string) => path.extname(name).toLowerCase()
 export const isAudioName = (name: string) => AUDIO_EXTENSIONS.includes(extensionOf(name))
 export const isMediaName = (name: string) => MEDIA_EXTENSIONS.includes(extensionOf(name))
 export const isMidiName = (name: string) => MIDI_EXTENSIONS.includes(extensionOf(name))
+export const isVoiceName = (name: string) => VOICE_EXTENSIONS.includes(extensionOf(name))
+
+export type MediaKind = "audio" | "video" | "midi" | "image"
+
+/** What a file is by its name, by these tables; null for anything else. Hosts choose a player by it. */
+export function mediaKindOf(name: string): MediaKind | null {
+  const extension = extensionOf(name)
+  if (AUDIO_EXTENSIONS.includes(extension)) return "audio"
+  if (VIDEO_EXTENSIONS.includes(extension)) return "video"
+  if (MIDI_EXTENSIONS.includes(extension)) return "midi"
+  if (IMAGE_EXTENSIONS.includes(extension)) return "image"
+  return null
+}
 
 /** `2026-10-10T13:51:22.000Z` → `20261010135122`, the stamp gmtermux names images and texts by. */
 export function fileStamp(date: Date): string {

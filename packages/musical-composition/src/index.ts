@@ -38,9 +38,12 @@ export {
   MIDI_EXTENSIONS,
   RESERVED_COMPOSITION_DIRS,
   VIDEO_EXTENSIONS,
+  VOICE_EXTENSIONS,
   isCompositionSlug,
   isPlainFilename,
+  mediaKindOf,
   slugifyTitle,
+  type MediaKind,
 } from "./names.js"
 
 export {
