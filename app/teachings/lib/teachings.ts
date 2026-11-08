@@ -1,10 +1,22 @@
 // Where the factory reads teachings, and a request's way into the chronicle and the circle.
 // What a teaching is: packages/teachings and Episode 573, rispecs/teachings/teachings.rispec.md.
-// The request's route follows the explorer's answer (app/explorer/lib/staging.ts, jgwill/Miadi#966).
+// The request's route follows the explorer's answer (app/explorer/lib/staging.ts, jgwill/Miadi#966), with one
+// difference: the words are on disk before the circle is asked (REVIEW-261107.md, F4).
 import path from "node:path"
 import { chronicleGitRoot, landPaths, preflightChronicle, withChronicleLock } from "@miadi/inquiry-weave"
+import { readEpisodeSummary } from "@miadi/episode-vessel"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
-import { keepTeachingRequest, REQUESTS_FILE, TEACHINGS_FOLDER, type TeachingRequest } from "@/packages/teachings/src/index"
+import {
+  keepTeachingRequest,
+  readTeachingRequests,
+  REQUESTS_FILE,
+  requestsFile,
+  TEACHINGS_FOLDER,
+  type CircleHeard,
+  type SaidLine,
+  type StageLine,
+  type TeachingRequest,
+} from "@/packages/teachings/src/index"
 import { canReadCeremony } from "@/lib/ceremony-access"
 import { audit, may, type Identity } from "@/lib/identity"
 import { wheel } from "@/lib/wheel"
@@ -16,10 +28,25 @@ export const teachingsRoot = () => chronicleRoot()
 export const homeDir = () => path.join(chronicleRoot(), teachingsHome())
 export const homeNumber = () => teachingsHome().match(/-episode-(\d+)-/)?.[1] ?? null
 
-export type Heard = { state: "spoken"; ceremony: string; entry: string } | { state: "owed"; reason: string }
+export type Heard = CircleHeard
 export type Landing = { state: "landed"; sha?: string } | { state: "owed"; observed: string }
 
 const WHEEL_PATIENCE_MS = 15_000
+
+/** The title of an episode, by its folder, or null when the folder has no readable manifest. */
+export function episodeTitle(folder: string): string | null {
+  try {
+    return readEpisodeSummary(folder, { root: chronicleRoot() }).title || null
+  } catch {
+    return null
+  }
+}
+
+/** The requests kept in the teachings' episode, oldest first, each with what later lines said of it. */
+export const readRequests = (): TeachingRequest[] => readTeachingRequests(homeDir())
+
+/** One line into `teachings/requests.jsonl`: on disk at once, before anything slow is tried. */
+export const keepLine = (line: TeachingRequest | SaidLine | StageLine): string => keepTeachingRequest(homeDir(), line)
 
 /** The request said as the person's own words in the circle of the teachings' episode. The words stay in the file whatever happens. */
 export async function speakRequest(identity: Identity, request: TeachingRequest): Promise<Heard> {
@@ -52,28 +79,28 @@ export async function speakRequest(identity: Identity, request: TeachingRequest)
   }
 }
 
-/** Append the request's line and land that one path. The words are on disk before anything can fail. */
-export async function keepAndLandRequest(request: TeachingRequest & Record<string, unknown>): Promise<Landing> {
+/** Land `teachings/requests.jsonl` of the teachings' episode, by path, as one commit. The lines are already on disk. */
+export async function landRequests(subject: string): Promise<Landing> {
+  const relative = `${teachingsHome()}/${TEACHINGS_FOLDER}/${REQUESTS_FILE}`
   const owed = (observed: string): Landing => {
-    console.warn(`[teachings] landing owed for ${teachingsHome()}/${TEACHINGS_FOLDER}/${REQUESTS_FILE}: ${observed}`)
+    console.warn(`[teachings] landing owed for ${relative}: ${observed}`)
     return { state: "owed", observed }
   }
-  const gitRoot = await chronicleGitRoot(chronicleRoot())
-  return withChronicleLock(gitRoot, async () => {
-    const file = keepTeachingRequest(homeDir(), request)
-    try {
+  try {
+    const gitRoot = await chronicleGitRoot(chronicleRoot())
+    return await withChronicleLock(gitRoot, async () => {
       const preflight = await preflightChronicle(gitRoot)
       if (!preflight.ok) return owed(preflight.message ?? `the chronicle checkout is not ready (${preflight.code ?? preflight.branch})`)
       const result = await landPaths({
         gitRoot,
-        paths: [path.relative(gitRoot, file)],
-        subject: `teachings: ${request.person.name} asked for a teaching`,
-        body: `A request for a teaching is kept exact, with who and when, in ${teachingsHome()}/${TEACHINGS_FOLDER}/${REQUESTS_FILE}, and said in the episode's circle.`,
+        paths: [path.relative(gitRoot, requestsFile(homeDir()))],
+        subject,
+        body: `A request for a teaching is kept exact, with who and when, in ${relative}, and said in the episode's circle. Specification: Episode 573, rispecs/teachings/teachings.rispec.md.`,
       })
       if (result.commit.state === "committed" && result.push.state === "pushed") return { state: "landed", ...(result.commit.sha ? { sha: result.commit.sha } : {}) }
       return owed(`${result.integration.state}: ${result.commit.observed}; ${result.push.observed}`)
-    } catch (error) {
-      return owed((error as Error).message)
-    }
-  })
+    })
+  } catch (error) {
+    return owed((error as Error).message)
+  }
 }

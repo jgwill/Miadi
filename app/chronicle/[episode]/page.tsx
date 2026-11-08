@@ -24,6 +24,7 @@ import { companionHandoff } from "../lib/handoff"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/node"
 import { readEpisodeDrawings } from "../lib/drawings"
+import { teachingsOf } from "@/packages/teachings/src/index"
 import { companionStateDir, readCompanionPresence } from "../lib/companionPresence"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { crossingBeltsOf } from "../lib/belts"
@@ -259,6 +260,14 @@ export default async function EpisodeRoomPage({
         diagrams={diagrams}
         belts={crossingBeltsOf(episode)}
         threads={roomThreads(episode)}
+        teachings={teachingsOf(chronicleRoot(), episode).map((t) => ({
+          slug: t.slug,
+          title: t.title,
+          teacher: t.teacher,
+          ...(t.answers ? { answers: t.answers } : {}),
+          spoken: !!t.voice,
+          href: `/teachings/${t.episodeNumber ?? encodeURIComponent(t.episode)}/${t.slug}`,
+        }))}
       />
     </main>
   )

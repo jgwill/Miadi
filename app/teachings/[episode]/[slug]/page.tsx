@@ -1,13 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, AudioLines, BookOpen, Hash, ScrollText } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { findTeaching } from "@/packages/teachings/src/index"
-import { teachingsRoot } from "../../lib/teachings"
+import { findTeaching, listTeachings, markTerms, relatedTeachings } from "@/packages/teachings/src/index"
+import { episodeAddress, episodeHref, FACTS, ICON, SectionTitle, TeachingRow, TermChips, termHref } from "../../components"
+import { episodeTitle, teachingsRoot } from "../../lib/teachings"
 import { RequestBox } from "../../request-box"
 
 export const dynamic = "force-dynamic"
@@ -17,66 +18,116 @@ type Context = { params: Promise<{ episode: string; slug: string }> }
 export async function generateMetadata({ params }: Context): Promise<Metadata> {
   const { episode, slug } = await params
   const t = findTeaching(teachingsRoot(), decodeURIComponent(episode), slug)
-  return { title: pageTitle(t ? t.title : "Teaching") }
+  return { title: pageTitle(t ? t.title : "Teaching"), ...(t?.answers ? { description: t.answers } : {}) }
 }
 
-/** One teaching: its text, its voice, what it explains and the episode that holds it. Scenario S1. */
+const SECTION = { borderTop: `1px solid ${PALETTE.border}`, marginTop: 22, paddingTop: 14 } as const
+
+/**
+ * One teaching: its text with the words it explains marked, Miette's voice, the terms as chips into the
+ * section's index, the teachings near it, and the episode that produced it. Scenario S1, S6.
+ */
 export default async function TeachingPage({ params }: Context) {
   const { episode, slug } = await params
   const identity = await currentIdentity()
   if (!identity) redirect(signInHref(`/teachings/${episode}/${slug}`))
-  const t = findTeaching(teachingsRoot(), decodeURIComponent(episode), slug)
+  const root = teachingsRoot()
+  const t = findTeaching(root, decodeURIComponent(episode), slug)
   if (!t) notFound()
-  const facts = { color: "#959595", fontFamily: FONT_MONO, fontSize: 12 } as const
+  const all = listTeachings(root)
+  const related = relatedTeachings(all, t)
+  const hostTitle = episodeTitle(t.episode)
+  const marked = new Set<string>()
+  const paragraphs = t.paragraphs.map((p) => markTerms(p, t.explains, marked))
+  const facts = { ...FACTS, fontFamily: FONT_MONO } as const
   return (
     <main style={{ margin: "0 auto", maxWidth: 760, padding: "24px 16px 64px" }}>
-      <Link href="/teachings" className="miadi-press" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", fontSize: 14, gap: 6, textDecoration: "none" }}>
-        <ArrowLeft aria-hidden size={15} strokeWidth={1.9} />
+      <Link href="/teachings" className="miadi-press" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 34, textDecoration: "none" }}>
+        <ArrowLeft aria-hidden size={15} strokeWidth={1.9} style={ICON} />
         Teachings
       </Link>
       <h1 style={{ color: PALETTE.text, fontSize: 24, lineHeight: 1.3, margin: "12px 0 6px" }}>{t.title}</h1>
       {t.answers && <p style={{ color: PALETTE.textDim, fontSize: 15, lineHeight: 1.55, margin: "0 0 8px" }}>{t.answers}</p>}
-      <p style={{ ...facts, margin: "0 0 16px" }}>
-        taught by {t.teacher}
-        {t.audience ? ` · for ${t.audience}` : ""}
-        {t.asked_by ? ` · asked by ${t.asked_by}${t.asked_on ? ` on ${t.asked_on}` : ""}` : ""}
+      <p className="miadi-facts" style={{ ...facts, margin: "0 0 16px" }}>
+        <span>taught by {t.teacher}</span>
+        {t.audience && <span>for {t.audience}</span>}
+        {t.asked_by && <span>asked by {t.asked_by}{t.asked_on ? ` on ${t.asked_on}` : ""}</span>}
       </p>
-      {t.voice && (
-        <audio controls preload="none" src={`/api/voice/audio/${encodeURIComponent(`${t.voice}.mp3`)}`} style={{ display: "block", margin: "0 0 18px", width: "100%" }}>
-          This browser does not play audio.
-        </audio>
+
+      {t.voice ? (
+        <section aria-label="The teaching, spoken" style={{ border: `1px solid ${PALETTE.border}`, borderRadius: 10, display: "grid", gap: 8, margin: "0 0 18px", padding: "10px 12px" }}>
+          <p style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 14, gap: 6, margin: 0 }}>
+            <AudioLines aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+            {t.teacher === "miette" ? "Miette speaks this teaching." : `${t.teacher} speaks this teaching.`}
+          </p>
+          <audio controls preload="none" src={`/api/voice/audio/${encodeURIComponent(`${t.voice}.mp3`)}`} style={{ display: "block", width: "100%" }}>
+            This browser does not play audio.
+          </audio>
+        </section>
+      ) : (
+        <p className="miadi-facts" style={{ ...facts, margin: "0 0 18px" }}>
+          <span>not spoken yet</span>
+        </p>
       )}
+
       <article style={{ color: PALETTE.text, fontSize: 17, lineHeight: 1.65 }}>
-        {t.paragraphs.map((p, i) => (
+        {paragraphs.map((parts, i) => (
           <p key={i} style={{ margin: "0 0 14px" }}>
-            {p}
+            {parts.map((part, j) =>
+              part.term ? (
+                <Link
+                  key={j}
+                  href={termHref(part.term)}
+                  title={`Where "${part.term}" is explained`}
+                  style={{ borderBottom: `1px dotted ${PALETTE.faint}`, color: "inherit", textDecoration: "none" }}
+                >
+                  {part.text}
+                </Link>
+              ) : (
+                <span key={j}>{part.text}</span>
+              ),
+            )}
           </p>
         ))}
       </article>
+
       {t.explains.length > 0 && (
-        <section style={{ borderTop: `1px solid ${PALETTE.border}`, marginTop: 20, paddingTop: 14 }}>
-          <h2 style={{ color: PALETTE.textDim, fontSize: 14, fontWeight: 600, margin: "0 0 8px" }}>What it explains</h2>
-          <ul style={{ display: "flex", flexWrap: "wrap", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
-            {t.explains.map((term) => (
-              <li key={term} style={{ border: `1px solid ${PALETTE.border}`, borderRadius: 999, color: PALETTE.text, fontSize: 13, padding: "3px 10px" }}>
-                {term}
+        <section style={SECTION}>
+          <SectionTitle icon={<Hash aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>What it explains</SectionTitle>
+          <TermChips terms={t.explains} />
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section style={SECTION}>
+          <SectionTitle icon={<BookOpen aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Also</SectionTitle>
+          <ul style={{ display: "grid", gap: 10, listStyle: "none", margin: 0, padding: 0 }}>
+            {related.map((r) => (
+              <li key={r.file}>
+                <TeachingRow t={r} withEpisode={r.episode !== t.episode} />
               </li>
             ))}
           </ul>
         </section>
       )}
-      <p style={{ ...facts, marginTop: 16 }}>
-        {t.episodeNumber !== undefined ? (
-          <Link href={`/chronicle/${t.episode}`} style={{ color: "#959595" }}>
-            miadi-chronicle://{t.episodeNumber}
-          </Link>
-        ) : (
-          t.episode
-        )}
-        {` · ${t.file.split("/").slice(1).join("/")}`}
-        {t.skill ? ` · for agents: skill ${t.skill}` : ""}
-      </p>
-      <RequestBox about={t.episodeNumber !== undefined ? `miadi-chronicle://${t.episodeNumber}` : undefined} />
+
+      <section style={SECTION}>
+        <SectionTitle icon={<ScrollText aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>From</SectionTitle>
+        <Link href={episodeHref(t.episode)} className="miadi-press miadi-row" style={{ border: `1px solid ${PALETTE.border}`, borderRadius: 10, color: PALETTE.text, display: "block", padding: "10px 12px", textDecoration: "none" }}>
+          <span style={{ color: PALETTE.accent, display: "block", fontSize: 15, fontWeight: 650, lineHeight: 1.35 }}>
+            {t.episodeNumber !== undefined ? `Episode ${t.episodeNumber}` : t.episode}
+            {hostTitle ? ` · ${hostTitle}` : ""}
+          </span>
+          <span style={{ color: PALETTE.textDim, display: "block", fontSize: 14, lineHeight: 1.5, marginTop: 4 }}>This episode produced the teaching. Its room keeps the work it came from.</span>
+          <span className="miadi-facts" style={{ ...facts, marginTop: 8 }}>
+            <span>{episodeAddress(t.episodeNumber, t.episode)}</span>
+            <span>{t.file.split("/").slice(1).join("/")}</span>
+            {t.skill && <span>for agents: skill {t.skill}</span>}
+          </span>
+        </Link>
+      </section>
+
+      <RequestBox about={t.episodeNumber !== undefined ? `miadi-chronicle://${t.episodeNumber}` : undefined} person={identity.person.name} />
     </main>
   )
 }

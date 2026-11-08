@@ -1,11 +1,14 @@
-// POST /api/teachings/requests   { question, about? }
+// POST /api/teachings/requests   { question, about?, how? }
+//                                { say: "<the request's at>" }
 //
 // A person asks for a teaching: what they want explained, kept exact with who and when in the
-// teachings' episode (teachings/requests.jsonl), committed by path, and said as their own words in
-// that episode's circle so the agents hear it. Only the page writes here, under the person's sign-in.
+// teachings' episode (teachings/requests.jsonl) before anything else is tried, then said as their
+// own words in that episode's circle so the agents hear it, then committed by path in one commit.
+// `say` says again, with the same words, a request of the person's that the circle has not heard.
+// Only the page writes here, under the person's sign-in.
 // Episode 573, rispecs/teachings/teachings.rispec.md, scenario S2.
 import { noStore, refusedAsNotThePage } from "@/app/explorer/lib/access"
-import { keepAndLandRequest, speakRequest } from "@/app/teachings/lib/teachings"
+import { keepLine, landRequests, readRequests, speakRequest } from "@/app/teachings/lib/teachings"
 import { teachingRequest } from "@/packages/teachings/src/index"
 import { identityOf } from "@/lib/identity"
 
@@ -17,11 +20,25 @@ export async function POST(request: Request) {
   if (!identity) return noStore({ error: "unauthorized", message: "Sign in first." }, 401)
   const notThePage = refusedAsNotThePage(request)
   if (notThePage) return notThePage
-  const body = (await request.json().catch(() => null)) as { question?: unknown; about?: unknown } | null
-  const made = teachingRequest(body ?? {}, { id: identity.person.id, name: identity.person.name })
+  const body = (await request.json().catch(() => null)) as { question?: unknown; about?: unknown; how?: unknown; say?: unknown } | null
+  const person = { id: identity.person.id, name: identity.person.name }
+
+  if (typeof body?.say === "string") {
+    const own = readRequests().find((r) => r.at === body.say && r.person.id === person.id)
+    if (!own) return noStore({ error: "not_found", message: "That request is not kept here." }, 404)
+    if (own.circle?.state === "spoken") return noStore({ error: "conflict", message: "The circle already heard this request." }, 409)
+    const heard = await speakRequest(identity, own)
+    keepLine({ said: own.at, at: new Date().toISOString(), circle: heard })
+    const landing = await landRequests(`teachings: ${person.name} said a request again`)
+    return noStore({ circle: heard, landing })
+  }
+
+  const made = teachingRequest(body ?? {}, person)
   if ("refused" in made) return noStore({ error: "bad_request", message: made.refused }, 400)
-  const heard = await speakRequest(identity, made.request)
-  const kept = { ...made.request, circle: heard }
-  const landing = await keepAndLandRequest(kept)
-  return noStore({ request: kept, landing }, 201)
+  const kept = { ...made.request, how: body?.how === "dictated" ? ("dictated" as const) : ("typed" as const) }
+  keepLine(kept)
+  const heard = await speakRequest(identity, kept)
+  keepLine({ said: kept.at, at: new Date().toISOString(), circle: heard })
+  const landing = await landRequests(`teachings: ${person.name} asked for a teaching`)
+  return noStore({ request: { ...kept, circle: heard }, landing }, 201)
 }

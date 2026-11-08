@@ -33,6 +33,7 @@ import type { EpisodeMediaView } from "../lib/episodeMedia"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
 import { EpisodeCompanionCard, EpisodeCompanionOpener, type EpisodeCompanionProps } from "./EpisodeCompanion"
 import { EpisodeDiagrams, type EpisodeDiagramsProps } from "./EpisodeDiagrams"
+import { EpisodeTeachings, type EpisodeTeachingView } from "./EpisodeTeachings"
 import type { ChronicleLineage } from "../lib/lineageWeb"
 
 /** The reading column's tab for an open artefact; no episode panel uses this id. */
@@ -63,6 +64,7 @@ export function EpisodeRoomView({
   diagrams,
   belts = [],
   threads = null,
+  teachings = [],
 }: {
   entry: ChronicleEntryView
   room: EpisodeRoom
@@ -87,6 +89,8 @@ export function EpisodeRoomView({
   belts?: BeltData[]
   /** The episode's plot threads and the groups proposed from them to a desk (jgwill/Miadi#780). */
   threads?: RoomThreads | null
+  /** The teachings this episode produced, `teachings/<slug>.md` (Episode 573, S6). */
+  teachings?: EpisodeTeachingView[]
 }) {
   const dm = DIRECTIONS[entry.direction]
   const tm = THEMES[entry.theme] ?? THEMES.chronicle
@@ -452,6 +456,13 @@ export function EpisodeRoomView({
           <Card title="Foundations">
             <EpisodeFoundations episode={room.name} />
           </Card>
+
+          {/* The teachings this episode produced: what Miette explains from its work. Shown only when there is one. Episode 573, S6. */}
+          {teachings.length > 0 && (
+            <Card title="Teachings" id="teachings">
+              <EpisodeTeachings teachings={teachings} />
+            </Card>
+          )}
 
           {/* The RISE specifications this episode holds, rise://<owner>/<repo>/<path>. jgwill/Miadi#769. */}
           <Card title="Specifications" id="rispecs">
