@@ -1345,11 +1345,11 @@ importers:
   packages/relational-git-repository-mapper:
     dependencies:
       '@medicine-wheel/capabilities':
-        specifier: ^0.27.4
-        version: 0.27.4
+        specifier: ^0.27.9
+        version: 0.27.9
       '@medicine-wheel/developer-repository-mapping':
-        specifier: ^0.27.4
-        version: 0.27.4
+        specifier: ^0.27.9
+        version: 0.27.9
       '@miadi/hooks-interpreter':
         specifier: workspace:^
         version: link:../hooks-interpreter
@@ -3139,8 +3139,8 @@ packages:
   '@medicine-wheel/brainstorming@0.5.4':
     resolution: {integrity: sha512-vUY1f0/Yxg9uugOK5O6sAs+iUxCmRqVxpPJ50QJ452i5KF8FE7iX6ijOB5z/zA8Uxs5Vabb5XDAeJp0qJ08HRw==}
 
-  '@medicine-wheel/capabilities@0.27.4':
-    resolution: {integrity: sha512-m743RwB1gkTcAnx5xzcxqU1YCjUBj1kD3WWIYKqan3yazgBL3f2fdycVfoog8UbTF0fwnAhkT3rt/ORJmpfuvQ==}
+  '@medicine-wheel/capabilities@0.27.9':
+    resolution: {integrity: sha512-ZtSTI530E5gSD42+Dg4SYsV/QQqKkU4nAXKq85rY4j/3/ZDEHA8tVMKkmbrEMQDHGKFRihc2ayZQYBW77LWykA==}
 
   '@medicine-wheel/ceremonial-diary@0.27.9':
     resolution: {integrity: sha512-01T/N+wAP6Zc36nE2VBaoa/FNqikQH2gRLcccYoKNTigwZaSbuR04NHXw+pPE2zgitLdvPrXDbv1OGyGT9EPWQ==}
@@ -3178,8 +3178,8 @@ packages:
   '@medicine-wheel/data-store@0.27.9':
     resolution: {integrity: sha512-AuijsP7gG0QGjvbPxGtsrwKNOjINGZ/puvSMI/RGcgn9+/ruoVOum48Hq4NAGp37hPgluwRDGiXnJ3uj+LFV9Q==}
 
-  '@medicine-wheel/developer-repository-mapping@0.27.4':
-    resolution: {integrity: sha512-yT6HoQHntRhDBFnx6rCrf9ledJ4bFIc2fyWJKpRyXvvt2pwrmAgC1PG+A1veBYKqU/xke4U1caywEJB4TgBI/Q==}
+  '@medicine-wheel/developer-repository-mapping@0.27.9':
+    resolution: {integrity: sha512-l04bj4i88pGDKyVdRjtkrXrLhxmpSwLMgeA2HHatBeHCc2bELRCafF8Aqsvk9fI81HSOIrLVs1c/0cl3SPmWRg==}
     engines: {node: '>=19'}
     hasBin: true
 
@@ -3245,9 +3245,6 @@ packages:
   '@medicine-wheel/importance-unit@0.27.9':
     resolution: {integrity: sha512-UtaqdBq+K2zLm31Vhc5xy4q895zYwda5EEJ/UJ6FZ5R45HKrUQuNLxFVcH4wDUnma1TmGvGRq3/5HLTuaCnVhw==}
 
-  '@medicine-wheel/infra@0.27.4':
-    resolution: {integrity: sha512-O/hFUz1/6E3d9HDRWXQE58sjISB+zJgqQjmP57E5XzYvkFC7o/ihDtjijSwM0EMuGcLBMLLTkP3NO/aWeQZBcA==}
-
   '@medicine-wheel/infra@0.27.9':
     resolution: {integrity: sha512-3mE7I+ua/GsRNTJTxMuWAtokMU++Lz1ky98g+nVxcr3E0OpS+gJnYKTY+Ji5lSyUA3sHqBl0TA3QJFxYzlS1sw==}
 
@@ -3263,9 +3260,6 @@ packages:
 
   '@medicine-wheel/narrative-engine@0.27.9':
     resolution: {integrity: sha512-MOhHGw3Fuo8zS8BhqXEz2tyJiDDYhi8t2+Os7mqZCDzpF26QiA/F06p+aoK098719rWFuJ2VT63RTeXzm4uzww==}
-
-  '@medicine-wheel/ontology-core@0.27.8':
-    resolution: {integrity: sha512-tyxsz9WvIkEQFsd0/KTp185Np6RJ3uENouK3C6hnqgWqsoDrR28ZgygwYlvQeF4UnUHZcCpyBSpxd0JdV29nQg==}
 
   '@medicine-wheel/ontology-core@0.27.9':
     resolution: {integrity: sha512-IlpDyv+zpb9Mt5HOYW8BA8dOJwpz5ObArUq9PhK0+/ykHgBJ3hLzBpq1imHAxQcdwCc+KuiRCmn5ETxOIzg00w==}
@@ -3350,6 +3344,10 @@ packages:
     resolution: {integrity: sha512-ZZlMtL0kCRw6/JtWvRMpVvclNe+KtfyeLDU80tDeL/Z7RqqwuwmtbT2MuRePqzNNNUqLZE3nYD3oB46xsFL0qA==}
     engines: {node: '>=18.17'}
 
+  '@miadi/episodic-memory-schema@0.17.1':
+    resolution: {integrity: sha512-PxvqpifNSj/+8QodqG+Nydbkav+dCFIOQiuMgEDAHDubj5iIBDI0hysZd+bdtz2Zx7FbNxtKts7mb92qkDpPvA==}
+    engines: {node: '>=18.17'}
+
   '@miadi/hooks-core@0.5.0':
     resolution: {integrity: sha512-wnw78gTc6ar1jUA3Tyk1SNPGy1SNZxghACsH/utegTXSidpkeLnVhy+B7tsDsPf6HRdXsixsKiux/3NiHXne2g==}
     hasBin: true
@@ -3358,12 +3356,12 @@ packages:
     resolution: {integrity: sha512-enNjurtpf8bbv/EIWyQjbufiLlajtiNrBpeBUBZ54NRQAksJKvG2QJnI8cWceD95Uj2TbHZiAztfYrnRwGhvyw==}
     hasBin: true
 
-  '@miadi/inquiry-weave@0.17.10':
-    resolution: {integrity: sha512-mXKgojdWuSAvNyTpRQiMvjm3gaH40SwKi6i3hmDx26e9D3Ugmx0r0tzseDRt6VKS4x2SDLIqd/PdE74uuPWccQ==}
+  '@miadi/inquiry-weave@0.18.11':
+    resolution: {integrity: sha512-fUnPFa37nbl5x0F7WPGuKwJrFyTXBpNXAN/D7mZWKTMnla0wZe0sQZSK4zLKXkEe3FMCFOd/RI32wVZ/p9of2w==}
     hasBin: true
 
-  '@miadi/musical-composition-to-episode@0.3.10':
-    resolution: {integrity: sha512-eruJBvG6s9PbA0p1ZI4afjPHjvwqPiQrdzpU5Nv8RtqUk9o757F0j3WsEQWk4h0TRRO2KA1dClVB447MPybemA==}
+  '@miadi/musical-composition-to-episode@0.3.11':
+    resolution: {integrity: sha512-zFo1iCPxuu6J9LhEPFCrYtdwSkpgtO52HahT3/b/mSP3pJ6dD+ci/kT3/sVYzCtL1N1XL/O2o7QczbtCRCSYYA==}
     hasBin: true
 
   '@miadi/ncp-story-studio@0.8.1':
@@ -11331,10 +11329,10 @@ snapshots:
     dependencies:
       '@medicine-wheel/creative-orientation': 0.5.10
 
-  '@medicine-wheel/capabilities@0.27.4':
+  '@medicine-wheel/capabilities@0.27.9':
     dependencies:
-      '@medicine-wheel/infra': 0.27.4
-      '@medicine-wheel/ontology-core': 0.27.8
+      '@medicine-wheel/infra': 0.27.9
+      '@medicine-wheel/ontology-core': 0.27.9
       zod: 3.25.76
 
   '@medicine-wheel/ceremonial-diary@0.27.9':
@@ -11393,10 +11391,10 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.27.9
       redis: 4.7.1
 
-  '@medicine-wheel/developer-repository-mapping@0.27.4':
+  '@medicine-wheel/developer-repository-mapping@0.27.9':
     dependencies:
-      '@medicine-wheel/capabilities': 0.27.4
-      '@medicine-wheel/ontology-core': 0.27.8
+      '@medicine-wheel/capabilities': 0.27.9
+      '@medicine-wheel/ontology-core': 0.27.9
       zod: 3.25.76
 
   '@medicine-wheel/episode-ui@0.25.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
@@ -11481,11 +11479,6 @@ snapshots:
       '@medicine-wheel/ontology-core': 0.27.9
       zod: 3.25.76
 
-  '@medicine-wheel/infra@0.27.4':
-    dependencies:
-      '@medicine-wheel/ontology-core': 0.27.8
-      zod: 3.25.76
-
   '@medicine-wheel/infra@0.27.9':
     dependencies:
       '@medicine-wheel/ontology-core': 0.27.9
@@ -11531,10 +11524,6 @@ snapshots:
   '@medicine-wheel/narrative-engine@0.27.9':
     dependencies:
       '@medicine-wheel/ontology-core': 0.27.9
-
-  '@medicine-wheel/ontology-core@0.27.8':
-    dependencies:
-      zod: 3.25.76
 
   '@medicine-wheel/ontology-core@0.27.9':
     dependencies:
@@ -11637,19 +11626,21 @@ snapshots:
 
   '@miadi/episodic-memory-schema@0.16.2': {}
 
+  '@miadi/episodic-memory-schema@0.17.1': {}
+
   '@miadi/hooks-core@0.5.0': {}
 
   '@miadi/hooks-core@0.5.2': {}
 
-  '@miadi/inquiry-weave@0.17.10':
+  '@miadi/inquiry-weave@0.18.11':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.16.2
+      '@miadi/episodic-memory-schema': 0.17.1
       yaml: 2.9.0
 
-  '@miadi/musical-composition-to-episode@0.3.10':
+  '@miadi/musical-composition-to-episode@0.3.11':
     dependencies:
-      '@miadi/episodic-memory-schema': 0.16.2
-      '@miadi/inquiry-weave': 0.17.10
+      '@miadi/episodic-memory-schema': 0.17.1
+      '@miadi/inquiry-weave': 0.18.11
       yaml: 2.9.0
 
   '@miadi/ncp-story-studio@0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8)':
@@ -16677,7 +16668,7 @@ snapshots:
 
   mia-co@0.20.14(@cfworker/json-schema@4.1.6)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
     dependencies:
-      '@miadi/musical-composition-to-episode': 0.3.10
+      '@miadi/musical-composition-to-episode': 0.3.11
       '@miadi/transcription': 0.3.6
       chalk: 5.6.2
       coaiajs: 0.9.2(@cfworker/json-schema@4.1.6)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
