@@ -15,6 +15,7 @@ import { api, can, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
 import { PenLine, Compass } from "lucide-react";
+import { mountedPath } from "@/lib/public-mount";
 
 export default function MePage() {
   const onWritingHost = useOnWritingHost();
@@ -64,9 +65,9 @@ export default function MePage() {
     setTokenInput("");
     toast.success("Signed in");
     window.dispatchEvent(new Event("miadi:identity"));
-    if (next) return window.location.assign(next);
+    if (next) return window.location.assign(mountedPath(next));
     // On the writing host, signing in means going to write (Episode 567, S3).
-    if (onWritingHost) return window.location.assign("/");
+    if (onWritingHost) return window.location.assign(mountedPath("/"));
     await load();
   }
 

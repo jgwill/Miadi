@@ -38,6 +38,7 @@ import type { TeamSessionAnswer } from "@miadi/tide"
 import { EMPTY_START, retargetStart, sessionMinute, startedHref, withMinute, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
 import { useTideIdentity } from "./use-tide-identity"
+import { mountedPath } from "@/lib/public-mount"
 
 /** Where a person learns to start a session on a team (app/docs/miadi-agent/teams). */
 export const TEAMS_GUIDE = "/docs/miadi-agent/teams"
@@ -295,7 +296,7 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
     if (next.kind === "plan" && next.plan.state === "started" && next.plan.session) {
       setStep({ kind: "opening", session: next.plan.session })
       // A page load, so the cockpit's arrival opens the new pane from a live inventory.
-      window.location.assign(startedHref(next.plan.session, next.plan.pane))
+      window.location.assign(mountedPath(startedHref(next.plan.session, next.plan.pane)))
       return
     }
     setStep(next.kind === "plan" && next.plan.state === "changed" ? { kind: "plan", plan: { ...next.plan, state: "ready" }, changed: true } : next)

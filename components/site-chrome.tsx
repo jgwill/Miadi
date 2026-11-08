@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { usePathname } from "next/navigation"
+import { useAppPathname } from "@/lib/use-app-pathname"
 import AutoRefreshScript from "@/components/auto-refresh-script"
 import { SiteNav } from "@/components/nav/site-nav"
 import { ViewerProvider } from "@/components/nav/viewer"
@@ -23,7 +23,7 @@ interface SiteChromeProps {
 }
 
 export function SiteChrome({ children, forgeState, viewer, factoryOrigin, place = "writing" }: SiteChromeProps) {
-  const pathname = usePathname()
+  const pathname = useAppPathname()
   // A voice room is a destination, not a page inside the site. Suppressing the
   // two chrome bars reclaims ~100px on a 664px phone viewport — 15% of the
   // screen — for one line, using the pattern /v already established.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useAppPathname } from "@/lib/use-app-pathname";
 import { CircleDashed, LoaderCircle, LogIn, LogOut, UserPlus, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ReturnLink } from "@/components/community/return-link";
@@ -9,6 +9,7 @@ import { BarPanel } from "@/components/nav/bar-panel";
 import { useViewer } from "@/components/nav/viewer";
 import { api, initials } from "@/lib/community/client";
 import { cn } from "@/lib/utils";
+import { mountedPath } from "@/lib/public-mount";
 
 /**
  * Who is here, in the bar. Not signed in: a sign-in door and a register door. Signed in: the person,
@@ -16,12 +17,12 @@ import { cn } from "@/lib/utils";
  * site cannot say who this is, it shows that, never a sign-in door to someone already signed in.
  */
 export function IdentityChip() {
-  const pathname = usePathname();
+  const pathname = useAppPathname();
   const { person, pending } = useViewer();
 
   async function signOut() {
     await api("/api/identity/login", { method: "DELETE" });
-    window.location.href = "/me";
+    window.location.href = mountedPath("/me");
   }
 
   if (pending === "asking") {
