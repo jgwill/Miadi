@@ -196,6 +196,33 @@ variables below first. The right column is eury, measured 2026-11-08.
 - **`miadi-fresh-restart.sh`** does not load `miadi-paths.sh`, so it still needs
   `MIADI_PROJECT_DIR` in its environment.
 
+### Moving settings out of a home account
+
+Run on eury 2026-11-08. No home file then holds a service setting.
+
+1. Snapshot every name in `bash -ic` and `bash -lc`, run under `env -i`.
+2. Copy `~/.env`, `~/.bash_env` and `miadi.env` aside with mode 600.
+3. Run `sudo miadi-config set NAME VALUE` for each non-secret setting. Skip a value
+   that `miadi-config show NAME` already resolves the same way.
+4. Delete those lines from the home files by exact name.
+5. Add the loader below to `~/.bash_env`.
+6. Snapshot again and compare. An interactive shell must show no changed value.
+
+```bash
+unset MIADI_ROOT MIADI_INQUIRY_ROOT MIADI_INQUIRY_API_BASE
+[ -r /usr/share/miadi/env.sh ] && . /usr/share/miadi/env.sh
+```
+
+`env.sh` reaches login shells only, so a terminal pane needs this loader. The
+`unset` is there because binscripts assigns those three before `~/.bash_env` runs
+(`MIADI_INQUIRY_API_BASE` only when empty), and a value already set beats
+`miadi.env`. Without it those three silently take the binscripts value.
+
+Three kinds of value stay in the home file: secrets, the non-secret identifiers of
+a credential group (the `MIADI_MISSION_EVENTS_CF_*` account, queue and endpoint
+sit with their keys), and paths that belong to one agent
+(`MIADI_MINO_STCBOT_TRIAGE_CHART_MEMORY_PATH`).
+
 ### Launcher and unit on a host without the root layout
 
 eury runs a user-level launcher, `~/.config/jgwill/miadi-server.sh`, named by
