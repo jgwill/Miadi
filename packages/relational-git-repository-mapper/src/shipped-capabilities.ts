@@ -7,23 +7,23 @@ export const SHIPPED_CAPABILITIES_SOURCE = "@miadi/relational-git-repository-map
 export const SHIPPED_CAPABILITIES_SCANS: readonly { repository: string; commit: string; observedAt: string }[] = [
   {
     "repository": "repository:jgwill/Miadi",
-    "commit": "df8d3006fde2",
-    "observedAt": "2026-11-01T14:00:34.683Z"
-  },
-  {
-    "repository": "repository:avadisabelle/coaia-narrative",
-    "commit": "6e64021e9e2e",
-    "observedAt": "2026-11-01T14:00:34.683Z"
-  },
-  {
-    "repository": "repository:jgwill/coaiajs",
-    "commit": "357ffa7a4734",
-    "observedAt": "2026-11-01T14:00:34.683Z"
+    "commit": "543cd877a822",
+    "observedAt": "2026-11-08T18:00:48.116Z"
   },
   {
     "repository": "repository:jgwill/medicine-wheel",
-    "commit": "7733a347181f",
-    "observedAt": "2026-11-01T14:00:34.683Z"
+    "commit": "c59f3f543895",
+    "observedAt": "2026-11-08T18:00:48.116Z"
+  },
+  {
+    "repository": "repository:jgwill/coaiajs",
+    "commit": "8af0b1dbedea",
+    "observedAt": "2026-11-08T18:00:48.116Z"
+  },
+  {
+    "repository": "repository:avadisabelle/coaia-narrative",
+    "commit": "6c64f4cdb3e4",
+    "observedAt": "2026-11-08T18:00:48.116Z"
   }
 ];
 
@@ -36,10 +36,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ava8/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ava8/package.json"
   ],
   "revision": "pending"
  },
@@ -51,10 +51,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:avadisabelle/coaia-narrative"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.845Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:45.690Z",
   "grounding": [
-   "avadisabelle/coaia-narrative@6e64021e9e2e:package.json"
+   "avadisabelle/coaia-narrative@6c64f4cdb3e4:package.json"
   ],
   "revision": "pending"
  },
@@ -66,10 +66,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/coaiajs"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.002Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:43.329Z",
   "grounding": [
-   "jgwill/coaiajs@357ffa7a4734:package.json"
+   "jgwill/coaiajs@8af0b1dbedea:package.json"
   ],
   "revision": "pending"
  },
@@ -81,10 +81,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:avadisabelle/coaia-narrative"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.845Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:45.690Z",
   "grounding": [
-   "avadisabelle/coaia-narrative@6e64021e9e2e:package.json"
+   "avadisabelle/coaia-narrative@6c64f4cdb3e4:package.json"
   ],
   "revision": "pending"
  },
@@ -96,10 +96,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/coaiajs"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.002Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:43.329Z",
   "grounding": [
-   "jgwill/coaiajs@357ffa7a4734:package.json"
+   "jgwill/coaiajs@8af0b1dbedea:package.json"
   ],
   "revision": "pending"
  },
@@ -111,10 +111,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/coaiajs"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.002Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:43.329Z",
   "grounding": [
-   "jgwill/coaiajs@357ffa7a4734:package.json"
+   "jgwill/coaiajs@8af0b1dbedea:package.json"
   ],
   "revision": "pending"
  },
@@ -126,10 +126,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hermes-conductor/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hermes-conductor/package.json"
   ],
   "revision": "pending"
  },
@@ -141,10 +141,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hooks-artifact-composer/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hooks-artifact-composer/package.json"
   ],
   "revision": "pending"
  },
@@ -156,10 +156,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/inquiry-weave/package.json"
+   "jgwill/Miadi@543cd877a822:packages/inquiry-weave/package.json"
   ],
   "revision": "pending"
  },
@@ -171,10 +171,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/inquiry-weave/package.json"
+   "jgwill/Miadi@543cd877a822:packages/inquiry-weave/package.json"
   ],
   "revision": "pending"
  },
@@ -186,10 +186,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/llmops/package.json"
+   "jgwill/Miadi@543cd877a822:packages/llmops/package.json"
   ],
   "revision": "pending"
  },
@@ -201,10 +201,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/chronicle-tui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/chronicle-tui/package.json"
   ],
   "revision": "pending"
  },
@@ -216,10 +216,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:mcp/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:mcp/package.json"
   ],
   "revision": "pending"
  },
@@ -231,10 +231,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/capture-service/package.json"
+   "jgwill/Miadi@543cd877a822:packages/capture-service/package.json"
   ],
   "revision": "pending"
  },
@@ -246,10 +246,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/chronicle-tui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/chronicle-tui/package.json"
   ],
   "revision": "pending"
  },
@@ -261,10 +261,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/connector/package.json"
+   "jgwill/Miadi@543cd877a822:packages/connector/package.json"
   ],
   "revision": "pending"
  },
@@ -276,10 +276,25 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/episode-capture/package.json"
+   "jgwill/Miadi@543cd877a822:packages/episode-capture/package.json"
+  ],
+  "revision": "pending"
+ },
+ {
+  "nodeId": "capability:cli-miadi-factory-runner",
+  "name": "miadi-factory-runner",
+  "statement": "The miadi-factory-runner command, shipped by @miadi/factory-runner.",
+  "status": "clear",
+  "providedBy": [
+   "repository:jgwill/Miadi"
+  ],
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
+  "grounding": [
+   "jgwill/Miadi@543cd877a822:packages/factory-runner/package.json"
   ],
   "revision": "pending"
  },
@@ -291,10 +306,25 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/foundations/package.json"
+   "jgwill/Miadi@543cd877a822:packages/foundations/package.json"
+  ],
+  "revision": "pending"
+ },
+ {
+  "nodeId": "capability:cli-miadi-hermes-hook-plugin",
+  "name": "miadi-hermes-hook-plugin",
+  "statement": "The miadi-hermes-hook-plugin command, shipped by @miadi/hook-hermes-plugin.",
+  "status": "clear",
+  "providedBy": [
+   "repository:jgwill/Miadi"
+  ],
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
+  "grounding": [
+   "jgwill/Miadi@543cd877a822:packages/hook-hermes-plugin/package.json"
   ],
   "revision": "pending"
  },
@@ -306,10 +336,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hooks-core/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hooks-core/package.json"
   ],
   "revision": "pending"
  },
@@ -321,10 +351,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hooks-interpreter/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hooks-interpreter/package.json"
   ],
   "revision": "pending"
  },
@@ -336,10 +366,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:mcp_server/package.json"
+   "jgwill/Miadi@543cd877a822:mcp_server/package.json"
   ],
   "revision": "pending"
  },
@@ -351,10 +381,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:mcp_server/package.json"
+   "jgwill/Miadi@543cd877a822:mcp_server/package.json"
   ],
   "revision": "pending"
  },
@@ -366,10 +396,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/relational-git-repository-mapper/package.json"
+   "jgwill/Miadi@543cd877a822:packages/relational-git-repository-mapper/package.json"
   ],
   "revision": "pending"
  },
@@ -381,10 +411,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/rispecs-builder/package.json"
+   "jgwill/Miadi@543cd877a822:packages/rispecs-builder/package.json"
   ],
   "revision": "pending"
  },
@@ -396,10 +426,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/rispecs-builder/package.json"
+   "jgwill/Miadi@543cd877a822:packages/rispecs-builder/package.json"
   ],
   "revision": "pending"
  },
@@ -411,10 +441,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/transcription/package.json"
+   "jgwill/Miadi@543cd877a822:packages/transcription/package.json"
   ],
   "revision": "pending"
  },
@@ -426,10 +456,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/voice-mcp/package.json"
+   "jgwill/Miadi@543cd877a822:packages/voice-mcp/package.json"
   ],
   "revision": "pending"
  },
@@ -441,10 +471,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/musical-composition-to-episode/package.json"
+   "jgwill/Miadi@543cd877a822:packages/musical-composition-to-episode/package.json"
   ],
   "revision": "pending"
  },
@@ -456,10 +486,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:package.json"
+   "jgwill/medicine-wheel@c59f3f543895:package.json"
   ],
   "revision": "pending"
  },
@@ -471,10 +501,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/events/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/events/package.json"
   ],
   "revision": "pending"
  },
@@ -486,10 +516,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/developer-repository-mapping/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/developer-repository-mapping/package.json"
   ],
   "revision": "pending"
  },
@@ -501,10 +531,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:package.json"
+   "jgwill/medicine-wheel@c59f3f543895:package.json"
   ],
   "revision": "pending"
  },
@@ -516,10 +546,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/plan-insight/package.json"
+   "jgwill/Miadi@543cd877a822:packages/plan-insight/package.json"
   ],
   "revision": "pending"
  },
@@ -531,10 +561,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/termux-motion/package.json"
+   "jgwill/Miadi@543cd877a822:packages/termux-motion/package.json"
   ],
   "revision": "pending"
  },
@@ -546,10 +576,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:avadisabelle/coaia-narrative"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.845Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:45.690Z",
   "grounding": [
-   "avadisabelle/coaia-narrative@6e64021e9e2e:package.json"
+   "avadisabelle/coaia-narrative@6c64f4cdb3e4:package.json"
   ],
   "revision": "pending"
  },
@@ -561,10 +591,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/coaiajs"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.002Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:43.329Z",
   "grounding": [
-   "jgwill/coaiajs@357ffa7a4734:package.json"
+   "jgwill/coaiajs@8af0b1dbedea:package.json"
   ],
   "revision": "pending"
  },
@@ -576,10 +606,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:package.json"
+   "jgwill/medicine-wheel@c59f3f543895:package.json"
   ],
   "revision": "pending"
  },
@@ -591,10 +621,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/brainstorming/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/brainstorming/package.json"
   ],
   "revision": "pending"
  },
@@ -606,10 +636,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/capabilities/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/capabilities/package.json"
   ],
   "revision": "pending"
  },
@@ -621,10 +651,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/ceremonial-diary/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/ceremonial-diary/package.json"
   ],
   "revision": "pending"
  },
@@ -636,10 +666,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/ceremony-protocol/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/ceremony-protocol/package.json"
   ],
   "revision": "pending"
  },
@@ -651,10 +681,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/client/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/client/package.json"
   ],
   "revision": "pending"
  },
@@ -666,10 +696,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/community-identity/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/community-identity/package.json"
   ],
   "revision": "pending"
  },
@@ -681,10 +711,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/community-review/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/community-review/package.json"
   ],
   "revision": "pending"
  },
@@ -696,10 +726,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/consent-lifecycle/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/consent-lifecycle/package.json"
   ],
   "revision": "pending"
  },
@@ -710,10 +740,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/creative-orientation/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/creative-orientation/package.json"
   ],
   "revision": "pending"
  },
@@ -725,10 +755,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/creative-problem-solving/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/creative-problem-solving/package.json"
   ],
   "revision": "pending"
  },
@@ -740,10 +770,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/data-store/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/data-store/package.json"
   ],
   "revision": "pending"
  },
@@ -755,10 +785,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/data-store-postgres/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/data-store-postgres/package.json"
   ],
   "revision": "pending"
  },
@@ -770,10 +800,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/developer-repository-mapping/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/developer-repository-mapping/package.json"
   ],
   "revision": "pending"
  },
@@ -784,10 +814,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/episode-ui/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/episode-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -799,10 +829,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/episode-vessel/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/episode-vessel/package.json"
   ],
   "revision": "pending"
  },
@@ -814,10 +844,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/events/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/events/package.json"
   ],
   "revision": "pending"
  },
@@ -829,10 +859,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/fire-keeper/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/fire-keeper/package.json"
   ],
   "revision": "pending"
  },
@@ -843,10 +873,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/gap-analysis/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/gap-analysis/package.json"
   ],
   "revision": "pending"
  },
@@ -858,10 +888,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/github-ceremony/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/github-ceremony/package.json"
   ],
   "revision": "pending"
  },
@@ -873,10 +903,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/graph-viz/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/graph-viz/package.json"
   ],
   "revision": "pending"
  },
@@ -888,10 +918,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/honcho/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/honcho/package.json"
   ],
   "revision": "pending"
  },
@@ -903,10 +933,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/importance-unit/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/importance-unit/package.json"
   ],
   "revision": "pending"
  },
@@ -918,10 +948,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/infra/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/infra/package.json"
   ],
   "revision": "pending"
  },
@@ -933,10 +963,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:mcp/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:mcp/package.json"
   ],
   "revision": "pending"
  },
@@ -948,10 +978,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/memory/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/memory/package.json"
   ],
   "revision": "pending"
  },
@@ -963,10 +993,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/narrative-cluster/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/narrative-cluster/package.json"
   ],
   "revision": "pending"
  },
@@ -978,10 +1008,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/narrative-engine/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/narrative-engine/package.json"
   ],
   "revision": "pending"
  },
@@ -993,10 +1023,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/ontology-core/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/ontology-core/package.json"
   ],
   "revision": "pending"
  },
@@ -1008,10 +1038,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/perception-layer/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/perception-layer/package.json"
   ],
   "revision": "pending"
  },
@@ -1023,10 +1053,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/prompt-decomposition/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/prompt-decomposition/package.json"
   ],
   "revision": "pending"
  },
@@ -1038,10 +1068,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/relational-index/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/relational-index/package.json"
   ],
   "revision": "pending"
  },
@@ -1053,10 +1083,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/relational-query/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/relational-query/package.json"
   ],
   "revision": "pending"
  },
@@ -1068,10 +1098,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/session-reader/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/session-reader/package.json"
   ],
   "revision": "pending"
  },
@@ -1082,10 +1112,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/storage-provider/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/storage-provider/package.json"
   ],
   "revision": "pending"
  },
@@ -1097,10 +1127,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/transformation-tracker/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/transformation-tracker/package.json"
   ],
   "revision": "pending"
  },
@@ -1112,10 +1142,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:src/ui-components/package.json"
+   "jgwill/medicine-wheel@c59f3f543895:src/ui-components/package.json"
   ],
   "revision": "pending"
  },
@@ -1127,10 +1157,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/a2a-contracts/package.json"
+   "jgwill/Miadi@543cd877a822:packages/a2a-contracts/package.json"
   ],
   "revision": "pending"
  },
@@ -1141,10 +1171,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/annotate-core/package.json"
+   "jgwill/Miadi@543cd877a822:packages/annotate-core/package.json"
   ],
   "revision": "pending"
  },
@@ -1156,10 +1186,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/annotate-ui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/annotate-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -1171,10 +1201,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/attention-core/package.json"
+   "jgwill/Miadi@543cd877a822:packages/attention-core/package.json"
   ],
   "revision": "pending"
  },
@@ -1186,10 +1216,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/attention-ui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/attention-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -1200,10 +1230,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/authors-desk/package.json"
+   "jgwill/Miadi@543cd877a822:packages/authors-desk/package.json"
   ],
   "revision": "pending"
  },
@@ -1215,10 +1245,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ava8/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ava8/package.json"
   ],
   "revision": "pending"
  },
@@ -1230,10 +1260,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ava8-abcjs/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ava8-abcjs/package.json"
   ],
   "revision": "pending"
  },
@@ -1244,10 +1274,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ava8-atelier/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ava8-atelier/package.json"
   ],
   "revision": "pending"
  },
@@ -1259,10 +1289,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ava8-core/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ava8-core/package.json"
   ],
   "revision": "pending"
  },
@@ -1273,10 +1303,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ava8-measure/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ava8-measure/package.json"
   ],
   "revision": "pending"
  },
@@ -1288,10 +1318,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ava8-react/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ava8-react/package.json"
   ],
   "revision": "pending"
  },
@@ -1303,10 +1333,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/capture/package.json"
+   "jgwill/Miadi@543cd877a822:packages/capture/package.json"
   ],
   "revision": "pending"
  },
@@ -1318,10 +1348,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/capture-client/package.json"
+   "jgwill/Miadi@543cd877a822:packages/capture-client/package.json"
   ],
   "revision": "pending"
  },
@@ -1333,10 +1363,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/capture-service/package.json"
+   "jgwill/Miadi@543cd877a822:packages/capture-service/package.json"
   ],
   "revision": "pending"
  },
@@ -1347,10 +1377,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/capture-ui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/capture-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -1361,10 +1391,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/chronicle-tui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/chronicle-tui/package.json"
   ],
   "revision": "pending"
  },
@@ -1375,10 +1405,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/companion-ui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/companion-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -1390,10 +1420,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/connector/package.json"
+   "jgwill/Miadi@543cd877a822:packages/connector/package.json"
   ],
   "revision": "pending"
  },
@@ -1404,10 +1434,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/episode-capture/package.json"
+   "jgwill/Miadi@543cd877a822:packages/episode-capture/package.json"
   ],
   "revision": "pending"
  },
@@ -1419,10 +1449,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/episode-ui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/episode-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -1434,10 +1464,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/episode-vessel/package.json"
+   "jgwill/Miadi@543cd877a822:packages/episode-vessel/package.json"
   ],
   "revision": "pending"
  },
@@ -1449,10 +1479,25 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/episodic-memory-schema/package.json"
+   "jgwill/Miadi@543cd877a822:packages/episodic-memory-schema/package.json"
+  ],
+  "revision": "pending"
+ },
+ {
+  "nodeId": "capability:package-miadi-factory-runner",
+  "name": "@miadi/factory-runner",
+  "statement": "Opens an agent session for each brief in the Miadi factory queue: the brief format the connector writes, queue delivery, tmux session opening, a launcher per provider and its session-start steps (Remote Control for Claude Code). Runs on Ubuntu and Termux, configured by one file.",
+  "status": "clear",
+  "providedBy": [
+   "repository:jgwill/Miadi"
+  ],
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
+  "grounding": [
+   "jgwill/Miadi@543cd877a822:packages/factory-runner/package.json"
   ],
   "revision": "pending"
  },
@@ -1464,10 +1509,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/foundations/package.json"
+   "jgwill/Miadi@543cd877a822:packages/foundations/package.json"
   ],
   "revision": "pending"
  },
@@ -1478,10 +1523,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/foundations-wampum-narrative-engine/package.json"
+   "jgwill/Miadi@543cd877a822:packages/foundations-wampum-narrative-engine/package.json"
   ],
   "revision": "pending"
  },
@@ -1493,10 +1538,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/github-actions/package.json"
+   "jgwill/Miadi@543cd877a822:packages/github-actions/package.json"
   ],
   "revision": "pending"
  },
@@ -1507,25 +1552,40 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hello-world/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hello-world/package.json"
   ],
   "revision": "pending"
  },
  {
   "nodeId": "capability:package-miadi-hermes-conductor",
   "name": "@miadi/hermes-conductor",
-  "statement": "Lightweight multi-agent coordinator for Hermes-agent: board state, role nodes (Conductor / Builder / Reviewer / Scout), A2A contract-driven task routing, and multiplexer-friendly terminal event streams.",
+  "statement": "Lightweight multi-agent coordinator for Hermes-agent: board state, role nodes (Conductor / Builder / Reviewer / Scout), typed task routing, and multiplexer-friendly terminal event streams.",
   "status": "clear",
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hermes-conductor/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hermes-conductor/package.json"
+  ],
+  "revision": "pending"
+ },
+ {
+  "nodeId": "capability:package-miadi-hook-hermes-plugin",
+  "name": "@miadi/hook-hermes-plugin",
+  "statement": "Opt-in Hermes lifecycle adapter into @miadi/hooks-core, with Medicine Wheel-oriented installation.",
+  "status": "clear",
+  "providedBy": [
+   "repository:jgwill/Miadi"
+  ],
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
+  "grounding": [
+   "jgwill/Miadi@543cd877a822:packages/hook-hermes-plugin/package.json"
   ],
   "revision": "pending"
  },
@@ -1537,10 +1597,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hooks-artifact-composer/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hooks-artifact-composer/package.json"
   ],
   "revision": "pending"
  },
@@ -1552,10 +1612,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hooks-core/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hooks-core/package.json"
   ],
   "revision": "pending"
  },
@@ -1567,10 +1627,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hooks-gateway/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hooks-gateway/package.json"
   ],
   "revision": "pending"
  },
@@ -1582,10 +1642,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/hooks-interpreter/package.json"
+   "jgwill/Miadi@543cd877a822:packages/hooks-interpreter/package.json"
   ],
   "revision": "pending"
  },
@@ -1597,10 +1657,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/inquiry-weave/package.json"
+   "jgwill/Miadi@543cd877a822:packages/inquiry-weave/package.json"
   ],
   "revision": "pending"
  },
@@ -1611,10 +1671,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/jeremyai/package.json"
+   "jgwill/Miadi@543cd877a822:packages/jeremyai/package.json"
   ],
   "revision": "pending"
  },
@@ -1625,10 +1685,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/llmops/package.json"
+   "jgwill/Miadi@543cd877a822:packages/llmops/package.json"
   ],
   "revision": "pending"
  },
@@ -1640,10 +1700,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:mcp_server/package.json"
+   "jgwill/Miadi@543cd877a822:mcp_server/package.json"
   ],
   "revision": "pending"
  },
@@ -1655,10 +1715,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/miette-echo/package.json"
+   "jgwill/Miadi@543cd877a822:packages/miette-echo/package.json"
   ],
   "revision": "pending"
  },
@@ -1669,10 +1729,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/movement-conductor/package.json"
+   "jgwill/Miadi@543cd877a822:packages/movement-conductor/package.json"
   ],
   "revision": "pending"
  },
@@ -1684,10 +1744,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/musical-composition/package.json"
+   "jgwill/Miadi@543cd877a822:packages/musical-composition/package.json"
   ],
   "revision": "pending"
  },
@@ -1698,10 +1758,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/musical-composition-to-episode/package.json"
+   "jgwill/Miadi@543cd877a822:packages/musical-composition-to-episode/package.json"
   ],
   "revision": "pending"
  },
@@ -1713,10 +1773,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ncp-story-studio/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ncp-story-studio/package.json"
   ],
   "revision": "pending"
  },
@@ -1728,10 +1788,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/ncp-wampum-bridge/package.json"
+   "jgwill/Miadi@543cd877a822:packages/ncp-wampum-bridge/package.json"
   ],
   "revision": "pending"
  },
@@ -1743,10 +1803,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/node-service-kit/package.json"
+   "jgwill/Miadi@543cd877a822:packages/node-service-kit/package.json"
   ],
   "revision": "pending"
  },
@@ -1758,10 +1818,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/osc/package.json"
+   "jgwill/Miadi@543cd877a822:packages/osc/package.json"
   ],
   "revision": "pending"
  },
@@ -1773,10 +1833,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/plan-insight/package.json"
+   "jgwill/Miadi@543cd877a822:packages/plan-insight/package.json"
   ],
   "revision": "pending"
  },
@@ -1787,10 +1847,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:package.json"
+   "jgwill/Miadi@543cd877a822:package.json"
   ],
   "revision": "pending"
  },
@@ -1802,10 +1862,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/reference-ui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/reference-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -1816,10 +1876,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/relational-git-repository-mapper/package.json"
+   "jgwill/Miadi@543cd877a822:packages/relational-git-repository-mapper/package.json"
   ],
   "revision": "pending"
  },
@@ -1831,10 +1891,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/rispecs-builder/package.json"
+   "jgwill/Miadi@543cd877a822:packages/rispecs-builder/package.json"
   ],
   "revision": "pending"
  },
@@ -1846,10 +1906,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/songbird/package.json"
+   "jgwill/Miadi@543cd877a822:packages/songbird/package.json"
   ],
   "revision": "pending"
  },
@@ -1861,10 +1921,24 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/songbird-ui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/songbird-ui/package.json"
+  ],
+  "revision": "pending"
+ },
+ {
+  "nodeId": "capability:package-miadi-squares-ui",
+  "name": "@miadi/squares-ui",
+  "status": "needs-resolution",
+  "providedBy": [
+   "repository:jgwill/Miadi"
+  ],
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
+  "grounding": [
+   "jgwill/Miadi@543cd877a822:packages/squares-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -1876,10 +1950,25 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/stcbots/package.json"
+   "jgwill/Miadi@543cd877a822:packages/stcbots/package.json"
+  ],
+  "revision": "pending"
+ },
+ {
+  "nodeId": "capability:package-miadi-teachings",
+  "name": "@miadi/teachings",
+  "statement": "Teachings that explain how the Miadi Factory works, read from the teachings/ folder of each Chronicle episode, and the record of a person's request for one.",
+  "status": "clear",
+  "providedBy": [
+   "repository:jgwill/Miadi"
+  ],
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
+  "grounding": [
+   "jgwill/Miadi@543cd877a822:packages/teachings/package.json"
   ],
   "revision": "pending"
  },
@@ -1891,10 +1980,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/termux-motion/package.json"
+   "jgwill/Miadi@543cd877a822:packages/termux-motion/package.json"
   ],
   "revision": "pending"
  },
@@ -1906,10 +1995,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/tide/package.json"
+   "jgwill/Miadi@543cd877a822:packages/tide/package.json"
   ],
   "revision": "pending"
  },
@@ -1921,10 +2010,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/tide-contract/package.json"
+   "jgwill/Miadi@543cd877a822:packages/tide-contract/package.json"
   ],
   "revision": "pending"
  },
@@ -1936,10 +2025,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/tracing/package.json"
+   "jgwill/Miadi@543cd877a822:packages/tracing/package.json"
   ],
   "revision": "pending"
  },
@@ -1950,10 +2039,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/tracing-langfuse/package.json"
+   "jgwill/Miadi@543cd877a822:packages/tracing-langfuse/package.json"
   ],
   "revision": "pending"
  },
@@ -1965,10 +2054,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/transcription/package.json"
+   "jgwill/Miadi@543cd877a822:packages/transcription/package.json"
   ],
   "revision": "pending"
  },
@@ -1980,10 +2069,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/voice/package.json"
+   "jgwill/Miadi@543cd877a822:packages/voice/package.json"
   ],
   "revision": "pending"
  },
@@ -1995,10 +2084,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/voice-client/package.json"
+   "jgwill/Miadi@543cd877a822:packages/voice-client/package.json"
   ],
   "revision": "pending"
  },
@@ -2010,10 +2099,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/voice-mcp/package.json"
+   "jgwill/Miadi@543cd877a822:packages/voice-mcp/package.json"
   ],
   "revision": "pending"
  },
@@ -2025,10 +2114,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/wampum-narrative-engine/package.json"
+   "jgwill/Miadi@543cd877a822:packages/wampum-narrative-engine/package.json"
   ],
   "revision": "pending"
  },
@@ -2039,10 +2128,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/wampum-ui/package.json"
+   "jgwill/Miadi@543cd877a822:packages/wampum-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -2054,10 +2143,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/webweave/package.json"
+   "jgwill/Miadi@543cd877a822:packages/webweave/package.json"
   ],
   "revision": "pending"
  },
@@ -2069,10 +2158,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2084,10 +2173,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2098,10 +2187,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/chronicle-episode-kit-plugin/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/chronicle-episode-kit-plugin/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2112,10 +2201,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/chronicle-medicine-wheel/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/chronicle-medicine-wheel/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2127,10 +2216,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:.agents/skills/chronicle-reference/SKILL.md"
+   "jgwill/Miadi@543cd877a822:.agents/skills/chronicle-reference/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2142,10 +2231,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/coaiajs"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.002Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:43.329Z",
   "grounding": [
-   "jgwill/coaiajs@357ffa7a4734:skills/coaiajs/SKILL.md"
+   "jgwill/coaiajs@8af0b1dbedea:skills/coaiajs/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2156,10 +2245,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/deep-research/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/deep-research/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2171,11 +2260,11 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/foundations/skills/deep-research-foundations/SKILL.md",
-   "jgwill/Miadi@df8d3006fde2:skills/deep-research-foundations/SKILL.md"
+   "jgwill/Miadi@543cd877a822:packages/foundations/skills/deep-research-foundations/SKILL.md",
+   "jgwill/Miadi@543cd877a822:skills/deep-research-foundations/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2187,10 +2276,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2201,10 +2290,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/discrepancy-becomes-skill/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/discrepancy-becomes-skill/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2216,10 +2305,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2231,10 +2320,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2246,10 +2335,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2261,10 +2350,26 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/git-recovery/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/git-recovery/SKILL.md"
+  ],
+  "revision": "pending"
+ },
+ {
+  "nodeId": "capability:skill-hermes-conductor",
+  "name": "hermes-conductor",
+  "statement": "Drive @miadi/hermes-conductor to coordinate multiple agents — an in-process Board state machine, role nodes (Conductor / Builder / Reviewer / Scout), durable JSON snapshots, hooks-core terminal-event streams, and tmux/herdr multiplexer layouts. Use when embedding the conductor, driving its Board API, wiring role cycles, tailing terminal events, or running its CLI.",
+  "status": "clear",
+  "providedBy": [
+   "repository:jgwill/Miadi"
+  ],
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
+  "grounding": [
+   "jgwill/Miadi@543cd877a822:.claude/skills/hermes-conductor/SKILL.md",
+   "jgwill/Miadi@543cd877a822:packages/hermes-conductor/skills/hermes-conductor/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2276,10 +2381,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2291,10 +2396,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2306,10 +2411,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/local-transcription-intent/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/local-transcription-intent/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2320,10 +2425,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/medicine-wheel-upstream-delivery/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/medicine-wheel-upstream-delivery/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2335,10 +2440,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/miadi-annotation-ownership/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/miadi-annotation-ownership/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2349,10 +2454,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/miadi-factory-delivery/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/miadi-factory-delivery/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2364,10 +2469,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/creative/miadi-narrative-clustering-314/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/creative/miadi-narrative-clustering-314/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2379,10 +2484,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/miadi-package-truth/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/miadi-package-truth/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2393,10 +2498,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/miadi-python-env/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/miadi-python-env/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2408,10 +2513,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/software-development/miadi-python-typescript-parity-rise/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/software-development/miadi-python-typescript-parity-rise/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2422,10 +2527,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/review-service/skills/miadi-review/SKILL.md"
+   "jgwill/Miadi@543cd877a822:packages/review-service/skills/miadi-review/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2436,10 +2541,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/review-service/skills/miadi-review-academic-fields/SKILL.md"
+   "jgwill/Miadi@543cd877a822:packages/review-service/skills/miadi-review-academic-fields/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2450,10 +2555,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:packages/review-service/skills/miadi-review-internal-usage/SKILL.md"
+   "jgwill/Miadi@543cd877a822:packages/review-service/skills/miadi-review-internal-usage/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2464,10 +2569,24 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/miadi-service-ops/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/miadi-service-ops/SKILL.md"
+  ],
+  "revision": "pending"
+ },
+ {
+  "nodeId": "capability:skill-miadi-ui-signature",
+  "name": "miadi-ui-signature",
+  "status": "needs-resolution",
+  "providedBy": [
+   "repository:jgwill/Miadi"
+  ],
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
+  "grounding": [
+   "jgwill/Miadi@543cd877a822:skills/miadi-ui-signature/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2479,10 +2598,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2494,10 +2613,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2509,10 +2628,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2524,10 +2643,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2539,10 +2658,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/Miadi"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:34.683Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T18:00:48.116Z",
   "grounding": [
-   "jgwill/Miadi@df8d3006fde2:skills/software-development/swarm-conductor/SKILL.md"
+   "jgwill/Miadi@543cd877a822:skills/software-development/swarm-conductor/SKILL.md"
   ],
   "revision": "pending"
  },
@@ -2554,10 +2673,10 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "providedBy": [
    "repository:jgwill/medicine-wheel"
   ],
-  "statedBy": "miadi-repomap scan (mw-rwl-repo, claude-opus-5-5)",
-  "statedAt": "2026-11-01T14:00:35.992Z",
+  "statedBy": "mw-repomap scan",
+  "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@7733a347181f:cli/skills.ts"
+   "jgwill/medicine-wheel@c59f3f543895:cli/skills.ts"
   ],
   "revision": "pending"
  }
@@ -2568,452 +2687,467 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-medicine-wheel-app",
   "name": "@medicine-wheel/app",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ceremonial-diary": "^0.27.4",
-   "@medicine-wheel/ceremony-protocol": "^0.27.4",
-   "@medicine-wheel/community-identity": "^0.27.4",
-   "@medicine-wheel/community-review": "^0.27.4",
-   "@medicine-wheel/consent-lifecycle": "^0.27.4",
-   "@medicine-wheel/creative-orientation": "^0.27.4",
-   "@medicine-wheel/data-store": "^0.27.4",
-   "@medicine-wheel/data-store-postgres": "^0.27.4",
-   "@medicine-wheel/episode-ui": "^0.27.4",
-   "@medicine-wheel/episode-vessel": "^0.27.4",
-   "@medicine-wheel/events": "^0.27.4",
-   "@medicine-wheel/fire-keeper": "^0.27.4",
-   "@medicine-wheel/github-ceremony": "^0.27.4",
-   "@medicine-wheel/graph-viz": "^0.27.4",
-   "@medicine-wheel/honcho": "^0.27.4",
-   "@medicine-wheel/importance-unit": "^0.27.4",
-   "@medicine-wheel/mcp": "^4.27.4",
-   "@medicine-wheel/memory": "^0.27.4",
-   "@medicine-wheel/narrative-cluster": "^0.27.4",
-   "@medicine-wheel/narrative-engine": "^0.27.4",
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/perception-layer": "^0.27.4",
-   "@medicine-wheel/prompt-decomposition": "^0.27.4",
-   "@medicine-wheel/relational-index": "^0.27.4",
-   "@medicine-wheel/relational-query": "^0.27.4",
-   "@medicine-wheel/session-reader": "^0.27.4",
-   "@medicine-wheel/storage-provider": "^0.27.4",
-   "@medicine-wheel/transformation-tracker": "^0.27.4",
-   "@medicine-wheel/ui-components": "^0.27.4"
-  }
+   "@medicine-wheel/ceremonial-diary": "^0.27.10",
+   "@medicine-wheel/ceremony-protocol": "^0.27.10",
+   "@medicine-wheel/community-identity": "^0.27.10",
+   "@medicine-wheel/community-review": "^0.27.10",
+   "@medicine-wheel/consent-lifecycle": "^0.27.10",
+   "@medicine-wheel/creative-orientation": "^0.27.10",
+   "@medicine-wheel/data-store": "^0.27.10",
+   "@medicine-wheel/data-store-postgres": "^0.27.10",
+   "@medicine-wheel/episode-ui": "^0.27.10",
+   "@medicine-wheel/episode-vessel": "^0.27.10",
+   "@medicine-wheel/events": "^0.27.10",
+   "@medicine-wheel/fire-keeper": "^0.27.10",
+   "@medicine-wheel/github-ceremony": "^0.27.10",
+   "@medicine-wheel/graph-viz": "^0.27.10",
+   "@medicine-wheel/honcho": "^0.27.10",
+   "@medicine-wheel/importance-unit": "^0.27.10",
+   "@medicine-wheel/mcp": "^4.27.10",
+   "@medicine-wheel/memory": "^0.27.10",
+   "@medicine-wheel/narrative-cluster": "^0.27.10",
+   "@medicine-wheel/narrative-engine": "^0.27.10",
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/perception-layer": "^0.27.10",
+   "@medicine-wheel/prompt-decomposition": "^0.27.10",
+   "@medicine-wheel/relational-index": "^0.27.10",
+   "@medicine-wheel/relational-query": "^0.27.10",
+   "@medicine-wheel/session-reader": "^0.27.10",
+   "@medicine-wheel/storage-provider": "^0.27.10",
+   "@medicine-wheel/transformation-tracker": "^0.27.10",
+   "@medicine-wheel/ui-components": "^0.27.10"
+  },
+  "bins": [
+   "mw",
+   "mwsrv"
+  ]
  },
  {
   "capability": "capability:package-medicine-wheel-brainstorming",
   "name": "@medicine-wheel/brainstorming",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/brainstorming/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/creative-orientation": "^0.27.4"
+   "@medicine-wheel/creative-orientation": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-capabilities",
   "name": "@medicine-wheel/capabilities",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/capabilities/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/infra": "^0.27.4",
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/infra": "^0.27.10",
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-ceremonial-diary",
   "name": "@medicine-wheel/ceremonial-diary",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/ceremonial-diary/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/storage-provider": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/storage-provider": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-ceremony-protocol",
   "name": "@medicine-wheel/ceremony-protocol",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/ceremony-protocol/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-client",
   "name": "@medicine-wheel/client",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/client/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/memory": "^0.27.4",
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/storage-provider": "^0.27.4"
+   "@medicine-wheel/memory": "^0.27.10",
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/storage-provider": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-community-identity",
   "name": "@medicine-wheel/community-identity",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/community-identity/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-community-review",
   "name": "@medicine-wheel/community-review",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/community-review/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/ceremony-protocol": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/ceremony-protocol": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-consent-lifecycle",
   "name": "@medicine-wheel/consent-lifecycle",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/consent-lifecycle/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/ceremony-protocol": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/ceremony-protocol": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-creative-orientation",
   "name": "@medicine-wheel/creative-orientation",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/creative-orientation/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-creative-problem-solving",
   "name": "@medicine-wheel/creative-problem-solving",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/creative-problem-solving/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/creative-orientation": "^0.27.4"
+   "@medicine-wheel/creative-orientation": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-data-store",
   "name": "@medicine-wheel/data-store",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/data-store/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-data-store-postgres",
   "name": "@medicine-wheel/data-store-postgres",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/data-store-postgres/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-developer-repository-mapping",
   "name": "@medicine-wheel/developer-repository-mapping",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/developer-repository-mapping/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/capabilities": "^0.27.4",
-   "@medicine-wheel/ontology-core": "^0.27.4"
-  }
+   "@medicine-wheel/capabilities": "^0.27.10",
+   "@medicine-wheel/ontology-core": "^0.27.10"
+  },
+  "bins": [
+   "mw-repomap"
+  ]
  },
  {
   "capability": "capability:package-medicine-wheel-episode-ui",
   "name": "@medicine-wheel/episode-ui",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/episode-ui/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-episode-vessel",
   "name": "@medicine-wheel/episode-vessel",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/episode-vessel/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-events",
   "name": "@medicine-wheel/events",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/events/package.json",
-  "commit": "7733a347181f",
-  "dependsOn": {}
+  "commit": "c59f3f543895",
+  "dependsOn": {},
+  "bins": [
+   "mw-events"
+  ]
  },
  {
   "capability": "capability:package-medicine-wheel-fire-keeper",
   "name": "@medicine-wheel/fire-keeper",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/fire-keeper/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/ceremony-protocol": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/ceremony-protocol": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-gap-analysis",
   "name": "@medicine-wheel/gap-analysis",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/gap-analysis/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/creative-orientation": "^0.27.4"
+   "@medicine-wheel/creative-orientation": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-github-ceremony",
   "name": "@medicine-wheel/github-ceremony",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/github-ceremony/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/storage-provider": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/storage-provider": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-graph-viz",
   "name": "@medicine-wheel/graph-viz",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/graph-viz/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-honcho",
   "name": "@medicine-wheel/honcho",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/honcho/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/memory": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/memory": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-importance-unit",
   "name": "@medicine-wheel/importance-unit",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/importance-unit/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-infra",
   "name": "@medicine-wheel/infra",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/infra/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-mcp",
   "name": "@medicine-wheel/mcp",
-  "version": "4.27.4",
+  "version": "4.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "mcp/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ceremony-protocol": "^0.27.4",
-   "@medicine-wheel/community-review": "^0.27.4",
-   "@medicine-wheel/consent-lifecycle": "^0.27.4",
-   "@medicine-wheel/creative-orientation": "^0.27.4",
-   "@medicine-wheel/events": "^0.27.4",
-   "@medicine-wheel/fire-keeper": "^0.27.4",
-   "@medicine-wheel/gap-analysis": "^0.27.4",
-   "@medicine-wheel/graph-viz": "^0.27.4",
-   "@medicine-wheel/honcho": "^0.27.4",
-   "@medicine-wheel/importance-unit": "^0.27.4",
-   "@medicine-wheel/infra": "^0.27.4",
-   "@medicine-wheel/memory": "^0.27.4",
-   "@medicine-wheel/narrative-engine": "^0.27.4",
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/prompt-decomposition": "^0.27.4",
-   "@medicine-wheel/relational-index": "^0.27.4",
-   "@medicine-wheel/relational-query": "^0.27.4",
-   "@medicine-wheel/session-reader": "^0.27.4",
-   "@medicine-wheel/transformation-tracker": "^0.27.4",
-   "@medicine-wheel/ui-components": "^0.27.4"
-  }
+   "@medicine-wheel/ceremony-protocol": "^0.27.10",
+   "@medicine-wheel/community-review": "^0.27.10",
+   "@medicine-wheel/consent-lifecycle": "^0.27.10",
+   "@medicine-wheel/creative-orientation": "^0.27.10",
+   "@medicine-wheel/events": "^0.27.10",
+   "@medicine-wheel/fire-keeper": "^0.27.10",
+   "@medicine-wheel/gap-analysis": "^0.27.10",
+   "@medicine-wheel/graph-viz": "^0.27.10",
+   "@medicine-wheel/honcho": "^0.27.10",
+   "@medicine-wheel/importance-unit": "^0.27.10",
+   "@medicine-wheel/infra": "^0.27.10",
+   "@medicine-wheel/memory": "^0.27.10",
+   "@medicine-wheel/narrative-engine": "^0.27.10",
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/prompt-decomposition": "^0.27.10",
+   "@medicine-wheel/relational-index": "^0.27.10",
+   "@medicine-wheel/relational-query": "^0.27.10",
+   "@medicine-wheel/session-reader": "^0.27.10",
+   "@medicine-wheel/transformation-tracker": "^0.27.10",
+   "@medicine-wheel/ui-components": "^0.27.10"
+  },
+  "bins": [
+   "medicine-wheel-mcp"
+  ]
  },
  {
   "capability": "capability:package-medicine-wheel-memory",
   "name": "@medicine-wheel/memory",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/memory/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-narrative-cluster",
   "name": "@medicine-wheel/narrative-cluster",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/narrative-cluster/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-narrative-engine",
   "name": "@medicine-wheel/narrative-engine",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/narrative-engine/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-ontology-core",
   "name": "@medicine-wheel/ontology-core",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/ontology-core/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-perception-layer",
   "name": "@medicine-wheel/perception-layer",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/perception-layer/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-prompt-decomposition",
   "name": "@medicine-wheel/prompt-decomposition",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/prompt-decomposition/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-relational-index",
   "name": "@medicine-wheel/relational-index",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/relational-index/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-relational-query",
   "name": "@medicine-wheel/relational-query",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/relational-query/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-session-reader",
   "name": "@medicine-wheel/session-reader",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/session-reader/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-storage-provider",
   "name": "@medicine-wheel/storage-provider",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/storage-provider/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/memory": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-transformation-tracker",
   "name": "@medicine-wheel/transformation-tracker",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/transformation-tracker/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4",
-   "@medicine-wheel/ceremony-protocol": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/ceremony-protocol": "^0.27.10"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-ui-components",
   "name": "@medicine-wheel/ui-components",
-  "version": "0.27.4",
+  "version": "0.27.10",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/ui-components/package.json",
-  "commit": "7733a347181f",
+  "commit": "c59f3f543895",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.4"
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/memory": "^0.27.10"
   }
  },
  {
@@ -3022,7 +3156,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/a2a-contracts/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3031,7 +3165,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.5.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/annotate-core/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3040,7 +3174,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.5.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/annotate-ui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/annotate-core": "workspace:^"
   }
@@ -3051,7 +3185,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/attention-core/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3060,7 +3194,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.3.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/attention-ui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/attention-core": "workspace:^"
   }
@@ -3071,7 +3205,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.5.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/authors-desk/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ncp-story-studio": ">=0.8.1",
    "@miadi/inquiry-weave": "workspace:^"
@@ -3083,14 +3217,17 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.4.3",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/ava8/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ava8-abcjs": "workspace:*",
    "@miadi/ava8-atelier": "workspace:*",
    "@miadi/ava8-core": "workspace:*",
    "@miadi/ava8-measure": "workspace:*",
    "@miadi/ava8-react": "workspace:*"
-  }
+  },
+  "bins": [
+   "ava8"
+  ]
  },
  {
   "capability": "capability:package-miadi-ava8-abcjs",
@@ -3098,7 +3235,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.4.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/ava8-abcjs/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ava8-core": "workspace:*"
   }
@@ -3109,7 +3246,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/ava8-atelier/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3118,7 +3255,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.4.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/ava8-core/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3127,7 +3264,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.3",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/ava8-measure/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ava8-atelier": "workspace:*"
   }
@@ -3138,7 +3275,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.4.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/ava8-react/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ava8-abcjs": "workspace:*",
    "@miadi/ava8-core": "workspace:*"
@@ -3150,7 +3287,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.2.6",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/capture/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/episodic-memory-schema": "workspace:^"
   }
@@ -3161,7 +3298,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.2.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/capture-client/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/capture": "workspace:^"
   }
@@ -3172,7 +3309,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.3.5",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/capture-service/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/capture": "workspace:^",
    "@miadi/capture-client": "workspace:^",
@@ -3180,7 +3317,10 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
    "@miadi/episodic-memory-schema": "workspace:^",
    "@miadi/node-service-kit": "workspace:^",
    "@miadi/transcription": "workspace:^"
-  }
+  },
+  "bins": [
+   "miadi-capture-service"
+  ]
  },
  {
   "capability": "capability:package-miadi-capture-ui",
@@ -3188,7 +3328,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.2.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/capture-ui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/capture": "workspace:^",
    "@miadi/capture-client": "workspace:^"
@@ -3197,17 +3337,21 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-miadi-chronicle-tui",
   "name": "@miadi/chronicle-tui",
-  "version": "0.22.0",
+  "version": "0.23.3",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/chronicle-tui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/attention-core": "workspace:*",
    "@miadi/episode-vessel": "workspace:*",
    "@miadi/episodic-memory-schema": "workspace:*",
    "@miadi/hooks-interpreter": "workspace:*",
    "@miadi/inquiry-weave": "workspace:*"
-  }
+  },
+  "bins": [
+   "miadi-chronicle",
+   "mct"
+  ]
  },
  {
   "capability": "capability:package-miadi-companion-ui",
@@ -3215,20 +3359,23 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.4.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/companion-ui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-miadi-connector",
   "name": "@miadi/connector",
-  "version": "0.1.10",
+  "version": "0.1.31",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/connector/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/inquiry-weave": "workspace:*",
    "@miadi/node-service-kit": "workspace:*"
-  }
+  },
+  "bins": [
+   "miadi-connector"
+  ]
  },
  {
   "capability": "capability:package-miadi-episode-capture",
@@ -3236,12 +3383,15 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.6",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/episode-capture/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/capture": "workspace:^",
    "@miadi/episodic-memory-schema": "workspace:^",
    "@miadi/transcription": "workspace:^"
-  }
+  },
+  "bins": [
+   "miadi-episode-capture"
+  ]
  },
  {
   "capability": "capability:package-miadi-episode-ui",
@@ -3249,7 +3399,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.7.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/episode-ui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@medicine-wheel/episode-ui": "^0.25.0"
   }
@@ -3260,7 +3410,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.5.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/episode-vessel/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@medicine-wheel/episode-vessel": "^0.25.0"
   }
@@ -3268,11 +3418,23 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-miadi-episodic-memory-schema",
   "name": "@miadi/episodic-memory-schema",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/episodic-memory-schema/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
+ },
+ {
+  "capability": "capability:package-miadi-factory-runner",
+  "name": "@miadi/factory-runner",
+  "version": "0.1.5",
+  "repository": "repository:jgwill/Miadi",
+  "path": "packages/factory-runner/package.json",
+  "commit": "543cd877a822",
+  "dependsOn": {},
+  "bins": [
+   "miadi-factory-runner"
+  ]
  },
  {
   "capability": "capability:package-miadi-foundations",
@@ -3280,8 +3442,11 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.17",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/foundations/package.json",
-  "commit": "df8d3006fde2",
-  "dependsOn": {}
+  "commit": "543cd877a822",
+  "dependsOn": {},
+  "bins": [
+   "miadi-foundations"
+  ]
  },
  {
   "capability": "capability:package-miadi-foundations-wampum-narrative-engine",
@@ -3289,7 +3454,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/foundations-wampum-narrative-engine/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3298,7 +3463,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/github-actions/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3307,19 +3472,38 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "1.0.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/hello-world/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-miadi-hermes-conductor",
   "name": "@miadi/hermes-conductor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/hermes-conductor/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/hooks-core": "^0.5.2"
-  }
+  },
+  "bins": [
+   "hermes-conductor"
+  ]
+ },
+ {
+  "capability": "capability:package-miadi-hook-hermes-plugin",
+  "name": "@miadi/hook-hermes-plugin",
+  "version": "0.1.0",
+  "repository": "repository:jgwill/Miadi",
+  "path": "packages/hook-hermes-plugin/package.json",
+  "commit": "543cd877a822",
+  "dependsOn": {
+   "@medicine-wheel/brainstorming": "0.5.4",
+   "@medicine-wheel/creative-problem-solving": "0.5.4",
+   "@miadi/hooks-core": "0.5.0"
+  },
+  "bins": [
+   "miadi-hermes-hook-plugin"
+  ]
  },
  {
   "capability": "capability:package-miadi-hooks-artifact-composer",
@@ -3327,8 +3511,11 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/hooks-artifact-composer/package.json",
-  "commit": "df8d3006fde2",
-  "dependsOn": {}
+  "commit": "543cd877a822",
+  "dependsOn": {},
+  "bins": [
+   "hooks-artifact-composer"
+  ]
  },
  {
   "capability": "capability:package-miadi-hooks-core",
@@ -3336,8 +3523,11 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.5.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/hooks-core/package.json",
-  "commit": "df8d3006fde2",
-  "dependsOn": {}
+  "commit": "543cd877a822",
+  "dependsOn": {},
+  "bins": [
+   "miadi-hooks"
+  ]
  },
  {
   "capability": "capability:package-miadi-hooks-gateway",
@@ -3345,7 +3535,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/hooks-gateway/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/hooks-core": "^0.5.2"
   }
@@ -3356,21 +3546,28 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.9.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/hooks-interpreter/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/hooks-core": "^0.5.2"
-  }
+  },
+  "bins": [
+   "miadi-hooks-interpret"
+  ]
  },
  {
   "capability": "capability:package-miadi-inquiry-weave",
   "name": "@miadi/inquiry-weave",
-  "version": "0.18.5",
+  "version": "0.18.12",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/inquiry-weave/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/episodic-memory-schema": "workspace:^"
-  }
+  },
+  "bins": [
+   "inquiry-weave",
+   "inquiry-weave-mcp"
+  ]
  },
  {
   "capability": "capability:package-miadi-jeremyai",
@@ -3378,7 +3575,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.2.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/jeremyai/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ava8": "^0.4.3",
    "@miadi/ava8-abcjs": "^0.4.2",
@@ -3391,14 +3588,17 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-miadi-llmops",
   "name": "@miadi/llmops",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/llmops/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/tracing": "workspace:^",
    "@miadi/tracing-langfuse": "workspace:^"
-  }
+  },
+  "bins": [
+   "llmops"
+  ]
  },
  {
   "capability": "capability:package-miadi-mcp",
@@ -3406,8 +3606,12 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "1.5.0",
   "repository": "repository:jgwill/Miadi",
   "path": "mcp_server/package.json",
-  "commit": "df8d3006fde2",
-  "dependsOn": {}
+  "commit": "543cd877a822",
+  "dependsOn": {},
+  "bins": [
+   "miadi-mcp",
+   "miadi-mcp-remote"
+  ]
  },
  {
   "capability": "capability:package-miadi-miette-echo",
@@ -3415,7 +3619,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/miette-echo/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3424,7 +3628,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.3.7",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/movement-conductor/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ava8-measure": "workspace:*",
    "@miadi/capture": "workspace:*",
@@ -3434,10 +3638,10 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-miadi-musical-composition",
   "name": "@miadi/musical-composition",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/musical-composition/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ava8-measure": "workspace:^",
    "@miadi/node-service-kit": "workspace:^"
@@ -3446,14 +3650,17 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-miadi-musical-composition-to-episode",
   "name": "@miadi/musical-composition-to-episode",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/musical-composition-to-episode/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/episodic-memory-schema": "workspace:^",
    "@miadi/inquiry-weave": "workspace:^"
-  }
+  },
+  "bins": [
+   "musical-composition-to-episode"
+  ]
  },
  {
   "capability": "capability:package-miadi-ncp-story-studio",
@@ -3461,7 +3668,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.8.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/ncp-story-studio/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3470,7 +3677,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/ncp-wampum-bridge/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ncp-story-studio": "^0.8.0",
    "@miadi/wampum-narrative-engine": "^0.1.0"
@@ -3482,7 +3689,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/node-service-kit/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3491,7 +3698,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/osc/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3500,19 +3707,22 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.3.9",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/plan-insight/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/episodic-memory-schema": "workspace:^",
    "@miadi/hooks-core": "^0.5.2"
-  }
+  },
+  "bins": [
+   "plan-insight-register"
+  ]
  },
  {
   "capability": "capability:package-miadi-reference-ui",
   "name": "@miadi/reference-ui",
-  "version": "0.2.4",
+  "version": "0.2.6",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/reference-ui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/inquiry-weave": "workspace:^"
   }
@@ -3520,15 +3730,18 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-miadi-relational-git-repository-mapper",
   "name": "@miadi/relational-git-repository-mapper",
-  "version": "0.5.0",
+  "version": "0.5.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/relational-git-repository-mapper/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
-   "@medicine-wheel/capabilities": "^0.27.3",
-   "@medicine-wheel/developer-repository-mapping": "^0.27.3",
+   "@medicine-wheel/capabilities": "^0.27.10",
+   "@medicine-wheel/developer-repository-mapping": "^0.27.10",
    "@miadi/hooks-interpreter": "workspace:^"
-  }
+  },
+  "bins": [
+   "miadi-repomap"
+  ]
  },
  {
   "capability": "capability:package-miadi-rispecs-builder",
@@ -3536,16 +3749,20 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/rispecs-builder/package.json",
-  "commit": "df8d3006fde2",
-  "dependsOn": {}
+  "commit": "543cd877a822",
+  "dependsOn": {},
+  "bins": [
+   "miadi-rispecs-builder",
+   "miadi-rispecs-builder-mcp"
+  ]
  },
  {
   "capability": "capability:package-miadi-songbird",
   "name": "@miadi/songbird",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/songbird/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/ava8-core": "workspace:^",
    "@miadi/ava8-measure": "workspace:^"
@@ -3554,13 +3771,22 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-miadi-songbird-ui",
   "name": "@miadi/songbird-ui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/songbird-ui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/songbird": "workspace:^"
   }
+ },
+ {
+  "capability": "capability:package-miadi-squares-ui",
+  "name": "@miadi/squares-ui",
+  "version": "0.1.0",
+  "repository": "repository:jgwill/Miadi",
+  "path": "packages/squares-ui/package.json",
+  "commit": "543cd877a822",
+  "dependsOn": {}
  },
  {
   "capability": "capability:package-miadi-stcbots",
@@ -3568,7 +3794,16 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/stcbots/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
+  "dependsOn": {}
+ },
+ {
+  "capability": "capability:package-miadi-teachings",
+  "name": "@miadi/teachings",
+  "version": "0.1.0",
+  "repository": "repository:jgwill/Miadi",
+  "path": "packages/teachings/package.json",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3577,18 +3812,21 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.2.7",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/termux-motion/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/movement-conductor": "workspace:*"
-  }
+  },
+  "bins": [
+   "termux-motion-send"
+  ]
  },
  {
   "capability": "capability:package-miadi-tide",
   "name": "@miadi/tide",
-  "version": "0.6.9",
+  "version": "0.6.14",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/tide/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/annotate-core": "workspace:^",
    "@miadi/tide-contract": "0.3.5"
@@ -3600,7 +3838,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.3.5",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/tide-contract/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3609,7 +3847,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.2",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/tracing/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/episodic-memory-schema": "workspace:^"
   }
@@ -3620,7 +3858,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.3.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/tracing-langfuse/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/tracing": "workspace:^"
   }
@@ -3631,27 +3869,30 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.3.6",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/transcription/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/episodic-memory-schema": "workspace:^"
-  }
+  },
+  "bins": [
+   "miadi-transcription"
+  ]
  },
  {
   "capability": "capability:package-miadi-voice",
   "name": "@miadi/voice",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/voice/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-miadi-voice-client",
   "name": "@miadi/voice-client",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/voice-client/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/voice": "workspace:*"
   }
@@ -3659,14 +3900,17 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-miadi-voice-mcp",
   "name": "@miadi/voice-mcp",
-  "version": "0.4.5",
+  "version": "0.5.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/voice-mcp/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/voice": "workspace:*",
    "@miadi/voice-client": "workspace:*"
-  }
+  },
+  "bins": [
+   "miadi-voice-mcp"
+  ]
  },
  {
   "capability": "capability:package-miadi-wampum-narrative-engine",
@@ -3674,7 +3918,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/wampum-narrative-engine/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3683,7 +3927,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.0",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/wampum-ui/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
    "@miadi/wampum-narrative-engine": "workspace:^"
   }
@@ -3694,7 +3938,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.1.1",
   "repository": "repository:jgwill/Miadi",
   "path": "packages/webweave/package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {}
  },
  {
@@ -3703,8 +3947,12 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.26.1",
   "repository": "repository:avadisabelle/coaia-narrative",
   "path": "package.json",
-  "commit": "6e64021e9e2e",
-  "dependsOn": {}
+  "commit": "6c64f4cdb3e4",
+  "dependsOn": {},
+  "bins": [
+   "coaia-narrative",
+   "cnarrative"
+  ]
  },
  {
   "capability": "capability:package-coaiajs",
@@ -3712,8 +3960,13 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.9.2",
   "repository": "repository:jgwill/coaiajs",
   "path": "package.json",
-  "commit": "357ffa7a4734",
-  "dependsOn": {}
+  "commit": "8af0b1dbedea",
+  "dependsOn": {},
+  "bins": [
+   "coaia",
+   "coaiajs-mcp",
+   "coaiajs-media-proxy"
+  ]
  },
  {
   "capability": "capability:package-miadi-project",
@@ -3721,34 +3974,35 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
   "version": "0.3.2",
   "repository": "repository:jgwill/Miadi",
   "path": "package.json",
-  "commit": "df8d3006fde2",
+  "commit": "543cd877a822",
   "dependsOn": {
-   "@medicine-wheel/app": "^0.27.3",
-   "@medicine-wheel/brainstorming": "^0.27.3",
-   "@medicine-wheel/ceremonial-diary": "^0.27.3",
-   "@medicine-wheel/ceremony-protocol": "^0.27.3",
-   "@medicine-wheel/client": "^0.27.3",
-   "@medicine-wheel/community-identity": "^0.27.3",
-   "@medicine-wheel/community-review": "^0.27.3",
-   "@medicine-wheel/consent-lifecycle": "^0.27.3",
-   "@medicine-wheel/creative-problem-solving": "^0.27.3",
-   "@medicine-wheel/data-store": "^0.27.3",
-   "@medicine-wheel/data-store-postgres": "^0.27.3",
-   "@medicine-wheel/fire-keeper": "^0.27.3",
-   "@medicine-wheel/github-ceremony": "^0.27.3",
-   "@medicine-wheel/graph-viz": "^0.27.3",
-   "@medicine-wheel/importance-unit": "^0.27.3",
-   "@medicine-wheel/narrative-cluster": "^0.27.3",
-   "@medicine-wheel/narrative-engine": "^0.27.3",
-   "@medicine-wheel/ontology-core": "^0.27.3",
-   "@medicine-wheel/perception-layer": "^0.27.3",
-   "@medicine-wheel/prompt-decomposition": "^0.27.3",
-   "@medicine-wheel/relational-index": "^0.27.3",
-   "@medicine-wheel/relational-query": "^0.27.3",
-   "@medicine-wheel/session-reader": "^0.27.3",
-   "@medicine-wheel/storage-provider": "^0.27.3",
-   "@medicine-wheel/transformation-tracker": "^0.27.3",
-   "@medicine-wheel/ui-components": "^0.27.3",
+   "@medicine-wheel/app": "^0.27.10",
+   "@medicine-wheel/brainstorming": "^0.27.10",
+   "@medicine-wheel/ceremonial-diary": "^0.27.10",
+   "@medicine-wheel/ceremony-protocol": "^0.27.10",
+   "@medicine-wheel/client": "^0.27.10",
+   "@medicine-wheel/community-identity": "^0.27.10",
+   "@medicine-wheel/community-review": "^0.27.10",
+   "@medicine-wheel/consent-lifecycle": "^0.27.10",
+   "@medicine-wheel/creative-problem-solving": "^0.27.10",
+   "@medicine-wheel/data-store": "^0.27.10",
+   "@medicine-wheel/data-store-postgres": "^0.27.10",
+   "@medicine-wheel/fire-keeper": "^0.27.10",
+   "@medicine-wheel/github-ceremony": "^0.27.10",
+   "@medicine-wheel/graph-viz": "^0.27.10",
+   "@medicine-wheel/importance-unit": "^0.27.10",
+   "@medicine-wheel/memory": "^0.27.10",
+   "@medicine-wheel/narrative-cluster": "^0.27.10",
+   "@medicine-wheel/narrative-engine": "^0.27.10",
+   "@medicine-wheel/ontology-core": "^0.27.10",
+   "@medicine-wheel/perception-layer": "^0.27.10",
+   "@medicine-wheel/prompt-decomposition": "^0.27.10",
+   "@medicine-wheel/relational-index": "^0.27.10",
+   "@medicine-wheel/relational-query": "^0.27.10",
+   "@medicine-wheel/session-reader": "^0.27.10",
+   "@medicine-wheel/storage-provider": "^0.27.10",
+   "@medicine-wheel/transformation-tracker": "^0.27.10",
+   "@medicine-wheel/ui-components": "^0.27.10",
    "@miadi/annotate-core": "workspace:*",
    "@miadi/annotate-ui": "workspace:*",
    "@miadi/attention-ui": "workspace:*",
@@ -3769,6 +4023,7 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
    "@miadi/ncp-wampum-bridge": "^0.1.1",
    "@miadi/reference-ui": "workspace:*",
    "@miadi/relational-git-repository-mapper": "workspace:*",
+   "@miadi/squares-ui": "workspace:*",
    "@miadi/tide": "workspace:*",
    "@miadi/tide-contract": "workspace:*",
    "@miadi/tracing": "workspace:*",

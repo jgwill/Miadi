@@ -110,6 +110,10 @@ test("a reference that names no episode opens nothing", () => {
   assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126"), [], diagramExists), null)
 })
 
+test("an episode's capabilities open its room on the Capabilities card (Episode 568)", () => {
+  assert.equal(open("miadi-chronicle://126/capabilities"), `${ROOM_126}#capabilities`)
+})
+
 test("an episode's foundations open its room; a topic opens the packet's README (jgwill/Miadi#713)", () => {
   assert.equal(open("miadi-chronicle:126/foundations"), ROOM_126)
   assert.equal(open("miadi-chronicle:126/foundations/screenwalk"), `${ROOM_126}?file=foundations%2Fscreenwalk%2FREADME.md`)

@@ -82,7 +82,11 @@ miadi-repomap capabilities                          # every capability, and who 
 miadi-repomap scan <clone>... --by "<who>"          # read a clone's default branch, print JSONL rows
 ```
 
-`scan` reads a repository's default branch (`origin/HEAD`) from git objects, never its
+`scan` takes a repository's own `.miadi/capabilities.jsonl` first when the commit holds one,
+merged with what the commit's files say. Anyone writes that file with
+`npx @medicine-wheel/developer-repository-mapping capabilities scan --write`, which is where the
+scan now lives, so it runs without the Factory. `scan` reads a repository's default branch
+(`origin/HEAD`) from git objects, never its
 working tree, so a clone on another branch or with edits of its own reads the same. It reads
 the packages the repository declares (`workspaces`, or `pnpm-workspace.yaml`), each
 package's `bin`, and every `SKILL.md` outside `node_modules` and archives. A statement is the
@@ -139,6 +143,7 @@ name them (`miadi-chronicle://<number>`), linked to the chronicle page.
 | `MIADI_REPOSITORY_LINEAGE` | none | a lineage JSONL read before the shipped rows |
 | `MIADI_REPOSITORY_CAPABILITIES` | none | a capability JSONL read before the shipped rows |
 | `MIADI_REPOSITORY_HOSTS` | none | a where JSONL (`where --write`) read before the shipped readings |
+| `MIADI_REPOSITORY_PACKAGES` | none | a package readings JSONL (`mw-repomap capabilities map --packages`) read before the shipped ones |
 | `MIADI_HOST_GIT_ROOTS` | `/srv/git` | where `where` looks for bare repositories, colon-separated |
 
 ## CLI
