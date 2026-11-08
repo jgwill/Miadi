@@ -11,6 +11,15 @@
 export { HOP_SECONDS, NOTE_NAMES, centsOffPitch, histogramOfNotes, hzOfMidi, keyFromNotes, type PitchedNote } from "./key.js"
 export { micErrorMessage, openMicrophone, pickRecorderFormat } from "./microphone.js"
 export {
+  createNoteSteadier,
+  listenToPitch,
+  readLiveNote,
+  type LiveNote,
+  type NoteSteadier,
+  type PitchListener,
+  type PitchListenerOptions,
+} from "./live.js"
+export {
   httpSongbirdTransport,
   type AnalyzedNote,
   type HttpSongbirdRoutes,

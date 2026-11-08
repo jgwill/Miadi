@@ -69,8 +69,7 @@ fi
 # new-branch push) otherwise race on refs and the working tree, producing
 # "cannot lock ref 'refs/remotes/origin/main'" and a misleading
 # "local changes would be overwritten" abort whose "local changes" are only the
-# other process's in-flight checkout. We never run `git reset --hard` or
-# `git clean`: tracked local changes always cause a safe skip, never a forced update.
+# other process's in-flight checkout. The update itself is lib/pull-checked-out.sh.
 GIT_LOCK_DIR="/tmp/miadi-webhook-git-locks"
 mkdir -p "$GIT_LOCK_DIR" 2>/dev/null
 LOCK_FILE="$GIT_LOCK_DIR/$(echo "$REPO_FULL_NAME" | tr '/' '_').lock"
@@ -98,26 +97,6 @@ LOCK_FILE="$GIT_LOCK_DIR/$(echo "$REPO_FULL_NAME" | tr '/' '_').lock"
   [ -d "$CLONE_PATH" ] || exit 0
   cd "$CLONE_PATH" || exit 0
 
-  # Guard: never overwrite tracked local changes (no reset --hard, ever).
-  DIRTY_STATUS=$(sudo -u "$GIT_USER" git status --porcelain 2>/dev/null)
-  BLOCKING_STATUS=$(printf '%s\n' "$DIRTY_STATUS" | grep -v '^?? ' || true)
-  UNTRACKED_STATUS=$(printf '%s\n' "$DIRTY_STATUS" | grep '^?? ' || true)
-
-  if [ -n "$BLOCKING_STATUS" ]; then
-    echo "⚠️ Repository has tracked local changes; skipping auto-update to avoid overwriting work" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    echo "$BLOCKING_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    if [ -n "$UNTRACKED_STATUS" ]; then
-      echo "ⓘ Untracked files are present but were not the reason for skipping:" | tee -a "$WEBHOOK_OUTPUT_FILE"
-      echo "$UNTRACKED_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    fi
-    exit 0
-  fi
-
-  if [ -n "$UNTRACKED_STATUS" ]; then
-    echo "ⓘ Repository has untracked files; preserving them and attempting fast-forward update" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    echo "$UNTRACKED_STATUS" | tee -a "$WEBHOOK_OUTPUT_FILE"
-  fi
-
   # Update remote-tracking refs only — this never touches the working tree.
   sudo -u "$GIT_USER" git fetch --prune origin 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
   FETCH_RESULT=${PIPESTATUS[0]}
@@ -130,14 +109,9 @@ LOCK_FILE="$GIT_LOCK_DIR/$(echo "$REPO_FULL_NAME" | tr '/' '_').lock"
     # the working tree is intentionally left untouched (no cross-branch checkout).
     echo "ⓘ Push targeted '$BRANCH'; '$CURRENT_BRANCH' is checked out — fetched refs only, working tree untouched" | tee -a "$WEBHOOK_OUTPUT_FILE"
   else
-    # Fast-forward the checked-out branch only; --ff-only refuses to rewrite history
-    # and fails cleanly (no reset) if a fast-forward is not possible.
-    sudo -u "$GIT_USER" git merge --ff-only "origin/$CURRENT_BRANCH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
-    if [ "${PIPESTATUS[0]}" -eq 0 ]; then
-      echo "✅ Repository updated successfully" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    else
-      echo "❌ Could not fast-forward; leaving working tree untouched (no reset performed)" | tee -a "$WEBHOOK_OUTPUT_FILE"
-    fi
+    # shellcheck source=lib/pull-checked-out.sh
+    source "$SCRIPT_DIR/lib/pull-checked-out.sh"
+    pull_checked_out "$CURRENT_BRANCH" 2>&1 | tee -a "$WEBHOOK_OUTPUT_FILE"
   fi
 ) 9>"$LOCK_FILE"
 

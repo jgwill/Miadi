@@ -97,6 +97,7 @@ import {
   upsertEpisodeNotebook,
   type NotebookProjection,
 } from "./notebook.js"
+import { projectNotebookMediaPlans, readNotebookMediaPlans, type MediaPlanProjection } from "./media-plan.js"
 import {
   PrototypeError,
   existingPrototypeRelation,
@@ -124,6 +125,27 @@ import { PdeError, readEpisodePdeFolder, requirePdeUuid, upsertEpisodePde } from
 import { DEFAULT_PDE_RELATION, PDE_ENTRY_KEYS, isRelativePdePath, readEpisodePdes, type EpisodePdeEntry, type ObservedEpisodePde } from "@miadi/episodic-memory-schema"
 import { RispecError, existingRispecRelation, projectEpisodeRispec, requireRiseRef, upsertEpisodeRispec, type RispecProjection } from "./rispec.js"
 import { DEFAULT_RISPEC_RELATION, readEpisodeRispecs, riseNodeId, riseReference, type EpisodeRispecEntry, type ObservedEpisodeRispec } from "@miadi/episodic-memory-schema"
+import {
+  CapabilityHoldingError,
+  amendEpisodeCapabilityEntry,
+  projectEpisodeCapability,
+  reconcileEpisodeCapabilityEdge,
+  removeEpisodeCapabilityEntries,
+  requireCapabilityRef,
+  upsertEpisodeCapability,
+  type CapabilityEdgeReconcile,
+  type CapabilityProjection,
+} from "./capability-holding.js"
+import {
+  DEFAULT_CAPABILITY_RELATION,
+  capabilityHoldingKey,
+  isCapabilityEvidence,
+  isCapabilityRelation,
+  isCapabilityVersion,
+  readEpisodeCapabilities,
+  type CapabilityRelation,
+  type EpisodeCapabilityEntry,
+} from "@miadi/episodic-memory-schema"
 import {
   defaultTracingRelation,
   canonicalTracingRelation,
@@ -1357,6 +1379,17 @@ function asRispecDoorError(error: unknown): never {
   throw error
 }
 
+function asCapabilityDoorError(error: unknown): never {
+  if (error instanceof CapabilityHoldingError) throw new EpisodeServiceError("invalid_field", error.message)
+  throw error
+}
+
+function parseCapabilityRelation(raw: unknown): CapabilityRelation | undefined {
+  if (raw === undefined || raw === null || raw === "") return undefined
+  if (isCapabilityRelation(typeof raw === "string" ? raw.trim() : raw)) return (raw as string).trim() as CapabilityRelation
+  throw new EpisodeServiceError("invalid_field", `relation '${String(raw)}' must be uses, revises or brings-into-being`)
+}
+
 function parseRispecRelation(raw: unknown): string | undefined {
   if (raw === undefined || raw === null || raw === "") return undefined
   const relation = typeof raw === "string" ? raw.trim() : ""
@@ -1642,6 +1675,8 @@ export interface AttachNotebookResult {
   entry: EpisodeNotebookEntry
   manifest: { created: boolean; filled: string[]; wrote: boolean }
   wheel: NotebookProjection
+  /** Each plan saved in the notebook's folder, as `media-plan:<card uuid>` (jgwill/Miadi#940). */
+  plans: MediaPlanProjection[]
   relationNote?: string
   landing?: LandEpisodeResult
   closing: ClosingReport["closing"]
@@ -1711,6 +1746,14 @@ export async function attachEpisodeNotebook(
       { episodeNodeId: nodeEpisode, episodeFolder: identity.name, entry: upserted.entry, title: folder.title, relation: upserted.entry.relation ?? relation },
       { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
     )
+    const plans =
+      wheel.node.state === "pending"
+        ? []
+        : await projectNotebookMediaPlans(
+            context.wheelUrl,
+            { notebookId: notebook.id, episodeFolder: identity.name, plans: await readNotebookMediaPlans(identity.dir, notebook.id) },
+            { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+          )
     let landing: LandEpisodeResult | undefined
     if (input.land !== false) {
       landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
@@ -1720,12 +1763,17 @@ export async function attachEpisodeNotebook(
     }
     const closing = await closingFor(context, identity.name)
     return {
-      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      ok:
+        closingIsProven(closing) &&
+        wheel.node.state !== "pending" &&
+        wheel.edge.state !== "pending" &&
+        plans.every((plan) => plan.node.state !== "pending" && plan.edges.every((edge) => edge.state !== "pending")),
       dryRun: input.dryRun === true,
       identity,
       entry: upserted.entry,
       manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
       wheel,
+      plans,
       ...(relationNote ? { relationNote } : {}),
       landing,
       closing: closing.closing,
@@ -2331,6 +2379,267 @@ export async function listEpisodeRispecs(context: EpisodeDoorContext, ref: strin
     manifest = null
   }
   return { identity, rispecs: readEpisodeRispecs(manifest) }
+}
+
+// ── Capabilities (Episode 568, EpisodeCapabilityHolding) ───────────────────
+
+export interface AttachCapabilityInput {
+  /** `miadi-capability:<owner>/<repo>/<kind>/<name>`, `//` accepted. */
+  capability: string
+  /** `uses` (default), `revises` or `brings-into-being`. */
+  relation?: string
+  /** The version the episode used, or released. */
+  version?: string
+  /** What did the work: `owner/repo#n`, `owner/repo@<sha>`, `session:<uuid>`, `npm:<pkg>@<v>`. */
+  evidence?: string[]
+  title?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AttachCapabilityResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  entry: EpisodeCapabilityEntry
+  manifest: { created: boolean; filled: string[]; wrote: boolean }
+  wheel: CapabilityProjection
+  relationNote?: string
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+/** Hold a capability in an episode: the manifest entry for this version, the capability node, the edge, the landing. */
+export async function attachEpisodeCapability(context: EpisodeDoorContext, ref: string, input: AttachCapabilityInput): Promise<AttachCapabilityResult> {
+  let capability: ReturnType<typeof requireCapabilityRef>
+  try {
+    capability = requireCapabilityRef(input.capability)
+  } catch (error) {
+    asCapabilityDoorError(error)
+  }
+  const asked = parseCapabilityRelation(input.relation)
+  const version = input.version?.trim() || undefined
+  if (version !== undefined && !isCapabilityVersion(version)) {
+    throw new EpisodeServiceError("invalid_field", `version '${input.version}' is not a version (e.g. 0.5.1)`)
+  }
+  const evidence = [...new Set((input.evidence ?? []).map((e) => (typeof e === "string" ? e.trim() : "")).filter(Boolean))]
+  const refused = evidence.find((e) => !isCapabilityEvidence(e))
+  if (refused !== undefined) {
+    throw new EpisodeServiceError("invalid_field", `evidence '${refused}' must be one reference without spaces: owner/repo#n, owner/repo@<sha>, session:<uuid>, npm:<package>@<version>`)
+  }
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) {
+    throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  }
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const manifestPath = join(identity.dir, "episode.yaml")
+    let held: EpisodeCapabilityEntry[] = []
+    try {
+      held = readEpisodeCapabilities(parse(await readFile(manifestPath, "utf8")))
+    } catch {
+      held = []
+    }
+    const previous = held.find((e) => capabilityHoldingKey(e) === capabilityHoldingKey({ capability: capability.reference, version }))
+    const relation = previous?.relation ?? asked ?? DEFAULT_CAPABILITY_RELATION
+    const relationNote = asked && asked !== relation ? `asked for '${asked}', kept '${relation}': the episode already recorded that relation for ${capability.reference}${version ? ` at ${version}` : ""}` : undefined
+    const title = input.title?.trim() || undefined
+    const upserted = await upsertEpisodeCapability({
+      episodeYamlPath: manifestPath,
+      entry: {
+        capability: capability.reference,
+        relation,
+        ...(version ? { version } : {}),
+        ...(evidence.length > 0 ? { evidence } : {}),
+        ...(title ? { title } : {}),
+        added: nowOf(context).toISOString(),
+      },
+      dryRun: input.dryRun,
+    }).catch(asCapabilityDoorError)
+    const wheel = await projectEpisodeCapability(
+      context.wheelUrl,
+      { episodeNodeId: episodeNodeId(identity.path), episodeFolder: identity.name, ...(identity.number !== undefined ? { episodeNumber: identity.number } : {}), ref: capability, entry: upserted.entry },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: ${upserted.entry.relation} ${capability.name}${upserted.entry.version ? ` ${upserted.entry.version}` : ""}`,
+        body: commitBody(
+          `Capability held through POST /api/chronicle/episodes/{ref}/capabilities.\n\nCapability: ${capability.reference}\nRelation: ${upserted.entry.relation}${upserted.entry.version ? `\nVersion: ${upserted.entry.version}` : ""}${upserted.entry.evidence?.length ? `\nEvidence: ${upserted.entry.evidence.join(", ")}` : ""}`,
+          [],
+        ),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.node.state !== "pending" && wheel.edge.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      entry: upserted.entry,
+      manifest: { created: upserted.created, filled: upserted.filled, wrote: upserted.wrote },
+      wheel,
+      ...(relationNote ? { relationNote } : {}),
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/** The capabilities an episode holds, as its manifest records them: one entry per capability and version. */
+export async function listEpisodeCapabilities(context: EpisodeDoorContext, ref: string): Promise<{ identity: EpisodeIdentity; capabilities: EpisodeCapabilityEntry[] }> {
+  const identity = await resolveDoorEpisode(context, ref)
+  let manifest: unknown = null
+  try {
+    manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  } catch {
+    manifest = null
+  }
+  return { identity, capabilities: readEpisodeCapabilities(manifest) }
+}
+
+export interface CorrectCapabilityInput {
+  capability: string
+  /** The holding's version; for a removal, absent means every holding of the capability. */
+  version?: string
+  land?: boolean
+  dryRun?: boolean
+}
+
+export interface AmendCapabilityInput extends CorrectCapabilityInput {
+  relation?: string
+  /** Replaces the holding's evidence as given. */
+  evidence?: string[]
+  title?: string
+}
+
+export interface CorrectCapabilityResult {
+  ok: boolean
+  dryRun: boolean
+  identity: EpisodeIdentity
+  capability: string
+  manifest: { removed?: EpisodeCapabilityEntry[]; entry?: EpisodeCapabilityEntry; changed?: string[]; remaining: EpisodeCapabilityEntry[]; wrote: boolean }
+  wheel: CapabilityEdgeReconcile
+  landing?: LandEpisodeResult
+  closing: ClosingReport["closing"]
+  drift: string[]
+  owedActions: string[]
+}
+
+function correctionVersion(raw: string | undefined): string | undefined {
+  const version = raw?.trim() || undefined
+  if (version !== undefined && !isCapabilityVersion(version)) throw new EpisodeServiceError("invalid_field", `version '${raw}' is not a version (e.g. 0.5.1)`)
+  return version
+}
+
+/**
+ * Correct what an episode holds of a capability (P19): stop holding it at one
+ * version, or at every version, and take the episode→capability edge off the
+ * wheel once no holding of it remains. Removing what the episode does not
+ * hold still reconciles the edge, which is how an edge left by a hand edit of
+ * the manifest is cleared. Lands what changed.
+ */
+export async function removeEpisodeCapability(context: EpisodeDoorContext, ref: string, input: CorrectCapabilityInput): Promise<CorrectCapabilityResult> {
+  let capability: ReturnType<typeof requireCapabilityRef>
+  try {
+    capability = requireCapabilityRef(input.capability)
+  } catch (error) {
+    asCapabilityDoorError(error)
+  }
+  const version = correctionVersion(input.version)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const changed = await removeEpisodeCapabilityEntries({ episodeYamlPath: join(identity.dir, "episode.yaml"), capability: capability.reference, ...(version ? { version } : {}), dryRun: input.dryRun }).catch(asCapabilityDoorError)
+    const wheel = await reconcileEpisodeCapabilityEdge(
+      context.wheelUrl,
+      { episodeNodeId: episodeNodeId(identity.path), episodeFolder: identity.name, ...(identity.number !== undefined ? { episodeNumber: identity.number } : {}), ref: capability, held: changed.remaining },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false && changed.wrote) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: ${capability.name}${version ? ` ${version}` : ""} no longer held`,
+        body: commitBody(`Capability holding removed through DELETE /api/chronicle/episodes/{ref}/capabilities.\n\nCapability: ${capability.reference}${version ? `\nVersion: ${version}` : "\nVersions: all"}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      capability: capability.reference,
+      manifest: { removed: changed.removed, remaining: changed.remaining, wrote: changed.wrote },
+      wheel,
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
+}
+
+/**
+ * Correct one holding (P19): its relation, its evidence (replaced as given)
+ * or its title, then make the edge carry the first holding's relation. Refuses
+ * a holding the episode does not have.
+ */
+export async function amendEpisodeCapability(context: EpisodeDoorContext, ref: string, input: AmendCapabilityInput): Promise<CorrectCapabilityResult> {
+  let capability: ReturnType<typeof requireCapabilityRef>
+  try {
+    capability = requireCapabilityRef(input.capability)
+  } catch (error) {
+    asCapabilityDoorError(error)
+  }
+  const version = correctionVersion(input.version)
+  const relation = parseCapabilityRelation(input.relation)
+  const evidence = input.evidence === undefined ? undefined : [...new Set(input.evidence.map((e) => (typeof e === "string" ? e.trim() : "")).filter(Boolean))]
+  const refused = evidence?.find((e) => !isCapabilityEvidence(e))
+  if (refused !== undefined) throw new EpisodeServiceError("invalid_field", `evidence '${refused}' must be one reference without spaces`)
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  const gitRoot = await gitRootOf(context)
+  return withChronicleLock(gitRoot, async () => {
+    const changed = await amendEpisodeCapabilityEntry({
+      episodeYamlPath: join(identity.dir, "episode.yaml"),
+      capability: capability.reference,
+      ...(version ? { version } : {}),
+      ...(relation ? { relation } : {}),
+      ...(evidence ? { evidence } : {}),
+      ...(input.title !== undefined ? { title: input.title.trim() } : {}),
+      dryRun: input.dryRun,
+    }).catch(asCapabilityDoorError)
+    const wheel = await reconcileEpisodeCapabilityEdge(
+      context.wheelUrl,
+      { episodeNodeId: episodeNodeId(identity.path), episodeFolder: identity.name, ...(identity.number !== undefined ? { episodeNumber: identity.number } : {}), ref: capability, held: changed.held },
+      { dryRun: input.dryRun, fetchImpl: context.fetchImpl },
+    )
+    let landing: LandEpisodeResult | undefined
+    if (input.land !== false && changed.wrote) {
+      landing = await landIdentity(context, identity, { dryRun: input.dryRun }, {
+        subject: `ep${identity.number ?? "?"}: ${capability.name}${version ? ` ${version}` : ""} holding corrected (${changed.changed.join(", ")})`,
+        body: commitBody(`Capability holding corrected through PATCH /api/chronicle/episodes/{ref}/capabilities.\n\nCapability: ${capability.reference}${version ? `\nVersion: ${version}` : ""}\nChanged: ${changed.changed.join(", ")}`, []),
+      })
+    }
+    const closing = await closingFor(context, identity.name)
+    return {
+      ok: closingIsProven(closing) && wheel.state !== "pending",
+      dryRun: input.dryRun === true,
+      identity,
+      capability: capability.reference,
+      manifest: { entry: changed.entry, changed: changed.changed, remaining: changed.held, wrote: changed.wrote },
+      wheel,
+      landing,
+      closing: closing.closing,
+      drift: closing.drift,
+      owedActions: closing.owedActions,
+    }
+  })
 }
 
 /** The screenwalks an episode holds (`captures/screenwalk-<id>/`), for the door's GET. */

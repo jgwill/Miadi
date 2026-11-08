@@ -15,6 +15,27 @@ agent's own acts. Do them and report what was pushed. Do not ask first.
   and pushes both. Every pushed version keeps its own tag.
 - The one stop: `rebuild.sh` refuses while agent runs are queued or running. Wait for them.
 
+## Reaching the app, and the environment
+
+- Miadi binds 127.0.0.1 on gaia: the bind is its API gate's boundary (jgwill/Miadi 585334e5). So
+  `host.docker.internal:3335` refuses from any container, and the check asserts it. The container
+  reaches Miadi through `MIADI_API_URL`, the tailnet front, with `MIADI_API_TOKEN_READER`.
+- `miadi-swarm-entrypoint` loads `/usr/share/miadi/env.sh` before the app starts, so the app and
+  every agent it spawns carry the factory's `MIADI_*` settings, as a login shell does.
+- `/srv/miadi/swarmclaw/.env.local` overrides what env.sh would point at gaia's loopback or at
+  paths not mounted here. It holds agent identities only: GitHub as miadisabelle, Miadi's service
+  tokens. Never `MIADI_PERSON_TOKEN`, which acts as William; the check fails if the app carries it.
+
+## Changes
+
+- 2026-10-25, `1.9.40-2610251126`: after the 2026-10-24 crash. The factory came to
+  miadi-config 0.2.6, miadi-tide 0.1.12 (tide 0.9.48) and miadi-chronicle-client 0.1.2, and the
+  agent CLIs to their latest. The env file got Miadi's current reader token (the old one was
+  refused) and five settings; the entrypoint loads env.sh. The check gained forgewright, Miadi's
+  gated routes, the loopback boundary, the review service with its token, and the app's
+  environment.
+- 2026-10-20, `1.9.40-2610200558`: shell tools, sshd on 2222, the factory from apt, the check.
+
 ## What the container offers
 
 1. Web app on :3456 (swarm.sanctuaireagentique.com): Home, Agents, Org Chart, Inbox, Chatrooms, Sessions, Projects, Feed, Marketplace.

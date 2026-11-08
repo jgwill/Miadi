@@ -12,6 +12,7 @@
 
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
+import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { homedir } from "node:os"
@@ -523,6 +524,101 @@ export async function openCompanion(opts: CompanionOpenOptions): Promise<TideCom
   }
 }
 
+// ── Open one agent session by its id (jgwill/Miadi#868) ─────────────────────
+
+export interface AgentOpenOptions {
+  /** A Claude session id, or its first 8 characters or more. */
+  session: string
+  /** Resume it when it does not run, instead of returning the plan. */
+  run?: boolean
+  /** With `run`: the `fingerprint` of the plan the person approved. Another plan does not start. */
+  expect?: string
+  timeoutMs?: number
+}
+
+/** `tide agents open --format json`: where the session runs, or how it is resumed. */
+export interface TideAgentOpenPlan {
+  session_id: string
+  /** `running`: `pane_id` is its pane and nothing starts. `resume`: the plan. `refused`: `reason` says why. */
+  state: "running" | "resume" | "refused"
+  reason: string
+  kind: string
+  name: string
+  cwd: string
+  launch_alias: string
+  /** The tmux session it runs in, or the one it is resumed in. */
+  tmux_session: string
+  /** The pane it runs in; after a run, the pane it was resumed in. */
+  pane_id: string
+  command: string[]
+  how: string
+  /** `new-session`, or `new-window` in a session of its name that exists. */
+  target: "" | "new-session" | "new-window"
+  tmux_commands: string[]
+  last_seen: string
+  /** A headless call, opened as a conversation without its prompt. */
+  headless: boolean
+  /** What the person approves; send it back as `expect` with `run`. Empty unless `resume`. */
+  fingerprint: string
+  /** A run whose plan was not the one approved (`expect`): nothing started, and this is the new plan. */
+  changed: boolean
+  executed: boolean
+}
+
+export interface TideAgentOpenResult {
+  /** 0 an answer (running, a plan, or resumed), 4 refused, 2 the controller gate or an unknown session, 1 tmux failed. */
+  exitCode: number
+  plan: TideAgentOpenPlan | null
+  /** The runtime's own words when it printed no JSON. */
+  message?: string
+}
+
+export const AGENT_SESSION_KEY = /^[0-9a-f]{8}[0-9a-f-]{0,28}$/
+export const AGENT_PLAN_FINGERPRINT = /^[0-9a-f]{16}$/
+
+/**
+ * Open one agent session by its id: the pane it runs in, or resumed in a tmux session of the
+ * name it last ran under (ironsilk ≥ 0.9.70, `tide agents open`). Dry run unless `run`.
+ * Exit 4 (refused, or a plan other than `expect`) still prints the plan and comes back as an answer.
+ */
+export async function openAgentSession(opts: AgentOpenOptions): Promise<TideAgentOpenResult> {
+  const session = opts.session.trim().toLowerCase()
+  if (!AGENT_SESSION_KEY.test(session)) {
+    throw new TideError(`session must be a session id or its first 8 characters or more: ${JSON.stringify(opts.session)}`)
+  }
+  if (opts.expect !== undefined && !AGENT_PLAN_FINGERPRINT.test(opts.expect)) {
+    throw new TideError(`expect must be a plan fingerprint (16 hex characters): ${JSON.stringify(opts.expect)}`)
+  }
+  const args = ["agents", "open", session, "--format", "json"]
+  if (opts.run) args.push("--run")
+  if (opts.run && opts.expect) args.push("--expect", opts.expect)
+  const bin = await resolveTideBin()
+  const timeoutMs = opts.timeoutMs ?? 60_000
+  const env = opts.run ? { ...process.env, TIDE_ALLOW_NON_INTERACTIVE_RUN: "1" } : process.env
+  const startedAt = Date.now()
+  const parse = (stdout: string): TideAgentOpenPlan | null => {
+    try {
+      const plan = JSON.parse(stdout) as TideAgentOpenPlan
+      return plan && typeof plan === "object" && typeof plan.state === "string" ? plan : null
+    } catch {
+      return null
+    }
+  }
+  try {
+    const res = await pExecFile(bin, args, { timeout: timeoutMs, env, maxBuffer: 1024 * 1024 })
+    return { exitCode: 0, plan: parse(res.stdout) }
+  } catch (err) {
+    const e = err as { code?: unknown; killed?: boolean; stdout?: string; stderr?: string }
+    if (typeof e.code === "number" && !e.killed) {
+      const plan = parse(e.stdout ?? "")
+      return plan
+        ? { exitCode: e.code, plan }
+        : { exitCode: e.code, plan: null, message: `${e.stdout ?? ""}${e.stderr ?? ""}`.trim() }
+    }
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+}
+
 // ── Direct send-keys (simple, robust steer transport) ───────────────────────
 //
 // The operator cockpit's primary steer path. Instead of the heavier reviewed
@@ -544,7 +640,7 @@ export function normalizePaneTarget(pane: string): string {
 
 export interface SendKeysOptions extends TideRunOptions {
   /**
-   * Append a trailing Enter (`C-m`) after typing the literal text. Default true.
+   * Append a trailing Enter after typing the literal text. Default true.
    * When false the text is left on the pane's prompt unsubmitted, so a human can
    * review and press Enter — the "send Enter after content" cockpit toggle.
    */
@@ -612,7 +708,9 @@ export function buildSendKeysPlan(
     submitted: submit,
     // `-l` types the bytes literally (no tmux key-name interpretation).
     literal_command: ["send-keys", "-l", "-t", target, message],
-    submit_command: submit ? ["send-keys", "-t", target, "C-m"] : null,
+    // Enter and Ctrl-M diverge under tmux extended keys (Pi enables this).
+    // Send the semantic key, not its legacy control-character alias.
+    submit_command: submit ? ["send-keys", "-t", target, "Enter"] : null,
   }
 }
 
@@ -625,8 +723,6 @@ export function buildSendKeysPlan(
 export const PANE_KEYS = ["Up", "Down", "Enter"] as const
 export type PaneKey = (typeof PANE_KEYS)[number]
 
-const TMUX_KEY_NAME: Record<PaneKey, string> = { Up: "Up", Down: "Down", Enter: "C-m" }
-
 export function isPaneKey(value: unknown): value is PaneKey {
   return typeof value === "string" && (PANE_KEYS as readonly string[]).includes(value)
 }
@@ -634,7 +730,7 @@ export function isPaneKey(value: unknown): value is PaneKey {
 /** The exact `tmux send-keys` argv for one key, without executing it. */
 export function buildPaneKeyPlan(pane: string, key: PaneKey): { target: string; key: PaneKey; command: string[] } {
   const target = normalizePaneTarget(pane)
-  return { target, key, command: ["send-keys", "-t", target, TMUX_KEY_NAME[key]] }
+  return { target, key, command: ["send-keys", "-t", target, key] }
 }
 
 /**
@@ -674,8 +770,7 @@ export async function sendPaneKey(
  * Robust and simple: no shell, no Python spawn, no reviewed-proposal artifact.
  * Set `submit: false` to type the content without pressing Enter.
  *
- * Two tmux invocations when submitting: the literal text is typed first, then a
- * separate `C-m` submits it. If the literal step succeeds but the submit step
+ * The literal text is typed first, then a separate `Enter` submits it. If the literal step succeeds but the submit step
  * fails, the text is already on the pane's prompt (unsubmitted) — the thrown
  * `TideError` names which step failed so the caller can surface that partial state.
  *
@@ -976,4 +1071,370 @@ export async function setSessionTeam(session: string, team: string | null, opts:
     const msg = err instanceof Error ? err.message : String(err)
     throw new TideError(`tmux set-option @miadi-team on session ${name} failed: ${msg}`, err)
   }
+}
+
+// ── A session on a team (jgwill/Miadi#936) ─────────────────────────────────
+//
+// `mct new` (@miadi/chronicle-tui) is the one path that starts a session on a team, for a person at
+// a terminal, in the chronicle browser and from the cockpit: the session, its team declared before
+// the agent starts, the agent named after it, the primer pasted once it is ready. These two run
+// it with --json: `teamStartChoices` reads what a start is chosen from, `startTeamSession` asks
+// for the plan, and with `run` starts the plan whose fingerprint was shown.
+
+export interface TeamStartTeam {
+  id: string
+  name: string | null
+  level: string | null
+  human_lead: string | null
+  agent_lead: string | null
+  sessions: string[]
+  folders: string[]
+  name_patterns: string[]
+  summary: string | null
+}
+
+export interface TeamStartLaunch {
+  launch: string
+  bypass: boolean
+}
+
+export interface TeamStartChoices {
+  file: string | null
+  error?: string
+  teams: TeamStartTeam[]
+  launches: TeamStartLaunch[]
+}
+
+export interface TeamSessionOptions extends TideRunOptions {
+  team: string
+  session: string
+  cwd: string
+  /** A name `teamStartChoices` offers, or null for a shell alone. */
+  launch: string | null
+  remote?: boolean
+  /** The first prompt, pasted once the agent is ready. */
+  prompt?: string | null
+  /** Start it; without this the answer is the plan. */
+  run?: boolean
+  /** With `run`: the fingerprint of the plan that was shown. */
+  expect?: string
+}
+
+export interface TeamSessionAnswer {
+  state: "ready" | "refused" | "changed" | "started"
+  reason?: string
+  team?: { id: string; name: string | null }
+  session?: string
+  cwd?: string
+  launch?: string | null
+  agent?: string | null
+  bypass?: boolean
+  remote?: boolean
+  primer?: boolean
+  commands?: string[]
+  fingerprint?: string
+  pane?: string | null
+  primer_file?: string | null
+}
+
+/** `MIADI_MCT_BIN`, else the checkout the app itself runs from, else `mct` on PATH. */
+function resolveMct(): { bin: string; prefix: string[] } {
+  const named = process.env.MIADI_MCT_BIN?.trim()
+  if (named) return { bin: named, prefix: [] }
+  const checkout = join(process.cwd(), "packages", "chronicle-tui", "dist", "mct.js")
+  if (existsSync(checkout)) return { bin: process.execPath, prefix: [checkout] }
+  return { bin: "mct", prefix: [] }
+}
+
+/**
+ * Run `mct`, keeping its JSON whatever it exits with: a refusal is exit 4 and still an answer.
+ * `input` is its standard input: a person's first prompt, which on a command line every Unix user
+ * of the host could read in /proc.
+ */
+async function runMct<T>(args: string[], timeoutMs: number, input?: string): Promise<T> {
+  const { bin, prefix } = resolveMct()
+  const startedAt = Date.now()
+  let stdout: string
+  let stderr = ""
+  try {
+    const run = pExecFile(bin, [...prefix, ...args], { timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 })
+    run.child.stdin?.end(input ?? "")
+    ;({ stdout } = await run)
+  } catch (err) {
+    const e = err as ExecFileFailure & { code?: unknown; killed?: boolean; stdout?: string }
+    if (e.code === "ENOENT") throw new TideError(`mct is not built in this checkout and not on PATH (${bin}): build @miadi/chronicle-tui, or name it with MIADI_MCT_BIN`, err)
+    if (typeof e.code !== "number" || e.killed) throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+    stdout = String(e.stdout ?? "")
+    stderr = String(e.stderr ?? "")
+  }
+  try {
+    return JSON.parse(stdout) as T
+  } catch {
+    const said = `${stderr}${stdout}`.trim().split("\n")[0]
+    if (/Unknown option|Unexpected list/.test(said)) throw new TideError(`${[bin, ...prefix].join(" ")} is older than @miadi/chronicle-tui 0.23.1: ${said}`)
+    throw new TideError(said || `${bin} gave no answer to ${args.join(" ")}`)
+  }
+}
+
+/** The teams, in their own words, and what this host may launch: `mct list --json`. */
+export function teamStartChoices(opts: TideRunOptions = {}): Promise<TeamStartChoices> {
+  return runMct<TeamStartChoices>(["list", "--json"], opts.timeoutMs ?? 10_000)
+}
+
+/** The plan to start a session on a team, or with `run` the session started and its pane: `mct new --json`. */
+export function startTeamSession(opts: TeamSessionOptions): Promise<TeamSessionAnswer> {
+  const args = ["new", opts.team, opts.session, "--cwd", opts.cwd, "--json"]
+  if (opts.launch === null) args.push("--no-launch")
+  else args.push("--launch", opts.launch)
+  if (opts.remote && opts.launch !== null) args.push("--remote")
+  const prompt = opts.launch !== null && opts.prompt ? opts.prompt : undefined
+  if (prompt !== undefined) args.push("--prompt-file", "-")
+  if (!opts.run) args.push("--dry-run")
+  else if (opts.expect) args.push("--expect", opts.expect)
+  return runMct<TeamSessionAnswer>(args, opts.timeoutMs ?? 30_000, prompt)
+}
+
+// ── Drafts being prepared (jgwill/Miadi#691, Episode 548 S2 and H3) ─────────
+//
+// `tide drafts list --json` prints one object per open draft, without its words.
+// These verbs never pass `--text`, and `listDrafts` drops a `text` key if a runtime
+// ever printed one anyway: the words of a draft stay with its author's pane.
+
+/** Where the labels of a mctgo draft point, by kind. A shell draft has none. */
+export interface TideDraftLabels {
+  paths?: string[]
+  packages?: string[]
+  repositories?: string[]
+  addresses?: string[]
+  issues?: string[]
+  team?: string
+}
+
+/** One draft as `tide drafts list --json` gives it (ironsilk ≥ 0.9.60), never its words. */
+export interface TideDraft {
+  id: string
+  subject: string
+  state: string
+  /** `mctgo` (a session being prepared on a team) or `shell` (an unsent line at a shell prompt). */
+  kind: string
+  pane: string
+  team: string | null
+  target_session: string | null
+  session_id: string | null
+  labels: TideDraftLabels
+  version: number
+  chars: number
+  in_view: boolean
+  reason: string | null
+  /** A ready draft's moment, ISO UTC (ironsilk ≥ 0.9.61). Null when judged or not ready. */
+  send_at?: string | null
+  /** `judged` when a scheduler seat chooses the moment. */
+  scheduler?: string | null
+  /** How late after its moment a ready draft may still go. Null unless ready. */
+  window_seconds?: number | null
+  opened_at: string | null
+  changed_at: string | null
+  closed_at: string | null
+}
+
+/** What `withdrawDraft` names: a full id, `draft:<id>`, or a prefix of 4 or more. */
+export const DRAFT_REF_PATTERN = /^(?:draft:)?[0-9a-f]{4,64}$/
+
+/** The longest reason passed to the runtime; it is written in the event as given. */
+export const DRAFT_REASON_MAX = 500
+
+/**
+ * The drafts tide holds: open ones, and with `all` the closed ones of the last 7 days.
+ * One `tide drafts list --json` call. Lines that are not JSON objects are skipped.
+ */
+export async function listDrafts(opts: TideRunOptions & { all?: boolean } = {}): Promise<TideDraft[]> {
+  const bin = await resolveTideBin()
+  const args = ["drafts", "list", "--json", ...(opts.all ? ["--all"] : [])]
+  const timeoutMs = opts.timeoutMs ?? 15_000
+  const startedAt = Date.now()
+  let stdout: string
+  try {
+    ;({ stdout } = await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd, maxBuffer: 8 * 1024 * 1024 }))
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  const drafts: TideDraft[] = []
+  for (const line of stdout.split("\n")) {
+    if (!line.trim()) continue
+    let row: unknown
+    try {
+      row = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (!row || typeof row !== "object" || Array.isArray(row)) continue
+    const { text: _words, ...draft } = row as Record<string, unknown>
+    if (typeof draft.id !== "string") continue
+    drafts.push(draft as unknown as TideDraft)
+  }
+  return drafts
+}
+
+export interface TideDraftWithdrawal {
+  /** The id the runtime closed, from its answer line. */
+  id: string
+  /** The runtime's one line: `tide.draft.withdrawn  <id>  <pane>  <reason>`. */
+  line: string
+}
+
+/**
+ * Close a draft as withdrawn (`tide.draft.withdrawn`). A restore never types it back.
+ * A refusal (no such draft, a prefix naming several, a closed draft, one being typed
+ * back) is a `TideError` of kind `exit` whose `detail.stderr` carries the runtime's reason.
+ */
+/** `--by`: the person whose decision this is, named as the event's actor (ironsilk 0.9.62). */
+const byArgs = (by: string | undefined): string[] => {
+  if (by === undefined) return []
+  if (!DRAFT_BY_PATTERN.test(by)) throw new TideError(`"${by}" is not a person id`)
+  return ["--by", by]
+}
+
+/** What tide accepts as `--by`. */
+export const DRAFT_BY_PATTERN = /^[\w.:@+-]{1,200}$/
+
+export async function withdrawDraft(ref: string, opts: TideRunOptions & { reason?: string; by?: string } = {}): Promise<TideDraftWithdrawal> {
+  const id = draftRef(ref)
+  const reason = (opts.reason ?? "").replace(/[\s\u0000-\u001f\u007f]+/g, " ").trim()
+  if (reason.length > DRAFT_REASON_MAX) throw new TideError(`a reason is at most ${DRAFT_REASON_MAX} characters`)
+  const line = await runDraftVerb(["drafts", "withdraw", id, ...(reason ? ["--reason", reason] : []), ...byArgs(opts.by)], opts)
+  const closed = /^tide\.draft\.withdrawn\s+([0-9a-f]+)/.exec(line)?.[1]
+  return { id: closed ?? id.replace(/^draft:/, ""), line }
+}
+
+/** What `readyDraft` asks for: one of a time, a delay, or a scheduler's judgment. */
+export type DraftReadyWhen =
+  | { at: string }
+  | { in: string }
+  | { judged: true }
+
+/** `14:30`, or an ISO time (`2026-10-31T14:30`, with or without an offset): what `--at` reads. */
+export const DRAFT_AT_PATTERN = /^(?:\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:\d{2})?)$/
+/** `90s`, `45m`, `1h`, `4h30m`, `2d`: what `--in` and `--window` read. */
+export const DRAFT_DURATION_PATTERN = /^(?:\d{1,4}(?:\.\d{1,3})?[smhd]){1,4}$/
+
+export interface TideDraftReadied {
+  id: string
+  /** The moment tide will send at, ISO UTC; null when a scheduler judges it. */
+  send_at: string | null
+  judged: boolean
+  window_seconds: number | null
+  line: string
+}
+
+/** Run one `tide drafts <verb>` that answers a single line, or throw the classified failure. */
+async function runDraftVerb(args: string[], opts: TideRunOptions): Promise<string> {
+  const bin = await resolveTideBin()
+  const timeoutMs = opts.timeoutMs ?? 15_000
+  const startedAt = Date.now()
+  try {
+    const { stdout } = await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd })
+    return stdout.trim().split("\n").pop() ?? ""
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+}
+
+function draftRef(ref: string): string {
+  const id = ref.trim()
+  if (!DRAFT_REF_PATTERN.test(id)) {
+    throw new TideError(`"${ref}" is not a draft id: hex, 4 to 64 characters, optionally after "draft:"`)
+  }
+  return id
+}
+
+/**
+ * Flag a mctgo draft's present text ready to be sent at a moment (`tide.draft.readied`,
+ * Episode 548 R1). The flag is the person's consent for that one text; tide presses Enter
+ * at the moment only when nobody has the pane in front of them (R2). Changing the text,
+ * `unreadyDraft`, or a missed window ends it. Refusals are `TideError`s of kind `exit`.
+ */
+export async function readyDraft(
+  ref: string,
+  when: DraftReadyWhen,
+  opts: TideRunOptions & { window?: string; by?: string } = {},
+): Promise<TideDraftReadied> {
+  const id = draftRef(ref)
+  const args = ["drafts", "ready", id]
+  if ("at" in when) {
+    if (!DRAFT_AT_PATTERN.test(when.at)) throw new TideError(`"${when.at}" is not a time: 14:30, or an ISO time`)
+    args.push("--at", when.at)
+  } else if ("in" in when) {
+    if (!DRAFT_DURATION_PATTERN.test(when.in)) throw new TideError(`"${when.in}" is not a duration: 90m, 1h, 4h30m, 2d`)
+    args.push("--in", when.in)
+  } else if (when.judged === true) {
+    args.push("--judged")
+  } else {
+    throw new TideError("say when: at a time, in a delay, or judged")
+  }
+  if (opts.window !== undefined) {
+    if (!DRAFT_DURATION_PATTERN.test(opts.window)) throw new TideError(`"${opts.window}" is not a window: 30m, 1h, 2h`)
+    args.push("--window", opts.window)
+  }
+  args.push(...byArgs(opts.by))
+  const line = await runDraftVerb(args, opts)
+  // tide.draft.readied  <id>  <pane>  <send_at | judged>  window <n> s
+  const m = /^tide\.draft\.readied\s+([0-9a-f]+)\s+\S+\s+(\S+)\s+window\s+(\d+)\s*s/.exec(line)
+  const moment = m?.[2] ?? null
+  return {
+    id: m?.[1] ?? id.replace(/^draft:/, ""),
+    send_at: moment && moment !== "judged" ? moment : null,
+    judged: moment === "judged" || "judged" in when,
+    window_seconds: m ? Number(m[3]) : null,
+    line,
+  }
+}
+
+/** End a draft's ready flag (`tide.draft.unreadied`). It stays at its prompt, unsent. */
+export async function unreadyDraft(ref: string, opts: TideRunOptions & { by?: string } = {}): Promise<{ id: string; line: string }> {
+  const id = draftRef(ref)
+  const line = await runDraftVerb(["drafts", "unready", id, ...byArgs(opts.by)], opts)
+  const closed = /^tide\.draft\.unreadied\s+([0-9a-f]+)/.exec(line)?.[1]
+  return { id: closed ?? id.replace(/^draft:/, ""), line }
+}
+
+/** A draft's words, for its author alone (Episode 548 PT1). */
+export interface TideDraftWords {
+  id: string
+  version: number
+  text: string
+}
+
+/** A draft id as `tide drafts list` prints it: hex, exact. */
+const DRAFT_ID_EXACT = /^[0-9a-f]{4,64}$/
+
+/**
+ * The words of one open draft: `tide drafts list --json --text`, keeping the one row
+ * whose id is exactly `id`. Null when tide holds no such open draft. The other rows'
+ * words are dropped here, and nothing of any row is logged or put in an error: a
+ * failure carries tide's stderr, never its stdout.
+ */
+export async function draftWords(id: string, opts: TideRunOptions = {}): Promise<TideDraftWords | null> {
+  if (!DRAFT_ID_EXACT.test(id)) throw new TideError(`"${id}" is not a draft id: hex, as tide drafts list prints it`)
+  const bin = await resolveTideBin()
+  const args = ["drafts", "list", "--json", "--text"]
+  const timeoutMs = opts.timeoutMs ?? 15_000
+  const startedAt = Date.now()
+  let stdout: string
+  try {
+    ;({ stdout } = await pExecFile(bin, args, { timeout: timeoutMs, cwd: opts.cwd, maxBuffer: 16 * 1024 * 1024 }))
+  } catch (err) {
+    throw classifyExecFailure(bin, args, err, Date.now() - startedAt, timeoutMs)
+  }
+  for (const line of stdout.split("\n")) {
+    if (!line.includes(`"${id}"`)) continue
+    let row: Record<string, unknown>
+    try {
+      row = JSON.parse(line) as Record<string, unknown>
+    } catch {
+      continue
+    }
+    if (row.id !== id || typeof row.text !== "string") continue
+    return { id, version: typeof row.version === "number" ? row.version : 0, text: row.text }
+  }
+  return null
 }

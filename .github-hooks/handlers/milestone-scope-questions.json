@@ -1,0 +1,22 @@
+{
+  "about": "The typed question Jev answers about each recent chronicle episode, to find the episodes a milestone's memory resolve should search when its description names none (step A9 after C12 of episode 549's chain). The same question over many states, one call each, in parallel: level 9 of miadisabelle/ten-levels-of-jev (ask-files, prune). The state is { milestone: { title, description }, episode: { path, title, goal } }. Measured cause, 2026-10-28: jgwill/dummass milestone 12 names no episode, repository, package or UUID, so C12 found nothing and the resolve stopped with an empty scope. Ref: jgwill/Miadi#239",
+  "version": "0.1.0",
+  "model": "jev-1.14.0",
+  "policy": {
+    "keep_at": 0.8,
+    "max": 8,
+    "recent": 60,
+    "set_by": "The 0.8 of milestone-routing-questions.json (Guillaume, 2026-10-09). max is C12's MILESTONE_SCOPE_MAX. Nothing here is calibrated yet."
+  },
+  "questions": {
+    "about_subject": {
+      "class": "about_subject",
+      "type": "noul",
+      "instructions": "Is `episode` about the subject of `milestone`: the same product, package, service, person's need or open question, so that what was said in that episode could settle something `milestone.description` leaves unclear? An episode that only shares a general theme (agents, the Factory, the chronicle) is not about it.",
+      "criteria": {
+        "true": "The episode's title or goal concerns the milestone's subject, and its conversation could answer what the milestone asks.",
+        "false": "The episode is about something else, or shares only a general theme with the milestone."
+      }
+    }
+  }
+}

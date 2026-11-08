@@ -271,8 +271,25 @@ def agent_from_command_line(
 RESUME_NOTE_OPTION = "@miadi-resume"
 
 
-def load_resume_notes(socket_path: str = "") -> dict[tuple[str, int, int], dict]:
-    """The agent each pane held, as a restore noted it on the pane, keyed by address."""
+# Tools that are not agents but set @miadi-resume while they run, and the first word their command
+# must have: a pane option can be set by any process, so only these are ever started again.
+RESUMABLE_TOOLS = {"miadi-chronicle": "miadi-chronicle"}
+
+
+def tool_note(note: object) -> dict | None:
+    """A known tool's note, ``{kind, command}``, or None."""
+    if not isinstance(note, dict) or note.get("session_id"):
+        return None
+    kind, command = str(note.get("kind") or ""), str(note.get("command") or "").strip()
+    first = RESUMABLE_TOOLS.get(kind)
+    if not first or not command or command.split()[0] != first:
+        return None
+    return {"kind": kind, "command": command}
+
+
+def load_resume_notes(socket_path: str = "", tools: bool = False) -> dict[tuple[str, int, int], dict]:
+    """The agent each pane held, as a restore noted it on the pane, keyed by address; with
+    ``tools``, the known tools that noted themselves instead (``tool_note``)."""
     command = ["tmux"] + (["-S", socket_path] if socket_path else []) + [
         "list-panes", "-a", "-F",
         "#{session_name}\t#{window_index}\t#{pane_index}\t#{" + RESUME_NOTE_OPTION + "}"]
@@ -290,7 +307,11 @@ def load_resume_notes(socket_path: str = "") -> dict[tuple[str, int, int], dict]
             key = (parts[0], int(parts[1]), int(parts[2]))
         except ValueError:
             continue
-        if isinstance(note, dict) and note.get("session_id"):
+        if tools:
+            found = tool_note(note)
+            if found:
+                notes[key] = found
+        elif isinstance(note, dict) and note.get("session_id"):
             notes[key] = note
     return notes
 
@@ -313,6 +334,11 @@ class PaneAgentResolver:
         self._children = process_children(proc)
         self._bindings = load_bindings(bindings or bindings_path(), socket_path, server_start)
         self._notes = load_resume_notes(socket_path) if notes is None else notes
+        self._tools = load_resume_notes(socket_path, tools=True) if notes is None else {}
+
+    def tool_for(self, session: str, window: int | None, pane: int | None) -> dict | None:
+        """The known tool this pane runs that asked to come back (@miadi-resume), or None."""
+        return self._tools.get((session, window, pane))  # type: ignore[arg-type]
 
     def agent_for(self, pane_pid: int, session: str, window: int | None, pane: int | None) -> dict | None:
         pid = find_agent_pid(pane_pid, self._children, self._sessions_dir)

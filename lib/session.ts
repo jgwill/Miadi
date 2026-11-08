@@ -6,7 +6,8 @@
  * identity cookie that signing in at /me sets and answers the same question.
  */
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { isTrustedTailnetRequest } from "@/lib/api-gate";
 import { tierOfRole, type ApiTier } from "@/lib/api-access";
 import { IDENTITY_COOKIE, identityFromToken, type Identity } from "@/lib/identity";
 
@@ -32,4 +33,19 @@ export async function currentTier(identity: Identity | null): Promise<ApiTier | 
 /** True when the signed-in identity may write: an admin, or someone signed in with the writer token. */
 export async function currentMayWrite(): Promise<boolean> {
   return (await currentTier(await currentIdentity())) === "write";
+}
+
+/**
+ * True on the trusted tailnet service with an allowlisted login, the same
+ * trust `requireApiAccess` gives reads (lib/api-gate.ts). The pages behind a
+ * door only read; their writes still ask for a writer credential.
+ */
+export async function trustedTailnetReader(): Promise<boolean> {
+  try {
+    const incoming = await headers();
+    const host = incoming.get("host") ?? "localhost";
+    return isTrustedTailnetRequest(new Request(`https://${host}/`, { headers: new Headers(incoming) }));
+  } catch {
+    return false;
+  }
 }

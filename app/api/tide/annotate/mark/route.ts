@@ -31,8 +31,9 @@ import { isQuoteSelector, resolveAuthor, type QuoteSelector } from "@miadi/annot
  * unless the body says `entered: true`. Otherwise a tailnet identity (the
  * person tailscaled named) wins over the body, so a body cannot claim to be
  * someone else once the request is already a named person — again unless it
- * says the name was entered. Marks made in the terminal TUI stay unattributed;
- * nothing here assigns them after the fact. The precedence is `resolveAuthor`
+ * says the name was entered. A mark with no author stays that way: nothing here
+ * assigns one after the fact. The terminal TUI writes its own, from the person
+ * the review script verified (jgwill/Miadi#937). The precedence is `resolveAuthor`
  * from @miadi/annotate-core, the same rule every host of the annotator applies.
  *
  * The record also says how its author was known — `author_basis` is `signed`,

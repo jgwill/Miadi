@@ -65,6 +65,8 @@ export default function RepositoriesPage() {
                   >
                     <span style={{ fontWeight: 700, minWidth: 220, flex: "1 1 220px", wordBreak: "break-word" }}>
                       {r.owner}/{r.name}
+                      {r.host === "host-git" && <span style={{ marginLeft: 6 }}><Chip>host git</Chip></span>}
+                      {r.host === "unchecked" && <span style={{ marginLeft: 6 }}><Chip>unchecked</Chip></span>}
                     </span>
                     <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.textDim, minWidth: 96 }}>{r.sessions} sessions</span>
                     <span style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.muted, minWidth: 90 }}>{r.last_session?.slice(0, 10) ?? "—"}</span>
@@ -79,6 +81,18 @@ export default function RepositoriesPage() {
                 {!rows.length && <div style={{ fontSize: 12.5, color: PALETTE.muted, fontStyle: "italic" }}>No repository matches.</div>}
               </div>
             </Card>
+            {listing.missing.length > 0 && (
+              <Card title={`Found nowhere (${listing.missing.length})`}>
+                <div style={{ fontSize: 12, color: PALETTE.muted, marginBottom: 6 }}>
+                  Session records name these, but no such repository is on GitHub or on this host&apos;s git server. The record is what needs correcting.
+                </div>
+                {listing.missing.map((r) => (
+                  <Link key={r.nodeId} href={`/repositories/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}`} style={{ display: "block", padding: "4px 0", fontSize: 13, color: PALETTE.textDim }}>
+                    {r.owner}/{r.name} · {r.sessions} sessions
+                  </Link>
+                ))}
+              </Card>
+            )}
           </>
         )}
       </div>

@@ -13,13 +13,22 @@ import type { OAuthServerProvider, AuthorizationParams } from "@modelcontextprot
 import type { OAuthRegisteredClientsStore } from "@modelcontextprotocol/sdk/server/auth/clients.js";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { OAuthClientInformationFull, OAuthTokens, OAuthTokenRevocationRequest } from "@modelcontextprotocol/sdk/shared/auth.js";
-import { InvalidGrantError, InvalidTokenError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
+import { InvalidGrantError, InvalidTokenError, ServerError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
 import { escapeHtml } from "@miadi/node-service-kit/format";
 import { digest, JsonFile, newSecret } from "./store.js";
+import { MiadiUnavailable } from "./people.js";
 
 export const SCOPE_READ = "miadi:read";
 export const SCOPE_CONTRIBUTE = "miadi:contribute";
-export const SCOPES = [SCOPE_READ, SCOPE_CONTRIBUTE];
+/**
+ * Decide requests on in-chat approval cards. Granted only when the person ticks
+ * it at sign-in and Miadi gives them the write tier; never to a person token
+ * used directly as Bearer.
+ */
+export const SCOPE_APPROVE = "miadi:approve";
+export const SCOPES = [SCOPE_READ, SCOPE_CONTRIBUTE, SCOPE_APPROVE];
+/** What a person token used directly as Bearer carries: no in-chat approval. */
+const DIRECT_SCOPES = [SCOPE_READ, SCOPE_CONTRIBUTE];
 
 /** Who a Miadi person token belongs to, as Miadi itself answers. */
 export interface Person {
@@ -27,6 +36,8 @@ export interface Person {
   name: string;
   /** The Miadi person token, so calls to Miadi are made as this person. */
   token: string;
+  /** Miadi's API tier for this person, when the identify function knows it. */
+  api_tier?: string | null;
 }
 
 export type Identify = (token: string) => Promise<Person | null>;
@@ -43,6 +54,8 @@ interface Grant {
   scopes: string[];
   expires_at: number; // seconds
   resource?: string;
+  /** When the person signed in; refreshing ends 90 days after it. */
+  signed_in_at?: number;
 }
 
 interface CodeGrant extends Grant {
@@ -68,11 +81,22 @@ const REFRESH_TTL = 90 * 24 * 3600;
 const CODE_TTL = 600;
 const PENDING_TTL = 1800;
 const DIRECT_TTL = 300;
+const CLIENT_IDLE = 30 * 24 * 3600;
+
+/**
+ * Where a client must send people back to before its sign-in may carry
+ * miadi:approve. The in-chat card's protections (a tool hidden from the model,
+ * a token kept out of the model's context) are host behaviours; these are the
+ * hosts known to keep them.
+ */
+export const DEFAULT_APPROVE_REDIRECT_HOSTS = ["chatgpt.com", "chat.openai.com"];
 
 const now = () => Math.floor(Date.now() / 1000);
 
 export class MiadiOAuthProvider implements OAuthServerProvider {
+  /** What Miadi answered for a person token, kept 5 minutes: direct Bearer use and re-checks of signed-in grants. */
   private readonly direct = new Map<string, { person: Person; until: number }>();
+  approveRedirectHosts: string[] = DEFAULT_APPROVE_REDIRECT_HOSTS;
 
   constructor(
     private readonly state: JsonFile<OAuthState>,
@@ -119,7 +143,7 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
         created_at: now(),
       };
     });
-    res.status(200).type("html").send(signInPage({ requestId, client, scopes: wanted(params.scopes), action: this.confirmPath }));
+    res.status(200).type("html").send(signInPage({ requestId, client, scopes: wanted(params.scopes), action: this.confirmPath, redirectUri: params.redirectUri, approvable: this.approvable(client) }));
   }
 
   /** POST from the sign-in page: the person's token, or a refusal. */
@@ -143,7 +167,16 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
       return;
     }
 
-    const person = await this.identify(String(body.person_token ?? "").trim());
+    let person: Person | null;
+    try {
+      person = await this.identify(String(body.person_token ?? "").trim());
+    } catch (error) {
+      if (!(error instanceof MiadiUnavailable)) throw error;
+      res.status(503).type("html").send(
+        signInPage({ requestId: body.request_id, client, scopes: wanted(pending.params.scopes), action: this.confirmPath, redirectUri: pending.params.redirectUri, approvable: this.approvable(client), error: "Miadi could not be reached. Try again in a minute." }),
+      );
+      return;
+    }
     if (!person) {
       res
         .status(401)
@@ -154,14 +187,19 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
             client,
             scopes: wanted(pending.params.scopes),
             action: this.confirmPath,
+            redirectUri: pending.params.redirectUri,
+            approvable: this.approvable(client),
             error: "Miadi did not recognise that person token.",
           }),
         );
       return;
     }
 
-    let scopes = wanted(pending.params.scopes);
+    let scopes = wanted(pending.params.scopes).filter((x) => x !== SCOPE_APPROVE);
     if (body.contribute !== "on") scopes = scopes.filter((x) => x !== SCOPE_CONTRIBUTE);
+    // In-chat approval is opt-in, whatever the client asked for, and only for Miadi's write tier.
+    if (body.approve === "on" && person.api_tier === "write" && this.approvable(client)) scopes.push(SCOPE_APPROVE);
+    if (!scopes.includes(SCOPE_READ)) scopes.unshift(SCOPE_READ);
 
     const code = newSecret(24);
     this.state.update((st) => {
@@ -174,6 +212,7 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
         resource: pending.params.resource,
         codeChallenge: pending.params.codeChallenge,
         redirectUri: pending.params.redirectUri,
+        signed_in_at: now(),
       };
     });
     redirect.searchParams.set("code", code);
@@ -208,6 +247,9 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
     if (!grant || grant.kind !== "refresh" || grant.client_id !== client.client_id || grant.expires_at < now()) {
       throw new InvalidGrantError("Refresh token is invalid or expired");
     }
+    if (grant.signed_in_at && now() - grant.signed_in_at > REFRESH_TTL) {
+      throw new InvalidGrantError("This sign-in is more than 90 days old; sign in again");
+    }
     const narrowed = scopes?.length ? grant.scopes.filter((x) => scopes.includes(x)) : grant.scopes;
     return this.issue({ ...grant, scopes: narrowed });
   }
@@ -216,18 +258,55 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
     const grant = this.state.read().tokens[digest(token)];
     if (grant && grant.kind === "access") {
       if (grant.expires_at < now()) throw new InvalidTokenError("Access token expired");
-      return info(token, grant.client_id, grant.scopes, grant.expires_at, grant.person, grant.resource);
+      // Miadi is asked again (at most every 5 minutes) who the person is now: a
+      // revoked token ends the sign-in, and a lost write tier ends in-chat approval.
+      let person = grant.person;
+      try {
+        const fresh = await this.lookup(grant.person.token);
+        if (!fresh) throw new InvalidTokenError("Miadi no longer recognises the person behind this sign-in");
+        person = fresh;
+      } catch (error) {
+        if (!(error instanceof MiadiUnavailable)) throw error;
+        // During a short Miadi outage the sign-in keeps the person as last known.
+      }
+      const scopes = person.api_tier === "write" ? grant.scopes : grant.scopes.filter((x) => x !== SCOPE_APPROVE);
+      return info(token, grant.client_id, scopes, grant.expires_at, person, grant.resource);
     }
     // A Miadi person token used directly (terminal clients).
-    const cached = this.direct.get(digest(token));
-    if (cached && cached.until > now()) {
-      return info(token, "direct", SCOPES, cached.until, cached.person);
+    let person: Person | null;
+    try {
+      person = await this.lookup(token);
+    } catch (error) {
+      if (error instanceof MiadiUnavailable) throw new ServerError("Miadi could not be reached; try again shortly");
+      throw error;
     }
-    const person = await this.identify(token);
     if (!person) throw new InvalidTokenError("Unknown token");
-    const until = now() + DIRECT_TTL;
-    this.direct.set(digest(token), { person, until });
-    return info(token, "direct", SCOPES, until, person);
+    return info(token, "direct", DIRECT_SCOPES, this.direct.get(digest(token))!.until, person);
+  }
+
+  /** Miadi's answer for a person token, from the 5-minute cache or fresh. */
+  private async lookup(token: string): Promise<Person | null> {
+    const key = digest(token);
+    const cached = this.direct.get(key);
+    if (cached && cached.until > now()) return cached.person;
+    const person = await this.identify(token);
+    if (person) this.direct.set(key, { person, until: now() + DIRECT_TTL });
+    else this.direct.delete(key);
+    return person;
+  }
+
+  /** May this client's sign-in carry miadi:approve: does it only send people back to a known host? */
+  approvable(client?: OAuthClientInformationFull): boolean {
+    const uris = client?.redirect_uris ?? [];
+    if (!uris.length) return false;
+    return uris.every((u) => {
+      try {
+        const url = new URL(String(u));
+        return url.protocol === "https:" && this.approveRedirectHosts.includes(url.hostname);
+      } catch {
+        return false;
+      }
+    });
   }
 
   async revokeToken(_client: OAuthClientInformationFull, request: OAuthTokenRevocationRequest): Promise<void> {
@@ -241,7 +320,7 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
     const refresh = newSecret();
     this.state.update((s) => {
       prune(s);
-      const base = { client_id: grant.client_id, person: grant.person, scopes: grant.scopes, resource: grant.resource };
+      const base = { client_id: grant.client_id, person: grant.person, scopes: grant.scopes, resource: grant.resource, signed_in_at: grant.signed_in_at ?? now() };
       s.tokens[digest(access)] = { ...base, kind: "access", expires_at: now() + ACCESS_TTL };
       s.tokens[digest(refresh)] = { ...base, kind: "refresh", expires_at: now() + REFRESH_TTL };
     });
@@ -276,6 +355,9 @@ function prune(s: OAuthState): void {
   for (const [k, v] of Object.entries(s.pending)) if (t - v.created_at > PENDING_TTL) delete s.pending[k];
   for (const [k, v] of Object.entries(s.codes)) if (v.expires_at < t) delete s.codes[k];
   for (const [k, v] of Object.entries(s.tokens)) if (v.expires_at < t) delete s.tokens[k];
+  // A registered client that holds nothing and was registered over 30 days ago is forgotten.
+  const holding = new Set([...Object.values(s.pending), ...Object.values(s.codes), ...Object.values(s.tokens)].map((x) => x.client_id));
+  for (const [k, c] of Object.entries(s.clients)) if (!holding.has(k) && t - Number(c.client_id_issued_at ?? 0) > CLIENT_IDLE) delete s.clients[k];
 }
 
 function page(title: string, body: string): string {
@@ -298,13 +380,27 @@ button.primary{border-color:var(--accent);outline:1px solid var(--accent)}
 </style></head><body><main>${body}</main></body></html>`;
 }
 
-function signInPage(o: { requestId: string; client?: OAuthClientInformationFull; scopes: string[]; action: string; error?: string }): string {
+function signInPage(o: {
+  requestId: string;
+  client?: OAuthClientInformationFull;
+  scopes: string[];
+  action: string;
+  redirectUri?: string;
+  approvable?: boolean;
+  error?: string;
+}): string {
   const name = o.client?.client_name || o.client?.client_id || "An MCP client";
+  let host = "";
+  try {
+    host = o.redirectUri ? new URL(o.redirectUri).host : "";
+  } catch {
+    /* no host to show */
+  }
   const contribute = o.scopes.includes(SCOPE_CONTRIBUTE);
   return page(
     "Sign in to Miadi",
     `<h1>Sign in to Miadi</h1>
-<p><strong>${escapeHtml(name)}</strong> asks to use Miadi as you.</p>
+<p><strong>${escapeHtml(name)}</strong> asks to use Miadi as you.${host ? ` After you sign in you return to <strong>${escapeHtml(host)}</strong>.` : ""}</p>
 <ul>
 <li>Read sessions, reviews, episodes, circles and the records people contributed.</li>
 ${contribute ? "<li>Contribute in your name: observations, inquiries, links, handoffs and proposals. Nothing it proposes runs, publishes or closes without a person's approval.</li>" : ""}
@@ -315,6 +411,12 @@ ${o.error ? `<p class="err" role="alert">${escapeHtml(o.error)}</p>` : ""}
 <label for="person_token">Your Miadi person token</label>
 <input id="person_token" name="person_token" type="password" autocomplete="off" required>
 ${contribute ? '<label><input type="checkbox" name="contribute" checked> Allow contributions in my name</label>' : ""}
+${
+  o.approvable
+    ? `<label><input type="checkbox" name="approve"> Let me approve requests on cards inside this client</label>
+<p>Only for people with Miadi's write tier. Each approval is your own click on a card; the assistant cannot approve for you.</p>`
+    : ""
+}
 <div class="row">
 <button class="primary" type="submit" name="decision" value="allow">Sign in</button>
 <button type="submit" name="decision" value="deny" formnovalidate>Refuse</button>

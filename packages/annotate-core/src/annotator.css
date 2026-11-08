@@ -145,6 +145,17 @@
   word-break: break-word;
 }
 
+/* Someone writing on this part, elsewhere: the host's presence feed. */
+.annotate-thread-presence {
+  font-size: 11px;
+  color: var(--annotate-muted);
+  word-break: break-word;
+}
+
+.annotate-thread-presence-who {
+  color: var(--annotate-accent);
+}
+
 .annotate-reply {
   align-self: flex-start;
   color: var(--annotate-muted);
@@ -379,4 +390,20 @@ select.annotate-btn {
   .annotate-blocks {
     scroll-behavior: auto;
   }
+}
+
+/* Inline, the note box is under its block and spans the part, thread column included. */
+.annotate-part > .annotate-composer {
+  grid-column: 1 / -1;
+  padding: 8px 0 4px;
+  border-top: 1px dashed var(--annotate-border);
+}
+
+.annotate-review-box > summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.annotate-review-box[open] > summary {
+  margin-bottom: 4px;
 }

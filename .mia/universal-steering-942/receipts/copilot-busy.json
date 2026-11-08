@@ -1,0 +1,84 @@
+{
+ "provider": "copilot",
+ "case": "busy",
+ "version": "GitHub Copilot CLI 1.0.107.",
+ "session_id": "98c0bc88-b4e7-4ed2-b273-685b24b21023",
+ "started_at": "2026-11-07T00:19:19.638Z",
+ "ended_at": "2026-11-07T00:20:25.382Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "copilot_session_send",
+  "typed": false,
+  "forwarded": true,
+  "ms": 46
+ },
+ "before_drop": [
+  "step-1"
+ ],
+ "count": [
+  "step-1",
+  "step-2",
+  "PIVOT-942"
+ ],
+ "steps_after_correction": 1,
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "copilot",
+  "behavior": "expected_action_seen",
+  "note": "GitHub Copilot CLI's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:19:56.319Z connector",
+   "forwarded_to_runtime 2026-11-07T00:19:56.313Z connector",
+   "queued_at_runtime 2026-11-07T00:19:56.313Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:20:05.359Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:20:05.370Z copilot_events",
+   "acknowledged 2026-11-07T00:20:09.913Z copilot_events",
+   "behavior_adjusted 2026-11-07T00:20:09.913Z copilot_events"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:20:09.913Z",
+    "tool": "bash",
+    "input": "{\"command\":\"echo PIVOT-942 >> count.txt\",\"description\":\"Record pivot\",\"mode\":\"sync\",\"initial_wait\":30}"
+   }
+  ]
+ },
+ "delivery_at_once": {
+  "state": "queued_at_runtime",
+  "provider": "copilot",
+  "continuation": "next_tool_or_turn_end",
+  "note": "It waits in the session's inbox. GitHub Copilot CLI takes it within a second or two, and it reaches the model at the agent's next step. This does not yet show the model read it.",
+  "receipts": [
+   "authorized 2026-11-07T00:19:56.319Z connector",
+   "forwarded_to_runtime 2026-11-07T00:19:56.313Z connector",
+   "queued_at_runtime 2026-11-07T00:19:56.313Z runtime_inbox"
+  ]
+ },
+ "delivery_matches": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:20:05.359Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:2dc97b08-b409-44d3-845a-0055b2e0a600",
+   "state": "emitted",
+   "hook_event": "session.send immediate"
+  }
+ ],
+ "inbox": {
+  "pending": 0,
+  "claimed": 1,
+  "expired": 0,
+  "withdrawn": 0,
+  "rejected": 0
+ },
+ "adapter": {
+  "provider": "copilot",
+  "adapter": "miadi-steering (Copilot extension)",
+  "adapter_version": "0.1.0",
+  "contract": "miadi.steering/1",
+  "pane": "%65",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": "/tmp/steer-probe-copilot-ErqLMX/copilot-home/session-state/98c0bc88-b4e7-4ed2-b273-685b24b21023/events.jsonl"
+}

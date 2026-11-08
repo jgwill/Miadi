@@ -18,6 +18,8 @@ import { MAX_FILES, type SearchResult } from "@miadi/episode-vessel"
 import {
   DEFAULT_ACTIONS,
   actionFor,
+  newSessionForm,
+  openNewSession,
   enterCeremony,
   enterCircle,
   type ActionContext,
@@ -68,7 +70,25 @@ import { companionLines, companionPlan, planActs, ranMessage, runCompanion } fro
 import { HOLDING_MARK, artefactDoors, holdingsSummary, type Holding } from "./holdings.js"
 import { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 import { readForge, type ForgeState } from "./forge.js"
-import { MARK_PERMISSIONS, addMark, blockOf, deliverMarks, deliveryMessage, fetchReply, marksOn, previewDelivery, readMarks, sameMachine } from "./marks.js"
+import { padTo, pageReply, replyLayout, revealDraft, revealPart, shownScroll, type PendingNote, type ReplyLayout } from "./reply.js"
+import {
+  alive,
+  clearResume,
+  dropNote,
+  earlierWithNotes,
+  findReply,
+  loadPlace,
+  noteResume,
+  readNotes,
+  rememberReply,
+  resumeCommand,
+  saveNote,
+  savePlace,
+  thisInstance,
+  type Instance,
+  type UnsentNote,
+} from "./resume.js"
+import { MARK_PERMISSIONS, REACTIONS, SUBMIT_ON_DELIVER_ENV, addMark, deliverMarks, deliveryMessage, fetchReply, postPresence, presenceLabel, previewDelivery, reactionOf, readMarks, readPresence, sameMachine, submitOnDeliver } from "./marks.js"
 import {
   attachHere,
   closePane,
@@ -132,12 +152,21 @@ export interface AppProps {
   episode?: string
   /** Start on the chronicle's attention board. */
   attention?: boolean
+  /** Open on a new session: the teams, or the form of the team named (`mct new`, `--new [team]`). */
+  newSession?: boolean | string
   /** Operations beyond the built-in ones. */
   actions?: readonly ChronicleAction[]
   /** The Miadi app to act through. Default: the local app, then the tailnet one. */
   url?: string
   /** Environment keys `--env` loaded: an opener never inherits them. */
   withheld?: readonly string[]
+  /**
+   * Keep where this browser is and the notes it has not sent, in `dir`
+   * (src/resume.ts), and note on its tmux pane how to come back. `resume`
+   * opens the place kept for this pane. Absent, nothing is kept: bin.tsx
+   * passes it, a test that renders the App does not.
+   */
+  state?: { dir: string; argv: readonly string[]; resume?: boolean }
 }
 
 /** One tmux session shown on the right of the browser. */
@@ -313,6 +342,18 @@ export function App(props: AppProps) {
   })
   const details = useRef(new Map<string, EpisodeDetail>())
   const overlaySeq = useRef(0)
+  /** Where this browser runs, once known; its place and notes are kept under its key. */
+  const instanceRef = useRef<Instance | null>(null)
+  const placeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const savedPlace = useRef("")
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** The presence last told to the app, and the pending one while typing. */
+  const presenceSent = useRef("")
+  const presenceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** A --resume is applied in two steps: the list once the chronicle is read, the marks once the reader is known. */
+  const resumed = useRef({ list: !props.state?.resume, marks: !props.state?.resume })
+  /** The app has answered (or not) and, with a token, who the reader is: a resumed marks window waits for both. */
+  const settled = useRef({ api: false, reader: false })
   const searchTurn = useRef(0)
   const searchTimer = useRef<NodeJS.Timeout | null>(null)
   const searchAbort = useRef<AbortController | null>(null)
@@ -404,8 +445,12 @@ export function App(props: AppProps) {
     connectApi(url)
       .then(async ({ api, warning }) => {
         if (!live) return
+        settled.current.api = true
         set({ api, status: warning ? cleanLine(warning) : ui.current.status })
-        if (!api?.signed) return
+        if (!api?.signed) {
+          settled.current.reader = true
+          return set({})
+        }
         try {
           const reader = await api.me()
           const [mayAnswer, mayMint] = await Promise.all([api.mayAnswer(), api.mayMint()])
@@ -426,8 +471,13 @@ export function App(props: AppProps) {
         } catch (error) {
           if (live) set({ status: cleanLine(`The token was refused by ${api.base}: ${(error as Error).message}`) })
         }
+        settled.current.reader = true
+        if (live) set({})
       })
-      .catch(() => {})
+      .catch(() => {
+        settled.current.api = true
+        settled.current.reader = true
+      })
     return () => {
       live = false
     }
@@ -546,6 +596,16 @@ export function App(props: AppProps) {
       refreshForge,
     }
   }
+
+  // `mct new` and `--new`: the workflow is open as soon as there is a chronicle to return to.
+  const newSessionOpened = useRef(false)
+  useEffect(() => {
+    if (!props.newSession || newSessionOpened.current) return
+    const context = contextFor()
+    if (!context) return
+    newSessionOpened.current = true
+    void openNewSession(context, typeof props.newSession === "string" ? props.newSession : undefined)
+  })
 
   /** Ask the app whether the fire in the forge is lit, and whether this reader may tend it. */
   async function refreshForge(): Promise<void> {
@@ -1082,6 +1142,93 @@ export function App(props: AppProps) {
     updateById(handle, (o) => (o.type === "marks" ? { ...o, marks } : o))
   }
 
+  // ── kept on this host: where this browser is, its unsent notes, the replies it fetched (src/resume.ts) ──
+  const kept = props.state
+
+  /** This instance's own note: its key, and written by this process or by one no longer running (a resume). */
+  const isOwn = (note: UnsentNote) => {
+    const me = instanceRef.current
+    return Boolean(me && note.instance.key === me.key && (note.instance.pid === me.pid || !alive(note.instance.pid)))
+  }
+
+  /** Unsent notes on the window's reply, read again from every miadi-chronicle on this host, and another reply of the session that holds some. */
+  const refreshPending = (handle: number) => {
+    const entry = ui.current.overlays.find((candidate) => candidate.id === handle)
+    const o = entry?.overlay
+    if (!o || o.type !== "marks" || !o.vessel) return
+    const doc = o.vessel.doc
+    // Who the app says is on this pane's reply: the cockpit, people on other hosts.
+    const api = ui.current.api
+    if (api) {
+      void readPresence(api, o.vessel.pane).then((presence) => {
+        const now = ui.current.overlays.find((candidate) => candidate.id === handle)?.overlay
+        if (now?.type !== "marks" || now.vessel?.doc !== doc || JSON.stringify(presence) === JSON.stringify(now.presence ?? [])) return
+        updateById(handle, (o2) => (o2.type === "marks" && o2.vessel?.doc === doc ? { ...o2, presence } : o2))
+      })
+    }
+    if (!kept) return
+    let pending: UnsentNote[] = []
+    let other: { doc: string; count: number } | undefined
+    try {
+      pending = readNotes(kept.dir, doc)
+      const elsewhere = earlierWithNotes(kept.dir, o.session, doc)[0]
+      if (elsewhere) other = { doc: elsewhere.reply.doc, count: elsewhere.notes.length }
+    } catch {
+      return
+    }
+    if (JSON.stringify([pending, other]) === JSON.stringify([o.pending ?? [], o.other])) return
+    updateById(handle, (now) => (now.type === "marks" && now.vessel?.doc === doc ? { ...now, pending, other } : now))
+  }
+
+  /** Keep the note being written, or drop it once emptied: its words outlive a closed window, a crash and a reboot. */
+  const keepNote = (handle: number) => {
+    const me = instanceRef.current
+    if (noteTimer.current) clearTimeout(noteTimer.current)
+    noteTimer.current = null
+    const o = ui.current.overlays.find((candidate) => candidate.id === handle)?.overlay
+    if (!kept || !me || !o || o.type !== "marks" || !o.vessel || !o.note) return
+    const block = o.vessel.blocks[clamp(o.selected, o.vessel.blocks.length)]
+    if (!block) return
+    try {
+      if (o.note.value.trim()) saveNote(kept.dir, { doc: o.vessel.doc, session: o.session, block: block.index, text: o.note.value, author: ui.current.reader?.name, instance: me })
+      else dropNote(kept.dir, o.vessel.doc, block.index, me.key)
+    } catch (error) {
+      set({ status: cleanLine(`The note could not be kept: ${(error as Error).message}`) })
+    }
+    refreshPending(handle)
+  }
+  const keepNoteSoon = (handle: number) => {
+    if (!kept) return
+    if (noteTimer.current) clearTimeout(noteTimer.current)
+    noteTimer.current = setTimeout(() => keepNote(handle), 300)
+  }
+
+  /** This instance's kept note on a block of the window's reply. */
+  const ownNoteOn = (o: Extract<Overlay, { type: "marks" }>, block: number) => (o.pending ?? []).find((note) => note.block === block && isOwn(note))
+
+  /**
+   * Tell the app who is writing on which block of the pane's reply (src/marks.ts,
+   * postPresence): a change of state at once, a change of length a second later.
+   */
+  const announce = (handle: number, state: "writing" | "kept" | "left", soon = false) => {
+    if (presenceTimer.current) clearTimeout(presenceTimer.current)
+    presenceTimer.current = null
+    const send = () => {
+      const o = ui.current.overlays.find((candidate) => candidate.id === handle)?.overlay
+      const api = ui.current.api
+      if (!api || !o || o.type !== "marks" || !o.vessel) return
+      const block = o.vessel.blocks[clamp(o.selected, o.vessel.blocks.length)]
+      if (!block) return
+      const update = { pane: o.vessel.pane, doc: o.vessel.doc, block: block.index, state, chars: o.note && state !== "left" ? Array.from(o.note.value.trim()).length : 0, where: instanceRef.current?.where ?? "a terminal" }
+      const key = JSON.stringify(update)
+      if (key === presenceSent.current) return
+      presenceSent.current = key
+      void postPresence(api, update)
+    }
+    if (soon) presenceTimer.current = setTimeout(send, 1_000)
+    else send()
+  }
+
   /** `m`: fetch the agent's last reply from the session's pane into a vessel, and show its blocks and marks. */
   const openMarks = (row: SessionRow) => {
     const refusal = marksRefusal(MARK_PERMISSIONS.annotate)
@@ -1091,26 +1238,49 @@ export function App(props: AppProps) {
     const overlay: Overlay = { type: "marks", session: row.session.name, pane: row.session.paneId, selected: 0 }
     const handle = openOverlay(overlay)
     fetchReply(api, row.session.paneId).then(
-      async (vessel) => {
+      async (fetched) => {
+        // The reply kept for this session when the agent has not answered since: its marks and notes are on it.
+        let vessel = fetched
+        let reused = false
+        if (kept) {
+          try {
+            ;({ reply: vessel, reused } = rememberReply(kept.dir, row.session.name, fetched))
+          } catch {}
+        }
         vesselsRef.current.set(row.session.name, { pane: vessel.pane, doc: vessel.doc })
         updateById(handle, (o) => (o.type === "marks" ? { ...o, vessel } : o))
+        refreshPending(handle)
+        if (reused) set({ status: `${row.session.name}'s agent has not answered since: the same reply, with its marks and the notes not sent yet.` })
         await loadMarks(handle).catch((error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)))
       },
       (error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)),
     )
   }
 
-  const markInput = (handle: number, doc: string, block: number): Overlay => ({
-    type: "input",
-    title: `Mark block ${block}`,
-    hint: `Your note on this block. It is signed as ${ui.current.reader?.name ?? "you"}; nothing is delivered.`,
-    value: "",
-    submit: async (value) => {
-      const result = await addMark(ui.current.api!, doc, block, value.trim())
-      return `Marked block ${block}${result.author ? ` as ${result.author}` : ""}${result.basis ? ` (${result.basis})` : ""} · ${result.count} mark${result.count === 1 ? "" : "s"} on this reply.`
-    },
-    after: () => loadMarks(handle),
-  })
+  /**
+   * Enter in the marks window: send the note written beside the block, signed
+   * as the person. The marks are read again before the note box closes, so the
+   * mark takes the box's place without a gap.
+   */
+  const sendNote = (handle: number, doc: string, block: number, value: string) => {
+    addMark(ui.current.api!, doc, block, value.trim()).then(
+      async (result) => {
+        await loadMarks(handle).catch(() => undefined)
+        if (noteTimer.current) clearTimeout(noteTimer.current)
+        const me = instanceRef.current
+        if (kept && me) {
+          try {
+            dropNote(kept.dir, doc, block, me.key)
+          } catch {}
+        }
+        announce(handle, "left")
+        updateById(handle, (o) => (o.type === "marks" ? { ...o, note: undefined } : o))
+        refreshPending(handle)
+        set({ status: `Marked block ${block}${result.author ? ` as ${result.author}` : ""}${result.basis ? ` (${result.basis})` : ""} · ${result.count} mark${result.count === 1 ? "" : "s"} on this reply.` })
+      },
+      (error: Error) => updateById(handle, (o) => (o.type === "marks" && o.note ? { ...o, note: { ...o.note, busy: false, error: cleanLine(error.message) } } : o)),
+    )
+  }
 
   /** `D`: read the review a delivery would paste, then paste it on `y`, never pressing Enter. */
   const deliverSession = async (session: string) => {
@@ -1128,17 +1298,36 @@ export function App(props: AppProps) {
     }
     if (preview.count === 0) return set({ status: `No marks on ${session}'s reply to deliver.` })
     const where = `${session} (${vessel.pane})`
-    openOverlay({
-      type: "confirm",
-      title: `Deliver ${preview.count} mark${preview.count === 1 ? "" : "s"} into ${where}?`,
+    const marks = `${preview.count} mark${preview.count === 1 ? "" : "s"}`
+    const review: Array<{ text: string; tone?: "warn" | "meta" }> = preview.review.split("\n").filter((line) => line.trim()).map((text) => ({ text, tone: "meta" as const }))
+    // Notes still in their box are not marks yet: say so before the delivery, not after.
+    let unsent: UnsentNote[] = []
+    try {
+      unsent = kept ? readNotes(kept.dir, vessel.doc) : []
+    } catch {}
+    if (unsent.length) {
+      const blocks = [...new Set(unsent.map((note) => note.block))].sort((a, b) => a - b).join(", ")
+      review.unshift({ text: `${unsent.length} note${unsent.length === 1 ? "" : "s"} not sent yet (block ${blocks}) ${unsent.length === 1 ? "is" : "are"} not in this delivery: ⏎ on the block opens it, ⏎ again makes it a mark.`, tone: "warn" })
+    }
+    // Enter after the paste is its own permission: offered, and on by default, only to a reader who holds it.
+    const submitRefusal = marksRefusal(MARK_PERMISSIONS.submit)
+    const describe = (submit: boolean) => ({
+      title: submit ? `Deliver ${marks} into ${where} and press Enter there?` : `Deliver ${marks} into ${where}?`,
       lines: [
-        { text: "It is pasted into the agent's prompt and waits there: pressing Enter is a separate act, not done here.", tone: "warn" },
-        ...preview.review.split("\n").filter((line) => line.trim()).map((text) => ({ text, tone: "meta" as const })),
+        submit
+          ? { text: "It is pasted into the agent's prompt and Enter is pressed: the agent starts on it at once.", tone: "warn" as const }
+          : { text: `It is pasted into the agent's prompt and waits there: Enter is not pressed.${submitRefusal ? ` ${submitRefusal}` : ""}`, tone: "warn" as const },
+        ...review,
       ],
-      yes: "deliver",
-      run: async () => deliveryMessage(await deliverMarks(api, vessel.pane, vessel.doc), where),
+      yes: submit ? "deliver and press Enter" : "deliver",
+      run: async () => deliveryMessage(await deliverMarks(api, vessel.pane, vessel.doc, submit), where),
     })
+    const submit = !submitRefusal && submitOnDeliver()
+    openOverlay({ type: "confirm", ...describe(submit), ...(submitRefusal ? {} : { choice: { key: "s", label: "Enter after the paste", on: submit, describe } }) })
   }
+
+  /** What `D` will do, for the keys lines: paste, and press Enter when the reader may and the setting is not off. */
+  const deliverWord = () => (!marksRefusal(MARK_PERMISSIONS.submit) && submitOnDeliver() ? "D deliver and press Enter" : "D deliver (Enter is not pressed)")
 
   /** The doors of something an episode holds: the app's open door, GitHub for a spec, a screenwalk's video and its file in the room. */
   const openHoldingDoors = async (episode: string, item: Holding) => {
@@ -1151,15 +1340,118 @@ export function App(props: AppProps) {
     openOverlay({ type: "doors", doors: { title: cleanLine(item.ref), doors, note: "note" in own ? own.note : undefined }, selected: 0 })
   }
 
+  // ── where this browser runs, its place kept, and --resume ────────────────
+  useEffect(() => {
+    if (!kept) return
+    let live = true
+    thisInstance(process.env).then((instance) => {
+      if (!live) return
+      instanceRef.current = instance
+      // How to come back, for `tide agents resume` in this pane after a crash; a quit removes it.
+      if (instance.pane) void noteResume(instance.pane, resumeCommand(kept.argv), tmuxEnv(process.env, withheld))
+      set({})
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+
+  /** What is kept of this browser's place: the episode, and the reply being marked with its block. */
+  const placeNow = () => {
+    const me = instanceRef.current
+    if (!me) return null
+    const s = ui.current
+    const marks = [...s.overlays].reverse().find((entry) => entry.overlay.type === "marks")?.overlay
+    const m = marks?.type === "marks" && marks.vessel ? { session: marks.session, pane: marks.vessel.pane, doc: marks.vessel.doc, selected: marks.selected, scroll: marks.scroll ?? 0, writing: Boolean(marks.note) } : undefined
+    return { instance: me, view: s.view, episode: derive().currentRow?.name, query: s.query, searchMode: s.searchMode, ...(m ? { marks: m } : {}) }
+  }
+  function savePlaceNow(): void {
+    if (placeTimer.current) clearTimeout(placeTimer.current)
+    placeTimer.current = null
+    const place = placeNow()
+    if (!kept || !place) return
+    try {
+      savePlace(kept.dir, place)
+      savedPlace.current = JSON.stringify(place)
+    } catch {}
+  }
+
+  // Every change of place is written, once things settle; never before a --resume has read the place it replaces.
+  useEffect(() => {
+    if (!kept || !resumed.current.list || !resumed.current.marks) return
+    const place = placeNow()
+    if (!place || JSON.stringify(place) === savedPlace.current) return
+    if (placeTimer.current) clearTimeout(placeTimer.current)
+    placeTimer.current = setTimeout(savePlaceNow, 400)
+  })
+
+  // --resume: the episode once the chronicle is read, then the reply being marked once the reader is known.
+  useEffect(() => {
+    const me = instanceRef.current
+    const s = ui.current
+    if (!kept?.resume || !me || !s.chronicle || (resumed.current.list && resumed.current.marks)) return
+    const place = loadPlace(kept.dir, me.key)
+    if (!resumed.current.list) {
+      resumed.current.list = true
+      if (!place) {
+        resumed.current.marks = true
+        return set({ status: `Nothing is kept to resume in ${me.where}.` })
+      }
+      if (place.searchMode !== "full") ui.current = { ...ui.current, query: place.query ?? "", searchMode: "title" }
+      const at = place.episode ? derive().filtered.findIndex((row) => row.name === place.episode) : -1
+      set({ listSel: Math.max(0, at), view: place.view === "files" && at !== -1 ? "files" : "list", status: `Back where ${me.where} was${place.episode ? `, at ${place.episode}` : ""}.` })
+    }
+    const m = place?.marks
+    if (!m) {
+      resumed.current.marks = true
+      return
+    }
+    if (!settled.current.api || !settled.current.reader) return
+    resumed.current.marks = true
+    const refusal = marksRefusal(MARK_PERMISSIONS.annotate)
+    if (refusal) return set({ status: `The marks on ${m.session}'s reply wait: ${refusal}` })
+    const saved = findReply(kept.dir, m.session, m.doc)
+    if (!saved) return set({ status: `The reply of ${m.session} you were marking is no longer kept here; m in the sessions list (T) fetches its last one.` })
+    const selected = clamp(m.selected, saved.blocks.length)
+    const block = saved.blocks[selected]
+    let own: UnsentNote | undefined
+    try {
+      own = block ? readNotes(kept.dir, saved.doc).find((note) => note.block === block.index && isOwn(note)) : undefined
+    } catch {}
+    const handle = openOverlay({ type: "marks", session: m.session, pane: m.pane, vessel: saved, selected, scroll: m.scroll ?? 0, ...(m.writing ? { note: { value: own?.text ?? "" } } : {}) })
+    vesselsRef.current.set(m.session, { pane: saved.pane, doc: saved.doc })
+    refreshPending(handle)
+    if (m.writing) announce(handle, "writing")
+    void loadMarks(handle).catch((error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)))
+    set({ status: `Back to marking ${m.session}'s reply of ${whenOf(saved.fetchedAt)}${m.writing && block ? `, your note on block ${block.index} in its box` : ""}. If its agent has answered since, m fetches the new reply.` })
+  })
+
+  // Notes other miadi-chronicles on this host are writing on the open reply appear as they are typed,
+  // and who the app says is writing there (the cockpit).
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const top = ui.current.overlays[ui.current.overlays.length - 1]
+      if (top?.overlay.type === "marks" && top.overlay.vessel) refreshPending(top.id)
+    }, 3_000)
+    return () => clearInterval(timer)
+  }, [])
+
   // ── keys ─────────────────────────────────────────────────────────────────
   // A paste into an input arrives whole, line breaks kept (bracketed paste).
-  const pasteActive = ui.current.overlays[ui.current.overlays.length - 1]?.overlay.type === "input"
+  const pasteTarget = ui.current.overlays[ui.current.overlays.length - 1]?.overlay
+  const pasteActive = pasteTarget?.type === "input" || (pasteTarget?.type === "marks" && pasteTarget.note !== undefined)
   usePaste(
     (text) => {
       const top = ui.current.overlays[ui.current.overlays.length - 1]?.overlay
-      if (top?.type !== "input" || top.busy) return
       const added = text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
-      if (added) updateTop({ ...top, value: top.value + added, error: undefined })
+      if (!added) return
+      if (top?.type === "marks" && top.note && !top.note.busy) {
+        updateTop({ ...top, note: { ...top.note, value: top.note.value + added, error: undefined } })
+        announce(topHandle(), "writing", true)
+        return keepNoteSoon(topHandle())
+      }
+      if (top?.type !== "input" || top.busy) return
+      updateTop({ ...top, value: top.value + added, error: undefined })
     },
     { isActive: pasteActive },
   )
@@ -1187,6 +1479,41 @@ export function App(props: AppProps) {
       return
     }
     const top = s.overlays[s.overlays.length - 1]?.overlay
+
+    // A note being written beside a block takes every key but Enter and Esc as text.
+    if (top?.type === "marks" && top.note) {
+      const note = top.note
+      if (note.busy) return
+      // Esc closes the box and keeps the words beside the block, unsent; an emptied note is dropped.
+      if (key.escape) {
+        const handle = topHandle()
+        const at = top.vessel?.blocks[clamp(top.selected, top.vessel.blocks.length)]?.index
+        keepNote(handle)
+        announce(handle, note.value.trim() ? "kept" : "left")
+        updateById(handle, (o) => (o.type === "marks" ? { ...o, note: undefined } : o))
+        return set({ status: note.value.trim() && kept ? `Kept: your note on block ${at} waits beside it, not sent. ⏎ on the block opens it again; emptied, Esc drops it.` : "" })
+      }
+      const block = top.vessel?.blocks[clamp(top.selected, top.vessel.blocks.length)]
+      if (key.return) {
+        if (!note.value.trim()) return updateTop({ ...top, note: { ...note, error: "Nothing to send yet." } })
+        if (!block || !top.vessel) return
+        updateTop({ ...top, note: { ...note, busy: true, error: undefined } })
+        return sendNote(topHandle(), top.vessel.doc, block.index, note.value)
+      }
+      if (key.backspace || key.delete) {
+        updateTop({ ...top, note: { ...note, value: Array.from(note.value).slice(0, -1).join(""), error: undefined } })
+        announce(topHandle(), "writing", true)
+        return keepNoteSoon(topHandle())
+      }
+      if (key.upArrow || key.downArrow || key.leftArrow || key.rightArrow || key.pageUp || key.pageDown || key.tab || key.home || key.end) return
+      const text = input.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
+      if (text) {
+        updateTop({ ...top, note: { ...note, value: note.value + text, error: undefined } })
+        announce(topHandle(), "writing", true)
+        keepNoteSoon(topHandle())
+      }
+      return
+    }
 
     if (top?.type === "input") {
       if (top.busy) return
@@ -1263,6 +1590,11 @@ export function App(props: AppProps) {
       }
       if (top.type === "qr" && input === "i") return updateTop({ ...top, invert: !top.invert })
       if (top.type === "confirm") {
+        // The act's choice switches before it is done, and the window says what `y` will do now.
+        if (top.choice && input === top.choice.key) {
+          const on = !top.choice.on
+          return updateTop({ ...top, ...top.choice.describe(on), choice: { ...top.choice, on }, error: undefined })
+        }
         // Only an act the dry run allowed: a refusal offers nothing to confirm.
         if (input !== "y" || !top.run || !top.yes) return
         const handle = topHandle()
@@ -1281,8 +1613,22 @@ export function App(props: AppProps) {
         )
         return
       }
+      if (top.type === "teams") {
+        const teams = top.choices.teams
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, teams.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, teams.length) })
+        const team = teams[clamp(top.selected, teams.length)]
+        const context = contextFor()
+        if (team && context && (key.return || input === "l" || key.rightArrow)) return updateTop(newSessionForm(context, team, top.choices, top.live))
+        return
+      }
       if (top.type === "sessions") {
         const rows = sessionRowsOf(top)
+        if (input === "N") {
+          const context = contextFor()
+          if (context) void openNewSession(context)
+          return
+        }
         if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, rows.length) })
         if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, rows.length) })
         const row = rows[clamp(top.selected, rows.length)]
@@ -1302,10 +1648,50 @@ export function App(props: AppProps) {
       }
       if (top.type === "marks") {
         const blocks = top.vessel?.blocks ?? []
-        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, blocks.length) })
-        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, blocks.length) })
-        const block = blocks[clamp(top.selected, blocks.length)]
-        if (block && top.vessel && (key.return || input === "l")) return void openOverlay(markInput(topHandle(), top.vessel.doc, block.index))
+        const { layout, room } = marksLayout(top)
+        const at = clamp(top.selected, blocks.length)
+        const scroll = shownScroll(layout, at, top.scroll ?? 0, room)
+        // A block moved to is shown whole when it fits, scrolling as little as it can.
+        const select = (selected: number) => updateTop({ ...top, selected, scroll: revealPart(layout, selected, scroll, room) })
+        if (key.downArrow || input === "j") return select(clamp(at + 1, blocks.length))
+        if (key.upArrow || input === "k") return select(clamp(at - 1, blocks.length))
+        if (input === "g" || key.home) return select(0)
+        if (input === "G" || key.end) return select(clamp(blocks.length - 1, blocks.length))
+        if (key.pageDown || key.pageUp || input === " ") return updateTop({ ...top, ...pageReply(layout, at, scroll, room, key.pageUp ? -1 : 1) })
+        const block = blocks[at]
+        // The note box opens beside the block, so what is marked stays in view while it is written.
+        if (block && top.vessel && (key.return || input === "l")) {
+          const note = { value: ownNoteOn(top, block.index)?.text ?? "" }
+          updateTop({ ...top, note, scroll: revealDraft(marksLayout({ ...top, note }).layout, at, scroll, room) })
+          return announce(topHandle(), "writing")
+        }
+        // + and -: 👍 and 👎 on the block, signed, as the cockpit's buttons give them; once each per person.
+        if ((input === "+" || input === "-") && block && top.vessel) {
+          const reaction = input === "+" ? "up" : "down"
+          const mine = (top.marks ?? []).some((mark) => reactionOf(mark) === reaction && mark.block === block.index && mark.author && mark.author === ui.current.reader?.name)
+          if (mine) return set({ status: `You already gave ${REACTIONS[reaction]} to block ${block.index}.` })
+          const handle = topHandle()
+          const doc = top.vessel.doc
+          void addMark(ui.current.api!, doc, block.index, REACTIONS[reaction]).then(
+            async (result) => {
+              await loadMarks(handle).catch(() => undefined)
+              set({ status: `${REACTIONS[reaction]} on block ${block.index}${result.author ? `, signed as ${result.author}` : ""}.` })
+            },
+            (error: Error) => set({ status: cleanLine(error.message) }),
+          )
+          return
+        }
+        // o: the session's other reply where notes wait unsent (the agent answered after they were written).
+        if (input === "o" && top.other && kept) {
+          const saved = findReply(kept.dir, top.session, top.other.doc)
+          if (!saved) return set({ status: "That reply is no longer kept here." })
+          const handle = topHandle()
+          vesselsRef.current.set(top.session, { pane: saved.pane, doc: saved.doc })
+          updateTop({ ...top, vessel: saved, marks: undefined, pending: undefined, other: undefined, selected: 0, scroll: 0, error: undefined })
+          refreshPending(handle)
+          void loadMarks(handle).catch((error: Error) => updateById(handle, (o) => (o.type === "marks" ? { ...o, error: cleanLine(error.message) } : o)))
+          return set({ status: `${top.session}'s reply fetched ${whenOf(saved.fetchedAt)}, where ${top.other.count} note${top.other.count === 1 ? "" : "s"} wait unsent.` })
+        }
         if (input === "D") return void deliverSession(top.session)
         return
       }
@@ -1513,6 +1899,13 @@ export function App(props: AppProps) {
   /** Leave the browser; a session beside it is detached first and goes on. */
   function quit(): void {
     if (ui.current.beside) void closeBeside()
+    // Leaving is chosen: the note being typed is kept, the place written now, and the pane forgets how to come back.
+    const top = ui.current.overlays[ui.current.overlays.length - 1]
+    if (noteTimer.current && top) keepNote(top.id)
+    if (top?.overlay.type === "marks" && top.overlay.note) announce(top.id, top.overlay.note.value.trim() ? "kept" : "left")
+    if (placeTimer.current) savePlaceNow()
+    const me = instanceRef.current
+    if (kept && me?.pane) void clearResume(me.pane, tmuxEnv(process.env, withheld))
     exit()
   }
 
@@ -1758,6 +2151,36 @@ export function App(props: AppProps) {
     </Box>
   )
 
+  /** The marks window's reply as screen rows, and how many of them fit between its head and its keys. */
+  function marksLayout(top: Extract<Overlay, { type: "marks" }>): { layout: ReplyLayout; room: number } {
+    const blocks = top.vessel?.blocks ?? []
+    const draft = top.note ? { part: clamp(top.selected, blocks.length), text: clean(top.note.value), author: ui.current.reader?.name, busy: top.note.busy, error: top.note.error } : undefined
+    // Notes not sent yet, beside their blocks: this instance's own (the open box shows its own on the selected block),
+    // and those other miadi-chronicles on this host are writing, with where.
+    const writingOn = draft ? blocks[draft.part]?.index : undefined
+    const pending: PendingNote[] = (top.pending ?? []).flatMap((note) => {
+      const part = blocks.findIndex((block) => block.index === note.block)
+      if (part === -1) return []
+      const own = isOwn(note)
+      if (own && note.block === writingOn) return []
+      const label = own ? "not sent" : alive(note.instance.pid) ? `writing in ${note.instance.where}` : `not sent, in ${note.instance.where}`
+      return [{ part, author: note.author, label, text: clean(note.text) }]
+    })
+    // The app's presence on this very reply: the cockpit, and terminals whose words this host does not hold.
+    const here = instanceRef.current?.where
+    const local = new Set((top.pending ?? []).map((note) => note.instance.where))
+    for (const entry of top.presence ?? []) {
+      if (entry.doc !== top.vessel?.doc) continue
+      if (entry.client === "terminal" && (entry.where === here || local.has(entry.where))) continue
+      const part = blocks.findIndex((block) => block.index === entry.block)
+      if (part !== -1) pending.push({ part, author: entry.person_name, label: presenceLabel(entry) })
+    }
+    const layout = replyLayout(blocks, top.marks ?? [], Math.max(20, columns - 4), (iso) => whenOf(iso), draft, pending)
+    const unplacedRows = layout.unplaced.length ? 1 + Math.min(4, layout.unplaced.length) : 0
+    const above = 1 + (!top.vessel && !top.error ? 1 : 0) + (top.error ? rowsOf([cleanLine(top.error)]) : 0)
+    return { layout, room: Math.max(1, bodyHeight - 2 - above - unplacedRows - 1) }
+  }
+
   /** The `?` list as screen rows: each entry wrapped to the width, its key on its first row. */
   function helpLayout(): { rows: Array<{ key?: string; write?: boolean; text: string }>; room: number } {
     const entries: Array<{ key: string; write?: boolean; text: string }> = [
@@ -1768,13 +2191,14 @@ export function App(props: AppProps) {
       ...actions.map((action) => ({ key: action.key, write: action.effect === "write", text: `${action.description ?? action.label}${action.effect === "write" ? " (writes)" : ""}` })),
       { key: "In a circle", text: "⏎ enters a ceremony · n opens one. In a ceremony: Tab turns or diary · s speak · w witness · d diary · x close · e its episode · o its pages. Turns are read again every 10 s." },
       { key: "In the sessions list (T)", text: "⏎ on the right · + below it · e its episode · F focus the right · X detach · m mark its agent's last reply · D deliver the marks. Alt+s in a split comes back." },
-      { key: "In the marks window (m)", text: "↑↓ block · ⏎ mark it, signed as you · D deliver: the review is shown first, pasted on y, Enter is never pressed." },
+      { key: "In the marks window (m)", text: `every block whole, its marks beside it · ↑↓ block · PgUp PgDn Space page · g G first, last · ⏎ write a note beside the block, signed as you (⏎ sends, Esc keeps it unsent beside the block, emptied it drops) · + 👍 and - 👎 on the block · o another reply where notes wait · D deliver: the review is shown first and pasted on y. Enter is pressed after it when you hold tide_submit, unless ${SUBMIT_ON_DELIVER_ENV}=off; s switches it for that delivery.` },
       { key: "y", write: true, text: "wherever an act is shown before it is done (D, t, B, inquiries): y does it, Esc does not." },
     ]
     const width = Math.max(20, columns - 4)
     const rows: Array<{ key?: string; write?: boolean; text: string }> = []
     for (const entry of entries) {
-      const lines = wrapSegments([{ text: `${entry.key} ${entry.text}`, style: "text" }], width).map((line) => line.map((part) => part.text).join(""))
+      // Two columns narrower: continuation rows are indented by two, and would lose their last two characters.
+      const lines = wrapSegments([{ text: `${entry.key} ${entry.text}`, style: "text" }], width - 2).map((line) => line.map((part) => part.text).join(""))
       lines.forEach((line, index) => {
         if (index === 0) rows.push({ key: entry.key, write: entry.write, text: line.slice(entry.key.length) })
         else rows.push({ text: `  ${line}` })
@@ -1982,8 +2406,45 @@ export function App(props: AppProps) {
                 <Text color="red" bold>y</Text> {top.yes} ·{" "}
               </>
             ) : null}
+            {top.choice && !top.busy ? (
+              <>
+                <Text color="yellow">{top.choice.key}</Text> {top.choice.label}: {top.choice.on ? "on" : "off"} ·{" "}
+              </>
+            ) : null}
             <Text color="gray">{top.busy ? "" : "Esc cancels"}</Text>
           </Text>
+        </>,
+      )
+    }
+    if (top.type === "teams") {
+      const teams = top.choices.teams
+      const at = clamp(top.selected, teams.length)
+      const chosen = teams[at]
+      const listWindow = windowOf(teams, at, Math.max(1, bodyHeight - 7))
+      const liveOn = (id: string) => top.live.filter((l) => l.team.id === id).length
+      return box(
+        "green",
+        <>
+          <Text bold wrap="truncate-end">
+            New session <Text color="gray">· which team will it work on?</Text>
+          </Text>
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          {listWindow.items.map((team, index) => (
+            <Text key={team.id} wrap="truncate-end" inverse={listWindow.start + index === at}>
+              <Text bold>{cleanLine(team.id).padEnd(4)}</Text>
+              {cleanLine(team.name ?? "unnamed")}
+              <Text color="gray">
+                {team.level ? ` · ${cleanLine(team.level)}` : ""}
+                {liveOn(team.id) ? ` · ${liveOn(team.id)} live` : ""}
+              </Text>
+            </Text>
+          ))}
+          {chosen?.summary ? (
+            <Box height={3} overflow="hidden" flexShrink={0}>
+              <Text color="gray" wrap="wrap">{cleanLine(chosen.summary)}</Text>
+            </Box>
+          ) : null}
+          <Text color="gray" wrap="truncate-end">↑↓ · ⏎ choose · Esc cancels</Text>
         </>,
       )
     }
@@ -2073,9 +2534,9 @@ export function App(props: AppProps) {
           <Text color="gray" wrap="truncate-end">
             {insideTmux()
               ? compact
-                ? `⏎ right · + below · e · ${s.beside ? "F X · " : ""}${markKeys ? `${markKeys.replace(/ · /g, " ").trim()} · ` : ""}Esc`
-                : `↑↓ · ⏎ on the right · + below it (up to ${MAX_BESIDE}) · e its episode${s.beside ? " · F focus · X detach" : ""}${markKeys} · Esc`
-              : `↑↓ · ⏎ open · e its episode${markKeys} · Esc`}
+                ? `⏎ right · + below · e · N new · ${s.beside ? "F X · " : ""}${markKeys ? `${markKeys.replace(/ · /g, " ").trim()} · ` : ""}Esc`
+                : `↑↓ · ⏎ on the right · + below it (up to ${MAX_BESIDE}) · e its episode · N new on a team${s.beside ? " · F focus · X detach" : ""}${markKeys} · Esc`
+              : `↑↓ · ⏎ open · e its episode · N new on a team${markKeys} · Esc`}
           </Text>
         </>,
       )
@@ -2084,52 +2545,66 @@ export function App(props: AppProps) {
       const blocks = top.vessel?.blocks ?? []
       const marks = top.marks ?? []
       const selected = clamp(top.selected, blocks.length)
-      const block = blocks[selected]
-      const onBlock = block ? marksOn(block, marks) : []
-      const shownMarks = onBlock.length ? onBlock : marks
-      const marksRows = Math.min(6, Math.max(1, shownMarks.length))
-      const listRows = Math.max(1, bodyHeight - 2 - (3 + 1 + marksRows))
-      const window = windowOf(blocks, selected, listRows)
+      const { layout, room } = marksLayout(top)
+      const writing = top.note !== undefined
+      // While a note is written, the block and a few rows before and after it stay in view as it grows.
+      const scroll = writing ? revealDraft(layout, selected, top.scroll ?? 0, room) : shownScroll(layout, selected, top.scroll ?? 0, room)
+      const shown = layout.rows.slice(scroll, scroll + room)
+      const digits = layout.gutter - 2
       const mayDeliver = !marksRefusal(MARK_PERMISSIONS.deliver)
+      const sideTone = (tone: string) =>
+        tone === "author" || tone === "count" ? "magenta" : tone === "writer" || tone === "prompt" || tone === "pending" ? "cyan" : tone === "error" ? "red" : tone === "note" || tone === "draft" ? undefined : "gray"
+      const unplacedShown = layout.unplaced.slice(-4)
       return box(
         "magenta",
         <>
           <Text bold wrap="truncate-end">
             Marks · {top.session} <Text color="gray">· {top.pane}{top.vessel?.agent ? ` · ${top.vessel.agent}` : ""}{top.vessel?.fetchedAt ? ` · fetched ${whenOf(top.vessel.fetchedAt)}` : ""} · {marks.length} mark{marks.length === 1 ? "" : "s"}</Text>
+            {top.pending?.length ? <Text color="cyan">{` · ${top.pending.length} not sent`}</Text> : null}
+            {top.other ? <Text color="yellow">{` · ${top.other.count} not sent on another reply (o)`}</Text> : null}
           </Text>
           {!top.vessel && !top.error ? <Text color="gray">Fetching the agent's last reply from {top.pane}…</Text> : null}
           {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
-          <Box flexDirection="column" height={listRows} overflow="hidden" flexShrink={0}>
-            {window.items.map((item, index) => {
-              const isSelected = window.start + index === selected
-              const count = marksOn(item, marks).length
+          {/* Every block whole, wrapped, with its marks beside it (or under it when the screen is narrow). */}
+          <Box flexDirection="column" height={room} overflow="hidden" flexShrink={0}>
+            {shown.map((row, index) => {
+              const isSelected = row.part === selected
+              const block = blocks[row.part]
+              const atCursor = writing && !top.note?.busy && scroll + index === layout.cursorRow
               return (
-                <Text key={item.index} wrap="truncate-end" inverse={isSelected}>
-                  <Text color="yellow">{String(item.index).padStart(2)}</Text>
-                  <Text color="gray"> {item.kind.padEnd(9).slice(0, 9)}</Text> {cleanLine(item.text)}
-                  {count ? <Text color="magenta">{` ✎ ${count}`}</Text> : null}
+                <Text key={scroll + index} wrap="truncate-end">
+                  <Text color={writing && isSelected ? "cyan" : "magenta"}>{isSelected ? "▌" : " "}</Text>
+                  <Text color="yellow" inverse={isSelected && row.first}>{row.first && block ? String(block.index).padStart(digits) : " ".repeat(digits)}</Text>
+                  {" "}
+                  {/* The blocks around the one being marked stay readable, a step back. */}
+                  <Text color={writing && !isSelected ? "gray" : undefined}>{layout.beside ? padTo(row.text, layout.textWidth) : row.side.length ? "  " : row.text}</Text>
+                  {layout.beside ? <Text color="gray">{" │ "}</Text> : null}
+                  {row.side.map((part, at) => (
+                    <Text key={at} color={sideTone(part.tone)}>{part.text}</Text>
+                  ))}
+                  {atCursor ? <Text inverse> </Text> : null}
                 </Text>
               )
             })}
           </Box>
-          <Text color="gray" wrap="truncate-end">── {onBlock.length ? `marks on block ${block?.index}` : "marks on this reply"} ──</Text>
-          <Box flexDirection="column" height={marksRows} overflow="hidden" flexShrink={0}>
-            {shownMarks.length === 0 ? <Text color="gray">None yet.</Text> : null}
-            {shownMarks.slice(-marksRows).map((mark) => (
-              <Text key={mark.id} wrap="truncate-end">
-                <Text color="magenta">✎ {mark.author ?? "(unsigned)"}</Text>
-                <Text color="gray">
-                  {mark.basis ? ` · ${mark.basis}` : ""}
-                  {mark.at ? ` · ${whenOf(mark.at)}` : ""}
-                  {/* Which block it is on, as the list above numbers them (MF15). */}
-                  {blockOf(mark, blocks) !== undefined ? ` · block ${blockOf(mark, blocks)}` : " · block ?"}
-                </Text>{" "}
-                {cleanLine(mark.text)}
-              </Text>
-            ))}
-          </Box>
+          {unplacedShown.length ? <Text color="gray" wrap="truncate-end">── marks no block holds ──</Text> : null}
+          {unplacedShown.map((mark) => (
+            <Text key={mark.id} wrap="truncate-end">
+              <Text color="magenta">✎ {mark.author ?? "(unsigned)"}</Text>
+              <Text color="gray">
+                {mark.basis ? ` · ${mark.basis}` : ""}
+                {mark.at ? ` · ${whenOf(mark.at)}` : ""}
+                {" · block ?"}
+              </Text>{" "}
+              {cleanLine(mark.text)}
+            </Text>
+          ))}
           <Text color="gray" wrap="truncate-end">
-            ↑↓ block · ⏎ mark it{mayDeliver ? " · D deliver (Enter is not pressed)" : ""} · Esc
+            {/* Where the window is comes first, so a narrow screen keeps it. */}
+            {layout.rows.length > room ? <Text color="magenta">{`rows ${scroll + 1}–${Math.min(layout.rows.length, scroll + room)} of ${layout.rows.length} · `}</Text> : null}
+            {writing
+              ? <Text color="cyan">{`Your note on block ${blocks[selected]?.index ?? "?"}, signed as ${s.reader?.name ?? "you"} · ⏎ sends it · ${kept ? "Esc keeps it unsent" : "Esc cancels"} · nothing is delivered until D`}</Text>
+              : `↑↓ block · PgUp PgDn page · ⏎ mark it · + 👍 - 👎${top.other ? " · o other reply" : ""}${mayDeliver ? ` · ${deliverWord()}` : ""} · Esc`}
           </Text>
         </>,
       )

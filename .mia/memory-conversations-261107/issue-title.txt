@@ -1,0 +1,1 @@
+A person or an agent keeps conversations with the wheel's memory: they reply to its answer, and every host and agent reads the same conversations

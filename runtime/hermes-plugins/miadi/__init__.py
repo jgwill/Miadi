@@ -12,6 +12,7 @@ platform_toolsets in config.yaml decides who gets what by channel of origin:
 import json
 
 from . import miadi_client as mc
+from . import session_observability as so
 
 
 def _dump(result: dict) -> str:
@@ -43,6 +44,45 @@ def _api_read(args, **_kw) -> str:
         return _dump(mc.api(args.get("path", ""), "GET", None, readonly=True))
     except Exception as e:
         return _dump({"error": str(e)})
+
+
+def _memory(args, **_kw) -> str:
+    try:
+        return _dump(mc.memory_query(
+            args.get("mode", "search"),
+            args.get("text", ""),
+            args.get("scope"),
+            limit=args.get("limit", 12),
+            peer=args.get("peer"),
+            reasoning_level=args.get("reasoning_level"),
+        ))
+    except Exception as e:
+        return _dump({"error": str(e)})
+
+
+def _agents_status(_args, **_kw) -> str:
+    return _dump(so.tide_agents_status())
+
+
+def _record_lifecycle(event: str, kwargs: dict) -> None:
+    try:
+        so.record_session_lifecycle(event, kwargs)
+    except Exception:
+        # Observability must never prevent a Hermes session from starting or
+        # closing. Tide and the ledgers expose the missing record afterwards.
+        return
+
+
+def _on_session_start(**kwargs) -> None:
+    _record_lifecycle("session.start", kwargs)
+
+
+def _on_session_finalize(**kwargs) -> None:
+    _record_lifecycle("session.end", kwargs)
+
+
+def _on_session_reset(**kwargs) -> None:
+    _record_lifecycle("session.end", {**kwargs, "reason": kwargs.get("reason") or "session_reset"})
 
 
 def _event_append(args, **_kw) -> str:
@@ -120,6 +160,7 @@ def _miadi_status_command(_argv, **_kw) -> str:
         + (f"HTTP {health.get('status')}" if "status" in health else health.get("error", "?")),
         f"API tokens: reader {tokens['reader']}, writer {tokens['writer']}",
         f"Conductor session root: {mc.SESSION_ROOT}",
+        "Yaupon/Ilex task: experimental — Android device support is not operational",
         f"Medicine-wheel ({mc.MW_API_URL}): "
         + (f"HTTP {wheel.get('status')}" if "status" in wheel else wheel.get("error", "?")),
     ]
@@ -161,6 +202,35 @@ SCHEMAS = {
             "properties": {"path": {"type": "string", "description": "API path starting with /api/..."}},
             "required": ["path"],
         },
+    },
+    "miadi_memory": {
+        "name": "miadi_memory",
+        "description": "Search or ask the Medicine Wheel's memory inside an explicit relational scope. Read-only: every source is a wheel record; an empty scope reaches nothing, never the whole wheel.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "mode": {"type": "string", "enum": ["search", "ask"]},
+                "text": {"type": "string", "description": "Search query or question"},
+                "scope": {
+                    "type": "object",
+                    "description": "Required reach: ceremonies, subject_id, circle_id, episode_path, participant, and/or exclude_ceremonies",
+                    "properties": {
+                        "ceremonies": {}, "subject_id": {}, "circle_id": {}, "episode_path": {},
+                        "participant": {"type": "string"},
+                        "exclude_ceremonies": {"type": "array", "items": {"type": "string"}},
+                    },
+                },
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+                "peer": {"type": "string", "description": "Ask mode only: whose memory is asked"},
+                "reasoning_level": {"type": "string", "enum": ["minimal", "low", "medium", "high", "max"]},
+            },
+            "required": ["mode", "text", "scope"],
+        },
+    },
+    "miadi_agents_status": {
+        "name": "miadi_agents_status",
+        "description": "Read Tide's current agent-to-tmux-pane inventory. Observer-only: this tool never restores, steers, or closes an agent. Degrades truthfully when Tide is unavailable.",
+        "parameters": {"type": "object", "properties": {}},
     },
     "miadi_event_append": {
         "name": "miadi_event_append",
@@ -242,6 +312,8 @@ _READONLY_TOOLS = {
     "miadi_board_status": _board_status,
     "miadi_events_tail": _events_tail,
     "miadi_api_read": _api_read,
+    "miadi_memory": _memory,
+    "miadi_agents_status": _agents_status,
 }
 _FULL_TOOLS = {
     "miadi_event_append": _event_append,
@@ -269,6 +341,9 @@ def register(ctx) -> None:
             handler=handler,
             emoji="🦅",
         )
+    ctx.register_hook("on_session_start", _on_session_start)
+    ctx.register_hook("on_session_finalize", _on_session_finalize)
+    ctx.register_hook("on_session_reset", _on_session_reset)
     ctx.register_command(
         "miadi-status",
         handler=_miadi_status_command,

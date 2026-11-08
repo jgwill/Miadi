@@ -5,6 +5,8 @@
  */
 import { randomUUID } from "node:crypto";
 
+import type { RequestLineage, RequestRevision } from "./revisions.js";
+
 export const CIRCLES = [
   {
     id: "story",
@@ -65,10 +67,19 @@ export const RECORD_KINDS = [
   "handoff",
   "source_intent",
   "review_operation_request",
+  "participant_consent_request",
   "deep_diver_request",
   "review_episode_link_request",
   "calendar_event_draft",
   "session_completion_proposal",
+  "research_artifact",
+  "inquiry_episode_request",
+  "session_steer_request",
+  // A person stops a run's steering, or one steer still waiting at the runtime (jgwill/Miadi#930).
+  "steering_revocation",
+  // A requester's own per-mission provider choice and provider policy, made on the connector's pages (jgwill/Miadi#926).
+  "provider_choice",
+  "provider_policy",
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -76,8 +87,12 @@ export type RecordKind = (typeof RECORD_KINDS)[number];
 export const HANDOFF_STATES = ["pending", "blocked", "ready", "in_progress", "completed", "withdrawn"] as const;
 export type HandoffState = (typeof HANDOFF_STATES)[number];
 
-/** Approval of a request that a person must grant before anything runs. */
-export const APPROVAL_STATES = ["awaiting_approval", "approved", "declined", "not_required"] as const;
+/**
+ * Approval of a request that a person must grant before anything runs.
+ * `revision_requested`: sent back to whoever asked, with the approver's
+ * instructions in the receipt; nothing of it ran.
+ */
+export const APPROVAL_STATES = ["awaiting_approval", "approved", "declined", "revision_requested", "not_required"] as const;
 export type ApprovalState = (typeof APPROVAL_STATES)[number];
 
 export interface Actor {
@@ -115,27 +130,47 @@ export interface ConnectorRecord {
   supersedes?: string;
   idempotency_key?: string;
   completion_receipt?: Record<string, unknown>;
+  /** A revision of a waiting request: this record carries its whole new content (jgwill/Miadi#919). */
+  revision?: RequestRevision;
+  /** The requests a waiting request adopted as its earlier versions (jgwill/Miadi#919). */
+  lineage?: RequestLineage;
+  /** Folded only: the version the request is at, counted across its lineage. Absent means 1. */
+  version?: number;
 }
 
 export function newRecordId(kind: RecordKind): string {
   return `${kind}:${randomUUID()}`;
 }
 
+
+export { projectRequest, APPROVABLE_KINDS, APPROVABLE } from "./request-state.js";
+export { readQueueState, runBriefFile } from "./queue-state.js";
+export type { RequestProjection, RequestStage, RequestStanding, RequestDecision, ProjectionContext } from "./request-state.js";
+
 /**
  * Fold the ledger: a record superseded by a later one shows the later one's
- * state, approval and receipt, keeping its own id and history.
+ * state, approval and receipt, keeping its own id and history. A revision also
+ * replaces the content (intention, circle, refs, body) and moves the version;
+ * a lineage adds the versions of the requests it adopted (jgwill/Miadi#919).
  */
 export function current(records: ConnectorRecord[]): ConnectorRecord[] {
   const byId = new Map<string, ConnectorRecord & { history?: string[] }>();
   for (const r of records) {
     if (r.supersedes && byId.has(r.supersedes)) {
       const base = byId.get(r.supersedes)!;
+      const adopted = r.lineage ? r.lineage.adopted.reduce((n, a) => n + (byId.get(a)?.version ?? 1), 0) : 0;
       byId.set(r.supersedes, {
         ...base,
+        ...(r.revision
+          ? { intention: r.intention, circle: r.circle ?? base.circle, refs: r.refs, body: r.body, version: r.revision.version }
+          : r.lineage
+            ? { version: (base.version ?? 1) + adopted }
+            : {}),
         state: r.state ?? base.state,
         approval_state: r.approval_state ?? base.approval_state,
         next_action: r.next_action ?? base.next_action,
         completion_receipt: r.completion_receipt ?? base.completion_receipt,
+        ...(base.kind === "source_intent" && r.kind === "source_intent" && r.body.source_readiness_transition === true ? { body: { ...base.body, readiness: r.body.readiness } } : {}),
         history: [...(base.history ?? []), r.id],
       });
       continue;

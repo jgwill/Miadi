@@ -24,7 +24,7 @@ type Context = { params: Promise<{ episode: string }> }
 
 interface PromptWriter {
   writable(domain: "creative"): boolean
-  createPrompt(domain: "creative", draft: ReturnType<typeof draftOfGroup>): Promise<{ name: string; version: number }>
+  createPrompt(domain: "creative", draft: ReturnType<typeof draftOfGroup> & { config: Record<string, unknown> }): Promise<{ name: string; version: number }>
   labelPrompt(domain: "creative", name: string, version: number, labels: string[]): Promise<unknown>
 }
 
@@ -69,7 +69,10 @@ export async function POST(request: Request, { params }: Context) {
       // The version first: a write that fails leaves the desk as it was.
       let prompt: string | undefined
       if (writer) {
-        const made = await writer.createPrompt("creative", draftOfGroup(file, group, { address: deskAddress, acceptedBy: author }))
+        // A revision the author accepted is what the version holds (proposals/revise).
+        const revised = current?.suggestions.filter((s) => s.id.startsWith(`${group.suggestionId}-revision-`) && standingDecision(s)?.kind === "accepted").at(-1)
+        const draft = draftOfGroup(file, group, { address: deskAddress, acceptedBy: author })
+        const made = await writer.createPrompt("creative", revised ? { ...draft, text: revised.text, config: { ...draft.config, revised_from: revised.id } } : draft)
         prompt = `miadi-tracing:creative/prompt/${made.name}@${made.version}`
       }
       const accept = (desk: AuthorsDesk) => {
@@ -83,7 +86,7 @@ export async function POST(request: Request, { params }: Context) {
         if (prompt) throw new DeskError(409, `The version ${prompt} was made, but the desk could not keep the acceptance: ${(error as Error).message}`)
         throw error
       }
-      const landing = await landDesk(episode, caller.key, author, stored.revision)
+      const landing = await landDesk(episode, caller.key, { author, act: `${author} accepted the proposal "${group.name}"` })
       return noStore({ ...stored, landing, prompt: prompt ?? null, message: prompt ? `Accepted. ${prompt} is made.` : WAITING })
     }
 
@@ -97,7 +100,7 @@ export async function POST(request: Request, { params }: Context) {
       await writer.labelPrompt("creative", group.promptName, Number(standing.prompt.slice(at + 1)), ["withdrawn"])
     }
     const stored = updateDesk(episode, caller.key, (desk) => decideSuggestion(desk, group.suggestionId, { kind: "withdrawn", at: now }))
-    const landing = await landDesk(episode, caller.key, current.author, stored.revision)
+    const landing = await landDesk(episode, caller.key, { author: current.author, act: `${current.author} took back the proposal "${group.name}"` })
     return noStore({
       ...stored,
       landing,

@@ -9,6 +9,7 @@
 import { validateDesk, type AuthorsDesk } from "@miadi/authors-desk"
 import { backstageOf } from "@/app/ncp/desk/lib/backstage"
 import { AGENT_PREFIX, agentDeskKey, deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
+import { revisedCard, runDeskTurn, turnReadiness, type TurnState } from "@/app/ncp/desk/lib/turn"
 import { DeskError, landDesk, readCrossing, readDesk, resolveDeskEpisode, saveDesk } from "@/app/ncp/desk/lib/desk-store"
 import { visitorCanOpen } from "@/app/ncp/desk/lib/doorway"
 import { proposalsFor } from "@/app/ncp/desk/lib/proposals"
@@ -72,8 +73,20 @@ export async function PUT(request: Request, { params }: Context) {
     }
     const stored = saveDesk(episode, caller.key, next, expected)
     // Every save lands in the chronicle's git, so every host holds it (P6, rispec Q3).
-    const landing = await landDesk(episode, caller.key, next.author, stored.revision)
-    return noStore({ ...stored, episode, landing })
+    const landing = await landDesk(episode, caller.key, { author: next.author, act: `${caller.person?.name ?? next.author} saved revision ${stored.revision ? stored.revision.slice(0, 8) : "?"}` })
+    // The agents' turn after the author writes, when the author switched it on (Episode 560, B4). It runs after this answer.
+    let turn: TurnState | null = null
+    const revised = next.turn?.on ? revisedCard(current.desk, next) : null
+    if (revised) {
+      const readiness = await turnReadiness(episode, next, caller)
+      if (readiness.ready) {
+        void runDeskTurn(episode, caller.key, revised, readiness.prompt)
+        turn = { state: "queued", prompt: readiness.prompt.address }
+      } else {
+        turn = { state: "waiting", reason: readiness.reason }
+      }
+    }
+    return noStore({ ...stored, episode, landing, turn })
   } catch (error) {
     return deskErrorResponse(error)
   }

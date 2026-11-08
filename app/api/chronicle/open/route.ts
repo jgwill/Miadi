@@ -20,11 +20,15 @@ import { mayWrite } from "@/lib/api-access"
 import { roomFileFor } from "@/app/chronicle/lib/roomFile"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { foundationRoute, parseArtefactUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
-import { artefactOpenLocation, riseOpenLocation } from "@/app/chronicle/lib/artefactRef"
+import { foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { capabilityInfoOf } from "@/lib/capability-info"
+import { tmuxDoorAnswer } from "@/lib/tmux-info"
+import { artefactOpenLocation, riseOpenResolved } from "@/app/chronicle/lib/artefactRef"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
 import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
+import { signInHref } from "@/lib/community/return-path"
+import { FROM_WRITING_HOST } from "@/lib/writing-host.mjs"
 
 export const dynamic = "force-dynamic"
 
@@ -32,7 +36,7 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 
-function page(status: number, title: string, message: string): Response {
+function page(status: number, title: string, message: string, action = { href: "/chronicle", label: "Open the chronicle" }): Response {
   const body = [
     "<!doctype html>",
     '<html lang="en"><head><meta charset="utf-8">',
@@ -41,12 +45,24 @@ function page(status: number, title: string, message: string): Response {
     '<body style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">',
     `<h1 style="font-size: 1.4rem">${escapeHtml(title)}</h1>`,
     `<p>${escapeHtml(message)}</p>`,
-    '<p><a href="/chronicle">Open the chronicle</a></p>',
+    `<p><a href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p>`,
     "</body></html>",
   ].join("\n")
   return new Response(body, {
     status,
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  })
+}
+
+/**
+ * From the writing host, whose sign-in stays on that host, a visitor here may simply not be
+ * signed in here: say that, and come back (Episode 567, S3). Without the marker, null.
+ */
+async function visitorFromWritingHost(request: NextRequest, uri: string, named: string): Promise<Response | null> {
+  if (request.nextUrl.searchParams.get("from") !== FROM_WRITING_HOST || (await requestIsSignedIn(request))) return null
+  return page(404, "Sign in here to open this", `${named} does not open for a visitor here. Your sign-in on the writing host stays on that host.`, {
+    href: signInHref(`/api/chronicle/open?uri=${encodeURIComponent(uri)}`),
+    label: "Sign in here",
   })
 }
 
@@ -75,10 +91,35 @@ export async function GET(request: NextRequest) {
       headers: { Location: foundationRoute(foundation), "Cache-Control": "no-store" },
     })
   }
-  // A spec opens on GitHub, or in the room when it lives in the chronicle vessel (jgwill/Miadi#769).
+  // A capability opens its page (Episode 568); an address the registry does not hold says so here.
+  // A tmux session opens in the cockpit of the host that holds it (jgwill/Miadi#968).
+  const tmux = parseTmuxUri(uri)
+  if (tmux) {
+    const answer = tmuxDoorAnswer(tmux, uri, await requestIsSignedIn(request))
+    if ("elsewhere" in answer) return page(404, "This session is on another host", answer.elsewhere, { href: "/tide", label: "Open this cockpit" })
+    return new Response(null, { status: 302, headers: { Location: answer.location, "Cache-Control": "no-store" } })
+  }
+  const capability = parseCapabilityUri(uri)
+  if (capability) {
+    const info = capabilityInfoOf(capability)
+    if (!info.exists || !info.route) {
+      return page(404, "Capability not found", `${capability.canonical} names nothing the capability registry holds: ${capability.owner}/${capability.repo} provides no ${capability.kind} named ${capability.name} in the rows it has read.`)
+    }
+    return new Response(null, { status: 302, headers: { Location: info.route, "Cache-Control": "no-store" } })
+  }
+  // A spec opens in the room when the chronicle keeps it (jgwill/Miadi#769); else on GitHub wherever it
+  // lives now: the default branch, an open pull request's branch, or the commit an episode recorded (#888).
   const rise = parseRiseUri(uri)
   if (rise) {
-    return new Response(null, { status: 302, headers: { Location: riseOpenLocation(rise), "Cache-Control": "no-store" } })
+    const { url, location } = await riseOpenResolved(rise)
+    if (!url) {
+      return page(
+        404,
+        "Specification not found",
+        `${rise.canonical} is on no branch looked at: ${(location?.checked ?? []).join("; ") || "nothing could be looked at"}. Pin it with @<commit>, or hold it on its episode with the commit it stands on.`,
+      )
+    }
+    return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store" } })
   }
   // A notebook opens at its public page; a review at its service's page; a prototype at its published address;
   // a tracing resource in the room of the episode holding it, or at the
@@ -95,7 +136,7 @@ export async function GET(request: NextRequest) {
     }
     const signedIn = artefact.kind === "tracing" ? await requestIsSignedIn(request) : false
     const location = await artefactOpenLocation(artefact, visible, { signedIn })
-    if (!location) return page(404, "Artefact not found", `${artefact.canonical} names nothing this chronicle holds.`)
+    if (!location) return (await visitorFromWritingHost(request, uri, artefact.canonical)) ?? page(404, "Artefact not found", `${artefact.canonical} names nothing this chronicle holds.`)
     return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } })
   }
 
@@ -119,6 +160,8 @@ export async function GET(request: NextRequest) {
     roomFileFor(await mayWrite(request)),
   )
   if (!route) {
+    const askToSignIn = await visitorFromWritingHost(request, uri, parsed.uri)
+    if (askToSignIn) return askToSignIn
     return page(
       404,
       "Chronicle reference not found",

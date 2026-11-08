@@ -72,7 +72,7 @@ export class ReviewClient {
   /** `/review/<id>/json`, optionally pinned to a version. Null on 404. */
   async get(reviewId: string, version?: number): Promise<any | null> {
     const q = version ? `?v=${version}` : "";
-    const res = await this.fetchImpl(`${this.baseUrl}/review/${reviewId}/json${q}`, { headers: { accept: "application/json" } });
+    const res = await this.fetchImpl(`${this.baseUrl}/review/${reviewId}/json${q}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`review service answered ${res.status} for ${reviewId}`);
     return res.json();
@@ -82,6 +82,7 @@ export class ReviewClient {
     if (!this.token) throw new Error("MIADI_REVIEW_TOKEN is not configured on the connector host");
     const res = await this.fetchImpl(`${this.baseUrl}/api/reviews/search?${new URLSearchParams({ q, limit: String(limit) })}`, {
       headers: { accept: "application/json", authorization: `Bearer ${this.token}` },
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) throw new Error(`review search answered ${res.status}`);
     const body: any = await res.json();

@@ -11,6 +11,10 @@ import type {
   RepositoryFacet,
 } from "@medicine-wheel/developer-repository-mapping";
 import type { HubStatus } from "@medicine-wheel/developer-repository-mapping/node";
+import type { CapabilityFacet } from "@medicine-wheel/capabilities";
+import type { CapabilityKind } from "./capabilities";
+import type { RepositoryHost } from "./hosts";
+import type { RepositoryLineage } from "./lineage";
 
 /** One session that worked in a repository, as its inventory record says it, by title. */
 export interface RepositorySession {
@@ -28,6 +32,8 @@ export interface RepositorySession {
   disposition?: { proposed?: string; decided?: string };
   /** `links.evidence` refs: what the session started from */
   evidence?: string[];
+  /** the episode the record names */
+  episode?: { number?: number; title?: string; folder?: string };
   /** the record file's modification time */
   modified_at: string;
 }
@@ -55,7 +61,10 @@ export interface RepositoryView {
   nodeId: string;
   owner: string;
   name: string;
-  url: string;
+  /** its web page: only a repository found on GitHub has one */
+  url?: string;
+  /** where it lives: github, host-git (a host's own git server), missing, or unchecked */
+  where: { host: RepositoryHost; url?: string; note?: string; private?: boolean; archived?: boolean };
   /** whether a hub holds the repository's row */
   mapped: boolean;
   repository?: RepositoryFacet;
@@ -67,6 +76,12 @@ export interface RepositoryView {
   relations: RelationRow[];
   /** newest first */
   sessions: RepositorySession[];
+  /** what it learned from, and who learned from it */
+  lineage: RepositoryLineage;
+  /** what it provides: its packages, CLIs and skills */
+  capabilities: (CapabilityFacet & { kind?: CapabilityKind })[];
+  /** the episodes its sessions worked in, most sessions first */
+  episodes: { number?: number; title?: string; folder?: string; sessions: number }[];
 }
 
 export interface RepositorySummary {
@@ -74,9 +89,13 @@ export interface RepositorySummary {
   owner: string;
   name: string;
   mapped: boolean;
+  host: RepositoryHost;
+  url?: string;
   lifecycle?: string;
   drift?: string;
   sessions: number;
+  /** how many capabilities it provides */
+  capabilities: number;
   /** the newest session's date */
   last_session?: string;
   /** distinct teams of its sessions, sorted */
@@ -95,4 +114,6 @@ export interface RepositoryListing {
   hub: HubState;
   inventory: InventoryState;
   repositories: RepositorySummary[];
+  /** named only where no repository was found: on GitHub (checked with a token) or on a host's git server */
+  missing: RepositorySummary[];
 }

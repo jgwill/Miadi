@@ -178,7 +178,12 @@ modifies source material.
 - **Episode captures.** `EpisodeCaptureRecord` and its parts: the descriptor of a recording
   filed into an episode. `CaptureProvenance` is the provenance a capture carries.
 - **Attention items.** The `attention.json` store an episode keeps for questions waiting on a
-  person (`ATTENTION_FILE`, schema `chronicle.attention.v1`).
+  person (`ATTENTION_FILE`, schema `chronicle.attention.v1`). Since 0.17.0 an item may name whom
+  it is `for`, and may keep in `focus` the adding agent's answers to the four Knowledge Focus
+  Ethics criteria (`KNOWLEDGE_FOCUS_CRITERIA`: relational responsibility, epistemic worthiness,
+  intentional attention, output optimisation excluded; review 2c8c8f1d). An agent answers the
+  four before it adds an item; `knowledgeFocusVerdict(answers)` admits it only when all four are
+  answered and hold. Items without these fields read back unchanged.
 - **Reviews held by an episode.** `parseReviewRef`, `readEpisodeReviews`, `reviewNodeId` and
   `EpisodeReviewEntry` type a Miadi review inside `episode.yaml` (`reviews:`), with its
   `review:<uuid>` node id. Pure: no fs, no fetch.

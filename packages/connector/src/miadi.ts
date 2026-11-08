@@ -19,7 +19,7 @@ export class MiadiClient {
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
 
-  async request<T = any>(token: string, method: string, path: string, body?: unknown): Promise<T> {
+  async request<T = any>(token: string, method: string, path: string, body?: unknown, timeoutMs = 30_000): Promise<T> {
     let res: Response;
     try {
       res = await this.fetchImpl(`${this.baseUrl}${path}`, {
@@ -30,6 +30,7 @@ export class MiadiClient {
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (error) {
       throw new MiadiError(0, path, { error: "unavailable", message: error instanceof Error ? error.message : String(error) });

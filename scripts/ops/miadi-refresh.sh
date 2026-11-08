@@ -29,6 +29,7 @@
 #   --build          force a build even in dev mode
 #   --no-build       never build (dev refresh only)
 #   --no-restart     leave the service alone
+#   --set-mode <m>   write the mode flag (dev|prod) after a successful build, before the restart
 #   --user <name>    service owner (default: mia)
 #   --project-dir <path>
 
@@ -47,6 +48,7 @@ DO_UPDATE=true
 USE_LATEST=false
 FORCE_BUILD=""
 DO_RESTART=true
+SET_MODE=""
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -55,6 +57,7 @@ while [[ $# -gt 0 ]]; do
         --build)       FORCE_BUILD=true; shift ;;
         --no-build)    FORCE_BUILD=false; shift ;;
         --no-restart)  DO_RESTART=false; shift ;;
+        --set-mode)    SET_MODE="$2"; shift 2 ;;
         --user)        USER_NAME="$2"; shift 2 ;;
         --project-dir) PROJECT_DIR="$2"; shift 2 ;;
         -h|--help)     sed -n '2,/^set -euo/p' "$0" | grep '^#' | cut -c3-; exit 0 ;;
@@ -150,6 +153,12 @@ swap_in_build() {
     fi
     echo "✓ ${STAGE_DIR} is now .next (previous build kept at .next.prev)"
 }
+
+# The mode flag follows a successful build, never leads it (miadi-mode.sh prod).
+if [[ -n "$SET_MODE" ]]; then
+    echo "$SET_MODE" | sudo tee "$MIADI_MODE_FILE" > /dev/null
+    echo "✓ Mode flag: ${SET_MODE}"
+fi
 
 # 4. Restart only now that a serveable artifact exists.
 if [[ "$DO_RESTART" == true ]]; then

@@ -301,6 +301,65 @@ Agents that had exited get their command typed without Enter. Claude and hermes
 resume with `--resume <id>`, pi with `--session <id>`. It runs once per tmux server start
 (jgwill/Miadi#691, jgwill/gaia#89).
 
+### Drafts (unsent lines at a shell prompt)
+
+```bash
+tide drafts list            # each unsent draft: state, pane, age, length, where a mctgo draft goes
+tide drafts list --json     # the words too
+tide drafts observe         # read every shell prompt now (the daemon does it every 20 s)
+tide drafts restore --dry-run
+```
+
+A line typed at a shell prompt and not sent, such as a long `mctgo <team> <session> '<primer>`
+drafted in a `mctgo-<yyMMddHHmm>` session, lives only in the shell's memory. The daemon reads it
+from the pane's screen every 20 seconds and keeps it in `<state root>/drafts/drafts.json` (0600).
+A pane is in view when a client whose terminal has focus shows it (tmux `client_flags`
+`focused`); on a server where no client ever reported focus, an attached session stands in. The
+daemon sets the tmux hooks `client-focus-out`, `client-session-changed` and `client-detached`
+(index 61) to touch `drafts/wake`, so it looks within a second of a person leaving a terminal.
+Its states are typing, parked (idle 300 s or out of view), sent, cleared, abandoned, restored and
+expired. Each change is one `tide.draft.<state>` line in `drafts/events.jsonl`, without the
+words; a `mctgo` draft's events carry `labels` (paths, packages, repositories, Miadi addresses,
+issues, team). A `mctgo` draft's words travel only in `tide.draft.versioned`, written when its
+text differs from its last version and it parks or is sent (Episode 548, D1 and D2). The actor
+is `MIADI_ACCOUNT_PERSON` once the account is bound (`~/.miadi/person.env`), else `user@host`. After tmux restarts, `tide agents restore` types each draft back at the prompt
+of the pane at its address, without Enter, once the pane shows an empty prompt, and recreates
+the session when the tmux save missed it. The prompt is `user@host:path$ ` with optional `(env)`
+prefixes; set `TIDE_PROMPT_PATTERN` (a Python regex) for another.
+
+### Clock (delayed resolution)
+
+```bash
+tide clock list          # every open delay, by date: waiting, due or owed, and whether announced
+tide clock list --json
+tide clock tick          # one tick now, as the daemon runs it every interval_seconds
+```
+
+The daemon reads `~/.miadi/navigator/clock.yml` at each tick. Without that file
+the clock does nothing.
+
+```yaml
+lead_minutes: 60            # the event fires this long before a delay's date
+interval_seconds: 60
+stores:                     # coaia-narrative stores: steps with metadata.delayedResolution
+  - /path/to/chart.jsonl
+session_inventory:          # folders of session records with status "suspended"
+  - ~/workspace/.mino/session-inventory
+circle:
+  url: http://127.0.0.1:3335
+  token_env: MIADI_CLOCK_TOKEN   # the variable holding a credential with create_circles
+witness:
+  seat: mino-261019-inventory    # its inbox defaults to clock/inbox/<seat>.jsonl
+```
+
+A delay is announced once, when its date minus `lead_minutes` has passed. A date
+already past is announced as `owed`. A delay that has ended is never announced. A chart
+step and the suspended session it names count as one delay. The event `clock.delay_due`
+goes to `audit/daemon.ndjson` and to the witness inbox. The clock then opens a one-time
+talking circle with `POST /api/circles`, holding the delay's follow-up prompt. Without a
+credential that carries `create_circles`, or when Miadi refuses it, the circle is written
+to `clock/circles-owed.jsonl` with the request that opens it.
+
 ### Context (R2)
 
 ```bash

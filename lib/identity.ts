@@ -315,6 +315,22 @@ export async function personByEmail(address: string, exceptId?: string): Promise
   return null;
 }
 
+/**
+ * The person who holds this GitHub handle, compared without case (GitHub
+ * logins are), or null. One handle is one person, as one address is
+ * (jgwill/Miadi#874).
+ */
+export async function personByGithubHandle(handle: string, exceptId?: string): Promise<Person | null> {
+  const wanted = handle.trim().replace(/^@/, "").toLowerCase();
+  if (!wanted) return null;
+  const nodes = await seatHolderNodes();
+  for (const node of nodes) {
+    const person = personFromNode(node);
+    if (person && person.id !== exceptId && person.github_handle?.toLowerCase() === wanted) return person;
+  }
+  return null;
+}
+
 /** Map a wheel error into a response; rethrow anything else. */
 export function wheelFailure(err: unknown, where: string): NextResponse {
   if (err instanceof MedicineWheelClientError) {

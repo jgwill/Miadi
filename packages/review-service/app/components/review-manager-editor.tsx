@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { Copy, ExternalLink, FileText, Loader2, MessageSquareText, Save, ScrollText, SquarePlay, Trash2 } from "lucide-react"
+import { Copy, ExternalLink, FileText, Loader2, MessageSquareText, MoreHorizontal, Save, ScrollText, SquarePlay, Trash2 } from "lucide-react"
 import { CopyLinkButton } from "@/components/copy-link-button"
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
 import "@uiw/react-md-editor/markdown-editor.css"
@@ -42,6 +42,12 @@ const insertMetadataCommentCommand: ICommand = {
 }
 
 type ReviewManagerEditorProps = {
+  controls?: React.ReactNode
+  saveAction?: typeof saveReviewEditInline
+  diverAction?: typeof updateManagedDiver
+  editorOnly?: boolean
+  allowDiver?: boolean
+  initialSpeakers?: import("@/lib/transcript-parser").SpeakerNames | null
   id: string
   title: string
   version: number
@@ -59,6 +65,12 @@ type ReviewManagerEditorProps = {
 }
 
 export function ReviewManagerEditor({
+  controls,
+  saveAction = saveReviewEditInline,
+  diverAction = updateManagedDiver,
+  editorOnly = false,
+  allowDiver = true,
+  initialSpeakers,
   id,
   title: initialTitle,
   version,
@@ -75,6 +87,7 @@ export function ReviewManagerEditor({
   const [title, setTitle] = useState(initialTitle)
   const [videoUrl, setVideoUrl] = useState(initialVideoUrl)
   const [fullscreen, setFullscreen] = useState(initialFullscreen)
+  const [mobileToolbar, setMobileToolbar] = useState(false)
   const [isSaving, startSaving] = useTransition()
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -84,7 +97,7 @@ export function ReviewManagerEditor({
     formData.set("markdown", markdown)
     startSaving(async () => {
       try {
-        const result = await saveReviewEditInline(formData)
+        const result = await saveAction(formData)
         showReviewToast(result.tone, result.message)
       } catch {
         showReviewToast("error", "Save failed — check your connection")
@@ -96,6 +109,14 @@ export function ReviewManagerEditor({
     event.preventDefault()
     save()
   }
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)")
+    const sync = () => setMobileToolbar(media.matches)
+    sync()
+    media.addEventListener("change", sync)
+    return () => media.removeEventListener("change", sync)
+  }, [])
 
   // iOS Safari scrolls the page when the keyboard opens, which pushes the fixed
   // fullscreen editor (and its toolbar) out of view. Pin it to the visual viewport.
@@ -148,6 +169,50 @@ export function ReviewManagerEditor({
   const fullscreenCommand = defaultExtraCommands.find(
     (c) => c.keyCommand === "fullscreen",
   )
+  const formattingCommands = getCommands().filter(
+    (command) => command.name !== "divider" && command.buttonProps !== null,
+  )
+  const formattingMenu: ICommand = {
+    name: "formatting-menu",
+    keyCommand: "formatting-menu",
+    render: (_command, disabled, executeCommand) => (
+      <details className="mobile-formatting-menu">
+        <summary
+          aria-label="More formatting tools"
+          title="More formatting tools"
+          aria-disabled={disabled}
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </summary>
+        <div role="menu" aria-label="Formatting tools">
+          {formattingCommands.map((command) => {
+            const label = String(
+              command.buttonProps?.["aria-label"] ?? command.buttonProps?.title ?? command.name,
+            )
+            return (
+              <button
+                key={command.keyCommand ?? command.name}
+                type="button"
+                role="menuitem"
+                disabled={disabled}
+                onMouseDown={keepFocus}
+                onClick={(event) => {
+                  executeCommand(command)
+                  event.currentTarget.closest("details")?.removeAttribute("open")
+                }}
+              >
+                {command.icon}
+                <span>{label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </details>
+    ),
+  }
+  const editorCommands = mobileToolbar
+    ? [insertMetadataCommentCommand, formattingMenu]
+    : [...getCommands(), insertMetadataCommentCommand]
 
   return (
     <section id="editor" className="flex min-w-0 flex-1 scroll-mt-6 flex-col gap-5">
@@ -173,7 +238,7 @@ export function ReviewManagerEditor({
             </Link>
             <CopyLinkButton value={`/review/${id}`} label="Copy review link" />
           </div>
-          <form
+          {!editorOnly && <form
             action={deleteManagedReview}
             onSubmit={(event) => {
               if (!window.confirm(`Permanently delete “${title}” and all versions?`)) {
@@ -186,16 +251,17 @@ export function ReviewManagerEditor({
               <Trash2 data-icon="inline-start" />
               Delete
             </Button>
-          </form>
+          </form>}
         </div>
       </header>
 
-      <DiverReadyControl
+      {controls}
+      {allowDiver && <DiverReadyControl
         id={id}
         state={diverState}
-        action={updateManagedDiver}
+        action={diverAction}
         className="rounded-lg border border-border bg-card p-3 text-foreground"
-      />
+      />}
 
       <form
         id="review-edit-form"
@@ -273,7 +339,7 @@ export function ReviewManagerEditor({
                   >
                     <ScrollText />
                   </a>
-                ) : (
+                ) : !editorOnly ? (
                   <button
                     type="button"
                     onClick={() => setTab("transcript")}
@@ -287,7 +353,7 @@ export function ReviewManagerEditor({
                   >
                     <ScrollText />
                   </button>
-                )}
+                ) : null}
                 <CopyLinkButton value={videoUrl.trim()} label="Copy video link" />
               </div>
             )}
@@ -298,7 +364,8 @@ export function ReviewManagerEditor({
             without creating a new version.
           </p>
         </div>
-        <ReviewTranscriptPanel
+        {!editorOnly && <ReviewTranscriptPanel
+          initialSpeakers={initialSpeakers}
           reviewId={id}
           active={tab === "transcript"}
           onSelectEdit={() => setTab("edit")}
@@ -306,14 +373,14 @@ export function ReviewManagerEditor({
           initialTranscript={initialTranscript}
           initialSource={transcriptSource}
           onTranscriptSaved={() => setHasTranscript(true)}
-        />
+        />}
         <div
           id="review-tabpanel-edit"
           role="tabpanel"
           aria-labelledby="review-tab-edit"
           hidden={tab !== "edit"}
           data-color-mode="dark"
-          className="overflow-hidden rounded-lg border border-border"
+          className="review-markdown-editor rounded-lg border border-border"
         >
           <MDEditor
             value={markdown}
@@ -321,7 +388,7 @@ export function ReviewManagerEditor({
             height={560}
             preview="edit"
             fullscreen={fullscreen}
-            commands={[...getCommands(), insertMetadataCommentCommand]}
+            commands={editorCommands}
             commandsFilter={(command) => {
               if (command.keyCommand !== "fullscreen") return command
               return {
@@ -333,9 +400,8 @@ export function ReviewManagerEditor({
               }
             }}
             extraCommands={[
-              // Keep the preview-mode toggles, drop the default fullscreen so we
-              // can place it explicitly to the right of "Save new version".
-              ...previewCommands,
+              // Mobile keeps one touch-friendly row; formatting lives under More.
+              ...(mobileToolbar ? [] : previewCommands),
               {
                 name: "view-review",
                 keyCommand: "view-review",
@@ -354,10 +420,10 @@ export function ReviewManagerEditor({
                   </a>
                 ),
               },
-              {
+              ...(!mobileToolbar ? [{
                 name: "copy-review-link",
                 keyCommand: "copy-review-link",
-                position: "right",
+                position: "right" as const,
                 render: () => (
                   <button
                     type="button"
@@ -378,7 +444,7 @@ export function ReviewManagerEditor({
                     <Copy aria-hidden="true" className="size-3.5" />
                   </button>
                 ),
-              },
+              }] : []),
               {
                 name: "save-version",
                 keyCommand: "save-version",
@@ -390,7 +456,7 @@ export function ReviewManagerEditor({
                     disabled={!markdown.trim() || isSaving}
                     aria-label="Save new version"
                     title="Save new version (Ctrl/Cmd+S)"
-                    className="inline-flex items-center gap-1.5 px-2 font-sans text-xs font-medium disabled:opacity-50"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 font-sans text-xs font-medium disabled:opacity-50"
                     onMouseDown={keepFocus}
                     onClick={(event) => event.stopPropagation()}
                   >
@@ -399,7 +465,7 @@ export function ReviewManagerEditor({
                     ) : (
                       <Save aria-hidden="true" className="size-3.5" />
                     )}
-                    Save new version
+                    <span className={mobileToolbar ? "sr-only" : undefined}>Save new version</span>
                   </button>
                 ),
               },

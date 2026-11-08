@@ -30,6 +30,7 @@ export async function POST(request: Request) {
     message?: string
     history?: AgentTurn[]
     personas?: PersonaId[]
+    sessionId?: string
     dryRun?: boolean
   }
 
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
         message: input.message,
         history: input.history,
         personas: input.personas,
+        sessionId: input.sessionId,
         wantsLive: input.dryRun !== true,
         blocked,
       }),

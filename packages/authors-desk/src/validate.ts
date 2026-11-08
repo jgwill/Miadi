@@ -13,6 +13,7 @@ import {
   STORY_LEVELS,
   SUGGESTION_SURFACES,
   SURFACES,
+  UNSORTED,
   type AuthorsDesk,
 } from "./types.js"
 
@@ -41,6 +42,7 @@ export type IssueCode =
   | "duplicate_staging"
   | "private_trace_in_doorway"
   | "withdrawn_without_acceptance"
+  | "move_mismatch"
   // a change between two saves
   | "author_changed"
   | "revision_overwritten"
@@ -48,6 +50,9 @@ export type IssueCode =
   | "card_removed"
   | "suggestion_overwritten"
   | "suggestion_removed"
+  | "move_rewritten"
+  | "said_rewritten"
+  | "moved_without_record"
   | "decision_overwritten"
 
 export interface ValidationIssue {
@@ -71,13 +76,17 @@ export interface ValidationResult {
 const COPY_FIELDS = ["text", "excerpt", "quote", "content", "body", "markdown", "transcript", "summary", "verbatim"]
 const CITATION_FIELDS = ["address", "claimStatus", "storyLevel", "note"]
 const DOORWAY_FIELDS = ["address", "approvedAt", "note"]
-const CARD_FIELDS = ["id", "surface", "state", "revisions", "cites", "tags", "promptedBy", "createdAt"]
+const CARD_FIELDS = ["id", "surface", "state", "revisions", "cites", "tags", "promptedBy", "moves", "said", "createdAt"]
+const SAID_FIELDS = ["ceremony", "entry", "revision", "at"]
+const MOVE_FIELDS = ["from", "to", "at"]
 /** A revision's `text` is the author's own words, the one place they are written. */
 const REVISION_FIELDS = ["n", "text", "title", "at"]
 /** A suggestion's `text` is the agent's proposal, kept in its own record. */
-const SUGGESTION_FIELDS = ["id", "surface", "text", "by", "at", "sources", "rationale", "uncertainty", "decisions"]
+const SUGGESTION_FIELDS = ["id", "surface", "text", "by", "at", "sources", "rationale", "uncertainty", "move", "decisions"]
 const DECISION_FIELDS = ["kind", "by", "at", "cardId", "promptName", "prompt", "note"]
 const SURFACE_KINDS: readonly string[] = SURFACES.map((s) => s.kind)
+/** Where a card may sit: a writing surface, or unsorted until the author files it. */
+const CARD_SURFACES: readonly string[] = [...SURFACE_KINDS, UNSORTED]
 
 type Rec = Record<string, unknown>
 
@@ -168,7 +177,7 @@ class Collector {
         path,
         "invalid_address",
         "error",
-        "cite Backstage material by an address the chronicle opens (miadi-chronicle:, miadi-review:<uuid>, miadi-tracing:); a URL, a bare id or a copied passage is not one",
+        "cite Backstage material by an address the chronicle opens (miadi-chronicle:, miadi-review:<uuid>, miadi-tracing:), and a scholarly work by doi: or isbn:; a URL, a bare id or a copied passage is not one",
         { received: value },
       )
       return null
@@ -220,7 +229,7 @@ export function validateDesk(input: unknown): ValidationResult {
     c.onlyFields(card, path, CARD_FIELDS, "a card")
     const id = c.string(card, "id", path, { nonEmpty: true })
     if (id !== undefined && cards.has(id)) c.add(`${path}.id`, "duplicate_id", "error", `card id ${id} is used twice`)
-    c.oneOf(card, "surface", path, SURFACE_KINDS, "surface is one of the six writing surfaces")
+    const surface = c.oneOf(card, "surface", path, CARD_SURFACES, "surface is one of the six writing surfaces, or unsorted")
     const state = c.oneOf(card, "state", path, CARD_STATES, "state is scratch, draft or selected")
     const createdAt = c.time(card, "createdAt", path)
     const numbers = new Set<number>()
@@ -242,7 +251,55 @@ export function validateDesk(input: unknown): ValidationResult {
     for (const [j, tag] of (c.array(card, "tags", path, { optional: true }) ?? []).entries()) {
       if (typeof tag !== "string") c.add(`${path}.tags[${j}]`, "invalid_type", "error", "a tag is a string")
     }
+    const moves = c.array(card, "moves", path, { optional: true }) ?? []
+    for (const [j, move] of moves.entries()) {
+      const mpath = `${path}.moves[${j}]`
+      if (!c.record(move, mpath, "a move")) continue
+      c.onlyFields(move, mpath, MOVE_FIELDS, "a move")
+      c.oneOf(move, "from", mpath, CARD_SURFACES, "a move starts on a writing surface, or unsorted")
+      c.oneOf(move, "to", mpath, SURFACE_KINDS, "a move ends on one of the six writing surfaces")
+      c.time(move, "at", mpath)
+    }
+    for (const [j, said] of (c.array(card, "said", path, { optional: true }) ?? []).entries()) {
+      const spath = `${path}.said[${j}]`
+      if (!c.record(said, spath, "a ceremony entry")) continue
+      c.onlyFields(said, spath, SAID_FIELDS, "a ceremony entry")
+      const ceremony = c.string(said, "ceremony", spath, { nonEmpty: true })
+      if (ceremony !== undefined && !/^miadi-ceremony:\S+$/.test(ceremony)) c.add(`${spath}.ceremony`, "invalid_value", "error", "ceremony is a miadi-ceremony: address", { received: ceremony })
+      c.string(said, "entry", spath, { nonEmpty: true })
+      if (typeof said.revision !== "number" || !numbers.has(said.revision)) c.add(`${spath}.revision`, "invalid_value", "error", "revision names one of the card's revisions", { received: said.revision })
+      c.time(said, "at", spath)
+    }
+    const last = moves[moves.length - 1]
+    if (isRec(last) && surface !== undefined && last.to !== surface) {
+      c.add(`${path}.surface`, "move_mismatch", "error", "a card sits where its last move put it", { expected: [String(last.to)], received: surface })
+    }
     if (id !== undefined && !cards.has(id)) cards.set(id, { selected: state === "selected", revisions: numbers })
+  }
+
+  // ── The frame (the author's words on the genre, the world, the transformation) ──
+  if (desk.frame !== undefined && c.record(desk.frame, "$.frame", "the frame")) {
+    c.onlyFields(desk.frame, "$.frame", ["revisions"], "the frame")
+    let previous: string | undefined
+    for (const [j, rev] of (c.array(desk.frame, "revisions", "$.frame") ?? []).entries()) {
+      const rpath = `$.frame.revisions[${j}]`
+      if (!c.record(rev, rpath, "a revision")) continue
+      c.onlyFields(rev, rpath, REVISION_FIELDS, "a revision")
+      if (rev.n !== j + 1) c.add(`${rpath}.n`, "revision_sequence", "error", `revision ${j + 1} must have n = ${j + 1}; revisions are appended in order and never removed`, { received: rev.n })
+      const text = c.string(rev, "text", rpath)
+      c.string(rev, "title", rpath, { optional: true })
+      const at = c.time(rev, "at", rpath)
+      if (text !== undefined) authorTexts.push({ path: `${rpath}.text`, text, at })
+      if (at && previous && Date.parse(at) < Date.parse(previous)) c.add(`${rpath}.at`, "revision_time", "warning", "a revision is dated before the one it follows")
+      if (at) previous = at
+    }
+  }
+
+  // ── The agents' turn: a switch only the author sets ──
+  if (desk.turn !== undefined && c.record(desk.turn, "$.turn", "the turn switch")) {
+    c.onlyFields(desk.turn, "$.turn", ["on", "at"], "the turn switch")
+    if (typeof desk.turn.on !== "boolean") c.add("$.turn.on", "invalid_type", "error", "on is true or false", { received: desk.turn.on })
+    c.time(desk.turn, "at", "$.turn")
   }
 
   // ── Suggestions ──
@@ -262,6 +319,15 @@ export function validateDesk(input: unknown): ValidationResult {
     const proposedAt = c.time(s, "at", path)
     c.string(s, "rationale", path, { optional: true })
     c.string(s, "uncertainty", path, { optional: true })
+    if (s.move !== undefined) {
+      const mpath = `${path}.move`
+      if (c.record(s.move, mpath, "a proposed move")) {
+        c.onlyFields(s.move, mpath, ["cardId", "to"], "a proposed move")
+        const cardId = c.string(s.move, "cardId", mpath, { nonEmpty: true })
+        if (cardId !== undefined && !cards.has(cardId)) c.add(`${mpath}.cardId`, "unknown_card", "error", `no card ${cardId} to move`)
+        c.oneOf(s.move, "to", mpath, SURFACE_KINDS, "a move ends on one of the six writing surfaces")
+      }
+    }
     const sources = c.array(s, "sources", path)
     if (sources && sources.length === 0) c.add(`${path}.sources`, "suggestion_without_source", "error", "a suggestion names at least one source the idea came from")
     for (const [j, cite] of (sources ?? []).entries()) c.citation(cite, `${path}.sources[${j}]`)
@@ -366,7 +432,10 @@ export function validateDesk(input: unknown): ValidationResult {
 }
 
 const sameRevision = (a: Rec, b: Rec) => a.n === b.n && a.text === b.text && a.title === b.title && a.at === b.at
-const sameDecision = (a: Rec, b: Rec) => a.kind === b.kind && a.by === b.by && a.at === b.at && a.cardId === b.cardId && a.note === b.note
+// promptName and prompt are part of what an acceptance made: rewriting either would move a later
+// "take back" onto another version (review F14).
+const sameDecision = (a: Rec, b: Rec) =>
+  a.kind === b.kind && a.by === b.by && a.at === b.at && a.cardId === b.cardId && a.note === b.note && a.promptName === b.promptName && a.prompt === b.prompt
 
 /**
  * Validate a change from one save to the next. Everything `validateDesk(after)`
@@ -392,6 +461,18 @@ export function validateDeskChange(before: AuthorsDesk | unknown, after: unknown
       add("$.cards", "card_removed", "warning", `card ${card.id} was removed; only the author deletes a card`)
       continue
     }
+    const movesWere = Array.isArray(card.moves) ? card.moves : []
+    const movesAre = Array.isArray(now.rec.moves) ? now.rec.moves : []
+    if (movesWere.some((m, j) => JSON.stringify(m) !== JSON.stringify(movesAre[j]))) {
+      add(`$.cards[${now.index}].moves`, "move_rewritten", "error", `a move of card ${card.id} was changed or removed; moves are appended`)
+    } else if (card.surface !== now.rec.surface && movesAre.length === movesWere.length) {
+      add(`$.cards[${now.index}].surface`, "moved_without_record", "error", `card ${card.id} changed surface without a move; a move keeps where it came from`)
+    }
+    const saidWas = Array.isArray(card.said) ? card.said : []
+    const saidIs = Array.isArray(now.rec.said) ? now.rec.said : []
+    if (saidWas.some((x, j) => JSON.stringify(x) !== JSON.stringify(saidIs[j]))) {
+      add(`$.cards[${now.index}].said`, "said_rewritten", "error", `what card ${card.id} said in a ceremony was changed or removed; entries are appended`)
+    }
     const was = Array.isArray(card.revisions) ? card.revisions : []
     const is = Array.isArray(now.rec.revisions) ? now.rec.revisions : []
     for (const [j, rev] of was.entries()) {
@@ -400,6 +481,17 @@ export function validateDeskChange(before: AuthorsDesk | unknown, after: unknown
       else if (isRec(rev) && isRec(is[j]) && !sameRevision(rev, is[j] as Rec)) {
         add(path, "revision_overwritten", "error", `revision ${j + 1} of card ${card.id} changed; a new save is a new revision`)
       }
+    }
+  }
+
+  // The frame keeps every revision, as a card does.
+  const frameWas = isRec(before.frame) && Array.isArray(before.frame.revisions) ? before.frame.revisions : []
+  const frameIs = isRec(after.frame) && Array.isArray(after.frame.revisions) ? after.frame.revisions : []
+  for (const [j, rev] of frameWas.entries()) {
+    const path = `$.frame.revisions[${j}]`
+    if (j >= frameIs.length) add(path, "revision_removed", "error", `revision ${j + 1} of the frame was removed; the author's text is never removed`)
+    else if (isRec(rev) && isRec(frameIs[j]) && !sameRevision(rev, frameIs[j] as Rec)) {
+      add(path, "revision_overwritten", "error", `revision ${j + 1} of the frame changed; a new save is a new revision`)
     }
   }
 
@@ -417,7 +509,7 @@ export function validateDeskChange(before: AuthorsDesk | unknown, after: unknown
       continue
     }
     const path = `$.suggestions[${now.index}]`
-    const proposed = (x: Rec) => JSON.stringify([x.text, x.by, x.at, x.surface, x.sources, x.rationale, x.uncertainty])
+    const proposed = (x: Rec) => JSON.stringify([x.text, x.by, x.at, x.surface, x.sources, x.rationale, x.uncertainty, x.move])
     if (proposed(now.rec) !== proposed(s)) {
       add(path, "suggestion_overwritten", "error", `suggestion ${s.id} changed; what the agent proposed stays as proposed`)
     }

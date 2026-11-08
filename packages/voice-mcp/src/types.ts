@@ -131,6 +131,40 @@ export interface PublishToEpisodeResult {
   playable: PlayableVoice;
 }
 
+// ── Dialogue ────────────────────────────────────────────────────────────────
+
+/** One spoken turn of a dialogue, in the order it is heard. */
+export interface DialogueTurnInput {
+  persona: string;
+  text: string;
+  lang?: VoiceLang;
+}
+
+export interface PublishDialogueInput {
+  /** At most 40 turns. Each persona must be producible; none is replaced. */
+  turns: DialogueTurnInput[];
+  episode?: EpisodeRef;
+  lang?: VoiceLang;
+  source?: string;
+  /** The caller's id for the dialogue. A UUID is made when absent. */
+  dialogueId?: string;
+  /** Silence after each turn in the joined track, 0 to 3000 ms. */
+  gapMs?: number;
+  /** Required, as for `publishToEpisode`. */
+  origin: VoiceOriginInput;
+  /** Passengers on every record, such as the prompt versions that wrote the dialogue. */
+  metadata?: Record<string, unknown>;
+}
+
+export interface PublishDialogueResult {
+  dialogue: { id: string; of: number; cast: string[] };
+  resolution: EpisodeResolution;
+  /** The joined track: the one a person plays. */
+  joined: PlayableVoice;
+  /** Each turn, in dialogue order. */
+  turns: PlayableVoice[];
+}
+
 // ── Listing ─────────────────────────────────────────────────────────────────
 
 export interface ListEpisodeVoicesInput {

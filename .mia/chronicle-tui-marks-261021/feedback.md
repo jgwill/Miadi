@@ -47,3 +47,26 @@ Today, no. The marks are written to plannotator-tui's data dir in the OS user's 
 ## Done
 
 - **U14** (2026-10-21, jgwill/miadi-orchestration-kit#96): `miadi-config` 0.2.4 and `miadi-tide` 0.1.9 put each user's replies and marks in `$MIADI_DATA_DIR/tide/reviews/<user>/` and `annotations/<user>/`, inside the folders the daily backup carries; installed on gaia. The app unit sets the same two folders for `mia`. Mia's 94 marks on replies were copied with their paths and keys rewritten, each location checked against `plannotator-tui`; 6 marks on files outside the review folder are kept as they were. `~/.local/state/plannotator-tmux-review/` and `~/.plannotator/` are still in place.
+
+## Q4 investigated: a round of marks and the talking circle (2026-10-28)
+
+### How a marked session is tied to an episode today
+
+- **F1** The marked reply's vessel (`source.json`) names the pane, the tmux session, the agent's pid, its folder and host. It names no agent session id and no episode. The session id can be found: the vessel's `agent_pid` is the binding line's `pid` (`%148`: pid 4026636, session `463bd806-…`).
+- **F2** The binding line (`/src/_sessiondata/data/terminal_bindings.jsonl`, written by the kit's `claude/miadi-session-observability/hooks/claude_hooks/terminal_binding.sh`) gives a session an episode from `--add-dir`, then its folder, then `MIADI_CHRONICLE_PROD_EPISODE`, labelled `declared`. That variable is exported in every shell: 1,555 of 1,885 episode values are `declared` Episode 103, both sessions of this test among them. The app's episode sessions door drops `declared` (`app/chronicle/lib/episodeSessions.ts`), so Episode 103 lists 0 sessions. Other readers of the line have to do the same.
+- **F3** Only `cwd` (322 lines) and `add-dir` (8) name an episode a session worked in. A seat session such as the witness scratchpad runs in its seat folder (`/a/src/_sessiondata/abd7ba82-…`) and touches several episodes, so it has none.
+- **F4** A mission started by miadi-run carries its episode (`mission.json` `episode.ref`, copied into the binding line's `mission`).
+- **F5** The session inventory (`~/workspace/.mino/session-inventory/`) has 217 records: 61 name an episode, 9 a circle, 11 a ceremony. Both sessions of this test have a record with no episode, and `463bd806`'s still carries its earlier tmux name.
+- **F6** chronicle-tui guesses a session's episode from its pane's folder or a number in its name (`packages/chronicle-tui/src/sessions.ts:91`), and it knows the episode in focus when `m` is pressed.
+- **F7** Each delivery is one line in the vessel's `deliveries.jsonl` (who, pane, Enter or not, count). Each episode has a main circle and a main ceremony held by the Factory (`GET /api/chronicle/episodes/{ref}/circle`, jgwill/Miadi#867), and a ceremony takes diary entries (`phase`, `entryType`, `content`, `tags`) from a seated person (`POST /api/ceremony/{id}/diary`).
+
+### Proposed: a round lands in its episode's circle when it is closed
+
+Marking and delivering stay outside the circle. The circle receives the round once, when it is closed.
+
+- **A1** At fetch, the vessel records the agent session id (its `agent_pid` on the binding line) and an episode with its source, first found among: the session's mission, the line's `add-dir` or `cwd`, its inventory record, the episode in focus in chronicle-tui or `/tide`. Never `declared`.
+- **A2** The rounds on one session's replies are one discussion: each vessel names the round before it.
+- **A3** Closing is an act of its own, offered after a delivery in chronicle-tui and `/tide`. It shows what will be written, and `y` writes one diary entry in the episode's main ceremony: who marked and how many marks each, the session, whether Enter was pressed, and the round's address as a chip.
+- **A4** A round with no episode asks for one when it is closed, and the person's choice is written back to the vessel.
+
+Open: **D1** who writes the entry (the Factory seat, or the person closing it, seated); **D2** whether closing is its own act or happens on a delivery with Enter; **D3** the round's address (a reference-ui scheme). **R1** the binding line's `declared` label reads as the session's own episode; renaming it in the hook changes what `episodeSessions.ts` filters.

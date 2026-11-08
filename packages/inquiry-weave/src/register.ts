@@ -21,6 +21,7 @@ import {
   readEpisodeWeave,
   WeaveError,
   type InquiryEntry,
+  type RelatedIssue,
 } from "./weave.js"
 
 /** The record medicine-wheel stores — its spec's WeaveRecord, not ours. */
@@ -30,6 +31,8 @@ export interface MedicineWheelWeaveRecord {
   artefact: { id: string; path?: string }
   issue?: string
   issue_url?: string
+  /** Issues that follow from `issue` (the actions an inquiry implies). The wheel stores the record as sent. */
+  related_issues?: RelatedIssue[]
   episode: { path: string; number?: number }
   last_sync: {
     state: Freshness
@@ -142,6 +145,7 @@ async function projectEntry(
   }
   if (entry.issue) record.issue = entry.issue
   if (entry.issue_url) record.issue_url = entry.issue_url
+  if (entry.related_issues?.length) record.related_issues = entry.related_issues
   return { record, diagnostics }
 }
 

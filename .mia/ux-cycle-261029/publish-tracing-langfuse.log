@@ -1,0 +1,7 @@
+$ npm run build
+
+> @miadi/tracing-langfuse@0.3.0 build
+> ../../node_modules/.bin/tsc -p tsconfig.build.json
+
+📦 @miadi/tracing-langfuse@0.3.0 → https://registry.npmjs.org/
+✅ Published package @miadi/tracing-langfuse@0.3.0

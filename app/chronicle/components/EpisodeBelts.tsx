@@ -15,8 +15,8 @@ import { FONT_MONO, PALETTE } from "../lib/theme"
 
 const POSITIONS_LABEL = "the engine's four seeded positions; this episode has registered none of its own yet"
 
-export function EpisodeBelts({ belts, lit = null }: { belts: BeltData[]; lit?: string | null }) {
-  const [open, setOpen] = useState(false)
+export function EpisodeBelts({ belts, lit = null, defaultOpen = false }: { belts: BeltData[]; lit?: string | null; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen)
   const [index, setIndex] = useState(belts.length - 1)
   if (belts.length === 0) return null
   const current = belts[index] ?? belts[0]!

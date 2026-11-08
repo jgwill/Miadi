@@ -13,15 +13,19 @@ import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell
 import { TokenDialog } from "@/components/community/token-dialog";
 import { api, can, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
+import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
+import { PenLine, Compass } from "lucide-react";
 
 export default function MePage() {
+  const onWritingHost = useOnWritingHost();
+  const onExplorerHost = useRestrictedPlace() === "explorer";
   const [me, setMe] = useState<Me | null>(null);
   const [status, setStatus] = useState<"loading" | "anonymous" | "signed-in" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
   const [tokenInput, setTokenInput] = useState("");
   const [tokens, setTokens] = useState<Token[]>([]);
   const [issuing, setIssuing] = useState(false);
-  const [profile, setProfile] = useState({ name: "", email: "" });
+  const [profile, setProfile] = useState({ name: "", email: "", github_handle: "" });
   const [busy, setBusy] = useState(false);
   // Where the person was asked to sign in from: they go back there once they are in (jgwill/Miadi#709).
   const [next, setNext] = useState<string | null>(null);
@@ -37,7 +41,7 @@ export default function MePage() {
       if (t.ok) setTokens(t.data.tokens);
     }
     setMe(r.data);
-    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "" });
+    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "" });
     setStatus("signed-in");
   }, []);
 
@@ -61,6 +65,8 @@ export default function MePage() {
     toast.success("Signed in");
     window.dispatchEvent(new Event("miadi:identity"));
     if (next) return window.location.assign(next);
+    // On the writing host, signing in means going to write (Episode 567, S3).
+    if (onWritingHost) return window.location.assign("/");
     await load();
   }
 
@@ -74,7 +80,7 @@ export default function MePage() {
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api<{ person: Me["person"] }>("/api/identity/me", { method: "PATCH", json: { name: profile.name, email: profile.email || null } });
+    const r = await api<{ person: Me["person"] }>("/api/identity/me", { method: "PATCH", json: { name: profile.name, email: profile.email || null, github_handle: profile.github_handle.trim() || null } });
     if (!r.ok) return toast.error(r.data.error ?? "Could not save");
     toast.success("Profile saved");
     await load();
@@ -97,8 +103,8 @@ export default function MePage() {
 
   if (status === "anonymous") {
     return (
-      <PageShell title="Sign in" description="A person on the wheel signs in with a token. Newcomers register with an invitation code.">
-        <div className="grid gap-6 md:grid-cols-2">
+      <PageShell title="Sign in" description={onExplorerHost && onWritingHost ? "This place is only for reading and answering what could become an episode. Sign in with your token." : onWritingHost ? "This place is only for writing. Sign in with your token and you are at your desk." : "A person on the wheel signs in with a token. Newcomers register with an invitation code."}>
+        <div className={onWritingHost ? "grid max-w-md gap-6" : "grid gap-6 md:grid-cols-2"}>
           <Card>
             <CardHeader><CardTitle>With your token</CardTitle><CardDescription>Paste the token you were handed or issued yourself.</CardDescription></CardHeader>
             <CardContent>
@@ -111,10 +117,10 @@ export default function MePage() {
               </form>
             </CardContent>
           </Card>
-          <Card>
+          {!onWritingHost && <Card>
             <CardHeader><CardTitle>New here?</CardTitle><CardDescription>Someone in a circle gives you an invitation code. It makes you a person on the wheel and seats you in their circle.</CardDescription></CardHeader>
             <CardContent><Button asChild variant="outline"><Link href={registerHref(next)}>Register with a code</Link></Button></CardContent>
-          </Card>
+          </Card>}
         </div>
       </PageShell>
     );
@@ -124,10 +130,11 @@ export default function MePage() {
   return (
     <PageShell
       title={m.person.name}
-      description={<>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
-      actions={<>{can(m, "manage_people") && <Button asChild variant="outline"><Link href="/admin">Admin</Link></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
+      description={onWritingHost ? <>{m.role_label}{m.system ? ", signed in with the shared token" : ""}.</> : <>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
+      actions={<>{onWritingHost && !m.system && <Button asChild><Link href="/" className="miadi-press">{onExplorerHost ? <><Compass aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />The explorations</> : <><PenLine aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Your desk</>}</Link></Button>}{can(m, "manage_people") && <Button asChild variant="outline"><OutsideLink href="/admin">Admin</OutsideLink></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
     >
-      {next && (
+      {/* A shared token has no desk: on the writing host "Continue there" would come straight back. */}
+      {next && !(onWritingHost && m.system) && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm" role="status">
           <span>You are signed in. You came here from <code className="font-mono text-xs">{next}</code>.</span>
           <Button asChild size="sm"><a href={next}>Continue there</a></Button>
@@ -138,11 +145,12 @@ export default function MePage() {
           <CardHeader><CardTitle>Profile</CardTitle><CardDescription>Your name is how the circle sees you. Your role is granted by an admin.</CardDescription></CardHeader>
           <CardContent>
             {m.system ? (
-              <p className="text-sm text-muted-foreground">A shared token has no profile. Bring yourself in from <Link href="/admin" className="underline">Admin</Link>, then sign in as yourself.</p>
+              <p className="text-sm text-muted-foreground">A shared token has no profile. Bring yourself in from <OutsideLink href="/admin" className="underline">Admin</OutsideLink>, then sign in as yourself.</p>
             ) : (
               <form onSubmit={saveProfile} className="space-y-3">
                 <div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label htmlFor="email">Email (optional)</Label><Input id="email" type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} /></div>
+                <div className="space-y-1.5"><Label htmlFor="github">GitHub handle (optional)</Label><Input id="github" value={profile.github_handle} onChange={(e) => setProfile({ ...profile, github_handle: e.target.value })} placeholder="your-login" autoComplete="off" spellCheck={false} className="font-mono" /></div>
                 <div className="flex flex-wrap items-center gap-3"><Button type="submit" variant="secondary">Save</Button><Badge variant="secondary">{m.role_label}</Badge><Badge variant="outline">{m.person.api_access ? "API access enabled" : "API access off"}</Badge><code className="text-xs text-muted-foreground">{m.person.id}</code></div>
               </form>
             )}
@@ -156,15 +164,16 @@ export default function MePage() {
               <p className="text-sm text-muted-foreground">You are in no circle yet.</p>
             ) : (
               <ul className="divide-y text-sm">
+                {/* Leaving a circle is the factory's act: one press, and only its facilitator seats you again (Episode 567, U28). */}
                 {m.circles.map((c) => (
                   <li key={c.circle_id} className="flex items-center justify-between gap-2 py-2">
-                    <Link href={`/circles/${encodeURIComponent(c.circle_id)}`} className="font-medium underline-offset-4 hover:underline">{c.name}</Link>
-                    <span className="flex items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>{c.role !== "facilitator" && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span>
+                    <OutsideLink href={`/circles/${encodeURIComponent(c.circle_id)}`} className="font-medium underline-offset-4 hover:underline">{c.name}</OutsideLink>
+                    <span className="flex items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>{c.role !== "facilitator" && !onWritingHost && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span>
                   </li>
                 ))}
               </ul>
             )}
-            <Button asChild variant="outline" size="sm"><Link href="/circles">All circles</Link></Button>
+            <Button asChild variant="outline" size="sm"><OutsideLink href="/circles">All circles</OutsideLink></Button>
           </CardContent>
         </Card>
       </div>

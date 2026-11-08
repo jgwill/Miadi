@@ -26,7 +26,8 @@ import {
   type CompanionTurn,
   type CompanionVoice,
 } from "@miadi/companion-ui/thread"
-import { COMPANION_SEATS, companionSessionName, seatLabel } from "@miadi/companion-ui/seat"
+import { COMPANION_SEATS, seatLabel } from "@miadi/companion-ui/seat"
+import { seatSession } from "./handoff"
 import {
   companionRepliesDir,
   readCompanionForks,
@@ -192,8 +193,8 @@ export async function companionPhonePage(episode: string, env: NodeJS.ProcessEnv
 
 /**
  * Where a writer goes from the conversation: the phone page that records a take into this
- * episode, and the seat's pane in the cockpit (`/tide`), named by the session that last
- * replied, else by the session tide would open.
+ * episode, and the seat's pane in the cockpit (`/tide`), named as the handoff names it
+ * (`seatSession` in lib/handoff.ts).
  */
 export async function companionLinks(
   episode: string,
@@ -204,7 +205,7 @@ export async function companionLinks(
   const phone = await companionPhonePage(episode)
   if (phone) links.push({ label: "Record a take on the phone page", href: phone, external: true })
   const seat = COMPANION_SEATS[0] ?? "mia"
-  const session = thread.sessions.at(-1) ?? (number !== undefined ? companionSessionName(number, seat) : undefined)
+  const session = seatSession(number, thread, seat)
   if (session) {
     links.push({ label: `${seatLabel(seat)}'s seat in the cockpit`, href: `/tide?${new URLSearchParams({ mux: "tmux", session }).toString()}` })
   }

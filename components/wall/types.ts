@@ -2,6 +2,7 @@
 
 import type { WallCeremonyView, WallDiaryRecord, WallKind } from "@/lib/wall";
 import type { TurnRecord } from "@/components/ceremony/turn-card";
+import type { SliceCircle } from "@/lib/web-slice";
 
 export type WallCeremony = WallCeremonyView & { can: { speak: boolean; witness: boolean; diary: boolean } };
 
@@ -13,14 +14,8 @@ export type WallFeedItem =
   | { kind: "opened"; id: string; at: string; ceremony_id: string }
   | { kind: "closed"; id: string; at: string; ceremony_id: string; learnings: string[] };
 
-export interface WallCircle {
-  id: string;
-  name: string;
-  direction: string;
-  is_public: boolean;
-  role: string;
-  latest_at: string;
-}
+/** The first twelve circles carry their detail (intention, members, open ceremonies, latest turn); the rest only a name and a time. */
+export type WallCircle = SliceCircle;
 
 export interface WallEpisode {
   episode_path: string;
@@ -38,5 +33,6 @@ export interface WallResponse {
   open: string[];
   circles: WallCircle[];
   episodes: WallEpisode[];
-  can: { speak: boolean; witness: boolean };
+  /** `ask`: may ask the circles' memory (`ask_memory`). */
+  can: { speak: boolean; witness: boolean; ask?: boolean };
 }

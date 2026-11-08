@@ -18,7 +18,7 @@
         "message": "hello world",
         "submitted": true,
         "literal_command": ["send-keys", "-l", "-t", "%56", "hello world"],
-        "submit_command": ["send-keys", "-t", "%56", "C-m"]
+        "submit_command": ["send-keys", "-t", "%56", "Enter"]
       }
     },
     {
@@ -31,7 +31,7 @@
         "message": "echo \"a; b\" 'c' $HOME EP152_LITERAL",
         "submitted": true,
         "literal_command": ["send-keys", "-l", "-t", "%7", "echo \"a; b\" 'c' $HOME EP152_LITERAL"],
-        "submit_command": ["send-keys", "-t", "%7", "C-m"]
+        "submit_command": ["send-keys", "-t", "%7", "Enter"]
       }
     },
     {
@@ -44,7 +44,7 @@
         "message": "printf 'EP152_PROBE_OK:%s\\n' done",
         "submitted": true,
         "literal_command": ["send-keys", "-l", "-t", "%16", "printf 'EP152_PROBE_OK:%s\\n' done"],
-        "submit_command": ["send-keys", "-t", "%16", "C-m"]
+        "submit_command": ["send-keys", "-t", "%16", "Enter"]
       }
     }
   ],
@@ -72,7 +72,7 @@
         "message": "echo hi",
         "submitted": true,
         "literal_command": ["send-keys", "-l", "-t", "%7", "echo hi"],
-        "submit_command": ["send-keys", "-t", "%7", "C-m"]
+        "submit_command": ["send-keys", "-t", "%7", "Enter"]
       }
     }
   ]

@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readSync, statSync } from "node:fs";
 
 import { promptTextOf } from "./classify";
+import { withFrontmatter } from "./memory";
 import type { SessionProjection } from "./project";
 import type { InterpreterEvent } from "./types";
 
@@ -75,6 +76,18 @@ export type DigestPublication = {
   prompt_id: string | null;
 };
 
+/** A memory file the session wrote (kit 0.1.25, or derived from the files-written index). Since 0.9.0. */
+export type DigestMemory = {
+  project: string;
+  file: string;
+  index: boolean;
+  kind: string | null;
+  name: string | null;
+  type: string | null;
+  description: string | null;
+  copy: string | null;
+};
+
 export type SessionDigest = {
   session_id: string;
   session_dir: string;
@@ -105,6 +118,8 @@ export type SessionDigest = {
   creations: { path: string; writes: number; copy?: string; kinds?: string[] }[];
   /** the files-written index in numbers; null when the session has none. Since 0.5.0. */
   files_written: { listed: number; copied: number; by_tool: Record<string, number> } | null;
+  /** the memory files the session wrote, with their frontmatter read from the copy. Since 0.9.0. */
+  memories: DigestMemory[];
   /** who and where the session ran, from its binding line; null without one. Since 0.5.0. */
   binding: {
     name?: string;
@@ -494,6 +509,10 @@ export function buildDigest(
           }, {})
         }
       : null,
+    memories: projection.memories.map((m) => {
+      const n = withFrontmatter(m, projection.session_dir);
+      return { project: n.project, file: n.file, index: n.index, kind: n.kind, name: n.name, type: n.type, description: n.description, copy: n.copy };
+    }),
     binding: projection.binding
       ? {
           ...(projection.binding.name ? { name: projection.binding.name } : {}),
@@ -558,6 +577,12 @@ export function renderDigest(d: SessionDigest): string[] {
   }
   out.push(`created   ${d.creations.length} path(s)${d.files_written ? ` · files-written index: ${d.files_written.listed} listed, ${d.files_written.copied} copied (${Object.entries(d.files_written.by_tool).map(([t, n]) => `${t} ${n}`).join(", ")})` : ""}`);
   for (const c of d.creations) out.push(`  · ${c.path} ×${c.writes}${c.kinds ? ` ${c.kinds.join("/")}` : ""}${c.copy ? ` → ${c.copy}` : ""}`);
+  if (d.memories.length) {
+    out.push(`memory    ${d.memories.length} memory file(s) written · ${[...new Set(d.memories.map((m) => m.project))].join(", ")}`);
+    for (const m of d.memories) {
+      out.push(`  · ${m.file} ${m.kind ?? "?"} · ${m.index ? "index" : (m.type ?? "memory")}${m.description ? ` — ${clip(m.description, 140)}` : ""}${m.copy ? ` → ${m.copy}` : ""}`);
+    }
+  }
   out.push(`subagents ${d.subagent_replies} subagent repl${d.subagent_replies === 1 ? "y" : "ies"}`);
   return out;
 }

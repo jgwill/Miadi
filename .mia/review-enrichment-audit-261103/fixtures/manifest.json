@@ -1,0 +1,38 @@
+{
+  "review_id": "8031484c-fab8-4061-8cb1-094306ad4002",
+  "video_url": "https://youtu.be/38rsaFfX10g",
+  "fetched_from": "https://miadi-review-service.vercel.app/review/8031484c-fab8-4061-8cb1-094306ad4002/raw?v=N and /json?v=N (public, read-only)",
+  "fetched_at": "2026-11-04 (this session)",
+  "latest_version": 4,
+  "versions": [
+    {
+      "version": 1,
+      "model": "gemini-3.7-flash",
+      "created_at": "2026-11-03T23:45:43.634Z",
+      "markdown_bytes": 3956,
+      "markdown_sha256": "d4ceef6c7519bd9799492a9b21341aa807d41b7f460e7373217d96d8a78ad30b"
+    },
+    {
+      "version": 2,
+      "model": "manual-edit",
+      "created_at": "2026-11-03T23:52:13.295Z",
+      "markdown_bytes": 4157,
+      "markdown_sha256": "2088fc4422dc00a4de48705615e36c34654f93133d8e45e7877211203f763c8b"
+    },
+    {
+      "version": 3,
+      "model": "manual-edit",
+      "created_at": "2026-11-04T00:40:58.932Z",
+      "markdown_bytes": 4157,
+      "markdown_sha256": "2088fc4422dc00a4de48705615e36c34654f93133d8e45e7877211203f763c8b"
+    },
+    {
+      "version": 4,
+      "model": "manual-import",
+      "created_at": "2026-11-04T00:44:19.197Z",
+      "markdown_bytes": 18304,
+      "markdown_sha256": "e6070600e1817ad5553232e6c6c7fed40b6538afd1d7aec9ee1136520159edc3"
+    }
+  ],
+  "note": "Fixture copies only. Nothing here is sent to the review service."
+}

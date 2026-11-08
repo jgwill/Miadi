@@ -119,6 +119,16 @@ test("an episode's foundations open its room; a topic opens the packet's README 
   assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126/foundations/bare"), ENTRIES, diagramExists, () => false), ROOM_126)
 })
 
+test("a plot thread opens the thread viewer; the record without a code opens the threads (jgwill/Miadi#780)", () => {
+  const files = (_name, rel) => (rel === "threads.yaml" ? "threads.yaml" : rel === "notes.md" ? "notes.md" : null)
+  const thread = (uri) => openRouteFor(parseMiadiChronicleUri(uri), ENTRIES, diagramExists, () => true, files)
+  assert.equal(thread("miadi-chronicle:126/threads.yaml#PT4"), `${ROOM_126}/threads/PT4`)
+  assert.equal(thread("miadi-chronicle:126/threads.yaml"), `${ROOM_126}/threads`)
+  assert.equal(thread("miadi-chronicle:126/notes.md#a"), `${ROOM_126}?file=notes.md#a`)
+  // A record the reader may not see names nothing, thread or not.
+  assert.equal(openRouteFor(parseMiadiChronicleUri("miadi-chronicle:126/threads.yaml#PT4"), ENTRIES, diagramExists, () => true, () => null), null)
+})
+
 test("an episode list opens its episode's room", () => {
   assert.equal(open("miadi-chronicle:126/ceremonies"), ROOM_126)
   assert.equal(open("miadi-chronicle://311/circles"), ROOM_311)

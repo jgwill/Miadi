@@ -1,0 +1,35 @@
+/**
+ * What a person is told they can do matches the catalog, and what nothing checks is named as doing nothing.
+ *
+ * Run:
+ *   node --experimental-strip-types --test lib/community/permissions.test.ts
+ *
+ * Ref: jgwill/Miadi#925
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { explainPermissions, PERMISSION_CATALOG, permissionsMailDraft } from "./permissions.ts";
+
+test("what works today is apart from what was given and does nothing yet, and each says where it came from", () => {
+  const e = explainPermissions(["create_circles", "moderate"], ["tide_peek", "create_wisdom", "ncp_comment"]);
+  assert.equal(e.everything, false);
+  assert.deepEqual(e.works.map((p) => [p.id, p.from]).sort(), [["create_circles", "role"], ["tide_peek", "given"]]);
+  assert.deepEqual(e.not_active.map((p) => p.id).sort(), ["create_wisdom", "moderate", "ncp_comment"]);
+});
+
+test("what the catalog does not know is left out, and an admin holds everything", () => {
+  assert.deepEqual(explainPermissions(["unknown_thing"], []).works, []);
+  const admin = explainPermissions(["*"], []);
+  assert.equal(admin.everything, true);
+  assert.equal(admin.works.length, PERMISSION_CATALOG.filter((p) => !p.reserved).length);
+});
+
+test("the email says what each permission does and names what does nothing yet", () => {
+  const explained = explainPermissions(["create_circles"], ["tide_peek", "create_wisdom"]);
+  const mail = permissionsMailDraft({ name: "Jerry", roleLabel: "Firekeeper", explained, siteUrl: "https://miadi.example/", adminName: "William" });
+  assert.equal(mail.subject, "What you can do on Miadi, Jerry");
+  assert.ok(mail.text.includes("William gave you the role Firekeeper"));
+  assert.ok(mail.text.includes("Read a pane's screen: Read what any tmux pane"));
+  assert.ok(mail.text.includes("doing nothing yet because no feature uses them: Create wisdom"));
+});

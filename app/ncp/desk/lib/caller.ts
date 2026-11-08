@@ -51,12 +51,16 @@ export interface DeskCaller {
   ownKey: string | null
   /** The person calling, if any. */
   person: Identity["person"] | null
+  /** The person's identity on the wheel, for acts in their own name (a diary entry in a ceremony). */
+  identity: Identity | null
   /** The writer token itself. */
   sharedWriter: boolean
   read: boolean
   write: boolean
   /** May post a suggestion. */
   suggest: boolean
+  /** May spend a model or transcription call (the studio's "Ask the story agents"), by sign-in or the studio's own token. */
+  agentLive: boolean
   /** May read takes' transcripts, as the room's file reader admits them (`mayWrite`). */
   transcripts: boolean
 }
@@ -99,10 +103,12 @@ export async function deskCaller(request: Request, requestedKey: string | null):
     key,
     ownKey,
     person,
+    identity,
     sharedWriter,
     read: rank(reach.tier) >= rank("reader") || isReaderToken(cookie),
     write: (personWriter && key === ownKey) || (sharedWriter && key.startsWith(AGENT_PREFIX)),
     suggest: sharedWriter || personWriter || reach.agentLive,
+    agentLive: reach.agentLive,
     transcripts: sharedWriter || apiWriter,
   }
 }

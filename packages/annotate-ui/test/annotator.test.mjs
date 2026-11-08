@@ -173,3 +173,28 @@ test("reply in a block's thread selects that block for the next note", async () 
   assert.equal(q(container, ".annotate-target").textContent, "block #1");
   act(() => root.unmount());
 });
+
+test("presence: others writing are drawn in their part's thread, and the note being written is told by part and length, never its words (jgwill/Miadi#643)", async () => {
+  const t = transport();
+  const drafts = [];
+  const props = { transport: t, signedAs: { id: "p", name: "William" }, onDraftChange: (d) => drafts.push(d) }
+  const { container, root, handle } = mount({ ...props, presence: [{ block: 1, who: "Guillaume", label: "is writing in the terminal annotating-t2:0.0" }] });
+  await act(async () => {
+    await handle.current.load();
+  });
+  const shown = container.querySelectorAll('[data-annotate-presence="1"]');
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].textContent, "✎ Guillaume is writing in the terminal annotating-t2:0.0");
+  assert.equal(container.querySelectorAll('[data-annotate-presence="0"]').length, 0, "only in its own part");
+  assert.ok(shown[0].closest('[data-annotate-thread="1"]'), "inside the part's thread");
+
+  await act(async () => click(q(container, '[data-annotate-block="0"]')));
+  assert.deepEqual(drafts, [], "picking a part is not writing");
+  await act(async () => type(q(container, '[data-annotate-field="note"]'), "too long"));
+  await act(async () => type(q(container, '[data-annotate-field="note"]'), "too long by far"));
+  assert.deepEqual(drafts, [{ block: 0, chars: 8 }, { block: 0, chars: 15 }]);
+  await act(async () => click(q(container, '[data-annotate-action="mark"]')));
+  assert.deepEqual(drafts.at(-1), null, "sent: nobody is writing any more");
+  assert.ok(!JSON.stringify(drafts).includes("too long"), "the words are never told");
+  act(() => root.unmount());
+});

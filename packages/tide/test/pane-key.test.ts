@@ -27,7 +27,7 @@ const calls = (log: string) =>
 test("only Up, Down and Enter can be pressed; Tab and Shift-Tab change a Claude prompt's mode and stay out", () => {
   assert.deepEqual([...PANE_KEYS], ["Up", "Down", "Enter"])
   for (const k of ["Tab", "BTab", "Escape", "C-c", "Up Enter", "", 1]) assert.equal(isPaneKey(k), false, String(k))
-  assert.deepEqual(buildPaneKeyPlan("56", "Enter").command, ["send-keys", "-t", "%56", "C-m"])
+  assert.deepEqual(buildPaneKeyPlan("56", "Enter").command, ["send-keys", "-t", "%56", "Enter"])
   assert.deepEqual(buildPaneKeyPlan("%7", "Down").command, ["send-keys", "-t", "%7", "Down"])
 })
 
@@ -40,7 +40,7 @@ test("sendPaneKey presses the key exactly once: no literal text and no second En
     process.env.TIDE_TMUX_BIN = fakeTmux(dir)
     await sendPaneKey("56", "Down", { gate: openGate })
     await sendPaneKey("56", "Enter", { gate: openGate })
-    assert.deepEqual(calls(log), [["send-keys", "-t", "%56", "Down"], ["send-keys", "-t", "%56", "C-m"]])
+    assert.deepEqual(calls(log), [["send-keys", "-t", "%56", "Down"], ["send-keys", "-t", "%56", "Enter"]])
     await assert.rejects(() => sendPaneKey("56", "Tab" as never, { gate: openGate }), /key must be one of/)
     await assert.rejects(() => sendPaneKey("w1:p2", "Enter", { gate: openGate }), /tmux panes only/)
   } finally {

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # Start the swarm's sshd, then hand over to the upstream entrypoint (docker-entrypoint.sh node server.js).
 #
 # sshd runs as mia, not root, so it can only log mia in, and only with a key from
@@ -6,6 +6,10 @@
 # (/srv/miadi/swarmclaw/home on gaia), so they survive a rebuild and a client's known_hosts stays
 # valid. A failed sshd is reported and does not stop the app.
 set -u
+
+# The factory's MIADI_* settings, as a login shell has them (miadi-config). The app and every agent
+# it spawns inherit them; values from the env file win over env.sh's defaults. env.sh is bash.
+if [ -r /usr/share/miadi/env.sh ]; then . /usr/share/miadi/env.sh; fi
 
 port=${MIADI_SWARM_SSH_PORT:-2222}
 state=$HOME/.config/miadi-swarm/sshd

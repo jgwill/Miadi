@@ -26,7 +26,8 @@ Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable
 
 - `src/client.ts` — Verb implementations, transport switching, `resolveTideBin`, diagnostics `pingDaemon` / `describeTransport`
 - `src/herdr.ts` — herdr CLI transport (`multiplexer: "herdr"`): steer, read, run, rename, wait, inventory, label→id resolution
-- `src/annotate.ts` — the web leg of the plannotator review loop: `fetchReply`, `mark` (attributed), `exportReview`, `deliver` (bound to the source pane); an adapter over the gaia review script and a headless `plannotator-tui`, never a second resolver
+- `src/annotate.ts` — `fetchReply`, attributed `mark`, `exportReview`, pane-bound `deliver`; adapter over this package's `scripts/plannotator-tmux-review.sh` and the pinned `runtime/plannotator-tui` binary
+- `scripts/` — canonical terminal review loop, exact Codex/Pi session resolver, and pane-write guard; shipped by `miadi-tide` apt, also consumed through the web routes by `@miadi/chronicle-tui`. No Gaia checkout is needed.
 - `src/socket.ts` — Daemon socket connection (`daemonRequest`, `isSocketAvailable`)
 - `src/errors.ts` — `TideError`
 - `src/types.ts` — `ContextSnapshot`, `TerminalContext` (confidence is a 0–100 integer), `TideTerminalsResult`, etc.
@@ -43,6 +44,7 @@ Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable
 |---------|-----|
 | `exec("tide " + args)` in app routes | Import from `@miadi/tide` and call typed verb |
 | Choosing transport in caller code | Caller uses verbs; transport is internal to this package |
+| Sending `C-m` as an alias for Enter | Use tmux's `Enter` key name. Under Pi's modifyOtherKeys mode, Ctrl-M is a distinct key and does not submit (jgwill/Miadi#859). The real-PTY regression is `test/tmux-enter.test.ts` |
 
 ## Relations — issues, repos, episodes, grounding
 
@@ -75,11 +77,11 @@ Convention and the list of packages still to migrate: jgwill/Miadi#685.
   `source.json`, pane-bound `deliver`, attributed marks)
 
 ### The plannotator review loop (annotate surface)
-- jgwill/gaia `linux_migration/11-plannotator-tmux-review.sh` is the script `DEFAULT_REVIEW_SCRIPT`
-  runs (jgwill/gaia#80). `tan <pane>` (`/opt/binscripts/scripts/fn_tan.sh`) is its terminal client.
-- jgwill/gaia#87: one fork-built `plannotator-tui` for every user, shipped by the miadi packages.
-  On gaia, `11-plannotator-annotate.sh --system` installs `/usr/local/bin/plannotator-tui`, which
-  the service finds through its pinned PATH before this package's `~/.cargo/bin` fallback.
+- `scripts/plannotator-tmux-review.sh` is the maintained backend (jgwill/Miadi#851),
+  migrated from jgwill/gaia#80. `tan <pane>` from miadi-tide is its terminal client.
+- jgwill/gaia#87: provenance of the fork-built `plannotator-tui` for every user.
+  The maintained delivery is now the kit's `miadi-tide` apt package, which builds
+  Miadi's `runtime/plannotator-tui` pin and installs the annotator in `/usr/bin`.
   Terminal runs now write `source.json` in this package's `SourceIdentity` schema (`"via": "tan"`),
   and since 0.5.2 `findMarkedVessel` searches them too, so a reply marked in `tan` reopens in the
   cockpit with its marks (jgwill/Miadi#686).

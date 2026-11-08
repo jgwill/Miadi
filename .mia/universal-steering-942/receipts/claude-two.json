@@ -1,0 +1,76 @@
+{
+ "provider": "claude",
+ "case": "two",
+ "version": "2.1.319 (Claude Code)",
+ "session_ids": [
+  "fdc2df42-da41-49cf-a1e1-7cab0a30e2e1",
+  "dc35f5dd-36dc-41e2-bfe8-319bddc84cc3"
+ ],
+ "started_at": "2026-11-07T00:40:05.447Z",
+ "ended_at": "2026-11-07T00:42:30.422Z",
+ "pass": true,
+ "answer": {
+  "status": "queued_at_runtime",
+  "route": "claude_hook_inbox",
+  "runtime_session_id": "fdc2df42-da41-49cf-a1e1-7cab0a30e2e1",
+  "typed": false,
+  "ms": 150
+ },
+ "corrected": [
+  "step-1",
+  "step-2",
+  "PIVOT-942"
+ ],
+ "untouched": [
+  "step-1",
+  "step-2",
+  "step-3",
+  "step-4",
+  "step-5",
+  "step-6"
+ ],
+ "delivery": {
+  "state": "behavior_adjusted",
+  "provider": "claude",
+  "behavior": "expected_action_seen",
+  "note": "Claude Code's record shows the action this correction named, after it entered the model's context.",
+  "receipts": [
+   "authorized 2026-11-07T00:41:01.219Z connector",
+   "forwarded_to_runtime 2026-11-07T00:41:01.208Z connector",
+   "queued_at_runtime 2026-11-07T00:41:01.208Z runtime_inbox",
+   "runtime_hook_emitted 2026-11-07T00:41:15.588Z runtime_hook",
+   "delivered_to_agent_context 2026-11-07T00:41:16.256Z claude_transcript",
+   "acknowledged 2026-11-07T00:41:19.699Z claude_transcript",
+   "behavior_adjusted 2026-11-07T00:41:19.939Z claude_transcript"
+  ],
+  "next_actions": [
+   {
+    "at": "2026-11-07T00:41:19.939Z",
+    "tool": "Bash",
+    "input": "{\"command\":\"echo PIVOT-942 >> count.txt\",\"description\":\"Append PIVOT-942 marker to count.txt\"}"
+   }
+  ]
+ },
+ "reached_the_bound_session": true,
+ "receipts": [
+  {
+   "at": "2026-11-07T00:41:15.588Z",
+   "source": "runtime_hook",
+   "steer": "session_steer_request:6cb6d774-a229-4c38-be66-bb8e3774dfa7",
+   "state": "emitted",
+   "hook_event": "PostToolUse",
+   "tool_use_id": "toolu_013mmr59TxDPU6PGt2oCJfAr",
+   "tool_name": "Bash"
+  }
+ ],
+ "other_receipts": [],
+ "adapter": {
+  "provider": "claude",
+  "adapter": "miadi-session-observability",
+  "adapter_version": "0.1.39",
+  "contract": "miadi.steering/1",
+  "pane": "%97",
+  "tmux_socket": "/tmp/tmux-1007/steer942"
+ },
+ "transcript_path": null
+}

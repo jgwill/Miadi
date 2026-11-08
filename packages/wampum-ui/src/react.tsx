@@ -23,6 +23,8 @@ export interface BeltViewsProps {
   initialView?: BeltView
   /** A moment (thread or act) lit when the view opens. */
   initialLit?: string | null
+  /** An anchor opened when the view opens, its readings shown. */
+  initialSelected?: string | null
   /** How an address becomes a link. Defaults to the chronicle's open door. */
   hrefFor?: (address: string) => string
   /** Show the bridge's crossing report under the belt. */
@@ -39,13 +41,14 @@ export function BeltViews({
   positionsLabel,
   initialView = "drawn",
   initialLit = null,
+  initialSelected = null,
   hrefFor = openDoor,
   showNotes = true,
   tone,
 }: BeltViewsProps) {
   const [view, setView] = useState<BeltView>(initialView)
   const [lit, setLit] = useState<string | null>(initialLit)
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(initialSelected && data.belt.anchors.some((a) => a.id === initialSelected) ? initialSelected : null)
   const registry = useMemo(() => (positions ? createRegistry(positions) : createRegistry()), [positions])
   const drawn = useMemo(() => asDrawn(data.belt), [data.belt])
   const grouped = useMemo(() => byMoment(data.belt, data.moments), [data.belt, data.moments])

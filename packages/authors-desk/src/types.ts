@@ -17,6 +17,14 @@ export const SURFACES = [
 
 export type SurfaceKind = (typeof SURFACES)[number]["kind"]
 
+/**
+ * A card written before its surface was chosen (Episode 560, B1: "write first,
+ * file later"). It stays unsorted until the author moves it, or accepts a move
+ * an agent proposed. No card is moved back to unsorted.
+ */
+export const UNSORTED = "unsorted" as const
+export type CardSurface = SurfaceKind | typeof UNSORTED
+
 /** The surfaces an agent may propose on: discoveries come to the desk as questions or sparks (review 61d8dab8, prompt v7 §3). */
 export const SUGGESTION_SURFACES = ["question", "spark"] as const satisfies readonly SurfaceKind[]
 export type SuggestionSurface = (typeof SUGGESTION_SURFACES)[number]
@@ -60,9 +68,26 @@ export interface Revision {
   at: string
 }
 
+/** One move of a card to another surface. Moves are appended; the last one names where the card is. */
+export interface CardMove {
+  from: CardSurface
+  to: SurfaceKind
+  at: string
+}
+
+/** One revision of a card the author said in a ceremony, as a diary entry in their own name. */
+export interface CardSaid {
+  /** `miadi-ceremony:<ceremony id>` */
+  ceremony: string
+  /** The diary entry's id on the wheel. */
+  entry: string
+  revision: number
+  at: string
+}
+
 export interface Card {
   id: string
-  surface: SurfaceKind
+  surface: CardSurface
   state: CardState
   /** The author's text, oldest first. The current text is the last revision. */
   revisions: Revision[]
@@ -70,6 +95,10 @@ export interface Card {
   tags?: string[]
   /** Suggestions the author accepted onto this card, by id. Their text stays in the suggestion. */
   promptedBy?: string[]
+  /** Where the card was moved, oldest first. Its revisions are not touched by a move. */
+  moves?: CardMove[]
+  /** Where the author said this card in a ceremony, oldest first (Episode 560, B6). */
+  said?: CardSaid[]
   createdAt: string
 }
 
@@ -109,6 +138,11 @@ export interface Suggestion {
   sources: Citation[]
   rationale?: string
   uncertainty?: string
+  /**
+   * A proposal to move one of the author's cards to another surface. Accepting
+   * it moves the card; its text is the question asked to the author.
+   */
+  move?: { cardId: string; to: SurfaceKind }
   /** Decisions, oldest first; the last one stands. Appended, never edited. */
   decisions?: Decision[]
 }
@@ -150,6 +184,15 @@ export interface Onstage {
   doorway?: DoorwayItem[]
 }
 
+/**
+ * The frame of the work, in the author's words: the genre, the world, the
+ * transformation (Episode 560, B3). Revised like a card, never edited in place.
+ * Its address is the desk file's `#frame`, which a suggestion cites.
+ */
+export interface Frame {
+  revisions: Revision[]
+}
+
 /** A desk: one author's cards, the suggestions made to them, and what they staged. */
 export interface AuthorsDesk {
   format: "miadi-authors-desk"
@@ -158,6 +201,12 @@ export interface AuthorsDesk {
   author: string
   /** The episode holding this desk's work, as a `miadi-chronicle:` address. */
   episode?: string
+  frame?: Frame
+  /**
+   * The agents' turn after the author saves (Episode 560, B4): on only when the
+   * author switched it on. Absent is off.
+   */
+  turn?: { on: boolean; at: string }
   cards: Card[]
   suggestions: Suggestion[]
   onstage?: Onstage

@@ -127,8 +127,56 @@ probe "miadi-capture-service installed, not started (as on a host)" test -x /usr
 section "reach"
 mw=${MIADI_CHRONICLE_MW_URL:-$(miadi-config get MIADI_CHRONICLE_MW_URL)}
 probe "chronicle wheel $mw" curl -fsS -m 10 -o /dev/null -w '%{http_code}' "$mw/api/nodes"
-api=${MIADI_API_URL:-$(miadi-config get MIADI_API_URL)}
-[ -n "$api" ] && probe "Miadi $api" curl -sS -m 10 -o /dev/null -w '%{http_code}' "$api" || bad "MIADI_API_URL is not set"
+fw=${MIADI_CHRONICLE_FW_URL:-}
+[ -n "$fw" ] && probe "forgewright $fw" curl -fsS -m 10 -o /dev/null -w '%{http_code}' "$fw/" || bad "MIADI_CHRONICLE_FW_URL is not set"
+# Miadi through its tailnet front, on routes its gate closes to a request without a token: a 200
+# proves the reader token, not only the connection.
+api=${MIADI_API_URL:-}
+if [ -z "$api" ]; then
+  bad "MIADI_API_URL is not set"
+else
+  for route in /api/voice/messages /api/tide/health; do
+    code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${MIADI_API_TOKEN_READER:-}" "$api$route" 2>/dev/null)
+    [ "$code" = 200 ] && ok "Miadi $api$route with the reader token: 200" \
+      || bad "Miadi $api$route with the reader token: ${code:-no answer} (a 401 means a stale MIADI_API_TOKEN_READER)"
+  done
+fi
+# Miadi binds 127.0.0.1 on gaia (the bind is its API gate's boundary, jgwill/Miadi 585334e5), so
+# host.docker.internal:3335 must refuse; the container's route to Miadi is the tailnet front above.
+if curl -s -m 5 -o /dev/null http://host.docker.internal:3335/ 2>/dev/null; then
+  bad "host.docker.internal:3335 answers: Miadi's loopback bind has been widened"
+else
+  ok "host.docker.internal:3335 refuses: Miadi's loopback bind holds"
+fi
+review=${MIADI_REVIEW_URL:-}
+if [ -z "$review" ]; then
+  bad "MIADI_REVIEW_URL is not set"
+else
+  code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${MIADI_REVIEW_TOKEN:-}" "$review/api/reviews?limit=1" 2>/dev/null)
+  [ "$code" = 200 ] && ok "review service $review/api/reviews with MIADI_REVIEW_TOKEN: 200" \
+    || bad "review service $review/api/reviews with MIADI_REVIEW_TOKEN: ${code:-no answer}"
+fi
+
+section "the app's environment"
+# What the agents the app spawns inherit: node's environment, not a login shell's.
+app=$(pgrep -o -u "$(id -u)" -f '^(next-server|node server\.js)')  # Next renames the server's process to next-server
+if [ -z "$app" ]; then
+  bad "the app (node server.js) is not running"
+else
+  appenv=$(tr '\0' '\n' <"/proc/$app/environ")
+  for v in MIADI_DATA_DIR MIADI_CHRONICLE_ROOT MIADI_ORCHESTRATION_KIT_ROOT MIADI_INQUIRY_API_BASE MIADI_URL_BASE; do
+    val=$(printf '%s\n' "$appenv" | sed -n "s/^$v=//p")
+    case $val in
+      "") bad "the app has no $v" ;;
+      *127.0.0.1* | *localhost*) bad "the app has $v=$val, gaia's loopback, which this container cannot reach" ;;
+      *) ok "the app has $v=$val" ;;
+    esac
+  done
+  # On gaia MIADI_PERSON_TOKEN acts as William. The container carries agent identities only.
+  printf '%s\n' "$appenv" | grep -q '^MIADI_PERSON_TOKEN=.' \
+    && bad "the app carries MIADI_PERSON_TOKEN, which acts as William" \
+    || ok "no MIADI_PERSON_TOKEN in the app: agent identities only"
+fi
 
 [ "$quiet" = 1 ] || echo
 if [ "$fails" = 0 ]; then echo "miadi-swarm-check: all checks pass"; else echo "miadi-swarm-check: $fails failed"; fi

@@ -88,9 +88,11 @@ test("resolve: writer token opens the gate; a target that is not a pane → 400 
   assert.match((await res.json()).error, /pane must be a tmux target/)
 })
 
-test("resolve: loopback admission opens the gate without a token", async () => {
+test("resolve: loopback still needs a writer-grade token for the captured transcript", async () => {
   const res = await resolveRoute.POST(loopback("/api/tide/annotate/resolve", { body: NOT_A_PANE }))
-  assert.equal(res.status, 400)
+  assert.equal(res.status, 401)
+  const signed = await resolveRoute.POST(loopback("/api/tide/annotate/resolve", { token: WRITER, body: NOT_A_PANE }))
+  assert.equal(signed.status, 400)
 })
 
 // ─── mark ───────────────────────────────────────────────────────────────────

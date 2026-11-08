@@ -101,6 +101,8 @@ interface Inventory {
 // it under the unfiltered key would serve a subset as if it were the herd.
 const cache = new Map<string, Inventory>()
 const inflight = new Map<string, Promise<Inventory>>()
+/** When each collection in flight started: a `fresh=1` read joins only one that started after it arrived. */
+const inflightStarted = new Map<string, number>()
 
 /**
  * One collection per key at a time. Without this, a cockpit that fires four
@@ -124,13 +126,28 @@ function collect(key: string, domain?: string): Promise<Inventory> {
     })
     .finally(() => {
       inflight.delete(key)
+      inflightStarted.delete(key)
     })
 
   // Mark the stored promise handled: a background revalidation nobody awaits
   // must not take the server down with an unhandled rejection.
   run.catch(() => {})
   inflight.set(key, run)
+  inflightStarted.set(key, startedAt)
   return run
+}
+
+/**
+ * A collection that started at or after `since`, for a `fresh=1` read (jgwill/Miadi#868). One
+ * that started earlier may predate the pane the reader asks for, so it is waited out, not joined.
+ */
+async function collectSince(key: string, domain: string | undefined, since: number): Promise<Inventory> {
+  for (;;) {
+    const running = inflight.get(key)
+    if (!running) return collect(key, domain)
+    if ((inflightStarted.get(key) ?? 0) >= since) return running
+    await running.catch(() => {})
+  }
 }
 
 function describe(err: unknown): { reason: string; message: string; detail: Record<string, unknown> } {
@@ -192,10 +209,15 @@ export async function GET(req: NextRequest) {
 
   const cached = cache.get(key)
   const age = cached ? Date.now() - cached.collectedAt : null
+  // `fresh=1`: a pane seconds old is asked for (a session /missions just resumed, jgwill/Miadi#868),
+  // so the cache cannot answer. Same producer, awaited, from a collection that started after this
+  // request arrived (`collectSince`).
+  const arrived = Date.now()
+  const fresh = req.nextUrl.searchParams.get("fresh") === "1"
 
-  if (cached && age !== null && age <= FRESH_MS) return serve(cached, "fresh")
+  if (!fresh && cached && age !== null && age <= FRESH_MS) return serve(cached, "fresh")
 
-  if (cached && age !== null && age <= MAX_STALE_MS) {
+  if (!fresh && cached && age !== null && age <= MAX_STALE_MS) {
     // Stale-while-revalidate: he gets an answer now, and the next arrival gets
     // a fresher one. The refresh is deliberately not awaited.
     void collect(key, domain).catch(err => {
@@ -205,7 +227,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    return serve(await collect(key, domain), "fresh")
+    return serve(await (fresh ? collectSince(key, domain, arrived) : collect(key, domain)), "fresh")
   } catch (err) {
     const { reason, message, detail } = describe(err)
     // Full detail — including the resolved binary path — to the server log. The

@@ -1,0 +1,64 @@
+// The person actions menu in production, at phone and desktop width: opens it, measures it, presses nothing in it.
+import { chromium, webkit, devices } from "@playwright/test";
+import { appendFileSync } from "node:fs";
+const BASE = process.env.MIADI_BASE ?? "http://127.0.0.1:3335";
+const TOKEN = process.env.GTOKEN;
+const OUT = process.env.OUT;
+const engine = process.env.ENGINE ?? "chromium";
+if (!TOKEN || !OUT) throw new Error("GTOKEN and OUT required");
+const log = (o) => { const line = JSON.stringify(o); console.log(line); appendFileSync(`${OUT}/walk.jsonl`, `${line}\n`); };
+const boxOf = (page, loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), scrollH: el.scrollHeight, clientH: el.clientHeight, vw: innerWidth, vh: innerHeight, scrolls: getComputedStyle(el).overflowY }; });
+const inside = (b) => b.left >= 0 && b.right <= b.vw && b.top >= 0 && b.bottom <= b.vh;
+async function open(ctxOpts, label, browser) {
+  const ctx = await browser.newContext(ctxOpts);
+  ctx.setDefaultTimeout(45000);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
+  await page.goto(`${BASE}/me`, { waitUntil: "domcontentloaded" });
+  await page.getByLabel("Token").fill(TOKEN);
+  await page.locator('form button[type="submit"]').first().click();
+  await page.getByText("My tokens").filter({ visible: true }).first().waitFor();
+  await page.goto(`${BASE}/admin`, { waitUntil: "domcontentloaded" });
+  await page.locator('[role="tab"][id$="-trigger-users"]').click();
+  const trigger = page.getByRole("button", { name: /^Actions for / }).first();
+  await trigger.waitFor();
+  await page.waitForTimeout(800);
+  await trigger.click();
+  const menu = page.getByRole("menu").first();
+  await menu.waitFor();
+  await page.waitForTimeout(400);
+  return { ctx, page, menu, errors, label };
+}
+const browser = await (engine === "webkit" ? webkit.launch({ headless: false }) : chromium.launch({ channel: "chrome", headless: true }));
+const phoneOpts = engine === "webkit" ? { ...devices["iPhone 14"] } : { viewport: { width: 400, height: 800 }, hasTouch: true, isMobile: true };
+const phone = await open(phoneOpts, `${engine}-phone`, browser);
+const box = await boxOf(phone.page, phone.menu);
+const subTriggers = await phone.menu.locator('[aria-haspopup="menu"]').count();
+const headings = {};
+for (const t of ["Change role", "Additional permissions", "What episodes hold"]) headings[t] = await phone.menu.getByText(t, { exact: false }).first().isVisible();
+await phone.page.screenshot({ path: `${OUT}/${engine}-phone-top.png` });
+await phone.menu.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+await phone.page.waitForTimeout(250);
+const lastVisible = await phone.menu.getByText("Revoke all tokens").isVisible();
+await phone.page.screenshot({ path: `${OUT}/${engine}-phone-bottom.png` });
+log({ view: phone.label, menu: box, inside_screen: inside(box), side_opening_submenus: subTriggers, inline_headings: headings, scrolls_to_last_item: lastVisible, errors: phone.errors });
+await phone.ctx.close();
+if (engine !== "webkit") {
+  const wide = await open({ viewport: { width: 1280, height: 900 } }, "chromium-1280", browser);
+  const top = await boxOf(wide.page, wide.menu);
+  await wide.menu.getByText("Additional permissions").hover();
+  await wide.page.waitForTimeout(500);
+  const sub = wide.page.getByRole("menu").filter({ hasText: "for " }).filter({ hasText: "What episodes hold" }).last();
+  await sub.waitFor();
+  const second = await boxOf(wide.page, sub);
+  await sub.getByRole("menuitem", { name: /What episodes hold/ }).hover();
+  await wide.page.waitForTimeout(500);
+  const nested = wide.page.getByRole("menu").filter({ hasText: "One kind at a time" }).last();
+  await nested.waitFor();
+  const third = await boxOf(wide.page, nested);
+  await wide.page.screenshot({ path: `${OUT}/chromium-1280-submenus.png` });
+  log({ view: wide.label, menu: top, inside_screen: inside(top), submenu_inside: inside(second), nested_inside: inside(third), errors: wide.errors });
+  await wide.ctx.close();
+}
+await browser.close();

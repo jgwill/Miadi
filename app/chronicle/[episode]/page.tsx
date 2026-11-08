@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { pageTitle } from "@/lib/page-title"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { accessDoor } from "@/components/community/access-door"
@@ -13,6 +13,7 @@ import { currentMayWrite } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
+import { episodeNumberRoute } from "../lib/resolveRef"
 import { toLineageWeb } from "../lib/lineageWeb"
 import { getEpisodeRoom, getVoicedEpisodes, resolveWithinRoot, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
@@ -21,12 +22,15 @@ import { readEpisodeAttention } from "../lib/attention"
 import { readEpisodeCompositions } from "../lib/compositions"
 import { readEpisodeMedia } from "../lib/episodeMedia"
 import { companionLinks, readEpisodeCompanion } from "../lib/episodeCompanion"
+import { companionHandoff } from "../lib/handoff"
 import { COMPANION_SEATS } from "@miadi/companion-ui/seat"
 import { companionRepliesDir, readCompanionReplies } from "@miadi/companion-ui/node"
 import { readEpisodeDrawings } from "../lib/drawings"
+import { teachingsOf } from "@/packages/teachings/src/index"
 import { companionStateDir, readCompanionPresence } from "../lib/companionPresence"
 import { EpisodeRoomView } from "../components/EpisodeRoom"
 import { crossingBeltsOf } from "../lib/belts"
+import { roomThreads } from "../lib/threads"
 import { PALETTE, FONT_SANS, PROSE_VARS } from "../lib/theme"
 import type { ChronicleEntryView } from "../lib/types"
 import type { EpisodeManifestEntry } from "@miadi/episodic-memory-schema"
@@ -133,6 +137,19 @@ export default async function EpisodeRoomPage({
 }) {
   const { episode: raw } = await params
   const episode = decodeURIComponent(raw)
+  // A number opens its episode's room. It is looked up in the catalog this reader
+  // may see, so a community episode's folder name never reaches a visitor, who
+  // falls through to the door below.
+  if (/^\d+$/.test(episode)) {
+    const route = episodeNumberRoute(episode, enrichManifest(await getVisibleManifest()))
+    if (route) {
+      const query = new URLSearchParams()
+      for (const [key, value] of Object.entries((await searchParams) ?? {})) {
+        for (const one of [value].flat()) if (one !== undefined) query.append(key, one)
+      }
+      redirect(query.size > 0 ? `${route}?${query}` : route)
+    }
+  }
   // A chronicle-board link names the question it is about, so the room opens
   // on it instead of on the list holding it.
   const focusParam = (await searchParams)?.attention
@@ -182,12 +199,14 @@ export default async function EpisodeRoomPage({
   // The conversation with the companion seat, not its voices one by one (jgwill/Miadi#781).
   // The card carries the latest exchange; the conversation page carries the rest.
   const { thread } = readEpisodeCompanion(episode, room.companionVoices, { mayWrite: admin, voicesRead: !room.ledgerUnread })
+  const presence = readCompanionPresence(companionStateDir(), room.name)
   const companion =
     thread.turns.length > 0 || admin
       ? {
           thread: { ...thread, turns: thread.turns.slice(-2) },
           mayWrite: admin,
           links: admin ? await companionLinks(episode, room.number, thread) : [],
+          handoff: admin ? await companionHandoff(episode, room.number, thread, presence) : null,
           seats: COMPANION_SEATS,
           voicesRead: !room.ledgerUnread,
         }
@@ -213,7 +232,7 @@ export default async function EpisodeRoomPage({
         },
         // Whether a Mia seat listens here, so a mark says whether it will be heard; the
         // board asks again while it is open (/api/chronicle/companion/presence).
-        presence: readCompanionPresence(companionStateDir(), room.name),
+        presence,
         ...(walk ? { walk: { id: walk.id, at: walk.at, steps: walk.steps! } } : {}),
         ...(markOn && markId ? { mark: { file: markOn.file, id: markId } } : {}),
       }
@@ -227,7 +246,8 @@ export default async function EpisodeRoomPage({
   const hasThreads = !!threadsFile && fs.existsSync(threadsFile)
 
   return (
-    <main style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
+    // data-theme: the room is always dark, so @miadi/reference-ui chips take their dark inks (#968, critic U3).
+    <main data-theme="dark" style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
       {admin ? <AudienceToggle episode={episode} audience={readEpisodeAudience(episode, { root: chronicleRoot() })} /> : null}
       {hasThreads ? (
         <nav style={{ maxWidth: 1400, margin: "0 auto", padding: "12px 16px 0", fontSize: 13 }}>
@@ -251,6 +271,15 @@ export default async function EpisodeRoomPage({
         companion={companion}
         diagrams={diagrams}
         belts={crossingBeltsOf(episode)}
+        threads={roomThreads(episode)}
+        teachings={teachingsOf(chronicleRoot(), episode).map((t) => ({
+          slug: t.slug,
+          title: t.title,
+          teacher: t.teacher,
+          ...(t.answers ? { answers: t.answers } : {}),
+          spoken: !!t.voice,
+          href: `/teachings/${t.episodeNumber ?? encodeURIComponent(t.episode)}/${t.slug}`,
+        }))}
       />
     </main>
   )

@@ -15,8 +15,8 @@ import { PERMISSION_CATALOG } from "@/lib/community/permissions"
  * their own id and name. This is how a companion such as Mia annotates
  * without being an admin (Episode 339, 2026-09-21).
  *
- * Any other request passes the writer-tier gate exactly as before: writer
- * token, loopback, tailnet. Its author is then asserted by the tailnet
+ * Any other request needs the writer-tier token, including over loopback.
+ * Its author is then asserted by the tailnet
  * identity or the request body.
  *
  * /deliver asks for `tide_deliver` the same way, and a person pressing Enter
@@ -43,6 +43,22 @@ export async function annotateAccess(req: Request, permission = "tide_annotate")
   const denied = await requireApiAccess(req, { write: true })
   if (denied) return { response: denied }
   return { person: null }
+}
+
+/**
+ * Who may read a pane's screen through /api/tide/peek: whoever the write tier admits, and a
+ * person who holds `tide_peek`. Null admits; otherwise the refusal to answer with.
+ *
+ * This is not `tide_annotate`. That one names an agent's last reply, read from its transcript,
+ * and people on other Unix accounts hold it. A screen is any pane's, an agent's or a shell's,
+ * with whatever was printed there (jgwill/Miadi#938).
+ */
+export async function peekDenied(req: Request): Promise<Response | null> {
+  const denied = await requireApiAccess(req, { write: true, readOnly: true })
+  if (!denied) return null
+  const identity = await identityOf(req).catch(() => null)
+  if (!identity || identity.system) return denied
+  return (await may(identity, "tide_peek")) ? null : notHeld(identity, "tide_peek")
 }
 
 /**

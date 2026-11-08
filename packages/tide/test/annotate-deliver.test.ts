@@ -8,7 +8,7 @@
 
 import { test, before, after } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync, rmSync, existsSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readdirSync, writeFileSync, chmodSync, readFileSync, rmSync, existsSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -206,6 +206,78 @@ test("deliver: the same pane under another spelling is accepted, and the script 
   const last = readFileSync(argvLog, "utf8").trim().split("\n").at(-1)
   assert.equal(last, `%64 --from-file ${f.doc} --no-tui --submit`)
   assert.match(d.redeliver, /^\S+review\.sh %64 --from-file /)
+})
+
+/** A marked vessel whose source.json says it came from `source`, holding `text`. */
+async function vesselFrom(name: string, source: Record<string, string>, text: string): Promise<string> {
+  const dir = join(vessels, name)
+  mkdirSync(dir, { recursive: true })
+  const doc = join(dir, "reply.md")
+  writeFileSync(doc, text)
+  writeFileSync(join(dir, SOURCE_FILE), JSON.stringify({ target: source.pane_id, ...source, fetched_at: "2026-11-05T00:00:00.000Z" }))
+  await mark(doc, { block: 1, text: "note", author })
+  return doc
+}
+
+const REPLY = "# reply\n\nfirst block\n"
+
+test("deliver: an id tmux gave out again names another pane, and nothing runs (jgwill/Miadi#938)", async () => {
+  // Fetched from %110 in another session, before a restart. %110 is now the scratch session.
+  const doc = await vesselFrom("reused-id", { pane_id: "%110", session_name: "t8-deepdiver", window_index: "0", pane_index: "0", pane_pid: "1" }, REPLY)
+  const before = readFileSync(argvLog, "utf8")
+  await assert.rejects(
+    () => deliver("%110", doc),
+    (e: unknown) => e instanceof TideError && /fetched from %110 \(t8-deepdiver:0\.0\); %110 is %110 \(scratch:0\.0\)/.test(e.message),
+  )
+  assert.equal(readFileSync(argvLog, "utf8"), before, "the review script must not have been invoked")
+})
+
+test("deliver: the same place under a new id delivers to the pane as it is now, and the vessel follows it", async () => {
+  // Fetched from %999 in gaia-11:0.0. After a restart gaia-11:0.0 is %64, and its agent holds this reply.
+  const doc = await vesselFrom("restored", { pane_id: "%999", session_name: "gaia-11", window_index: "0", pane_index: "0", pane_pid: "1" }, REPLY)
+  const d = await deliver("gaia-11", doc)
+  assert.equal(d.delivered, true)
+  assert.equal(d.source.pane_id, "%64")
+  assert.equal(readFileSync(argvLog, "utf8").trim().split("\n").at(-1), `%64 --from-file ${doc} --no-tui`)
+  assert.equal((await readSourceIdentity(doc))?.pane_pid, "972543")
+  assert.equal((await readSourceIdentity(doc))?.fetched_at, "2026-11-05T00:00:00.000Z")
+  // Now one unbroken pane: no reply is read again.
+  const lines = readFileSync(argvLog, "utf8").length
+  await deliver("gaia-11", doc)
+  assert.ok(!readFileSync(argvLog, "utf8").slice(lines).includes("--pick"))
+})
+
+test("deliver: the same place with an agent that does not hold the reply is refused, and leaves no copies behind", async () => {
+  const doc = await vesselFrom("other-agent", { pane_id: "%999", session_name: "gaia-11", window_index: "0", pane_index: "0", pane_pid: "1" }, "# another reply\n\nnot this one\n")
+  const before = readFileSync(argvLog, "utf8")
+  const web = join(vessels, "web")
+  const runsBefore = existsSync(web) ? readdirSync(web).length : 0
+  await assert.rejects(
+    () => deliver("gaia-11", doc),
+    (e: unknown) => e instanceof TideError && /does not hold it among its last 5 replies/.test(e.message) && /deliver from the terminal/.test(e.message),
+  )
+  const asked = readFileSync(argvLog, "utf8").slice(before.length)
+  assert.equal((asked.match(/--pick/g) ?? []).length, 5, "the five latest replies were read")
+  assert.ok(!asked.includes("--from-file"), "nothing was pasted")
+  assert.equal((await readSourceIdentity(doc))?.pane_id, "%999", "a refusal does not move the vessel")
+  assert.equal(existsSync(web) ? readdirSync(web).length : 0, runsBefore, "the copies read for the proof are removed")
+})
+
+test("deliver: a renamed session with the same id and process is one unbroken pane, and no reply is read", async () => {
+  const doc = await vesselFrom("renamed", { pane_id: "%64", session_name: "old-name", window_index: "3", pane_index: "2", pane_pid: "972543" }, "# an older reply\n")
+  const before = readFileSync(argvLog, "utf8")
+  const d = await deliver("%64", doc)
+  assert.equal(d.delivered, true)
+  assert.ok(!readFileSync(argvLog, "utf8").slice(before.length).includes("--pick"))
+})
+
+test("fetchReply: fetching again after a restart reopens the marked vessel and rebinds it", async () => {
+  const doc = await vesselFrom("to-reopen", { pane_id: "%998", session_name: "scratch", window_index: "0", pane_index: "0", pane_pid: "2" }, REPLY)
+  const f = await fetchReply("%110")
+  assert.equal(f.doc, doc)
+  assert.equal(f.reopened, true)
+  assert.equal(f.source.pane_id, "%110")
+  assert.equal((await readSourceIdentity(doc))?.pane_id, "%110")
 })
 
 test("deliver: a document without source.json is not delivered by this surface", async () => {

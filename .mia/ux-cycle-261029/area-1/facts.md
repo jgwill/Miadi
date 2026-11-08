@@ -1,0 +1,8 @@
+- The rail is CircleRail in components/wall/wall.tsx (lines 158-173): up to 12 circles, one line each, a direction dot and the name truncated to one line; the only hover content is the browser title attribute (name, or "name · you facilitate it").
+- The data comes from GET /api/wall (app/api/wall/route.ts): per circle id, name, direction, is_public, role, latest_at. The route already reads every circle node, every edge, every ceremony, beat and diary entry; intention, episode_path, members (membersOf from @medicine-wheel/community-identity), open ceremonies per circle and the latest turn per circle can be computed from what it already reads, with no new wheel request.
+- Below the lg breakpoint (1024px) the rail renders after the whole feed (order-2), and a separate strip of up to 12 CircleChip links (name only) sits above the composer.
+- The app has hover-card, popover, drawer and sheet primitives in components/ui.
+- Many circle names share a long prefix ("Follow-up at the date: K14: ...", "Follow-up at the date: S48: ..."), so the one-line truncation hides the part that tells them apart. The person in the screenshot sits in 34 circles.
+- /me (app/me/page.tsx lines 156-168) lists the person's circles as name + role badge + Leave button. /circles (app/circles/page.tsx) lists all circles. The home's right rail has "Open ceremonies" and "Episodes in motion" cards built separately.
+- No component of the app is shared between these circle lists today. @medicine-wheel/ui-components (0.27.1) is not consumed by the app. @miadi/reference-ui renders miadi-circle:// chips but no list or hover card.
+- A last-seen time per person per circle is not stored anywhere.

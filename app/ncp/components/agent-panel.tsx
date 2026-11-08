@@ -17,8 +17,17 @@ interface Turn {
   content: string
   segments?: MessageSegment[]
   unresolved?: string[]
-  provenance?: { model_id: string; context_mode: string; context_characters: number }
+  provenance?: { model_id: string; context_mode: string; context_characters: number; trace?: string }
   live?: boolean
+}
+
+/** Not `crypto.randomUUID` alone: browsers offer it only on HTTPS, and a port on the tailnet may be HTTP. */
+function newSessionId(): string {
+  const id =
+    typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  return `ncp-studio-${id}`
 }
 
 const WELCOME: Turn = {
@@ -66,6 +75,8 @@ export function useAgentConversation(projectId: string) {
   const [dryRun, setDryRun] = useState(false)
   const [roster, setRoster] = useState<RosterCard[]>([])
   const [busy, startTransition] = useTransition()
+  // One id for this conversation, so its turns are grouped as one session in the traces.
+  const sessionId = useRef<string | null>(null)
 
   // The turn runs as a server action, so it carries the same credential the
   // saves carry and the browser never holds a token.
@@ -73,13 +84,15 @@ export function useAgentConversation(projectId: string) {
     const text = draft.get().trim()
     if (text.length === 0) return
     setError(null)
+    sessionId.current ??= newSessionId()
+    const conversation = sessionId.current
     const history = turns
       .filter((turn) => turn !== WELCOME)
       .map((turn) => ({ role: turn.role, content: turn.content }))
     setTurns((current) => [...current, { role: "user", content: text }])
     draft.set("")
     startTransition(async () => {
-      const result = await askAgent({ projectId, message: text, history, live: !dryRun })
+      const result = await askAgent({ projectId, message: text, history, sessionId: conversation, live: !dryRun })
       if (!result.ok || !result.data) {
         const refused = (result.error ?? "").startsWith("Not authorized")
         setError(
@@ -222,6 +235,7 @@ export function AgentPanel({ conversation, onOpenElement, onClose, tier, motion 
                 {turn.live === false ? "dry run · " : ""}
                 {turn.provenance.model_id} · context {turn.provenance.context_mode} ·{" "}
                 {turn.provenance.context_characters} chars
+                {turn.provenance.trace ? <span className="break-all"> · {turn.provenance.trace}</span> : null}
               </p>
             ) : null}
           </div>

@@ -10,7 +10,7 @@
  *                (observations, handoffs, proposals). Append-only: a record
  *                is never edited, a later record supersedes it.
  */
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, statSync, writeSync } from "node:fs";
 import { createHash, randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { readJsonSafe, writeJsonAtomic } from "@miadi/node-service-kit/json";
@@ -58,6 +58,9 @@ export class JsonFile<T> {
 }
 
 export class Ledger<R extends { id: string }> {
+  /** The parsed file, reused until its size or modification time changes. */
+  private cache: { size: number; mtimeMs: number; records: R[] } | null = null;
+
   constructor(private readonly path: string) {}
 
   append(record: R): R {
@@ -65,8 +68,26 @@ export class Ledger<R extends { id: string }> {
     return record;
   }
 
+  /** A processing receipt is committed to disk before its dependent stage starts. */
+  appendDurable(record: R): R {
+    const fd = openSync(this.path, "a", 0o600);
+    try {
+      // Keep a torn crash tail separate from this record, as all() skips invalid lines.
+      const old = readFileSync(this.path);
+      const line = Buffer.from((old.length && old[old.length - 1] !== 10 ? "\n" : "") + JSON.stringify(record) + "\n");
+      let written = 0;
+      while (written < line.length) written += writeSync(fd, line, written, line.length - written);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    return record;
+  }
+
   all(): R[] {
     if (!existsSync(this.path)) return [];
+    const st = statSync(this.path);
+    if (this.cache && this.cache.size === st.size && this.cache.mtimeMs === st.mtimeMs) return [...this.cache.records];
     const out: R[] = [];
     for (const line of readFileSync(this.path, "utf8").split("\n")) {
       if (!line.trim()) continue;
@@ -76,7 +97,8 @@ export class Ledger<R extends { id: string }> {
         /* a torn last line from a crash is skipped, not fatal */
       }
     }
-    return out;
+    this.cache = { size: st.size, mtimeMs: st.mtimeMs, records: out };
+    return [...out];
   }
 }
 

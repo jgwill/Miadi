@@ -39,6 +39,7 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `B` | light or bank the fire in the forge, for someone who may tend it (the header says which it is); what changes is shown first, `y` does it |
 | `t` | the episode's companion seat (Mia) through tide: the plan first, `y` runs it only when it would act, `A` asks again archiving the running session |
 | `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux: Enter shows one on the right, `+` adds one below it (two at most), `e` goes to its episode; the list stays open. Outside tmux, Enter hands the terminal over until you detach |
+| `N` | a new tmux session on a team, from the list or from `T`: choose the team, then its name, folder, agent, Remote Control and first prompt. The plan is shown first, `y` starts it, and `T` opens with it selected |
 | `F`, `X` | with sessions on the right: focus them in turn (Alt+s in one comes back); detach them all (they go on). Inside a split, `prefix prefix d` detaches that one; its border says so |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
 | `?` | all keys, the sessions list's, the marks window's and `y` among them; it scrolls when the screen is shorter (↑↓ PgUp PgDn g G) · `q` quits from the main view (in a window it closes the window) · `Q` quits from any window, except while typing the filter · Ctrl+C quits too |
@@ -55,6 +56,78 @@ tmux drops OSC 8 links unless `hyperlinks` is in `terminal-features`
 (`set -as terminal-features ',*:hyperlinks'`), so every door also prints its
 full address.
 
+## Teams
+
+The factory groups agent sessions into teams, each with a human lead and an
+agent lead. `miadi-chronicle teams`, or `mct` for short, reads the list and
+starts a tmux session on a team.
+
+```bash
+mct                                    # every team, its leads, its live tmux sessions
+mct list                               # every team in two or three lines: what it is for, in its own words
+mct T1                                 # one team: how a session joins it, its live sessions, its README section
+mct new                                # on a terminal: the form that `N` opens in the browser
+mct new T1 t1-url-return               # a tmux session on T1 in this folder, Claude waiting for your prompt
+mct new T1 t1-url-return --cwd ~/src/app --launch claude -d
+mct new T1 t1-url-return --dry-run     # the tmux commands, nothing run
+mct new T1 t1-url-return --remote -d "Read the AGENTS.md here, then wait for me."
+mct new T1 t1-url-return --mission <prompt>.v2 --authorized-by <who> -a
+mct --help                             # the options, then the team list
+mct list --json                        # the teams and what this host may launch, for a program
+mct new T1 t1-x --dry-run --json       # the plan and its fingerprint, for a program
+mct new T1 t1-x --json --expect <fp>   # start that plan and no other: the pane, or exit 4 with why
+```
+
+Team IDs are case-insensitive on input (`t8` and `T8` name the same team). The
+canonical ID from the teams catalog is shown and stored in tmux.
+
+A host names what a person may choose to start an agent with: `MIADI_TEAM_LAUNCH`
+first, then the comma list `MIADI_TEAM_LAUNCHES`, then `claude`. The browser's form
+and the Tide cockpit offer these names and no others.
+
+`new` creates the session, declares its team with the tmux session option
+`@miadi-team`, then starts the agent in its pane, in that order: the agent's
+binding line reads the team once, when it starts. The agent runs in an
+interactive shell, so aliases work, and the pane keeps a shell after it
+exits. It attaches (inside tmux, it switches to the session) unless `-d`, and
+never touches a session that already exists (`-a` attaches even after an
+earlier `-d`, so a wrapper that defaults to `-d` can be overridden). The launch
+is `--launch`, else `MIADI_TEAM_LAUNCH`, else `claude`.
+
+Three options make a session ready for the Claude app on a phone without
+anyone waiting at the terminal. The agent starts with `-n <session>`, what
+`/rename` does (`--no-name` leaves it out for an agent that is not Claude
+Code). `--remote` adds `--remote-control <session>`, what `/remote-control`
+does. `--prompt <text>` or `--prompt-file <file>` is a primer: it is kept in
+`MIADI_PRIMERS_DIR` (default `~/.miadi/primers`), and a detached helper waits
+until the agent has started (its binding line) and its screen holds still,
+then pastes it and presses Enter, and writes `<primer>.sent` or
+`<primer>.failed` beside it. Words after the session name are a primer too.
+The primer is never on the agent's command line, because a launcher such as
+`claude "$@" --dangerously-skip-permissions` puts its own flags after the
+arguments it is given, and tide's restore relaunches that command line after a
+reboot.
+
+`--mission <prompt>.v<N> --authorized-by <who>` starts the seat on a mission
+that `miadi-run prepare` pinned (its record under `MIADI_RUN_HOME`, default
+`~/.miadi/missions`). The agent runs with `MIADI_RUN_MISSION`, so its binding
+line names the mission. Its primer is `Read <brief> whole first; it says why
+you are opened.`, and the brief has it read the pinned prompt version from the
+tracing provider. Once that is pasted, `miadi-run given <mission> --session
+<session> --authorized-by <who>` records the seat, and its output is kept in
+`<primer>.given`. A mission already launched or given is refused, and the
+person's name is never assumed. The script is `MIADI_RUN_SCRIPT`, else
+`skills/miadi-run/miadi-run.mjs` in the orchestration kit.
+
+A session's team, in this order: declared (the tmux option, or `MIADI_TEAM`
+in the agent's environment), its name in a team's `sessions`, the longest of
+a team's `folders` it works in, a team's `name_patterns`. The list is
+`MIADI_TEAMS_FILE`, else `$MIADI_ORCHESTRATION_KIT_ROOT/teams/teams.json`.
+Each team's text is its section of `teams/README.md` beside that file.
+
+A team does not change what the agent loads yet: every team starts with the
+same launcher.
+
 ## Acting through the Miadi app
 
 Reading needs no one. Anything that depends on who is reading, and every
@@ -67,7 +140,9 @@ miadi-chronicle --url https://miadi.tail3b11eb.ts.net
 
 - **Two tokens, each for what it is.** `MIADI_PERSON_TOKEN` is you: it is the
   bearer of every read, so the header names you and a ceremony or circle shows
-  what your seat allows. `MIADI_API_TOKEN_WRITER` passes the write gate: it is
+  what your seat allows. Unset, `MIADI_ACCOUNT_TOKEN` is you: who this Unix
+  account acts for, from `~/.miadi/person.env`. `miadi-config check` says who
+  that is. `MIADI_API_TOKEN_WRITER` passes the write gate: it is
   the bearer of writes, with you named beside it in `x-miadi-person-token`, as
   the app expects an agent acting for a person. Either alone does what it can.
 - **`--env <file>`** loads only these keys from a `KEY=value` file (`export`,
@@ -175,15 +250,69 @@ keys reach it, and tmux never inherits a token. Outside tmux, Enter runs
 
 From Episode 120's marks spec (`branches/marks/spec-terminal-marks.md`): mark a
 session's reply, deliver the marks to the agent, and press Enter, as three
-separate acts and permissions. This version does the first two.
+separate acts and permissions. All three are here.
 
 | key | does | route | permission |
 |---|---|---|---|
 | `m` | fetch the agent's last reply from the pane, show its blocks and marks | `POST /api/tide/annotate/resolve`, `GET …/marks` | `tide_annotate` |
-| Enter on a block | add a mark, signed as you | `POST /api/tide/annotate/mark` | `tide_annotate` |
-| `D` | show the review as it would be pasted, then paste it on `y`, Enter not pressed | `GET /api/tide/annotate/export`, `POST …/deliver {submit: false}` | `tide_deliver` |
+| Enter on a block | write a note beside it, then Enter adds it as a mark, signed as you | `POST /api/tide/annotate/mark` | `tide_annotate` |
+| `D` | show the review as it would be pasted, then paste it on `y` | `GET /api/tide/annotate/export`, `POST …/deliver` | `tide_deliver` |
+| Enter after the paste | on by default for a reader who may; `s` in the delivery window switches it | `POST …/deliver {submit: true}` | `tide_submit` |
 
-- **Signed, always.** Every call goes with `MIADI_PERSON_TOKEN` alone, so the
+- **Every block whole, its marks beside it.** The window shows each block of
+  the reply in full, wrapped to the screen, with its thread in a column on the
+  right, as the cockpit's annotator lays it out on a desktop: the block's kind
+  and how many marks it holds, then each mark's author, the words it quotes
+  when it is on words inside the block, and its note. When the words would be
+  narrower than 40 columns, the thread goes under its block. ↑↓ moves from
+  block to block and shows the block whole when it fits; PgUp, PgDn and Space
+  page through a long reply and move the selection onto what is shown; `g` and
+  `G` go to the first and last block. The keys line says which rows are shown.
+- **The note is written where it will stay.** Enter opens the note box in the
+  block's thread, after the marks already there, signed with your name. The
+  window keeps the block whole with a few rows of the blocks before and after
+  it, and those step back in grey, so you see what came before, what is
+  already said and what comes next while you write. Enter sends, Esc cancels,
+  a paste keeps its line breaks. When the marks are read again the box gives
+  its place to your mark.
+- **A note not sent is kept.** The words of a note are written to this host
+  as they are typed. Esc closes the box and leaves them beside the block,
+  marked "not sent"; Enter on the block opens them again, and Enter there
+  makes them a mark. Empty the box and press Esc to drop it. The delivery
+  window says how many notes are not sent yet, and on which blocks.
+- **Many browsers at once.** Each `miadi-chronicle` keeps its own place and
+  its own notes, keyed by where it runs (its tmux pane address, else
+  `herdr`, else this terminal), and never writes another's. Each shows the
+  others' notes beside their blocks as they are typed: "✎ Mia · writing in
+  annotating-t3:0.0", or "not sent, in …" when that browser has stopped.
+- **Who is writing, for the cockpit and the factory.** Opening a note,
+  typing, Esc and sending tell the app who is writing on which block of the
+  pane's reply, and from where (`POST /api/tide/annotate/presence`, as the
+  person): "✎ Guillaume is writing on part 4 · in the terminal
+  annotating-t2:0.0" shows above the cockpit's annotator, and each change is
+  a line the factory reads. Only the length of a note goes, never its words.
+  An app without the route changes nothing here.
+- **The same reply comes back.** The app writes a new vessel for every fetch,
+  so `m` keeps the replies it fetched for a session and reuses the newest
+  one while the agent has not answered since: its marks and its notes are
+  still there. When the agent has answered and notes wait on the earlier
+  reply, the header says so and `o` opens that reply.
+- **`--resume`.** `miadi-chronicle --resume` comes back where this pane was:
+  the episode, the reply being marked, the block, and the note in its box.
+  While it runs it leaves `@miadi-resume` on its tmux pane, so `tide agents
+  resume` in that pane brings it back after a crash (the note carries no
+  session id, so tide's restore never takes it for an agent). Quitting
+  removes it. The place, the notes and the replies are kept in
+  `$MIADI_CHRONICLE_STATE_DIR` (default `~/.local/state/miadi-chronicle`),
+  folders 0700 and files 0600; the words of a note never leave this host
+  from here. After a reboot the pane has a new id, so a delivery on a
+  resumed reply is refused by the app: `m` fetches the reply again and finds
+  its marks.
+- **A mark on the whole block is not quoted.** The app stores a mark's words
+  without Markdown, so the window compares them with the block's words the
+  same way; only words marked inside a block are quoted beside it.
+
+- **Signed, always.** Every call goes with your person's token alone, so the
   app records the mark and the delivery as yours (`author_basis: signed`). The
   writer token is never used for marks.
 - **Offered as the app allows.** `m` and `D` show only for a reader whose
@@ -194,10 +323,15 @@ separate acts and permissions. This version does the first two.
 - **Read before it is pasted.** `D` reads the review from the export route
   and delivers only what it showed. An app without that route answers 404 and
   the browser does not deliver.
-- **Enter stays separate.** A delivery waits in the agent's prompt. Pressing
-  Enter is its own permission (`tide_submit`) and its own route, not built
-  yet. A guard refusal (`COMPOSING`, `BUSY`) pastes nothing and keeps the
-  marks.
+- **Enter follows the permission.** Pressing Enter after the paste is its own
+  permission (`tide_submit`). A reader who holds it has Enter pressed by
+  default, as in the cockpit: the delivery window says "deliver and press
+  Enter", and `s` switches it off for that delivery. Set
+  `MIADI_CHRONICLE_SUBMIT_ON_DELIVER=off` (in the environment or the `--env`
+  file) to start every delivery with Enter off. A reader without the
+  permission is never offered it, and the window names the permission. The
+  keys line says which of the two `D` will do. A guard refusal (`COMPOSING`,
+  `BUSY`) pastes nothing and keeps the marks.
 
 ## Inquiries and the companion seat
 

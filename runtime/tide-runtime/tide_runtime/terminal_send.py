@@ -151,7 +151,8 @@ def build_operator_send_plan(
     tmux_target = resolved.pane_id if resolved else target
     command_plan = SendCommandPlan(
         literal_command=["tmux", "send-keys", "-l", "-t", tmux_target, message],
-        submit_command=["tmux", "send-keys", "-t", tmux_target, "C-m"],
+        # Ctrl-M is a distinct key under modifyOtherKeys (e.g. Pi), not Enter.
+        submit_command=["tmux", "send-keys", "-t", tmux_target, "Enter"],
     )
     return OperatorSendPlan(
         generated_at=datetime.now(timezone.utc).isoformat(),

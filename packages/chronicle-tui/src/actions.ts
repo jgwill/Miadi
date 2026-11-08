@@ -14,6 +14,8 @@
  * would take them.
  */
 
+import type { UnsentNote } from "./resume.js"
+import type { PresenceEntry } from "./marks.js"
 import type { Key } from "ink"
 import type { Destination, EpisodeStatus, TextReference } from "@miadi/inquiry-weave"
 import type { VesselHit } from "@miadi/episode-vessel"
@@ -25,7 +27,22 @@ import { loadHoldings, type Holdings } from "./holdings.js"
 import { forgeChange, tendForge, type ForgeState } from "./forge.js"
 import type { Mark, ReplyVessel } from "./marks.js"
 import { companionPlan, type CompanionAnswer } from "./tide.js"
-import { listSessions, ownSession, type TmuxSession } from "./sessions.js"
+import { listSessions, orderSessions, ownSession, type TmuxSession } from "./sessions.js"
+import {
+  liveSessionTeams,
+  loadTeams,
+  planChoices,
+  planText,
+  sessionExists,
+  sessionMinute,
+  startNewSession,
+  teamById,
+  teamChoices,
+  withMinute,
+  expandHome,
+  type TeamChoice,
+  type TeamChoices,
+} from "./teams.js"
 import { episodeDoors, episodeOfReference, phoneDoor, proof, referenceDoors, type Access, type Chronicle, type Doors } from "./data.js"
 import type { EpisodeRow } from "./model.js"
 import { cleanLine } from "./text.js"
@@ -45,10 +62,29 @@ export type Overlay =
   | { type: "circle"; id: string; episode?: string; view?: CircleView; selected: number; error?: string }
   /** This machine's tmux sessions; `episode` is the one in focus, whose sessions come first. */
   | { type: "sessions"; episode?: string; sessions?: TmuxSession[]; own?: string; selected: number; error?: string }
+  /** A new session: the teams to start it on, the first of three steps (the form and the plan follow). */
+  | { type: "teams"; choices: TeamChoices; live: LiveOnTeam[]; selected: number; error?: string }
   /** An episode's inquiries and, for a writer, the shelf to weave an artefact in from. */
   | { type: "inquiries"; episode: string; label: string; view?: InquiryView; query: string; selected: number; error?: string }
   /** An agent's last reply fetched from a session's pane, its blocks and the marks on them. */
-  | { type: "marks"; session: string; pane: string; vessel?: ReplyVessel; marks?: Mark[]; selected: number; error?: string }
+  | {
+      type: "marks"
+      session: string
+      pane: string
+      vessel?: ReplyVessel
+      marks?: Mark[]
+      selected: number
+      scroll?: number
+      error?: string
+      /** The note being written on the selected block, beside it, before it is sent. */
+      note?: { value: string; busy?: boolean; error?: string }
+      /** Unsent notes on this reply, from every miadi-chronicle on this host (src/resume.ts). */
+      pending?: UnsentNote[]
+      /** Another reply of this session that holds unsent notes, which `o` opens. */
+      other?: { doc: string; count: number }
+      /** Who the app says is present on this pane's reply: people in the cockpit, other terminals. */
+      presence?: PresenceEntry[]
+    }
   /** What an episode holds beside its text: notebooks, prototypes, traces and prompts, RISE specs, screenwalks. */
   | { type: "holdings"; episode: string; label: string; holdings?: Holdings; selected: number; error?: string }
   /**
@@ -67,6 +103,11 @@ export type Overlay =
       error?: string
       run?: () => Promise<string>
       after?: () => void | Promise<void>
+      /**
+       * A choice the act carries, switched by its key before `y` (a delivery's
+       * Enter after the paste): switching rewrites the title, lines, word and act.
+       */
+      choice?: { key: string; label: string; on: boolean; describe: (on: boolean) => { title: string; lines: Array<{ text: string; tone?: "warn" | "meta" }>; yes: string; run: () => Promise<string> } }
     }
   /** One ceremony: its turns or its diary. `selected` -1 follows the newest turn. */
   | { type: "ceremony"; id: string; view?: CeremonyView; tab: "turns" | "diary"; selected: number; scroll: number; error?: string }
@@ -90,6 +131,13 @@ export type Overlay =
       /** Runs once it has been sent and this input closed (a refresh, say). */
       after?: () => void | Promise<void>
     }
+
+/** A live tmux session as the teams window counts it. */
+export interface LiveOnTeam {
+  session: string
+  team: { id: string }
+  cwd: string | null
+}
 
 export interface InputChoice {
   label: string
@@ -515,6 +563,122 @@ export const sessionsAction: ChronicleAction = {
   },
 }
 
+const ANOTHER_FOLDER = "another folder…"
+const SHELL_ALONE = "a shell alone"
+
+/** The folders a session on `team` may start in: this one, the team's, and those its live sessions work in. */
+export function teamFolders(team: TeamChoice, live: readonly LiveOnTeam[], here: string = process.cwd()): string[] {
+  return [...new Set([here, ...team.folders, ...live.filter((l) => l.team.id === team.id && l.cwd).map((l) => l.cwd!)])]
+}
+
+/** The sessions window, with the session that just started selected: Enter opens it. */
+async function showSession(context: ActionContext, name: string): Promise<void> {
+  const episode = context.episode?.name
+  const [sessions, own] = await Promise.all([listSessions(), ownSession()])
+  const selected = Math.max(0, orderSessions(sessions, context.rows, context.chronicle.root, episode, own).findIndex((row) => row.session.name === name))
+  context.open({ type: "sessions", episode, sessions, own, selected })
+}
+
+/** The last step: what will happen, read before it does. `y` starts it, Esc does not. */
+function newSessionPlan(context: ActionContext, team: TeamChoice, session: string, cwd: string, launch: string | null, remote: boolean, primer: string | null): Overlay {
+  const { plan } = planChoices(loadTeams(), { team: team.id, session, cwd: expandHome(cwd), launch, remote: launch !== null && remote, primer, draft: false })
+  const label = team.name ? `${team.id} · ${team.name}` : team.id
+  const bypass = teamChoices().launches.find((l) => l.launch === launch)?.bypass ?? false
+  return {
+    type: "confirm",
+    title: `Start ${session} on ${label}?`,
+    lines: [
+      { text: `In ${plan.cwd}` },
+      { text: plan.agent ? `Agent: ${plan.launch}` : "A shell alone, no agent." },
+      ...(bypass ? [{ text: "It runs with permissions bypassed: the agent acts without asking.", tone: "warn" as const }] : []),
+      ...(launch !== null && remote ? [{ text: "Remote Control is on: the Claude app on a phone can take it." }] : []),
+      ...(primer !== null ? [{ text: `First prompt, pasted once the agent is ready: ${cleanLine(primer)}` }] : []),
+      ...planText(plan).split("\n").map((text) => ({ text, tone: "meta" as const })),
+    ],
+    yes: "start it",
+    run: async () => {
+      await startNewSession(plan, primer)
+      return `${session} is on ${label}. Enter on it opens it.`
+    },
+    after: () => showSession(context, session),
+  }
+}
+
+/** The second step: the session's name, with its folder, agent and Remote Control beside it. */
+export function newSessionForm(context: ActionContext, team: TeamChoice, choices: TeamChoices, live: readonly LiveOnTeam[], now: Date = new Date()): Overlay {
+  const minute = sessionMinute(now)
+  const label = team.name ? `${team.id} · ${team.name}` : team.id
+  const next = async (session: string, cwd: string, launch: string | null, remote: boolean): Promise<{ next: Overlay }> => {
+    // Said here, on the form, before the first prompt is typed: the name, the folder and the name's use.
+    planChoices(loadTeams(), { team: team.id, session, cwd: expandHome(cwd), launch, remote: launch !== null && remote, draft: false })
+    if (await sessionExists(session)) throw new Error(`tmux session ${session} already exists`)
+    if (launch === null) return { next: newSessionPlan(context, team, session, cwd, null, false, null) }
+    return {
+      next: {
+        type: "input",
+        title: `First prompt for ${session}`,
+        hint: "Pasted once the agent is ready. Enter with nothing leaves it waiting for you.",
+        value: "",
+        allowEmpty: true,
+        submit: async (value) => ({ next: newSessionPlan(context, team, session, cwd, launch, remote, value.trim() ? value : null) }),
+      },
+    }
+  }
+  return {
+    type: "input",
+    title: `New session on ${label}`,
+    hint: `Its name; -${minute} ends it. Tab goes to the folder, the agent and Remote Control, ↑↓ change them.`,
+    value: `${team.id.toLowerCase()}-`,
+    choices: [
+      { label: "folder", values: [...teamFolders(team, live), ANOTHER_FOLDER], index: 0 },
+      { label: "agent", values: [...choices.launches.map((l) => l.launch), SHELL_ALONE], index: 0 },
+      { label: "Remote Control", values: ["on", "off"], index: 0 },
+    ],
+    submit: async (value, picked) => {
+      const session = withMinute(value, minute)
+      const [folder, agent, remote] = picked as [string, string, string]
+      const launch = agent === SHELL_ALONE ? null : agent
+      if (folder !== ANOTHER_FOLDER) return next(session, folder, launch, remote === "on")
+      return {
+        next: {
+          type: "input",
+          title: `The folder ${session} works in`,
+          value: "",
+          submit: (typed) => next(session, typed.trim(), launch, remote === "on"),
+        },
+      }
+    },
+  }
+}
+
+/** The first step: the teams, or the form at once for a team that was named. */
+export async function openNewSession(context: ActionContext, named?: string): Promise<void> {
+  const catalog = loadTeams()
+  const choices = teamChoices(process.env, catalog)
+  const live = await liveSessionTeams(catalog)
+  const team = named ? teamById(choices.teams, named) : undefined
+  if (team) return void context.open(newSessionForm(context, team, choices, live))
+  const error = choices.error
+    ? `No teams list (${choices.error}${choices.file ? `: ${choices.file}` : ""}). Name it with MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT.`
+    : named
+      ? `No team ${named}. Choose one here.`
+      : undefined
+  context.open({ type: "teams", choices, live, selected: 0, error })
+}
+
+// A read of the kit's list and an act on this machine's tmux, with no door of the app in it: no
+// token could admit or refuse it, and a "write" is offered only to a token the app accepted.
+export const newSessionAction: ChronicleAction = {
+  id: "new-session",
+  key: "N",
+  label: "new session",
+  description: "start a tmux session on a team, with its agent: choose the team, then its name, folder, agent, Remote Control and first prompt; the plan is shown first, y starts it",
+  effect: "read",
+  matches: (input) => input === "N",
+  available: (context) => context.view !== "file" || Boolean(context.episode),
+  run: (context) => openNewSession(context),
+}
+
 export const forgeAction: ChronicleAction = {
   id: "forge",
   key: "B",
@@ -549,6 +713,7 @@ export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [
   lineageAction,
   companionAction,
   sessionsAction,
+  newSessionAction,
   forgeAction,
 ]
 

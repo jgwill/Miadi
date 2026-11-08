@@ -1,7 +1,7 @@
 "use client"
 
 import "@miadi/annotate-ui/styles.css"
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, type MouseEvent, type Ref } from "react"
 import { hasUndelivered } from "@miadi/annotate-core"
 import { httpAnnotateTransport } from "@miadi/annotate-core/http"
 import {
@@ -14,6 +14,7 @@ import {
 } from "@miadi/annotate-ui"
 import { useTideAnnotateConfig } from "./annotate-config"
 import { useTideIdentity } from "./use-tide-identity"
+import { useReplyPresence } from "./use-reply-presence"
 
 /**
  * Annotate the agent's last reply from the cockpit — the web client of the
@@ -38,8 +39,10 @@ import { useTideIdentity } from "./use-tide-identity"
  * Since jgwill/Miadi#817 the inspector drives it: "annotate" and "fetch again"
  * sit under the send button, so the annotator draws no head of its own and the
  * inspector calls `load` through the handle. Marks sit beside the part they
- * are on, with 👍 / 👎 there (@miadi/annotate-ui). The Enter toggle after a
- * delivery shows only to a person who holds `tide_submit`.
+ * are on, with 👍 / 👎 there (@miadi/annotate-ui). The note box opens under
+ * the part tapped (`composer="inline"`), so on a phone the reply keeps the
+ * screen and only the folded review and deliver sit under it (2026-10-30). The
+ * Enter toggle after a delivery shows only to a person who holds `tide_submit`.
  */
 
 export interface ReplyAnnotatorHandle {
@@ -48,6 +51,8 @@ export interface ReplyAnnotatorHandle {
   blocks(): number
   /** The vessel document of the loaded reply, for the terminal command in the copy menu. */
   docId(): string | null
+  /** Select part `index` of the loaded reply and bring it into view, as a tap on it would. False when the reply has no such part. */
+  focusPart(index: number): boolean
 }
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
@@ -57,10 +62,12 @@ const NEW_REPLY = "new reply from the agent — mark it below"
 const ANSWERED_UNDELIVERED = "the agent answered — deliver your marks, or fetch again for its new reply"
 
 export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
-  paneId, accent, onDelivered, replyEpoch = 0, following = false,
+  paneId, accent, onDelivered, replyEpoch = 0, following = false, onPartChange,
 }: {
   paneId: string
   accent: string
+  /** The part of the reply a person last tapped (or replied beside), so the cockpit can keep it in its URL. */
+  onPartChange?: (index: number) => void
   /** Called after marks were pasted AND submitted, so the inspector can follow the turn. */
   onDelivered?: () => void
   /** Ticks when the inspector has watched the agent answer. */
@@ -83,7 +90,25 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
     },
     blocks: () => handle.current?.state().doc?.blocks.length ?? 0,
     docId: () => handle.current?.state().doc?.id ?? null,
+    // The annotator selects on a tap of the part; this taps it, so selection stays its own.
+    focusPart: (index) => {
+      const part = wrap.current?.querySelector<HTMLElement>(`[data-annotate-block="${index}"]`)
+      if (!part) return false
+      part.click()
+      part.scrollIntoView({ block: "center" })
+      return true
+    },
   }), [])
+
+  // A tap on a part, or on "reply" beside it, is where the person is in the reply.
+  const partTapped = useCallback(
+    (e: MouseEvent<HTMLDivElement>) => {
+      const hit = (e.target as HTMLElement).closest<HTMLElement>("[data-annotate-block], [data-annotate-reply-block]")
+      const raw = hit?.dataset.annotateBlock ?? hit?.dataset.annotateReplyBlock
+      if (raw !== undefined && /^\d+$/.test(raw)) onPartChange?.(Number(raw))
+    },
+    [onPartChange],
+  )
 
   const transport = useMemo(
     () =>
@@ -155,7 +180,10 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
       load: "fetch reply",
       reload: "↺ fetch again",
       loading: "reading transcript…",
-      selectionMissing: "select words inside the reply above first, then tap “use selected words”",
+      selectionMissing: "select words inside the part first, then tap “use selected words”",
+      // Short, so the box under a part keeps "use selected words" and the signer on one line.
+      signedAs: "as",
+      enterName: "another name",
       authorIdPlaceholder: "id (william@gaia)",
       authorNamePlaceholder: "name",
       authorNeeded: "needed unless you arrive by tailnet",
@@ -175,6 +203,8 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
     [paneId, following, maySubmit],
   )
   const theme = useMemo(() => ({ accent }), [accent])
+  // Who is writing on which part, drawn in the part's thread; this cockpit's own note told to the others (jgwill/Miadi#643).
+  const { presence, onDraftChange } = useReplyPresence(paneId, () => handle.current?.state().doc?.id ?? null, identity.person?.id ?? null)
 
   const delivered = useCallback(
     (o: DeliverOutcome) => {
@@ -184,12 +214,13 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
   )
 
   return (
-    <div ref={wrap} className="tide-annotate">
+    <div ref={wrap} className="tide-annotate" onClickCapture={partTapped}>
       {/* Mounted once the identity is known, so a person who may not press Enter
           starts with it off, and nothing fetched is lost to a remount (review F8). */}
       {identity.loaded && <Annotator
         ref={handle}
         hideHead
+        composer="inline"
         initialState={maySubmit ? undefined : { submit: false }}
         transport={transport}
         signedAs={signedAs}
@@ -198,6 +229,8 @@ export const ReplyAnnotator = forwardRef(function ReplyAnnotator({
         labels={labels}
         theme={theme}
         onDelivered={delivered}
+        presence={presence}
+        onDraftChange={onDraftChange}
       />}
     </div>
   )

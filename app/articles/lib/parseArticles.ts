@@ -33,7 +33,15 @@ export function getArticleBySlug(slug: string): Article | null {
   if (!fs.existsSync(filePath)) return null;
 
   const raw = fs.readFileSync(filePath, 'utf-8');
-  const { data, content } = matter(raw);
+  let parsed: ReturnType<typeof matter>;
+  try {
+    parsed = matter(raw);
+  } catch (err) {
+    // One article with broken frontmatter must not take the whole shelf with it.
+    console.warn(`[articles] ${slug}.md has unreadable frontmatter: ${err instanceof Error ? err.message.split('\n')[0] : err}`);
+    return null;
+  }
+  const { data, content } = parsed;
 
   return {
     slug,

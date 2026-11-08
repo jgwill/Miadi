@@ -62,6 +62,8 @@ REPO_FULL_NAME=$(echo "$PAYLOAD" | jq -r '.repository.fullName // "unknown/unkno
 REPO_OWNER="${REPO_FULL_NAME%%/*}"
 REPO_NAME="${REPO_FULL_NAME#*/}"
 ACTION=$(echo "$PAYLOAD" | jq -r '.action // ""')
+# Who opened it: their person on the wheel is found by metadata.github_handle (jgwill/Miadi#874)
+MILESTONE_SENDER=$(echo "$PAYLOAD" | jq -r '.sender.login // ""')
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # VALIDATION
@@ -236,14 +238,24 @@ ${DESCRIPTION_TRUNCATED}"
                     RESET_OK=$(echo "$RESET_RESPONSE" | jq -r '.success // false' 2>/dev/null)
                     if [ "$RESET_OK" = "true" ]; then
                         echo "   ✅ Root PDE: $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
+                        # A8: the milestone's own episode, its Root Circle named on the chain,
+                        # the PDE recorded in it and on the wheel (Q5, D9 of episode 549).
+                        milestone_episode_step "$WORKSPACE_PATH" "$OWNED_UUID" "$REPO_FULL_NAME" \
+                            "$MILESTONE_NUMBER" "$MILESTONE_TITLE" "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE"
                         # C3: ask the wheel's memory about the root's open items, scoped to
-                        # the episodes the milestone's description names and (C12) the
-                        # episodes about what it names. C3b: Jev routes what memory left
-                        # inferred or open to the author, the circle or an agent.
+                        # the episodes the description names, (C12) the episodes about what it
+                        # names, (A9) the episodes Jev finds about its subject, and the
+                        # milestone's circle and episode. C3b: Jev routes what memory left
+                        # inferred or open to the author, the circle or an agent. C3c: an agent
+                        # settles from the files what is not the author's. C15: what was
+                        # resolved and settled revises the PDE.
                         if milestone_memory_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" \
-                            "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE" "$REPO_FULL_NAME"; then
+                            "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE" "$REPO_FULL_NAME" \
+                            ${MILESTONE_CIRCLE:+"$MILESTONE_CIRCLE"} ${MILESTONE_EPISODE:+"$MILESTONE_EPISODE"}; then
                             milestone_routing_step "$WORKSPACE_PATH" "$OWNED_UUID" \
                                 "$MILESTONE_TITLE" "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE"
+                            milestone_settle_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" "$WEBHOOK_OUTPUT_FILE"
+                            milestone_apply_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" "$WEBHOOK_OUTPUT_FILE"
                         fi
                     else
                         echo "   ⚠️  reset-root call returned non-success for UUID $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"

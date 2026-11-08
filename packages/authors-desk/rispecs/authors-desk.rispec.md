@@ -319,6 +319,180 @@ version of a prompt for creating in the creative domain being created."
 - **Take back.** A `withdrawn` decision follows an acceptance and names what it had made. The version is labelled
   `withdrawn` at the provider and never deleted.
 
+### Write first, file later (0.4.0)
+
+Episode 560's design note `desk-a-place-where-guillaume-writes-261030.md`, B1. Guillaume, 2026-10-30: « j'écris et mes
+agents font tout le reste ». His character card sat under My Take because a card was opened on a surface before he
+wrote and could not move afterwards.
+
+- **Unsorted.** A card may be written before its surface is chosen: `surface: "unsorted"` (`UNSORTED`). The editor
+  opens that way. No card is moved back to unsorted.
+- **Move.** `moveCard` puts a card on one of the six surfaces and appends `{ from, to, at }` to its `moves`. Its
+  revisions, citations and state are not touched. Between two saves, moves are only appended, and a card whose
+  surface changed without a new move is refused (`moved_without_record`, `move_rewritten`, `move_mismatch`).
+- **A proposed move.** A suggestion may carry `move: { cardId, to }`. Its text is the question asked to the author.
+  Accepting it moves the card, as the author's own move would, and makes no new card. Declining leaves the card
+  where it is.
+
+### The story's threads beside the card
+
+Episode 560, B2. Guillaume, 2026-10-30: the desk "is not really offering me all the plot threads and all the things
+that I need to actually write". Episode 560's threads were all about the factory.
+
+- **Domain.** A thread in an episode's `threads.yaml` may carry `domain: creative | ceremony | engineering`, the
+  factory's three domains. A thread written without one reads as `engineering`. The story's threads are `creative`.
+- **Beside the card.** The desk lists the episode's creative threads next to the editor (the right column on a wide
+  screen, under the editor on a phone), with the cards already on each. Clicking a card beat opens that card.
+- **The author's acts.** "Open a thread" opens a creative thread in the author's words (what it moves toward, where
+  it stands now), state `emerging`, numbered after the record's last code. "Add the open card here" adds the card as
+  a beat whose ref is its address, `miadi-chronicle:<N>/desk/<key>.desk.json#<card>`. Both go through the desk's
+  threads route, under the desk's own write check, to the episode's threads door, which checks that the desk holds
+  the card and lands `threads.yaml`. The desk adds no card to a thread of another domain.
+
+### The frame of the work
+
+Episode 560, B3. Guillaume, 2026-10-30, on "this ceremonial sci-fi transformative drama genre". The agents that work
+after he writes need his frame to cite, in his words, so that what they propose stays inside his work.
+
+- **Frame.** `desk.frame.revisions`, revised with `reviseFrame` and read with `currentFrame`, kept like a card's:
+  appended, never edited or removed between saves. Its address is the desk file's `#frame`
+  (`miadi-chronicle:<N>/desk/<key>.desk.json#frame`), which a suggestion cites as a source.
+- **The author's words.** A frame revision that is an agent's earlier proposal word for word is refused, as a card's
+  is (`agent_text_as_author_text`).
+- **At the desk.** The frame sits above the writing surfaces: "Write the frame", then "Revise the frame", with
+  every revision listed.
+
+### The agents' turn after the author writes
+
+Episode 560, B4. « j'écris et mes agents font tout le reste ». Before this, a suggestion reached the desk only when a
+seat decided to send one.
+
+- **The switch.** `desk.turn: { on, at }`, set with `setTurn` by the author only. Absent is off. It is off until the
+  author switches it on, because each turn calls a model.
+- **When it runs.** A save that adds a revision to a card, with the switch on, the frame written, one creative thread
+  in the episode, a model key, the reach to ask the story agents, and the turn's prompt labelled `creative-ready` at
+  the provider. A save answers `turn: { state: "queued", prompt }` or `{ state: "waiting", reason }`;
+  `GET /api/ncp/desk/<ep>/turn` answers the same without running anything.
+- **What it reads and posts.** The card, the frame, the story's threads, the episode's foundations (opening text) and
+  reviews (addresses and titles). At most three suggestions, each citing the card and the frame, plus the addresses
+  it was given that it used: a proposed move (`move`), a beat of a thread (a question citing the thread), a question,
+  or a piece of material (a spark). None writes over the author's text; each waits for the author's decision.
+- **Its prompt.** A ceremony prompt, `MIADI_DESK_TURN_PROMPT`, by default
+  `miadiRun-2610301930-ep560-261020-fork-02-creative-space-desk-turn` (v1 made 2026-10-30). It runs only while the
+  provider labels it `creative-ready` (J4), so the Pinned panel lists it and the author can make a new version there.
+  Each turn is traced at the provider as a generation linked to that prompt version, and its suggestions cite the trace.
+
+### A page from paper
+
+Episode 560, B5. Guillaume, 2026-10-30: "there was a part of it that happens on paper". Phone capture recorded audio
+only.
+
+- **Bring a page.** Beside "Record my words", the desk's camera button (`accept="image/*" capture="environment"`)
+  sends a photo of up to 20 MB to `POST /api/ncp/desk/<ep>/pages`. An iPhone's HEIC, his phone's normal format, is
+  kept as `page-original.heic` and converted on the server (ImageMagick) to an oriented `page.jpg` of at most 2400
+  pixels a side, which the desk shows, cites and reads. A photo over 4.5 MB is read from a reduced copy.
+- **Kept like a take.** The photo is written under the episode's `captures/<id>/page.<ext>` (`<id>` is yyMMddHHmmss,
+  as a phone take's) with a `capture.json`, and left uncommitted. The committed record is the author's corrected text.
+- **Transcribed for correction.** A model transcribes the page exactly, marking an unreadable word `[?]`, under the
+  same reach the reviser asks for. The transcription is put in the editor, never saved by itself. Without the reach
+  or a key, the photo is kept and the author writes from it.
+- **The source.** Saving the words cites the photo on the card (`miadi-chronicle:<N>/captures/<id>/page.<ext>`,
+  `verified`, `verbatim`). The room opens that address on the photo, and the desk shows it above the editor until saved.
+
+### A card said in the circle
+
+Episode 560, B6. Guillaume, 2026-10-30: « Un épisode a au moins un cercle de parole et une cérémonie dans laquelle il
+est possible de prendre parole ou d'écrire différentes formes de journal » … « j'aimerais être jamais et plus jamais
+dans une session ».
+
+- **The circle.** The episode's main circle and its main ceremony (jgwill/Miadi#867), read by
+  `GET /api/ncp/desk/<ep>/circle`. An episode born without them has them opened through the circle door
+  (`POST /api/chronicle/episodes/<ref>/circle`); Episode 560's Root Circle was opened that way on 2026-10-30.
+- **Say it in the circle.** On an open card with words and nothing unsaved, `POST /api/ncp/desk/<ep>/circle
+  { cardId }` writes its current revision (title, then text) as a diary entry in the main ceremony, in the author's
+  own name, as the ceremony's diary door writes one: the right to speak (`create_beats`) and a ceremony the author may
+  read. The entry carries the card's address as its source.
+- **On the card.** `card.said` keeps `{ ceremony: "miadi-ceremony:<id>", entry, revision, at }`, appended with
+  `recordSaid`, never rewritten (`said_rewritten`). The card shows each one with the ceremony's address.
+
+### A place for writing
+
+Episode 560, B7. Guillaume, 2026-10-30, of the outside prototype: "I'm not using [it] because it was just like
+visual". What it showed is kept; what it lacked is the rest of this desk.
+
+- **The writing column.** The frame and the card being written sit on paper (`desk-paper`, `paper.css`): the outside
+  prototype's palette (paper `#f4f1e9`, ink `#283c36`, a green for the author's own act, an ochre), the author's words
+  and the frame in Georgia at 17px with open leading, the card's title in a display serif. Light and dark follow the
+  reader's system; dark is a warm dark paper with cream ink.
+- **The rest.** Backstage, the story's threads, the suggestions, the pinned prompts and Onstage keep the studio look,
+  so the place where his words are is the one that looks like paper.
+
+### Academic writing at the desk
+
+Episode 560, PT4 (`miadi-chronicle:560/threads.yaml#PT4`). Guillaume, 2026-10-31: "think about how you would
+actually support academic writing inside of the author's desk ... this in itself will be something that I will
+want to write about, so it's going to be a plot thread."
+
+The desk already holds most of what academic writing asks for: a claim is the author's own words on a card, a
+source is cited by address and never copied, and each citation carries a claim status (`verified`, `interpreted`,
+`agent-reported`, `proposed`, `unresolved`). It lacked three things, now built, and holds three questions.
+
+Built (0.5.0):
+
+- **AW1. A work is cited by its persistent identifier.** `doi:10.…` (or its `https://doi.org/` link) and `isbn:`
+  with a valid check digit parse as `kind: "work"`. Any other URL stays refused: the three builds' review refused
+  https citations, and a URL to the factory's own pages must be its `miadi-…` address. A work opens at its registry.
+- **AW2. A work is checked before it is printed.** `GET /api/ncp/desk/<ep>/works?address=` asks doi.org (which
+  answers with the reference in APA, `fr-CA` or `en-US`) or Open Library (the reference built from its record) and
+  says when the registry does not know the work. The reader's view ends with the references of the works its
+  onstage scenes cite, sorted, each marked found or not found. Nothing is kept: the citation stays an address.
+- **AW3. The foundations' sources are the desk's bibliography.** Backstage → Sources reads every packet's
+  `source-ledger.yaml` through `@miadi/foundations` (255 references, 125 with a DOI or an ISBN when built) with the
+  ledger's own `verified` mark, to search, check and cite on the open card. The ledgers were written from memory
+  (the root ledger says "not live-verified"), which is why AW2 comes first. Registries are not clean either: Open
+  Library holds ISBN 9781552662816 under Wilson's *Research Is Ceremony* and under Diab's *Guantánamo North*; the
+  check says so, and picks Wilson's only when the citer names the expected author.
+
+Open, for the author to settle (none is built):
+
+- **AW4. A register for the piece.** Fiction and an academic text stay apart, as the factory keeps fiction apart
+  from what was observed. Proposed: the frame names its register, `fiction` or `academic`. In the academic
+  register the same six surfaces read as thesis (My Take), research question, finding (Spark), voice in relation
+  (Character), section (Scene) and opening (Story Hook), the acts read as introduction, development and conclusion,
+  and the reviser keeps every claim sourced and never writes a reference. One desk, two readings, no new surface.
+- **AW5. Where in the work.** APA's in-text citation names a page or a section. Proposed: a citation's `locator`
+  (`p. 77`, `chap. 2`), kept beside the address, printed in the reader's view.
+- **AW6. Sources that are relations.** A ceremony, a circle's memory or a take is knowledge held in relation
+  (Wilson, *Research Is Ceremony*, 2008): they are already citable by address. Proposed: the reader's view lists
+  them apart from the references, as records in the chronicle, so a reader sees both kinds of source.
+
+The first piece to write in the academic register is already a thread: Episode 120's PT8, the inquiry to Nikola at
+Concordia (`miadi-chronicle:120/threads.yaml#PT8`).
+
+### The writing host
+
+Episode 567's `rispecs/writing-subdomain` (S1 to S4, S6; `miadi-chronicle://567`, thread PT3). Guillaume, 2026-11-05: "a
+new subdomain that would only be for writing". Inert until `MIADI_WRITING_HOST` names a host. `lib/writing-host.mjs` holds
+the rules, `tests/writing-host.test.mjs` the proof, `.mia/authors-desk-mvp-261016/walk-writing-host.mjs` the live walk.
+
+- **The restriction is host-conditioned rewrites in `next.config.mjs`, not the middleware.** The middleware's matcher skips
+  `/api`, and a request a proxy runs on has its body buffered up to 10 MB, so widening it would cut long uploads on every
+  host with the variable unset. A rewrite costs a request nothing. It is read at build (`routes-manifest.json`), so the host
+  takes effect with the first build that sees the variable.
+- **What the host reaches:** the desk's pages and doors, `/me` and its doors, the build's assets. `/` is the landing, and
+  every other path answers 404 there. The citation door answers at the factory (`MIADI_PUBLIC_URL`, or the public front),
+  so a chip opened at the desk still opens what it cites.
+- **The landing.** `/ncp/desk` is the desk this author opened last (`lastOpenedDesk`, from the state Latest keeps), then
+  Episode 560's. Signed out, it asks for sign-in and comes back. On any other host it stays no page.
+- **On that host:** no portal navigation, no "story studio" link, no Pinned panel (what suspended seats hold). Links a page
+  keeps to something the host does not reach open at the factory in their own tab, with the open-elsewhere icon
+  (`OutsideLink`, `OutsideMark`). The nav held the only door to sign-out, so the desk's title carries one, in its own tab
+  because the desk keeps no draft. /me leads back to the desk, and it offers no Register.
+- **The cookie stays host-only,** so a person signed in here may be a visitor at the factory. The door's redirect carries
+  `from=writing-host`, and a visitor arriving with it is asked to sign in there and comes back, in place of "not found".
+- **Unverified live:** the Notice for a person signed in without the read grant. It is judged from source: this host's
+  account token holds the grant.
+
 ## Structural Tension
 
 **Current reality.** Three builds each hold part of the desk. Two of them let a resave or an

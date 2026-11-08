@@ -19,7 +19,7 @@ import {
   type ParsedArtefactUri,
   type ParsedRiseUri,
 } from "@miadi/inquiry-weave/references"
-import { resolveDoorContext } from "@miadi/inquiry-weave"
+import { recordedRiseCommits, resolveDoorContext, resolveRiseLocation, type RiseLocation } from "@miadi/inquiry-weave"
 import { notebookUrl, pdeTitleOf, readEpisodePdes, readEpisodeReviews, REVIEW_SERVICE_BASE_URL, reviewJsonUrl, reviewPageUrl } from "@miadi/episodic-memory-schema"
 import type { ArtefactInfo, ReferenceHolder } from "@miadi/reference-ui"
 import { createTracingService, parseTracingRef, type TracingService } from "@miadi/tracing"
@@ -338,10 +338,37 @@ export async function artefactOpenLocation(parsed: ParsedArtefactUri, visible: R
  * terminals, never a browser.
  */
 export function riseOpenLocation(parsed: ParsedRiseUri): string {
-  if (parsed.owner === "jgwill" && parsed.repo === "episodes") {
-    const m = /^miadi-chronicle\/([^/]+)\/(.+)$/.exec(parsed.path)
-    if (m) return `/chronicle/${encodeURIComponent(m[1]!)}?file=${encodeURIComponent(m[2]!)}`
-  }
-  return riseGithubUrl(parsed) ?? "/chronicle"
+  return riseVesselLocation(parsed) ?? riseGithubUrl(parsed) ?? "/chronicle"
+}
+
+/** A spec kept in a chronicle vessel opens in its episode's room. */
+function riseVesselLocation(parsed: ParsedRiseUri): string | null {
+  if (parsed.owner !== "jgwill" || parsed.repo !== "episodes") return null
+  const m = /^miadi-chronicle\/([^/]+)\/(.+)$/.exec(parsed.path)
+  return m ? `/chronicle/${encodeURIComponent(m[1]!)}?file=${encodeURIComponent(m[2]!)}` : null
+}
+
+const RISE_RESOLVED = new Map<string, { at: number; location: RiseLocation }>()
+const RISE_RESOLVED_MS = 10 * 60 * 1000
+
+/**
+ * Where the open door sends a spec address now (jgwill/Miadi#888): its room
+ * when the chronicle keeps it; else the default branch, an open pull
+ * request's branch (in its fork), or the commit an episode recorded for it,
+ * in that order, so the same address follows the spec from its branch to
+ * `main` once merged. A found place is kept ten minutes; an unverified one
+ * (GitHub out of reach) is not kept.
+ */
+export async function riseOpenResolved(parsed: ParsedRiseUri): Promise<{ url: string | null; location?: RiseLocation }> {
+  const vessel = riseVesselLocation(parsed)
+  if (vessel) return { url: vessel }
+  const key = parsed.canonical
+  const kept = RISE_RESOLVED.get(key)
+  if (kept && Date.now() - kept.at < RISE_RESOLVED_MS) return { url: kept.location.url, location: kept.location }
+  const token = process.env.MIADI_GH_TOKEN || process.env.GITHUB_TOKEN || process.env.GITHUB_PERSONAL_ACCESS_TOKEN || undefined
+  const recorded = parsed.commit ? [] : await recordedRiseCommits(resolveDoorContext().chronicleRoot, parsed)
+  const location = await resolveRiseLocation(parsed, { token, recorded })
+  if (location.via !== "unverified") RISE_RESOLVED.set(key, { at: Date.now(), location })
+  return { url: location.url, location }
 }
 

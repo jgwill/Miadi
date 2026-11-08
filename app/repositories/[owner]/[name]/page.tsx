@@ -45,10 +45,19 @@ export default function RepositoryPage() {
           <h1 style={{ fontSize: 22, margin: 0, wordBreak: "break-word" }}>
             {r ? `${r.owner}/${r.name}` : `${owner}/${name}`}
           </h1>
-          {r && (
+          {r?.url && (
             <a href={r.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: PALETTE.accent }}>
               {r.url}
             </a>
+          )}
+          {r && !r.url && (
+            <div style={{ fontSize: 12, color: PALETTE.muted }}>
+              {r.where.host === "host-git"
+                ? `On this host's git server, not on GitHub: ${r.where.url ?? ""}`
+                : r.where.host === "missing"
+                  ? "Named by session records, but no such repository was found on GitHub or on this host's git server."
+                  : "Not checked yet: miadi-repomap where finds where it lives."}
+            </div>
           )}
         </header>
         {state.denied && <Card title="Repository">Seeing sessions needs write access to this Miadi.</Card>}
@@ -101,6 +110,78 @@ export default function RepositoryPage() {
                 {r.relations.map((x) => (
                   <div key={`${x.from} ${x.type} ${x.to}`} style={{ fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.textDim, padding: "3px 0", wordBreak: "break-word" }}>
                     {x.from} <span style={{ color: PALETTE.accent }}>{x.type}</span> {x.to}
+                  </div>
+                ))}
+              </Card>
+            )}
+            {(r.lineage.learned_from.length > 0 || r.lineage.taught.length > 0 || r.capabilities.length > 0) && (
+              <Card title="Lineage">
+                <div style={{ fontSize: 12, color: PALETTE.muted, marginBottom: 6 }}>Which repository learned from which, and what it provides. A lineage is not a dependency.</div>
+                {(
+                  [
+                    ["Learned from", r.lineage.learned_from],
+                    ["Taught", r.lineage.taught],
+                  ] as const
+                ).map(([label, links]) =>
+                  links.length ? (
+                    <div key={label} style={{ padding: "4px 0" }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: PALETTE.textDim }}>{label}</div>
+                      {links.map((l) => {
+                        const [lo, ln] = l.repository.replace(/^repository:/, "").split("/")
+                        return (
+                          <div key={l.repository} style={{ padding: "5px 0", borderTop: `1px solid ${PALETTE.borderSubtle}` }}>
+                            <Link href={`/repositories/${encodeURIComponent(lo)}/${encodeURIComponent(ln)}`} style={{ fontSize: 13, fontWeight: 700, color: PALETTE.accent, textDecoration: "none" }}>
+                              {lo}/{ln}
+                            </Link>{" "}
+                            <Chip>{l.revision}</Chip>
+                            {l.description && <p style={line}>{l.description}</p>}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : null,
+                )}
+                {r.capabilities.length > 0 && (
+                  <div style={{ padding: "4px 0" }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: PALETTE.textDim }}>Provides ({r.capabilities.length})</div>
+                    {(["package", "cli", "skill"] as const).map((kind) => {
+                      const of = r.capabilities.filter((c) => c.kind === kind)
+                      if (!of.length) return null
+                      return (
+                        <div key={kind} style={{ padding: "5px 0", borderTop: `1px solid ${PALETTE.borderSubtle}` }}>
+                          <div style={{ fontSize: 11.5, color: PALETTE.muted, marginBottom: 4 }}>
+                            {kind === "package" ? "Packages" : kind === "cli" ? "CLIs" : "Skills"} ({of.length})
+                          </div>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                            {of.map((c) => (
+                              <span key={c.nodeId} title={c.statement ?? `${c.status}: no statement within 55 words`}>
+                                <Chip strong={c.status === "clear"}>{c.name}</Chip>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )
+                    })}
+                    <div style={{ fontSize: 11, color: PALETTE.faint, marginTop: 4 }}>Read from the default branch by miadi-repomap scan; pending until read by a person.</div>
+                  </div>
+                )}
+              </Card>
+            )}
+            {r.episodes.length > 0 && (
+              <Card title={`Episodes (${r.episodes.length})`}>
+                <div style={{ fontSize: 12, color: PALETTE.muted, marginBottom: 6 }}>The episodes its sessions worked in, as their inventory records say.</div>
+                {r.episodes.map((e) => (
+                  <div key={e.folder ?? e.number} style={{ padding: "5px 0", borderTop: `1px solid ${PALETTE.borderSubtle}`, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline" }}>
+                    {e.folder ? (
+                      <Link href={`/chronicle/${encodeURIComponent(e.folder)}`} style={{ fontSize: 13, fontWeight: 700, color: PALETTE.accent, textDecoration: "none" }}>
+                        {e.number !== undefined ? `Episode ${e.number}` : e.folder}
+                      </Link>
+                    ) : (
+                      <b style={{ fontSize: 13 }}>Episode {e.number}</b>
+                    )}
+                    {e.number !== undefined && <Chip>miadi-chronicle://{e.number}</Chip>}
+                    {e.title && <span style={{ fontSize: 12.5, color: PALETTE.textDim }}>{e.title}</span>}
+                    <span style={{ fontFamily: FONT_MONO, fontSize: 11, color: PALETTE.muted }}>{e.sessions} sessions</span>
                   </div>
                 ))}
               </Card>

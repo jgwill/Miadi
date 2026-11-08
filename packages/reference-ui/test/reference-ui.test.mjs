@@ -340,3 +340,59 @@ test("a miadi-review: chip opens through the door and names the review; its hold
   assert.deepEqual(referenceHolders(null), [])
   assert.equal(referenceKey(`miadi-review:${id.toUpperCase()}`), referenceKey(uri))
 })
+
+test("a miadi-capability: chip opens through the door, shows the kind and the repository, and keys by its parts", () => {
+  const uri = "miadi-capability://jgwill/medicine-wheel/skill/fire-keeper-check"
+  const answer = { ok: true, artefact: { kind: "capability", id: "jgwill/medicine-wheel/skill/fire-keeper-check", exists: true, title: "fire-keeper-check", release: "0.27.4", statement: "Before an action, read the Fire Keeper status of its inquiry" } }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "capability")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent("miadi-capability:jgwill/medicine-wheel/skill/fire-keeper-check"))
+  assert.deepEqual([view.capabilityKind, view.repository, view.release], ["skill", "jgwill/medicine-wheel", "0.27.4"])
+  const html = renderReferenceHtml(view)
+  assert.match(html, /⬡ skill/)
+  assert.match(html, /fire-keeper-check/)
+  assert.equal(referenceUrlTransform(() => "")(uri), uri, "the markdown filter lets the scheme through")
+  // one key for both spellings, another for another capability
+  assert.equal(referenceKey(uri), referenceKey("miadi-capability:jgwill/medicine-wheel/skill/fire-keeper-check"))
+  assert.notEqual(referenceKey(uri), referenceKey("miadi-capability:jgwill/medicine-wheel/skill/ceremony-guide"))
+  // an answer for another id, or none, is an unresolved chip
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "capability", id: "jgwill/medicine-wheel/cli/mw", exists: true } }).kind, "unresolved")
+  const unresolved = viewFromAnswer(uri, null)
+  assert.equal(unresolved.kind, "unresolved")
+  assert.match(renderReferenceHtml(unresolved), /⬡/)
+})
+
+test("a miadi-tmux: chip opens through the door, shows the session, and keys by its parts (jgwill/Miadi#968)", () => {
+  const uri = "miadi-tmux://mia@gaia:t8-a"
+  const answer = { ok: true, artefact: { kind: "tmux", id: "mia@gaia:t8-a", exists: true, title: "t8-a" } }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "tmux")
+  assert.equal(view.href, "https://front.example/api/chronicle/open?uri=" + encodeURIComponent("miadi-tmux:mia@gaia:t8-a"))
+  const html = renderReferenceHtml(view)
+  assert.match(html, /❯ tmux/)
+  assert.match(html, /t8-a/)
+  assert.equal(referenceUrlTransform(() => "")(uri), uri, "the markdown filter lets the scheme through")
+  assert.equal(referenceKey(uri), referenceKey("miadi-tmux:mia@gaia:t8-a"))
+  assert.notEqual(referenceKey(uri), referenceKey("miadi-tmux:mia@ilex:t8-a"))
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "tmux", id: "mia@ilex:t8-a", exists: true } }).kind, "unresolved")
+  const unresolved = viewFromAnswer(uri, null)
+  assert.equal(unresolved.kind, "unresolved")
+  assert.match(renderReferenceHtml(unresolved), /❯/)
+})
+
+test("a tmux session this front does not open says where it lives, not that it failed (jgwill/Miadi#968, critic U12)", () => {
+  const uri = "miadi-tmux://jgi@ilex:t1-witness"
+  const view = viewFromAnswer(uri, { ok: false, artefact: { kind: "tmux", id: "jgi@ilex:t1-witness", exists: false, title: "t1-witness" } })
+  assert.equal(view.kind, "unresolved")
+  assert.equal(view.href, undefined)
+  const html = renderReferenceHtml(view)
+  assert.match(html, /❯ tmux/)
+  assert.match(html, /jgi@ilex/)
+  assert.doesNotMatch(html, /\(unresolved\)/)
+  assert.match(view.reason, /Open it as jgi on ilex/)
+  // a front that did not answer still reads as unresolved
+  assert.match(renderReferenceHtml(viewFromAnswer(uri, null)), /\(unresolved\)/)
+})
+

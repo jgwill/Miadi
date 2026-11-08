@@ -1,0 +1,45 @@
+{
+  "reviewer": "kherix",
+  "response_to": "claude-recommendation.json",
+  "accepted_changes": [
+    {
+      "episode": 5,
+      "decision": "exclude",
+      "reason": "Claude's distinction is sound: Episode 005 demonstrates one delegated ACP task, not multi-lane conducting."
+    },
+    {
+      "episode": 16,
+      "decision": "include",
+      "reason": "Direct source language about moving from transcript-based steering to addressable coordination makes it the necessary A2A ancestor of Episode 296's open one-wire."
+    },
+    {
+      "episode": 11,
+      "decision": "revise direction to east",
+      "reason": "Episode 011 self-identifies as an EAST seed; Episode 040 must remain the sole center of this chapter selection."
+    },
+    {
+      "episode": 17,
+      "decision": "accept revised relation",
+      "reason": "The existing 017–040 audience-map edge must remain distinct from the new witness boundary: observing is not steering."
+    },
+    {
+      "episode": 30,
+      "decision": "accept lower confidence",
+      "reason": "The event-runtime layers are a preproduction seed, not delivered runtime evidence."
+    },
+    {
+      "episode": 59,
+      "decision": "accept indirect degree",
+      "reason": "Its recorded edge is to Episode 296; the new Episode 040 chapter receives it through that current movement."
+    },
+    {
+      "episode": 151,
+      "decision": "accept indirect degree",
+      "reason": "Its reciprocal recorded edge is to Episode 296; it reaches Episode 040 through the chapter."
+    }
+  ],
+  "final_supported_nodes": [1, 11, 16, 17, 30, 40, 59, 151, 296],
+  "core_spine": [1, 11, 40, 59, 151, 296],
+  "supporting_boundary_nodes": [16, 17, 30],
+  "excluded": [5, 39, 152]
+}

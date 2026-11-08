@@ -100,6 +100,11 @@ export function openRouteFor(
       if (!file) return null
       const hash = target.route.indexOf("#")
       const head = hash === -1 ? target.route : target.route.slice(0, hash)
+      // An episode's plot threads open in the thread viewer: one thread by its
+      // code (`threads.yaml#PT4`), or all of them (jgwill/Miadi#780).
+      if (file === "threads.yaml" && !head.includes("?")) {
+        return parsed.fragment ? `${head}/threads/${encodeURIComponent(parsed.fragment)}` : `${head}/threads`
+      }
       const fragment = parsed.fragment ? `#${parsed.fragment}` : ""
       return `${head}${head.includes("?") ? "&" : "?"}file=${encodeURIComponent(file)}${fragment}`
     }

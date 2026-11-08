@@ -15,6 +15,7 @@ import { getReview, getVersions } from "@/lib/reviews-store"
 import { getDiverReview } from "@/lib/diver"
 import { isValidPortalSession, PORTAL_SESSION_COOKIE } from "@/lib/portal-auth"
 import { updateDiverFromPortal } from "./actions"
+import { ReviewOwnerControls } from "@/components/review-owner-controls"
 import { DiverReadyControl } from "@/components/diver-ready-control"
 import { CopyMarkdownButton } from "@/components/copy-markdown-button"
 import { stripMarkdownComments } from "@/lib/markdown-comments"
@@ -404,8 +405,9 @@ export default async function ReviewPage({
           ) : null}
         </div>
 
-        {hasPortalSession ? (
-          <DiverReadyControl
+          {hasPortalSession ? <ReviewOwnerControls review={review} /> : null}
+          {hasPortalSession ? (
+            <DiverReadyControl
             id={review.id}
             state={review}
             action={updateDiverFromPortal}

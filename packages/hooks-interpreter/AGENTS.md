@@ -22,6 +22,11 @@ jgwill/Miadi#685.
   `written/` copies (0.1.11), `_claude_publications.jsonl` (0.1.12). Before 0.5.0 the binding
   line's per-session copy and the files-written index were read as unmapped hook records, and
   the binding line was used only to decide whether a session was closed.
+- jgwill/Miadi#886 and jgwill/miadi-orchestration-kit#111: `memory` and `memories` (0.9.0)
+  read what Claude memorized, from the kit's `_claude_memory.jsonl` (plugin 0.1.25) or, for
+  sessions captured before it, from the files-written lines whose path is a memory file. The
+  `memory.write` canonical event in `@miadi/hooks-core` and its publication to a hub are still
+  open there (Episode 548 for the broker).
 - The deterministic aspects follow `lib/plan-insight/generatePerspective.ts` in this repo.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.

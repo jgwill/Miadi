@@ -17,6 +17,7 @@ import {
   type CorrectionDispute,
   type CorrectionVerdict
 } from "./classify";
+import { memoryFromFileWritten, memoryFromLedger, mergeMemories, type MemoryNote } from "./memory";
 import { derivePlanProposals } from "./read";
 import { joinSessions, type BindingLineInput, type SessionJoin } from "./sessions";
 import type { InterpreterAgent, InterpreterEvent, ReadReport } from "./types";
@@ -153,6 +154,11 @@ export type SessionProjection = {
   files_written: FileWritten[];
   /** every line of the publication index, in index order; empty without one. Since 0.5.0. */
   publications: Publication[];
+  /**
+   * the memory files the session wrote, oldest first: from `_claude_memory.jsonl` (kit 0.1.25),
+   * else derived from the files-written index with no frontmatter read. Since 0.9.0.
+   */
+  memories: MemoryNote[];
   /** the session's binding line folded (name, team, episode, pane, host); null without one. Since 0.5.0. */
   binding: SessionBinding | null;
   plans_proposed: PlanProposal[];
@@ -362,6 +368,7 @@ export function projectSession(
   };
   const filesWritten: FileWritten[] = [];
   const publications: Publication[] = [];
+  const memoryLedger: MemoryNote[] = [];
   const byToolUseId = new Map<string, ToolRun>();
   let stops = 0;
   let closed: InterpreterEvent | null = null;
@@ -458,6 +465,9 @@ export function projectSession(
         } else if (event.native_event === "publications") {
           const pub = publicationOf(event);
           if (pub) publications.push(pub);
+        } else if (event.native_event === "memory") {
+          const m = memoryFromLedger(event.payload, report.session_id, event.at);
+          if (m) memoryLedger.push(m);
         }
         break;
     }
@@ -551,6 +561,10 @@ export function projectSession(
     creations: [...creations.values()].sort((a, b) => b.writes - a.writes),
     files_written: filesWritten,
     publications,
+    memories: mergeMemories(
+      memoryLedger,
+      filesWritten.map((f) => memoryFromFileWritten(f, report.session_id)).filter((m): m is MemoryNote => m !== null)
+    ),
     binding: bindingOf(events, report.session_id),
     plans_proposed: plans,
     corrections,

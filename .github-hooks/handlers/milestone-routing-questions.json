@@ -1,7 +1,7 @@
 {
   "about": "The typed questions Jev answers about each item of a milestone's memory resolution, in the request shape of lane-check's decider (jgwill/smcraft examples/decision-gate/lane-check). The state is { milestone: { title, description }, item: { ref, section, text, status, answer, sources } }. The D1 rule is written into needs_owner's own instructions and not sent as state: on 2026-10-19 a `rule` key in the state that named the author moved who_settles to `author` on 16 of 27 items of milestone 1 (22 author answers against 6 without it). Step C3b of episode 549's chain: after `miaco memory resolve`, each inferred or open item is routed to the milestone's author, its circle or an agent. From the experiment of 2026-10-10 (miadi-chronicle 549, jev-experiment-261010); before_work was dropped because it scored 0.15 to 0.49 on all 27 items and separated nothing. Ref: jgwill/Miadi#770",
-  "version": "0.1.0",
-  "model": "jev-1.13.0",
+  "version": "0.2.0",
+  "model": "jev-1.14.0",
   "policy": {
     "act_at": 0.8,
     "owner_at": 0.5,

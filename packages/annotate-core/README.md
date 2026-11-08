@@ -82,6 +82,11 @@ count only inside a block's own text (`SELECTION_SCOPE`), never in a thread. Pas
 `hideHead: true` to the mount or the renderer when the host draws its own title and
 load button and calls `load()` itself. Ref: jgwill/Miadi#817.
 
+Pass `composer: "inline"` to put the note box under the picked block instead of under
+all the blocks: the picked block's reply button gives way to it, and the review is a
+folded `<details>`. The mount renders again when a block is picked in this mode, since
+the box moves.
+
 ## Selecting words on a phone
 
 iOS clears a text selection as soon as anything outside it is touched, so a

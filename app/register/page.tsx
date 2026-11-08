@@ -81,7 +81,7 @@ export default function RegisterPage() {
 
   const invitation = preview?.invitation ?? null;
   const closed = invitation && invitation.state !== "open" ? CLOSED[invitation.state] : preview?.error ? preview.error.replace(/\.?$/, ".") : null;
-  const signInFirst = !me && !newcomer && (existing || Boolean(invitation?.known_address));
+  const signInFirst = !me && !newcomer && !invitation?.activates && (existing || Boolean(invitation?.known_address));
 
   // Take the seat as the person signed in on this browser: their token stays, no second person is made.
   async function accept() {

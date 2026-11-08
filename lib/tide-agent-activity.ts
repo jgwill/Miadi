@@ -4,16 +4,20 @@
  * React-free and fetch-free, like lib/tide-pane-identity.ts, so the rules are
  * asserted directly (tests/tide-agent-activity.test.mjs).
  *
- * The busy signal is the one the pane-write guard already trusts
- * (/etc/claude-code/skills/dispatch-discipline/pane-write-guard.sh): a Claude
- * or Codex TUI shows "esc to interrupt" on its status line for as long as a
- * turn runs, and drops it when the turn ends.
+ * Two busy signals. A Claude or Codex TUI shows "esc to interrupt" on its
+ * status line for as long as a turn runs (the one the pane-write guard
+ * trusts). A narrow pane cuts that line short ("· esc …" at 57 columns), so
+ * Claude's spinner counts too: a glyph at the start of a line, then one verb
+ * ending in "…" ("✽ Cerebrating… (running UserPromptSubmit hooks… 3/4 · 3s)").
+ * An answered turn swaps it for a past tense ("✻ Cooked for 18s · done 7:36 PM").
  *
  * Ref: jgwill/Miadi#381
  */
 
+const CLAUDE_SPINNER = /^[·✢✳✶✻✽*] [^\s…]+…/m
+
 export function isAgentBusy(screen: string | null | undefined): boolean {
-  return typeof screen === "string" && /esc to interrupt/i.test(screen)
+  return typeof screen === "string" && (/esc to interrupt/i.test(screen) || CLAUDE_SPINNER.test(screen))
 }
 
 /** sent: written, not yet seen working · working: turn running · done: answered · timeout: gave up watching */

@@ -1,4 +1,5 @@
 import { checkToken } from "@/lib/auth-token"
+import { serializeWorkflowFields } from "@/lib/workflow"
 import { getOrigin, reviewPath } from "@/lib/public-url"
 import { getDiverReview, serializeDiverFields } from "@/lib/diver"
 import {
@@ -40,6 +41,7 @@ export async function GET(
       review_url: reviewPath(review.id),
       url: `${origin}${reviewPath(review.id)}`,
       ...serializeDiverFields(review),
+    ...serializeWorkflowFields(review),
       version: {
         version: v.version,
         model: v.model,
@@ -68,6 +70,7 @@ export async function GET(
     transcript_updated_at: review.transcript_updated_at ?? null,
     transcript_url: `${origin}/api/reviews/${review.id}/transcript`,
     ...serializeDiverFields(review),
+    ...serializeWorkflowFields(review),
     versions: versions.map((v) => ({
       version: v.version,
       model: v.model,

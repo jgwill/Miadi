@@ -63,3 +63,13 @@ act on.
 
 The package imports no Node built-in. Browser globals are read only when a
 function is called.
+
+### The live lane
+
+While a phrase is sung, `listenToPitch(stream, onNote)` reads the microphone every
+80 ms and calls `onNote` each time a new note has held for three reads: the numbers
+of gmtermux's live lane (#54), with the same YIN tracker the saved take is read with.
+It answers `null` where there is no Web Audio, and `stop()` closes its audio
+context; the stream's tracks stay the caller's. `createNoteSteadier` and
+`readLiveNote` are the same rule without audio, for a test or another source.
+`@miadi/songbird-ui` `useLivePitch` and `LiveNoteLane` draw it.

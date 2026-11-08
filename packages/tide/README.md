@@ -148,7 +148,7 @@ other pane. A block mark is always a comment. `looks_good` and `delete` need a q
 | `TIDE_TMUX_BIN` | `tmux` on `PATH` | `sendKeys` |
 | `TIDE_HERDR_BIN` | `herdr` on `PATH` | the herdr verbs |
 | `TIDE_ALLOW_NON_INTERACTIVE_RUN` | unset | `1` lets a reviewed service pass the terminal check |
-| `PLANNOTATOR_TMUX_REVIEW_SCRIPT` | `/opt/gaia/linux_migration/11-plannotator-tmux-review.sh` | the review script |
+| `PLANNOTATOR_TMUX_REVIEW_SCRIPT` | `/usr/lib/miadi-tide/plannotator-tmux-review.sh`, else `/a/src/Miadi/packages/tide/scripts/plannotator-tmux-review.sh` | the review script |
 | `PLANNOTATOR_TUI_BIN` | `which plannotator-tui`, then `~/.cargo/bin/plannotator-tui` | the headless annotator |
 | `PLANNOTATOR_TMUX_REVIEW_DIR` | `${XDG_STATE_HOME:-~/.local/state}/plannotator-tmux-review` | review documents (web runs under `web/`) |
 | `PLANNOTATOR_STORE_DIR` | `~/.plannotator/clients/plannotator-tui/annotations` | plannotator's mark records |

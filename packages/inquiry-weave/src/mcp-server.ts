@@ -47,7 +47,9 @@ import { mwUrlFromEnv } from "./env.js";
 import { buildChronicleCatalog } from "./catalog.js";
 import { isWheelRefUri } from "./chronicle-dsl.js";
 import { isFoundationUri } from "./foundation-dsl.js";
-import { readWebBases, resolveForTerminal, resolveFoundationRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
+import { isCapabilityUri } from "./capability-dsl.js";
+import { isTmuxUri } from "./tmux-dsl.js";
+import { readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
 import {
   answerChronicleAttention,
   getChronicleAttention,
@@ -61,6 +63,9 @@ import {
   listEpisodePdes,
   attachEpisodeTracing,
   attachEpisodeRispec,
+  attachEpisodeCapability,
+  amendEpisodeCapability,
+  removeEpisodeCapability,
   attachEpisodeReview,
   authorEpisodeLineage,
   checkEpisodeNumber,
@@ -120,7 +125,7 @@ function episodeDoor(): EpisodeDoor {
   );
 }
 
-async function apiCall(method: "GET" | "POST", path: string, body?: unknown, options: { asPerson?: boolean } = {}): Promise<unknown> {
+async function apiCall(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown, options: { asPerson?: boolean } = {}): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
   // A review's talking circle is opened by a person. The writer token passes the
   // door's write gate; the person's token rides beside it in x-miadi-person-token
@@ -238,11 +243,11 @@ const TOOLS = [
   {
     name: "chronicle_resolve",
     description:
-      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>, prototypes, prototypes/<id>, compaction, compaction/<checkpoint>[/<layer>]). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
+      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>, prototypes, prototypes/<id>, compaction, compaction/<checkpoint>[/<layer>]). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-capability:<owner>/<repo>/<kind>/<name> names one thing a git repository provides (a package, a CLI, a skill) and answers with its page on each front and the address to cite. miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
     inputSchema: {
       type: "object",
       properties: {
-        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
+        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-capability:<owner>/<repo>/<kind>/<name>, miadi-tmux:<account>@<host>:<session>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
         verify: { type: "boolean", default: false },
         base: { type: "string", enum: ["local", "internal", "public"], description: "Which front's door leads." },
       },
@@ -491,6 +496,26 @@ const TOOLS = [
     },
   },
   {
+    name: "chronicle_episode_capability",
+    description:
+      "Hold a capability in an episode (Episode 568's Capability Registry): record under capabilities: in episode.yaml what the episode did with it at one version (uses, revises or brings-into-being) and the evidence of the work (owner/repo#n, owner/repo@<sha>, session:<uuid>, npm:<package>@<version>); put the capability node (knowledge, kind capability, the registry's id capability:<kind>-<slug>) and the episode→capability edge on the wheel; land. One entry per capability and version; repeating the call adds only evidence it lacks. action amend corrects one holding (relation, evidence replaced as given, title); action remove stops holding it at version, or at every version when none is given. Both then make the wheel edge agree: removed once no holding remains, the first holding's relation otherwise.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        episode: { type: "string", description: "Episode number, epNNN, or folder name." },
+        capability: { type: "string", description: "miadi-capability:<owner>/<repo>/<kind>/<name>; // is accepted." },
+        action: { type: "string", enum: ["hold", "amend", "remove"], default: "hold", description: "hold (default) adds or completes a holding; amend corrects one; remove stops holding it." },
+        relation: { type: "string", enum: ["uses", "revises", "brings-into-being"], description: "What the episode did with it (default: uses)." },
+        version: { type: "string", description: "The version the episode used or released, e.g. 0.5.1." },
+        evidence: { type: "array", items: { type: "string" }, description: "owner/repo#n, owner/repo@<sha>, session:<uuid>, npm:<package>@<version>" },
+        title: { type: "string" },
+        land: { type: "boolean", default: true },
+        dryRun: { type: "boolean", default: false },
+      },
+      required: ["episode", "capability"],
+    },
+  },
+  {
     name: "chronicle_episode_status",
     description:
       "The five-stage closing proof for one episode — created, committed, pushed, registered, receipt-verified — each with its probe and what it said, plus drift shapes and owed actions.",
@@ -586,6 +611,16 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       if (isFoundationUri(uri)) {
         const result = await resolveFoundationRefForTerminal(uri, { bases: options.bases, prefer });
         if (!result) throw new Error(`not a foundation reference: ${uri} — expected miadi-foundation:<slug>[/<file>]`);
+        return result;
+      }
+      if (isTmuxUri(uri)) {
+        const result = resolveTmuxRefForTerminal(uri, { bases: options.bases, prefer });
+        if (!result) throw new Error(`not a tmux reference: ${uri} — expected miadi-tmux:<account>@<host>:<session>`);
+        return result;
+      }
+      if (isCapabilityUri(uri)) {
+        const result = resolveCapabilityRefForTerminal(uri, { bases: options.bases, prefer });
+        if (!result) throw new Error(`not a capability reference: ${uri} — expected miadi-capability:<owner>/<repo>/<kind>/<name>`);
         return result;
       }
       if (isWheelRefUri(uri)) {
@@ -788,6 +823,33 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       };
       if (door.mode === "http") return apiCall("POST", `/api/chronicle/episodes/${encodeURIComponent(ref)}/rispecs`, input);
       return attachEpisodeRispec(door.context, ref, input);
+    }
+    case "chronicle_episode_capability": {
+      const door = episodeDoor();
+      const ref = episodeRefArg(args);
+      const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
+      const input = {
+        capability: str("capability") ?? "",
+        relation: str("relation"),
+        version: str("version"),
+        evidence: Array.isArray(args.evidence) ? args.evidence.filter((e): e is string => typeof e === "string") : undefined,
+        title: str("title"),
+        land: args.land !== false,
+        dryRun: args.dryRun === true,
+      };
+      const action = args.action === "amend" || args.action === "remove" ? args.action : "hold";
+      const path = `/api/chronicle/episodes/${encodeURIComponent(ref)}/capabilities`;
+      if (action === "remove") {
+        const removal = { capability: input.capability, version: input.version, land: input.land, dryRun: input.dryRun };
+        if (door.mode === "http") return apiCall("DELETE", path, removal);
+        return removeEpisodeCapability(door.context, ref, removal);
+      }
+      if (action === "amend") {
+        if (door.mode === "http") return apiCall("PATCH", path, input);
+        return amendEpisodeCapability(door.context, ref, input);
+      }
+      if (door.mode === "http") return apiCall("POST", path, input);
+      return attachEpisodeCapability(door.context, ref, input);
     }
     case "chronicle_episode_status": {
       const door = episodeDoor();

@@ -12,6 +12,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { PALETTE, FONT_MONO } from "../lib/theme"
+import { Reference, addressOf } from "./Reference"
 
 interface TracingView {
   domain: "ceremony" | "creative" | "eng"
@@ -42,6 +43,11 @@ const input: React.CSSProperties = {
   color: PALETTE.text,
   fontSize: 12.5,
   fontFamily: "inherit",
+}
+
+/** The address a held resource is known by: `miadi-tracing:<domain>/<resource>/<id>[@<version>]`. */
+function referenceOf(t: TracingView): string {
+  return `miadi-tracing:${t.domain}/${t.resource}/${t.id}${t.version !== undefined ? `@${t.version}` : ""}`
 }
 
 function shortId(entry: TracingView): string {
@@ -153,11 +159,8 @@ export function EpisodeTracing({ episode }: { episode: string }) {
               {t.session && <span>session {t.session}</span>}
               {t.declared === "references" && <span>cited in references</span>}
             </div>
-            {t.ui_url && (
-              <a href={t.ui_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: PALETTE.accent }} data-reach="edit">
-                Open at the provider{provider ? ` (${provider})` : ""}
-              </a>
-            )}
+            {/* The provider's page for a viewer who may manage the kind; the door line to copy for anyone else. */}
+            <Reference address={addressOf(referenceOf(t))} providerUrl={t.ui_url} providerName={provider} />
             {t.backstage && t.backstage.length > 0 && (
               <div style={{ fontFamily: FONT_MONO, fontSize: 10.5, color: PALETTE.faint, display: "flex", flexDirection: "column", gap: 2 }}>
                 {t.backstage.map((b) => (

@@ -26,12 +26,95 @@ export {
 } from "./join";
 
 export {
+  LineageRowSchema,
+  parseLineage,
+  lineageOf,
+  lineageGraph,
+  type LineageRow,
+  type LineageEdge,
+  type LineageLink,
+  type RepositoryLineage,
+  type LineageGraph,
+} from "./lineage";
+
+export { SHIPPED_LINEAGE_JSONL, SHIPPED_LINEAGE_SOURCE } from "./shipped-lineage";
+
+export {
+  CAPABILITY_KINDS,
+  capabilityId,
+  kindOf,
+  parsePackageJson,
+  parseSkillFrontMatter,
+  workspaceGlobs,
+  packageManifests,
+  skillFiles,
+  capabilityRows,
+  mergeCapabilityRows,
+  providesEdges,
+  capabilitiesOf,
+  capabilityAddress,
+  medicineWheelSkills,
+  CODE_READERS,
+  type CapabilityKind,
+  type CodeReader,
+  type Artefact,
+  type CapabilityRowContext,
+  type ProvidesEdge,
+} from "./capabilities";
+
+export { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_SOURCE } from "./shipped-capabilities";
+export { scanRepository, type ScanOptions, type ScanResult } from "./scan";
+
+export {
+  PackageReadingSchema,
+  consumesEdges,
+  bumpVersion,
+  satisfies,
+  impactOf,
+  type PackageReading,
+  type ConsumesEdge,
+  type BumpLevel,
+  type ImpactLink,
+  type ImpactConsumer,
+  type ImpactAnswer,
+} from "./impact";
+
+export {
+  RepositoryHostSchema,
+  RepositoryWhereSchema,
+  parseWhere,
+  whereOf,
+  webUrlOf,
+  type RepositoryHost,
+  type RepositoryWhere,
+} from "./hosts";
+
+export { checkWhere, type CheckWhereOptions } from "./where";
+export { SHIPPED_PACKAGES } from "./shipped-capabilities";
+export { SHIPPED_HOSTS, SHIPPED_HOSTS_SOURCE } from "./shipped-hosts";
+
+export {
   inventoryDir,
   hubPath,
   readHubState,
   readMapper,
   repositoryListing,
   repositoryDetail,
+  readLineage,
+  repositoryLineage,
+  readCapabilities,
+  repositoryCapabilities,
+  readWhere,
+  readPackages,
+  repositoryImpact,
+  findCapability,
+  type CapabilityRecord,
   type ReadOptions,
   type MapperRead,
+  type LineageRead,
+  type LineageAnswer,
+  type CapabilitiesRead,
+  type CapabilitiesAnswer,
+  type WhereRead,
+  type ImpactRead,
 } from "./read";

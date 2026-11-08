@@ -18,7 +18,7 @@
  * from the review id and the video id. The marker's name must be a plain name.
  * The title stays in the ledger.
  *
- * Files, under `MIADI_FACTORY_DIR` (default `~/.miadi/factory`):
+ * Files, under `MIADI_FACTORY_DIR` (default `/srv/miadi/factory`):
  *   review-ready.jsonl                   one line per event received
  *   queue/diver-<review>-v<n>.md         the `<input>` block the intake delivers
  *   queue/cancelled/                     briefs a person unmarked before delivery, and
@@ -27,7 +27,6 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto"
 import fs from "node:fs"
-import os from "node:os"
 import path from "node:path"
 
 export const REVIEW_READY_EVENT = "review.ready_for_diver"
@@ -47,7 +46,8 @@ const EPISODE_REF = /^(?:\d{1,4}|\d{4}-\d{2}-\d{2}-episode-\d{1,4}-[a-z0-9]+(?:-
 const RELATION = /^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,7}$/
 
 export function factoryDir(env: NodeJS.ProcessEnv = process.env): string {
-  return env.MIADI_FACTORY_DIR || path.join(os.homedir(), ".miadi", "factory")
+  // The factory's data folder, never a home directory: @miadi/factory-runner reads its queue there (jgwill/Miadi#911).
+  return env.MIADI_FACTORY_DIR || "/srv/miadi/factory"
 }
 
 /** The tmux session the brief goes to: the Deep Diver owner unless the host names another. */

@@ -38,8 +38,10 @@ import {
 import { parseFoundationUri } from "./foundation-dsl.js"
 import { parseArtefactUri } from "./artefact-dsl.js"
 import { parseRiseUri } from "./rise-dsl.js"
+import { parseCapabilityUri } from "./capability-dsl.js"
+import { parseTmuxUri } from "./tmux-dsl.js"
 
-export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation" | "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise"
+export type TextReferenceKind = "chronicle" | WheelRefKind | "foundation" | "notebook" | "prototype" | "pde" | "review" | "tracing" | "rise" | "capability" | "tmux"
 export type TextReferenceForm = "directive" | "link" | "autolink" | "bare"
 
 export interface TextReference {
@@ -67,7 +69,7 @@ export interface TextReference {
   href?: string
 }
 
-const SCHEMES = "(?:miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|pde|review|tracing|trace|prompt)|rise)"
+const SCHEMES = "(?:miadi-(?:chronicle|ceremony|circle|foundation|notebook|prototype|pde|review|tracing|trace|prompt|capability|tmux)|rise)"
 /** A link label: escaped characters, plain characters, or one level of nested brackets. */
 const LABEL = "(?:\\\\.|[^\\[\\]\\\\\\n]|\\[[^\\[\\]\\n]{0,200}\\]){0,500}"
 
@@ -79,8 +81,8 @@ const WHEEL_DIRECTIVE_RE =
 // `{{ miadi-foundation:<slug> }}` or the short form `{{ foundation:<slug> }}` (SPEC §10).
 const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 // `{{ miadi-pde:<uuid> }}`, `{{ miadi-prototype:<slug> }}`, `{{ miadi-tracing:… }}` and the
-// other artefact addresses, and `{{ rise://… }}` (jgwill/Miadi#778).
-const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+// other artefact addresses, `{{ miadi-capability:… }}`, `{{ miadi-tmux:… }}`, and `{{ rise://… }}` (jgwill/Miadi#778).
+const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt|capability|tmux)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 /** Any brace span, closed or running to the end of its line: never a bare reference inside. */
 const BRACES_RE = /\{\{[^}\n]{0,1024}(?:\}\}|$)/gm
 const LINK_RE = new RegExp(
@@ -98,6 +100,10 @@ const BARE_WHEEL_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:ceremony|circle):(?:\/\/)?
 const BARE_FOUNDATION_RE = /(?<![\w/?=&%.~+:@#!-])miadi-foundation:(?:\/\/)?[A-Za-z0-9._~/?=&%#+-]{1,512}/gi
 // An artefact address: a notebook, a prototype, a tracing resource (and the trace/prompt aliases).
 const BARE_ARTEFACT_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt):(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
+// A capability: miadi-capability:<owner>/<repo>/<kind>/<name>, a scoped package name keeping its `/` and `@`.
+// A tmux session: miadi-tmux:<account>@<host>:<session>, its `@` and `:` kept.
+const BARE_TMUX_RE = /(?<![\w/?=&%.~+:@#!-])miadi-tmux:(?:\/\/)?[A-Za-z0-9._~:?=&%#+@-]{1,512}/gi
+const BARE_CAPABILITY_RE = /(?<![\w/?=&%.~+:@#!-])miadi-capability:(?:\/\/)?[A-Za-z0-9._~/?=&%#+@-]{1,512}/gi
 // A spec address: rise://<owner>/<repo>/<path>[@<commit>].
 const BARE_RISE_RE = /(?<![\w/?=&%.~+:@#!-])rise:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,600}/gi
 const HEX_ID_RE = /^[0-9a-f][0-9a-f-]*$/i
@@ -166,6 +172,16 @@ function fromUri(uri: string, form: TextReferenceForm, label?: string): Candidat
   if (rise) {
     const authored = label ?? rise.options.label
     return { kind: "rise", form, uri: rise.uri, options: rise.options, ...(authored ? { label: authored } : {}) }
+  }
+  const capability = parseCapabilityUri(uri)
+  if (capability) {
+    const authored = label ?? capability.options.label
+    return { kind: "capability", form, uri: capability.uri, options: capability.options, ...(authored ? { label: authored } : {}) }
+  }
+  const tmux = parseTmuxUri(uri)
+  if (tmux) {
+    const authored = label ?? tmux.options.label
+    return { kind: "tmux", form, uri: tmux.uri, options: tmux.options, ...(authored ? { label: authored } : {}) }
   }
   const artefact = parseArtefactUri(uri)
   if (artefact) {
@@ -401,7 +417,7 @@ export function findTextReferences(text: string): TextReference[] {
 
   for (const m of text.matchAll(AUTOLINK_RE)) add(m.index!, m[0], withHref(fromUri(m[1]!, "autolink"), m[1]!))
   close()
-  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE, BARE_ARTEFACT_RE, BARE_RISE_RE]) {
+  for (const pattern of [BARE_CHRONICLE_RE, BARE_WHEEL_RE, BARE_FOUNDATION_RE, BARE_ARTEFACT_RE, BARE_CAPABILITY_RE, BARE_TMUX_RE, BARE_RISE_RE]) {
     for (const m of text.matchAll(pattern)) {
       const raw = trimTrailing(m[0])
       add(m.index!, raw, withHref(fromUri(raw, "bare"), raw))

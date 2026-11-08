@@ -1,0 +1,6 @@
+{
+  "plan": "plan-append-v3.json",
+  "latest_version": 4,
+  "refused": "base_version 3 is not the latest version 4; read the latest version and rebase the change on it",
+  "network_request_sent": false
+}

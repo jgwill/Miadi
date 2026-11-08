@@ -19,7 +19,9 @@ import { annotateAccess, notHeld, recordDelivery } from "@/lib/tide-annotate-acc
  *
  * The document is bound to the pane it was fetched from: the vessel's
  * `source.json` names that pane, tmux is asked who `pane` is now, and the two
- * must agree or the paste is refused (400) before anything runs. A document
+ * must agree or the paste is refused (400) before anything runs. After a tmux
+ * restart they agree by place, when the agent there still holds this reply
+ * (`deliver` in @miadi/tide, jgwill/Miadi#938). A document
  * without a source identity was not fetched through this surface and is
  * refused too; the terminal command to deliver it is in the message.
  *

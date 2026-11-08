@@ -39,7 +39,9 @@ export type { StableArtifactIdInput } from "./adapters/common.js"
 
 /**
  * The ATTENTION contract — what needs a human, as data (ep332,
- * jgwill/Miadi#615). One owner for the shape every surface renders.
+ * jgwill/Miadi#615). One owner for the shape every surface renders. Since
+ * 0.17.0 an item names whom it is for, and the four Knowledge Focus Ethics
+ * criteria are the test an agent answers before adding one (jgwill/Miadi#868).
  */
 export {
   ATTENTION_FILE,
@@ -47,11 +49,20 @@ export {
   toAttentionItem,
   parseAttentionStore,
   serializeAttentionStore,
+  KNOWLEDGE_FOCUS_CRITERIA,
+  KNOWLEDGE_FOCUS_CRITERION_IDS,
+  isKnowledgeFocusCriterion,
+  knowledgeFocusVerdict,
+  toKnowledgeFocusAnswers,
 } from "./attention.js"
 export type {
   AttentionItem,
   AttentionStore,
   ParsedAttentionStore,
+  KnowledgeFocusCriterion,
+  KnowledgeFocusAnswer,
+  KnowledgeFocusAnswers,
+  KnowledgeFocusVerdict,
 } from "./attention.js"
 
 /**
@@ -275,6 +286,23 @@ export {
   readEpisodeRispecs,
 } from "./episode-rispec.js"
 export type { RiseRef, EpisodeRispecEntry, ObservedEpisodeRispec, HostPathRepository, RiseParseOptions } from "./episode-rispec.js"
+export {
+  CAPABILITY_REFERENCE_PREFIX,
+  CAPABILITY_NODE_KIND,
+  CAPABILITY_RELATIONS,
+  DEFAULT_CAPABILITY_RELATION,
+  CAPABILITY_ENTRY_KEYS,
+  isCapabilityRelation,
+  isCapabilityVersion,
+  isCapabilityEvidence,
+  capabilityReference,
+  capabilityNodeId,
+  parseCapabilityRef,
+  toEpisodeCapabilityEntry,
+  capabilityHoldingKey,
+  readEpisodeCapabilities,
+} from "./episode-capability.js"
+export type { CapabilityRef, CapabilityRelation, EpisodeCapabilityEntry } from "./episode-capability.js"
 
 /**
  * What an episode holds, every kind in one list: a host offers, gates or

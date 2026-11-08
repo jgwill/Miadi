@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
+import { AlarmClock, AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
@@ -10,6 +11,10 @@ import { domainColor } from "@/components/tide/domain-badge"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
 import { CompanionGlyphs, CompanionOpener, useFactoryAgents } from "@/components/tide/companion-opener"
 import type { TeamsAnswer } from "@/components/tide/team-badge"
+import { TeamStart, TEAM_START_CSS } from "@/components/tide/team-start"
+import { useSessionMissions } from "@/components/tide/mission-badge"
+import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
+import { EMPTY_VIEW, readCockpitTab, readInspectorView, writeCockpitTab, writeInspectorView, type CockpitTab, type InspectorView } from "@/lib/tide-view-url"
 
 /**
  * The cockpit's own CSS, injected once alongside the two component sheets.
@@ -28,18 +33,30 @@ const TIDE_PAGE_CSS = `
 /* min-height: a search that leaves two cards makes the page shorter than the
    screen, and the site's light body showed as a white band below the list. */
 .tide-root { position: relative; min-height: 100vh; min-height: 100dvh; background: #0e0e0e; color: #f0f0f0; font-family: system-ui, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
-.tide-sentinel { position: absolute; top: 0; left: 0; width: 1px; height: 40px; pointer-events: none; }
+.tide-sentinel { position: absolute; top: 0; left: 0; width: 1px; pointer-events: none; }
+.tide-sentinel--top { height: 8px; }
+.tide-sentinel--fold { height: 120px; }
 
-.tide-head { border-bottom: 1px solid #222; padding: 12px 24px; display: flex; align-items: center; gap: 16px; background: #111; }
-.tide-head__docs { color: #555; text-decoration: none; font-size: 12px; font-family: monospace; }
+/* Sticky at every width: the tabs are the cockpit's navigation, and a person low in the list reaches them too. */
+.tide-head { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid #222; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: #111; }
+.tide-head__docs { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 4px; border-radius: 6px; color: #959595; text-decoration: none; font-size: 12px; font-family: monospace; }
 .tide-head__title { display: flex; align-items: center; gap: 8px; }
 .tide-head__name { font-family: monospace; font-size: 14px; font-weight: 700; }
 .tide-head__spacer { flex: 1; }
-.tide-head__ts { font-family: monospace; font-size: 10px; color: #444; }
-.tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; background: #1a1a1a; border: 1px solid #333; color: #d4a843; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-family: monospace; font-size: 12px; }
-.tide-head__refresh:disabled { cursor: default; color: #8a7742; }
+.tide-head__ts { font-family: monospace; font-size: 11px; color: #959595; }
+.tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid #404040; color: #d0d0d0; border-radius: 8px; cursor: pointer; }
+.tide-head__refresh:disabled { cursor: default; }
+.tide-head__spin { animation: tide-head-spin 1s linear infinite; }
+@keyframes tide-head-spin { to { transform: rotate(360deg) } }
 .tide-head__glyphs { display: inline-flex; align-items: center; }
 .tide-head__break { display: none; }
+
+/* What the left column shows: the panes, the drafts, or a new session. The inspector stays beside it. */
+.tide-tabs { display: inline-flex; align-items: stretch; gap: 2px; flex-shrink: 0; }
+.tide-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0; color: #d0d0d0; font-family: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.tide-tab[aria-selected="true"] { color: #d4a843; border-bottom-color: #d4a843; }
+.tide-tab__count { font-family: monospace; font-size: 11px; color: #959595; }
+.tide-tab__armed { display: inline-flex; align-items: center; gap: 3px; font-family: monospace; font-size: 11px; color: #d4a843; }
 
 .tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
 .tide-fault { margin: 8px 24px; padding: 8px 12px; border-radius: 8px; font-family: monospace; font-size: 12px; }
@@ -53,7 +70,7 @@ const TIDE_PAGE_CSS = `
 .tide-chip { flex: 0 0 auto; display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-family: monospace; font-size: 11px; white-space: nowrap; }
 
 .tide-find { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-.tide-find__label { font-family: monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #555; flex-shrink: 0; }
+.tide-find__label { font-family: monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #959595; flex-shrink: 0; }
 /* min-width: 0 on a flex child that is an input is not optional — an input
    carries an intrinsic default size and without it this row overflows the
    360px column instead of the field shrinking. */
@@ -63,7 +80,7 @@ const TIDE_PAGE_CSS = `
   color: #f0f0f0; font-family: monospace; font-size: 12px; padding: 7px 10px;
   -webkit-appearance: none; appearance: none;
 }
-.tide-find__input::placeholder { color: #4a4a4a; }
+.tide-find__input::placeholder { color: #959595; }
 /* The clear button beside the field already clears it and states the match
    count. The browser's own blue cancel mark was a second clear control. */
 .tide-find__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
@@ -79,7 +96,14 @@ const TIDE_PAGE_CSS = `
 
 .tide-grid { display: grid; grid-template-columns: var(--tide-cols, minmax(0, 1fr)); gap: 0; }
 .tide-list { width: 100%; padding: 16px 24px; border-right: var(--tide-list-border, none); max-width: var(--tide-list-max, none); margin: var(--tide-list-margin, 0); }
-.tide-detail { padding: 16px 24px; position: sticky; top: 0; }
+/* A pane picked low in the list opened above the fold (jgwill/Miadi#936), for two reasons. The grid
+   stretched the panel to the list's full height, so it had nowhere to stick: align-self. And the
+   site's layout wraps every page in overflow: hidden, a scroll container that never scrolls, so a
+   sticky box inside it stays put: clip cuts the same overflow without being one. */
+/* z-index over the header's: a sticky box is a stacking context, so its full-screen inspector and menus
+   can only rise above the header if the box does. Beside the list it sits under the header and never meets it. */
+.tide-detail { padding: 16px 24px; position: sticky; top: var(--tide-head-h, 62px); align-self: start; z-index: 31; }
+:has(> .tide-root) { overflow: clip; }
 .tide-scrim, .tide-sheet-handle { display: none; }
 /* The list folded away beside an open pane (the bar's ⇤): the conversation takes the width. Desktop only. */
 @media (min-width: 761px) { .tide-grid.is-list-collapsed .tide-list { display: none; } }
@@ -96,11 +120,16 @@ const TIDE_PAGE_CSS = `
      docs link and the snapshot time. \`__break\` is the forced wrap. */
   .tide-head__title { order: 1; }
   .tide-head__transport { order: 2; }
+  /* The word goes first: name, glyph, transport and refresh must share one line at 400px. */
+  .tide-head__transport-word { display: none; }
   .tide-head__glyphs { order: 2; }
   .tide-head__spacer { order: 3; }
-  .tide-head__refresh { order: 4; min-height: 44px; padding: 0 14px; }
+  .tide-head__refresh { order: 4; width: 44px; height: 44px; }
   .tide-head__break { display: block; order: 5; flex: 0 0 100%; height: 0; }
-  .tide-head__docs { order: 6; display: inline-flex; align-items: center; min-height: 26px; }
+  /* Last, directly above what they choose. */
+  .tide-tabs { order: 8; flex: 0 0 100%; display: flex; }
+  .tide-tab { flex: 1 1 0; min-width: 0; padding: 0 4px; }
+  .tide-head__docs { order: 6; }
   .tide-head__ts { order: 7; margin-left: auto; align-self: center; }
   /* Condensed: the reference row folds away once the list is scrolled. It
      comes back at the top — nothing is permanently out of reach, which is the
@@ -206,7 +235,7 @@ const TIDE_PAGE_CSS = `
 @keyframes tide-sheet-in { from { transform: translateY(16px); opacity: .5 } to { transform: none; opacity: 1 } }
 @keyframes tide-fade { from { opacity: 0 } to { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) {
-  .tide-detail, .tide-scrim { animation: none; }
+  .tide-detail, .tide-scrim, .tide-head__spin { animation: none; }
 }
 `
 
@@ -444,7 +473,7 @@ function TransportBadge({ health }: { health: HealthData | null }) {
       }}
     >
       <span style={{ width: 6, height: 6, borderRadius: "50%", background: color, flexShrink: 0 }} />
-      transport: {label}
+      <span className="tide-head__transport-word">transport: </span>{label}
       {!onSocket && <span style={{ color: "#686868", fontSize: 9 }}>daemon down</span>}
     </span>
   )
@@ -471,14 +500,11 @@ function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
               }}
             />
             <span style={{ fontFamily: "monospace", fontSize: 11, color, whiteSpace: "nowrap" }}>
-              {id} <span style={{ color: "#555" }}>{count}</span>
+              {id} <span style={{ color: "#959595" }}>{count}</span>
             </span>
           </div>
         )
       })}
-      <span style={{ fontFamily: "monospace", fontSize: 11, color: "#444", marginLeft: 4, whiteSpace: "nowrap" }}>
-        / {total} total
-      </span>
     </div>
   )
 }
@@ -617,6 +643,12 @@ function useDetailFit(active: boolean) {
   }, [active])
 }
 
+const TABS: { id: CockpitTab; word: string; icon: LucideIcon }[] = [
+  { id: "panes", word: "Panes", icon: LayoutList },
+  { id: "drafts", word: "Drafts", icon: CircleDashed },
+  { id: "new", word: "New session", icon: AppWindow },
+]
+
 export default function TideLivePage() {
   const [snapshots, setSnapshots] = useState<{
     current: ContextSnapshot | null
@@ -632,6 +664,8 @@ export default function TideLivePage() {
   const [herdrFault, setHerdrFault] = useState<TideFault | null>(null)
   const [terminalsFault, setTerminalsFault] = useState<TideFault | null>(null)
   const [loading, setLoading] = useState(false)
+  // Whether the first inventory read has happened: only it may honour the link's `fresh=1`.
+  const freshSpent = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<InspectorTarget | null>(null)
   // Each session's team, from the orchestration kit's teams.json (jgwill/Miadi#817).
@@ -641,10 +675,41 @@ export default function TideLivePage() {
       if (r.ok && r.data && typeof r.data.sessions === "object") setTeams(r.data)
     })
   }, [])
+  // The missions each session works on, for the bar's way to /missions (jgwill/Miadi#868).
+  const { missions } = useSessionMissions()
   // The companions in the header, and whose opener is shown (none by default).
   const agents = useFactoryAgents()
   const [openSeat, setOpenSeat] = useState<string | null>(null)
   const [listCollapsed, setListCollapsed] = useState(false)
+  // What the left column shows, in the URL beside the open pane (lib/tide-view-url.ts).
+  const [tab, setTab] = useState<CockpitTab>("panes")
+  const [newTeam, setNewTeam] = useState<string | null>(null)
+  const [draftCount, setDraftCount] = useState<number | null>(null)
+  // Drafts armed to send at a moment. With the card behind a tab, the tab has to say so.
+  const [draftsArmed, setDraftsArmed] = useState(0)
+  const onDraftCount = useCallback((count: number, armed: number) => {
+    setDraftCount(count)
+    setDraftsArmed(armed)
+  }, [])
+  const [draftsReload, setDraftsReload] = useState(0)
+  // Each tab keeps where it was: a short tab shrinks the page, and the list would lose its place.
+  const tabScroll = useRef<Partial<Record<CockpitTab, number>>>({})
+  const chooseTab = useCallback((next: CockpitTab) => {
+    // The panels are in the list's column: a folded list would show nothing under the tab.
+    setListCollapsed(false)
+    setTab(was => {
+      tabScroll.current[was] = window.scrollY
+      return next
+    })
+  }, [])
+  useEffect(() => {
+    window.scrollTo(0, tabScroll.current[tab] ?? 0)
+  }, [tab])
+  useEffect(() => {
+    const linked = readCockpitTab(new URLSearchParams(window.location.search))
+    setTab(linked.tab)
+    setNewTeam(linked.team)
+  }, [])
   useVisibleViewport(selected !== null)
   useDetailFit(selected !== null)
   // Deep link from a voice card: /tide?mux=herdr&session=…&label=…&pane=…&from=<msgId>
@@ -702,6 +767,13 @@ export default function TideLivePage() {
     source?: "herdr" | "tmux"
   } | null>(null)
   const [steerApplied, setSteerApplied] = useState(false)
+  // What the open pane shows (full screen, annotating, the part in focus), kept in
+  // the URL beside it. `linkedView` is what the arriving link asked for, handed to
+  // the inspector of that pane only, once (lib/tide-view-url.ts). A ref, not state:
+  // a tap on a reply part changes it, and as state every tap re-rendered all the
+  // panes of the list, a quarter to half a second each in WebKit (2026-10-30).
+  const paneView = useRef<InspectorView>(EMPTY_VIEW)
+  const [linkedView, setLinkedView] = useState<{ pane: string; view: InspectorView } | null>(null)
 
   // Any 401/403 on a surface an arrival depends on. Checked BEFORE the mux
   // branches, because it explains them: an inventory we were refused is not an
@@ -740,6 +812,8 @@ export default function TideLivePage() {
         setSteerMiss({ kind: "gone", addr, source: "herdr" }); setSteerApplied(true); return
       }
       setSelected({ kind: "herdr", pane: hit })
+      setLinkedView({ pane: hit.pane_id, view: readInspectorView(q) })
+      paneView.current = readInspectorView(q)
       setSteerFrom(q.get("from"))
       // State B: the durable label won, and it points somewhere else now. herdr's
       // client deliberately does not re-validate a label-resolved id, so this is
@@ -781,7 +855,10 @@ export default function TideLivePage() {
         (session ? terminals.find(t => t.session_name === session && t.pane_active) : undefined) ??
         (session ? terminals.find(t => t.session_name === session) : undefined)
       if (!hit) { setSteerMiss({ kind: "gone", addr, source: "tmux" }); setSteerApplied(true); return }
-      setSelected({ kind: "tmux", pane: terminalToPane(hit) })
+      const pane = terminalToPane(hit)
+      setSelected({ kind: "tmux", pane })
+      setLinkedView({ pane: pane.tmux_pane, view: readInspectorView(q) })
+      paneView.current = readInspectorView(q)
       setSteerFrom(q.get("from"))
       // Same disclosure the herdr branch makes: the link named one address and a
       // different one answered. Say both rather than resolve it quietly.
@@ -800,7 +877,12 @@ export default function TideLivePage() {
   // another device, or survive a reload: the arrival effect above reads it back.
   // replaceState, not pushState, so opening panes does not stack history. Held
   // until the incoming link has been applied, or it would be stripped unread.
-  useEffect(() => {
+  // History.prototype is called directly: Next wraps history.replaceState with a
+  // second native call, and WebKit throws past 100 calls in 10s.
+  const urlInputs = useRef({ selected, steerApplied, tab, newTeam })
+  urlInputs.current = { selected, steerApplied, tab, newTeam }
+  const writeUrl = useCallback(() => {
+    const { selected, steerApplied, tab, newTeam } = urlInputs.current
     if (!steerApplied) return
     const url = new URL(window.location.href)
     const q = url.searchParams
@@ -816,11 +898,33 @@ export default function TideLivePage() {
       q.set("pane", selected.pane.pane_id)
       if (selected.pane.label) q.set("label", selected.pane.label)
     }
+    writeInspectorView(q, selected ? paneView.current : EMPTY_VIEW)
+    writeCockpitTab(q, tab, newTeam)
     // `from` names the voice message that linked here; it stops being true
     // once a different pane is open, or none.
     if (!selected || q.get("pane") !== linkedPane) q.delete("from")
-    if (q.toString() !== before) window.history.replaceState(window.history.state, "", url)
-  }, [selected, steerApplied])
+    // `fresh` asked the first read for a live inventory; once the link is applied it is spent.
+    q.delete("fresh")
+    if (q.toString() !== before) History.prototype.replaceState.call(window.history, window.history.state, "", url)
+  }, [])
+  useEffect(() => { writeUrl() }, [selected, steerApplied, tab, newTeam, writeUrl])
+  const onPaneView = useCallback((view: InspectorView) => {
+    paneView.current = view
+    writeUrl()
+  }, [writeUrl])
+  // From a session's team badge. On a phone or in full screen the inspector covers the tab, so it closes.
+  const openNewSession = useCallback((team: string) => {
+    setNewTeam(team)
+    chooseTab("new")
+    if (paneView.current.full || window.matchMedia("(max-width: 760px)").matches) setSelected(null)
+  }, [chooseTab])
+
+  // The link's view belongs to the pane it named: once another pane, or none, is
+  // open, it is spent, so reopening a pane later starts from the conversation.
+  const selectedKey = selected ? (selected.kind === "tmux" ? selected.pane.tmux_pane : selected.pane.pane_id) : null
+  useEffect(() => {
+    if (linkedView && linkedView.pane !== selectedKey) setLinkedView(null)
+  }, [selectedKey, linkedView])
 
   const [domainFilter, setDomainFilter] = useState<string | null>(null)
   const [showUnknown, setShowUnknown] = useState(false)
@@ -836,17 +940,39 @@ export default function TideLivePage() {
   // against the viewport reports correctly whatever element is doing the
   // scrolling, so it is the one mechanism that cannot be wrong about this.
   //
-  // The sentinel is absolutely positioned and 40px tall: it costs no layout and
-  // gives the header 40px of travel before it folds, instead of flickering on
-  // the first pixel.
-  const [condensed, setCondensed] = useState(false)
-  const topSentinel = useRef<HTMLDivElement | null>(null)
+  // Two sentinels, absolutely positioned so they cost no layout: the header
+  // folds once the fold sentinel (120px) has scrolled out, and unfolds only when
+  // the top one (8px) is back in view. Folding takes 40px off the header. With a
+  // single 40px sentinel that change crossed its own threshold, and on an iPhone
+  // a drag near the top folded and unfolded the header until the list jumped back
+  // to the top (2026-10-30). The class is set on the node, never through React
+  // state, so a fold does not re-render the list.
+  const headRef = useRef<HTMLDivElement | null>(null)
+  const nearTop = useRef<HTMLDivElement | null>(null)
+  const pastFold = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    const el = topSentinel.current
-    if (!el || typeof IntersectionObserver === "undefined") return
-    const io = new IntersectionObserver(([entry]) => setCondensed(!entry.isIntersecting))
-    io.observe(el)
+    const head = headRef.current, top = nearTop.current, fold = pastFold.current
+    if (!head || !top || !fold || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target === top && entry.isIntersecting) head.classList.remove("is-condensed")
+        if (entry.target === fold && !entry.isIntersecting) head.classList.add("is-condensed")
+      }
+    })
+    io.observe(top)
+    io.observe(fold)
     return () => io.disconnect()
+  }, [])
+
+  // The inspector sticks under the header, whose height changes as it wraps or condenses.
+  useEffect(() => {
+    const head = headRef.current
+    if (!head || typeof ResizeObserver === "undefined") return
+    const fit = () => document.documentElement.style.setProperty("--tide-head-h", `${head.offsetHeight}px`)
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(head)
+    return () => watch.disconnect()
   }, [])
 
   const loadContext = useCallback(async () => {
@@ -880,7 +1006,13 @@ export default function TideLivePage() {
     // failure this becomes [] rather than null, because null means "not resolved
     // yet" to the arrival effect and a failed fetch must not make it wait forever
     // — the same defect the three miss states were written to end.
-    tideFetch<TerminalRow[]>("/api/tide/terminals").then(r => {
+    // `fresh=1` comes with a pane /missions has just resumed (jgwill/Miadi#868): the cached
+    // inventory cannot hold it yet, so the first read waits for a live one. Read here, in the
+    // mount effect, never during render: on a client-side arrival (router.push) Next writes the
+    // new URL in an insertion effect, after the render and before this effect.
+    const fresh = !freshSpent.current && new URLSearchParams(window.location.search).get("fresh") === "1"
+    freshSpent.current = true
+    tideFetch<TerminalRow[]>(`/api/tide/terminals${fresh ? "?fresh=1" : ""}`).then(r => {
       if (r.ok && Array.isArray(r.data)) {
         setTerminals(r.data)
         setTerminalsFault(null)
@@ -976,13 +1108,15 @@ export default function TideLivePage() {
 
   return (
     <div className="tide-root">
-      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}`}</style>
-      <div ref={topSentinel} className="tide-sentinel" aria-hidden="true" />
+      <style>{`${TIDE_PAGE_CSS}\n${PANE_CARD_CSS}\n${PANE_INSPECTOR_CSS}\n${DRAG_SHEET_CSS}\n${DRAFTS_CARD_CSS}\n${TEAM_START_CSS}`}</style>
+      <div ref={nearTop} className="tide-sentinel tide-sentinel--top" aria-hidden="true" />
+      <div ref={pastFold} className="tide-sentinel tide-sentinel--fold" aria-hidden="true" />
 
       {/* Header */}
-      <div className={condensed ? "tide-head is-condensed" : "tide-head"}>
-        <Link href="/docs/miadi-agent/tide" className="tide-head__docs">
-          ← tide docs
+      <div ref={headRef} className="tide-head">
+        <Link href="/docs/miadi-agent/tide" className="tide-head__docs miadi-press">
+          <ArrowLeft size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+          tide docs
         </Link>
         <div className="tide-head__title">
           <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#d4a843", flexShrink: 0 }} />
@@ -991,6 +1125,40 @@ export default function TideLivePage() {
         <span className="tide-head__glyphs">
           <CompanionGlyphs agents={agents} open={openSeat} onToggle={key => setOpenSeat(v => (v === key ? null : key))} />
         </span>
+        <div className="tide-tabs" role="tablist" aria-label="What the cockpit shows">
+          {TABS.map(({ id, word, icon: Icon }) => {
+            const count = id === "panes" ? (snapshot ? driftPanes.length : null) : id === "drafts" ? draftCount : null
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`tide-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`tide-panel-${id}`}
+                className="tide-tab miadi-press"
+                onClick={() => chooseTab(id)}
+                onKeyDown={e => {
+                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+                  const at = TABS.findIndex(t => t.id === id)
+                  const to = TABS[(at + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length].id
+                  chooseTab(to)
+                  document.getElementById(`tide-tab-${to}`)?.focus()
+                }}
+              >
+                <Icon size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                {word}
+                {count !== null && <span className="tide-tab__count">{count}</span>}
+                {id === "drafts" && draftsArmed > 0 && (
+                  <span className="tide-tab__armed" title={`${draftsArmed} armed to send at a moment`} aria-label={`${draftsArmed} armed to send`}>
+                    <AlarmClock size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                    {draftsArmed}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
         <div className="tide-head__spacer" />
         <TransportBadge health={health} />
         {snapshot && (
@@ -999,13 +1167,16 @@ export default function TideLivePage() {
           </span>
         )}
         <button
-          onClick={loadContext}
+          onClick={() => {
+            void loadContext()
+            setDraftsReload(n => n + 1)
+          }}
           disabled={loading}
-          className="tide-head__refresh"
-          title="Read the panes again"
-          aria-label="Read the panes again"
+          className="tide-head__refresh miadi-press"
+          title="Read the panes and the drafts again"
+          aria-label="Read the panes and the drafts again"
         >
-          {loading ? "…" : "↻"}
+          <RotateCw size={15} strokeWidth={1.9} aria-hidden className={loading ? "tide-head__spin" : undefined} style={{ flex: "0 0 auto" }} />
         </button>
         {/* Forces the phone header's second line; display:none above 760px. */}
         <span className="tide-head__break" aria-hidden="true" />
@@ -1060,9 +1231,17 @@ export default function TideLivePage() {
       )}
 
       {/* Domain summary bar */}
-      {snapshot && (
+      {/* Counted from the panes the list shows, so it agrees with the tab and the group headings.
+          `domain_summary` also counts desktop windows, which nothing here lists. */}
+      {snapshot && tab === "panes" && (
         <div className="tide-summary">
-          <DomainSummaryBar summary={snapshot.domain_summary} />
+          <DomainSummaryBar
+            summary={driftPanes.reduce<Record<string, number>>((counts, t) => {
+              const id = t.domain_id ?? "unknown"
+              counts[id] = (counts[id] ?? 0) + 1
+              return counts
+            }, {})}
+          />
         </div>
       )}
 
@@ -1081,6 +1260,15 @@ export default function TideLivePage() {
 
         {/* Left: pane list */}
         <div className="tide-list">
+
+          {/* Sessions being prepared, and the author's way to withdraw one (jgwill/Miadi#691). */}
+          <DraftsCard active={tab === "drafts"} reload={draftsReload} onCount={onDraftCount} />
+
+          {/* A session on a team, started from here (jgwill/Miadi#936). */}
+          <TeamStart active={tab === "new"} team={newTeam} onTeam={setNewTeam} />
+
+          {/* Kept mounted when another tab shows: a few hundred panes are slow to draw again in WebKit. */}
+          <div id="tide-panel-panes" role="tabpanel" aria-labelledby="tide-tab-panes" hidden={tab !== "panes"}>
 
           {/* Filter row */}
           {snapshot && (
@@ -1110,7 +1298,7 @@ export default function TideLivePage() {
                 className="tide-chip"
                 style={{
                   background: showUnknown ? "#33333330" : "#1a1a1a",
-                  color: "#555", border: "1px solid #2a2a2a",
+                  color: "#959595", border: "1px solid #2a2a2a",
                 }}
               >{showUnknown ? "hide" : "show"} unknown</button>
             </div>
@@ -1338,6 +1526,7 @@ export default function TideLivePage() {
               ))}
             </div>
           )}
+          </div>
         </div>
 
         {/* Right on a desktop, a bottom sheet on a phone — same component, same
@@ -1357,9 +1546,13 @@ export default function TideLivePage() {
               target={selected}
               onClose={() => setSelected(null)}
               teams={teams}
+              missions={missions}
               onTeamsChanged={loadTeams}
+              onNewSession={openNewSession}
               listCollapsed={listCollapsed}
               onToggleList={() => setListCollapsed(v => !v)}
+              initialView={linkedView && linkedView.pane === selectedKey ? linkedView.view : null}
+              onViewChange={onPaneView}
             />
           </DragSheet>
         )}

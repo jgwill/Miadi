@@ -124,6 +124,27 @@ const cases = {
     state: initialState({ doc, marking: true, selected: 2, note: "draft" }),
     hideHead: true,
   },
+  "inline: nothing picked, every block has its reply button": {
+    state: initialState({ doc, marks, review }),
+    transport: deliverer,
+    composer: "inline",
+  },
+  "inline: the note box under the picked block, signed, review folded": {
+    state: initialState({ doc, selected: 1, note: "tighten <this>", marks, review }),
+    signedAs: { id: "p", name: "William" },
+    transport: deliverer,
+    composer: "inline",
+  },
+  "inline: a quote names itself, a mark error stays in the box": {
+    state: initialState({
+      doc,
+      selected: 2,
+      quote: { exact: "mount(root)", prefix: "```ts\n" },
+      kind: "delete",
+      errors: { load: null, mark: "select words first", deliver: null },
+    }),
+    composer: "inline",
+  },
   "custom labels and theme, toggle hidden": {
     state: initialState({ doc, marks, review }),
     transport: deliverer,
@@ -150,6 +171,7 @@ for (const [name, input] of Object.entries(cases)) {
         className: input.className,
         initialState: input.state,
         hideHead: input.hideHead,
+        composer: input.composer,
       }),
     );
     const core = renderAnnotatorHtml({
@@ -160,6 +182,7 @@ for (const [name, input] of Object.entries(cases)) {
       className: input.className,
       canDeliver: typeof transport.deliver === "function",
       hideHead: input.hideHead,
+      composer: input.composer,
     });
     assert.equal(skeleton(react), skeleton(core));
   });

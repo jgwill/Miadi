@@ -33,6 +33,8 @@ export type { PersonaMap, VoiceLang, VoiceMessage, VoiceOriginInput };
  */
 export const VOICE_ROUTES = {
   publish: "/api/voice/publish",
+  /** Several personas in order, joined into one track (jgwill/Miadi#920). */
+  dialogue: "/api/voice/dialogue",
   review: "/api/voice/review",
   agents: "/api/voice/agents",
   stream: "/api/voice/stream",
@@ -56,6 +58,7 @@ export const VOICE_ROUTES = {
  */
 export const WRITE_GATED_ROUTES: readonly string[] = [
   VOICE_ROUTES.publish,
+  VOICE_ROUTES.dialogue,
   VOICE_ROUTES.review,
   VOICE_ROUTES.listenAll,
   // `/api/voice/messages/<id>/listened` — matched by suffix, the id varies.
@@ -140,6 +143,58 @@ export interface VoicePublishRequest {
 /** `201 { message }` from `POST /api/voice/publish`. */
 export interface VoicePublishResponse {
   message: VoiceMessage;
+}
+
+/** One spoken turn of a dialogue, in the order it is heard. */
+export interface VoiceDialogueTurn {
+  /** A producible persona id. An unknown persona is a 400, never replaced. */
+  persona: string;
+  text: string;
+  lang?: VoiceLang;
+}
+
+/**
+ * What a publisher sends to `POST /api/voice/dialogue` (jgwill/Miadi#920).
+ *
+ * Every turn is produced as `publish` produces one voice, with the same return
+ * address and episode binding, and carries `metadata.dialogue = { id, turn, of }`.
+ * The turns are then joined into one more voice, persona `dialogue`.
+ */
+export interface VoiceDialogueRequest {
+  /** At most 40 turns, each under `MAX_TEXT_LENGTH` characters. */
+  turns: VoiceDialogueTurn[];
+  /** Language for turns that do not name one. */
+  lang?: VoiceLang;
+  source?: string;
+  project_path?: string;
+  /** Folder name of the episode every turn and the joined track belong to. */
+  episode?: string;
+  /** The caller's id for the dialogue. A UUID is made when absent. */
+  dialogue_id?: string;
+  /** Silence after each turn in the joined track, 0 to 3000 ms. Default 350. */
+  gap_ms?: number;
+  origin: VoiceOriginInput;
+  metadata?: Record<string, unknown>;
+}
+
+/**
+ * One line of the NDJSON answer `POST /api/voice/dialogue` streams when asked
+ * with `accept: application/x-ndjson`: `turn` after each turn is in the ledger,
+ * `waiting` every 30 seconds, then `done` (the response fields) or `error`.
+ */
+export type VoiceDialogueEvent =
+  | { event: "turn"; turn: number; of: number; id: string; persona: string; status?: undefined }
+  | { event: "waiting"; at: string; status?: undefined }
+  | ({ event: "done"; status: 201 } & VoiceDialogueResponse)
+  | { event: "error"; status: number; error: string; problems?: string[]; help?: string; produced?: string[] };
+
+/** `201` from `POST /api/voice/dialogue`. */
+export interface VoiceDialogueResponse {
+  dialogue: { id: string; of: number; cast: string[] };
+  /** One record per turn, in dialogue order. */
+  turns: VoiceMessage[];
+  /** The joined track, persona `dialogue`. */
+  joined: VoiceMessage;
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────────

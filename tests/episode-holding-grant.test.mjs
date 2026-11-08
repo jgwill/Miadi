@@ -71,6 +71,7 @@ before(async () => {
     foundation: await importRoute("app/api/chronicle/episodes/[ref]/foundations/route.ts"),
     notebook: await importRoute("app/api/chronicle/episodes/[ref]/notebooks/route.ts"),
     rispec: await importRoute("app/api/chronicle/episodes/[ref]/rispecs/route.ts"),
+    capability: await importRoute("app/api/chronicle/episodes/[ref]/capabilities/route.ts"),
     pde: await importRoute("app/api/chronicle/episodes/[ref]/pdes/route.ts"),
     lineage: await importRoute("app/api/chronicle/episodes/[ref]/lineage/route.ts"),
     inquiry: await importRoute("app/api/chronicle/episodes/[ref]/inquiry/route.ts"),
@@ -110,18 +111,22 @@ test("catalog: one permission for all holdings and one per kind the schema lists
 })
 
 test("full management passes every door that attaches a holding", async () => {
-  for (const door of ["review", "prototype", "notebook", "rispec", "pde", "lineage", "inquiry", "foundation"]) {
+  for (const door of ["review", "prototype", "notebook", "rispec", "capability", "pde", "lineage", "inquiry", "foundation"]) {
     passed(await hit(door, keeperToken), door)
   }
   passed(await hit("tracing", keeperToken, { body: { domain: "creative", resource: "trace", id: "abc" } }), "keeper trace")
   passed(await hit("tracing", keeperToken, { body: { domain: "creative", resource: "prompt", id: "abc" } }), "keeper prompt")
   passed(await hit("foundation", keeperToken, { method: "DELETE" }), "keeper foundation DELETE")
   passed(await hit("foundation", keeperToken, { method: "PATCH" }), "keeper foundation PATCH")
+  passed(await hit("capability", keeperToken, { method: "DELETE" }), "keeper capability DELETE")
+  passed(await hit("capability", keeperToken, { method: "PATCH" }), "keeper capability PATCH")
+  assert.equal((await hit("capability", reviewerToken, { method: "DELETE" })).status, 403, "reviewer capability DELETE")
+  assert.equal((await hit("capability", reviewerToken, { method: "PATCH" })).status, 403, "reviewer capability PATCH")
 })
 
 test("one kind passes its own door and no other", async () => {
   passed(await hit("review", reviewerToken), "reviewer review")
-  for (const door of ["prototype", "notebook", "rispec", "pde", "lineage", "inquiry", "foundation"]) {
+  for (const door of ["prototype", "notebook", "rispec", "capability", "pde", "lineage", "inquiry", "foundation"]) {
     const res = await hit(door, reviewerToken)
     assert.equal(res.status, 403, door)
   }

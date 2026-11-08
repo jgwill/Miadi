@@ -13,7 +13,7 @@
  */
 
 import { circlesHeldIn, episodeNodeId } from "@medicine-wheel/client";
-import { circleFromNode, circlesOf, membersOf } from "@medicine-wheel/community-identity";
+import { circleFromNode, circlesOf, mainCircleOf, membersOf } from "@medicine-wheel/community-identity";
 import { resolveEpisode } from "@miadi/inquiry-weave";
 import { mayWrite } from "@/lib/api-access";
 import { identityOf, may, wheelFailure } from "@/lib/identity";
@@ -23,6 +23,7 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 import { titleOf } from "@/lib/episode-title";
 import { EPISODE_PATH, type EpisodeWheelCircle, type EpisodeWheelView } from "@/lib/episode-wheel";
 import { episodeHiddenFromRequest } from "@/lib/chronicle-audience";
+import { mainCircleNames } from "@/lib/episode-main-circle";
 import { errorResponse, noStore, refOf, type RefRouteContext } from "../../shared";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,7 @@ export async function GET(request: Request, context: RefRouteContext) {
   const node_id = episodeNodeId(episodePath);
   const title = await titleOf(episodeDir);
   const episode = { path: episodePath, ...(episodeNumber !== undefined ? { number: episodeNumber } : {}), ...(title ? { title } : {}), node_id };
+  const names = mainCircleNames({ path: episodePath, number: episodeNumber, title });
 
   try {
     const reader = await identityOf(request);
@@ -66,6 +68,7 @@ export async function GET(request: Request, context: RefRouteContext) {
         circles: [],
         hosts: [],
         can: { register: writer && node === null, create_circle: false, freestanding: writer },
+        main: { circle_id: null, names, rename: false, open: false },
         truncated: false,
       } satisfies EpisodeWheelView);
     }
@@ -88,6 +91,7 @@ export async function GET(request: Request, context: RefRouteContext) {
       circleNodes.items.map(circleFromNode).filter((c): c is NonNullable<typeof c> => c !== null).map((c) => [c.id, c]),
     );
 
+    const main = mainCircleOf(episodePath, [...circles.values()]);
     const named = new Map<string, EpisodeWheelCircle>();
     for (const h of circlesHeldIn(ceremonies)) {
       const c = circles.get(h.circle_id);
@@ -97,6 +101,7 @@ export async function GET(request: Request, context: RefRouteContext) {
         active: c?.active ?? false,
         member: seats.has(h.circle_id),
         opened_for: c?.episode_path === episodePath,
+        main: main?.id === h.circle_id,
         gone: !c,
         ceremonies: h.ceremonies,
         open: h.open,
@@ -107,7 +112,7 @@ export async function GET(request: Request, context: RefRouteContext) {
       // A private circle is named to its members and admins only, and an inactive one likewise.
       // (A circle named above held a ceremony this reader may read, so naming it tells nothing new.)
       if (!seats.has(c.id) && !admin && (!c.is_public || !c.active)) continue;
-      named.set(c.id, { id: c.id, name: c.name, active: c.active, member: seats.has(c.id), opened_for: true, gone: false, ceremonies: 0, open: 0 });
+      named.set(c.id, { id: c.id, name: c.name, active: c.active, member: seats.has(c.id), opened_for: true, main: main?.id === c.id, gone: false, ceremonies: 0, open: 0 });
     }
 
     // Where this reader may hold a ceremony now: the same seat rule as POST /api/circles/[id]/ceremonies.
@@ -129,6 +134,8 @@ export async function GET(request: Request, context: RefRouteContext) {
       }))
       .sort((a, b) => Number(b.opened_for) - Number(a.opened_for) || Number(b.seated) - Number(a.seated) || a.name.localeCompare(b.name));
 
+    const createCircle = !me.startsWith("system:") && (await may(reader, "create_circles"));
+    const mainSeen = main && named.has(main.id) ? main : null;
     return noStore({
       episode,
       registered: held.node !== null,
@@ -138,8 +145,14 @@ export async function GET(request: Request, context: RefRouteContext) {
       hosts,
       can: {
         register: writer && held.node === null,
-        create_circle: !me.startsWith("system:") && (await may(reader, "create_circles")),
+        create_circle: createCircle,
         freestanding: writer,
+      },
+      main: {
+        circle_id: mainSeen?.id ?? null,
+        names,
+        rename: Boolean(mainSeen) && (admin || mainSeen!.facilitator_id === me || seats.get(mainSeen!.id) === "facilitator"),
+        open: !main && held.node !== null && createCircle,
       },
       truncated: held.truncated,
     } satisfies EpisodeWheelView);

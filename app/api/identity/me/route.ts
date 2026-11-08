@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circlesOf, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { audit, cookieToken, effectivePermissions, personByEmail, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
+import { circleFromNode, circlesOf, githubHandlePatch, normalizeGithubHandle, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { audit, cookieToken, effectivePermissions, personByEmail, personByGithubHandle, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 import { tierOfIdentity } from "@/lib/api-access";
 
@@ -59,13 +59,13 @@ export async function GET(request: Request) {
   }
 }
 
-/** Edit my own name or email. The role is not mine to change. */
+/** Edit my own name, email or GitHub handle. The role is not mine to change. */
 export async function PATCH(request: Request) {
   const gate = await requireIdentity(request);
   if (gate.response) return gate.response;
   const me = gate.identity.person;
   if (gate.identity.system) return NextResponse.json({ error: "A system token has no profile" }, { status: 403 });
-  let body: { name?: unknown; email?: unknown } = {};
+  let body: { name?: unknown; email?: unknown; github_handle?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -74,16 +74,21 @@ export async function PATCH(request: Request) {
   const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 120) : undefined;
   const email = body.email === null ? null : typeof body.email === "string" ? body.email.trim() : undefined;
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "email is not an address" }, { status: 400 });
-  if (name === undefined && email === undefined) return NextResponse.json({ error: "Nothing to change" }, { status: 400 });
+  // null or "" removes the handle (jgwill/Miadi#874).
+  const github = body.github_handle === null || body.github_handle === "" ? null : typeof body.github_handle === "string" ? normalizeGithubHandle(body.github_handle) ?? false : undefined;
+  if (github === false) return NextResponse.json({ error: "github_handle is not a GitHub handle" }, { status: 400 });
+  if (name === undefined && email === undefined && github === undefined) return NextResponse.json({ error: "Nothing to change" }, { status: 400 });
   try {
     const node = await wheel().nodes.get(me.id);
     if (!node) return NextResponse.json({ error: "You are not on the wheel anymore" }, { status: 404 });
     if (email && (await personByEmail(email, me.id))) return NextResponse.json({ error: `${email} already belongs to another person on the wheel` }, { status: 409 });
-    const metadata = { ...node.metadata };
+    if (github && (await personByGithubHandle(github, me.id))) return NextResponse.json({ error: `@${github} already belongs to another person on the wheel` }, { status: 409 });
+    let metadata = { ...node.metadata };
     if (email === null) delete metadata.email;
     else if (email) metadata.email = email;
+    if (github !== undefined) metadata = githubHandlePatch(github, metadata);
     const patched = await wheel().nodes.patch(me.id, { ...(name ? { name } : {}), metadata });
-    await audit(gate.identity, "person.updated", { type: "person", id: me.id }, { self: true, ...(name ? { name } : {}), ...(email !== undefined ? { email: email ?? null } : {}) }, request);
+    await audit(gate.identity, "person.updated", { type: "person", id: me.id }, { self: true, ...(name ? { name } : {}), ...(email !== undefined ? { email: email ?? null } : {}), ...(github !== undefined ? { github_handle: github } : {}) }, request);
     return NextResponse.json({ person: personFromNode(patched) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/me patch");

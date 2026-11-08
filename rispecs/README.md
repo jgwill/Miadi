@@ -248,6 +248,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`medicine-wheel/`](./medicine-wheel/) | Medicine Wheel ceremony specs (most moved to jgwill/medicine-wheel, see STATUS.md) |
 | [`memories/`](./memories/) | RAG vector store integration |
 | [`memory-spiral/`](./memory-spiral/) | Memory Spiral Architecture |
+| [`research-participant/`](./research-participant/) | An external research assistant under its own accountable seat, named for what it offers (jgwill/Miadi#976) |
 | [`memory-system/`](./memory-system/) | Project-scoped, cross-runtime memory: Claude Code evidence → Honcho (specification only, jgwill/Miadi#844) |
 | [`miadi-chronicle-dsl/`](./miadi-chronicle-dsl/) | `miadi-chronicle://` URI scheme and inline DSL |
 | [`miadi-code/`](./miadi-code/) | Miadi-Code: miadi-agent, dashboard, pde, stc |
@@ -265,6 +266,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`pde-orchestration-ceremony/`](./pde-orchestration-ceremony/) | PDE orchestration ceremony: Miadi ↔ miaco |
 | [`pde-web-ui/`](./pde-web-ui/) | PDE web UI dashboard |
 | [`plan-to-episode-pipeline/`](./plan-to-episode-pipeline/) | Plan-to-episode pipeline: episode registration |
+| [`podcast-dialogue/`](./podcast-dialogue/) | Podcast dialogue: several voices in one track, written from prompts in the ceremonial store (jgwill/Miadi#920) |
 | [`pr-reviewer-flow/`](./pr-reviewer-flow/) | PR reviewer flow |
 | [`stateloom-stage-embed/`](./stateloom-stage-embed/) | The stateloom stage in Miadi: a diagram an agent presents and a person marks, inside the episode (plan; marks counted on the card) |
 | [`stc-bot-monitoring/`](./stc-bot-monitoring/) | STC bot monitoring |
@@ -272,6 +274,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`stc-steering/`](./stc-steering/) | STC steering — Mino-Bimaadizi-Daa |
 | [`storytelling/`](./storytelling/) | Storytelling integration and lattice |
 | [`swarm/`](./swarm/) | Swarm (draft) |
+| [`terminal-session-addressing/`](./terminal-session-addressing/) | Terminal session addressing: a session cited by `miadi-tmux:`, followed back through a door (jgwill/Miadi#968) |
 | [`tide-runtime/`](./tide-runtime/) | Tide runtime (`ironsilk`, `tide` CLI, `/tide` cockpit) |
 | [`view-system/`](./view-system/) | View System: file viewer and raw content exposure |
 | [`voice-episode-binding/`](./voice-episode-binding/) | Voice–Episode Binding |

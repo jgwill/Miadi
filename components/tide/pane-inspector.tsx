@@ -7,7 +7,11 @@ import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
+import { ArrowDown, ArrowLeft, ArrowUp, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
+import { MissionBadge, type SessionMissions } from "./mission-badge"
+import { CopyChip } from "./copy-chip"
+import type { InspectorView } from "@/lib/tide-view-url"
 import { useTideIdentity } from "./use-tide-identity"
 import { isAgentBusy, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
 
@@ -26,8 +30,8 @@ export const PANE_INSPECTOR_CSS = `
 .tide-inspector { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; font-family: monospace; display: flex; flex-direction: column; }
 .tide-inspector__head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid #2a2a2a; background: #141414; border-radius: 12px 12px 0 0; }
 .tide-inspector__title { font-size: 13px; font-weight: 700; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tide-inspector__id { font-size: 11px; color: #6c6c6c; flex-shrink: 0; }
-.tide-inspector__cwd { color: #555; font-size: 11px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tide-inspector__id { font-size: 11px; color: #959595; flex-shrink: 0; }
+.tide-inspector__cwd { color: #8a8a8a; font-size: 11px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tide-inspector__body { padding: 12px 16px; flex: 1 1 auto; min-height: 0; position: relative; }
 /* One square button per action in the bar. */
 .tide-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 30px; height: 30px; padding: 0 6px; background: none; border: 1px solid #333; color: #a0a0a0; border-radius: 6px; cursor: pointer; font-size: 14px; line-height: 1; font-family: inherit; }
@@ -37,22 +41,36 @@ export const PANE_INSPECTOR_CSS = `
 .tide-spin { display: inline-block; animation: tide-spin 1s linear infinite; }
 @keyframes tide-spin { to { transform: rotate(360deg) } }
 .tide-pill { display: inline-flex; align-items: center; flex-shrink: 0; padding: 2px 9px; border-radius: 999px; border: 1px dashed #3a4a58; background: none; color: #7d93a6; font-family: inherit; font-size: 11px; cursor: pointer; }
-.tide-pill.is-set { border-style: solid; border-color: #8fb0c866; background: #8fb0c814; color: #a9c4d8; }
+.tide-pill.is-set { border-style: solid; border-color: #404040; color: #d0d0d0; }
+/* The team's name beside its id where the bar has room; a phone keeps the id alone (jgwill/Miadi#838). */
+.tide-team__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26ch; }
+@media (max-width: 760px) { .tide-team__name { display: none; } }
+/* Beside the list the bar is narrow too: the session's own name keeps the room, and the team its id (jgwill/Miadi#936). */
+@media (min-width: 761px) { .tide-inspector:not(.is-full) .tide-inspector__head { container-type: inline-size; } }
+@container (max-width: 640px) { .tide-team__name { display: none; } .tide-inspector__domain { white-space: nowrap; } }
 /* The panel under a bar button (copy targets, team). */
 .tide-pop { position: relative; display: inline-flex; flex-shrink: 0; }
-.tide-pop__panel { position: absolute; top: calc(100% + 6px); z-index: 70; min-width: 220px; max-width: min(360px, 86vw); background: #141414; border: 1px solid #3a3a3a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.6); padding: 8px; }
+.tide-pop__panel { position: absolute; top: calc(100% + 6px); z-index: 70; min-width: 280px; max-width: min(360px, 86vw); max-height: calc(100vh - 160px); overflow-y: auto; background: #141414; border: 1px solid #3a3a3a; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.6); padding: 8px; }
 .tide-pop__panel--end { right: 0; }
 .tide-pop__panel--start { left: 0; }
 .tide-pop__panel--up { top: auto; bottom: calc(100% + 6px); }
 .tide-pop__list { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .tide-pop__item { text-align: left; background: none; border: 1px solid #2a2a2a; color: #d0d0d0; border-radius: 6px; padding: 6px 9px; cursor: pointer; font-family: inherit; font-size: 11px; }
-.tide-pop__item[aria-pressed="true"] { border-color: #8fb0c880; color: #a9c4d8; }
+.tide-pop__item[aria-pressed="true"] { border-color: #d4a843; color: #f9f9f9; }
 .tide-pop__item:disabled { opacity: .6; cursor: default; }
-.tide-pop__key { color: #8fb0c8; }
+.tide-pop__item--icon { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
+.tide-pop__key { color: #d0d0d0; }
 .tide-pop__note { font-size: 10px; color: #8a8a8a; line-height: 1.5; word-break: break-word; }
 .tide-pop__fault { font-size: 11px; color: #ef4444; }
+.tide-pop__link { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; align-self: flex-start; font-size: 11px; color: #d4a843; text-decoration: none; padding: 0 4px; border-radius: 6px; }
+.tide-pop__link:hover { text-decoration: underline; }
+.tide-pop__start { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #d0d0d0; }
+.tide-pop__start > span:first-child { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-pop__list[data-tide-team-start] { width: min(400px, 86vw); }
+.tide-pop__panel:has([data-tide-team-start]) { max-width: min(420px, 92vw); }
+.tide-pop__note code { color: #c9b27a; }
 /* The bar's ⋯ menu: how the output is shown, read again, copy (jgwill/Miadi#838). */
-.tide-pop__label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #6c6c6c; margin-top: 2px; }
+.tide-pop__label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #959595; margin-top: 2px; }
 .tide-pop__row { display: flex; gap: 6px; }
 .tide-pop__row > .tide-pop__item { flex: 1 1 0; text-align: center; }
 .tide-pop__item[aria-pressed="false"] { color: #8a8a8a; }
@@ -104,7 +122,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-key:disabled { opacity: .6; cursor: default; }
 .tide-steer-input { width: 100%; box-sizing: border-box; background: #0e0e0e; border: 1px solid #333; border-radius: 10px; color: #f0f0f0; font-family: monospace; font-size: 13px; line-height: 1.45; padding: 9px 12px; resize: none; outline: none; min-height: 40px; }
 .tide-steer-input:focus { border-color: #d4a84366; }
-.tide-send { flex-shrink: 0; border: none; border-radius: 10px; padding: 0 16px; height: 40px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a2a2a; color: #8a8a8a; white-space: nowrap; }
+.tide-send { flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 10px; padding: 0 16px; height: 40px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a2a2a; color: #a0a0a0; white-space: nowrap; }
 .tide-send[data-ready="yes"] { background: #d4a843; color: #1c1c1c; }
 .tide-send:disabled { cursor: default; }
 .tide-preview { background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px 12px; }
@@ -119,12 +137,20 @@ export const PANE_INSPECTOR_CSS = `
 .tide-conv:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tide-conv .tide-scrollback { flex: 1 1 auto; min-height: 0; max-height: none; }
 .tide-annotate-wrap:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-/* Annotating is a chat too: the reply's parts scroll, the note box and deliver stay under them. */
+/* Annotating is a chat too: the reply's parts scroll, and the note box opens under
+   the part tapped, inside them. Under the parts: the folded review and deliver. */
 .tide-annotate { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .tide-annotate .annotate { flex: 1 1 auto; min-height: 0; }
 .tide-annotate .annotate > * { flex: 0 0 auto; }
 .tide-annotate .annotate-blocks { flex: 1 1 auto; min-height: 64px; max-height: none; overflow-y: auto; }
 .tide-annotate .annotate-box { max-height: 18vh; overflow-y: auto; }
+.tide-annotate .annotate-review-box:not([open]) { padding-top: 6px; padding-bottom: 6px; }
+/* The box under a part: "use selected words" and the signer share a line, the note and
+   the kind with mark take one each. */
+.tide-annotate .annotate-part > .annotate-composer { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+.tide-annotate .annotate-part > .annotate-composer > .annotate-note,
+.tide-annotate .annotate-part > .annotate-composer > .annotate-error,
+.tide-annotate .annotate-part > .annotate-composer > .annotate-author { flex: 1 1 100%; }
 /* The marks a part holds are beside it; an empty list box under the note only takes room. */
 .tide-annotate .annotate-box[data-annotate-marks]:not(:has(.annotate-mark)) { display: none; }
 /* Beside the list (desktop) the panel's height is set by where it starts
@@ -256,7 +282,9 @@ const HUMAN_LABEL: Record<string, string> = { prompt: "you", queued: "you · whi
 
 /** The keys the cockpit can press in a tmux pane: @miadi/tide's PANE_KEYS, mirrored for the browser bundle. */
 type PaneKeyName = "Up" | "Down" | "Enter"
-const KEY_GLYPH: Record<PaneKeyName, string> = { Up: "↑", Down: "↓", Enter: "⏎" }
+// lucide icons for the bar and the composer (skills/miadi-ui-signature: every action is an icon).
+const KEY_GLYPH: Record<PaneKeyName, LucideIcon> = { Up: ArrowUp, Down: ArrowDown, Enter: CornerDownLeft }
+const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true } as const
 
 /**
  * The agent's conversation as the transcript holds it. The screen view cannot
@@ -322,84 +350,26 @@ interface Notice {
 /** A notice that is not an error leaves after this long. */
 const NOTICE_MS = 4000
 
-/** Best-effort clipboard copy with a legacy execCommand fallback (file:// / http origins). */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    // fall through to legacy path
-  }
-  try {
-    const ta = document.createElement("textarea")
-    ta.value = text
-    ta.style.position = "fixed"
-    ta.style.opacity = "0"
-    document.body.appendChild(ta)
-    ta.select()
-    const ok = document.execCommand("copy")
-    document.body.removeChild(ta)
-    return ok
-  } catch {
-    return false
-  }
-}
-
-/**
- * Small copy-to-clipboard chip that flashes its result.
- *
- * Three states, not two. `copyText` already had a failure return that nothing
- * read: on a phone over a non-secure origin the clipboard API is absent AND the
- * execCommand fallback is blocked, so a tap did nothing and said nothing. A
- * silent no-op reads as "copied" to the person holding the phone, which is the
- * same species of lie as a 401 rendered as an empty list. It says so now.
- */
-function CopyChip({ label, value, title }: { label: string; value: string | undefined; title?: string }) {
-  const [state, setState] = useState<"idle" | "done" | "failed">("idle")
-  if (!value) return null
-  const done = state === "done"
-  const failed = state === "failed"
-  const tone = done ? "#4a9e5c" : failed ? "#ef4444" : null
-  return (
-    <button
-      className="tide-copychip"
-      title={title ?? value}
-      onClick={async () => {
-        const ok = await copyText(value)
-        setState(ok ? "done" : "failed")
-        setTimeout(() => setState("idle"), ok ? 1600 : 2600)
-      }}
-      style={{
-        display: "inline-flex", alignItems: "center", justifyContent: "center",
-        background: tone ? `${tone}22` : "#1a1a1a",
-        border: `1px solid ${tone ? `${tone}80` : "#333"}`,
-        color: tone ?? "#959595",
-        borderRadius: 6, padding: "3px 9px", cursor: "pointer",
-        fontFamily: "monospace", fontSize: 11, whiteSpace: "nowrap",
-        transition: "background .15s, border-color .15s, color .15s",
-      }}
-    >
-      <span aria-live="polite">
-        {done ? "✓ copied" : failed ? "copy blocked" : `⧉ ${label}`}
-      </span>
-    </button>
-  )
-}
-
 export interface PaneInspectorProps {
   target: InspectorTarget
   onClose: () => void
   /** GET /api/tide/teams, loaded by the page; the bar shows and changes this session's team. */
   teams?: TeamsAnswer | null
+  /** /api/missions by tmux session, loaded by the page; the bar links this session's missions (jgwill/Miadi#868). */
+  missions?: SessionMissions | null
   onTeamsChanged?: () => void
+  /** Open the cockpit's New session tab on a team, from the team badge. */
+  onNewSession?: (team: string) => void
   /** The page's pane list beside the inspector: the bar's first icon hides or shows it (desktop). */
   listCollapsed?: boolean
   onToggleList?: () => void
+  /** The view a bookmark asked for (lib/tide-view-url.ts), applied once, to the pane it arrived with. */
+  initialView?: InspectorView | null
+  /** Full screen, annotating and the reply part in focus, each time one changes, so the page keeps them in its URL. */
+  onViewChange?: (view: InspectorView) => void
 }
 
-export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, listCollapsed = false, onToggleList }: PaneInspectorProps) {
+export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -495,6 +465,8 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   const [annotating, setAnnotating] = useState(false)
   const [replyLoading, setReplyLoading] = useState(false)
   const [replyBlocks, setReplyBlocks] = useState(0)
+  // The reply part a person last tapped while annotating: the URL's `part`.
+  const [part, setPart] = useState<number | null>(null)
   const fetchReply = useCallback(async () => {
     if (!annotator.current) return
     setReplyLoading(true)
@@ -514,9 +486,20 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
       if (!loaded) void fetchReply()
     } else {
       setFull(fullBeforeAnnotate.current)
+      setPart(null)
     }
     setAnnotating(!annotating)
   }, [annotating, full, fetchReply])
+
+  // A bookmark's view, held until the pane-change reset below applies it, and the
+  // page told of every view after that (lib/tide-view-url.ts). This effect sits
+  // above that reset, so on the first render it still sees the view pending and
+  // keeps quiet instead of reporting the closed view the page would write over it.
+  const pendingView = useRef<InspectorView | null>(initialView)
+  useEffect(() => {
+    if (pendingView.current) return
+    onViewChange?.({ full, annotate: annotating, part: annotating ? part : null })
+  }, [full, annotating, part, onViewChange])
   // Follow the tail (declared above with stickToBottom). It runs again when full
   // screen or annotating changes the scroller's size, so the newest line stays in view.
   useEffect(() => {
@@ -634,7 +617,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   // does not touch state, so a reader scrolled up keeps their place.
   const following = !!follow && isFollowing(follow)
   useEffect(() => {
-    if (following || view !== "screen") return
+    if (following || annotating || view !== "screen") return
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
@@ -647,9 +630,11 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     }
     timer = setTimeout(tick, LIVE_PEEK_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [following, view, peekUrl])
+  }, [following, annotating, view, peekUrl])
+  // Not while annotating: the conversation is hidden then, and re-rendering it each
+  // time a working agent's transcript grows stalled the reply being marked on a phone.
   useEffect(() => {
-    if (following || view !== "dialogue" || isHerdr) return
+    if (following || annotating || view !== "dialogue" || isHerdr) return
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
@@ -663,7 +648,16 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     }
     timer = setTimeout(tick, LIVE_DIALOGUE_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [following, view, isHerdr, paneParam])
+  }, [following, annotating, view, isHerdr, paneParam])
+  // Back from annotating, the conversation is read at once instead of at the next poll.
+  const wasAnnotating = useRef(false)
+  useEffect(() => {
+    if (wasAnnotating.current && !annotating) {
+      if (view === "dialogue" && !isHerdr) void loadDialogue(true)
+      else if (view === "screen") void loadPeek()
+    }
+    wasAnnotating.current = annotating
+  }, [annotating, view, isHerdr, loadDialogue, loadPeek])
   // The agent's final words of the turn land after the last poll.
   useEffect(() => {
     if (follow?.phase === "done" && view === "dialogue") loadDialogue(true)
@@ -674,6 +668,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
   useEffect(() => {
     setPeek(null)
     setAnnotating(false)
+    setPart(null)
     setReplyBlocks(0)
     setNotice(null)
     setFollow(null)
@@ -684,7 +679,24 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     setView(isHerdr ? "screen" : "dialogue")
     loadPeek()
     loadDialogue()
-  }, [paneParam, isHerdr, loadPeek, loadDialogue])
+    // Back where the bookmark was: full screen, or annotating with its part in view.
+    // The reply is the agent's last one; when it has answered since, its part may not exist.
+    const linked = pendingView.current
+    pendingView.current = null
+    if (linked?.annotate && !isHerdr) {
+      fullBeforeAnnotate.current = true
+      setFull(true)
+      setAnnotating(true)
+      setPart(linked.part)
+      void (async () => {
+        await fetchReply()
+        await new Promise(resolve => requestAnimationFrame(resolve))
+        if (linked.part !== null && !annotator.current?.focusPart(linked.part)) setPart(null)
+      })()
+    } else if (linked?.full) {
+      setFull(true)
+    }
+  }, [paneParam, isHerdr, loadPeek, loadDialogue, fetchReply])
 
   // Single direct steer — no proposal/confirm dance. `submit` carries the Enter toggle.
   const sendSteer = useCallback(async () => {
@@ -783,12 +795,12 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
     }
     const t = target.pane.tmux_pane
     const literal = `tmux send-keys -l -t ${t} ${JSON.stringify(message || "…")}`
-    const submit = `tmux send-keys -t ${t} C-m`
+    const submit = `tmux send-keys -t ${t} Enter`
     return submitEnter ? [literal, submit] : [literal]
   })()
 
   const session = target.kind === "tmux" ? (resolved?.session_name ?? target.pane.session_name ?? null) : null
-  const sendLabel = steerLoading ? "…" : submitEnter ? "Send ⏎" : "Send"
+  const sendLabel = steerLoading ? "Sending" : "Send"
   // A phone's placeholder fits one line: the bar already names the pane.
   const placeholder = keyboard ? `Message ${displayTitle ?? displayId}…  Enter sends · Shift+Enter adds a line` : "Message…"
   const reading = peekLoading || dialogueLoading
@@ -813,7 +825,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
             title={listCollapsed ? "Show the pane list" : "Hide the pane list, give the conversation the width"}
             aria-label={listCollapsed ? "Show the pane list" : "Hide the pane list"}
           >
-            {listCollapsed ? "⇥" : "⇤"}
+            {listCollapsed ? <PanelLeftOpen {...ICON} /> : <PanelLeftClose {...ICON} />}
           </button>
         )}
         {displayTitle ? (
@@ -835,7 +847,8 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
         ) : (
           <span translate="no" className="tide-inspector__title" style={{ color: accent }}>{displayId}</span>
         )}
-        {target.kind === "tmux" && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} />}
+        {target.kind === "tmux" && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} onNewSession={onNewSession} />}
+        {target.kind === "tmux" && <MissionBadge session={session} missions={missions} />}
         {target.kind === "tmux" && (
           <span className="tide-inspector__domain">
             <DomainBadge domainId={target.pane.domain_id} confidence={target.pane.domain_confidence} />
@@ -849,13 +862,12 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
           onClick={readAgain}
           disabled={reading}
           className="tide-icon tide-inspector__tap tide-wide-only"
-          style={{ color: accent }}
           title="Read the pane again"
           aria-label="Read the pane again"
         >
-          <span className={reading ? "tide-spin" : undefined} aria-hidden="true">↻</span>
+          <span className={reading ? "tide-spin" : undefined} aria-hidden="true" style={{ display: "inline-flex" }}><RotateCw {...ICON} /></span>
         </button>
-        <PopMenu label={reading ? <span className="tide-spin" aria-hidden="true">↻</span> : "⋯"} title="Show, read again, copy" ariaLabel="View and copy">
+        <PopMenu label={reading ? <span className="tide-spin" aria-hidden="true" style={{ display: "inline-flex" }}><RotateCw {...ICON} /></span> : <Ellipsis {...ICON} />} title="Show, read again, copy" ariaLabel="View and copy">
           {close => (
             <div className="tide-pop__list">
               <div className="tide-pop__label">show</div>
@@ -869,7 +881,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                     title={dialogueError ?? "The whole conversation, read from the agent's transcript"}
                     onClick={() => { stickToBottom.current = true; setView("dialogue"); if (!dialogue) loadDialogue(); close() }}
                   >
-                    dialogue
+                    <MessagesSquare size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />dialogue
                   </button>
                   <button
                     type="button"
@@ -878,7 +890,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                     title="What the terminal shows now: one screenful for an agent's TUI"
                     onClick={() => { stickToBottom.current = true; setView("screen"); close() }}
                   >
-                    screen
+                    <Monitor size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />screen
                   </button>
                 </div>
               )}
@@ -890,11 +902,11 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                   title={wrapPeek ? "Long lines wrap to the panel width" : "Long lines run off and scroll sideways inside the panel"}
                   onClick={() => setWrapPeek(v => !v)}
                 >
-                  wrap long lines: {wrapPeek ? "on" : "off"}
+                  <WrapText size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />wrap long lines: {wrapPeek ? "on" : "off"}
                 </button>
               )}
               <button type="button" className="tide-pop__item" disabled={reading} onClick={() => { readAgain(); close() }}>
-                ↻ read the pane again
+                <RotateCw size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />read the pane again
               </button>
               <div className="tide-pop__label">copy</div>
               {target.kind === "tmux" && (
@@ -903,7 +915,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                   {annotator.current?.docId() && (
                     <CopyChip
                       label="review in a terminal"
-                      value={`11-plannotator-tmux-review.sh ${target.pane.tmux_pane} --from-file ${annotator.current.docId()}`}
+                      value={`plannotator-tmux-review ${target.pane.tmux_pane} --from-file ${annotator.current.docId()}`}
                       title="Finish the same review in a terminal"
                     />
                   )}
@@ -937,7 +949,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
           title={full ? "Leave full screen (Esc)" : "Full screen"}
           aria-label={full ? "Leave full screen" : "Full screen"}
         >
-          {full ? "⤡" : "⤢"}
+          {full ? <Minimize2 {...ICON} /> : <Maximize2 {...ICON} />}
         </button>
         <button
           type="button"
@@ -946,7 +958,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
           title="Close this pane"
           aria-label="Close this pane"
         >
-          ✕
+          <X {...ICON} />
         </button>
       </div>
 
@@ -1010,6 +1022,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
               onDelivered={beginFollow}
               replyEpoch={replyEpoch}
               following={isFollowing(follow)}
+              onPartChange={setPart}
             />
           </div>
         )}
@@ -1064,6 +1077,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
               title={submitEnter ? "Send the text, then press Enter" : "Type the text into the pane without Enter"}
               aria-label={submitEnter ? "Send and press Enter" : "Send without Enter"}
             >
+              {steerLoading ? <LoaderCircle size={16} aria-hidden className="tide-spin" /> : <Send size={16} aria-hidden />}
               {sendLabel}
             </button>
           </div>
@@ -1078,8 +1092,10 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                 aria-pressed
                 className="tide-viewtab tide-inspector__tap"
                 title="Back to the conversation; your marks stay"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
               >
-                ← conversation
+                <ArrowLeft size={14} strokeWidth={1.9} aria-hidden />
+                conversation
               </button>
               <button
                 type="button"
@@ -1087,8 +1103,10 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                 disabled={replyLoading}
                 className="tide-viewtab tide-inspector__tap"
                 title="Read the agent's last reply from its transcript"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
               >
-                {replyLoading ? "reading…" : "↺ fetch again"}
+                {replyLoading ? <LoaderCircle size={14} aria-hidden className="tide-spin" /> : <RotateCw size={14} strokeWidth={1.9} aria-hidden />}
+                {replyLoading ? "reading" : "fetch again"}
               </button>
             </>
           ) : (
@@ -1100,8 +1118,11 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                   aria-pressed={wantEnter}
                   onClick={() => setWantEnter(v => !v)}
                   title={wantEnter ? "Enter is pressed after the text, so the agent starts on it" : "The text is typed into the pane, not submitted"}
+                  style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
                 >
-                  + Enter
+                  {/* A setting, so a switch: the Enter key's own icon is only the key that presses Enter now. */}
+                  {wantEnter ? <ToggleRight size={16} strokeWidth={1.9} aria-hidden /> : <ToggleLeft size={16} strokeWidth={1.9} aria-hidden />}
+                  Enter
                 </button>
               )}
               {/* Answer an agent's question: move through its choices, then confirm.
@@ -1118,7 +1139,7 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                       title={k === "Enter" ? "Press Enter in the pane: confirm the agent's choice" : `Press ${k === "Up" ? "↑" : "↓"} in the pane: move through the agent's choices`}
                       aria-label={k === "Enter" ? "Press Enter" : k === "Up" ? "Press arrow up" : "Press arrow down"}
                     >
-                      {keyBusy === k ? "…" : KEY_GLYPH[k]}
+                      {(() => { const K = keyBusy === k ? LoaderCircle : KEY_GLYPH[k]; return <K size={15} strokeWidth={2} aria-hidden className={keyBusy === k ? "tide-spin" : undefined} /> })()}
                     </button>
                   ))}
                 </span>
@@ -1132,11 +1153,11 @@ export function PaneInspector({ target, onClose, teams = null, onTeamsChanged, l
                   title="Mark the agent's last reply, part by part, in full screen"
                   aria-label="Annotate the agent's last reply"
                 >
-                  ✎
+                  <PenLine {...ICON} />
                 </button>
               )}
               {/* Opens above its button, so showing the commands never moves the controls. */}
-              <PopMenu label="⋯" title="Clear, and the commands a send runs" ariaLabel="More for the message" drop="up">
+              <PopMenu label={<Ellipsis {...ICON} />} title="Clear, and the commands a send runs" ariaLabel="More for the message" drop="up">
                 {close => (
                   <div className="tide-pop__list">
                     <button

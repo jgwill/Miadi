@@ -56,10 +56,10 @@ test("normalizePaneTarget prefixes a bare index with % and leaves %-ids intact",
   assert.equal(normalizePaneTarget("  7 "), "%7")
 })
 
-test("buildSendKeysPlan: submit true yields a literal + C-m submit command", () => {
+test("buildSendKeysPlan: submit true yields a literal + Enter submit command", () => {
   const plan = buildSendKeysPlan("56", "hello", true)
   assert.deepEqual(plan.literal_command, ["send-keys", "-l", "-t", "%56", "hello"])
-  assert.deepEqual(plan.submit_command, ["send-keys", "-t", "%56", "C-m"])
+  assert.deepEqual(plan.submit_command, ["send-keys", "-t", "%56", "Enter"])
   assert.equal(plan.submitted, true)
   assert.equal(plan.target, "%56")
 })
@@ -83,8 +83,8 @@ test("sendKeys(submit:true) types the literal text then submits Enter twice — 
     const calls = readCalls(logPath)
     assert.equal(calls.length, 3)
     assert.deepEqual(calls[0], ["send-keys", "-l", "-t", "%56", "deploy now"])
-    assert.deepEqual(calls[1], ["send-keys", "-t", "%56", "C-m"])
-    assert.deepEqual(calls[2], ["send-keys", "-t", "%56", "C-m"])
+    assert.deepEqual(calls[1], ["send-keys", "-t", "%56", "Enter"])
+    assert.deepEqual(calls[2], ["send-keys", "-t", "%56", "Enter"])
     assert.equal(result.submitted, true)
     assert.equal(result.target, "%56")
     assert.ok(result.sent_at)
@@ -128,8 +128,8 @@ test("sendKeys defaults to submitting Enter when no option is given", async () =
     await sendKeys("7", "echo hi", { gate: openGate })
     const calls = readCalls(logPath)
     assert.equal(calls.length, 3)
-    assert.deepEqual(calls[1], ["send-keys", "-t", "%7", "C-m"])
-    assert.deepEqual(calls[2], ["send-keys", "-t", "%7", "C-m"])
+    assert.deepEqual(calls[1], ["send-keys", "-t", "%7", "Enter"])
+    assert.deepEqual(calls[2], ["send-keys", "-t", "%7", "Enter"])
   } finally {
     if (prev === undefined) delete process.env.TIDE_TMUX_BIN
     else process.env.TIDE_TMUX_BIN = prev

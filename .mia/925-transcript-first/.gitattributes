@@ -1,0 +1,2 @@
+# Proof hashes cover exact CRLF bytes; repository text normalization must not rewrite them.
+synthetic/*.md -text whitespace=cr-at-eol

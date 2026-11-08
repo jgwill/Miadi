@@ -42,6 +42,8 @@ import {
   EPISODE_FOUNDATION_SEGMENT,
 } from "./chronicle-dsl.js"
 import { foundationRoute, parseFoundationUri } from "./foundation-dsl.js"
+import { capabilityCitation, capabilityPageRoute, parseCapabilityUri } from "./capability-dsl.js"
+import { parseTmuxUri, tmuxCitation, tmuxOpenRoute } from "./tmux-dsl.js"
 
 // ---------------------------------------------------------------------------
 // OSC 8
@@ -940,5 +942,112 @@ export async function resolveFoundationRefForTerminal(
     open: doors[0]?.url ?? null,
     shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
     path,
+  }
+}
+
+export interface CapabilityRefResolveResult {
+  ok: boolean
+  uri: string
+  canonical: string
+  /** The address as a person cites it, with `//`. */
+  citation: string
+  owner: string
+  repo: string
+  kind: string
+  name: string
+  /** The capability's page on each front. */
+  destinations: Destination[]
+  open: string | null
+  shareable: string | null
+}
+
+/**
+ * Where a capability address opens: its page on each front this host knows.
+ * The page asks the registry, as the reader, what the capability is, which
+ * file and commit it was read from, and what consumes it. Nothing is fetched
+ * here: an address is opened, not proven, by a terminal.
+ */
+export function resolveCapabilityRefForTerminal(
+  uri: string,
+  options: { bases?: WebBases; prefer?: BaseKind } = {},
+): CapabilityRefResolveResult | null {
+  const parsed = parseCapabilityUri(uri)
+  if (!parsed) return null
+  const bases = options.bases ?? readWebBases()
+  const route = capabilityPageRoute(parsed)
+  const LABEL: Record<BaseKind, string> = { local: "local", internal: "tailnet", public: "public" }
+  const doors: Destination[] = []
+  for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+    const base = bases[kind]
+    if (base) doors.push({ kind: "room", base: kind, label: `capability·${LABEL[kind]}`, url: `${base.replace(/\/$/, "")}${route}` })
+  }
+  if (options.prefer) {
+    const prefer = options.prefer
+    doors.sort((a, b) => Number(b.base === prefer) - Number(a.base === prefer))
+  }
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    citation: capabilityCitation(parsed),
+    owner: parsed.owner,
+    repo: parsed.repo,
+    kind: parsed.kind,
+    name: parsed.name,
+    destinations: doors,
+    open: doors[0]?.url ?? null,
+    shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
+  }
+}
+
+export interface TmuxRefResolveResult {
+  ok: boolean
+  uri: string
+  canonical: string
+  /** The address as a person cites it, with `//`. */
+  citation: string
+  account: string
+  host: string
+  session: string
+  /** The open door on each front; the door decides who reaches the cockpit. */
+  destinations: Destination[]
+  open: string | null
+  shareable: string | null
+}
+
+/**
+ * Where a tmux address opens: the open door on each front this host knows.
+ * Nothing is run or fetched here: whether the session is alive is the cockpit's
+ * answer, not an address's.
+ */
+export function resolveTmuxRefForTerminal(
+  uri: string,
+  options: { bases?: WebBases; prefer?: BaseKind } = {},
+): TmuxRefResolveResult | null {
+  const parsed = parseTmuxUri(uri)
+  if (!parsed) return null
+  const bases = options.bases ?? readWebBases()
+  const route = tmuxOpenRoute(parsed)
+  const LABEL: Record<BaseKind, string> = { local: "local", internal: "tailnet", public: "public" }
+  const doors: Destination[] = []
+  for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+    const base = bases[kind]
+    if (base) doors.push({ kind: "room", base: kind, label: `tmux·${LABEL[kind]}`, url: `${base.replace(/\/$/, "")}${route}` })
+  }
+  if (options.prefer) {
+    const prefer = options.prefer
+    doors.sort((a, b) => Number(b.base === prefer) - Number(a.base === prefer))
+  }
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    citation: tmuxCitation(parsed),
+    account: parsed.account,
+    host: parsed.host,
+    session: parsed.session,
+    destinations: doors,
+    open: doors[0]?.url ?? null,
+    shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
   }
 }

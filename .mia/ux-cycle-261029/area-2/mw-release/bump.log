@@ -1,0 +1,389 @@
+Bumping patch for 35 lockstep workspace(s)...
+$ npm version patch --workspace src/brainstorming --workspace src/capabilities --workspace src/ceremonial-diary --workspace src/ceremony-protocol --workspace src/client --workspace src/community-identity --workspace src/community-review --workspace src/consent-lifecycle --workspace src/creative-orientation --workspace src/creative-problem-solving --workspace src/data-store --workspace src/data-store-postgres --workspace src/developer-repository-mapping --workspace src/episode-ui --workspace src/episode-vessel --workspace src/events --workspace src/fire-keeper --workspace src/gap-analysis --workspace src/github-ceremony --workspace src/graph-viz --workspace src/honcho --workspace src/importance-unit --workspace src/infra --workspace src/memory --workspace src/narrative-cluster --workspace src/narrative-engine --workspace src/ontology-core --workspace src/perception-layer --workspace src/prompt-decomposition --workspace src/relational-index --workspace src/relational-query --workspace src/session-reader --workspace src/storage-provider --workspace src/transformation-tracker --workspace src/ui-components --no-git-tag-version --no-workspaces-update
+
+@medicine-wheel/brainstorming
+v0.27.2
+@medicine-wheel/capabilities
+v0.27.2
+@medicine-wheel/ceremonial-diary
+v0.27.2
+@medicine-wheel/ceremony-protocol
+v0.27.2
+@medicine-wheel/client
+v0.27.2
+@medicine-wheel/community-identity
+v0.27.2
+@medicine-wheel/community-review
+v0.27.2
+@medicine-wheel/consent-lifecycle
+v0.27.2
+@medicine-wheel/creative-orientation
+v0.27.2
+@medicine-wheel/creative-problem-solving
+v0.27.2
+@medicine-wheel/data-store
+v0.27.2
+@medicine-wheel/data-store-postgres
+v0.27.2
+@medicine-wheel/developer-repository-mapping
+v0.27.2
+@medicine-wheel/episode-ui
+v0.27.2
+@medicine-wheel/episode-vessel
+v0.27.2
+@medicine-wheel/events
+v0.27.2
+@medicine-wheel/fire-keeper
+v0.27.2
+@medicine-wheel/gap-analysis
+v0.27.2
+@medicine-wheel/github-ceremony
+v0.27.2
+@medicine-wheel/graph-viz
+v0.27.2
+@medicine-wheel/honcho
+v0.27.2
+@medicine-wheel/importance-unit
+v0.27.2
+@medicine-wheel/infra
+v0.27.2
+@medicine-wheel/memory
+v0.27.2
+@medicine-wheel/narrative-cluster
+v0.27.2
+@medicine-wheel/narrative-engine
+v0.27.2
+@medicine-wheel/ontology-core
+v0.27.2
+@medicine-wheel/perception-layer
+v0.27.2
+@medicine-wheel/prompt-decomposition
+v0.27.2
+@medicine-wheel/relational-index
+v0.27.2
+@medicine-wheel/relational-query
+v0.27.2
+@medicine-wheel/session-reader
+v0.27.2
+@medicine-wheel/storage-provider
+v0.27.2
+@medicine-wheel/transformation-tracker
+v0.27.2
+@medicine-wheel/ui-components
+v0.27.2
+
+Tracking @medicine-wheel/mcp: 4.27.1 → 4.27.2 (suite 0.27.2)
+@medicine-wheel/mcp
+v4.27.2
+Lockstep versions:
+  @medicine-wheel/brainstorming: 0.27.2
+  @medicine-wheel/capabilities: 0.27.2
+  @medicine-wheel/ceremonial-diary: 0.27.2
+  @medicine-wheel/ceremony-protocol: 0.27.2
+  @medicine-wheel/client: 0.27.2
+  @medicine-wheel/community-identity: 0.27.2
+  @medicine-wheel/community-review: 0.27.2
+  @medicine-wheel/consent-lifecycle: 0.27.2
+  @medicine-wheel/creative-orientation: 0.27.2
+  @medicine-wheel/creative-problem-solving: 0.27.2
+  @medicine-wheel/data-store: 0.27.2
+  @medicine-wheel/data-store-postgres: 0.27.2
+  @medicine-wheel/developer-repository-mapping: 0.27.2
+  @medicine-wheel/episode-ui: 0.27.2
+  @medicine-wheel/episode-vessel: 0.27.2
+  @medicine-wheel/events: 0.27.2
+  @medicine-wheel/fire-keeper: 0.27.2
+  @medicine-wheel/gap-analysis: 0.27.2
+  @medicine-wheel/github-ceremony: 0.27.2
+  @medicine-wheel/graph-viz: 0.27.2
+  @medicine-wheel/honcho: 0.27.2
+  @medicine-wheel/importance-unit: 0.27.2
+  @medicine-wheel/infra: 0.27.2
+  @medicine-wheel/memory: 0.27.2
+  @medicine-wheel/narrative-cluster: 0.27.2
+  @medicine-wheel/narrative-engine: 0.27.2
+  @medicine-wheel/ontology-core: 0.27.2
+  @medicine-wheel/perception-layer: 0.27.2
+  @medicine-wheel/prompt-decomposition: 0.27.2
+  @medicine-wheel/relational-index: 0.27.2
+  @medicine-wheel/relational-query: 0.27.2
+  @medicine-wheel/session-reader: 0.27.2
+  @medicine-wheel/storage-provider: 0.27.2
+  @medicine-wheel/transformation-tracker: 0.27.2
+  @medicine-wheel/ui-components: 0.27.2
+
+Independently versioned (excluded from lockstep check):
+  @medicine-wheel/mcp: 4.27.2
+
+✅ All lockstep packages at same version
+
+Root package version: 0.27.1 → 0.27.2
+
+@medicine-wheel/mcp:
+  @medicine-wheel/ceremony-protocol: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/community-review: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/consent-lifecycle: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/creative-orientation: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/events: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/fire-keeper: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/gap-analysis: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/graph-viz: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/honcho: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/importance-unit: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/infra: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/memory: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/narrative-engine: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/prompt-decomposition: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/relational-index: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/relational-query: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/session-reader: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/transformation-tracker: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/mcp:
+  @medicine-wheel/ui-components: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/brainstorming:
+  @medicine-wheel/creative-orientation: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/capabilities:
+  @medicine-wheel/infra: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/capabilities:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/ceremonial-diary:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/ceremonial-diary:
+  @medicine-wheel/storage-provider: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/ceremony-protocol:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/client:
+  @medicine-wheel/memory: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/client:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/client:
+  @medicine-wheel/storage-provider: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/community-identity:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/community-review:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/community-review:
+  @medicine-wheel/ceremony-protocol: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/consent-lifecycle:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/consent-lifecycle:
+  @medicine-wheel/ceremony-protocol: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/creative-problem-solving:
+  @medicine-wheel/creative-orientation: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/data-store:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/data-store-postgres:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/developer-repository-mapping:
+  @medicine-wheel/capabilities: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/developer-repository-mapping:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/episode-ui:
+  @medicine-wheel/episode-vessel: ^0.27.1 → ^0.27.2 (devDependencies)
+
+@medicine-wheel/fire-keeper:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/fire-keeper:
+  @medicine-wheel/ceremony-protocol: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/gap-analysis:
+  @medicine-wheel/creative-orientation: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/github-ceremony:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/github-ceremony:
+  @medicine-wheel/storage-provider: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/graph-viz:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/honcho:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/honcho:
+  @medicine-wheel/memory: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/importance-unit:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/infra:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/narrative-cluster:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/narrative-engine:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/perception-layer:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/prompt-decomposition:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/relational-index:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/relational-query:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/storage-provider:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/transformation-tracker:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/transformation-tracker:
+  @medicine-wheel/ceremony-protocol: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/ui-components:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/ceremonial-diary: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/ceremony-protocol: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/community-identity: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/community-review: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/consent-lifecycle: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/creative-orientation: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/data-store: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/data-store-postgres: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/episode-ui: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/episode-vessel: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/events: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/fire-keeper: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/github-ceremony: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/graph-viz: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/honcho: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/importance-unit: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/mcp: ^4.27.1 → ^4.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/memory: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/narrative-cluster: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/narrative-engine: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/ontology-core: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/perception-layer: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/prompt-decomposition: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/relational-index: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/relational-query: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/session-reader: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/storage-provider: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/transformation-tracker: ^0.27.1 → ^0.27.2 (dependencies)
+
+@medicine-wheel/app:
+  @medicine-wheel/ui-components: ^0.27.1 → ^0.27.2 (dependencies)
+
+✅ Updated 89 dependency version(s)

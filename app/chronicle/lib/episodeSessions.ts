@@ -17,6 +17,7 @@
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { sessionJoins, type InventoryItem, type SessionJoin } from "@miadi/hooks-interpreter"
+import { missionLinkInputsOf, readMissionRecords } from "@miadi/llmops/missions"
 
 export function sessionDataRoot(env: NodeJS.ProcessEnv = process.env): string {
   return env.MIADI_SESSION_DIR?.trim() || env.CONDUCTOR_SESSION_ROOT?.trim() || "/src/_sessiondata"
@@ -64,6 +65,8 @@ export interface EpisodeSessionView {
   events: number
   /** The pane the session runs in now, or null when it is not running under this host's registries. */
   live: { tmux_session?: string; pane_id?: string; status?: string; updated_at?: string } | null
+  /** The missions it belongs to and how: received, signed, fork-of, named-after (jgwill/Miadi#868). */
+  missions?: Array<{ id: string; how: string; of?: string }>
   /** The session's inventory record, or absent when it has none. */
   record?: EpisodeSessionRecord
 }
@@ -123,6 +126,7 @@ function viewOf(join: SessionJoin, episodeFolder: string): EpisodeSessionView {
           ...(join.live.updated_at ? { updated_at: join.live.updated_at } : {}),
         }
       : null,
+    ...(join.missions?.length ? { missions: join.missions } : {}),
     ...(record ? { record } : {}),
   }
 }
@@ -132,7 +136,13 @@ export async function readEpisodeSessions(episodeFolder: string, env: NodeJS.Pro
   const inventory_from = sessionInventoryDir(env)
   const read_at = new Date().toISOString()
   try {
-    const joins = sessionJoins({ root, episode: episodeFolder, inventoryDir: inventory_from })
+    let missions: ReturnType<typeof missionLinkInputsOf> = []
+    try {
+      missions = missionLinkInputsOf(readMissionRecords())
+    } catch {
+      // without the records, a session still names the mission its own line records
+    }
+    const joins = sessionJoins({ root, episode: episodeFolder, inventoryDir: inventory_from, missions })
     const sessions = joins.map((j) => viewOf(j, episodeFolder)).sort((a, b) => ((a.first_seen ?? "") < (b.first_seen ?? "") ? -1 : (a.first_seen ?? "") > (b.first_seen ?? "") ? 1 : 0))
     return { sessions, read_from: root, inventory_from, read_at }
   } catch (error) {

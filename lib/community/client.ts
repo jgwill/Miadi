@@ -27,8 +27,8 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export type PersonStatus = "active" | "deactivated";
 /** `being`: what holds the seat, a person (`human`) or an agent (`agent`), jgwill/medicine-wheel#152. */
-export interface Person { id: string; name: string; role: Role; being?: "human" | "agent"; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; grants?: string[]; role_permissions?: string[]; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
-export interface Me { person: Person; role_label: string; permissions: string[]; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string }[] }
+export interface Person { id: string; name: string; role: Role; being?: "human" | "agent"; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; github_handle?: string; local_accounts?: { host: string; user: string }[]; grants?: string[]; role_permissions?: string[]; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
+export interface Me { person: Person; role_label: string; permissions: string[]; api_tier?: "write" | "read" | null; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string }[] }
 export interface Token { id: string; label: string; created_at: string; last_used_at?: string; revoked_at?: string }
 export type CircleType = "ongoing" | "seasonal" | "one_time";
 export interface CircleContainer { private_by_default: boolean; explicit_sharing_consent: boolean; hide_engagement_metrics: boolean }
@@ -52,7 +52,7 @@ export interface Invitation { code: string; circle_id: string; circle_ids?: stri
 /** What POST /api/circles/[id]/invite answers: the code, the link a QR carries, and the mail result when it was sent. */
 export interface Minted { invitation: Invitation; link: string; delivery: { sent: true; to: string; id: string } | { sent: false; to: string; reason: string } | null }
 /** What GET /api/identity/invitations/[code] shows a code holder before registering. `known_address`: the address it was sent to already belongs to a person, so they sign in instead. */
-export interface PublicInvitation { code: string; role: string; state: "open" | "revoked" | "expired" | "exhausted"; circle_name: string; circle_names?: string[]; invited_by_name?: string; intended_for?: string; expires_at?: string; has_email: boolean; known_address?: boolean }
+export interface PublicInvitation { code: string; role: string; state: "open" | "revoked" | "expired" | "exhausted"; circle_name: string; circle_names?: string[]; invited_by_name?: string; intended_for?: string; expires_at?: string; has_email: boolean; known_address?: boolean; activates?: boolean }
 export interface Ceremony { id: string; type: string; direction: string; intentions: string[]; participants: string[]; medicines_used: string[]; timestamp: string; episode_path?: string; episode_number?: number; circle_id?: string; closes?: string }
 
 export type ApiResult<T> = { ok: boolean; status: number; data: T & { error?: string; hint?: string } };
@@ -80,7 +80,7 @@ export function can(me: Me | null | undefined, permission: string): boolean {
 }
 
 export function initials(name: string): string {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+  return name.split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 }
 
 export function episodeNumberOf(path?: string): string | undefined {

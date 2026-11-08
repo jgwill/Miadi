@@ -121,6 +121,11 @@ test("an acceptance can make a Creative prompt version instead of a card, and be
   assert.deepEqual([last.kind, last.promptName, last.prompt], ["withdrawn", "miadiDesk-ep120-261021-check", "miadi-tracing:creative/prompt/miadiDesk-ep120-261021-check@1"])
   assert.equal(back.suggestions[1].decisions.length, 3, "the acceptance stays in the record")
   assert.deepEqual(validateDeskChange(made, back).errors, [])
+
+  // which version an acceptance made is not rewritten by a later save
+  const moved = structuredClone(made)
+  moved.suggestions[1].decisions[1].prompt = "miadi-tracing:creative/prompt/miadiDesk-ep120-261021-check@7"
+  assert.deepEqual(validateDeskChange(made, moved).errors.map((e) => e.code), ["decision_overwritten"])
 })
 
 test("only an acceptance is taken back, and a decision's prompt is a Creative version", () => {

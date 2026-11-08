@@ -123,7 +123,16 @@ span.mr-ref {
 
 a.mr-ref--chip:hover { background-color: var(--mr-hover-bg); }
 
+/* A long name with no break point (a tmux session spelled with _ alone) wraps anywhere rather than run past a phone's edge. */
+.mr-ref--chip .mr-ref__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .mr-ref__badge {
+  /* A long label wraps; the kind stays one word beside its glyph. */
+  flex: none;
+  white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 

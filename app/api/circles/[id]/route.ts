@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, circleNodePatch, CirclePatchSchema, invitationCircles, invitationState, membersOf, membershipEdge, personFromNode } from "@medicine-wheel/community-identity";
+import { holdsLastFacilitatorSeat } from "@/lib/miadi-factory";
 import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
@@ -44,7 +45,7 @@ export async function GET(request: Request, context: RouteContext) {
           invite: isFacilitator || (mine !== undefined && (await may(gate.identity, "invite_members"))),
           open_ceremony: circle.active && (isFacilitator || (mine !== undefined && (await may(gate.identity, "facilitate_ceremony")))),
           manage: isFacilitator,
-          leave: mine !== undefined && circle.facilitator_id !== me,
+          leave: mine !== undefined && circle.facilitator_id !== me && !holdsLastFacilitatorSeat(circle, memberships, me),
           delete: gate.identity.person.role === "admin" && ceremonies.items.length === 0,
         },
         invitations: isFacilitator ? open : { open: open.length },
@@ -81,6 +82,10 @@ export async function PATCH(request: Request, context: RouteContext) {
     const before = circleFromNode(node);
     if (!node || !before) return NextResponse.json({ error: `No circle ${id}` }, { status: 404 });
     const me = gate.identity.person;
+    // An episode's Root Circle is held by the Miadi Factory and opens through the episode's door, not by a patch.
+    if (parsed.data.episode_role === "main" && before.episode_role !== "main") {
+      return NextResponse.json({ error: "An episode's Root Circle opens through POST /api/chronicle/episodes/<ref>/circle" }, { status: 409 });
+    }
     const members = membersOf(id, (await wheel().edges.list({ limit: "all" })).items);
     const mayManage = me.role === "admin" || before.facilitator_id === me.id || members.some((m) => m.person_id === me.id && m.role === "facilitator");
     if (!mayManage) return NextResponse.json({ error: "Only the facilitator or an admin edits the circle" }, { status: 403 });

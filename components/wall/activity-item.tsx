@@ -62,7 +62,7 @@ export function ActivityItem({ item, ceremony, meId, showWhere = true, onChanged
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
           {ceremony && <DirectionMark direction={ceremony.direction} dotOnly />}
-          <div className="min-w-0 flex-[1_1_16rem] text-sm">
+          <div className="min-w-0 flex-[1_1_16rem] text-sm [overflow-wrap:anywhere]">
             <p>
               {item.kind === "opened" ? (
                 <>{ceremony && ceremony.type !== "opening" ? ceremonyTypeLabel(ceremony.type) : "A ceremony"} opened{ceremony ? ` in the ${ceremony.direction}` : ""}{ceremony?.circle_name ? <>, in <strong>{ceremony.circle_name}</strong></> : null}</>
@@ -95,7 +95,7 @@ export function ActivityItem({ item, ceremony, meId, showWhere = true, onChanged
             <span className="text-muted-foreground">wrote a {e.entryType} in the diary · {phaseLabel(e.phase)}</span>
             <span className="ml-auto text-xs text-muted-foreground"><WhenLabel iso={e.timestamp} /></span>
           </p>
-          <Clamp maxRem={10}><p className="whitespace-pre-wrap text-sm leading-relaxed">{e.content}</p></Clamp>
+          <Clamp maxRem={10}><p className="whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]">{e.content}</p></Clamp>
           <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
             <Button size="sm" variant="ghost" className={action} onClick={() => onOpenDiary(item.ceremony_id)}>
               <BookOpen aria-hidden="true" />{ceremony?.can.diary ? "Read and write the diary" : "Read the diary"}
