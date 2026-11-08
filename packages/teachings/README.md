@@ -44,6 +44,18 @@ Later lines point at a request's `at`:
 reads: `owed`, `heard`, a stage, or `answered` when the teaching is in the section (its `request:` key names the
 request, or a stage line named the file written). `REQUEST_STATE_LABEL` has the words for each.
 
+## What an answer to a teaching is
+
+The practice the first teaching teaches, done on the teaching: a reader answers one paragraph "makes sense" or
+"does not make sense", with a note. One JSON line in `teachings/<slug>.answers.jsonl` beside the teaching: `at`,
+`person`, `teaching`, `paragraph` (from 0), `quote` (the paragraph's first 120 characters when answered),
+`stance`, `note`, `how`. A later `said` line records what the circle heard. `tallyAnswers` counts a person's
+latest answer per paragraph, and only while the paragraph still begins with the words they answered: a revised
+paragraph starts again, and earlier answers are counted apart. The factory's door is `POST /api/teachings/answers`.
+
+For the teacher: read the notes on a paragraph (`readParagraphAnswers`), revise it in the teaching's file, have it
+spoken again, and the answers start fresh on the new wording.
+
 ## Usage
 
 ```ts

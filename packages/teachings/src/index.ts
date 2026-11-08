@@ -431,3 +431,132 @@ export function requestStates(requests: TeachingRequest[], teachings: Teaching[]
       return { ...r, state: r.circle?.state === "spoken" ? ("heard" as const) : ("owed" as const) }
     })
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Answers to a teaching, paragraph by paragraph: the practice the first teaching teaches, done on the teaching.
+// A reader answers a paragraph "makes sense" or "does not make sense", with a note. The answers are kept exact in
+// `teachings/<slug>.answers.jsonl` beside the teaching, and the teacher revises the paragraph from them.
+
+export const ANSWER_STANCES = ["makes-sense", "does-not-make-sense"] as const
+export type AnswerStance = (typeof ANSWER_STANCES)[number]
+export const ANSWER_STANCE_LABEL: Record<AnswerStance, string> = { "makes-sense": "Makes sense", "does-not-make-sense": "Does not make sense" }
+export const isAnswerStance = (value: unknown): value is AnswerStance => typeof value === "string" && (ANSWER_STANCES as readonly string[]).includes(value)
+
+export const NOTE_MAX = 2000
+/** How much of a paragraph is kept with an answer, so an answer to a paragraph that was since revised is told apart. */
+export const QUOTE_LENGTH = 120
+
+export type ParagraphAnswer = {
+  at: string
+  person: { id: string; name: string }
+  /** The teaching's slug. */
+  teaching: string
+  /** The paragraph's index, from 0. */
+  paragraph: number
+  /** The paragraph's first words when it was answered. */
+  quote: string
+  stance: AnswerStance
+  note?: string
+  how: "typed" | "dictated"
+  /** What the circle answered, folded in from a later `said` line. */
+  circle?: CircleHeard
+}
+
+export const quoteOf = (paragraph: string) => paragraph.slice(0, QUOTE_LENGTH)
+export const answersFile = (episodeDir: string, slug: string) => join(episodeDir, TEACHINGS_FOLDER, `${slug}.answers.jsonl`)
+
+/** An answer as it will be kept, or the reason it is refused. The note is kept exact. */
+export function paragraphAnswer(
+  input: { paragraph?: unknown; stance?: unknown; note?: unknown; how?: unknown },
+  teaching: Pick<Teaching, "slug" | "paragraphs">,
+  person: { id: string; name: string },
+  at = new Date(),
+): { answer: ParagraphAnswer } | { refused: string } {
+  const paragraph = typeof input.paragraph === "number" ? input.paragraph : Number.NaN
+  if (!Number.isInteger(paragraph) || paragraph < 0 || paragraph >= teaching.paragraphs.length) return { refused: "That paragraph is not in this teaching." }
+  if (!isAnswerStance(input.stance)) return { refused: "Answer makes sense or does not make sense." }
+  const note = typeof input.note === "string" ? input.note : ""
+  if (note.length > NOTE_MAX) return { refused: `A note is at most ${NOTE_MAX} characters.` }
+  return {
+    answer: {
+      at: at.toISOString(),
+      person,
+      teaching: teaching.slug,
+      paragraph,
+      quote: quoteOf(teaching.paragraphs[paragraph]),
+      stance: input.stance,
+      ...(note.trim() ? { note } : {}),
+      how: input.how === "dictated" ? "dictated" : "typed",
+    },
+  }
+}
+
+/** Append one line, an answer or a `said` line, beside the teaching, and answer the file's path. */
+export function keepParagraphAnswer(episodeDir: string, slug: string, line: ParagraphAnswer | SaidLine): string {
+  const dir = join(episodeDir, TEACHINGS_FOLDER)
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+  const file = answersFile(episodeDir, slug)
+  appendFileSync(file, `${JSON.stringify(line)}\n`)
+  return file
+}
+
+/** The answers kept beside a teaching, oldest first, each with what the circle answered. A line that does not parse is skipped. */
+export function readParagraphAnswers(episodeDir: string, slug: string): ParagraphAnswer[] {
+  const file = answersFile(episodeDir, slug)
+  if (!existsSync(file)) return []
+  const answers: ParagraphAnswer[] = []
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    if (!line.trim()) continue
+    let v: Record<string, unknown>
+    try {
+      v = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (!v || typeof v !== "object") continue
+    if (typeof v.at === "string" && typeof v.paragraph === "number" && isAnswerStance(v.stance) && v.person) answers.push(v as unknown as ParagraphAnswer)
+    else if (typeof v.said === "string" && v.circle) {
+      const answer = answers.find((a) => a.at === v.said)
+      if (answer) answer.circle = v.circle as CircleHeard
+    }
+  }
+  return answers
+}
+
+export type ParagraphTally = {
+  paragraph: number
+  makesSense: number
+  doesNotMakeSense: number
+  /** The notes people left on this paragraph as it reads now, newest first. */
+  notes: { person: string; stance: AnswerStance; note: string; at: string }[]
+  /** The reader's own answer to this paragraph as it reads now. */
+  mine?: AnswerStance
+  /** Answers given to an earlier wording of this paragraph. */
+  earlier: number
+}
+
+/**
+ * One tally per paragraph. A person's latest answer to a paragraph counts, and only while the paragraph still
+ * begins with the words they answered: a revised paragraph starts again, and the earlier answers are counted apart.
+ */
+export function tallyAnswers(answers: ParagraphAnswer[], paragraphs: string[], readerId?: string): ParagraphTally[] {
+  const latest = new Map<string, ParagraphAnswer>()
+  for (const a of answers) latest.set(`${a.person.id}\u0000${a.paragraph}`, a)
+  return paragraphs.map((text, paragraph) => {
+    const quote = quoteOf(text)
+    const here = [...latest.values()].filter((a) => a.paragraph === paragraph)
+    const current = here.filter((a) => a.quote === quote)
+    const mine = readerId ? current.find((a) => a.person.id === readerId)?.stance : undefined
+    return {
+      paragraph,
+      makesSense: current.filter((a) => a.stance === "makes-sense").length,
+      doesNotMakeSense: current.filter((a) => a.stance === "does-not-make-sense").length,
+      notes: current
+        .filter((a) => a.note)
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .map((a) => ({ person: a.person.name, stance: a.stance, note: a.note as string, at: a.at })),
+      ...(mine ? { mine } : {}),
+      earlier: here.length - current.length,
+    }
+  })
+}

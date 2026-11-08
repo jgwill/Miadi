@@ -6,9 +6,11 @@ import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { findTeaching, listTeachings, markTerms, relatedTeachings } from "@/packages/teachings/src/index"
+import path from "node:path"
+import { findTeaching, listTeachings, markTerms, readParagraphAnswers, relatedTeachings, tallyAnswers } from "@/packages/teachings/src/index"
 import { episodeAddress, episodeHref, FACTS, ICON, SectionTitle, TeachingRow, TermChips, termHref } from "../../components"
 import { episodeTitle, teachingsRoot } from "../../lib/teachings"
+import { ParagraphAnswers } from "../../paragraph-answers"
 import { RequestBox } from "../../request-box"
 
 export const dynamic = "force-dynamic"
@@ -39,6 +41,8 @@ export default async function TeachingPage({ params }: Context) {
   const hostTitle = episodeTitle(t.episode)
   const marked = new Set<string>()
   const paragraphs = t.paragraphs.map((p) => markTerms(p, t.explains, marked))
+  const tallies = tallyAnswers(readParagraphAnswers(path.join(root, t.episode), t.slug), t.paragraphs, identity.person.id)
+  const answerEpisode = t.episodeNumber !== undefined ? String(t.episodeNumber) : t.episode
   const facts = { ...FACTS, fontFamily: FONT_MONO } as const
   return (
     <main style={{ margin: "0 auto", maxWidth: 760, padding: "24px 16px 64px" }}>
@@ -70,9 +74,13 @@ export default async function TeachingPage({ params }: Context) {
         </p>
       )}
 
+      <p style={{ color: PALETTE.textDim, fontSize: 14, lineHeight: 1.5, margin: "0 0 14px" }}>
+        Under each paragraph, say whether it makes sense to you. If it does not, say what is not clear: Miette reads your note and revises the paragraph.
+      </p>
       <article style={{ color: PALETTE.text, fontSize: 17, lineHeight: 1.65 }}>
         {paragraphs.map((parts, i) => (
-          <p key={i} style={{ margin: "0 0 14px" }}>
+          <div key={i}>
+          <p style={{ margin: "0 0 14px" }}>
             {parts.map((part, j) =>
               part.term ? (
                 <Link
@@ -88,6 +96,8 @@ export default async function TeachingPage({ params }: Context) {
               ),
             )}
           </p>
+          <ParagraphAnswers episode={answerEpisode} slug={t.slug} tally={tallies[i]} />
+          </div>
         ))}
       </article>
 

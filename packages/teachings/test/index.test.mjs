@@ -280,3 +280,49 @@ test("requestStates: answered by a teaching's request key, heard by the circle, 
   assert.equal(states[5].host, "2026-11-01-episode-568-x")
   assert.deepEqual(requestStates([], []), [])
 })
+
+// ── answers to a teaching, paragraph by paragraph ──
+import { answersFile as _answersFile, keepParagraphAnswer, paragraphAnswer, readParagraphAnswers, tallyAnswers } from "../dist/index.js"
+
+test("paragraphAnswer refuses a paragraph outside the teaching, an unknown stance and a long note, and keeps the note exact", () => {
+  const t = { slug: "closing-a-cycle", paragraphs: ["First paragraph.", "Second paragraph."] }
+  const p = { id: "p1", name: "Guillaume" }
+  assert.ok("refused" in paragraphAnswer({ paragraph: 2, stance: "makes-sense" }, t, p))
+  assert.ok("refused" in paragraphAnswer({ paragraph: 1.5, stance: "makes-sense" }, t, p))
+  assert.ok("refused" in paragraphAnswer({ paragraph: 0, stance: "maybe" }, t, p))
+  assert.ok("refused" in paragraphAnswer({ paragraph: 0, stance: "makes-sense", note: "x".repeat(2001) }, t, p))
+  const made = paragraphAnswer({ paragraph: 1, stance: "does-not-make-sense", note: "  what is a turn?  ", how: "dictated" }, t, p, new Date("2026-11-07T00:00:00Z"))
+  assert.equal(made.answer.note, "  what is a turn?  ")
+  assert.equal(made.answer.quote, "Second paragraph.")
+  assert.equal(made.answer.how, "dictated")
+})
+
+test("answers are kept beside the teaching, folded with what the circle said, and tallied by the latest answer per person", () => {
+  const dir = mkdtempSync(join(tmpdir(), "teaching-answers-"))
+  try {
+    const t = { slug: "closing-a-cycle", paragraphs: ["First paragraph.", "Second paragraph."] }
+    const a = { id: "a", name: "A" }
+    const b = { id: "b", name: "B" }
+    const one = paragraphAnswer({ paragraph: 0, stance: "does-not-make-sense", note: "unclear" }, t, a, new Date("2026-11-07T01:00:00Z")).answer
+    keepParagraphAnswer(dir, t.slug, one)
+    keepParagraphAnswer(dir, t.slug, { said: one.at, at: "2026-11-07T01:00:01Z", circle: { state: "spoken", ceremony: "miadi-ceremony:c", entry: "e" } })
+    keepParagraphAnswer(dir, t.slug, paragraphAnswer({ paragraph: 0, stance: "makes-sense" }, t, a, new Date("2026-11-07T02:00:00Z")).answer)
+    keepParagraphAnswer(dir, t.slug, paragraphAnswer({ paragraph: 0, stance: "does-not-make-sense", note: "why?" }, t, b, new Date("2026-11-07T03:00:00Z")).answer)
+    writeFileSync(_answersFile(dir, t.slug), readFileSync(_answersFile(dir, t.slug), "utf8") + "not json\n")
+    const answers = readParagraphAnswers(dir, t.slug)
+    assert.equal(answers.length, 3)
+    assert.equal(answers[0].circle.state, "spoken")
+    const [first, second] = tallyAnswers(answers, t.paragraphs, "a")
+    assert.equal(first.makesSense, 1)
+    assert.equal(first.doesNotMakeSense, 1)
+    assert.equal(first.mine, "makes-sense")
+    assert.deepEqual(first.notes.map((n) => n.note), ["why?"])
+    assert.equal(second.makesSense + second.doesNotMakeSense, 0)
+    const revised = tallyAnswers(answers, ["First paragraph, revised.", "Second paragraph."], "a")
+    assert.equal(revised[0].makesSense + revised[0].doesNotMakeSense, 0)
+    assert.equal(revised[0].earlier, 2)
+    assert.equal(revised[0].mine, undefined)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
