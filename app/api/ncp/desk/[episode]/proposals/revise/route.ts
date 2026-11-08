@@ -16,12 +16,13 @@
 // The instruction is the author's, kept in their decision's note. The
 // revised words stay the reviser's, in the suggestion record; nothing becomes
 // a revision of the author's cards (P3). Ref: jgwill/Miadi#780.
-import Anthropic from "@anthropic-ai/sdk"
+import type Anthropic from "@anthropic-ai/sdk"
 import { currentRevision, decideSuggestion, proposeSuggestion, standingDecision, SURFACES, type AuthorsDesk, type Suggestion } from "@miadi/authors-desk"
 import { apiKey, liveDisabled } from "@/app/ncp/lib/agent-turn"
 import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
 import { DeskError, landDesk, readDesk, resolveDeskEpisode, updateDesk } from "@/app/ncp/desk/lib/desk-store"
 import { proposalsFor, suggestionOfGroup, type ProposalFile, type ProposedGroup } from "@/app/ncp/desk/lib/proposals"
+import { createMessage } from "@/lib/llm-gateway"
 
 export const dynamic = "force-dynamic"
 
@@ -65,7 +66,7 @@ const LANGUAGE_RULES = {
 } as const
 type RevisionLanguage = keyof typeof LANGUAGE_RULES
 
-async function revise(input: { desk: AuthorsDesk | null; file: ProposalFile; group: ProposedGroup; instruction: string; minor: boolean; previous?: string; language: RevisionLanguage }) {
+async function revise(input: { episode: string; desk: AuthorsDesk | null; file: ProposalFile; group: ProposedGroup; instruction: string; minor: boolean; previous?: string; language: RevisionLanguage }) {
   const system = [
     "You revise a proposal that arrived at an author's desk, at the author's instruction.",
     "The author is writing a story. The desk below holds what they wrote; use it to make the proposal fit their story.",
@@ -87,8 +88,11 @@ async function revise(input: { desk: AuthorsDesk | null; file: ProposalFile; gro
     "THE AUTHOR'S INSTRUCTION",
     input.instruction,
   ].join("\n")
-  const client = new Anthropic({ apiKey: apiKey() })
-  const response = await client.messages.create({ model: MODEL, max_tokens: 4000, system, messages: [{ role: "user", content: prompt }] })
+  const { message: response } = await createMessage(
+    apiKey(),
+    { model: MODEL, max_tokens: 4000, system, messages: [{ role: "user", content: prompt }] },
+    { name: "ncp-desk-revise-proposal", tags: ["ncp", "desk"], metadata: { episode: input.episode } },
+  )
   const text = response.content
     .filter((block): block is Anthropic.TextBlock => block.type === "text")
     .map((block) => block.text)
@@ -148,7 +152,7 @@ export async function POST(request: Request, { params }: Context) {
     const existing = revisionsOf(current, group)
     const previous = existing.filter((s) => standingDecision(s)?.kind !== "declined").at(-1)
     const language: RevisionLanguage = body?.language === "fr" || body?.language === "en" ? body.language : "instruction"
-    const text = await revise({ desk: current, file, group, instruction, minor: action === "minor", previous: previous?.text, language })
+    const text = await revise({ episode: ref, desk: current, file, group, instruction, minor: action === "minor", previous: previous?.text, language })
     // The id comes from the desk as it is when the revision is kept, so a concurrent ask never collides (review F5).
     let id = ""
     const stored = updateDesk(episode, caller.key, (desk) => {

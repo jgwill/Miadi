@@ -15,12 +15,13 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { promisify } from "node:util"
-import Anthropic from "@anthropic-ai/sdk"
+import type Anthropic from "@anthropic-ai/sdk"
 import { resolveEpisodeDir } from "@miadi/episode-vessel"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
 import { apiKey } from "@/app/ncp/lib/agent-turn"
 import { deskCaller, deskErrorResponse, noStore } from "@/app/ncp/desk/lib/caller"
 import { DeskError, resolveDeskEpisode } from "@/app/ncp/desk/lib/desk-store"
+import { createMessage } from "@/lib/llm-gateway"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -54,23 +55,26 @@ function captureId(capturesDir: string): string {
   throw new DeskError(409, "No free capture id in the next minute; try again.")
 }
 
-async function transcribe(bytes: Buffer, mediaType: string): Promise<string> {
-  const client = new Anthropic({ apiKey: apiKey() })
-  const response = await client.messages.create({
-    model: MODEL,
-    max_tokens: 4000,
-    system:
-      "You transcribe one photographed handwritten page for its author. Write exactly what is written, in its language, with its line breaks. Do not correct, translate, summarise or complete anything. Mark a word you cannot read as [?]. Note a drawing or diagram in one bracketed line, such as [a sketch of a circle with four arrows]. Answer with the transcription only.",
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: mediaType as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: bytes.toString("base64") } },
-          { type: "text", text: "Transcribe this page." },
-        ],
-      },
-    ],
-  })
+async function transcribe(bytes: Buffer, mediaType: string, episode: string): Promise<string> {
+  const { message: response } = await createMessage(
+    apiKey(),
+    {
+      model: MODEL,
+      max_tokens: 4000,
+      system:
+        "You transcribe one photographed handwritten page for its author. Write exactly what is written, in its language, with its line breaks. Do not correct, translate, summarise or complete anything. Mark a word you cannot read as [?]. Note a drawing or diagram in one bracketed line, such as [a sketch of a circle with four arrows]. Answer with the transcription only.",
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: mediaType as "image/jpeg" | "image/png" | "image/webp" | "image/gif", data: bytes.toString("base64") } },
+            { type: "text", text: "Transcribe this page." },
+          ],
+        },
+      ],
+    },
+    { name: "ncp-desk-transcribe-page", tags: ["ncp", "desk"], metadata: { episode } },
+  )
   return response.content
     .filter((block): block is Anthropic.TextBlock => block.type === "text")
     .map((block) => block.text)
@@ -124,13 +128,13 @@ export async function POST(request: Request, { params }: Context) {
     else if (!caller.agentLive && !caller.sharedWriter) reason = "Transcribing calls a model: it needs “Ask the story agents”. The photo is kept, and you can write from it."
     else {
       try {
-        if (bytes.length <= READ_BYTES) transcription = await transcribe(bytes, mediaType)
+        if (bytes.length <= READ_BYTES) transcription = await transcribe(bytes, mediaType, ref)
         else {
           // A large photo is read from a reduced copy; the page kept is the full one.
           const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "miadi-page-"))
           try {
             await toJpeg(path.join(dir, filename), path.join(tmp, "read.jpg"))
-            transcription = await transcribe(fs.readFileSync(path.join(tmp, "read.jpg")), "image/jpeg")
+            transcription = await transcribe(fs.readFileSync(path.join(tmp, "read.jpg")), "image/jpeg", ref)
           } finally {
             fs.rmSync(tmp, { recursive: true, force: true })
           }

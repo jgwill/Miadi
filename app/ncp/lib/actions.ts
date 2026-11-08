@@ -191,6 +191,8 @@ export async function askAgent(input: {
   message: string
   history?: AgentTurn[]
   personas?: PersonaId[]
+  /** The conversation this turn belongs to. */
+  sessionId?: string
   /** False asks for the prompt instead of an answer. */
   live?: boolean
 }): Promise<ActionResult<AgentAnswer>> {
@@ -221,6 +223,7 @@ export async function askAgent(input: {
         message: input.message,
         history: input.history,
         personas: input.personas,
+        sessionId: input.sessionId,
         wantsLive: input.live !== false,
         blocked,
       }),
