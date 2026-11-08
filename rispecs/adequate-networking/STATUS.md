@@ -1,6 +1,6 @@
 # Adequate Networking — Status
 
-**As of**: 2026-08-15
+**As of**: 2026-08-15, one line amended 2026-11-07
 **Host measured**: `eury` (from the `gmusic` account)
 **Episode**: `miadi-chronicle://2026-06-24-episode-090-networking-ceremonies`
 **Upstream repo**: `jgwill/gaia` — commit `42709c0`
@@ -46,7 +46,10 @@ wrote this file. Nothing is recalled.
 - The gateway's loopback proxies (SOCKS5 `127.0.0.1:1055`, HTTP `127.0.0.1:1056`)
   are documented in `/opt/gaia/tailnet-gateway/CLAUDE.md`. The working ssh path
   proves a SOCKS route end to end; the listener addresses were not queried.
-- No mightyeagle package has been tested against a name published this way.
+- ~~No mightyeagle package has been tested against a name published this way.~~
+  Superseded 2026-11-07: the :3335 app on eury reaches gaia's Redis as
+  `red.tail3b11eb.ts.net`. What it uses, how, and what is still open:
+  `./eury-platform-remote-services.md`.
 
 ### Superseded
 
