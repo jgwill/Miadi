@@ -7,7 +7,8 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { useAppPathname } from "@/lib/use-app-pathname"
 import { CircleDot, CirclePause, Database, Flame, Hammer, LoaderCircle, Play, Route, ToggleLeft, ToggleRight, TriangleAlert, X, type LucideIcon } from "lucide-react"
 import { BarPanel } from "@/components/nav/bar-panel"
 import { useViewer } from "@/components/nav/viewer"
@@ -197,7 +198,7 @@ export function ForgeStateMark() {
  */
 export function ForgeAutoRefresh() {
   const { open } = useContext(ForgeContext)
-  const pathname = usePathname()
+  const pathname = useAppPathname()
   const [enabled, setEnabled] = useState(false)
   const here = pathname === "/forge"
 

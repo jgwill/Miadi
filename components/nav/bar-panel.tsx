@@ -9,7 +9,7 @@
  */
 
 import { useCallback, useEffect, useId, useRef, useState, type MouseEventHandler, type ReactNode, type RefObject } from "react"
-import { usePathname } from "next/navigation"
+import { useAppPathname } from "@/lib/use-app-pathname"
 import { cn } from "@/lib/utils"
 
 export interface BarPanelButtonProps {
@@ -35,7 +35,7 @@ export function BarPanel({
   onOpenChange?: (open: boolean) => void
   children: (close: () => void) => ReactNode
 }) {
-  const pathname = usePathname()
+  const pathname = useAppPathname()
   const id = useId()
   const [open, setOpenState] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)

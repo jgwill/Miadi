@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPublicMountPrefix, withMount } from "./public-mount.ts";
+import { getPublicMountPrefix, mountChunkUrls, withMount, withoutMount } from "./public-mount.ts";
 
 const origin = "https://gmusicassembly.com";
 const under = (url: string) => withMount(url, "/miadi", origin);
@@ -41,4 +41,35 @@ test("anything not a path on this site is left alone", () => {
 
 test("with no mount nothing changes", () => {
   assert.equal(withMount("/research", "", origin), "/research");
+});
+
+test("the app's own pathname has no mount", () => {
+  assert.equal(withoutMount("/miadi/research"), "/research");
+  assert.equal(withoutMount("/miadi"), "/");
+  assert.equal(withoutMount("/miadi/"), "/");
+  assert.equal(withoutMount("/research"), "/research");
+  assert.equal(withoutMount("/miadianything"), "/miadianything");
+});
+
+async function throughStream(pieces: string[]): Promise<string> {
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const piece of pieces) controller.enqueue(new TextEncoder().encode(piece));
+      controller.close();
+    },
+  });
+  return new Response(source.pipeThrough(mountChunkUrls("/miadi"))).text();
+}
+
+test("chunk URLs in a stream gain the mount, even across pieces", async () => {
+  assert.equal(await throughStream(['["/_next/static/a.js"]']), '["/miadi/_next/static/a.js"]');
+  assert.equal(await throughStream(['["/_ne', 'xt/static/a.js","/', '_next/b.js"]']), '["/miadi/_next/static/a.js","/miadi/_next/b.js"]');
+  assert.equal(await throughStream(['"', '/', '_', 'n', 'e', 'x', 't', '/', 'c']), '"/miadi/_next/c');
+});
+
+test("a stream with nothing to change comes through whole", async () => {
+  const text = 'a "/research" \\"/_next é ✓ tail"/_nex';
+  assert.equal(await throughStream([text]), text);
+  assert.equal(await throughStream(['"/miadi/_next/a.js"']), '"/miadi/_next/a.js"');
+  assert.equal(await throughStream(['']), '');
 });

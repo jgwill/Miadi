@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useAppPathname } from "@/lib/use-app-pathname";
 import { CircleDashed, LoaderCircle, LogIn, LogOut, UserPlus, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ReturnLink } from "@/components/community/return-link";
@@ -17,7 +17,7 @@ import { mountedPath } from "@/lib/public-mount";
  * site cannot say who this is, it shows that, never a sign-in door to someone already signed in.
  */
 export function IdentityChip() {
-  const pathname = usePathname();
+  const pathname = useAppPathname();
   const { person, pending } = useViewer();
 
   async function signOut() {

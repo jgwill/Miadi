@@ -30,10 +30,70 @@ export function withMount(url: string, mount: string, origin: string): string {
   return `${origin}${withMount(url.slice(origin.length), mount, origin)}`;
 }
 
+/** The pathname the app's routes know, with any mount removed. */
+export function withoutMount(pathname: string): string {
+  return pathname.slice(getPublicMountPrefix(pathname).length) || "/";
+}
+
 /** For a page load the app starts itself: window.location.assign(mountedPath("/me")). */
 export function mountedPath(path: string): string {
   if (typeof window === "undefined") return path;
   return withMount(path, getPublicMountPrefix(window.location.pathname), window.location.origin);
+}
+
+const encoder = new TextEncoder();
+
+/**
+ * Put the mount in the chunk URLs of a stream. A navigation payload names the
+ * chunks of the next page, and the page's runtime waits for each one under the
+ * exact URL it was asked for, so the URL has to be right before the runtime
+ * reads it. Bytes, because a payload can carry binary parts; the end of each
+ * piece is held back in case a match spans two pieces.
+ */
+export function mountChunkUrls(mount: string): TransformStream<Uint8Array, Uint8Array> {
+  const needle = encoder.encode('"/_next/');
+  const insert = encoder.encode(`"${mount}/_next/`);
+  const quoteLength = 1;
+  let held = new Uint8Array(0);
+
+  const rewrite = (bytes: Uint8Array, flush: boolean, controller: TransformStreamDefaultController<Uint8Array>) => {
+    const out: number[] = [];
+    const limit = flush ? bytes.length : Math.max(0, bytes.length - (needle.length - quoteLength));
+    let i = 0;
+    while (i < limit) {
+      if (needle.every((byte, k) => bytes[i + k] === byte)) {
+        out.push(...insert);
+        i += needle.length;
+      } else {
+        out.push(bytes[i]);
+        i += 1;
+      }
+    }
+    held = bytes.slice(i);
+    if (out.length) controller.enqueue(new Uint8Array(out));
+  };
+
+  return new TransformStream({
+    transform(chunk, controller) {
+      const joined = new Uint8Array(held.length + chunk.length);
+      joined.set(held);
+      joined.set(chunk, held.length);
+      rewrite(joined, false, controller);
+    },
+    flush(controller) {
+      rewrite(held, true, controller);
+      if (held.length) controller.enqueue(held);
+    },
+  });
+}
+
+function mountNavigationPayload(response: Response, mount: string): Response {
+  if (!response.body) return response;
+  const rewritten = new Response(response.body.pipeThrough(mountChunkUrls(mount)), response);
+  // The router reads both, and a new Response has neither.
+  Object.defineProperty(rewritten, "url", { value: response.url });
+  Object.defineProperty(rewritten, "redirected", { value: response.redirected });
+  return rewritten;
 }
 
 const ATTRIBUTES = { a: "href", form: "action", img: "src", audio: "src", video: "src", source: "src" } as const;
@@ -54,10 +114,14 @@ export function installPublicMount(): void {
   const mounted = (url: string) => withMount(url, mount, origin);
 
   const nativeFetch = window.fetch.bind(window);
-  window.fetch = (input, init) => {
+  const request = (input: RequestInfo | URL, init?: RequestInit) => {
     if (typeof input === "string") return nativeFetch(mounted(input), init);
     if (input instanceof URL) return nativeFetch(mounted(input.href), init);
     return input.url === mounted(input.url) ? nativeFetch(input, init) : nativeFetch(new Request(mounted(input.url), input), init);
+  };
+  window.fetch = async (input, init) => {
+    const response = await request(input, init);
+    return response.headers.get("content-type")?.startsWith("text/x-component") ? mountNavigationPayload(response, mount) : response;
   };
 
   const nativeOpen = XMLHttpRequest.prototype.open as (this: XMLHttpRequest, ...args: unknown[]) => void;

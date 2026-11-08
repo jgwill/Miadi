@@ -12,7 +12,7 @@
  */
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useAppPathname } from "@/lib/use-app-pathname"
 import { useEffect, useMemo, useRef, useState } from "react"
 import * as NavigationMenu from "@radix-ui/react-navigation-menu"
 import { ChevronDown, Menu, Search, X, type LucideIcon } from "lucide-react"
@@ -121,7 +121,7 @@ function GroupInBar({
 }
 
 export function SiteNav({ map = SITE_MAP, forgeState }: { map?: NavMap<LucideIcon>; forgeState: boolean }) {
-  const pathname = usePathname()
+  const pathname = useAppPathname()
   const viewer = useViewer()
   const groups = useMemo(() => visibleNav(map, viewer), [map, viewer])
   const current = currentDestination(groups, pathname)

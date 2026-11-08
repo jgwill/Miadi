@@ -12,7 +12,7 @@
 
 import { forwardRef, useCallback, useEffect, useState, type ComponentPropsWithoutRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useAppPathname } from "@/lib/use-app-pathname";
 import { registerHref, signInHref } from "@/lib/community/return-path";
 import { useOnWritingHost } from "@/components/writing-host";
 
@@ -29,7 +29,7 @@ export const ReturnLink = forwardRef<HTMLAnchorElement, ReturnLinkProps>(functio
   { door = "sign-in", onPointerDown, onFocus, ...rest },
   ref,
 ) {
-  const pathname = usePathname();
+  const pathname = useAppPathname();
   const onWritingHost = useOnWritingHost();
   const [href, setHref] = useState(door === "register" ? "/register" : "/me");
   const refresh = useCallback(() => setHref(hrefFor(door)), [door]);

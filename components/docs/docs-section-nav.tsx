@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { useAppPathname } from "@/lib/use-app-pathname"
 import { DOCS_SECTIONS, type DocsNavSection } from "@/components/docs/docs-nav-data"
 
 export interface DocsSectionNavProps {
@@ -29,7 +29,7 @@ const ACCENT: Record<DocsNavSection["accent"], { text: string; border: string; b
 }
 
 export function DocsSectionNav({ sections = DOCS_SECTIONS, className = "" }: DocsSectionNavProps) {
-  const pathname = usePathname() ?? ""
+  const pathname = useAppPathname() ?? ""
 
   const owns = (root: string) => pathname === root || pathname.startsWith(root + "/")
   const active = sections.find((s) => owns(s.rootHref) || (s.also ?? []).some(owns))
