@@ -1379,6 +1379,15 @@ importers:
 
   packages/stcbots: {}
 
+  packages/teachings:
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.3
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/termux-motion:
     dependencies:
       '@miadi/movement-conductor':

@@ -31,7 +31,7 @@ test("a visitor sees what is open to all, and no Factory or Admin menu", () => {
 })
 
 test("signing in adds what belongs to a person, and no operator page", () => {
-  assert.deepEqual(hrefs(person()), ["/circles", "/ceremony", "/forge", "/chronicle", "/docs", "/foundations", "/articles", "/research"])
+  assert.deepEqual(hrefs(person()), ["/circles", "/ceremony", "/forge", "/chronicle", "/docs", "/teachings", "/foundations", "/articles", "/research"])
 })
 
 test("a permission given to one person opens its own destination and nothing else", () => {
@@ -96,7 +96,8 @@ test("a menu takes the columns what the viewer sees in it needs", () => {
   assert.equal(columnsOf(admin, "admin"), 2)
   assert.equal(columnsOf(admin, "community"), 1)
   assert.equal(columnsOf(person({ tier: "read" }), "factory"), 1)
-  assert.equal(columnsOf(person({ tier: "read" }), "learn"), 1)
+  // Teachings (Episode 573) made Learn five destinations for a signed-in person, so it takes two columns.
+  assert.equal(columnsOf(person({ tier: "read" }), "learn"), 2)
 })
 
 test("a page belongs to the longest destination it sits under", () => {

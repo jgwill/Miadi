@@ -20,6 +20,7 @@ import {
   FolderOpen,
   FolderTree,
   GitFork,
+  GraduationCap,
   Hammer,
   Landmark,
   Library,
@@ -89,6 +90,7 @@ export const SITE_MAP: NavMap<LucideIcon> = [
       {
         items: [
           { href: "/docs", label: "Docs", description: "How the factory works and how to use it", Icon: FileText },
+          { href: "/teachings", label: "Teachings", description: "How the factory works, taught by Miette", Icon: GraduationCap, need: "signed-in" },
           { href: "/foundations", label: "Foundations", description: "The research packets the work stands on", Icon: Landmark },
           { href: "/articles", label: "Articles", description: "Narrative-technical research, by direction", Icon: Newspaper },
           { href: "/research", label: "My Research", description: "Your reports, and what waits for approval", Icon: FileSearch, need: "person" },
