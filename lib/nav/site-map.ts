@@ -30,13 +30,13 @@ import {
   ScanSearch,
   ScrollText,
   ShieldCheck,
+  SlidersHorizontal,
   Split,
   SquareTerminal,
   Target,
   Users,
   UsersRound,
   Volume2,
-  Workflow,
   type LucideIcon,
 } from "lucide-react"
 import type { NavMap, NavNeed } from "./model"
@@ -138,6 +138,7 @@ export const SITE_MAP: NavMap<LucideIcon> = [
         label: "Access and settings",
         items: [
           { href: "/admin", label: "People and circles", description: "Who holds what: roles, tokens, proposals", Icon: UsersRound, need: "admin" },
+          { href: "/c/admin", label: "Agent config", description: "Personas, capabilities and modes", Icon: SlidersHorizontal, need: "admin" },
           { href: "/view-roots", label: "View roots", description: "What the /v viewer may show", Icon: FolderOpen, need: "admin" },
           { href: "/admin/forge-toggle", label: "Forge toggle", description: "Light or bank the fire in the forge", Icon: Power, need: "admin" },
         ],
@@ -145,7 +146,6 @@ export const SITE_MAP: NavMap<LucideIcon> = [
       {
         label: "Tools",
         items: [
-          { href: "/admin/workflows", label: "Workflows", description: "GitHub workflow runs", Icon: Workflow, need: "admin" },
           { href: "/admin/scan", label: "Key scanner", description: "Search Redis keys by pattern", Icon: ScanSearch, need: "admin" },
         ],
       },

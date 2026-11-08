@@ -54,7 +54,7 @@ test("holding tide permissions does not offer the cockpit: its door asks for an 
 test("a token that reads the API sees what reads the API, not the admin's pages", () => {
   const seen = hrefs(person({ tier: "read" }))
   for (const href of ["/missions", "/repositories", "/token-usage", "/c", "/ncp"]) assert.ok(seen.includes(href), href)
-  for (const href of ["/tide", "/pde", "/voice", "/admin", "/admin/workflows"]) assert.ok(!seen.includes(href), href)
+  for (const href of ["/tide", "/pde", "/voice", "/admin", "/c/admin"]) assert.ok(!seen.includes(href), href)
 })
 
 test("an admin sees every destination", () => {
@@ -103,8 +103,8 @@ test("a menu takes the columns what the viewer sees in it needs", () => {
 test("a page belongs to the longest destination it sits under", () => {
   const admin = visibleNav(SITE_MAP, person({ tier: "write", permissions: ["*"] }))
   const at = (pathname: string) => currentDestination(admin, pathname)?.item.href ?? null
-  assert.equal(at("/admin/workflows"), "/admin/workflows")
-  assert.equal(at("/admin/workflows/123"), "/admin/workflows")
+  assert.equal(at("/c/admin"), "/c/admin")
+  assert.equal(at("/c/admin/personas"), "/c/admin")
   assert.equal(at("/c/some-term"), "/c")
   assert.equal(at("/chronicle/563"), "/chronicle")
   assert.equal(at("/admin/scan"), "/admin/scan")
