@@ -223,6 +223,16 @@ a credential group (the `MIADI_MISSION_EVENTS_CF_*` account, queue and endpoint
 sit with their keys), and paths that belong to one agent
 (`MIADI_MINO_STCBOT_TRIAGE_CHART_MEMORY_PATH`).
 
+### Person tokens on a new host
+
+Person and seat tokens are checked against `$MIADI_IDENTITY_DIR/credentials.jsonl`
+(default `/srv/miadi/identity`), a file local to the host. They are not in Redis, so
+copying `.env` and sharing Redis does not carry them. Without that file the app answers
+401 `Sign in first` to every person token, while the shared reader and writer tokens
+still pass. A new host either receives the file from the host that issued the tokens,
+or issues new ones at its own `/me` page. Measured on eury 2026-11-08, where that page
+is served at `https://gmusicassembly.com/miadi/me`.
+
 ### Launcher and unit on a host without the root layout
 
 eury runs a user-level launcher, `~/.config/jgwill/miadi-server.sh`, named by
