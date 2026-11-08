@@ -62,6 +62,18 @@ export {
 // hooks-core sink
 export { recordTerminalEvent, type HooksSinkOptions } from "./hooksSink";
 
+// Session lifecycle / terminal binding
+export {
+  appendTerminalBinding,
+  makeTerminalBinding,
+  type MakeTerminalBindingInput,
+  type SessionBindingEvent,
+  type TerminalBindingName,
+  type TerminalBindingRecord,
+  type TerminalBindingTeam,
+  type TmuxTerminalBinding
+} from "./sessionBinding";
+
 // Environment resolution
 export { DEFAULT_SESSION_ROOT, resolveSessionRoot } from "./env";
 
