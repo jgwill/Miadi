@@ -130,7 +130,7 @@ export default function MePage() {
   return (
     <PageShell
       title={m.person.name}
-      description={<>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
+      description={onWritingHost ? <>{m.role_label}{m.system ? ", signed in with the shared token" : ""}.</> : <>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
       actions={<>{onWritingHost && !m.system && <Button asChild><Link href="/" className="miadi-press">{onExplorerHost ? <><Compass aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />The explorations</> : <><PenLine aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Your desk</>}</Link></Button>}{can(m, "manage_people") && <Button asChild variant="outline"><OutsideLink href="/admin">Admin</OutsideLink></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
     >
       {/* A shared token has no desk: on the writing host "Continue there" would come straight back. */}
@@ -164,10 +164,11 @@ export default function MePage() {
               <p className="text-sm text-muted-foreground">You are in no circle yet.</p>
             ) : (
               <ul className="divide-y text-sm">
+                {/* Leaving a circle is the factory's act: one press, and only its facilitator seats you again (Episode 567, U28). */}
                 {m.circles.map((c) => (
                   <li key={c.circle_id} className="flex items-center justify-between gap-2 py-2">
                     <OutsideLink href={`/circles/${encodeURIComponent(c.circle_id)}`} className="font-medium underline-offset-4 hover:underline">{c.name}</OutsideLink>
-                    <span className="flex items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>{c.role !== "facilitator" && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span>
+                    <span className="flex items-center gap-1.5"><Badge variant={c.role === "facilitator" ? "default" : "secondary"}>{c.role}</Badge>{c.role !== "facilitator" && !onWritingHost && <Button size="sm" variant="ghost" onClick={() => leave(c.circle_id, c.name)}>Leave</Button>}</span>
                   </li>
                 ))}
               </ul>
