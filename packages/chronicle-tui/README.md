@@ -78,6 +78,9 @@ mct new T1 t1-x --dry-run --json       # the plan and its fingerprint, for a pro
 mct new T1 t1-x --json --expect <fp>   # start that plan and no other: the pane, or exit 4 with why
 ```
 
+Team IDs are case-insensitive on input (`t8` and `T8` name the same team). The
+canonical ID from the teams catalog is shown and stored in tmux.
+
 A host names what a person may choose to start an agent with: `MIADI_TEAM_LAUNCH`
 first, then the comma list `MIADI_TEAM_LAUNCHES`, then `claude`. The browser's form
 and the Tide cockpit offer these names and no others.

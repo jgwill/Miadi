@@ -55,6 +55,7 @@ test("the list is MIADI_TEAMS_FILE, else the kit's teams.json, else the kit on g
 
 test("a session's team, by the binding line's rules in their order", () => {
   assert.deepEqual(resolveTeam(catalog, { session: "gaia-screen-reboot", declared: "T2" }), { id: "T2", name: "Event path", source: "declared" })
+  assert.deepEqual(resolveTeam(catalog, { session: "gaia-screen-reboot", declared: "t2" }), { id: "T2", name: "Event path", source: "declared" })
   assert.deepEqual(resolveTeam(catalog, { session: "kafka", cwd: "/a/src/gaia" }), { id: "T2", name: "Event path", source: "session" })
   // The longest folder wins: runtime/tide-runtime is T1's, runtime is T2's.
   assert.equal(resolveTeam(catalog, { session: "x", cwd: "/a/src/Miadi-18/runtime/tide-runtime/tests" }).id, "T1")
@@ -80,7 +81,8 @@ test("a team's README section runs from its heading to the next", () => {
 })
 
 test("a new session is declared on its team before its agent starts", () => {
-  const plan = planNewSession(catalog, { team: "T1", session: "t1-tide-url", cwd: "/a/src/Miadi-18", launch: "claudeyolo", shell: "/bin/bash" })
+  const plan = planNewSession(catalog, { team: "t1", session: "t1-tide-url", cwd: "/a/src/Miadi-18", launch: "claudeyolo", shell: "/bin/bash" })
+  assert.equal(plan.team.id, "T1")
   assert.deepEqual(plan.commands, [
     ["tmux", "new-session", "-d", "-s", "t1-tide-url", "-c", "/a/src/Miadi-18"],
     ["tmux", "set-option", "-t", "=t1-tide-url:", "@miadi-team", "T1"],
@@ -177,6 +179,23 @@ test("one way to start: a mission needs the person's name, words after the sessi
   assert.equal(await teamsMain(["new", "T1", "t1-w", "Read", "the", "AGENTS.md", "-d", "-a", "--dry-run"], io()), 0)
   assert.match(out.join(""), /"Read the AGENTS\.md"/)
   assert.match(out.join(""), /# then it attaches/)
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test("typed team ids are case-insensitive and output keeps the catalog's canonical id", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-team-case-"))
+  const list = path.join(dir, "teams.json")
+  fs.writeFileSync(list, JSON.stringify(LIST))
+  const out = []
+  const err = []
+  const io = { out: (text) => out.push(text), err: (text) => err.push(text), env: { MIADI_TEAMS_FILE: list, TMUX_TMPDIR: dir }, cwd: dir }
+
+  assert.equal(await teamsMain(["new", "t1", "t1-case", "--no-launch", "--dry-run"], io), 0)
+  assert.match(out.join(""), /@miadi-team T1/)
+  out.length = 0
+  assert.equal(await teamsMain(["t1"], io), 0)
+  assert.match(out.join(""), /^T1 · Session continuity/)
+  assert.equal(err.join(""), "")
   fs.rmSync(dir, { recursive: true, force: true })
 })
 

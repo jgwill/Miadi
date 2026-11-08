@@ -302,6 +302,7 @@ export {
   tmuxServerRuns,
   sessionMinute,
   startNewSession,
+  teamById,
   teamChoices,
   teamLaunches,
   withMinute,

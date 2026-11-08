@@ -102,6 +102,14 @@ export function parseTeams(raw: unknown, file: string | null): TeamsCatalog {
   return { file, teams }
 }
 
+/**
+ * Find a typed team id without making people reproduce the catalog's capitalization.
+ * Exact ids win if a catalog contains case variants.
+ */
+export function teamById<T extends { id: string }>(teams: readonly T[], id: string): T | undefined {
+  return teams.find((team) => team.id === id) ?? teams.find((team) => team.id.toLowerCase() === id.toLowerCase())
+}
+
 export function loadTeams(env: NodeJS.ProcessEnv = process.env): TeamsCatalog {
   const file = teamsFile(env)
   if (!file) return { file: null, teams: [], error: "no teams file" }
@@ -128,9 +136,11 @@ function matches(pattern: string, value: string): boolean {
 
 /** The session's team and the rule that found it. */
 export function resolveTeam(catalog: TeamsCatalog, facts: SessionFacts): TeamAssignment {
-  const nameOf = (id: string) => catalog.teams.find((t) => t.id === id)?.name ?? null
   const declared = facts.declared?.trim()
-  if (declared) return { id: declared, name: nameOf(declared), source: "declared" }
+  if (declared) {
+    const team = teamById(catalog.teams, declared)
+    return { id: team?.id ?? declared, name: team?.name ?? null, source: "declared" }
+  }
   if (catalog.error) return { id: "unassigned", name: null, source: catalog.error }
 
   const bySession = catalog.teams.find((t) => t.sessions.includes(facts.session))
@@ -452,7 +462,7 @@ export function planNewSession(
   },
 ): NewSessionPlan {
   if (catalog.error) throw new Error(`No teams list (${catalog.error}${catalog.file ? `: ${catalog.file}` : ""}). Name it with MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT.`)
-  const team = catalog.teams.find((t) => t.id === options.team)
+  const team = teamById(catalog.teams, options.team)
   if (!team) throw new Error(`No team ${JSON.stringify(options.team)} in ${catalog.file}. Teams: ${catalog.teams.map((t) => t.id).join(", ")}`)
   if (!TEAM_ID.test(team.id)) throw new Error(`${JSON.stringify(team.id)} is not a team id tmux can hold`)
   if (!NEW_SESSION_NAME.test(options.session)) {
@@ -1168,7 +1178,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     io.out(formatTeams(catalog, live))
     return catalog.error ? 1 : 0
   }
-  const team = catalog.teams.find((t) => t.id === argv[0])
+  const team = teamById(catalog.teams, argv[0])
   if (!team) {
     io.err(catalog.error ? formatTeams(catalog, live) : `No team ${JSON.stringify(argv[0])}. Teams: ${catalog.teams.map((t) => t.id).join(", ")}\n`)
     return 1

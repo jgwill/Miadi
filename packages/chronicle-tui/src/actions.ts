@@ -36,6 +36,7 @@ import {
   sessionExists,
   sessionMinute,
   startNewSession,
+  teamById,
   teamChoices,
   withMinute,
   expandHome,
@@ -655,7 +656,7 @@ export async function openNewSession(context: ActionContext, named?: string): Pr
   const catalog = loadTeams()
   const choices = teamChoices(process.env, catalog)
   const live = await liveSessionTeams(catalog)
-  const team = named ? choices.teams.find((t) => t.id === named) : undefined
+  const team = named ? teamById(choices.teams, named) : undefined
   if (team) return void context.open(newSessionForm(context, team, choices, live))
   const error = choices.error
     ? `No teams list (${choices.error}${choices.file ? `: ${choices.file}` : ""}). Name it with MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT.`
