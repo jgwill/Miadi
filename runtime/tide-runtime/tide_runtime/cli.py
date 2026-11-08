@@ -606,8 +606,9 @@ def agents_list(as_json: bool) -> None:
               help="Run even when tmux did not just start, or this server was already restored.")
 @click.option("--pace", type=float, default=10.0, show_default=True,
               help="Seconds between two relaunches.")
-@click.option("--memory-floor-gb", type=float, default=16.0, show_default=True,
-              help="Below this much available memory, type the command instead of running it.")
+@click.option("--memory-floor-gb", type=float, default=16.0, show_default=True, envvar="MIADI_TIDE_MEMORY_FLOOR_GB",
+              help="Below this much available memory, type the command instead of running it."
+                   " A host sets its own with MIADI_TIDE_MEMORY_FLOOR_GB.")
 @click.option("--agent-memory-mb", type=float, default=384.0, show_default=True,
               help="Memory one agent is counted for, to decide how many start above the floor.")
 @click.option("--max-server-age", type=float, default=1800.0, show_default=True,
