@@ -27,7 +27,7 @@ The naming rule for every file here is `../synthesis.md` D1 with **N1**: no bare
 | jgwill/medicine-wheel-guillaume | jgwill/medicine-wheel-guillaume#15 | `4163cf6` | **not live**: every Vercel deploy authored by mia@jgwill.com fails since 2026-08-16 (F11) | waiting on Vercel access |
 | miadisabelle/mia-code-server | miadisabelle/mia-code-server#7 | — | — | surveyed; waits on Q-A, Q-B |
 | miadisabelle/mia-vscode | miadisabelle/mia-vscode#22 | — | — | surveyed; waits on Q-B, Q-C |
-| jgwill/coaia-visualizer | — | `72b086a` on branch `perspective-vocabulary-followup` | not merged | added 2026-11-09, it was outside the survey; beat cards read `perspective_types` and the older `universes` |
+| jgwill/coaia-visualizer | — | `72b086a`, `f9b8da7`, `3695943` on main | 1.7.1 on npm and Docker Hub; the Vercel deployment was blocked | added 2026-11-09, it was outside the survey; beat cards read `perspective_types` and the older `universes` |
 
 Decisions taken along the way: D4 no dedicated medicine-wheel suite release for one string; D5 `@miadi/voice`
 persona text ships with its next release, and miadi-code keeps its unused ava-lang ranges because the 0.3.0
@@ -37,6 +37,13 @@ four siblings' `^0.5.0` ranges reach it.
 Open for William: Q-A (server value `story` → `story_engine`?), Q-B (is `lake` a fourth perspective or
 Tushell's created world?), Q-C (keep or rename the extension id `mia.three-universe`), and Vercel access for
 the portfolio.
+
+Also open for William, added 2026-11-09: **Q-D**, are Tushell, Chimera and Miadi universes a creator makes?
+`MULTIVERSE_3ACT_ANALYSIS_251231.md` section V.8 assigns one of those stories to each perspective, and that
+assignment does not survive D1, because all three perspectives read any event in any story. The story names are
+a separate matter: `coaia-narrative.md` under "Keep" reads those lines as William's creator sense, which is the
+sense avadisabelle/coaia-narrative#56 keeps for "universe". The file's own header calls it a scope error and says
+not to use it for coaia-narrative decisions, so it settles nothing either way.
 
 ## Summary
 
