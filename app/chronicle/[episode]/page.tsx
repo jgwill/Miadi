@@ -9,7 +9,7 @@ import { MarkdownDocument } from "@/components/markdown/markdown-document"
 import { accessDoor } from "@/components/community/access-door"
 import { readEpisodeAudience, readEpisodeSummary } from "@miadi/episode-vessel"
 import { episodeHiddenFromReader, getVisibleManifest } from "@/lib/chronicle-audience"
-import { currentMayWrite } from "@/lib/session"
+import { currentIdentity, currentMayWrite, trustedTailnetReader } from "@/lib/session"
 import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
@@ -214,6 +214,11 @@ export default async function EpisodeRoomPage({
   // The episode's drawings, and where the loom's hub and canvas answer for a browser
   // (jgwill/smcraft Specs 83–84). Without a hub the board still draws and takes marks.
   const drawings = readEpisodeDrawings(episode)
+  // A visitor cannot reach the loom, and is not told where it or this host's folders are.
+  const mayReachLoom = (await currentIdentity()) !== null || (await trustedTailnetReader())
+  // A drawing's path, a mark's and a walk step's stay readable as `<episode>/diagrams/<file>`.
+  const forThisReader = <T,>(value: T): T =>
+    mayReachLoom || value === undefined ? value : (JSON.parse(JSON.stringify(value).split(`${chronicleRoot()}/`).join("")) as T)
   const walkParam = (await searchParams)?.walk
   const walkId = Array.isArray(walkParam) ? walkParam[0] : walkParam
   const walk = walkId ? readCompanionReplies(companionRepliesDir(), episode).find((r) => r.id === walkId && r.steps?.length) : undefined
@@ -226,8 +231,8 @@ export default async function EpisodeRoomPage({
         drawings: drawings.drawings,
         systems: drawings.systems,
         places: {
-          bridgeUrl: process.env.STATELOOM_BROWSER_BRIDGE_URL?.trim() || null,
-          canvasUrl: process.env.STATELOOM_CANVAS_URL?.trim() || null,
+          bridgeUrl: mayReachLoom ? process.env.STATELOOM_BROWSER_BRIDGE_URL?.trim() || null : null,
+          canvasUrl: mayReachLoom ? process.env.STATELOOM_CANVAS_URL?.trim() || null : null,
           stage: process.env.STATELOOM_STAGE?.trim() || "default",
         },
         // Whether a Mia seat listens here, so a mark says whether it will be heard; the
@@ -268,8 +273,8 @@ export default async function EpisodeRoomPage({
         catalog={enriched.map((e) => ({ name: e.name, number: e.number, title: e.title, date: e.date }))}
         lineage={toLineageWeb(enriched)}
         media={media}
-        companion={companion}
-        diagrams={diagrams}
+        companion={forThisReader(companion)}
+        diagrams={forThisReader(diagrams)}
         belts={crossingBeltsOf(episode)}
         threads={roomThreads(episode)}
         teachings={teachingsOf(chronicleRoot(), episode).map((t) => ({

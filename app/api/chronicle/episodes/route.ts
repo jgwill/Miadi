@@ -83,11 +83,16 @@ export async function GET(request: Request) {
   const body: Record<string, unknown> = {
     usage: USAGE,
     capabilities: await capabilities(request),
-    chronicle: {
-      root: context.chronicleRoot,
-      inquiryRoot: context.inquiryRoot,
-      wheel: context.wheelUrl,
-    },
+    // This host's folders and wheel address, for people who read the API. The usage document stays public.
+    ...((await requireApiAccess(request))
+      ? {}
+      : {
+          chronicle: {
+            root: context.chronicleRoot,
+            inquiryRoot: context.inquiryRoot,
+            wheel: context.wheelUrl,
+          },
+        }),
   };
   // Number checks and allocation name every folder, community ones included:
   // minting aids for people who read the API (jgwill/Miadi#712).

@@ -11,10 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
-import { api, can, type Me, type Token } from "@/lib/community/client";
+import { api, can, whoAmI, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
-import { PenLine, Compass } from "lucide-react";
+import { Compass, LoaderCircle, LogIn, PenLine, UserPlus } from "lucide-react";
 import { mountedPath } from "@/lib/public-mount";
 
 export default function MePage() {
@@ -34,7 +34,7 @@ export default function MePage() {
   useEffect(() => { setNext(returnPathFrom(window.location.search)); }, []);
 
   const load = useCallback(async () => {
-    const r = await api<Me>("/api/identity/me");
+    const r = await whoAmI();
     if (r.status === 401) { setStatus("anonymous"); setMe(null); return; }
     if (!r.ok) { setStatus("error"); setError(r.data.error ?? `HTTP ${r.status}`); return; }
     if (!r.data.system) {
@@ -114,13 +114,13 @@ export default function MePage() {
                   <Label htmlFor="token">Token</Label>
                   <Input id="token" type="password" autoComplete="current-password" required value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="mwt_…" className="font-mono" />
                 </div>
-                <Button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
+                <Button type="submit" disabled={busy} className="miadi-press">{busy ? <LoaderCircle strokeWidth={1.9} aria-hidden="true" className="motion-safe:animate-spin" /> : <LogIn strokeWidth={1.9} aria-hidden="true" />}{busy ? "Signing in…" : "Sign in"}</Button>
               </form>
             </CardContent>
           </Card>
           {!onWritingHost && <Card>
             <CardHeader><CardTitle>New here?</CardTitle><CardDescription>Someone in a circle gives you an invitation code. It makes you a person on the wheel and seats you in their circle.</CardDescription></CardHeader>
-            <CardContent><Button asChild variant="outline"><Link href={registerHref(next)}>Register with a code</Link></Button></CardContent>
+            <CardContent><Button asChild variant="outline" className="miadi-press"><Link href={registerHref(next)}><UserPlus strokeWidth={1.9} aria-hidden="true" />Register with a code</Link></Button></CardContent>
           </Card>}
         </div>
       </PageShell>

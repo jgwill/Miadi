@@ -1,4 +1,6 @@
 import { AccessDoor } from "@/components/community/access-door"
+// Imported where the door renders: a sheet only the withheld page imports is preloaded and never used.
+import "@/components/ceremony/ceremony-list.module.css"
 import type { Metadata } from "next"
 import { pageTitle } from "@/lib/page-title"
 

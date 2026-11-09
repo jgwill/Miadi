@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { whoAmI } from '@/lib/community/client';
 
 // Medicine Wheel Direction Data
 const directions = {
@@ -611,7 +612,7 @@ export default function STCBotsPage() {
   // admins; a visitor is shown the teaching tab alone (jgwill/Miadi#712).
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
-    fetch('/api/identity/me', { cache: 'no-store' })
+    whoAmI()
       .then((res) => setSignedIn(res.ok))
       .catch(() => setSignedIn(false));
   }, []);

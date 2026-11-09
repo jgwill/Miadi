@@ -8,6 +8,8 @@
  */
 
 import { useEffect, useState } from "react"
+import { useViewer } from "@/components/nav/viewer"
+import { isVisitor } from "@/lib/nav/model"
 import { PALETTE, FONT_MONO } from "../lib/theme"
 import { Card } from "./Card"
 import { howWords } from "./MissionRow"
@@ -66,7 +68,11 @@ export function EpisodeSessions({ episode }: { episode: string }) {
   const [note, setNote] = useState<string | null>(null)
   const [allowed, setAllowed] = useState<boolean | null>(null)
 
+  // A visitor is refused by the route, so a visitor does not ask.
+  const visitor = isVisitor(useViewer())
+
   useEffect(() => {
+    if (visitor) return
     fetch(api(episode), { credentials: "include", cache: "no-store" })
       .then(async (r) => {
         if (r.status === 401 || r.status === 403) return setAllowed(false)
@@ -83,7 +89,7 @@ export function EpisodeSessions({ episode }: { episode: string }) {
         setAllowed(true)
         setNote(e instanceof Error ? e.message : String(e))
       })
-  }, [episode])
+  }, [episode, visitor])
 
   // A reader who may not write sees no card at all, not an empty one.
   if (allowed === false || allowed === null) return null

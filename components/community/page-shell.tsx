@@ -2,18 +2,21 @@
 
 import React from "react";
 import Link from "next/link";
+import { House, LockKeyhole, LogIn, UserPlus } from "lucide-react";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ReturnLink } from "@/components/community/return-link";
+import { isBareRoute } from "@/lib/nav/model";
+import { useAppPathname } from "@/lib/use-app-pathname";
 
 export interface Crumb { label: string; href?: string }
 
 /** One shell for the community pages: breadcrumbs, a title, one sentence, optional actions. */
 export function PageShell({ crumbs, title, description, actions, children, width = "max-w-4xl" }: { crumbs?: Crumb[]; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; width?: string }) {
   return (
-    <main id="main-content" className={`mx-auto ${width} px-4 py-8 space-y-8`}>
+    <main className={`mx-auto ${width} px-4 py-8 space-y-8`}>
       <header className="space-y-2">
         {crumbs && crumbs.length > 0 && (
           <Breadcrumb>
@@ -54,14 +57,18 @@ export function Loading({ lines = 3 }: { lines?: number }) {
   );
 }
 
-export function SignInPrompt({ what }: { what: string }) {
+/** `register`: false where a new person would only reach a refusal (a page for admins or for API readers). */
+export function SignInPrompt({ what, register = true }: { what: string; register?: boolean }) {
+  const pathname = useAppPathname();
   return (
-    <Alert>
+    <Alert role="status">
+      <LockKeyhole size={16} strokeWidth={1.9} aria-hidden="true" />
       <AlertTitle>Sign in first</AlertTitle>
       <AlertDescription className="flex flex-wrap items-center gap-3">
         <span>{what}</span>
-        <Button asChild size="sm"><ReturnLink>Sign in</ReturnLink></Button>
-        <Button asChild size="sm" variant="outline"><ReturnLink door="register">Register with a code</ReturnLink></Button>
+        <Button asChild size="sm" className="miadi-press"><ReturnLink><LogIn strokeWidth={1.9} aria-hidden="true" />Sign in</ReturnLink></Button>
+        {register && <Button asChild size="sm" variant="outline" className="miadi-press"><ReturnLink door="register"><UserPlus strokeWidth={1.9} aria-hidden="true" />Register with a code</ReturnLink></Button>}
+        {isBareRoute(pathname) && <Button asChild size="icon" variant="ghost" className="miadi-press"><Link href="/" aria-label="Home" title="Home"><House strokeWidth={1.9} aria-hidden="true" /></Link></Button>}
       </AlertDescription>
     </Alert>
   );

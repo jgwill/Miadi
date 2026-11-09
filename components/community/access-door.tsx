@@ -16,6 +16,9 @@ import { currentIdentity, currentTier, trustedTailnetReader } from "@/lib/sessio
  *   admin       a role that writes (`*`), or the writer token signed in
  *   permission  an admin, or a person holding that permission
  *
+ * Registering is offered only where a new person would get in. `register={false}` withholds it on a
+ * signed-in door whose page also needs API access.
+ *
  * A layout that withholds `children` keeps a client page from running, but a
  * server page that reads data renders anyway, so such a page calls
  * `accessDoor()` itself before it reads.
@@ -36,7 +39,7 @@ function NotForYou({ title, message }: { title: string; message: string }) {
 }
 
 /** Null when the signed-in person may see the page, otherwise the door to render instead. */
-export async function accessDoor(need: PageNeed, what: string): Promise<React.ReactElement | null> {
+export async function accessDoor(need: PageNeed, what: string, register: boolean = need === "signed-in"): Promise<React.ReactElement | null> {
   // The phone on the tailnet opened /voice and /tide through the API's tailnet
   // trust while the page asked it to sign in (jgwill/Miadi#712, review 2).
   if (await trustedTailnetReader()) return null
@@ -44,7 +47,7 @@ export async function accessDoor(need: PageNeed, what: string): Promise<React.Re
   if (!who) {
     return (
       <Centered>
-        <SignInPrompt what={what} />
+        <SignInPrompt what={what} register={register} />
       </Centered>
     )
   }
@@ -65,7 +68,7 @@ export async function accessDoor(need: PageNeed, what: string): Promise<React.Re
 }
 
 /** The layout form: renders the door, or the page when the person may see it. */
-export async function AccessDoor({ need, what, children }: { need: PageNeed; what: string; children: React.ReactNode }) {
-  const door = await accessDoor(need, what)
+export async function AccessDoor({ need, what, register, children }: { need: PageNeed; what: string; register?: boolean; children: React.ReactNode }) {
+  const door = await accessDoor(need, what, register)
   return door ?? <>{children}</>
 }

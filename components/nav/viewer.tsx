@@ -8,7 +8,7 @@
  */
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
-import { api, type Me } from "@/lib/community/client"
+import { whoAmI } from "@/lib/community/client"
 import { NOBODY, viewerFromMe, type Viewer } from "@/lib/nav/model"
 
 const ViewerContext = createContext<Viewer>(NOBODY)
@@ -21,7 +21,7 @@ export function ViewerProvider({ initial, children }: { initial: Viewer; childre
   useEffect(() => {
     let alive = true
     const refresh = async () => {
-      const answer = await api<Me>("/api/identity/me").catch(() => null)
+      const answer = await whoAmI().catch(() => null)
       if (!alive) return
       if (answer?.ok) setViewer(viewerFromMe(answer.data, trusted))
       else if (answer?.status === 401) setViewer({ ...NOBODY, trusted })

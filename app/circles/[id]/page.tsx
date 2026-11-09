@@ -16,7 +16,7 @@ import { CeremonyOpenForm } from "@/components/ceremony/ceremony-open-form";
 import { episodeNumber } from "@/lib/ceremony-view";
 import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
 import { CircleEditForm, CircleInvitations, CircleMembers } from "@/components/community/circle-admin";
-import { api, type CircleView, type Me, type Person } from "@/lib/community/client";
+import { api, whoAmI, type CircleView, type Me, type Person } from "@/lib/community/client";
 
 /** One circle: who sits in it, its codes, its ceremonies; and, for its facilitator, everything that manages it. */
 export default function CirclePage() {
@@ -37,7 +37,7 @@ export default function CirclePage() {
   const [code, setCode] = useState("");
 
   const load = useCallback(async () => {
-    const [r, m] = await Promise.all([api<CircleView>(`/api/circles/${encodeURIComponent(id)}`), api<Me>("/api/identity/me")]);
+    const [r, m] = await Promise.all([api<CircleView>(`/api/circles/${encodeURIComponent(id)}`), whoAmI()]);
     if (r.status === 401) return setStatus("anonymous");
     if (!r.ok) { setStatus("error"); setError(r.data.error ?? `HTTP ${r.status}`); return; }
     setView(r.data);

@@ -214,7 +214,7 @@ export type Required = { identity: Identity; response?: undefined } | { identity
  * without the permission. The legacy writer token is an admin; the legacy
  * reader token is a participant.
  */
-export async function requireIdentity(request: Request, options: { permission?: Permission | string } = {}): Promise<Required> {
+export async function requireIdentity(request: Request, options: { permission?: Permission | string; nobodyIsAnAnswer?: boolean } = {}): Promise<Required> {
   let identity: Identity | null;
   try {
     identity = await identityOf(request);
@@ -225,6 +225,8 @@ export async function requireIdentity(request: Request, options: { permission?: 
     throw err;
   }
   if (!identity) {
+    // A page asking who is looking: a visitor is an answer, and a 401 would be a red line in their console.
+    if (options.nobodyIsAnAnswer) return { response: NextResponse.json({ person: null }, { headers: { "cache-control": "no-store" } }) };
     return {
       response: NextResponse.json(
         { error: "Sign in first", hint: "POST /api/identity/login with your token, or send Authorization: Bearer <token>" },

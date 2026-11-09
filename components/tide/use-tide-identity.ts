@@ -24,7 +24,7 @@ type Read = { person: TideIdentity["person"]; permissions: string[] }
 let pending: Promise<Read> | null = null
 
 function readIdentity(): Promise<Read> {
-  pending ??= fetch("/api/identity/me", { cache: "no-store" })
+  pending ??= fetch("/api/identity/me?anonymous=ok", { cache: "no-store" })
     .then((r) => r.json())
     .then((me): Read => {
       const person =

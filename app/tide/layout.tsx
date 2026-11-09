@@ -1,4 +1,6 @@
 import type { ReactNode } from "react"
+// Imported where the door renders: a sheet only the withheld page imports is preloaded and never used.
+import "@miadi/annotate-ui/styles.css"
 import { AccessDoor } from "@/components/community/access-door"
 import { TideAnnotateConfigProvider } from "@/components/tide/annotate-config"
 import { readTideAnnotateGraceMs, TIDE_ANNOTATE_GRACE_ENV } from "@/lib/tide-annotate-config"

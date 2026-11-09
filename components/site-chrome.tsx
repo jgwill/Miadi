@@ -8,7 +8,7 @@ import { ViewerProvider } from "@/components/nav/viewer"
 import { ThemeProvider } from "@/components/theme-provider"
 import { WritingHostProvider, type RestrictedPlace } from "@/components/writing-host"
 import { Toaster } from "@/components/ui/sonner"
-import type { Viewer } from "@/lib/nav/model"
+import { isBareRoute, type Viewer } from "@/lib/nav/model"
 import { cn } from "@/lib/utils"
 
 interface SiteChromeProps {
@@ -24,23 +24,7 @@ interface SiteChromeProps {
 
 export function SiteChrome({ children, forgeState, viewer, factoryOrigin, place = "writing" }: SiteChromeProps) {
   const pathname = useAppPathname()
-  // A voice room is a destination, not a page inside the site. Suppressing the
-  // two chrome bars reclaims ~100px on a 664px phone viewport — 15% of the
-  // screen — for one line, using the pattern /v already established.
-  // /tide joins them 2026-08-02: the cockpit is the same kind of destination —
-  // opened to work in, never navigated through — and on a phone it was paying
-  // ~100px for bars it does not use. Its own back link ("← tide docs") already
-  // carries the way out.
-  // /pde/workbench joins them 2026-08-14: the workbench is the same species of
-  // destination as /tide — a full-viewport cockpit whose own titlebar carries
-  // the way out ("← PDE"). It renders position:fixed, so the two bars were
-  // being painted only to be covered.
-  const isViewerRoute =
-    pathname === "/v" ||
-    pathname.startsWith("/v/") ||
-    pathname === "/tide" ||
-    pathname === "/pde/workbench" ||
-    /^\/voice\/[^/]+$/.test(pathname)
+  const isViewerRoute = isBareRoute(pathname)
 
   return (
     <ThemeProvider>

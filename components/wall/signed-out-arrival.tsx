@@ -5,6 +5,7 @@
  */
 
 import Link from "next/link";
+import { LogIn, ScrollText, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DirectionMark } from "@/components/ceremony/ceremony-parts";
@@ -26,8 +27,8 @@ export function SignedOutArrival({ episodes, circles }: { episodes: PublicEpisod
           </p>
         </div>
         <div className="flex flex-[1_1_16rem] flex-col gap-2">
-          <Button asChild size="lg"><ReturnLink>Sign in</ReturnLink></Button>
-          <Button asChild size="lg" variant="outline"><ReturnLink door="register">Register with a code</ReturnLink></Button>
+          <Button asChild size="lg" className="miadi-press"><ReturnLink><LogIn strokeWidth={1.9} aria-hidden="true" />Sign in</ReturnLink></Button>
+          <Button asChild size="lg" variant="outline" className="miadi-press"><ReturnLink door="register"><UserPlus strokeWidth={1.9} aria-hidden="true" />Register with a code</ReturnLink></Button>
           <p className="text-xs leading-relaxed text-muted-foreground">Circles gather privately. A seat comes with an invitation from someone already in the circle.</p>
         </div>
       </section>
@@ -36,7 +37,7 @@ export function SignedOutArrival({ episodes, circles }: { episodes: PublicEpisod
         <section aria-labelledby="chron-h" className="space-y-4">
           <div className="flex flex-wrap items-baseline gap-3">
             <h2 id="chron-h" className="text-lg font-semibold">From the Chronicle</h2>
-            <Link href="/chronicle" className="text-sm text-muted-foreground hover:underline">All episodes</Link>
+            <Link href="/chronicle" className="miadi-press inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-1.5 text-sm text-muted-foreground hover:underline"><ScrollText size={15} strokeWidth={1.9} aria-hidden="true" />All episodes</Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {episodes.map((e) => (
@@ -59,7 +60,7 @@ export function SignedOutArrival({ episodes, circles }: { episodes: PublicEpisod
                 <p className="font-semibold">{c.name}</p>
                 {c.intention && <p className="line-clamp-2 text-sm text-muted-foreground">{c.intention}</p>}
               </div>
-              <Button asChild variant="outline"><Link href={signInHref(`/circles/${encodeURIComponent(c.id)}`)}>Sign in to enter</Link></Button>
+              <Button asChild variant="outline" className="miadi-press"><Link href={signInHref(`/circles/${encodeURIComponent(c.id)}`)}><LogIn strokeWidth={1.9} aria-hidden="true" />Sign in to enter</Link></Button>
             </CardContent>
           </Card>
         ))}
