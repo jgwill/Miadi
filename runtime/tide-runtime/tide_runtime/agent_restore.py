@@ -35,7 +35,9 @@ session a draft is waiting for is never closed. Logs carry a draft's length, nev
 A session cut off mid-reply, by a reboot, a crash or a kill-server (``interrupted``: its marker from
 the session-capture plugin outlived the tmux server), is relaunched before the other agents, with
 one line as its first prompt: the request it was working on, and to check the live state and
-continue until it is finished. Logs carry the line's length, never its words (jgwill/gaia#97).
+continue until it is finished. A session that was waiting for the person, or in plan mode, is told
+something else (``interrupted.first_prompt``): an unanswered plan or question is presented again and
+never carried out. Logs carry the line's length, never its words (jgwill/gaia#97).
 """
 
 from __future__ import annotations
@@ -51,7 +53,8 @@ import subprocess
 import time
 from typing import Callable
 
-from tide_runtime.interrupted import Work, briefing, interrupted, mark_briefed
+from tide_runtime.interrupted import (PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed, plan_is_pending,
+                                      plan_seat, seat_briefing, still_unanswered, transcript_of, turn_at_cut)
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION
@@ -107,7 +110,8 @@ class RestoreStep:
     session_ref: str = ""
     kind: str = "claude"
     draft_session_id: str = ""  # a draft's agent id chosen by mctdraft, given back to its tmux session
-    briefing: str = ""  # first prompt of a session cut off mid-reply (interrupted.py)
+    briefing: str = ""  # first prompt of a session cut off, by where it stood (interrupted.py)
+    bypass: bool = False  # launched with bypass permissions, which outrank --permission-mode plan
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -212,6 +216,12 @@ def _updated_epoch(agent: dict) -> float:
     return number / 1000.0 if number > 1e11 else number
 
 
+def _launched_in_bypass(agent: dict) -> bool:
+    argv = [str(arg) for arg in agent.get("argv") or []]
+    return "--dangerously-skip-permissions" in argv or "--permission-mode=bypassPermissions" in argv or any(
+        arg == "--permission-mode" and value == "bypassPermissions" for arg, value in zip(argv, argv[1:]))
+
+
 def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher]) -> list[RestoreStep]:
     """What to do for each pane that held an agent: notes first, then relaunches."""
     sessions_now = {address[0]: pane.session_ref for address, pane in panes.items()}
@@ -242,6 +252,7 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             cwd=str(agent.get("cwd") or terminal.get("cwd") or ""),
             updated_at=_updated_epoch(agent),
             kind=str(agent.get("kind") or "claude"),
+            bypass=_launched_in_bypass(agent),
         )
         step.session_ref = sessions_now.get(step.session, "")
         now = panes.get((step.session, step.window, step.pane))
@@ -415,23 +426,44 @@ def shown(step: RestoreStep) -> dict:
     return data
 
 
-def brief(steps: list[RestoreStep], works: dict[str, Work]) -> list[RestoreStep]:
-    """Give each claude relaunch that was cut off mid-reply its briefing, and put it first among
-    the relaunches, so ``arrange`` keeps room for it whatever the memory floor allows."""
-    for step in steps:
+def _starts_first(step: RestoreStep) -> bool:
+    """A bare ``/plan`` only restores the mode of a session that was idle: it waits its turn."""
+    return step.briefing not in ("", "/plan")
+
+
+def brief(
+    steps: list[RestoreStep],
+    works: dict[str, Work],
+    turn_of: Callable[[Path], Turn] = turn_at_cut,
+    seat_of: Callable[[str], PlanSeat | None] = plan_seat,
+) -> list[RestoreStep]:
+    """Tell each claude relaunch what it must know from where it stood when it was cut off, and put
+    the ones with work waiting first among the relaunches, so ``arrange`` keeps room for them
+    whatever the memory floor allows."""
+    relaunches = [step for step in steps if step.action == "relaunch" and step.kind == "claude"]
+    seats_to_wake: dict[str, str] = {}
+    for step in relaunches:
         work = works.get(step.session_id)
-        if work is not None and step.action == "relaunch" and step.kind == "claude":
-            step.briefing = briefing(work)
-    first = [step for step in steps if step.briefing]
-    rest = [step for step in steps if not step.briefing]
+        transcript = Path(work.transcript_path) if work is not None and work.transcript_path else (
+            transcript_of(step.session_id, step.cwd))
+        turn = still_unanswered(turn_of(transcript), work)
+        seat = seat_of(step.session_id) if plan_is_pending(turn, work) else None
+        step.briefing = first_prompt(turn, work, seat, step.bypass)
+        if seat is not None:
+            seats_to_wake[seat.seat] = step.session
+    for step in relaunches:
+        if step.session in seats_to_wake and not step.briefing:
+            step.briefing = seat_briefing(seats_to_wake[step.session])
+    first = [step for step in steps if _starts_first(step)]
+    rest = [step for step in steps if not _starts_first(step)]
     at = next((i for i, step in enumerate(rest) if step.action == "relaunch"), len(rest))
     return rest[:at] + first + rest[at:]
 
 
 def briefed_first(steps: list[RestoreStep]) -> list[RestoreStep]:
     """After ``arrange``: the briefed relaunches start before the other agents."""
-    first = [step for step in steps if step.briefing and step.action == "relaunch"]
-    rest = [step for step in steps if not (step.briefing and step.action == "relaunch")]
+    first = [step for step in steps if _starts_first(step) and step.action == "relaunch"]
+    rest = [step for step in steps if not (_starts_first(step) and step.action == "relaunch")]
     at = next((i for i, step in enumerate(rest) if step.action in ("relaunch", "type")), len(rest))
     return rest[:at] + first + rest[at:]
 
@@ -701,7 +733,7 @@ def restore(
                  f"room for {room} above the memory floor, started oldest first")
             briefed = [step for step in agent_steps if step.briefing]
             if briefed:
-                echo(f"{len(briefed)} cut off mid-reply; started first, each told to continue what it was doing")
+                echo(f"{len(briefed)} cut off; started first, each told what it was doing or waiting for")
             steps += agent_steps
     if snapshot is not None:
         tools = plan_tools(snapshot, panes)
