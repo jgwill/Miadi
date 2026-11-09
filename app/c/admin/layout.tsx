@@ -13,7 +13,7 @@ export default async function ClusterAdminLayout({ children }: { children: React
   if (!who) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-4">
-        <SignInPrompt what="The configuration editor is for admins." />
+        <SignInPrompt what="The configuration editor is for admins." register={false} />
       </main>
     )
   }

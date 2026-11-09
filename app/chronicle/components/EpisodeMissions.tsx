@@ -9,6 +9,8 @@
  */
 
 import { useEffect, useState } from "react"
+import { useViewer } from "@/components/nav/viewer"
+import { isVisitor } from "@/lib/nav/model"
 import Link from "next/link"
 import type { MissionView } from "@miadi/llmops/missions"
 import { PALETTE } from "../lib/theme"
@@ -40,7 +42,11 @@ export function EpisodeMissions({ episode }: { episode: string }) {
   const [readNotes, setReadNotes] = useState<string[]>([])
   const [allowed, setAllowed] = useState<boolean | null>(null)
 
+  // A visitor is refused by the route, so a visitor does not ask.
+  const visitor = isVisitor(useViewer())
+
   useEffect(() => {
+    if (visitor) return
     const read = (what: "missions" | "sessions") => fetch(api(episode, what), { credentials: "include", cache: "no-store" })
     Promise.all([read("missions"), read("sessions")])
       .then(async ([m, s]) => {
@@ -78,7 +84,7 @@ export function EpisodeMissions({ episode }: { episode: string }) {
         setAllowed(true)
         setReadNotes([e instanceof Error ? e.message : String(e)])
       })
-  }, [episode])
+  }, [episode, visitor])
 
   // A reader who may not write sees no card at all, not an empty one.
   if (allowed === false || allowed === null) return null

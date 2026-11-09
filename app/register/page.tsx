@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowUpRight, LoaderCircle, LogIn, Orbit, UserPlus, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
-import { api, type Me, type PublicInvitation } from "@/lib/community/client";
+import { api, whoAmI, type Me, type PublicInvitation } from "@/lib/community/client";
 import { returnPathFrom } from "@/lib/community/return-path";
 
 const CODE_LENGTH = 8;
@@ -54,7 +55,7 @@ export default function RegisterPage() {
   const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
-    void api<Me>("/api/identity/me").then((r) => setMe(r.ok && !r.data.system ? r.data.person : null), () => setMe(null));
+    void whoAmI().then((r) => setMe(r.ok && !r.data.system ? r.data.person : null), () => setMe(null));
   }, []);
 
   // A link or a scanned QR carries ?code=; the code is filled in and the name the inviter gave is offered.
@@ -142,9 +143,9 @@ export default function RegisterPage() {
           <CardContent className="space-y-4">
             {done.token && <TokenDialog open={tokenOpen} onOpenChange={setTokenOpen} title="Your token" description="Keep it to sign in on another browser or device." secret={done.token} />}
             <div className="flex flex-wrap gap-2">
-              {next && <Button asChild><a href={next}>Continue where you were</a></Button>}
-              <Button variant={next ? "outline" : "default"} onClick={() => router.push("/me")}>Go to my profile</Button>
-              <Button asChild variant="outline"><Link href="/circles">See the circles</Link></Button>
+              {next && <Button asChild className="miadi-press"><a href={next}><ArrowUpRight strokeWidth={1.9} aria-hidden="true" />Continue where you were</a></Button>}
+              <Button variant={next ? "outline" : "default"} className="miadi-press" onClick={() => router.push("/me")}><UserRound strokeWidth={1.9} aria-hidden="true" />Go to my profile</Button>
+              <Button asChild variant="outline" className="miadi-press"><Link href="/circles"><Orbit strokeWidth={1.9} aria-hidden="true" />See the circles</Link></Button>
             </div>
           </CardContent>
         </Card>
@@ -174,8 +175,8 @@ export default function RegisterPage() {
                 {codeField}
                 <div className="space-y-1.5"><Label htmlFor="reg-token">Your token</Label><Input id="reg-token" type="password" autoComplete="current-password" required value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="mwt_…" className="font-mono" /></div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Button type="submit" disabled={busy || Boolean(closed)}>{busy ? "Signing in…" : "Sign in and take my seat"}</Button>
-                  <span className="text-sm text-muted-foreground">Someone else? <button type="button" onClick={() => setNewcomer(true)} className="underline">Register with your own address</button>.</span>
+                  <Button type="submit" disabled={busy || Boolean(closed)} className="miadi-press">{busy ? <LoaderCircle strokeWidth={1.9} aria-hidden="true" className="motion-safe:animate-spin" /> : <LogIn strokeWidth={1.9} aria-hidden="true" />}{busy ? "Signing in…" : "Sign in and take my seat"}</Button>
+                  <span className="text-sm text-muted-foreground">Someone else? <button type="button" onClick={() => setNewcomer(true)} className="miadi-press inline-flex min-h-[34px] items-center gap-1 rounded-md px-1 underline"><UserPlus size={15} strokeWidth={1.9} aria-hidden="true" />Register with your own address</button></span>
                 </div>
               </form>
             ) : (
@@ -184,8 +185,8 @@ export default function RegisterPage() {
               <div className="space-y-1.5"><Label htmlFor="reg-email">{invitation?.has_email ? "Email (optional; the address this invitation was sent to is used if you leave it empty)" : "Email (optional)"}</Label><Input id="reg-email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
               {codeField}
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" disabled={busy || Boolean(closed)}>{busy ? "Entering…" : "Enter"}</Button>
-                <span className="text-sm text-muted-foreground">Already on the wheel? <button type="button" onClick={() => { setExisting(true); setNewcomer(false); }} className="underline">Sign in and take your seat</button>.</span>
+                <Button type="submit" disabled={busy || Boolean(closed)} className="miadi-press">{busy ? <LoaderCircle strokeWidth={1.9} aria-hidden="true" className="motion-safe:animate-spin" /> : <UserPlus strokeWidth={1.9} aria-hidden="true" />}{busy ? "Entering…" : "Enter"}</Button>
+                <span className="text-sm text-muted-foreground">Already on the wheel? <button type="button" onClick={() => { setExisting(true); setNewcomer(false); }} className="miadi-press inline-flex min-h-[34px] items-center gap-1 rounded-md px-1 underline"><LogIn size={15} strokeWidth={1.9} aria-hidden="true" />Sign in and take your seat</button></span>
               </div>
             </form>
             )}

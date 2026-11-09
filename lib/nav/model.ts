@@ -77,6 +77,21 @@ function meets(viewer: Viewer, need: NavNeed): boolean {
   return holds(viewer, need.permission)
 }
 
+/** Known to be nobody: not signed in, not on the trusted tailnet, and no token still being read. */
+export function isVisitor(viewer: Viewer): boolean {
+  return viewer.person === null && !viewer.trusted && viewer.pending === undefined
+}
+
+/**
+ * The routes drawn without the site's bars: a destination opened to work in, not a page inside the
+ * site. A voice room and /v are one line on a phone; /tide and /pde/workbench are full-viewport
+ * cockpits whose own titlebars carry the way out. A sign-in door shown there has neither, so it
+ * draws its own way home (`SignInPrompt`).
+ */
+export function isBareRoute(pathname: string): boolean {
+  return pathname === "/v" || pathname.startsWith("/v/") || pathname === "/tide" || pathname === "/pde/workbench" || /^\/voice\/[^/]+$/.test(pathname)
+}
+
 export function mayReach(viewer: Viewer, need: NavDestination["need"]): boolean {
   if (need === undefined) return true
   if (typeof need === "string" || !Array.isArray(need)) return meets(viewer, need as NavNeed)

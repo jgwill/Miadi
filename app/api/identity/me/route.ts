@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 
 /** Who am I, what may I do, which circles hold me (with their names). */
 export async function GET(request: Request) {
-  const gate = await requireIdentity(request);
+  // `?anonymous=ok` is the site's own pages asking (`whoAmI`). Every other caller keeps its 401.
+  const gate = await requireIdentity(request, { nobodyIsAnAnswer: new URL(request.url).searchParams.get("anonymous") === "ok" });
   if (gate.response) return gate.response;
   const { person, credential, system } = gate.identity;
   try {

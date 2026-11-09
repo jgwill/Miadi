@@ -10,7 +10,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { existsSync, readFileSync } from "node:fs"
-import { NOBODY, currentDestination, destinationsOf, mayReach, panelColumns, soleDestination, viewerFromMe, visibleNav, type Viewer } from "./model.ts"
+import { NOBODY, currentDestination, destinationsOf, isBareRoute, isVisitor, mayReach, panelColumns, soleDestination, viewerFromMe, visibleNav, type Viewer } from "./model.ts"
 import { SITE_MAP } from "./site-map.ts"
 
 const person = (over: Partial<Viewer> = {}): Viewer => ({
@@ -171,4 +171,17 @@ test("what the map calls reader is a page whose route requires API access", () =
     assert.ok(existsSync(route), `${item.href} has no route to read`)
     assert.match(readFileSync(route, "utf8"), /requireApiAccess/, item.href)
   }
+})
+
+test("a visitor is known to be nobody; a token still being read and the trusted tailnet are not", () => {
+  assert.equal(isVisitor(NOBODY), true)
+  assert.equal(isVisitor({ ...NOBODY, trusted: true }), false)
+  assert.equal(isVisitor({ ...NOBODY, pending: "asking" }), false)
+  assert.equal(isVisitor({ ...NOBODY, pending: "unreadable" }), false)
+  assert.equal(isVisitor({ ...NOBODY, person: { name: "A", roleLabel: "Admin", shared: false } }), false)
+})
+
+test("the routes drawn without the site's bars are the cockpits and the rooms, not their neighbours", () => {
+  for (const bare of ["/v", "/v/any/path", "/tide", "/pde/workbench", "/voice/room"]) assert.equal(isBareRoute(bare), true, bare)
+  for (const barred of ["/", "/voice", "/voice/room/more", "/pde", "/tide/docs", "/vault"]) assert.equal(isBareRoute(barred), false, barred)
 })

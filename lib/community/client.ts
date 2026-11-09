@@ -74,6 +74,16 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
   return { ok: res.ok, status: res.status, data: data as T & { error?: string; hint?: string } };
 }
 
+/**
+ * Who is looking, for a page in the browser. A visitor is answered with a 200, so nothing is logged
+ * as a failure on every page, and is returned here as the 401 every caller already reads.
+ */
+export async function whoAmI(): Promise<ApiResult<Me>> {
+  const answer = await api<Me | { person: null }>("/api/identity/me?anonymous=ok", { cache: "no-store" });
+  if (answer.ok && !answer.data.person) return { ok: false, status: 401, data: { error: "Sign in first" } as ApiResult<Me>["data"] };
+  return answer as ApiResult<Me>;
+}
+
 export function can(me: Me | null | undefined, permission: string): boolean {
   if (!me) return false;
   return me.permissions.includes("*") || me.permissions.includes(permission);

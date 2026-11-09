@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CircleDashed, CircleDot, LockKeyhole, LogIn, Orbit, ScrollText, UserRound } from "lucide-react";
+import { useViewer } from "@/components/nav/viewer";
 import { ReturnLink } from "@/components/community/return-link";
 import {
   DIRECTIONS,
@@ -22,7 +24,6 @@ function CeremonyNav({ active }: { active: string }) {
   const links = [
     { href: "/ceremony", label: "Medicine Wheel", key: "wheel" },
     { href: "/ceremony/ceremonies", label: "Ceremonies", key: "ceremonies" },
-    { href: "/ceremony/dashboard", label: "Dashboard", key: "dashboard" },
   ];
   return (
     <nav className="flex gap-1 p-1 rounded-lg bg-secondary/50 mb-8">
@@ -30,6 +31,7 @@ function CeremonyNav({ active }: { active: string }) {
         <Link
           key={l.key}
           href={l.href}
+          aria-current={active === l.key ? "page" : undefined}
           className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
             active === l.key
               ? "bg-primary text-primary-foreground"
@@ -48,24 +50,27 @@ export { CeremonyNav };
 /** What is happening on the wheel now: the latest ceremonies, each saying what it is about, and the doors onward. */
 function LiveOnTheWheel() {
   const [live, setLive] = useState<{ ceremonies: CeremonyRecord[]; context: CeremonyListContext; total?: number } | null>(null);
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const viewer = useViewer();
+  // Unknown while a token is still being read; the list answers a person, so a visitor does not ask.
+  const signedIn = viewer.pending ? null : viewer.person !== null;
   useEffect(() => {
+    if (signedIn === false) return;
     // A few more than are shown: closings fold into the ceremonies they close.
     fetch("/api/ceremony/list?limit=12")
       .then((r) => r.json())
       .then((d) => setLive({ ceremonies: Array.isArray(d?.ceremonies) ? d.ceremonies : [], context: readListContext(d), total: d?.total }))
       .catch(() => setLive({ ceremonies: [], context: EMPTY_LIST_CONTEXT }));
-    fetch("/api/identity/me", { credentials: "include" }).then((r) => setSignedIn(r.ok)).catch(() => setSignedIn(false));
-  }, []);
+  }, [signedIn]);
   const open = live ? holdCeremonies(live.ceremonies).filter((h) => h.open).length : 0;
-  const door = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs hover:bg-secondary transition-colors";
+  const pill = "miadi-press inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs transition-colors";
+  const door = `${pill} hover:bg-secondary`;
 
   return (
     <section className="w-full max-w-2xl rounded-lg border bg-card/50 p-4 space-y-3" aria-labelledby="live-heading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="live-heading" className="font-medium flex items-center gap-2">
-            <span aria-hidden="true">🔥</span> Live on the wheel
+            {signedIn === false ? <CircleDashed size={16} strokeWidth={1.9} aria-hidden="true" className="text-muted-foreground" /> : <CircleDot size={16} strokeWidth={1.9} aria-hidden="true" className="text-emerald-700 dark:text-[#6cc28a]" />} Live on the wheel
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5">
             {live?.total !== undefined && <span>{live.total} ceremonies</span>}
@@ -76,20 +81,19 @@ function LiveOnTheWheel() {
                 {open} open among the latest
               </span>
             )}
-            {live && live.total === undefined && open === 0 && <span>The latest held</span>}
+            {signedIn !== false && live && live.total === undefined && open === 0 && <span>The latest held</span>}
           </p>
         </div>
         <nav className="flex flex-wrap gap-1.5" aria-label="Onward">
-          <Link href="/ceremony/ceremonies" className={door}><span aria-hidden="true">📜</span> All ceremonies</Link>
-          <Link href="/circles" className={door}><span aria-hidden="true">⭕</span> Circles</Link>
-          {signedIn ? (
-            <Link href="/me" className={door}><span aria-hidden="true">👤</span> Me</Link>
-          ) : (
-            <ReturnLink className={door}><span aria-hidden="true">👤</span> Sign in</ReturnLink>
-          )}
+          {!signedIn && <ReturnLink className={`${pill} border-transparent bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:[outline-color:hsl(var(--foreground))]`}><LogIn size={15} strokeWidth={1.9} aria-hidden="true" /> Sign in</ReturnLink>}
+          <Link href="/ceremony/ceremonies" className={door}><ScrollText size={15} strokeWidth={1.9} aria-hidden="true" /> All ceremonies</Link>
+          <Link href="/circles" className={door}><Orbit size={15} strokeWidth={1.9} aria-hidden="true" /> Circles</Link>
+          {signedIn && <Link href="/me" className={door}><UserRound size={15} strokeWidth={1.9} aria-hidden="true" /> Me</Link>}
         </nav>
       </div>
-      {!live ? (
+      {signedIn === false ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><LockKeyhole size={15} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />Sign in to see the ceremonies of your circles.</p>
+      ) : !live ? (
         <p className="text-sm text-muted-foreground">Asking the wheel…</p>
       ) : (
         <CeremonyList
@@ -98,7 +102,7 @@ function LiveOnTheWheel() {
           limit={6}
           showEpisode
           hideSummary
-          emptyText={signedIn === false ? "Sign in to see the ceremonies of your circles." : "The wheel is quiet, or unreachable."}
+          emptyText="The wheel is quiet, or unreachable."
         />
       )}
     </section>
@@ -150,8 +154,8 @@ export default function CeremonyWheelPage() {
 
         <LiveOnTheWheel />
 
-        {/* SVG Medicine Wheel */}
-        <div className="relative">
+        {/* SVG Medicine Wheel. A set width: the column shrinks to its content, which held the wheel at 300 px. */}
+        <div className="relative w-full max-w-[500px]">
           <svg
             viewBox="0 0 500 500"
             className="w-full max-w-[500px]"
@@ -174,7 +178,6 @@ export default function CeremonyWheelPage() {
                     fill={DIRECTION_COLORS[dir]}
                     stroke="hsl(var(--border))"
                     strokeWidth={2}
-                    opacity={isHovered || isSelected ? 1 : 0.75}
                     className="cursor-pointer transition-all duration-300"
                     style={{
                       filter: isHovered ? "brightness(1.25)" : undefined,
@@ -189,7 +192,7 @@ export default function CeremonyWheelPage() {
                   />
                   <text
                     x={lx}
-                    y={ly - 8}
+                    y={ly - 12}
                     textAnchor="middle"
                     className="pointer-events-none text-sm font-bold"
                     style={{
@@ -201,18 +204,22 @@ export default function CeremonyWheelPage() {
                   >
                     {dirData.ojibwe}
                   </text>
-                  <text
-                    x={lx}
-                    y={ly + 10}
-                    textAnchor="middle"
-                    className="pointer-events-none text-xs"
-                    style={{
-                      fill:
-                        dir === "east" || dir === "north" ? "#333" : "#ccc",
-                    }}
-                  >
-                    {dirData.season} · {dirData.medicine[0]}
-                  </text>
+                  {/* Two lines: on one, the longest of them ran past the rim onto the page. */}
+                  {[dirData.season, dirData.medicine[0]].map((line, i) => (
+                    <text
+                      key={line}
+                      x={lx}
+                      y={ly + 4 + i * 15}
+                      textAnchor="middle"
+                      className="pointer-events-none text-xs"
+                      style={{
+                        fill:
+                          dir === "east" || dir === "north" ? "#333" : "#f5f5f5",
+                      }}
+                    >
+                      {line}
+                    </text>
+                  ))}
                 </g>
               );
             })}
@@ -230,7 +237,7 @@ export default function CeremonyWheelPage() {
               x={CX}
               y={CY + 4}
               textAnchor="middle"
-              className="pointer-events-none text-[10px] font-semibold"
+              className="pointer-events-none text-xs font-semibold"
               style={{ fill: "hsl(var(--foreground))" }}
             >
               Balance

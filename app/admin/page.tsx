@@ -20,7 +20,7 @@ import { AdminAnalytics } from "@/components/admin/analytics";
 import { PersonDetail } from "@/components/admin/person-detail";
 import { AccountProposals } from "@/components/admin/account-proposals";
 import { DeliveryChoice, MintedInvitation } from "@/components/community/invitation-delivery";
-import { api, can, ROLE_GLYPH, ROLE_LABELS, ROLES, type Circle, type Me, type Minted, type Person, type Role, type Stats } from "@/lib/community/client";
+import { api, can, whoAmI, ROLE_GLYPH, ROLE_LABELS, ROLES, type Circle, type Me, type Minted, type Person, type Role, type Stats } from "@/lib/community/client";
 
 function StatTile({ label, value, sub, icon: Icon }: { label: string; value: number; sub: string; icon: typeof Users }) {
   return (
@@ -59,7 +59,7 @@ export default function AdminPage() {
   }, []);
 
   const load = useCallback(async () => {
-    const m = await api<Me>("/api/identity/me");
+    const m = await whoAmI();
     if (m.status === 401) return setStatus("anonymous");
     if (!m.ok) { setStatus("error"); setError(m.data.error ?? `HTTP ${m.status}`); return; }
     if (!can(m.data, "manage_people")) return setStatus("forbidden");
@@ -106,7 +106,7 @@ export default function AdminPage() {
     <PageShell crumbs={[{ label: "Home", href: "/" }, { label: "Admin" }]} title={<span className="flex items-center gap-2"><ShieldCheck className="h-6 w-6 text-muted-foreground" aria-hidden="true" />Admin</span>} description="Platform governance and community oversight. People and their roles, the circles, the codes that open them, what changed and when. Every change here is a record." width="max-w-6xl">{children}</PageShell>
   );
   if (status === "loading") return shell(<Loading />);
-  if (status === "anonymous") return shell(<SignInPrompt what="Administration needs an admin." />);
+  if (status === "anonymous") return shell(<SignInPrompt what="Administration needs an admin." register={false} />);
   if (status === "forbidden") return shell(<ErrorNote message="Your role does not carry manage_people." />);
   if (status === "error") return shell(<ErrorNote message={error ?? "unknown"} />);
 
