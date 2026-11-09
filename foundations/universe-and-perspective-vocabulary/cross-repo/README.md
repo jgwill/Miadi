@@ -4,6 +4,9 @@ Measured 2026-09-22 on gaia after William's rulings (D1 perspective, D3 `domain`
 generated ceremony code). **Nothing was renamed or removed in any repository.** Each repository's HEAD and
 dirty-file count were recorded before the survey lanes ran and were identical afterwards.
 
+Note added 2026-11-09: the sentence above describes the survey. The renames came after William's go, and the
+Status table below records them.
+
 The naming rule for every file here is `../synthesis.md` D1 with **N1**: no bare `perspective` or
 `perspectives` key in a shared record. Where a file below proposes a bare key (coaia-narrative's
 `perspectives` field), read `perspective_types`.
@@ -24,6 +27,7 @@ The naming rule for every file here is `../synthesis.md` D1 with **N1**: no bare
 | jgwill/medicine-wheel-guillaume | jgwill/medicine-wheel-guillaume#15 | `4163cf6` | **not live**: every Vercel deploy authored by mia@jgwill.com fails since 2026-08-16 (F11) | waiting on Vercel access |
 | miadisabelle/mia-code-server | miadisabelle/mia-code-server#7 | — | — | surveyed; waits on Q-A, Q-B |
 | miadisabelle/mia-vscode | miadisabelle/mia-vscode#22 | — | — | surveyed; waits on Q-B, Q-C |
+| jgwill/coaia-visualizer | — | `72b086a` on branch `perspective-vocabulary-followup` | not merged | added 2026-11-09, it was outside the survey; beat cards read `perspective_types` and the older `universes` |
 
 Decisions taken along the way: D4 no dedicated medicine-wheel suite release for one string; D5 `@miadi/voice`
 persona text ships with its next release, and miadi-code keeps its unused ava-lang ranges because the 0.3.0
