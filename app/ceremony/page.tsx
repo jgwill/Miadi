@@ -62,7 +62,7 @@ function LiveOnTheWheel() {
       .catch(() => setLive({ ceremonies: [], context: EMPTY_LIST_CONTEXT }));
   }, [signedIn]);
   const open = live ? holdCeremonies(live.ceremonies).filter((h) => h.open).length : 0;
-  const pill = "miadi-press inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs transition-colors";
+  const pill = "miadi-press inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 text-xs transition-colors";
   const door = `${pill} hover:bg-secondary`;
 
   return (
@@ -70,7 +70,7 @@ function LiveOnTheWheel() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="live-heading" className="font-medium flex items-center gap-2">
-            {signedIn === false ? <CircleDashed size={16} strokeWidth={1.9} aria-hidden="true" className="text-muted-foreground" /> : <CircleDot size={16} strokeWidth={1.9} aria-hidden="true" className="text-emerald-700 dark:text-[#6cc28a]" />} Live on the wheel
+            {!signedIn ? <CircleDashed size={16} strokeWidth={1.9} aria-hidden="true" className="text-muted-foreground" /> : <CircleDot size={16} strokeWidth={1.9} aria-hidden="true" className="text-emerald-700 dark:text-[#6cc28a]" />} Live on the wheel
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5">
             {live?.total !== undefined && <span>{live.total} ceremonies</span>}
@@ -84,8 +84,8 @@ function LiveOnTheWheel() {
             {signedIn !== false && live && live.total === undefined && open === 0 && <span>The latest held</span>}
           </p>
         </div>
-        <nav className="flex flex-wrap gap-1.5" aria-label="Onward">
-          {!signedIn && <ReturnLink className={`${pill} border-transparent bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:[outline-color:hsl(var(--foreground))]`}><LogIn size={15} strokeWidth={1.9} aria-hidden="true" /> Sign in</ReturnLink>}
+        <nav className="flex flex-wrap gap-1" aria-label="Onward">
+          {signedIn === false && <ReturnLink className={`${pill} border-transparent bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:[outline-color:hsl(var(--foreground))]`}><LogIn size={15} strokeWidth={1.9} aria-hidden="true" /> Sign in</ReturnLink>}
           <Link href="/ceremony/ceremonies" className={door}><ScrollText size={15} strokeWidth={1.9} aria-hidden="true" /> All ceremonies</Link>
           <Link href="/circles" className={door}><Orbit size={15} strokeWidth={1.9} aria-hidden="true" /> Circles</Link>
           {signedIn && <Link href="/me" className={door}><UserRound size={15} strokeWidth={1.9} aria-hidden="true" /> Me</Link>}
