@@ -180,3 +180,16 @@ def test_a_briefing_an_earlier_restore_gave_is_never_sent_again() -> None:
                 "--dangerously-skip-permissions"]
         assert strip_resume_flags(args) == ["--plugin-dir", "/k", "-n", "t2", "--dangerously-skip-permissions"]
     assert strip_resume_flags(["-n", "t2", "a prompt of the person's"]) == ["-n", "t2", "a prompt of the person's"]
+
+
+def test_the_first_prompts_a_restore_writes_are_never_sent_again() -> None:
+    for word in ("/plan", "/plan You were cut off while your plan was waiting for my answer. Do not carry it out.",
+                 "You were cut off while your question was waiting for my answer.",
+                 "You were cut off while writing a plan. Finish it.",
+                 "You were cut off while the plan you serve was waiting for my answer.",
+                 "You were cut off while background work you started was still running."):
+        assert strip_resume_flags(["--dangerously-skip-permissions", word]) == ["--dangerously-skip-permissions"]
+
+
+def test_a_session_named_slash_plan_keeps_its_name() -> None:
+    assert strip_resume_flags(["-n", "/plan"]) == ["-n", "/plan"]

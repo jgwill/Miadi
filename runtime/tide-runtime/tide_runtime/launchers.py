@@ -230,7 +230,8 @@ def strip_resume_flags(args: list[str], names: frozenset[str] | set[str] = froze
         after_name_flag = bool(kept) and kept[-1] in _NAME_FLAGS
         if names and not after_name_flag and starts_a_command(arg, names):
             break
-        if arg in _DROP_FLAGS or arg.startswith(("--resume=", "--session-id=")) or _BRIEFING.match(arg):
+        if arg in _DROP_FLAGS or arg.startswith(("--resume=", "--session-id=")) or (
+                _BRIEFING.match(arg) and not after_name_flag):
             index += 1
             continue
         if arg in _FLAGS_WITH_VALUE:
