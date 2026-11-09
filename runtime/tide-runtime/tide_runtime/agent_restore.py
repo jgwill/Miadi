@@ -53,8 +53,9 @@ import subprocess
 import time
 from typing import Callable
 
-from tide_runtime.interrupted import (PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed, plan_is_pending,
-                                      plan_seat, seat_briefing, still_unanswered, transcript_of, turn_at_cut)
+from tide_runtime.interrupted import (PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed, open_background,
+                                      plan_is_pending, plan_seat, seat_briefing, still_unanswered, transcript_of,
+                                      turn_at_cut)
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION
@@ -436,6 +437,7 @@ def brief(
     works: dict[str, Work],
     turn_of: Callable[[Path], Turn] = turn_at_cut,
     seat_of: Callable[[str], PlanSeat | None] = plan_seat,
+    background_of: Callable[[Path], tuple[str, ...]] = lambda transcript: (),
 ) -> list[RestoreStep]:
     """Tell each claude relaunch what it must know from where it stood when it was cut off, and put
     the ones with work waiting first among the relaunches, so ``arrange`` keeps room for them
@@ -448,7 +450,7 @@ def brief(
             transcript_of(step.session_id, step.cwd))
         turn = still_unanswered(turn_of(transcript), work)
         seat = seat_of(step.session_id) if plan_is_pending(turn, work) else None
-        step.briefing = first_prompt(turn, work, seat, step.bypass)
+        step.briefing = first_prompt(turn, work, seat, step.bypass, background_of(transcript))
         if seat is not None:
             seats_to_wake[seat.seat] = step.session
     for step in relaunches:
@@ -728,7 +730,8 @@ def restore(
         else:
             room = room_for_agents(memory_available(), memory_floor, agent_memory)
             works = interrupted(started)
-            agent_steps = briefed_first(arrange(brief(plan(snapshot, panes, launchers_loader()), works), room))
+            agent_steps = briefed_first(arrange(brief(plan(snapshot, panes, launchers_loader()), works,
+                                                      background_of=lambda path: open_background(path, started)), room))
             echo(f"snapshot {snapshot.get('timestamp', '')}: {len(agent_steps)} panes held an agent; "
                  f"room for {room} above the memory floor, started oldest first")
             briefed = [step for step in agent_steps if step.briefing]

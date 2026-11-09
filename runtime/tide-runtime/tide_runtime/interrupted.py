@@ -25,6 +25,13 @@ reports it and changes nothing on her word.
 the launch aliases carry it, so a bypass launch enters plan mode through ``/plan``. Any other launch
 resumes in plan mode by itself, and there ``/plan <text>`` shows the plan and drops the text
 (measured on claude 2026-11-09), so it gets the text alone.
+
+A session whose reply had ended can still be waiting on a shell, a monitor or a subagent it left in
+the background. They end with the machine, and Claude Code says so only with the next prompt, so
+the session would sit silent (2026-11-09: a fourth UI reading died with the reboot and its session
+never committed). ``open_background`` names what the last prompt's turn left running, from the day
+before the cut, and the session is woken with those names: it knows why it started them, so it
+decides what to start again. tide restarts none of them.
 """
 
 from __future__ import annotations
@@ -43,6 +50,7 @@ REQUEST_CHARS = 400
 BRIEFING_OPENING = (r"^(/plan$|\S+ powered off while you were working on my request of "
                     r"|(/plan )?You were cut off (while working on my request of |in the middle of your work"
                     r"|while your plan was waiting|while your question was waiting|while writing a plan"
+                    r"|while background work you started"
                     r"|while the plan you serve))")
 _BRIEFING = re.compile(BRIEFING_OPENING)
 # A prompt that came from the machine and not from the person: it is no request to quote back.
@@ -52,6 +60,9 @@ _TURN_TAIL_BYTES = 1024 * 1024
 # The tools that hold the turn until the person answers.
 PLAN_TOOL = "ExitPlanMode"
 QUESTION_TOOL = "AskUserQuestion"
+_FINISHED_TASK = re.compile(r"<tool-use-id>(toolu_\w+)</tool-use-id>")
+_BACKGROUND_WINDOW_SECONDS = 24 * 3600
+_BACKGROUND_NAMED = 5
 ACCEPTED_PLAN = "plan-accepted"  # a Turn.mode: the session had left plan mode with the person's yes
 _PERSON_STOPPED = "[Request interrupted by user"
 
@@ -207,6 +218,49 @@ def still_unanswered(turn: Turn, work: Work | None) -> Turn:
     return turn
 
 
+def _is_prompt(entry: dict, content: object) -> bool:
+    """True for a prompt from the person, or from a restore typing on the person's behalf."""
+    if (entry.get("origin") or {}).get("kind") == "human":
+        return True
+    return isinstance(content, str) and not content.startswith("<")
+
+
+def open_background(transcript: Path, cut_at: float) -> tuple[str, ...]:
+    """What the turn of the last prompt left running in the background, newest first.
+
+    An older launch is not counted: it died in an earlier crash or was forgotten long ago.
+    """
+    finished: set[str] = set()
+    launched_async: set[str] = set()
+    found: list[str] = []
+    for entry in _last_entries(transcript, _TURN_TAIL_BYTES):
+        kind = entry.get("type")
+        content = (entry.get("message") or {}).get("content")
+        if kind == "user":
+            if _is_prompt(entry, content):
+                break
+            if isinstance(content, str):
+                if "<status>" in content:
+                    finished.update(_FINISHED_TASK.findall(content))
+                continue
+            for part in content or []:
+                if not isinstance(part, dict) or part.get("type") != "tool_result":
+                    continue
+                if part.get("is_error"):
+                    finished.add(str(part.get("tool_use_id")))
+                elif "Async agent launched" in str(part.get("content")) or "ackgrounded" in str(part.get("content")):
+                    launched_async.add(str(part.get("tool_use_id")))
+        elif kind == "assistant" and _epoch(str(entry.get("timestamp") or "")) >= cut_at - _BACKGROUND_WINDOW_SECONDS:
+            for part in reversed(content or []):
+                if not isinstance(part, dict) or part.get("type") != "tool_use" or str(part.get("id")) in finished:
+                    continue
+                tool_input = part.get("input") or {}
+                if (part.get("name") == "Monitor" or (part.get("name") == "Bash" and tool_input.get("run_in_background"))
+                        or (part.get("name") in ("Agent", "Task") and str(part.get("id")) in launched_async)):
+                    found.append(" ".join(str(tool_input.get("description") or part.get("name")).split())[:80])
+    return tuple(found[:_BACKGROUND_NAMED])
+
+
 def transcript_of(session_id: str, cwd: str) -> Path:
     """Where Claude Code keeps a session, for one that left no marker. Its folder is named after
     the folder it started in, and the snapshot may hold a later one."""
@@ -261,7 +315,8 @@ def plan_is_pending(turn: Turn, work: Work | None) -> bool:
     return turn.waiting_on == PLAN_TOOL or (turn.mode == "plan" and work is not None)
 
 
-def first_prompt(turn: Turn, work: Work | None, seat: PlanSeat | None = None, bypass: bool = False) -> str:
+def first_prompt(turn: Turn, work: Work | None, seat: PlanSeat | None = None, bypass: bool = False,
+                 background: tuple[str, ...] = ()) -> str:
     """What the resumed session is told first, from where it stood when it was cut off."""
     if turn.waiting_on == PLAN_TOOL:
         return _in_plan_mode(_plan_unanswered(turn, seat), bypass)
@@ -273,9 +328,13 @@ def first_prompt(turn: Turn, work: Work | None, seat: PlanSeat | None = None, by
         text = ("You were cut off while writing a plan. Finish it and present it with "
                 f"{PLAN_TOOL}. Do not carry it out.") if work is not None else ""
         return _in_plan_mode(text, bypass)
+    named = "; ".join(f'"{task}"' for task in background)
     if work is None:
-        return ""
-    return briefing(work) if turn.mode else f"{briefing(work)} {_WHERE_UNKNOWN}"
+        return (f"You were cut off while background work you started was still running: {named}. It ended with the "
+                "machine. Start again what still matters or finish what it was for, and if nothing does, say so "
+                "in one line.") if background else ""
+    text = briefing(work) if turn.mode else f"{briefing(work)} {_WHERE_UNKNOWN}"
+    return f"{text} Background work of yours also ended with the machine: {named}." if background else text
 
 
 def seat_briefing(planning: str) -> str:

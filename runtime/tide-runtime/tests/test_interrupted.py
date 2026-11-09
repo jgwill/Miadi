@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tide_runtime.agent_restore import PaneNow, arrange, brief, briefed_first, execute, plan, shown
 from tide_runtime.interrupted import (PlanSeat, Turn, Work, briefing, first_prompt, interrupted, mark_briefed,
-                                      plan_seat, still_unanswered, transcript_of, turn_at_cut)
+                                      open_background, plan_seat, still_unanswered, transcript_of, turn_at_cut)
 from tide_runtime.launchers import Launcher
 
 LAUNCHERS = [Launcher("claudeyolo", ("claude",), ("--dangerously-skip-permissions",))]
@@ -303,3 +303,67 @@ def test_the_restore_gives_the_plan_back_in_plan_mode_and_wakes_miette() -> None
     assert told["miette"].startswith("You were cut off while the plan you serve") and "/miette-listen" in told["miette"]
     assert told["idle"] == ""
     assert [step.session_id for step in steps][:2] == ["planner", "miette"]
+
+
+CUT = 1_800_000_000.0
+RECENT = "2027-01-15T07:50:00Z"  # less than a day before CUT
+LONG_AGO = "2027-01-10T07:50:00Z"
+
+
+def _started(name: str, tool_id: str, at: str = RECENT, **tool_input: object) -> dict:
+    entry = _uses(name, tool_id, **tool_input)
+    entry["timestamp"] = at
+    return entry
+
+
+def _ended(tool_id: str) -> dict:
+    return {"type": "user", "origin": {"kind": "task-notification"}, "message": {
+        "content": f"<task-notification><tool-use-id>{tool_id}</tool-use-id><status>completed</status></task-notification>"}}
+
+
+def _human(text: str) -> dict:
+    return {"type": "user", "origin": {"kind": "human"}, "message": {"content": text}}
+
+
+def _agent_started(tool_id: str) -> dict:
+    return {"type": "user", "message": {"content": [
+        {"type": "tool_result", "tool_use_id": tool_id, "content": "Async agent launched successfully."}]}}
+
+
+def test_what_the_last_turn_left_running_is_named(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("go"), _started("Bash", "b1", run_in_background=True, description="Wait for the build"),
+                       _started("Monitor", "m1", description="Watch the deploy"),
+                       _started("Agent", "a1", description="Fourth reading"), _agent_started("a1"))
+    assert open_background(path, CUT) == ("Fourth reading", "Watch the deploy", "Wait for the build")
+
+
+def test_finished_work_and_foreground_work_are_not_named(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("go"), _started("Bash", "toolu_b1", run_in_background=True, description="Done"), _ended("toolu_b1"),
+                       _started("Bash", "b2", description="Foreground"), _result("b2"),
+                       _started("Agent", "a1", description="Foreground agent"), _result("a1"))
+    assert open_background(path, CUT) == ()
+
+
+def test_work_from_before_the_last_prompt_is_dead_already(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _started("Bash", "b1", run_in_background=True, description="Old"), _human("later"))
+    assert open_background(path, CUT) == ()
+
+
+def test_work_from_long_before_the_cut_is_not_named(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("go"), _started("Bash", "b1", LONG_AGO, run_in_background=True, description="Old"))
+    assert open_background(path, CUT) == ()
+
+
+def test_a_session_that_ended_its_reply_is_woken_by_what_it_left_running() -> None:
+    text = first_prompt(Turn("bypassPermissions"), None, None, True, ("Fourth reading",))
+    assert text.startswith("You were cut off while background work you started") and '"Fourth reading"' in text
+
+
+def test_interrupted_work_also_hears_of_its_background_work(tmp_path: Path) -> None:
+    text = first_prompt(Turn("bypassPermissions"), _work(tmp_path), None, True, ("Fourth reading",))
+    assert text.endswith('Background work of yours also ended with the machine: "Fourth reading".')
+
+
+def test_an_unanswered_plan_is_not_told_to_restart_anything() -> None:
+    text = first_prompt(Turn("plan", "ExitPlanMode", PLAN_FILE), None, None, True, ("Fourth reading",))
+    assert "Fourth reading" not in text

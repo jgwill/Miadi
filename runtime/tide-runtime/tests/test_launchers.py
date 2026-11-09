@@ -186,7 +186,8 @@ def test_the_first_prompts_a_restore_writes_are_never_sent_again() -> None:
     for word in ("/plan", "/plan You were cut off while your plan was waiting for my answer. Do not carry it out.",
                  "You were cut off while your question was waiting for my answer.",
                  "You were cut off while writing a plan. Finish it.",
-                 "You were cut off while the plan you serve was waiting for my answer."):
+                 "You were cut off while the plan you serve was waiting for my answer.",
+                 "You were cut off while background work you started was still running."):
         assert strip_resume_flags(["--dangerously-skip-permissions", word]) == ["--dangerously-skip-permissions"]
 
 
