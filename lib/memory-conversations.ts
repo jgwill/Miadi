@@ -13,8 +13,8 @@
  * - A conversation belongs to a person. A legacy shared token asks once and
  *   keeps nothing.
  * - A conversation shared nowhere is read and continued by its holder only. One
- *   shared in a ceremony is read by whoever may read that ceremony, and
- *   continued by those of them who hold `ask_memory`.
+ *   shared in a ceremony is read by whoever may read that ceremony; who replies
+ *   in it is lib/memory-reply-rule.ts.
  * - A quote from a circle the reader does not sit in shows that circle's name
  *   only. The answers stay whole (Q1, Guillaume 2026-11-07).
  * - A conversation is continued where it was opened, or in the ceremony it is
@@ -23,12 +23,13 @@
  * jgwill/Miadi#690
  */
 
-import { circleFromNode } from "@medicine-wheel/community-identity";
+import { circleFromNode, membersOf } from "@medicine-wheel/community-identity";
 import type { ConverseResult, MemoryConversation, MemoryConversationSummary, MemoryConversationTurn, MemorySource as WheelSource } from "@medicine-wheel/memory";
 import { may, type Identity } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { ceremonyHeadline } from "@/lib/ceremony-view";
 import { renderMemoryPrompt } from "@/lib/memory-prompt";
+import { REPLY_SHARED_PERMISSION, replyRight } from "@/lib/memory-reply-rule";
 import { tracingPage, traceMemoryAsk } from "@/lib/memory-prompt-store";
 import { wheel } from "@/lib/wheel";
 
@@ -82,6 +83,8 @@ export async function conversationToContinue(identity: Identity, id: string, pla
   const sharedHere = place.kind === "ceremony" && c.shared_in === place.ceremony.id;
   if (c.opened_from !== here && !sharedHere) throw new ConversationRefusal(409, "This conversation is continued where it was opened.");
   if (c.held_by !== me.id && !sharedHere) throw new ConversationRefusal(403, "Only the one who holds this conversation continues it.");
+  const can = await canOf(identity, c, hereOf(place));
+  if (!can.reply) throw new ConversationRefusal(403, can.reply_refused ?? "You may read this conversation, not reply in it.");
   return c;
 }
 
@@ -160,26 +163,33 @@ export function continuedHere(c: Pick<MemoryConversation, "opened_from" | "share
   return c.opened_from === here.opened_from || (!!here.ceremony && c.shared_in === here.ceremony);
 }
 
+/** Whether this person facilitates the circle of a ceremony: its facilitator, or a member seated as one. */
+async function facilitatesCeremony(personId: string, ceremonyId: string): Promise<boolean> {
+  const ceremony = await wheel().ceremonies.get(ceremonyId);
+  if (!ceremony?.circle_id) return false;
+  const [node, edges] = await Promise.all([wheel().nodes.get(ceremony.circle_id), wheel().edges.list({ limit: "all" })]);
+  const circle = node ? circleFromNode(node) : null;
+  return circle?.facilitator_id === personId || membersOf(ceremony.circle_id, edges.items).some((m) => m.person_id === personId && m.role === "facilitator");
+}
+
 /**
  * What the reader may do with a conversation, read from `here` (the place the
- * reader is in; null when the caller names none).
+ * reader is in; null when the caller names none). `memo` spares a list from
+ * reading the same ceremony's circle once per row.
  */
-export async function canOf(identity: Identity, c: Pick<MemoryConversation, "held_by" | "shared_in" | "opened_from">, here: { opened_from: string | null; ceremony?: string } | null = null): Promise<Can> {
+export async function canOf(identity: Identity, c: Pick<MemoryConversation, "held_by" | "shared_in" | "opened_from">, here: { opened_from: string | null; ceremony?: string } | null = null, memo?: Map<string, Promise<boolean>>): Promise<Can> {
   const me = holderOf(identity);
   const holds = !!me && c.held_by === me.id;
-  const asks = await may(identity, "ask_memory");
-  const placed = continuedHere(c, here);
-  const reply = !!me && asks && (holds || !!c.shared_in) && placed;
-  const refused = !me
-    ? "Sign in as a person to keep conversations with the memory."
-    : !asks
-      ? "Asking the memory is a permission an admin gives; you can read this conversation."
-      : !placed
-        ? "This conversation is continued where it was opened."
-        : !(holds || !!c.shared_in)
-          ? "Only the one who holds this conversation continues it."
-          : undefined;
-  return { reply, ...(reply || !refused ? {} : { reply_refused: refused }), rename: holds, share: holds, remove: holds };
+  const [asks, repliesShared] = await Promise.all([may(identity, "ask_memory"), may(identity, REPLY_SHARED_PERMISSION)]);
+  // Only read the circle when nothing else already decides it.
+  let facilitates = false;
+  if (me && c.shared_in && !holds && !asks && !repliesShared) {
+    const known = memo?.get(c.shared_in) ?? facilitatesCeremony(me.id, c.shared_in);
+    memo?.set(c.shared_in, known);
+    facilitates = await known;
+  }
+  const right = replyRight({ person: !!me, holds, shared: !!c.shared_in, placed: continuedHere(c, here), facilitates, asks, repliesShared });
+  return { reply: right.reply, ...(right.refused ? { reply_refused: right.refused } : {}), rename: holds, share: holds, remove: holds };
 }
 
 /** Each source of a turn as the reader sees it. */

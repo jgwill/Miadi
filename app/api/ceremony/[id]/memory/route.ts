@@ -27,17 +27,19 @@ const MAX_QUESTION = 2000;
  * the list; the question is placed in the memory's prompt (lib/memory-prompt.ts)
  * and every turn is a trace. jgwill/Miadi#690, jgwill/medicine-wheel#174
  *
- * Asking is the permission `ask_memory` (jgwill/Miadi#698). A legacy shared
- * token asks once and keeps nothing.
+ * Starting a conversation is the permission `ask_memory` (jgwill/Miadi#698);
+ * who replies in one is lib/memory-reply-rule.ts. A legacy shared token asks
+ * once and keeps nothing.
  */
 export async function POST(request: Request, context: RouteContext) {
-  const gate = await requireIdentity(request, { permission: "ask_memory" });
+  const body = await request.json().catch(() => null);
+  const conversationId = typeof body?.conversation === "string" && body.conversation.trim() ? body.conversation.trim() : null;
+  // Starting a conversation is asking the memory. Who replies in one is decided once it is read (lib/memory-reply-rule.ts).
+  const gate = await requireIdentity(request, conversationId ? {} : { permission: "ask_memory" });
   if (gate.response) return gate.response;
   const { id } = await context.params;
-  const body = await request.json().catch(() => null);
   const question = typeof body?.question === "string" ? body.question.trim() : "";
   const retryOf = typeof body?.retry_of === "string" && body.retry_of.trim() ? body.retry_of.trim() : null;
-  const conversationId = typeof body?.conversation === "string" && body.conversation.trim() ? body.conversation.trim() : null;
   if (!question && !retryOf) return NextResponse.json({ error: "Ask a question" }, { status: 400 });
   if (question.length > MAX_QUESTION) return NextResponse.json({ error: `A question holds at most ${MAX_QUESTION} characters` }, { status: 400 });
 
