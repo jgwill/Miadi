@@ -61,10 +61,11 @@ export async function listConversations(identity: Identity, where: Where): Promi
     }
   }
   const here = hereOf(where);
+  const facilitating = new Map<string, Promise<boolean>>();
   const conversations = await Promise.all(
     rows.map(async (r) => ({
       ...r,
-      can: await canOf(identity, r, here),
+      can: await canOf(identity, r, here, facilitating),
       opened: r.opened_from?.startsWith("chronicle:")
         ? (() => {
             const episode = r.opened_from.slice("chronicle:".length);

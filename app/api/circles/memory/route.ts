@@ -31,14 +31,15 @@ const MAX_QUESTION = 2000;
  * try a wording before an admin saves it. Asking is `ask_memory` (jgwill/Miadi#698).
  */
 export async function POST(request: Request) {
-  const gate = await requireIdentity(request, { permission: "ask_memory" });
+  const body = await request.json().catch(() => null);
+  const conversationId = typeof body?.conversation === "string" && body.conversation.trim() ? body.conversation.trim() : null;
+  // Starting a conversation is asking the memory; who replies in one is decided once it is read.
+  const gate = await requireIdentity(request, conversationId ? {} : { permission: "ask_memory" });
   if (gate.response) return gate.response;
   const me = gate.identity.person;
   if (me.id.startsWith("system:")) return NextResponse.json({ error: "Sign in as a person to ask your circles" }, { status: 403 });
-  const body = await request.json().catch(() => null);
   const question = typeof body?.question === "string" ? body.question.trim() : "";
   const retryOf = typeof body?.retry_of === "string" && body.retry_of.trim() ? body.retry_of.trim() : null;
-  const conversationId = typeof body?.conversation === "string" && body.conversation.trim() ? body.conversation.trim() : null;
   if (!question && !retryOf) return NextResponse.json({ error: "Ask a question" }, { status: 400 });
   if (question.length > MAX_QUESTION) return NextResponse.json({ error: `A question holds at most ${MAX_QUESTION} characters` }, { status: 400 });
   const narrowed: string[] | null = Array.isArray(body?.circle_ids) ? body.circle_ids.filter((c: unknown): c is string => typeof c === "string") : null;
