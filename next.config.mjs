@@ -6,6 +6,9 @@ const nextConfig = {
   // scripts/ops/miadi-refresh.sh builds into .next-build so the .next that the
   // running `next start` serves is never emptied mid-build. Unset, it is .next.
   distDir: process.env.MIADI_NEXT_DIST_DIR || '.next',
+  // The miadi-server package ships the built app with no source beside it, so
+  // its build asks for a self-contained server. Unset, the build is unchanged.
+  ...(process.env.MIADI_NEXT_OUTPUT ? { output: process.env.MIADI_NEXT_OUTPUT } : {}),
   allowedDevOrigins: [
     // The loopback and LAN addresses William types in dev mode. Without them
     // Next 16 blocks the client bundle ("Blocked cross-origin request from
