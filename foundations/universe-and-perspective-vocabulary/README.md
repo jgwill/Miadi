@@ -4,6 +4,9 @@ Grounds avadisabelle/coaia-narrative#56: the engineer / ceremony / story "univer
 one event, and "universe" belongs to the creator and what the creator makes. Inventory and proposal only.
 Nothing in the repo was renamed.
 
+Note added 2026-11-09: that sentence describes the survey of 2026-09-22. The renames came after William's go,
+and the Status table in `cross-repo/README.md` records them.
+
 | | |
 |---|---|
 | date | 2026-09-22 |
