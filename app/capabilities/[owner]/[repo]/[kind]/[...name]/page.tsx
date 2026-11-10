@@ -14,7 +14,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { CircleCheck, CircleDashed, CirclePause, type LucideIcon } from "lucide-react"
+import { CircleCheck, CircleDotDashed, CircleHelp, CirclePause, type LucideIcon } from "lucide-react"
 import type { CapabilityRecord, CapabilitySession, ImpactLink } from "@miadi/relational-git-repository-mapper"
 import { OpenInTide } from "@/components/tide/open-in-tide"
 import type { CapabilityHolder } from "@/lib/capability-info"
@@ -34,24 +34,24 @@ const SEAT = { text: PALETTE.text, textDim: PALETTE.textDim, faint: PALETTE.fain
 /** A fact is one token: the line breaks between facts, and inside one only when it is wider than the line. */
 const facts = { fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.faint, lineHeight: 1.5 } as const
 const fact = { display: "inline-block", maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "top" } as const
-/** The record's work status as a glyph (signature: completed CircleCheck dim, held CirclePause gold). */
+/**
+ * The record's work status as a glyph (signature: completed CircleCheck dim, held CirclePause
+ * gold). Never CircleDashed: the seat row's dashed ring beside it already means "runs or not,
+ * unknown" on this card.
+ */
 const WORK: Record<string, { icon: LucideIcon; color: string }> = {
   complete: { icon: CircleCheck, color: PALETTE.textDim },
   held: { icon: CirclePause, color: PALETTE.accent },
+  in_progress: { icon: CircleDotDashed, color: PALETTE.faint },
 }
-/** "revises 0.18.6, 0.18.7 · uses 0.18.10": what the record says the session did, by relation. */
-function howOf(s: CapabilitySession): string {
-  const by = new Map<string, string[]>()
-  for (const e of s.entries) {
-    const relation = (e.relation ?? "names").replace(/-/g, " ")
-    by.set(relation, [...(by.get(relation) ?? []), ...(e.version ? [e.version] : [])])
-  }
-  return [...by].map(([relation, versions]) => `${relation}${versions.length ? ` ${versions.join(", ")}` : ""}`).join(" · ")
-}
+const relationOf = (relation?: string) => (relation ?? "names").replace(/-/g, " ")
+/** The relations the record names, in its order: "revises", "revises · uses". The versions are on the entry lines. */
+const howOf = (s: CapabilitySession) => [...new Set(s.entries.map((e) => relationOf(e.relation)))].join(" · ")
 
 function SessionEntry({ s }: { s: CapabilitySession }) {
-  const work = WORK[s.status ?? ""] ?? { icon: CircleDashed, color: PALETTE.faint }
+  const work = WORK[s.status ?? ""] ?? { icon: CircleHelp, color: PALETTE.faint }
   const Work = work.icon
+  const relations = new Set(s.entries.map((e) => relationOf(e.relation)))
   return (
     <div data-session={s.session_id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       {UUID.test(s.session_id) ? (
@@ -62,13 +62,13 @@ function SessionEntry({ s }: { s: CapabilitySession }) {
       <div className="miadi-facts" style={{ ...facts, paddingLeft: 10 }}>
         <span style={{ ...fact, display: "inline-flex", alignItems: "center", gap: 4, verticalAlign: "top" }}>
           <Work size={13} strokeWidth={1.9} color={work.color} aria-hidden style={{ flex: "0 0 auto" }} />
-          {s.status ?? "no status"}
+          {s.status ? s.status.replace(/_/g, " ") : "no status"}
         </span>
         {s.date && <span style={fact}>{s.date}</span>}
       </div>
       {s.entries.map((e, i) => (
         <div key={i} className="miadi-facts" style={{ ...facts, paddingLeft: 10 }}>
-          <span style={{ ...fact, color: PALETTE.textDim }}>{(e.relation ?? "names").replace(/-/g, " ")}{e.version ? ` ${e.version}` : ""}</span>
+          <span style={{ ...fact, color: PALETTE.textDim }}>{[relations.size > 1 || !e.version ? relationOf(e.relation) : "", e.version ?? ""].filter(Boolean).join(" ")}</span>
           {e.evidence?.map((ref) => <span key={ref} style={fact} title={ref}>{ref}</span>)}
         </div>
       ))}
