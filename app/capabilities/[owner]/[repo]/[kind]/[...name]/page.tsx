@@ -33,7 +33,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SEAT = { text: PALETTE.text, textDim: PALETTE.textDim, faint: PALETTE.faint, accent: PALETTE.accent, border: PALETTE.borderMid, card: PALETTE.cardAlt }
 /** A fact is one token: the line breaks between facts, and inside one only when it is wider than the line. */
 const facts = { fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.faint, lineHeight: 1.5 } as const
-const fact = { whiteSpace: "nowrap", overflowWrap: "anywhere" } as const
+const fact = { display: "inline-block", maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "top" } as const
 /** The record's work status as a glyph (signature: completed CircleCheck dim, held CirclePause gold). */
 const WORK: Record<string, { icon: LucideIcon; color: string }> = {
   complete: { icon: CircleCheck, color: PALETTE.textDim },
@@ -60,7 +60,7 @@ function SessionEntry({ s }: { s: CapabilitySession }) {
         <div style={line}>{s.tmux_session_name ?? s.session_id} <span style={{ color: PALETTE.textDim }}>{howOf(s)}</span></div>
       )}
       <div className="miadi-facts" style={{ ...facts, paddingLeft: 10 }}>
-        <span style={{ ...fact, display: "inline-flex", alignItems: "center", gap: 4 }}>
+        <span style={{ ...fact, display: "inline-flex", alignItems: "center", gap: 4, verticalAlign: "top" }}>
           <Work size={13} strokeWidth={1.9} color={work.color} aria-hidden style={{ flex: "0 0 auto" }} />
           {s.status ?? "no status"}
         </span>
@@ -69,7 +69,7 @@ function SessionEntry({ s }: { s: CapabilitySession }) {
       {s.entries.map((e, i) => (
         <div key={i} className="miadi-facts" style={{ ...facts, paddingLeft: 10 }}>
           <span style={{ ...fact, color: PALETTE.textDim }}>{(e.relation ?? "names").replace(/-/g, " ")}{e.version ? ` ${e.version}` : ""}</span>
-          {e.evidence?.map((ref) => <span key={ref} style={fact}>{ref}</span>)}
+          {e.evidence?.map((ref) => <span key={ref} style={fact} title={ref}>{ref}</span>)}
         </div>
       ))}
     </div>
