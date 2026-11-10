@@ -87,6 +87,8 @@ export type ReadReport = {
   multiline_recovered: number;
   /** byte-identical records collapsed (the same event written to two ledgers). */
   duplicates_collapsed: number;
+  /** one-line records `lineFilter` skipped unparsed; absent without a filter. Since 0.11.0. */
+  filtered_out?: number;
   /** files cut off at maxBytesPerFile; their tail was not read. */
   truncated_files: string[];
   /** native event names no map claimed, with counts — the honest residue. */

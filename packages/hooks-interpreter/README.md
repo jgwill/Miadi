@@ -65,12 +65,15 @@ miadi-hooks-interpret fleet               one line per session across the whole 
 miadi-hooks-interpret digest   <id>...    bounded: prompts, last reply, commits vs origin, pushes
 miadi-hooks-interpret join     [<id>...]  session id → live pane, team, episode, inventory record
 miadi-hooks-interpret memory   [<key>]    what Claude memorized: the newest copy of each memory file
+miadi-hooks-interpret search   <words>    which sessions said, wrote, ran or committed it, with the moments
 
   --json  --root <dir>  --no-dedupe  --include-aggregate  --include-transcripts  --max-bytes <n>
   watch:  --interval <ms>  --once-on-change  --quiet  --ticks <n>
   fleet:  --since <45m|2h|3d>  --limit <n>
   digest: --no-git
   join:   --episode <folder>  --live  --inventory <dir>  --registry <dir> (repeatable)
+  search: --since <t>  --until <t>  --team <id>  --session <id>  --kind <k,...>
+          --limit <n>  --moments <n>  --budget <ms>
 ```
 
 Session root: `--root`, else `$MIADI_SESSIONDATA_ROOT`, else `/src/_sessiondata` (the same
@@ -114,6 +117,46 @@ characters per session, so that agent never reads the raw ledgers or the transcr
 
 Measured 2026-10-07 on gaia: four sessions in 1.1 s and 26 KB, where three agents reading
 the same kind of sessions raw had taken 180 to 210 KB of tool output each.
+
+## Search inside sessions
+
+`search <words>` answers which sessions said, wrote, ran or committed something, so a reader
+finds a session without opening the capture's files. A moment matches when it holds every
+word, without regard to case. `"a phrase"` is one word, and `owner/repo#n` also matches that
+issue's or pull request's URL, and `#n` in a commit of that repository.
+
+| kind | what it is |
+|---|---|
+| `prompt` | what a person typed |
+| `message` | a prompt another session or the harness wrote (a task notification, a cross-session message) |
+| `reply` | the main agent's text: each stamped turn of the progressive ledger, and a turn's last message when no stamped turn holds it |
+| `command` | a command a tool ran |
+| `file` | a file written, from the files-written index, else a write tool's input |
+| `commit`, `push` | from the publication index, else from what git printed |
+| `publication` | an issue, comment, pull request, page or release |
+
+Each session comes with its name, team, episode and host from the binding line, how many
+moments matched by kind, and the newest moments (5 by default, `--moments`), each with its
+kind, time and an excerpt of at most 200 characters around the first word. A time marked
+`at_inferred` is an upper bound: Claude stamps no hook record, so a prompt's time is the first
+stamped record of the same prompt, else the ledger's last write.
+
+`--since` and `--until` take a duration back from now (`2h`, `3d`), a date or an ISO time.
+`--team` reads the binding line's team, `--session` takes ids or prefixes of 8 characters or
+more, `--kind` takes kinds from the table.
+
+The scan stats every session directory. The read goes newest first and stops once `--limit`
+sessions matched (10 by default) or `--budget` milliseconds passed, and `bounds.not_read`
+names how many candidates it left. A ledger is parsed only when its bytes hold every word,
+and then only its lines that hold them. Measured 2026-11-10 on gaia: "Konsole" over the
+newest 380 of 6,047 sessions in 9 s, and a word in no session over all of them (4.2 GB) in
+27 s.
+
+```ts
+import { searchSessions } from "@miadi/hooks-interpreter";
+
+const { sessions, bounds } = await searchSessions({ query: "Konsole", since: "3d", limit: 5 });
+```
 
 ## What Claude memorized
 
@@ -237,6 +280,9 @@ No join or observation carries `argv`, `cwd`, `transcript_path` or `pid`.
   to a tmux pane by working directory, and a pane is named only when the match is unique.
 - **`fleet` scans everything and projects a bounded number.** What `--limit` left out is
   named in `bounds.not_projected`.
+- **`search` scans everything and reads newest first.** What `--limit` or `--budget` left
+  unread is named in `bounds.not_read`. `readSession`'s `lineFilter` and `fileFilter` are how
+  it reads only what holds the words.
 - **The ceremony entry is built, never written.** `buildCeremonyEntry()` returns it with
   `written: false` and a `store_hint`, and the caller decides where it goes.
 
@@ -251,6 +297,7 @@ malformed_skipped              lines that never became JSON
 multiline_recovered            pretty-printed records rescued
 duplicates_collapsed           alias-ledger records collapsed
 truncated_files                read cut short; tail NOT read
+filtered_out                   one-line records a lineFilter skipped unparsed
 unmapped_native_events         native names no map claimed, with counts
 side_ledgers                   records read from the capture's side ledgers, by stem
 ordering                       how far the array order can be trusted

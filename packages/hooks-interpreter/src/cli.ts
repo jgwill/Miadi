@@ -10,6 +10,7 @@ import { render, validateAspect } from "./aspects";
 import { renderFleet, scanFleet } from "./fleet";
 import { interpretSession } from "./interpret";
 import { renderMemoryScan, scanMemory } from "./memory";
+import { renderSearch, searchSessions, type SearchMomentKind } from "./search";
 import { buildDigest, renderDigest } from "./digest";
 import { correlatePane, renderPane } from "./pane";
 import { sessionJoins } from "./sessions";
@@ -40,6 +41,10 @@ const USAGE = [
   "  memory [<key>]  what Claude memorized: the newest copy of each memory file",
   "                  any session wrote, by project; <key> keeps the projects",
   "                  whose key contains it",
+  "  search <words>  which sessions said, wrote, ran or committed it: words in a",
+  "                  person's prompts and the agent's replies, a command, a file",
+  "                  written, a commit, a push, an owner/repo#n or a repository;",
+  "                  each session with its matching moments, newest first",
   "",
   "options:",
   "  --json                  machine-readable output",
@@ -68,7 +73,17 @@ const USAGE = [
   "",
   "fleet options:",
   "  --since <duration>      only sessions active within e.g. 45m, 2h, 3d",
-  "  --limit <n>             how many to read and project (default 25)"
+  "  --limit <n>             how many to read and project (default 25)",
+  "",
+  "search options:",
+  "  --since, --until <t>    a duration back from now (2h, 3d), a date or an ISO time",
+  "  --team <id>             only sessions the binding line put in this team (T8)",
+  "  --session <id>          only this session (repeatable, or comma-separated)",
+  "  --kind <k,...>          prompt, message, reply, command, file, commit, push,",
+  "                          publication",
+  "  --limit <n>             sessions to return (default 10, at most 100)",
+  "  --moments <n>           moments per session (default 5, at most 50)",
+  "  --budget <ms>           stop reading after this long and name what was not read"
 ].join("\n");
 
 export type CliStreams = {
@@ -93,6 +108,13 @@ type ParsedArgs = {
   /** fleet */
   since?: string;
   limit?: number;
+  /** search */
+  until?: string;
+  team?: string;
+  sessions: string[];
+  kinds: string[];
+  moments?: number;
+  budgetMs?: number;
   /** join */
   episode?: string;
   liveOnly: boolean;
@@ -112,6 +134,8 @@ export function parseArgs(argv: string[]): ParsedArgs {
     quiet: false,
     liveOnly: false,
     registries: [],
+    sessions: [],
+    kinds: [],
     options: {}
   };
   const positional: string[] = [];
@@ -175,6 +199,42 @@ export function parseArgs(argv: string[]): ParsedArgs {
         else parsed.limit = value;
         break;
       }
+      case "--until": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--until needs a duration, a date or an ISO time";
+        else parsed.until = value;
+        break;
+      }
+      case "--team": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--team needs a team id";
+        else parsed.team = value;
+        break;
+      }
+      case "--session": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--session needs a session id";
+        else parsed.sessions.push(...value.split(",").map((v) => v.trim()).filter(Boolean));
+        break;
+      }
+      case "--kind": {
+        const value = argv[++i];
+        if (!value) parsed.error = "--kind needs a moment kind";
+        else parsed.kinds.push(...value.split(",").map((v) => v.trim()).filter(Boolean));
+        break;
+      }
+      case "--moments": {
+        const value = Number(argv[++i]);
+        if (!Number.isInteger(value) || value <= 0) parsed.error = "--moments needs a positive integer";
+        else parsed.moments = value;
+        break;
+      }
+      case "--budget": {
+        const value = Number(argv[++i]);
+        if (!Number.isFinite(value) || value <= 0) parsed.error = "--budget needs a positive number of ms";
+        else parsed.budgetMs = value;
+        break;
+      }
       case "--episode": {
         const value = argv[++i];
         if (!value) parsed.error = "--episode needs an episode folder name";
@@ -226,8 +286,8 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
     err(USAGE);
     return 2;
   }
-  // `fleet`, `join` and `memory` answer across sessions, so they take no session id.
-  const needsTarget = args.command !== "fleet" && args.command !== "join" && args.command !== "memory";
+  // `fleet`, `join`, `memory` and `search` answer across sessions, so they take no session id.
+  const needsTarget = !["fleet", "join", "memory", "search"].includes(args.command ?? "");
   if (!args.command || (needsTarget && !args.target)) {
     err(USAGE);
     return 2;
@@ -472,6 +532,38 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
         return 0;
       }
       for (const l of renderMemoryScan(scan)) out(l);
+      return 0;
+    }
+
+    case "search": {
+      const query = args.targets.join(" ").trim();
+      if (!query) {
+        err("miadi-hooks-interpret: search needs words to look for");
+        return 2;
+      }
+      let search;
+      try {
+        search = await searchSessions({
+          ...args.options,
+          query,
+          since: args.since,
+          until: args.until,
+          team: args.team,
+          sessions: args.sessions.length ? args.sessions : undefined,
+          kinds: args.kinds.length ? (args.kinds as SearchMomentKind[]) : undefined,
+          limit: args.limit,
+          moments: args.moments,
+          budgetMs: args.budgetMs
+        });
+      } catch (error) {
+        err(`miadi-hooks-interpret: ${String(error instanceof Error ? error.message : error)}`);
+        return 2;
+      }
+      if (args.json) {
+        out(JSON.stringify(search, null, 2));
+        return 0;
+      }
+      for (const l of renderSearch(search)) out(l);
       return 0;
     }
 

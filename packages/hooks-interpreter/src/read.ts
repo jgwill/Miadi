@@ -154,6 +154,18 @@ export type ReadSessionOptions = {
   maxBytesPerFile?: number;
   /** Give up accumulating a pretty-printed record after this many lines. Default 2000. */
   maxPendingLines?: number;
+  /**
+   * Keep a one-line record only when its raw line passes, tested before the line is
+   * parsed, with the stem of the ledger it is in. A reader that wants a few records of a
+   * large ledger (`search`) parses only those. A pretty-printed record is always parsed.
+   * What it skips is counted in `report.filtered_out`. Since 0.11.0.
+   */
+  lineFilter?: (line: string, stem: string) => boolean;
+  /**
+   * Read only the files that pass, by name and stem. The rest are listed in `files_skipped`
+   * with the reason. Since 0.11.0.
+   */
+  fileFilter?: (name: string, stem: string) => boolean;
 };
 
 const DEFAULT_MAX_BYTES = 64 * 1024 * 1024;
@@ -191,7 +203,8 @@ export function parseSessionFileName(file: string): {
   return { agent: null, stem: name.replace(/^_/, "") };
 }
 
-function skipReason(
+/** Why the reader leaves a file of a session directory unread, or null when it reads it. Exported since 0.11.0. */
+export function readerSkipReason(
   name: string,
   opts: Required<Pick<ReadSessionOptions, "includeAggregateLedgers" | "includeTranscripts">>
 ): string | null {
@@ -295,7 +308,8 @@ async function* streamRecords(
   file: string,
   maxBytes: number,
   maxPendingLines: number,
-  counters: { lines: number; malformed: number; multiline: number; truncated: boolean }
+  counters: { lines: number; malformed: number; multiline: number; filtered: number; truncated: boolean },
+  keep?: (line: string) => boolean
 ): AsyncGenerator<{ record: Record<string, unknown>; line: number }> {
   const stream = createReadStream(file, { encoding: "utf8" });
   const rl = createInterface({ input: stream, crlfDelay: Infinity });
@@ -319,6 +333,12 @@ async function* streamRecords(
 
       if (pending.length === 0) {
         if (trimmed.length === 0) continue;
+        // A whole object on one line is a record or a malformed line, never the start of a
+        // pretty-printed one, so the filter can drop it unparsed.
+        if (keep && trimmed.length > 1 && trimmed.startsWith("{") && trimmed.endsWith("}") && !keep(trimmed)) {
+          counters.filtered += 1;
+          continue;
+        }
         const single = tryParse(trimmed);
         if (single) {
           yield { record: single, line: lineNo };
@@ -409,7 +429,9 @@ export async function readSession(
   const candidates: string[] = [];
   const skipped: SkippedFile[] = [];
   for (const name of entries) {
-    const reason = skipReason(name, { includeAggregateLedgers, includeTranscripts });
+    const reason =
+      readerSkipReason(name, { includeAggregateLedgers, includeTranscripts }) ??
+      (options.fileFilter && !options.fileFilter(name, parseSessionFileName(name).stem) ? "left out by the caller's file filter" : null);
     if (reason) {
       if (name.endsWith(".jsonl")) skipped.push({ file: name, reason });
       continue;
@@ -454,8 +476,10 @@ export async function readSession(
       // unreadable stat is not a reason to drop the file's records
     }
 
-    const counters = { lines: 0, malformed: 0, multiline: 0, truncated: false };
-    for await (const { record, line } of streamRecords(file, maxBytes, maxPendingLines, counters)) {
+    const counters = { lines: 0, malformed: 0, multiline: 0, filtered: 0, truncated: false };
+    const filter = options.lineFilter;
+    const keep = filter ? (raw: string) => filter(raw, stem) : undefined;
+    for await (const { record, line } of streamRecords(file, maxBytes, maxPendingLines, counters, keep)) {
       const side = SIDE_LEDGER_STEMS.has(stem);
       const nativeEvent = side ? stem : deriveNativeEvent(record, stem, agent);
       const { canonical, source } = mapCanonical(agent, nativeEvent, stem);
@@ -517,6 +541,7 @@ export async function readSession(
     report.lines_seen += counters.lines;
     report.malformed_skipped += counters.malformed;
     report.multiline_recovered += counters.multiline;
+    if (filter) report.filtered_out = (report.filtered_out ?? 0) + counters.filtered;
     if (counters.truncated) report.truncated_files.push(name);
   }
 

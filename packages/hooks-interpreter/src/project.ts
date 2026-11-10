@@ -189,7 +189,8 @@ export type SessionProjection = {
   read: ReadReport;
 };
 
-const WRITE_TOOLS = new Set([
+/** Tools whose input names a file they write. Exported since 0.11.0 (search). */
+export const WRITE_TOOLS: ReadonlySet<string> = new Set([
   "Write",
   "Edit",
   "MultiEdit",

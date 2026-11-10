@@ -27,6 +27,11 @@ jgwill/Miadi#685.
   sessions captured before it, from the files-written lines whose path is a memory file. The
   `memory.write` canonical event in `@miadi/hooks-core` and its publication to a hub are still
   open there (Episode 548 for the broker).
+- jgwill/Miadi#994: `search` (0.11.0) is the door a seat uses to find a session by what
+  happened inside it, at Guillaume's word that seats do not read the capture files. The app's
+  `GET /api/session/search` and the connector's `search_sessions` call `searchSessions` for a
+  seat on another host. The kit's session-lookup-guard names it in its refusal (Phase 4 of the
+  parent mission), and the wheel's `mw_analyze_session` is to read through it (Phase 3).
 - The deterministic aspects follow `lib/plan-insight/generatePerspective.ts` in this repo.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.

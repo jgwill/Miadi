@@ -132,6 +132,27 @@ export {
   type FleetScan
 } from "./fleet";
 
+// Search inside sessions: which sessions said, wrote, ran or committed something. Since 0.11.0.
+export {
+  excerptAround,
+  matchMoments,
+  momentCandidates,
+  parseInstant,
+  parseQuery,
+  renderSearch,
+  SEARCH_LIMITS,
+  SEARCH_MOMENT_KINDS,
+  searchSessions,
+  termIndex,
+  type SearchBounds,
+  type SearchMoment,
+  type SearchMomentKind,
+  type SearchOptions,
+  type SearchSession,
+  type SearchTerm,
+  type SessionSearch
+} from "./search";
+
 // Best-effort tmux pane correlation, never upgraded to a claim.
 export {
   correlatePane,
