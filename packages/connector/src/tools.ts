@@ -701,6 +701,47 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   );
 
   server.registerTool(
+    "search_sessions",
+    {
+      title: "Search inside agent sessions",
+      description:
+        "Which agent sessions said, wrote, ran or committed something: words in a person's prompts and the agent's replies, a command, a file written, a commit, a push, an issue (owner/repo#n) or a repository. Each session comes with its matching moments (kind, time, an excerpt), newest first, and bounds that name how many sessions the read left. Miadi searches the capture on its host (miadi-hooks-interpret search), so a seat with no file access gets the same answer. Needs Miadi's write tier: sessions are operator data.",
+      inputSchema: {
+        q: z.string().min(1).describe('Words a moment holds, all of them, any case. "a phrase" is one word; owner/repo#n also matches the issue\'s URL and #n in a commit of that repository.'),
+        since: z.string().optional().describe("A duration back from now (45m, 2h, 3d), a date or an ISO time."),
+        until: z.string().optional().describe("A duration back from now, a date or an ISO time."),
+        team: z.string().optional().describe("The binding line's team id, e.g. T8."),
+        session_ids: z.array(z.string()).max(50).optional().describe("Only these sessions: ids, session:<id>, or id prefixes of 8 characters or more."),
+        kinds: z
+          .array(z.enum(["prompt", "message", "reply", "command", "file", "commit", "push", "publication"]))
+          .optional()
+          .describe("Only these kinds of moment."),
+        limit: z.number().int().min(1).max(100).optional().describe("Sessions to return (default 10)."),
+        moments: z.number().int().min(1).max(50).optional().describe("Moments per session (default 5)."),
+      },
+      annotations: READ,
+    },
+    wrap(
+      async (
+        args: { q: string; since?: string; until?: string; team?: string; session_ids?: string[]; kinds?: string[]; limit?: number; moments?: number },
+        extra,
+      ) => {
+        const { person } = who(extra);
+        requireTier(person, "write");
+        const qs = new URLSearchParams({ q: args.q });
+        if (args.since) qs.set("since", args.since);
+        if (args.until) qs.set("until", args.until);
+        if (args.team) qs.set("team", args.team);
+        if (args.session_ids?.length) qs.set("session", args.session_ids.map((s) => s.replace(/^session:/, "")).join(","));
+        if (args.kinds?.length) qs.set("kind", args.kinds.join(","));
+        if (args.limit) qs.set("limit", String(args.limit));
+        if (args.moments) qs.set("moments", String(args.moments));
+        return miadi.get(person.token, `/api/session/search?${qs}`);
+      },
+    ),
+  );
+
+  server.registerTool(
     "get_session",
     {
       title: "One agent session",
@@ -3003,6 +3044,7 @@ export const TOOL_STATUS: Record<string, string> = {
   get_circle: "live",
   list_sessions: "live, Miadi write tier",
   get_session: "live, Miadi write tier",
+  search_sessions: "live, Miadi write tier (searched on Miadi's host; the read stops at 20 s and names what it left)",
   get_evidence: "live",
   read_episode_file: "live (Miadi read tier: an episode's text files; chronicle_foundations_read alone: foundations/<topic>/*.md; up to 512 KiB, paged; read as you, nothing changed)",
   get_evaluations: "live (tracing records and recorded assessments; no provider scores)",

@@ -253,6 +253,10 @@ async function fakeFetch(url, init = {}) {
       return json(200, { person: { id: p.id }, permissions: token === NOTIER && foundationGrants.has(NOTIER) ? [...permissions, "chronicle_foundations_read"] : permissions });
     }
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
+    if (u.pathname === "/api/session/search") {
+      // The shape Miadi's door answers: the sessions with their moments, and bounds without the root.
+      return json(200, { sessions: [{ session_id: "7209701b-a118-4ee5-8ca7-ae5489c23be1", matched: 1, by_kind: { commit: 1 }, moments: [{ kind: "commit", at: "2026-11-10T16:53:07Z", at_inferred: false, excerpt: "A reference Konsole opens reaches its episode", ref: "b746c9a4", repo: "jgwill/Miadi", agent: "claude" }] }], count: 1, bounds: { query: u.searchParams.get("q"), stopped: "complete", not_read: 0 }, read_at: "2026-11-10T23:30:00Z" });
+    }
     if (u.pathname === `/api/session/${BOUND_SID}`) {
       // The shape Miadi's door answers on gaia: the session wrapped, with read_at.
       return json(200, { session: { session_id: BOUND_SID, agent: "claude", name: "miadi-18-zz", host: "gaia", work_status: "in_progress", episodes: ["miadi-chronicle://557"], missions: [{ id: "miadiRun-2611101620-given.v1", how: "received", source: "mission_record", episode: "miadi-chronicle://568" }, { how: "no id" }], live: { tmux_session: "existing-seat", pane_id: "%100", status: "idle", updated_at: "2026-11-04T02:00:00Z" } }, read_at: "2026-11-04T02:00:01Z" });
@@ -491,6 +495,7 @@ test("a Miadi person token works directly as a Bearer token", async () => {
   for (const n of [
     "get_capabilities",
     "list_sessions",
+    "search_sessions",
     "review_lookup",
     "record_handoff",
     "request_authorized_run",
@@ -508,7 +513,7 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "list_research_artifacts",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 49);
+  assert.equal(names.length, 50);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -523,6 +528,27 @@ test("sessions need Miadi's write tier and are read as the person", async () => 
   const last = miadiCalls.filter((c) => c.path.startsWith("/api/session")).pop();
   assert.equal(last.auth, `Bearer ${ADMIN}`);
   assert.match(last.path, /live=1/);
+});
+
+test("search_sessions needs Miadi's write tier and asks Miadi's search door as the person (jgwill/Miadi#994)", async () => {
+  const denied = await call(READER, "search_sessions", { q: "Konsole" });
+  assert.equal(denied.isError, true);
+  assert.equal(denied.data.error, "forbidden");
+  const ok = await call(ADMIN, "search_sessions", { q: "Konsole", since: "3d", team: "T8", session_ids: ["session:7209701b"], kinds: ["commit", "reply"], limit: 3, moments: 2 });
+  assert.equal(ok.isError, false);
+  assert.equal(ok.data.sessions[0].session_id, "7209701b-a118-4ee5-8ca7-ae5489c23be1");
+  assert.equal(ok.data.sessions[0].moments[0].kind, "commit");
+  const last = miadiCalls.filter((c) => c.path.startsWith("/api/session/search")).pop();
+  assert.equal(last.auth, `Bearer ${ADMIN}`);
+  const p = new URL(`https://x${last.path}`).searchParams;
+  assert.deepEqual(
+    [p.get("q"), p.get("since"), p.get("team"), p.get("session"), p.get("kind"), p.get("limit"), p.get("moments")],
+    ["Konsole", "3d", "T8", "7209701b", "commit,reply", "3", "2"],
+  );
+  const before = miadiCalls.length;
+  const bad = await rpc(ADMIN, "tools/call", { name: "search_sessions", arguments: { q: "Konsole", kinds: ["tweet"] } });
+  assert.equal(bad.body.result.isError, true, "an unknown kind is refused by the tool's schema");
+  assert.equal(miadiCalls.filter((c) => c.path.startsWith("/api/session/search")).length, miadiCalls.slice(0, before).filter((c) => c.path.startsWith("/api/session/search")).length, "Miadi is not asked");
 });
 
 test("a pending source explicitly releases, queues one bounded reading, then can be withheld #925", async () => {
