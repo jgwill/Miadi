@@ -14,7 +14,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { CircleCheck, CircleDotDashed, CircleHelp, CirclePause, type LucideIcon } from "lucide-react"
+import { CircleCheck, CircleEllipsis, CircleHelp, CirclePause, type LucideIcon } from "lucide-react"
 import type { CapabilityRecord, CapabilitySession, ImpactLink } from "@miadi/relational-git-repository-mapper"
 import { OpenInTide } from "@/components/tide/open-in-tide"
 import type { CapabilityHolder } from "@/lib/capability-info"
@@ -36,13 +36,13 @@ const facts = { fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.faint, lin
 const fact = { display: "inline-block", maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "top" } as const
 /**
  * The record's work status as a glyph (signature: completed CircleCheck dim, held CirclePause
- * gold). Never CircleDashed: the seat row's dashed ring beside it already means "runs or not,
- * unknown" on this card.
+ * gold). Never a dashed circle: the seat row's dashed ring beside it already means "runs or
+ * not, unknown" on this card, so in progress is CircleEllipsis, whose outline is solid.
  */
 const WORK: Record<string, { icon: LucideIcon; color: string }> = {
   complete: { icon: CircleCheck, color: PALETTE.textDim },
   held: { icon: CirclePause, color: PALETTE.accent },
-  in_progress: { icon: CircleDotDashed, color: PALETTE.faint },
+  in_progress: { icon: CircleEllipsis, color: PALETTE.faint },
 }
 const relationOf = (relation?: string) => (relation ?? "names").replace(/-/g, " ")
 /** The relations the record names, in its order: "revises", "revises · uses". The versions are on the entry lines. */
