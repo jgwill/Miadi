@@ -1,7 +1,7 @@
 ---
 name: miadi-ui-signature
 description: >
-  Load BEFORE writing or changing any interface in the Miadi ecosystem: a page, a card, a
+  Load BEFORE writing or changing any user interface in the Miadi ecosystem: a page, a card, a
   button, a row, a pill, a menu, a component under app/ or components/, an artifact page, a
   cockpit or mission-control surface. Carries Miadi's visual signature (ground, gold, the
   wheel's direction colours, type, the lucide icon vocabulary, the state glyph set, the seat
@@ -22,6 +22,8 @@ glyph and images and design that we want to enforce ... it really doesn't need m
 negative feedback to self-correct."* He wants to be out of that loop. So the signature is
 written here, read before the work, and checked after it without him: the UI gate (below)
 runs from the repository's Stop hook.
+
+Obviously, Guillaume says to use this only when we work on user interface not other parts of the architecture and that this skill or others could be created as part of our self-evolution loop when obvious stuff needs to be added and handled by future generations of agents.
 
 ## The loop
 
