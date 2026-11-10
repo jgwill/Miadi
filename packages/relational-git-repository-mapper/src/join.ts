@@ -133,13 +133,18 @@ export function capabilityKey(address: string): string | undefined {
   return m ? `${m[1].toLowerCase()}/${m[2].toLowerCase()}/${m[3]}/${m[4]}` : undefined;
 }
 
-/** One session whose record says what it did with a capability. */
-export interface CapabilitySession extends RepositorySession {
+/** One thing a record says the session did with a capability. */
+export interface CapabilityEntry {
   /** uses, revises or brings-into-being, as the record writes it */
   relation?: string;
   version?: string;
   /** the record's evidence for it: commits, issues, npm versions */
-  capability_evidence?: string[];
+  evidence?: string[];
+}
+
+/** One session whose record names a capability, with every entry it holds for it, in the record's order. */
+export interface CapabilitySession extends RepositorySession {
+  entries: CapabilityEntry[];
 }
 
 /** The sessions whose record's `capabilities[]` names this capability, newest first. */
@@ -148,14 +153,14 @@ export function capabilitySessions(address: string, records: ReadonlyMap<string,
   if (!key) return [];
   const out: CapabilitySession[] = [];
   for (const [id, snapshot] of records) {
-    const entry = (snapshot.capabilities ?? []).find((c) => capabilityKey(c.capability) === key);
-    if (!entry) continue;
-    out.push({
-      ...sessionOf(id, snapshot),
-      ...(entry.relation ? { relation: entry.relation } : {}),
-      ...(entry.version ? { version: entry.version } : {}),
-      ...(entry.evidence?.length ? { capability_evidence: entry.evidence } : {}),
-    });
+    const entries = (snapshot.capabilities ?? [])
+      .filter((c) => capabilityKey(c.capability) === key)
+      .map((c) => ({
+        ...(c.relation ? { relation: c.relation } : {}),
+        ...(c.version ? { version: c.version } : {}),
+        ...(c.evidence?.length ? { evidence: c.evidence } : {}),
+      }));
+    if (entries.length) out.push({ ...sessionOf(id, snapshot), entries });
   }
   return out.sort(newestFirst);
 }

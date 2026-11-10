@@ -126,7 +126,8 @@ and its files. It never fetches: a clone that does not hold the commit, or whose
 another repository, is refused (`CommitReadError`). `changedCapabilities` is the pure half.
 
 A record's `capabilities[]` is read back: `capabilitySessions(address, records)` lists the
-sessions whose record names a capability, and `findCapability(parts, { sessions: true })`
+sessions whose record names a capability, each with every entry its record holds for it
+(`entries`: relation, version, evidence, in the record's order), and `findCapability(parts, { sessions: true })`
 carries them. The app's `/api/repositories/capability` answers them to the write tier only.
 
 ## Where a repository lives

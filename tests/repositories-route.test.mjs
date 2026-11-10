@@ -256,7 +256,7 @@ test("a session that committed to another repository is listed there too, and a 
   assert.deepEqual(kit.repository.sessions.map((s) => [s.session_id, s.commits]), [["s1", ["e43b9b0"]]])
   const address = encodeURIComponent("miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave")
   const writer = await (await capability.GET(req(`/api/repositories/capability?address=${address}`))).json()
-  assert.deepEqual(writer.sessions.map((s) => [s.session_id, s.relation, s.version]), [["s1", "revises", "0.18.13"]])
+  assert.deepEqual(writer.sessions.map((s) => [s.session_id, s.entries]), [["s1", [{ relation: "revises", version: "0.18.13", evidence: ["jgwill/Miadi@b746c9a4"] }]]])
   const reader = await capability.GET(req(`/api/repositories/capability?address=${address}`, READER))
   assert.equal(reader.status, 200)
   assert.equal("sessions" in (await reader.json()), false, "session data stays with the write tier")

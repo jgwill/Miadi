@@ -786,15 +786,23 @@ test("a capability lists the sessions whose record names it", () => {
       date: "2026-11-10",
       capabilities: [{ capability: "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", relation: "revises", version: "0.18.13", evidence: ["jgwill/Miadi@b746c9a4"] }],
     });
-    record(root, "older", { date: "2026-11-01", capabilities: [{ capability: "miadi-capability:JGWILL/miadi/package/@miadi/inquiry-weave", relation: "uses" }] });
+    record(root, "older", {
+      date: "2026-11-01",
+      capabilities: [
+        { capability: "miadi-capability:JGWILL/miadi/package/@miadi/inquiry-weave", relation: "revises", version: "0.18.6", evidence: ["jgwill/Miadi#902"] },
+        { capability: "miadi-capability://jgwill/Miadi/package/@miadi/other", relation: "uses" },
+        { capability: "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", relation: "revises", version: "0.18.7" },
+      ],
+    });
     record(root, "other", { date: "2026-11-02", capabilities: [{ capability: "miadi-capability://jgwill/Miadi/package/@miadi/other", relation: "uses" }] });
     const sessions = capabilitySessions("miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", readInventoryRecords(root));
     assert.deepEqual(
-      sessions.map((s) => [s.session_id, s.relation, s.version, s.capability_evidence]),
+      sessions.map((s) => [s.session_id, s.entries]),
       [
-        ["7209701b", "revises", "0.18.13", ["jgwill/Miadi@b746c9a4"]],
-        ["older", "uses", undefined, undefined],
+        ["7209701b", [{ relation: "revises", version: "0.18.13", evidence: ["jgwill/Miadi@b746c9a4"] }]],
+        ["older", [{ relation: "revises", version: "0.18.6", evidence: ["jgwill/Miadi#902"] }, { relation: "revises", version: "0.18.7" }]],
       ],
+      "every entry a record holds for the capability is kept, in its order",
     );
   } finally {
     rmSync(root, { recursive: true, force: true });

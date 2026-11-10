@@ -14,7 +14,9 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import type { CapabilityRecord, ImpactLink } from "@miadi/relational-git-repository-mapper"
+import { CircleCheck, CircleDashed, CirclePause, type LucideIcon } from "lucide-react"
+import type { CapabilityRecord, CapabilitySession, ImpactLink } from "@miadi/relational-git-repository-mapper"
+import { OpenInTide } from "@/components/tide/open-in-tide"
 import type { CapabilityHolder } from "@/lib/capability-info"
 import { PALETTE, FONT_MONO } from "@/app/chronicle/lib/theme"
 import { Card } from "@/app/chronicle/components/Card"
@@ -26,6 +28,53 @@ type Answer = CapabilityRecord & { canonical: string; page: string; episodes?: C
 const line = { fontSize: 12.5, color: PALETTE.text, lineHeight: 1.45, margin: "2px 0" } as const
 const mono = { fontFamily: FONT_MONO, fontSize: 12, wordBreak: "break-all" } as const
 const short = (repository: string) => repository.replace(/^repository:/, "")
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const SEAT = { text: PALETTE.text, textDim: PALETTE.textDim, faint: PALETTE.faint, accent: PALETTE.accent, border: PALETTE.borderMid, card: PALETTE.cardAlt }
+/** A fact is one token: the line breaks between facts, and inside one only when it is wider than the line. */
+const facts = { fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.faint, lineHeight: 1.5 } as const
+const fact = { whiteSpace: "nowrap", overflowWrap: "anywhere" } as const
+/** The record's work status as a glyph (signature: completed CircleCheck dim, held CirclePause gold). */
+const WORK: Record<string, { icon: LucideIcon; color: string }> = {
+  complete: { icon: CircleCheck, color: PALETTE.textDim },
+  held: { icon: CirclePause, color: PALETTE.accent },
+}
+/** "revises 0.18.6, 0.18.7 · uses 0.18.10": what the record says the session did, by relation. */
+function howOf(s: CapabilitySession): string {
+  const by = new Map<string, string[]>()
+  for (const e of s.entries) {
+    const relation = (e.relation ?? "names").replace(/-/g, " ")
+    by.set(relation, [...(by.get(relation) ?? []), ...(e.version ? [e.version] : [])])
+  }
+  return [...by].map(([relation, versions]) => `${relation}${versions.length ? ` ${versions.join(", ")}` : ""}`).join(" · ")
+}
+
+function SessionEntry({ s }: { s: CapabilitySession }) {
+  const work = WORK[s.status ?? ""] ?? { icon: CircleDashed, color: PALETTE.faint }
+  const Work = work.icon
+  return (
+    <div data-session={s.session_id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {UUID.test(s.session_id) ? (
+        <OpenInTide session={s.session_id} how={howOf(s)} tmux={s.tmux_session_name} palette={SEAT} />
+      ) : (
+        <div style={line}>{s.tmux_session_name ?? s.session_id} <span style={{ color: PALETTE.textDim }}>{howOf(s)}</span></div>
+      )}
+      <div className="miadi-facts" style={{ ...facts, paddingLeft: 10 }}>
+        <span style={{ ...fact, display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <Work size={13} strokeWidth={1.9} color={work.color} aria-hidden style={{ flex: "0 0 auto" }} />
+          {s.status ?? "no status"}
+        </span>
+        {s.date && <span style={fact}>{s.date}</span>}
+      </div>
+      {s.entries.map((e, i) => (
+        <div key={i} className="miadi-facts" style={{ ...facts, paddingLeft: 10 }}>
+          <span style={{ ...fact, color: PALETTE.textDim }}>{(e.relation ?? "names").replace(/-/g, " ")}{e.version ? ` ${e.version}` : ""}</span>
+          {e.evidence?.map((ref) => <span key={ref} style={fact}>{ref}</span>)}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 function PackageLink({ link }: { link: ImpactLink }) {
   const [owner, repo] = short(link.repository).split("/")
@@ -137,17 +186,9 @@ export default function CapabilityPage() {
             {answer.sessions.length === 0 ? (
               <div style={{ ...line, color: PALETTE.faint }}>No session record names it yet.</div>
             ) : (
-              answer.sessions.map((s) => (
-                <div key={s.session_id} data-session={s.session_id} style={{ margin: "4px 0" }}>
-                  <div style={line}>
-                    <span style={{ wordBreak: "break-word" }}>{s.tmux_session_name ?? s.session_id.slice(0, 8)}</span>
-                    <span style={{ color: PALETTE.textDim }}> {(s.relation ?? "named").replace(/-/g, " ")}{s.version ? ` ${s.version}` : ""}</span>
-                  </div>
-                  <div className="miadi-facts" style={{ ...mono, color: PALETTE.faint }} title={s.session_id}>
-                    <span>session:{s.session_id.slice(0, 8)}</span>
-                    {s.date && <span>{s.date}</span>}
-                    {s.capability_evidence?.map((e) => <span key={e}>{e}</span>)}
-                  </div>
+              answer.sessions.map((s, i) => (
+                <div key={s.session_id} style={{ padding: "8px 0", borderTop: i ? `1px solid ${PALETTE.borderSubtle}` : "none" }}>
+                  <SessionEntry s={s} />
                 </div>
               ))
             )}

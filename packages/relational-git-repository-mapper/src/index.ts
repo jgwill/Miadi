@@ -24,6 +24,7 @@ export {
   capabilityKey,
   capabilitySessions,
   type CapabilitySession,
+  type CapabilityEntry,
   sessionsByRepository,
   repositoryView,
   listRepositories,
