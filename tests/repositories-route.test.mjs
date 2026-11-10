@@ -16,6 +16,7 @@ import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harnes
 registerRouteTestHooks()
 
 const WRITER = "test-writer-token-jgwill-miadi-repositories-writer"
+const READER = "test-reader-token-jgwill-miadi-repositories-reader"
 const attribution = { statedBy: "claude-opus-5-5", statedAt: "2026-10-18T22:00:00Z", grounding: ["README.md"], revision: "pending" }
 
 let root
@@ -42,12 +43,21 @@ before(async () => {
   const inventory = join(root, "inventory")
   mkdirSync(inventory)
   const record = (id, body) => writeFileSync(join(inventory, `${id}.json`), JSON.stringify({ session_id: id, ...body }))
-  record("s1", { tmux_session_name: "review-261019", repo: "jgwill/miadi", date: "2026-10-19", status: "in_progress", team_fit: { team: { id: "T6" } }, disposition: { proposed: "c", decided: null } })
+  record("s1", {
+    tmux_session_name: "review-261019",
+    repo: "jgwill/miadi",
+    date: "2026-10-19",
+    status: "in_progress",
+    team_fit: { team: { id: "T6" } },
+    disposition: { proposed: "c", decided: null },
+    links: { trace: [{ ref: "jgwill/Miadi@b746c9a4" }, { ref: "jgwill/miadi-orchestration-kit@e43b9b0" }] },
+    capabilities: [{ capability: "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", relation: "revises", version: "0.18.13", evidence: ["jgwill/Miadi@b746c9a4"] }],
+  })
   record("s2", { tmux_session_name: "older", repo: "JGWILL/Miadi", date: "2026-10-01", team: "T3" })
   record("s3", { tmux_session_name: "episodes", repo: "jgwill/episodes", date: "2026-10-18" })
 
   process.env.MIADI_API_TOKEN_WRITER = WRITER
-  delete process.env.MIADI_API_TOKEN_READER
+  process.env.MIADI_API_TOKEN_READER = READER
   delete process.env.MIADI_GATE_TRUST_LOOPBACK_HOST
   delete process.env.MIADI_TRUST_TAILNET_SERVICE
   process.env.MIADI_REPOSITORY_MAPPING_HUB = hub
@@ -84,6 +94,7 @@ test("the listing holds the mapped repository and the one only a record names", 
     [
       ["jgwill/Miadi", 2, true],
       ["jgwill/episodes", 1, false],
+      ["jgwill/miadi-orchestration-kit", 1, false],
       ["avadisabelle/coaia-narrative", 0, false],
       ["jgwill/coaiajs", 0, false],
       ["jgwill/medicine-wheel", 0, false],
@@ -238,4 +249,15 @@ test("the episodes holding a capability are read from the chronicle's manifests,
     if (saved === undefined) delete process.env.MIADI_CHRONICLE_ROOT
     else process.env.MIADI_CHRONICLE_ROOT = saved
   }
+})
+
+test("a session that committed to another repository is listed there too, and a capability names its sessions to the write tier only (jgwill/Miadi#993)", async () => {
+  const kit = await (await one.GET(req("/api/repositories/jgwill/miadi-orchestration-kit"), ctx("jgwill", "miadi-orchestration-kit"))).json()
+  assert.deepEqual(kit.repository.sessions.map((s) => [s.session_id, s.commits]), [["s1", ["e43b9b0"]]])
+  const address = encodeURIComponent("miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave")
+  const writer = await (await capability.GET(req(`/api/repositories/capability?address=${address}`))).json()
+  assert.deepEqual(writer.sessions.map((s) => [s.session_id, s.relation, s.version]), [["s1", "revises", "0.18.13"]])
+  const reader = await capability.GET(req(`/api/repositories/capability?address=${address}`, READER))
+  assert.equal(reader.status, 200)
+  assert.equal("sessions" in (await reader.json()), false, "session data stays with the write tier")
 })

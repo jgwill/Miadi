@@ -7,13 +7,16 @@
  * and, for a package, what it consumes and what consumes it, and the episodes
  * that used, revised or brought it into being, as far as the reader may see
  * them. The page
- * /capabilities/<owner>/<repo>/<kind>/<name> reads it. No session data, so
- * the read tier suffices, as on /api/repositories/capabilities.
+ * /capabilities/<owner>/<repo>/<kind>/<name> reads it. The read tier
+ * suffices, as on /api/repositories/capabilities. For the write tier only, it
+ * also lists the sessions whose inventory record names the capability (used,
+ * revised, brought into being), as /api/repositories/{owner}/{name} lists a
+ * repository's sessions (jgwill/Miadi#993).
  */
 
 import { NextResponse } from "next/server";
 import { findCapability } from "@miadi/relational-git-repository-mapper";
-import { requireApiAccess } from "@/lib/api-access";
+import { mayWrite, requireApiAccess } from "@/lib/api-access";
 import { canonicalCapabilityRef, capabilityPageRoute, parseCapabilityUri } from "@/app/chronicle/lib/dsl";
 import { capabilityHoldersOf } from "@/lib/capability-info";
 import { getVisibleManifestFor } from "@/lib/chronicle-audience";
@@ -39,7 +42,7 @@ export async function GET(request: Request) {
       // The audience is unknown: no episode is named.
     }
     const episodes = capabilityHoldersOf(canonicalCapabilityRef(parsed)).filter((h) => visible.has(h.episode));
-    const record = findCapability(parsed);
+    const record = findCapability(parsed, { sessions: await mayWrite(request) });
     if (!record) {
       return NextResponse.json({ error: "not_found", canonical: parsed.canonical, episodes, message: `${parsed.owner}/${parsed.repo} provides no ${parsed.kind} named ${parsed.name} in the rows the registry has read` }, { status: 404, headers });
     }

@@ -22,7 +22,14 @@ import {
   sessionsByRepository,
   parseTraceRef,
   repositoryView,
+  capabilitiesOfCommit,
+  capabilitySessions,
+  changedCapabilities,
+  changesOnlyVersions,
+  remoteRepository,
+  CommitReadError,
 } from "../src/index";
+import type { CapabilityFacet } from "@medicine-wheel/capabilities";
 
 const attribution = { statedBy: "claude-opus-5-5", statedAt: "2026-10-18T22:00:00Z", grounding: ["README.md"], revision: "pending" as const };
 const manifest = (owner: string, kind: "owner" | "meta" = "owner") => ({
@@ -654,5 +661,142 @@ test("a host's package readings come before the shipped ones, the first to name 
     assert.match(readPackages(join(dir, "missing.jsonl")).issues[0]?.message ?? "", /could not read/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const row = (nodeId: string, name: string, path: string, repository = "repository:jgwill/Miadi"): CapabilityFacet => ({
+  nodeId,
+  name,
+  status: "clear",
+  statement: `${name}.`,
+  providedBy: [repository],
+  statedBy: "mw-repomap scan",
+  statedAt: "2026-11-08T18:00:48.116Z",
+  grounding: [`${repository.slice("repository:".length)}@543cd877a822:${path}`],
+  revision: "pending",
+});
+const ROWS: CapabilityFacet[] = [
+  row("capability:package-miadi-project", "miadi-project", "package.json"),
+  row("capability:package-miadi-weave", "@miadi/weave", "packages/weave/package.json"),
+  row("capability:package-miadi-weave-ui", "@miadi/weave-ui", "packages/weave/ui/package.json"),
+  row("capability:cli-weave", "weave", "packages/weave/package.json"),
+  row("capability:skill-weaving", "weaving", "skills/weaving/SKILL.md"),
+  row("capability:package-elsewhere", "elsewhere", "packages/weave/package.json", "repository:jgwill/other"),
+];
+const MANIFEST = { name: "@miadi/weave", version: "1.0.0", bin: { weave: "dist/cli.js" }, dependencies: { zod: "^3.0.0" } };
+
+test("a commit changes the capabilities whose defining files it changed: a package folder, a CLI entry point, a SKILL.md", () => {
+  const after = (o: object) => JSON.stringify({ ...MANIFEST, ...o });
+  const texts: Record<string, [string | undefined, string | undefined]> = {
+    "packages/weave/package.json": [JSON.stringify(MANIFEST), after({ version: "1.1.0", dependencies: { zod: "^3.23.0" } })],
+  };
+  const read = (path: string, at: "before" | "after") => texts[path]?.[at === "before" ? 0 : 1] ?? (path === "packages/weave/package.json" ? JSON.stringify(MANIFEST) : undefined);
+  const answer = changedCapabilities({
+    repository: "repository:JGWILL/Miadi",
+    commit: "jgwill/Miadi@abc1234",
+    files: ["packages/weave/src/cli.ts", "packages/weave/ui/src/a.tsx", "skills/weaving/SKILL.md", "skills/weaving/notes.md", "packages/weave/package.json", "pnpm-lock.yaml"],
+    read,
+    rows: ROWS,
+    at: "2026-11-10T22:00:00Z",
+  });
+  assert.equal(answer.skipped, undefined);
+  assert.deepEqual(
+    answer.capabilities.map((c) => [c.address, c.files]),
+    [
+      ["miadi-capability://jgwill/Miadi/cli/weave", ["packages/weave/src/cli.ts"]],
+      ["miadi-capability://jgwill/Miadi/package/@miadi/weave", ["packages/weave/src/cli.ts"]],
+      ["miadi-capability://jgwill/Miadi/package/@miadi/weave-ui", ["packages/weave/ui/src/a.tsx"]],
+      ["miadi-capability://jgwill/Miadi/package/miadi-project", ["skills/weaving/SKILL.md", "skills/weaving/notes.md"]],
+      ["miadi-capability://jgwill/Miadi/skill/weaving", ["skills/weaving/SKILL.md"]],
+    ],
+    "a file counts for the deepest package folder; a version-and-ranges package.json and a lockfile define nothing; another repository's row is not read",
+  );
+  const weave = answer.capabilities.find((c) => c.name === "@miadi/weave")!;
+  assert.deepEqual(weave.attribution, {
+    statedBy: "@miadi/relational-git-repository-mapper",
+    statedAt: "2026-11-10T22:00:00Z",
+    grounding: ["jgwill/Miadi@abc1234", "jgwill/Miadi@abc1234:packages/weave/src/cli.ts"],
+    revision: "pending",
+  });
+
+  const bumpOnly = changedCapabilities({ repository: "repository:jgwill/Miadi", commit: "jgwill/Miadi@abc1234", files: ["packages/weave/package.json", "pnpm-lock.yaml"], read, rows: ROWS });
+  assert.deepEqual(bumpOnly, { skipped: "versions-only", capabilities: [] });
+
+  assert.equal(changesOnlyVersions(JSON.stringify(MANIFEST), after({ version: "2.0.0" })), true);
+  assert.equal(changesOnlyVersions(JSON.stringify(MANIFEST), after({ dependencies: { zod: "^3.0.0", yaml: "^2.0.0" } })), false, "a new dependency is more than a range");
+  assert.equal(changesOnlyVersions(JSON.stringify(MANIFEST), after({ bin: { weave: "dist/main.js" } })), false);
+  assert.equal(changesOnlyVersions(undefined, JSON.stringify(MANIFEST)), false, "a new manifest defines a package");
+});
+
+test("capabilitiesOfCommit reads the commit from a clone whose origin is its repository, and refuses any other", () => {
+  const clone = mkdtempSync(join(tmpdir(), "miadi-repomap-commit-"));
+  const run = (...args: string[]) => execFileSync("git", ["-C", clone, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  try {
+    run("init", "-q");
+    run("config", "user.email", "test@example.invalid");
+    run("config", "user.name", "test");
+    run("remote", "add", "origin", "git@github.com:jgwill/Miadi.git");
+    mkdirSync(join(clone, "packages", "weave", "src"), { recursive: true });
+    writeFileSync(join(clone, "packages", "weave", "package.json"), JSON.stringify(MANIFEST));
+    writeFileSync(join(clone, "packages", "weave", "src", "cli.ts"), "export {};\n");
+    run("add", "-A");
+    run("commit", "-q", "-m", "first");
+    writeFileSync(join(clone, "packages", "weave", "src", "cli.ts"), "export const x = 1;\n");
+    run("commit", "-q", "-am", "the cli");
+    const sha = run("rev-parse", "--short=8", "HEAD");
+    const answer = capabilitiesOfCommit(`jgwill/miadi@${sha}`, clone, { rows: ROWS, at: "2026-11-10T22:00:00Z" });
+    assert.equal(answer.repository, "repository:jgwill/Miadi", "the registry's spelling");
+    assert.deepEqual(answer.files, ["packages/weave/src/cli.ts"]);
+    assert.deepEqual(answer.capabilities.map((c) => c.address), ["miadi-capability://jgwill/Miadi/cli/weave", "miadi-capability://jgwill/Miadi/package/@miadi/weave"]);
+    const root = capabilitiesOfCommit(`jgwill/Miadi@${run("rev-parse", "HEAD~1")}`, clone, { rows: ROWS });
+    assert.deepEqual(root.files, ["packages/weave/package.json", "packages/weave/src/cli.ts"], "a root commit is read against nothing");
+    assert.throws(() => capabilitiesOfCommit(`jgwill/other@${sha}`, clone, { rows: ROWS }), (e: unknown) => e instanceof CommitReadError && e.code === "clone-not-of-repository");
+    assert.throws(() => capabilitiesOfCommit("jgwill/Miadi@0000000", clone, { rows: ROWS }), (e: unknown) => e instanceof CommitReadError && e.code === "commit-not-in-clone");
+    assert.throws(() => capabilitiesOfCommit("jgwill/Miadi", clone, { rows: ROWS }), (e: unknown) => e instanceof CommitReadError && e.code === "not-a-commit-ref");
+  } finally {
+    rmSync(clone, { recursive: true, force: true });
+  }
+  assert.equal(remoteRepository("https://github.com/jgwill/Miadi.git"), "jgwill/Miadi");
+  assert.equal(remoteRepository("ssh://mia@gaia:/srv/git/jgwill/episodes.git"), "jgwill/episodes");
+});
+
+test("jgwill/Miadi@b746c9a4 changed miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", (t) => {
+  // This package's own checkout is a clone of jgwill/Miadi; a shallow one may not hold the commit.
+  const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  try {
+    execFileSync("git", ["-C", top, "cat-file", "-e", "b746c9a4^{commit}"], { stdio: "ignore" });
+  } catch {
+    t.skip("this clone does not hold b746c9a4");
+    return;
+  }
+  const answer = capabilitiesOfCommit("jgwill/Miadi@b746c9a4", top);
+  const weave = answer.capabilities.find((c) => c.address === "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave");
+  assert.ok(weave, JSON.stringify(answer.capabilities.map((c) => c.address)));
+  assert.ok(weave.files.includes("packages/inquiry-weave/src/chronicle-dsl.ts"));
+  assert.equal(weave.attribution.revision, "pending");
+  assert.equal(answer.capabilities.some((c) => c.files.includes("packages/inquiry-weave/package.json")), false, "its version bump defines nothing");
+});
+
+test("a capability lists the sessions whose record names it", () => {
+  const root = mkdtempSync(join(tmpdir(), "miadi-repomap-capsessions-"));
+  try {
+    record(root, "7209701b", {
+      tmux_session_name: "t8-konsole",
+      repo: "jgwill/Miadi",
+      date: "2026-11-10",
+      capabilities: [{ capability: "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", relation: "revises", version: "0.18.13", evidence: ["jgwill/Miadi@b746c9a4"] }],
+    });
+    record(root, "older", { date: "2026-11-01", capabilities: [{ capability: "miadi-capability:JGWILL/miadi/package/@miadi/inquiry-weave", relation: "uses" }] });
+    record(root, "other", { date: "2026-11-02", capabilities: [{ capability: "miadi-capability://jgwill/Miadi/package/@miadi/other", relation: "uses" }] });
+    const sessions = capabilitySessions("miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", readInventoryRecords(root));
+    assert.deepEqual(
+      sessions.map((s) => [s.session_id, s.relation, s.version, s.capability_evidence]),
+      [
+        ["7209701b", "revises", "0.18.13", ["jgwill/Miadi@b746c9a4"]],
+        ["older", "uses", undefined, undefined],
+      ],
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

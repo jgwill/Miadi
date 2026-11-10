@@ -127,6 +127,39 @@ export function sessionsByRepository(records: ReadonlyMap<string, InventorySnaps
   return { sessions, spelled, records: records.size, withoutRepo };
 }
 
+/** A capability address without its scheme, owner and repository case-folded: `miadi-capability:` and `miadi-capability://` read the same. */
+export function capabilityKey(address: string): string | undefined {
+  const m = /^miadi-capability:(?:\/\/)?([^/\s]+)\/([^/\s]+)\/(package|cli|skill)\/(.+)$/.exec(address.trim());
+  return m ? `${m[1].toLowerCase()}/${m[2].toLowerCase()}/${m[3]}/${m[4]}` : undefined;
+}
+
+/** One session whose record says what it did with a capability. */
+export interface CapabilitySession extends RepositorySession {
+  /** uses, revises or brings-into-being, as the record writes it */
+  relation?: string;
+  version?: string;
+  /** the record's evidence for it: commits, issues, npm versions */
+  capability_evidence?: string[];
+}
+
+/** The sessions whose record's `capabilities[]` names this capability, newest first. */
+export function capabilitySessions(address: string, records: ReadonlyMap<string, InventorySnapshot>): CapabilitySession[] {
+  const key = capabilityKey(address);
+  if (!key) return [];
+  const out: CapabilitySession[] = [];
+  for (const [id, snapshot] of records) {
+    const entry = (snapshot.capabilities ?? []).find((c) => capabilityKey(c.capability) === key);
+    if (!entry) continue;
+    out.push({
+      ...sessionOf(id, snapshot),
+      ...(entry.relation ? { relation: entry.relation } : {}),
+      ...(entry.version ? { version: entry.version } : {}),
+      ...(entry.evidence?.length ? { capability_evidence: entry.evidence } : {}),
+    });
+  }
+  return out.sort(newestFirst);
+}
+
 const keyOfNode = (nodeId: string) => nodeId.slice("repository:".length).toLowerCase();
 
 /**

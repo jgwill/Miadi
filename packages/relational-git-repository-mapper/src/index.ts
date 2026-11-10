@@ -21,6 +21,9 @@ export {
   repositoryKey,
   parseTraceRef,
   repositoriesOfRecord,
+  capabilityKey,
+  capabilitySessions,
+  type CapabilitySession,
   sessionsByRepository,
   repositoryView,
   listRepositories,
@@ -121,3 +124,16 @@ export {
   type WhereRead,
   type ImpactRead,
 } from "./read";
+
+export {
+  capabilitiesOfCommit,
+  changedCapabilities,
+  changesOnlyVersions,
+  remoteRepository,
+  CommitReadError,
+  type CommitCapability,
+  type CommitCapabilities,
+  type CommitCapabilitiesOptions,
+  type CommitReadFailure,
+  type ChangedCapabilitiesInput,
+} from "./commit";

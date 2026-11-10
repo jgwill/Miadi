@@ -106,6 +106,29 @@ In the app: `GET /api/repositories/capabilities[?repository=owner/name]` answers
 capabilities and their `provides` edges, `GET /api/repositories/{owner}/{name}` carries them,
 and the repository page's Lineage card lists them by kind.
 
+## Which capabilities a commit changed
+
+```ts
+import { capabilitiesOfCommit } from "@miadi/relational-git-repository-mapper";
+capabilitiesOfCommit("jgwill/Miadi@b746c9a4", "/a/src/Miadi").capabilities.map((c) => c.address);
+// → miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave, miadi-capability://jgwill/Miadi/package/miadi-project
+```
+
+Given `owner/name@sha` and a local clone whose `origin` is that repository (GitHub, or a
+host's own git server), it reads the commit against its first parent and answers the
+registry's rows whose defining files changed: for a package any file in its folder (a file
+counts for the deepest package folder that holds it), for a CLI its `bin` entry point (and
+for a `dist/<x>.js` entry its `src/<x>` source), for a skill its `SKILL.md`. A lockfile, and
+a `package.json` whose version or dependency ranges alone moved, define nothing, so a commit
+that changes only those answers `skipped: "versions-only"`. Each answer carries an
+attribution of `@medicine-wheel/capabilities` with revision `pending`, grounded in the commit
+and its files. It never fetches: a clone that does not hold the commit, or whose origin names
+another repository, is refused (`CommitReadError`). `changedCapabilities` is the pure half.
+
+A record's `capabilities[]` is read back: `capabilitySessions(address, records)` lists the
+sessions whose record names a capability, and `findCapability(parts, { sessions: true })`
+carries them. The app's `/api/repositories/capability` answers them to the write tier only.
+
 ## Where a repository lives
 
 A name like `jgwill/episodes` does not say where the repository is. `miadi-repomap where`

@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { findMappingDir, readHub } from "@medicine-wheel/developer-repository-mapping/node";
 import { parseJsonl, type MappingIssue, type MergedMapping } from "@medicine-wheel/developer-repository-mapping";
 import { readInventoryRecords } from "@miadi/hooks-interpreter";
-import { listRepositories, repositoryView, sessionsByRepository, type SessionsByRepository } from "./join";
+import { capabilitySessions, listRepositories, repositoryView, sessionsByRepository, type CapabilitySession, type SessionsByRepository } from "./join";
 import { lineageGraph, lineageOf, parseLineage, type LineageEdge, type LineageGraph, type RepositoryLineage } from "./lineage";
 import type { HubState, InventoryState, RepositoryListing, RepositoryView } from "./types";
 
@@ -205,6 +205,8 @@ export interface CapabilityRecord {
   /** the capabilities beside it: what a package consumes, what consumes it, the commands it ships, the package a command comes from */
   related: RelatedCapability[];
   scans: typeof SHIPPED_CAPABILITIES_SCANS;
+  /** with `sessions`: the sessions whose inventory record names it (used, revised, brought into being), newest first */
+  sessions?: CapabilitySession[];
 }
 
 /**
@@ -214,7 +216,10 @@ export interface CapabilityRecord {
  */
 export function findCapability(
   parts: { owner: string; repo: string; kind: string; name: string },
-  options: Pick<ReadOptions, "capabilities"> = {},
+  options: Pick<ReadOptions, "capabilities" | "inventory"> & {
+    /** read the session inventory for the sessions whose record names it: session data, for the write tier */
+    sessions?: boolean;
+  } = {},
 ): CapabilityRecord | undefined {
   const repository = `repository:${parts.owner}/${parts.repo}`.toLowerCase();
   const read = readCapabilities(options.capabilities);
@@ -236,12 +241,14 @@ export function findCapability(
       const shipper = packages.find((p) => p.repository.toLowerCase() === repository && p.bins?.includes(c.name));
       if (shipper) related.push({ relation: "shipped-by", kind: "package", name: shipper.name, address: capabilityAddress(shipper.repository, "package", shipper.name), ...version(shipper.version) });
     }
+    const address = capabilityAddress(provider, kind, c.name);
     return {
-      capability: { ...c, kind, address: capabilityAddress(provider, kind, c.name) },
+      capability: { ...c, kind, address },
       repository: provider,
       ...(impact ? { impact } : {}),
       related,
       scans: read.scans,
+      ...(options.sessions ? { sessions: capabilitySessions(address, readInventoryRecords(options.inventory ?? inventoryDir())) } : {}),
     };
   }
   return undefined;

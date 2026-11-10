@@ -7,6 +7,8 @@
  * commit they were read, its review state, the address to cite it by, and
  * for a package what it consumes and what consumes it, and the episodes that
  * used, revised or brought it into being (Episode 568, EpisodeCapabilityHolding).
+ * To the write tier, also the sessions whose inventory record names it
+ * (jgwill/Miadi#993).
  */
 
 import { useEffect, useState } from "react"
@@ -124,6 +126,28 @@ export default function CapabilityPage() {
                     {h.number !== undefined && <span style={{ ...mono, color: PALETTE.muted }}> miadi-chronicle://{h.number}</span>}
                   </div>
                   {h.evidence && h.evidence.length > 0 && <div style={{ ...mono, color: PALETTE.muted }}>{h.evidence.join(" · ")}</div>}
+                </div>
+              ))
+            )}
+          </Card>
+        )}
+
+        {answer?.sessions && (
+          <Card title={`Sessions (${answer.sessions.length})`}>
+            {answer.sessions.length === 0 ? (
+              <div style={{ ...line, color: PALETTE.faint }}>No session record names it yet.</div>
+            ) : (
+              answer.sessions.map((s) => (
+                <div key={s.session_id} data-session={s.session_id} style={{ margin: "4px 0" }}>
+                  <div style={line}>
+                    <span style={{ wordBreak: "break-word" }}>{s.tmux_session_name ?? s.session_id.slice(0, 8)}</span>
+                    <span style={{ color: PALETTE.textDim }}> {(s.relation ?? "named").replace(/-/g, " ")}{s.version ? ` ${s.version}` : ""}</span>
+                  </div>
+                  <div className="miadi-facts" style={{ ...mono, color: PALETTE.faint }} title={s.session_id}>
+                    <span>session:{s.session_id.slice(0, 8)}</span>
+                    {s.date && <span>{s.date}</span>}
+                    {s.capability_evidence?.map((e) => <span key={e}>{e}</span>)}
+                  </div>
                 </div>
               ))
             )}
