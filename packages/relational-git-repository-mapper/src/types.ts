@@ -34,6 +34,8 @@ export interface RepositorySession {
   evidence?: string[];
   /** the episode the record names */
   episode?: { number?: number; title?: string; folder?: string };
+  /** the commits its `links.trace` names in this repository, as shas */
+  commits?: string[];
   /** the record file's modification time */
   modified_at: string;
 }
@@ -106,7 +108,7 @@ export interface InventoryState {
   /** the inventory directory read */
   from: string;
   records: number;
-  /** records with no `repo`, or one that is not owner/name: counted, not shown */
+  /** records that name no repository (no owner/name `repo`, no `links.trace` commit): counted, not shown */
   without_repo: number;
 }
 

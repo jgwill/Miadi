@@ -17,7 +17,8 @@
  * session's name and pane are operator data: the routes ask the write tier.
  */
 import { readFileSync } from "node:fs"
-import { sessionJoins, type InventoryItem, type SessionJoin } from "@miadi/hooks-interpreter"
+import { sessionJoins, type InventoryCapability, type InventoryItem, type InventoryRelated, type SessionJoin } from "@miadi/hooks-interpreter"
+import { missionHome, missionLinkInputsOf, readMissionRecords, type MissionRecord } from "@miadi/llmops/missions"
 import { sessionDataRoot, sessionInventoryDir } from "@/app/chronicle/lib/episodeSessions"
 
 export type RuntimeStatus = "running" | "ended" | "not_running"
@@ -54,8 +55,24 @@ export interface SessionView {
   team: { id: string; source?: string } | null
   team_fit?: SessionTeamFit
   episode: { folder: string; number?: number; title?: string; source?: string } | null
+  /**
+   * Every episode the session is related to, each as its source writes it: the folders the
+   * binding line bound it to, then the record's `related.episodes` (miadi-chronicle://<n>).
+   */
   episodes: string[]
+  /**
+   * The miadi-run missions the session belongs to (jgwill/Miadi#993): from the mission records
+   * (`~/.miadi/missions`, the seat a mission was given to, the sessions that signed its events),
+   * then the ones only the inventory record names.
+   */
+  missions: SessionMissionView[]
   repo?: string
+  /** The record's `links.trace`: each commit the session made, `owner/repo@sha`. */
+  commits: string[]
+  /** What the record says the session's purpose stands on: episodes, issues, circles, ceremonies, foundations, sessions. */
+  related?: InventoryRelated
+  /** What the record says the session did with each capability (`uses`, `revises`, `brings-into-being`). */
+  capabilities?: InventoryCapability[]
   /** What the session started from: miadi-review:<uuid>, issue refs, files by name. */
   evidence: string[]
   review_refs: string[]
@@ -78,6 +95,21 @@ export interface SessionView {
     disposition?: SessionDisposition
     tmux_session_name?: string
   } | null
+}
+
+export interface SessionMissionView {
+  /** `<miadiRun prompt>.v<N>` */
+  id: string
+  /** received (given to it), signed (it wrote one of the mission's events), fork-of, named-after, or what the record wrote */
+  how: string
+  /** for fork-of: the parent session */
+  of?: string
+  /** where the link was read: a mission record on this host, or only the session's inventory record */
+  source: "mission_record" | "inventory_record"
+  /** the mission record's state (prepared, launched, …) */
+  state?: string
+  episode?: string
+  given_at?: string
 }
 
 export interface SessionListOptions {
@@ -160,7 +192,33 @@ function redactRef(ref: string): string {
   return ref.replace(/^file:(\/[^#]*\/)?([^/#]+)/, "file:$2")
 }
 
-export function sessionViewOf(join: SessionJoin): SessionView {
+const episodeAddressOf = (ref: string | undefined): string | undefined =>
+  !ref ? undefined : /^\d+$/.test(ref.trim()) ? `miadi-chronicle://${ref.trim()}` : ref.trim()
+
+function missionsOf(join: SessionJoin, records: ReadonlyMap<string, MissionRecord>): SessionMissionView[] {
+  const out: SessionMissionView[] = []
+  for (const link of join.missions ?? []) {
+    const record = records.get(link.id)
+    const episode = episodeAddressOf(record?.episode?.ref)
+    const given = link.how === "received" && record?.launch?.claude_session_id === join.session_id ? record.launch.at : null
+    out.push({
+      id: link.id,
+      how: link.how,
+      ...(link.of ? { of: link.of } : {}),
+      source: "mission_record",
+      ...(record?.state ? { state: record.state } : {}),
+      ...(episode ? { episode } : {}),
+      ...(given ? { given_at: given } : {}),
+    })
+  }
+  for (const m of join.inventory?.missions ?? []) {
+    if (out.some((x) => x.id === m.id)) continue
+    out.push({ id: m.id, how: m.how ?? "named", source: "inventory_record", ...(m.episode ? { episode: m.episode } : {}), ...(m.given_at ? { given_at: m.given_at } : {}) })
+  }
+  return out
+}
+
+export function sessionViewOf(join: SessionJoin, missionRecords: ReadonlyMap<string, MissionRecord> = new Map()): SessionView {
   const inv = join.inventory
   const disposition = dispositionOf(inv?.disposition)
   const runtime_status: RuntimeStatus = join.live ? "running" : join.ended ? "ended" : "not_running"
@@ -197,8 +255,12 @@ export function sessionViewOf(join: SessionJoin): SessionView {
           source: join.episode?.id === episodeFolder ? join.episode.source : "inventory",
         }
       : null,
-    episodes: join.episodes,
+    episodes: [...new Set([...join.episodes, ...(inv?.related?.episodes ?? [])])],
+    missions: missionsOf(join, missionRecords),
     ...(inv?.repo ? { repo: inv.repo } : {}),
+    commits: inv?.trace ?? [],
+    ...(inv?.related ? { related: inv.related } : {}),
+    ...(inv?.capabilities ? { capabilities: inv.capabilities } : {}),
     evidence,
     review_refs,
     work_status: inv?.status ?? "unrecorded",
@@ -263,6 +325,12 @@ export function listSessions(options: SessionListOptions = {}, env: NodeJS.Proce
   const read_at = new Date().toISOString()
   try {
     const registries = registriesOf(env)
+    let records: MissionRecord[] = []
+    try {
+      records = readMissionRecords({ home: missionHome(env) })
+    } catch {
+      // without the records, a session still names the missions its line and its record name
+    }
     const joins = sessionJoins({
       root: sessionDataRoot(env),
       inventoryDir: sessionInventoryDir(env),
@@ -270,8 +338,10 @@ export function listSessions(options: SessionListOptions = {}, env: NodeJS.Proce
       ...(options.episode ? { episode: options.episode } : {}),
       ...(options.liveOnly ? { liveOnly: true } : {}),
       ...(options.sessionIds?.length ? { sessionIds: options.sessionIds } : {}),
+      missions: missionLinkInputsOf(records),
     })
-    const all = joins.map(sessionViewOf).filter((v) => matches(v, options)).sort(newestFirst)
+    const byId = new Map(records.map((r) => [r.id, r]))
+    const all = joins.map((j) => sessionViewOf(j, byId)).filter((v) => matches(v, options)).sort(newestFirst)
     const limit = Math.min(Math.max(options.limit ?? 50, 1), 500)
     const sessions = all.slice(0, limit)
     return { sessions, count: sessions.length, total: all.length, read_at }

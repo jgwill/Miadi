@@ -1,6 +1,7 @@
 // The join, pure: inventory records grouped by the repository they name, and a
-// repository's mapping rows beside its sessions. The key is the record's
-// `repo` (owner/name), case-folded, matched to repository:<owner>/<name>:
+// repository's mapping rows beside its sessions. The keys are the record's
+// `repo` (owner/name) and the repository of each commit its `links.trace`
+// names (owner/name@sha), case-folded, matched to repository:<owner>/<name>:
 // GitHub names are case-insensitive, and records write them as they found them.
 
 import {
@@ -37,7 +38,7 @@ export function dispositionOf(snapshot: InventorySnapshot): RepositorySession["d
   return proposed || decided ? { ...(proposed ? { proposed } : {}), ...(decided ? { decided } : {}) } : undefined;
 }
 
-export function sessionOf(sessionId: string, snapshot: InventorySnapshot): RepositorySession {
+export function sessionOf(sessionId: string, snapshot: InventorySnapshot, commits: readonly string[] = []): RepositorySession {
   const team = teamOf(snapshot);
   const disposition = dispositionOf(snapshot);
   const date = dayOf(snapshot.date);
@@ -56,6 +57,7 @@ export function sessionOf(sessionId: string, snapshot: InventorySnapshot): Repos
     ...(disposition ? { disposition } : {}),
     ...(snapshot.evidence?.length ? { evidence: snapshot.evidence } : {}),
     ...(episode ? { episode } : {}),
+    ...(commits.length ? { commits: [...commits] } : {}),
     modified_at: snapshot.modified_at,
   };
 }
@@ -64,6 +66,32 @@ export function sessionOf(sessionId: string, snapshot: InventorySnapshot): Repos
 export function repositoryKey(repo: string | undefined): string | undefined {
   const id = repo ? toRepositoryNodeId(repo.trim().replace(/\.git$/, "")) : undefined;
   return id ? id.slice("repository:".length).toLowerCase() : undefined;
+}
+
+/** One `links.trace` ref, `owner/name@sha`: its repository as written and the commit. Undefined for any other ref. */
+export function parseTraceRef(ref: string): { repository: string; key: string; sha: string } | undefined {
+  const m = /^([^\s@]+)@([0-9a-f]{4,40})$/i.exec(ref.trim());
+  const key = m ? repositoryKey(m[1]) : undefined;
+  return m && key ? { repository: m[1].replace(/\.git$/, ""), key, sha: m[2].toLowerCase() } : undefined;
+}
+
+/**
+ * The repositories a record names, case-folded, each with the commits its
+ * `links.trace` holds there: its `repo` first (with no commit when the trace
+ * names none in it), then every other repository the trace names.
+ */
+export function repositoriesOfRecord(snapshot: InventorySnapshot): Map<string, { spelled: string; commits: string[] }> {
+  const out = new Map<string, { spelled: string; commits: string[] }>();
+  const own = repositoryKey(snapshot.repo);
+  if (own) out.set(own, { spelled: snapshot.repo!.trim().replace(/\.git$/, ""), commits: [] });
+  for (const ref of snapshot.trace ?? []) {
+    const t = parseTraceRef(ref);
+    if (!t) continue;
+    const known = out.get(t.key) ?? { spelled: t.repository, commits: [] };
+    if (!known.commits.includes(t.sha)) known.commits.push(t.sha);
+    out.set(t.key, known);
+  }
+  return out;
 }
 
 const newestFirst = (a: RepositorySession, b: RepositorySession) =>
@@ -83,15 +111,17 @@ export function sessionsByRepository(records: ReadonlyMap<string, InventorySnaps
   const spelled = new Map<string, string>();
   let withoutRepo = 0;
   for (const [id, snapshot] of records) {
-    const key = repositoryKey(snapshot.repo);
-    if (!key) {
+    const repositories = repositoriesOfRecord(snapshot);
+    if (!repositories.size) {
       withoutRepo += 1;
       continue;
     }
-    const list = sessions.get(key) ?? [];
-    list.push(sessionOf(id, snapshot));
-    sessions.set(key, list);
-    if (!spelled.has(key)) spelled.set(key, snapshot.repo!.trim().replace(/\.git$/, ""));
+    for (const [key, { spelled: name, commits }] of repositories) {
+      const list = sessions.get(key) ?? [];
+      list.push(sessionOf(id, snapshot, commits));
+      sessions.set(key, list);
+      if (!spelled.has(key)) spelled.set(key, name);
+    }
   }
   for (const list of sessions.values()) list.sort(newestFirst);
   return { sessions, spelled, records: records.size, withoutRepo };

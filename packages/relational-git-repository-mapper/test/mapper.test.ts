@@ -20,6 +20,8 @@ import {
   repositoryLineage,
   repositoryListing,
   sessionsByRepository,
+  parseTraceRef,
+  repositoryView,
 } from "../src/index";
 
 const attribution = { statedBy: "claude-opus-5-5", statedAt: "2026-10-18T22:00:00Z", grounding: ["README.md"], revision: "pending" as const };
@@ -111,6 +113,41 @@ test("a record's repo is matched case-folded to owner/name", () => {
   assert.equal(repositoryKey("jgwill/medicine-wheel.git"), "jgwill/medicine-wheel");
   assert.equal(repositoryKey("not a repository"), undefined);
   assert.equal(repositoryKey(undefined), undefined);
+});
+
+test("a session appears under its repo and under every repository its links.trace committed to", () => {
+  const root = mkdtempSync(join(tmpdir(), "miadi-repomap-trace-"));
+  try {
+    record(root, "7209701b", {
+      tmux_session_name: "t8-bug-resource-addresser-in-konsole-2611101144",
+      repo: "jgwill/Miadi",
+      date: "2026-11-10",
+      links: {
+        trace: [
+          { ref: "jgwill/Miadi@b746c9a4" },
+          { ref: "jgwill/miadi-orchestration-kit@e43b9b0" },
+          { ref: "JGWILL/miadi-orchestration-kit@E43B9B0" },
+          { ref: "miadi-review://not-a-commit" },
+        ],
+      },
+    });
+    record(root, "trace-only", { date: "2026-11-09", links: { trace: [{ ref: "jgwill/medicine-wheel.git@1cc76a22" }] } });
+    record(root, "nothing", { date: "2026-11-09", links: { trace: [] } });
+    const by = sessionsByRepository(readInventoryRecords(root));
+    assert.equal(by.records, 3);
+    assert.equal(by.withoutRepo, 1, "only the record that names no repository at all is set apart");
+    assert.deepEqual(by.sessions.get("jgwill/miadi")!.map((s) => [s.session_id, s.commits]), [["7209701b", ["b746c9a4"]]]);
+    assert.deepEqual(by.sessions.get("jgwill/miadi-orchestration-kit")!.map((s) => [s.session_id, s.commits]), [["7209701b", ["e43b9b0"]]]);
+    assert.deepEqual(by.sessions.get("jgwill/medicine-wheel")!.map((s) => s.session_id), ["trace-only"]);
+    assert.equal(by.spelled.get("jgwill/miadi-orchestration-kit"), "jgwill/miadi-orchestration-kit");
+    const kit = repositoryView("jgwill/miadi-orchestration-kit", undefined, by)!;
+    assert.equal(kit.nodeId, "repository:jgwill/miadi-orchestration-kit");
+    assert.deepEqual(kit.sessions.map((s) => s.tmux_session_name), ["t8-bug-resource-addresser-in-konsole-2611101144"]);
+    assert.equal(parseTraceRef("jgwill/Miadi"), undefined);
+    assert.deepEqual(parseTraceRef("jgwill/Miadi@B746C9A4"), { repository: "jgwill/Miadi", key: "jgwill/miadi", sha: "b746c9a4" });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("sessions group by repository, newest first, with team, ending and evidence", async () => {

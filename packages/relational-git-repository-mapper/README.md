@@ -18,8 +18,10 @@ package). The CLI keeps its name, `miadi-repomap`.
   it registers. Lifecycle, purpose, git drift, features, relations.
 - **The sessions** come from the witness team's session inventory, read with
   `@miadi/hooks-interpreter` (`readInventoryRecords`): one record per Claude session.
-- **The join**: a record's `repo` (`owner/name`), case-folded, matched to
-  `repository:<owner>/<name>`. Records without a `repo` are counted, not shown.
+- **The join**: a record's `repo` (`owner/name`) and the repository of each commit its
+  `links.trace` names (`owner/name@sha`), case-folded, matched to `repository:<owner>/<name>`.
+  A session that committed to two repositories appears under both, with the commits it made
+  in each (`commits`). Records that name no repository are counted, not shown.
 
 Per session it carries `session_id`, `tmux_session_name`, `status`, the team
 (`team_fit.team.id`, else `team`), `mission`, `date` (as YYYY-MM-DD), the titles of `work_completed`, the

@@ -255,7 +255,7 @@ async function fakeFetch(url, init = {}) {
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname === `/api/session/${BOUND_SID}`) {
       // The shape Miadi's door answers on gaia: the session wrapped, with read_at.
-      return json(200, { session: { session_id: BOUND_SID, agent: "claude", name: "miadi-18-zz", host: "gaia", work_status: "in_progress", live: { tmux_session: "existing-seat", pane_id: "%100", status: "idle", updated_at: "2026-11-04T02:00:00Z" } }, read_at: "2026-11-04T02:00:01Z" });
+      return json(200, { session: { session_id: BOUND_SID, agent: "claude", name: "miadi-18-zz", host: "gaia", work_status: "in_progress", episodes: ["miadi-chronicle://557"], missions: [{ id: "miadiRun-2611101620-given.v1", how: "received", source: "mission_record", episode: "miadi-chronicle://568" }, { how: "no id" }], live: { tmux_session: "existing-seat", pane_id: "%100", status: "idle", updated_at: "2026-11-04T02:00:00Z" } }, read_at: "2026-11-04T02:00:01Z" });
     }
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
     const narrowRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/foundations\/(.+)$/.exec(u.pathname);
@@ -1023,6 +1023,13 @@ test("the closed loop: the factory binds the run to its seat, the steer reaches 
   assert.equal(bound.data.mission_stage, "running");
   const session = await call(ADMIN, "get_session", { session_id: BOUND_SID });
   assert.equal(session.data.missions[0].record, runReq.data.id);
+  assert.equal(session.data.missions[0].binding, "factory_receipt");
+  assert.deepEqual(
+    session.data.missions.slice(1),
+    [{ id: "miadiRun-2611101620-given.v1", how: "received", source: "mission_record", episode: "miadi-chronicle://568", binding: "miadi_run" }],
+    "the miadi-run missions Miadi links stand beside the receipts, labelled, and an entry with no id is dropped",
+  );
+  assert.deepEqual(session.data.session.episodes, ["miadi-chronicle://557"]);
 
   // Transport down: refused before anything is recorded; no attempt is used.
   tmuxFixture.up = false;

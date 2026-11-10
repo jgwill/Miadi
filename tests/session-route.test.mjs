@@ -53,11 +53,39 @@ before(async () => {
       circle: "engineering",
       team: "T4",
       disposition: { proposed: "b", decided: "a", decided_by: "William", decided_at: "2026-10-19" },
-      links: { evidence: [{ ref: "miadi-review:4804bd57-7d6d-4d24-8863-31a59bdea7c9" }, { ref: "file:/src/_sessiondata/x/_claude_user_inputs.jsonl#1" }] },
+      links: {
+        evidence: [{ ref: "miadi-review:4804bd57-7d6d-4d24-8863-31a59bdea7c9" }, { ref: "file:/src/_sessiondata/x/_claude_user_inputs.jsonl#1" }],
+        trace: [{ ref: "jgwill/Miadi@b746c9a4" }, { ref: "jgwill/miadi-orchestration-kit@e43b9b0" }],
+      },
+      related: { episodes: ["miadi-chronicle://557"], issues: ["jgwill/Miadi#595"] },
+      missions: [{ id: "miadiRun-2611101620-given-to-a.v1", how: "received" }, { id: "miadiRun-elsewhere.v2", how: "received", episode: "miadi-chronicle://564" }],
+      capabilities: [{ capability: "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", relation: "revises", evidence: ["jgwill/Miadi@b746c9a4"] }],
       work_completed: [{ title: "Routes written" }],
       next_steps: [{ title: "Receipt on #746", waits_on: "William" }],
     }),
   )
+  const runs = join(base, "missions")
+  const mission = (id, o) => {
+    mkdirSync(join(runs, id), { recursive: true })
+    writeFileSync(
+      join(runs, id, "mission.json"),
+      JSON.stringify({
+        schema: "miadi-run/mission@1",
+        id,
+        state: "launched",
+        prompt: { domain: "eng", name: id.replace(/\.v\d+$/, ""), version: 1, reference: `miadi-tracing:eng/prompt/${id}`, sha256: "x" },
+        trace: { domain: "eng", id: "t", reference: "miadi-tracing:eng/trace/t" },
+        episode: { ref: "568" },
+        prepared_at: "2026-11-10T21:00:00Z",
+        observations: [],
+        ...o,
+      }),
+    )
+  }
+  // A was given one mission, and signed (prepared) another given to B.
+  mission("miadiRun-2611101620-given-to-a.v1", { launch: { authorized_by: "Guillaume", at: "2026-11-10T21:28:18.047Z", executed: true, claude_session_id: A } })
+  mission("miadiRun-2611101650-given-to-b.v1", { prepared_by: A, launch: { authorized_by: "Guillaume", at: "2026-11-10T21:50:23.467Z", executed: true, claude_session_id: B } })
+  process.env.MIADI_RUN_HOME = runs
   process.env.MIADI_SESSION_DIR = root
   process.env.MIADI_SESSION_INVENTORY_DIR = inventory
   process.env.MIADI_SESSION_REGISTRIES = "none"
@@ -128,4 +156,20 @@ test("one session by id, session: prefix accepted; unknown is 404, malformed is 
   assert.equal((await one.GET(req("/x", WRITER), ctx("99999999-2222-4333-8444-555555555555"))).status, 404)
   assert.equal((await one.GET(req("/x", WRITER), ctx("../etc"))).status, 400)
   assert.equal((await one.GET(req("/x"), ctx(A))).status, 401)
+})
+
+test("one session lists its missions by kind of link, its commits and the record's related episodes (jgwill/Miadi#993)", async () => {
+  const a = (await (await one.GET(req(`/api/session/${A}`, WRITER), ctx(A))).json()).session
+  assert.deepEqual(a.missions, [
+    { id: "miadiRun-2611101620-given-to-a.v1", how: "received", source: "mission_record", state: "launched", episode: "miadi-chronicle://568", given_at: "2026-11-10T21:28:18.047Z" },
+    { id: "miadiRun-2611101650-given-to-b.v1", how: "signed", source: "mission_record", state: "launched", episode: "miadi-chronicle://568" },
+    { id: "miadiRun-elsewhere.v2", how: "received", source: "inventory_record", episode: "miadi-chronicle://564" },
+  ])
+  assert.deepEqual(a.episodes, [EP, "miadi-chronicle://557"])
+  assert.deepEqual(a.commits, ["jgwill/Miadi@b746c9a4", "jgwill/miadi-orchestration-kit@e43b9b0"])
+  assert.deepEqual(a.related.issues, ["jgwill/Miadi#595"])
+  assert.equal(a.capabilities[0].relation, "revises")
+  const b = (await (await one.GET(req(`/api/session/${B}`, WRITER), ctx(B))).json()).session
+  assert.deepEqual(b.missions.map((m) => [m.id, m.how, m.given_at]), [["miadiRun-2611101650-given-to-b.v1", "received", "2026-11-10T21:50:23.467Z"]])
+  assert.deepEqual(b.commits, [])
 })

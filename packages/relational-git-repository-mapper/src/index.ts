@@ -19,6 +19,8 @@ export {
   dispositionOf,
   sessionOf,
   repositoryKey,
+  parseTraceRef,
+  repositoriesOfRecord,
   sessionsByRepository,
   repositoryView,
   listRepositories,

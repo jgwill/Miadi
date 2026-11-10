@@ -705,7 +705,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "One agent session",
       description:
-        "One session by id: what it was asked to do, what its record says it completed, what it holds, its ending (proposed or decided), the live pane state, and the connector records that cite it (handoffs, completion proposals).",
+        "One session by id: what it was asked to do, what its record says it completed, what it holds, its ending (proposed or decided), the live pane state, its commits and related episodes, its missions (each labelled by binding: factory_receipt for a brief the factory runner delivered, miadi_run for a miadi-run mission given to it or signed by it), and the connector records that cite it (handoffs, completion proposals).",
       inputSchema: { session_id: z.string().min(8) },
       annotations: READ,
     },
@@ -716,11 +716,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const session = await miadi.get(person.token, `/api/session/${encodeURIComponent(id)}`);
       // The missions the factory delivered to this session, by the runner's receipt (jgwill/Miadi#909).
       const all = receipts();
-      const missions = recordsForSession(all, id).map((record) => {
+      const delivered = recordsForSession(all, id).map((record) => {
         const rc = all.filter((x) => x.record === record && x.session_id === id).sort((a, b) => b.at.localeCompare(a.at))[0];
         return { record, binding: "factory_receipt", delivered_at: rc?.at, tmux_session: rc?.tmux_session, pane_id: rc?.pane_id, read: `mission_status with ${record}` };
       });
-      return { ...session, missions, connector_records: touching(`session:${id}`) };
+      // Beside them, the miadi-run missions Miadi links to the session from their records and its inventory record (jgwill/Miadi#993).
+      const view = (session as { session?: { missions?: unknown } } | null)?.session;
+      const runs = (Array.isArray(view?.missions) ? view.missions : [])
+        .filter((m): m is Record<string, unknown> & { id: string } => typeof (m as { id?: unknown })?.id === "string")
+        .map((m) => ({ ...m, binding: "miadi_run" }));
+      return { ...session, missions: [...delivered, ...runs], connector_records: touching(`session:${id}`) };
     }),
   );
 

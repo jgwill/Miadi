@@ -202,6 +202,43 @@ test("an inventory record carries its meaning by title, never the keeper's descr
   }
 });
 
+test("an inventory record carries its commits, what it stands on, its missions and its capabilities", () => {
+  const dir = fixtureHost();
+  try {
+    writeFileSync(
+      join(dir, "inventory", "7209701b-1.json"),
+      JSON.stringify({
+        session_id: "7209701b-1",
+        repo: "jgwill/Miadi",
+        links: {
+          trace: [{ ref: "jgwill/Miadi@b746c9a4", added_by: "mino" }, { ref: "jgwill/miadi-orchestration-kit@e43b9b0" }, { note: "no ref" }],
+          evidence: []
+        },
+        related: { episodes: ["miadi-chronicle://557", " ", 3], issues: ["jgwill/Miadi#595"], circles: [] },
+        missions: [
+          { id: "miadiRun-2611101620-x.v1", how: "received", given_at: "2026-11-10T21:28:18.047Z", episode: "miadi-chronicle://568" },
+          { id: "miadiRun-2611101620-x.v1", how: "signed" },
+          { how: "received" }
+        ],
+        capabilities: [
+          { capability: "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", relation: "revises", version: "0.18.13", evidence: ["jgwill/Miadi@b746c9a4"] },
+          { relation: "uses" }
+        ]
+      })
+    );
+    const snapshot = readInventoryRecord(join(dir, "inventory"), "7209701b-1")!;
+    assert.deepEqual(snapshot.trace, ["jgwill/Miadi@b746c9a4", "jgwill/miadi-orchestration-kit@e43b9b0"]);
+    assert.equal(snapshot.evidence, undefined, "an empty link reads as no refs");
+    assert.deepEqual(snapshot.related, { episodes: ["miadi-chronicle://557"], issues: ["jgwill/Miadi#595"] });
+    assert.deepEqual(snapshot.missions, [{ id: "miadiRun-2611101620-x.v1", how: "received", given_at: "2026-11-10T21:28:18.047Z", episode: "miadi-chronicle://568" }]);
+    assert.deepEqual(snapshot.capabilities, [
+      { capability: "miadi-capability://jgwill/Miadi/package/@miadi/inquiry-weave", relation: "revises", version: "0.18.13", evidence: ["jgwill/Miadi@b746c9a4"] }
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("with an inventory, an episode also holds the sessions whose record names it", () => {
   const dir = fixtureHost();
   const registries = [join(dir, "registry")];

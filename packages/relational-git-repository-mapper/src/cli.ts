@@ -114,7 +114,8 @@ function linkLines(links: readonly LineageLink[]): string[] {
 
 function sessionLine(s: RepositorySession): string {
   const ending = s.disposition ? ` ending ${s.disposition.decided ?? `${s.disposition.proposed} (proposed)`}` : "";
-  return `    ${s.date ?? "?"}  ${(s.tmux_session_name ?? s.session_id).padEnd(36)} ${(s.team ?? "-").padEnd(10)} ${s.status ?? "-"}${ending}  ${s.session_id}`;
+  const commits = s.commits?.length ? `  commits ${s.commits.join(" ")}` : "";
+  return `    ${s.date ?? "?"}  ${(s.tmux_session_name ?? s.session_id).padEnd(36)} ${(s.team ?? "-").padEnd(10)} ${s.status ?? "-"}${ending}  ${s.session_id}${commits}`;
 }
 
 async function main(): Promise<number> {

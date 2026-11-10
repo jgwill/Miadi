@@ -142,6 +142,33 @@ export interface InventoryItem {
   waits_on?: string;
 }
 
+/** What a record's purpose stands on without changing it (`related`), as the record writes each ref. Since 0.10.0. */
+export interface InventoryRelated {
+  episodes?: string[];
+  issues?: string[];
+  circles?: string[];
+  ceremonies?: string[];
+  foundations?: string[];
+  sessions?: string[];
+}
+
+/** One miadi-run mission a record names (`missions[]`): its id and how the session belongs to it. Since 0.10.0. */
+export interface InventoryMission {
+  id: string;
+  how?: string;
+  given_at?: string;
+  episode?: string;
+}
+
+/** What a session did with a capability (`capabilities[]`), in the episode door's shape. Since 0.10.0. */
+export interface InventoryCapability {
+  /** `miadi-capability://<owner>/<repo>/<kind>/<name>`, or the record's words for one the registry does not read */
+  capability: string;
+  relation?: string;
+  version?: string;
+  evidence?: string[];
+}
+
 /** The inventory record, read as a dated snapshot and never written. */
 export interface InventorySnapshot {
   path: string;
@@ -157,6 +184,11 @@ export interface InventorySnapshot {
   tmux_session_name?: string;
   /** `links.evidence[].ref`: what the session started from, a Miadi review among them. Since 0.7.0. */
   evidence?: string[];
+  /** `links.trace[].ref`: each commit the session made, `owner/repo@sha`. Since 0.10.0. */
+  trace?: string[];
+  related?: InventoryRelated;
+  missions?: InventoryMission[];
+  capabilities?: InventoryCapability[];
   /** What the record holds for a reader, by title only: the keeper's descriptions stay in the file. Since 0.6.0. */
   mission?: string;
   episode?: InventoryEpisode;
@@ -654,11 +686,53 @@ function inventoryItemsOf(value: unknown): InventoryItem[] | undefined {
   return items.length ? items : undefined;
 }
 
-function evidenceRefsOf(links: unknown): string[] | undefined {
-  const evidence = (links as { evidence?: unknown } | null)?.evidence;
-  if (!Array.isArray(evidence)) return undefined;
-  const refs = evidence.flatMap((e) => (typeof (e as { ref?: unknown })?.ref === "string" ? [(e as { ref: string }).ref] : []));
+function linkRefsOf(links: unknown, kind: "evidence" | "trace"): string[] | undefined {
+  const entries = (links as Record<string, unknown> | null)?.[kind];
+  if (!Array.isArray(entries)) return undefined;
+  const refs = entries.flatMap((e) => (typeof (e as { ref?: unknown })?.ref === "string" ? [(e as { ref: string }).ref] : []));
   return refs.length ? refs : undefined;
+}
+
+const stringsOf = (value: unknown): string[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const out = value.flatMap((v) => (text(v) ? [text(v)!] : []));
+  return out.length ? out : undefined;
+};
+
+function inventoryRelatedOf(value: unknown): InventoryRelated | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const r = value as Record<string, unknown>;
+  const related = defined<InventoryRelated>({
+    episodes: stringsOf(r.episodes),
+    issues: stringsOf(r.issues),
+    circles: stringsOf(r.circles),
+    ceremonies: stringsOf(r.ceremonies),
+    foundations: stringsOf(r.foundations),
+    sessions: stringsOf(r.sessions)
+  });
+  return Object.keys(related).length ? related : undefined;
+}
+
+function inventoryMissionsOf(value: unknown): InventoryMission[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out: InventoryMission[] = [];
+  for (const entry of value) {
+    const r = (typeof entry === "object" && entry !== null ? entry : {}) as Record<string, unknown>;
+    const id = text(r.id);
+    if (id && !out.some((m) => m.id === id)) out.push(defined<InventoryMission>({ id, how: text(r.how), given_at: text(r.given_at), episode: text(r.episode) }));
+  }
+  return out.length ? out : undefined;
+}
+
+function inventoryCapabilitiesOf(value: unknown): InventoryCapability[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out: InventoryCapability[] = [];
+  for (const entry of value) {
+    const r = (typeof entry === "object" && entry !== null ? entry : {}) as Record<string, unknown>;
+    const capability = text(r.capability);
+    if (capability) out.push(defined<InventoryCapability>({ capability, relation: text(r.relation), version: text(r.version), evidence: stringsOf(r.evidence) }));
+  }
+  return out.length ? out : undefined;
 }
 
 function inventorySnapshotOf(path: string, record: Record<string, unknown>, modified: Date): InventorySnapshot {
@@ -671,7 +745,11 @@ function inventorySnapshotOf(path: string, record: Record<string, unknown>, modi
     date: text(record.date),
     repo: text(record.repo),
     tmux_session_name: text(record.tmux_session_name),
-    evidence: evidenceRefsOf(record.links),
+    evidence: linkRefsOf(record.links, "evidence"),
+    trace: linkRefsOf(record.links, "trace"),
+    related: inventoryRelatedOf(record.related),
+    missions: inventoryMissionsOf(record.missions),
+    capabilities: inventoryCapabilitiesOf(record.capabilities),
     mission: text(record.mission),
     episode: inventoryEpisodeOf(record.episode),
     work_completed: inventoryItemsOf(record.work_completed),

@@ -149,7 +149,10 @@ for what each one is:
   snapshot (`modified_at`). Its stored pane is never used. Since 0.6.0 the snapshot carries
   what the record says by title: `mission`, `episode`, `work_completed`, `held_decisions` and
   `next_steps`, each entry with whom it waits on when the record names one; since 0.7.0 also
-  `repo` (`owner/repo`), `tmux_session_name` and `evidence` (the refs of `links.evidence`). The keeper's
+  `repo` (`owner/repo`), `tmux_session_name` and `evidence` (the refs of `links.evidence`); since 0.10.0
+  `trace` (the `owner/repo@sha` refs of `links.trace`), `related` (episodes, issues, circles,
+  ceremonies, foundations, sessions), `missions` (`{id, how, given_at, episode}`) and `capabilities`
+  (`{capability, relation, version, evidence}`). The keeper's
   descriptions and file lists stay in the record. With `episode` and `inventoryDir` together,
   `sessionJoins` also returns the sessions whose record names that episode folder, including a
   session whose line carries only the `declared` fallback and one no line on this host holds.
