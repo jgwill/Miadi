@@ -12,6 +12,7 @@ import { atThePage } from "../lib/access"
 import { stagingRoot } from "../lib/staging"
 import { ExplorerShell, NotOpen } from "../shell"
 import { AnswerBox, SayInTheCircle } from "./answer-box"
+import { HearAnswer, ListenBar, ListenFromHere, ListenProvider, type ListenPart } from "./listen"
 
 export const metadata: Metadata = { title: pageTitle("Exploration"), robots: { index: false, follow: false } }
 export const dynamic = "force-dynamic"
@@ -60,8 +61,20 @@ export default async function ExplorationReader({ params, searchParams }: PagePr
   const answers: Answer[] = readAnswers(dir)
   const known = new Set<string>(files.map((f: { path: string }) => f.path))
   const person = where.identity.person.id
+  const parts: { id: string; title: string | null; text: string }[] = partsOf(text, current)
+  const heading = /^#\s+(.+?)\s*$/m.exec(text)?.[1]
+  const titleOf = (part: { title: string | null }) => part.title ?? heading ?? current
+  const answerId = (a: Answer) => `heard-${answers.indexOf(a)}`
+  // What a voice reads: each part in order, and each answer under its part, heard only when asked for.
+  const listen: ListenPart[] = parts.flatMap((part) => [
+    { id: part.id, title: titleOf(part), text: part.text },
+    ...answers
+      .filter((a) => a.file === current && a.part === part.id)
+      .map((a) => ({ id: answerId(a), title: `${a.by?.name ?? "Someone"} on ${titleOf(part)}`, text: a.text, alone: true })),
+  ])
   return (
     <ExplorerShell>
+      <ListenProvider parts={listen}>
       <Link href="/explorer" className="miadi-press" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", fontSize: 14, gap: 4, minHeight: 34, textDecoration: "none" }}>
         <ChevronLeft aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />
         All explorations
@@ -97,7 +110,8 @@ export default async function ExplorationReader({ params, searchParams }: PagePr
           })}
         </nav>
       )}
-      {partsOf(text, current).map((part: { id: string; title: string | null; text: string }) => (
+      <ListenBar />
+      {parts.map((part) => (
         <section key={part.id} id={part.id} style={{ borderBottom: `1px solid ${PALETTE.borderSubtle}`, marginBottom: 16, paddingBottom: 14 }}>
           {/\.md$/i.test(current) ? (
             <MarkdownDocument header={false} idPrefix={`${part.id}-`} style={PROSE_VARS} components={{ a: linkOf(slug, known, current) }}>
@@ -109,8 +123,11 @@ export default async function ExplorationReader({ params, searchParams }: PagePr
           {answers
             .filter((a) => a.file === current && a.part === part.id)
             .map((a) => (
-              <figure key={a.at} style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.border}`, borderRadius: 10, margin: "10px 0 0", padding: "10px 12px" }}>
-                <blockquote style={{ fontSize: 15, lineHeight: 1.6, margin: 0, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{a.text}</blockquote>
+              <figure key={a.at} id={answerId(a)} style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.border}`, borderRadius: 10, margin: "10px 0 0", padding: "10px 12px" }}>
+                <div style={{ alignItems: "flex-start", display: "flex", gap: 8 }}>
+                  <blockquote style={{ flex: "1 1 auto", fontSize: 15, lineHeight: 1.6, margin: 0, minWidth: 0, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{a.text}</blockquote>
+                  <HearAnswer id={answerId(a)} who={a.by?.name ?? "this person"} />
+                </div>
                 {a.circle?.state === "spoken" ? (
                   <figcaption style={{ alignItems: "flex-start", color: "#959595", display: "flex", fontSize: 13, gap: 6, marginTop: 6 }}>
                     <CircleCheck aria-hidden size={15} strokeWidth={1.9} style={{ color: PALETTE.textDim, flex: "0 0 auto", marginTop: 2 }} />
@@ -127,9 +144,15 @@ export default async function ExplorationReader({ params, searchParams }: PagePr
                 )}
               </figure>
             ))}
-          <AnswerBox slug={slug} file={current} part={part.id} partTitle={part.title} person={person} />
+          <div style={{ alignItems: "flex-start", display: "flex", gap: 8, marginTop: 10 }}>
+            <ListenFromHere id={part.id} title={titleOf(part)} />
+            <div style={{ flex: "1 1 0", minWidth: 0 }}>
+              <AnswerBox slug={slug} file={current} part={part.id} partTitle={part.title} person={person} />
+            </div>
+          </div>
         </section>
       ))}
+      </ListenProvider>
     </ExplorerShell>
   )
 }

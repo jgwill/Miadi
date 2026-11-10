@@ -3,12 +3,13 @@
 // Answering one part, by typing or by voice. The words are sent exact, and until they are sent
 // they stay in this browser, as they do at the Author's Desk (lib/desk-draft.mjs). Ref: jgwill/Miadi#966.
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { CircleDashed, LoaderCircle, MessageCircle, MessageSquarePlus, Send, TriangleAlert, X } from "lucide-react"
 import { PALETTE } from "@/app/chronicle/lib/theme"
 import { DeskRecord } from "@/app/ncp/desk/[episode]/desk-voice"
 import { useKeptDraft } from "@/app/ncp/desk/[episode]/kept-draft"
 import { appendSaid } from "@/components/voice/voice"
+import { useListenHold } from "./listen"
 
 const ICON = { flex: "0 0 auto" as const }
 const WARNING = { ...ICON, color: "var(--mw-south-ink, #ff7b72)", marginTop: 1 }
@@ -94,6 +95,12 @@ export function AnswerBox({ slug, file, part, partTitle, person }: { slug: strin
     },
   })
   const label = partTitle ? `Answer “${partTitle}”` : "Answer this part"
+  // A take pauses the page's reading voice, so the voice is not recorded into the answer.
+  const hold = useListenHold(`${file}#${part}`)
+  const onBusy = useCallback((busy: boolean) => {
+    setRecording(busy)
+    hold(busy)
+  }, [hold])
 
   async function send() {
     setBusy(true)
@@ -124,7 +131,7 @@ export function AnswerBox({ slug, file, part, partTitle, person }: { slug: strin
   }
 
   return (
-    <div style={{ marginTop: 10 }}>
+    <div>
       {!open && (
         <button
           type="button"
@@ -174,7 +181,7 @@ export function AnswerBox({ slug, file, part, partTitle, person }: { slug: strin
           <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
             <DeskRecord
               endpoint="/api/chronicle/staging/transcribe"
-              onBusy={setRecording}
+              onBusy={onBusy}
               disabled={busy}
               labels={{ record: "Record my answer" }}
               onText={(t) => {

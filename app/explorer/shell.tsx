@@ -8,6 +8,8 @@ import { FONT_SANS, PALETTE } from "@/app/chronicle/lib/theme"
 export function ExplorerShell({ children }: { children: ReactNode }) {
   return (
     <div style={{ background: PALETTE.bg, color: PALETTE.text, fontFamily: FONT_SANS, minHeight: "100vh" }}>
+      {/* The ground under the page too, so a scroll past either end shows the dark, not white. */}
+      <style>{`html, body { background: ${PALETTE.bg}; }`}</style>
       <div style={{ margin: "0 auto", maxWidth: 760, padding: "16px 14px 64px" }}>
         <header style={{ alignItems: "center", display: "flex", gap: 8, justifyContent: "space-between", marginBottom: 16 }}>
           <Link href="/explorer" className="miadi-press" style={{ alignItems: "center", color: PALETTE.text, display: "inline-flex", fontWeight: 700, gap: 8, minHeight: 34, textDecoration: "none" }}>
