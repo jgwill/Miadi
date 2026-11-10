@@ -154,6 +154,28 @@ to stop); the refusal is in `error`. `onSettled` hears `complete`, `partial`
 or `failed` once per take. Demands adapters with `start` and `stop`;
 `isComplete` and `members` decide what the settled take names.
 
+### `useSpeech({ synth?, utterance? })` and `HearButton { speech, text, lang?, labels?, className? }`
+
+Reads one text aloud with the browser's own voice (`speechSynthesis`), in the
+language the text is written in (`guessLanguage`, French or English). Markdown
+is read as words (`speakable`): links by their text, a table cell after cell,
+a heading as a sentence of its own. Nothing leaves the browser. The button
+renders nothing where the browser has no voice.
+
+### `useReadAloud(parts, { lang?, max?, synth?, utterance? })`
+
+Reads a document aloud, part after part, one sentence at a time
+(`sentencesOf`, at most `max` characters, 220 by default, because browsers
+stop a long utterance short). Each part is `{ id, text, alone? }`. A part
+marked `alone`, such as an answer under a part, is read only when asked for by
+its id and is passed over on the way from one part to the next. Answers
+`{ state, current, supported, start(id?), pause(), resume(), next(),
+previous(), stop() }`: `state` is `idle`, `reading` or `paused`, and `current`
+is the id of the part the voice is in, so a host can mark it on the page.
+`pause` stops at the sentence and `resume` reads that sentence again. One
+reader holds the page's one voice. A `useSpeech` on the same page would
+interrupt it.
+
 ## Styling
 
 Nothing ships beyond structure. Every element carries a stable classname

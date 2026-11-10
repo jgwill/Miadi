@@ -77,5 +77,5 @@ export type {
   UseDictationOptions,
 } from "./dictation.js"
 
-export { guessLanguage, HearButton, speakable, useSpeech } from "./hear.js"
-export type { HearButtonProps, Speech, SpeechState, UseSpeechOptions } from "./hear.js"
+export { guessLanguage, HearButton, sentencesOf, speakable, useReadAloud, useSpeech } from "./hear.js"
+export type { HearButtonProps, ReadAloud, ReadAloudPart, ReadAloudState, Speech, SpeechState, UseReadAloudOptions, UseSpeechOptions } from "./hear.js"
