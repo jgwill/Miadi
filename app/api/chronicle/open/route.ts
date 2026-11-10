@@ -20,7 +20,7 @@ import { mayWrite } from "@/lib/api-access"
 import { roomFileFor } from "@/app/chronicle/lib/roomFile"
 import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audience"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { chronicleUrisBeforeQtRewrite, foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { tmuxDoorAnswer } from "@/lib/tmux-info"
 import { artefactOpenLocation, riseOpenResolved } from "@/app/chronicle/lib/artefactRef"
@@ -36,7 +36,10 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 
-function page(status: number, title: string, message: string, action = { href: "/chronicle", label: "Open the chronicle" }): Response {
+type Action = { href: string; label: string }
+
+function page(status: number, title: string, message: string, action: Action | Action[] = { href: "/chronicle", label: "Open the chronicle" }): Response {
+  const actions = Array.isArray(action) ? action : [action]
   const body = [
     "<!doctype html>",
     '<html lang="en"><head><meta charset="utf-8">',
@@ -45,7 +48,7 @@ function page(status: number, title: string, message: string, action = { href: "
     '<body style="font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem">',
     `<h1 style="font-size: 1.4rem">${escapeHtml(title)}</h1>`,
     `<p>${escapeHtml(message)}</p>`,
-    `<p><a href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p>`,
+    ...actions.map((a) => `<p><a href="${escapeHtml(a.href)}">${escapeHtml(a.label)}</a></p>`),
     "</body></html>",
   ].join("\n")
   return new Response(body, {
@@ -140,7 +143,12 @@ export async function GET(request: NextRequest) {
     return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } })
   }
 
-  const parsed = parseMiadiChronicleUri(uri)
+  // Konsole hands on miadi-chronicle://560 as miadi-chronicle://0.0.2.48 (Qt reads the number
+  // as an IPv4 address), and 064 as 0.0.0.52, the address 52 also becomes (jgwill/Miadi#595).
+  const readings = (chronicleUrisBeforeQtRewrite(uri) ?? [uri])
+    .map((reading) => parseMiadiChronicleUri(reading))
+    .filter((reading): reading is NonNullable<typeof reading> => reading !== null)
+  const parsed = readings[0]
   if (!parsed) {
     return page(400, "Not a chronicle reference", `“${uri}” is not a miadi-chronicle reference.`)
   }
@@ -152,13 +160,26 @@ export async function GET(request: NextRequest) {
     entries = enrichManifest(await getVisibleManifestFor(request)) // a visitor resolves only public episodes (#712)
   } catch {}
 
-  const route = openRouteFor(
-    parsed,
-    entries,
-    episodeDiagramExists,
-    (episode, topic) => episodeOwnFoundation(episode, topic).hasReadme,
-    roomFileFor(await mayWrite(request)),
-  )
+  const fileFor = roomFileFor(await mayWrite(request))
+  const opened = readings.flatMap((reading) => {
+    const route = openRouteFor(
+      reading,
+      entries,
+      episodeDiagramExists,
+      (episode, topic) => episodeOwnFoundation(episode, topic).hasReadme,
+      fileFor,
+    )
+    return route ? [{ reading, route }] : []
+  })
+  if (opened.length > 1) {
+    return page(
+      300,
+      "Which episode?",
+      `The terminal rewrote the reference as ${uri}. It was written as one of these.`,
+      opened.map(({ reading }) => ({ href: `/api/chronicle/open?uri=${encodeURIComponent(reading.uri)}`, label: reading.uri })),
+    )
+  }
+  const route = opened[0]?.route
   if (!route) {
     const askToSignIn = await visitorFromWritingHost(request, uri, parsed.uri)
     if (askToSignIn) return askToSignIn

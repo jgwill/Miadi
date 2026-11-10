@@ -40,6 +40,7 @@ export {
   OPTION_PREFIX,
   isMiadiChronicleUri,
   parseMiadiChronicleUri,
+  chronicleUrisBeforeQtRewrite,
   findDirectives,
   transformDirectives,
   extractChronicleUris,

@@ -303,6 +303,31 @@ export function parseMiadiChronicleUri(uri: string): ParsedChronicleUri | null {
   }
 }
 
+/**
+ * Qt reads the authority of `miadi-chronicle://560` as an IPv4 address before
+ * any handler sees it, so Konsole, and any KDE application that opens a link
+ * through QUrl, hands on `miadi-chronicle://0.0.2.48`. Qt 5.15 reads a
+ * zero-padded number as octal: `miadi-chronicle://064` arrives as `0.0.0.52`,
+ * the same address `miadi-chronicle://52` becomes (jgwill/Miadi#595).
+ *
+ * Returns the addresses such a URI can have been written as: the decimal
+ * reading first, then the zero-padded octal reading when the number is one a
+ * three-digit episode number can spell (`010` to `077`). Path, query and
+ * fragment are kept. Null when the URI is not in that rewritten form.
+ */
+export function chronicleUrisBeforeQtRewrite(uri: string): string[] | null {
+  const trimmed = uri.trim()
+  const m = /^miadi-chronicle:\/\/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?=[/?#]|$)/i.exec(trimmed)
+  if (!m) return null
+  const octets = m.slice(1, 5).map(Number)
+  if (octets.some((octet) => octet > 255)) return null
+  const value = octets.reduce((sum, octet) => sum * 256 + octet, 0)
+  const rest = trimmed.slice(m[0].length)
+  const readings = [String(value)]
+  if (value >= 0o10 && value <= 0o77) readings.push(`0${value.toString(8)}`)
+  return readings.map((episode) => `${MIADI_CHRONICLE_SCHEME}//${episode}${rest}`)
+}
+
 // ---------------------------------------------------------------------------
 // Fragment durability (SPEC-TERMINAL §4.3)
 // ---------------------------------------------------------------------------
