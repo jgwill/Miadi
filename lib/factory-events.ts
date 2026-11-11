@@ -49,7 +49,8 @@ export async function receiveReviewServiceEvent(
   raw: unknown,
   { delivery, dryRun = false, env = process.env, now = Date.now() }: { delivery?: string; dryRun?: boolean; env?: NodeJS.ProcessEnv; now?: number } = {},
 ): Promise<ReceivedReviewEvent> {
-  const r = (raw ?? {}) as Record<string, unknown>
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: "the event must be a JSON object" }
+  const r = raw as Record<string, unknown>
   const sent = eventDate("schema_version" in r ? r.captured_at : r.sent_at)
   if (!sent) return { error: "the event must carry the time it was sent (sent_at, or captured_at in an envelope)" }
   if (Math.abs(now - Date.parse(sent)) > FRESH_SECONDS * 1000) return { error: "the event is not recent: an event is accepted for 15 minutes" }

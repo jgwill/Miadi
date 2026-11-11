@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -59,7 +59,8 @@ test("receiving records first, hands each subscriber its events once, and a rede
   const first = await receiveEnvelope(JSON.parse(JSON.stringify(e)), { ledger, publishers });
   assert.ok("receipt" in first);
   assert.equal(first.receipt.status, "accepted");
-  assert.deepEqual(readdirSync(join(inbox, "connector-transcripts")), [`${e.idempotency_key}.json`]);
+  const visible = (d: string) => readdirSync(d).filter((n) => !n.startsWith("."));
+  assert.deepEqual(visible(join(inbox, "connector-transcripts")), [`${e.idempotency_key}.json`]);
   assert.equal(existsSync(join(inbox, "outcome-readers")), false, "a subscriber gets only what it subscribed to");
   assert.equal((await ledger.get(e.idempotency_key))?.dispatched, true);
   // The subscriber takes it; the same fact delivered again is not handed over again.
@@ -68,7 +69,7 @@ test("receiving records first, hands each subscriber its events once, and a rede
   assert.ok("receipt" in second);
   assert.equal(second.receipt.status, "duplicate");
   assert.equal(second.receipt.id, e.id);
-  assert.deepEqual(readdirSync(join(inbox, "connector-transcripts")), []);
+  assert.deepEqual(visible(join(inbox, "connector-transcripts")), []);
 });
 
 test("a fact recorded but not dispatched before a crash is dispatched by its redelivery, once", async () => {
@@ -95,4 +96,57 @@ test("an envelope without its contract fields is refused before anything is reco
   assert.deepEqual(await ledger.list(), []);
   assert.throws(() => inboxPublisher(dir, [{ name: "../escape", events: [] }]), /lowercase letters/);
   await assert.rejects(() => ledger.record({ ...created(), idempotency_key: "../../etc/x" }, "t"), /cannot/);
+});
+
+test("#995 R-F1: a process that stopped after recording a fact and before writing its history leaves it recorded and undispatched", async () => {
+  const dir = fresh();
+  const ledger = new JsonlLedger(join(dir, "ledger"));
+  const e = created();
+  // The key file is the fact, created whole; the process stopped before the history line and before any dispatch.
+  writeFileSync(join(dir, "ledger", "keys", e.idempotency_key), JSON.stringify({ envelope: e, at: "2026-11-11T03:00:00.000Z" }));
+  assert.equal(existsSync(join(dir, "ledger", "ledger.jsonl")), false);
+  const handed: string[] = [];
+  const out = await receiveEnvelope(JSON.parse(JSON.stringify({ ...created(), idempotency_key: e.idempotency_key })), { ledger, publishers: [(x) => void handed.push(x.id)] });
+  assert.ok("receipt" in out && out.receipt.status === "duplicate");
+  assert.deepEqual(handed, [e.id], "the redelivery dispatches the recorded fact, under its first id");
+  assert.equal((await ledger.get(e.idempotency_key))?.dispatched, true);
+});
+
+test("#995 R-F1: a key written by 0.2.0 (the id alone) reads its fact from the history and dispatches it if it never was", async () => {
+  const dir = fresh();
+  const e = created();
+  mkdirSync(join(dir, "ledger", "keys"), { recursive: true });
+  writeFileSync(join(dir, "ledger", "keys", e.idempotency_key), `${e.id}\n`);
+  appendFileSync(join(dir, "ledger", "ledger.jsonl"), `${JSON.stringify({ kind: "accepted", idempotency_key: e.idempotency_key, at: "2026-11-11T03:00:00.000Z", envelope: e })}\n`);
+  const ledger = new JsonlLedger(join(dir, "ledger"));
+  assert.equal((await ledger.get(e.idempotency_key))?.envelope.id, e.id);
+  assert.equal((await ledger.list()).length, 1);
+  const handed: string[] = [];
+  await receiveEnvelope(JSON.parse(JSON.stringify(created())), { ledger, publishers: [(x) => void handed.push(x.id)] });
+  assert.deepEqual(handed, [e.id]);
+});
+
+test("#995 R-F2, R-F5: an inbox file appears whole, and a fact handed to a subscriber is not handed again after it took the file", async () => {
+  const dir = fresh();
+  const inbox = join(dir, "inbox");
+  const publish = inboxPublisher(inbox, [{ name: "connector-transcripts", events: ["review.created"] }]);
+  const e = created();
+  await publish(e);
+  const files = () => readdirSync(join(inbox, "connector-transcripts")).filter((n) => !n.startsWith("."));
+  assert.deepEqual(files(), [`${e.idempotency_key}.json`]);
+  assert.equal(JSON.parse(readFileSync(join(inbox, "connector-transcripts", `${e.idempotency_key}.json`), "utf8")).id, e.id);
+  assert.equal(readdirSync(join(inbox, "connector-transcripts")).some((n) => n.startsWith(".tmp-")), false, "no temporary file is left");
+  // The subscriber takes it; a redelivery of a fact whose dispatch mark was lost hands nothing again.
+  rmSync(join(inbox, "connector-transcripts", `${e.idempotency_key}.json`));
+  await publish(e);
+  assert.deepEqual(files(), []);
+});
+
+test("#995 R-F7: a key that is not a safe file name is refused by the inbox and the ledger", async () => {
+  const dir = fresh();
+  const publish = inboxPublisher(dir, [{ name: "s", events: ["review.created"] }]);
+  for (const key of ["../escape", ".", "..", ".hidden", "a/b"]) {
+    await assert.rejects(async () => publish({ ...created(), idempotency_key: key }), /cannot/, key);
+    await assert.rejects(() => new JsonlLedger(join(dir, "l")).record({ ...created(), idempotency_key: key }, "t"), /cannot/, key);
+  }
 });

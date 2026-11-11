@@ -86,6 +86,7 @@ test("a body that is not a review fact from the review service is refused", asyn
     assert.equal((await post(bad)).status, 400, JSON.stringify(bad).slice(0, 100))
   }
   assert.equal((await post("not json")).status, 400)
+  for (const scalar of ["5", '"x"', "true", "null", "[]"]) assert.equal((await post(scalar)).status, 400, scalar)
   assert.equal((await post(`{"x":"${"a".repeat(17 * 1024)}"}`)).status, 413)
   assert.deepEqual(ledgerLines(), [])
 })

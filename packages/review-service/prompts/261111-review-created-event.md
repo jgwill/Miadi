@@ -62,7 +62,7 @@ Nothing here calls the transcript route or Gemini. No version is created, and no
 ## How to know it worked
 
 - With the webhook configured, `POST /api/reviews` with a new video answers exactly as before. A few seconds later `GET /api/reviews/{id}` shows `created_event_status: "accepted"`.
-- About a minute later the same review shows `has_transcript: true` and `transcript_provenance.method: "youtube_captions"`. The factory did that.
+- About a minute later the same review shows `has_transcript: true` and `transcript_provenance.method: "youtube_captions"`, when its video has YouTube captions. The factory did that, through the provenance already in place from `261111-transcript-provenance.md`.
 - Creating a review from the site form does the same, and the review page shows "Announced to the factory".
 - `POST /api/reviews/{id}/events/created` for that review answers with `created_event_status: "duplicate"`.
 - With `MIADI_FACTORY_WEBHOOK_URL` unset, creation works and the status is `not configured`. With the factory down, creation still answers 201 and the status reads `unreachable` or `HTTP 5xx`.

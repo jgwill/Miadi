@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { configFromEnv } from "../dist/config.js";
 import { youtubeCaptions } from "../dist/captions.js";
 import { localTranscriptionFromEnv } from "../dist/local-transcription.js";
-import { reviewIdOf } from "../dist/reviews.js";
+import { reviewIdOf, videoIdOf } from "../dist/reviews.js";
 import { Ledger } from "../dist/store.js";
 import { ensureTranscript, missionAuthority, reviewTranscriptService, transcriptStatus } from "../dist/transcript-job.js";
 import { announceTranscriptOutcome, eventsDir } from "../dist/review-events.js";
@@ -27,6 +27,8 @@ const config = configFromEnv();
 const ledger = new Ledger(join(config.stateDir, "ledger.jsonl"));
 const io = {
   ledger,
+  // The same lock folder as the connector service, so the two never run one review's job at once.
+  lockDir: join(config.stateDir, "transcript-locks"),
   service: reviewTranscriptService(config),
   captions: youtubeCaptions,
   ...(localTranscriptionFromEnv() ? { local: localTranscriptionFromEnv() } : {}),
@@ -47,7 +49,8 @@ if (!page.ok) {
   console.error(`The review service answered ${page.status} for ${id}.`);
   process.exit(1);
 }
-const video = (await page.json()).video_id;
+const shown = await page.json();
+const video = shown.video_id || videoIdOf(String(shown.video_url ?? ""));
 if (flag("--status")) {
   console.log(JSON.stringify(await transcriptStatus(io, { review_id: id, video_id: video, verify: flag("--verify") }, links), null, 2));
   process.exit(0);

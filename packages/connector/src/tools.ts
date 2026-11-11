@@ -657,8 +657,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     if (id) {
       const r = await reviews.get(id);
       if (!r) throw new ToolRefusal("not_found", "No review with this id.");
-      if (typeof r.video_id !== "string") throw new ToolRefusal("invalid_ref", "This review names no YouTube video, so it has no transcript to acquire.");
-      return { review_id: id, video_id: r.video_id };
+      const video = typeof r.video_id === "string" && r.video_id ? r.video_id : typeof r.video_url === "string" ? videoIdOf(r.video_url) : null;
+      if (!video) throw new ToolRefusal("invalid_ref", "This review names no YouTube video, so it has no transcript to acquire.");
+      return { review_id: id, video_id: video };
     }
     const video = videoIdOf(input);
     if (!video) throw new ToolRefusal("invalid_ref", "Give a review UUID, miadi-review:<uuid>, the review's URL, or its video's YouTube URL or id.");

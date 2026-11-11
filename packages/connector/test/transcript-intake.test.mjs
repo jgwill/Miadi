@@ -17,7 +17,7 @@ const found = { state: "found", text: "(YouTube automatic captions, language en)
 const dirs = [];
 after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-function world({ held = new Map(), reviewStatus = 200, reviewVideo = VIDEO } = {}) {
+function world({ held = new Map(), reviewStatus = 200, reviewVideo = VIDEO, reviewUrl } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "miadi-intake-"));
   dirs.push(dir);
   const events = join(dir, "events");
@@ -43,7 +43,7 @@ function world({ held = new Map(), reviewStatus = 200, reviewVideo = VIDEO } = {
   const fetchImpl = async (url) => {
     calls.push(["review", String(url)]);
     if (reviewStatus === 0) throw new Error("connect ECONNREFUSED");
-    return new Response(JSON.stringify({ id: String(url).split("/")[4], video_id: reviewVideo }), { status: reviewStatus });
+    return new Response(JSON.stringify({ id: String(url).split("/")[4], video_id: reviewVideo, ...(reviewUrl ? { video_url: reviewUrl } : {}) }), { status: reviewStatus });
   };
   const options = { dir: inbox, reviewUrl: "http://reviews.test", fetchImpl };
   /** What the ingress writes: the envelope the review service built, under its idempotency key. */
@@ -193,4 +193,14 @@ test("#995 I8: the same ending announced twice is one fact, and a later failure 
   const f2 = await announceTranscriptOutcome(job, { ...stored, state: "failed", phase: "no_captions", attempts: 9, failure }, w.events);
   assert.equal(f1.status, "accepted");
   assert.equal(f2.status, "accepted");
+});
+
+test("#995 I9: a review that names its video only by address is taken, as the event's builder read it", async () => {
+  const w = world({ reviewVideo: null, reviewUrl: "https://youtu.be/GRlcm3wmOqs" });
+  w.put();
+  const out = await w.run();
+  assert.equal(out.rejected.length, 0, JSON.stringify(out.rejected));
+  assert.equal(out.taken.length, 1);
+  await out.taken[0].done;
+  assert.equal(receiptOf(jobOf(w.ledger.all(), REVIEW)).state, "stored");
 });
