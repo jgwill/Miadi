@@ -120,6 +120,13 @@ Derived events: `approval.accepted_redirection`, `feedback.corrective`,
 Hermes `pre_llm_call` fires before any model call, which can be broader than a new user
 message.
 
+Service events use the same envelope with `source: { kind: "service", service }`: facts a
+service announces about its records. `review.created` comes from the review service, whichever
+way a review was made, and `review.transcript.stored`, `review.transcript.held` and
+`review.transcript.failed` from the service that acquired the transcript.
+`normalizeReviewServiceEvent` turns the review service's webhook body into the envelope, and
+its `idempotency_key` names the fact rather than the delivery.
+
 Terminal events, emitted by the `tide` runtime rather than by an agent's hooks, use the same
 envelope: `terminal.pane.observed`, `terminal.exec.proposed`, `terminal.exec.approved`,
 `terminal.exec.completed`, `terminal.context.squashed`, `agent.handoff.created`.

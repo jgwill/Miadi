@@ -50,6 +50,8 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
+    "@miadi/hooks-core": "workspace:^",
+    "@miadi/hooks-gateway": "workspace:^",
     "@miadi/inquiry-weave": "workspace:*",
     "@miadi/node-service-kit": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.30.0",
