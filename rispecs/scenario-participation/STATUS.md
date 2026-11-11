@@ -25,7 +25,7 @@ Specified on 2026-11-11. Nothing is implemented in the platform. The only runnin
 ## What the Episode 567 pilot showed
 
 - Twenty steps in three lanes (shared, one participant, another participant) hold together as one data file, and a script writes a linear narrative and an optional picture from it.
-- A verifier of 47 checks keeps ids unique, references resolved, every person's slot empty of words written for them, and the generated files equal to the data. A copy broken on purpose fails four of them.
+- A verifier (59 checks at its last run on 2026-11-11) keeps ids unique, references resolved, every person's slot empty of words written for them, and the generated files equal to the data. Copies broken on purpose fail the checks that guard what was broken: 4 of 47 in a first run, 6 of 59 in a second.
 - Privacy held because the author opened nothing. No rule enforced it.
 - Not tested: any real participant, any placement, any correction by someone other than the pilot's author.
 

@@ -8,7 +8,7 @@ A scenario is readable top to bottom by a person using a screen reader or by voi
 
 ## Current Reality
 
-The Episode 567 pilot holds 20 steps in one data file (`miadi-chronicle://567/pilot-261111-two-route-screenwalk/pilot/nodes.json`). A small script writes the linear narrative and an optional SVG from it. A verifier checks that ids are unique, that every reference resolves, that no words are written on behalf of a person, and that the generated files match the data (47 checks, all passing on 2026-11-11). That is the whole mechanism today: a file, a script and a verifier, with no platform rule behind them.
+The Episode 567 pilot holds 20 steps in one data file (`miadi-chronicle://567/pilot-261111-two-route-screenwalk/pilot/nodes.json`). A small script writes the linear narrative and an optional SVG from it. A verifier checks that ids are unique, that every reference resolves, that no words are written on behalf of a person, and that the generated files match the data (59 checks, all passing at the last run on 2026-11-11). That is the whole mechanism today: a file, a script and a verifier, with no platform rule behind them.
 
 `@miadi/authors-desk` keeps one author's text revision by revision. A scenario's steps need the same property for many authors, plus visibility and voice.
 
