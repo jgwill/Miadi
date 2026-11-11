@@ -1,3 +1,4 @@
+import { transcriptMetadata } from "@/lib/transcript-metadata"
 import { checkToken } from "@/lib/auth-token"
 import { serializeWorkflowFields } from "@/lib/workflow"
 import { getOrigin, reviewPath } from "@/lib/public-url"
@@ -42,6 +43,8 @@ export async function GET(
       url: `${origin}${reviewPath(review.id)}`,
       ...serializeDiverFields(review),
     ...serializeWorkflowFields(review),
+      has_transcript: !!review.transcript,
+      ...transcriptMetadata(review),
       version: {
         version: v.version,
         model: v.model,
@@ -66,6 +69,7 @@ export async function GET(
     created_at: review.created_at,
     updated_at: review.updated_at,
     has_transcript: !!review.transcript,
+    ...transcriptMetadata(review),
     transcript_source: review.transcript_source ?? null,
     transcript_updated_at: review.transcript_updated_at ?? null,
     transcript_url: `${origin}/api/reviews/${review.id}/transcript`,

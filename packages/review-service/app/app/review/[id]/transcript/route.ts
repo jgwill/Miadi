@@ -1,3 +1,4 @@
+import { transcriptMetadata } from "@/lib/transcript-metadata"
 import { getReview } from "@/lib/reviews-store"
 
 export const dynamic = "force-dynamic"
@@ -41,6 +42,7 @@ export async function GET(
         title: review.title,
         video_url: review.video_url,
         transcript: review.transcript,
+        ...transcriptMetadata(review),
         transcript_source: review.transcript_source ?? null,
         transcript_updated_at: review.transcript_updated_at ?? null,
       },

@@ -18,6 +18,7 @@ import { updateDiverFromPortal } from "./actions"
 import { ReviewOwnerControls } from "@/components/review-owner-controls"
 import { DiverReadyControl } from "@/components/diver-ready-control"
 import { CopyMarkdownButton } from "@/components/copy-markdown-button"
+import { transcriptProvenanceLine } from "@/lib/transcript-metadata"
 import { stripMarkdownComments } from "@/lib/markdown-comments"
 
 export const runtime = "nodejs"
@@ -289,6 +290,7 @@ export default async function ReviewPage({
   )
   const review = hasPortalSession ? await getDiverReview(id) : await getReview(id)
   if (!review) notFound()
+  const provenanceLine = review.transcript ? transcriptProvenanceLine(review.transcript_provenance) : null
   
   const versions = await getVersions(id)
   if (versions.length === 0) {
@@ -325,6 +327,7 @@ export default async function ReviewPage({
               ) : null}
             </div>
           ) : null}
+          {provenanceLine ? <p className="miadi-meta">{provenanceLine}</p> : null}
         </div>
       </div>
     )
@@ -404,6 +407,8 @@ export default async function ReviewPage({
             </a>
           ) : null}
         </div>
+
+        {provenanceLine ? <p className="miadi-meta">{provenanceLine}</p> : null}
 
           {hasPortalSession ? <ReviewOwnerControls review={review} /> : null}
           {hasPortalSession ? (

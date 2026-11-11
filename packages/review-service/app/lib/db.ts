@@ -1,3 +1,4 @@
+import type { TranscriptProvenance } from "./transcript-metadata"
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless"
 
 // Lazily created so that importing this module during the build (page-data
@@ -33,6 +34,8 @@ export type ReviewRow = {
   updated_at: string
   /** Only populated by queries that SELECT * (not by list/search). */
   transcript?: string | null
+  transcript_sha256?: string | null
+  transcript_provenance?: TranscriptProvenance | null
   transcript_source?: string | null
   transcript_updated_at?: string | null
   kind?: string | null

@@ -34,7 +34,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     transcript: record.transcript,
     transcript_source: record.source,
     transcript_updated_at: record.updatedAt,
-    transcript_chars: record.transcript.length,
+    transcript_chars: record.transcript_chars,
+    transcript_sha256: record.transcript_sha256,
+    transcript_provenance: record.transcript_provenance,
   })
 }
 
@@ -51,7 +53,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return Response.json({ error: "Invalid review id." }, { status: 400 })
   }
 
-  let body: { transcript?: unknown; overwrite?: unknown } = {}
+  let body: { transcript?: unknown; overwrite?: unknown; provenance?: unknown } = {}
   const raw = await req.text()
   if (raw.trim()) {
     try {
@@ -60,6 +62,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return Response.json({ error: "Body must be JSON." }, { status: 400 })
     }
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return Response.json({ error: "Body must be a JSON object." }, { status: 400 })
+  }
   if (body.transcript !== undefined && typeof body.transcript !== "string") {
     return Response.json({ error: "transcript must be a string." }, { status: 400 })
   }
@@ -67,6 +72,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const result = await attachTranscript(id, {
     transcript: body.transcript as string | undefined,
     overwrite: body.overwrite === true,
+    provenance: body.provenance,
   })
 
   if (!result.ok) {
@@ -78,6 +84,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
               has_transcript: true,
               transcript_source: result.record.source,
               transcript_updated_at: result.record.updatedAt,
+              transcript_chars: result.record.transcript_chars,
+              transcript_sha256: result.record.transcript_sha256,
+              transcript_provenance: result.record.transcript_provenance,
             }
           : {}),
       },
@@ -93,7 +102,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       transcript: result.record.transcript,
       transcript_source: result.record.source,
       transcript_updated_at: result.record.updatedAt,
-      transcript_chars: result.record.transcript.length,
+      transcript_chars: result.record.transcript_chars,
+      transcript_sha256: result.record.transcript_sha256,
+      transcript_provenance: result.record.transcript_provenance,
     },
     { status: result.created ? 201 : 200 },
   )
