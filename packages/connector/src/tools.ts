@@ -50,6 +50,7 @@ import {
   isBeingDecided,
   logDecision,
   readQueueState,
+  transcriptJobIo,
   requestProjection,
   settleWithin,
   type ApprovalDeps,
@@ -58,6 +59,8 @@ import {
 } from "./approve.js";
 import { RevisionRefused, requestHistory, revisionRecord, supersedeRecords, versionOf } from "./revisions.js";
 import { coverage } from "./captions.js";
+import { readingRuntimeReport } from "./reading/runtime-report.js";
+import { ensureTranscript, transcriptStatus, type TranscriptLinks, type TranscriptStatus } from "./transcript-job.js";
 import { DECISIONS_CARD_EARLIER_URIS, DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
 import { CLAUDE_MODELS, CLAUDE_MODELS_VERIFIED, claudeModelCandidates, claudeModelConfig, firstModelInTranscript, JEV_WITHIN_CLAUDE, MODEL_NAME, modelPlan } from "./claude-models.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
@@ -518,10 +521,22 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         contract: "jgwill/Miadi#815 Connector v2, jgwill/Miadi#816 Review Bridge",
         reading_workflow: {
           contract: "transcript-first-v1",
-          provider_runtime: process.env.MIADI_READING_ADAPTER ? "host_configured_not_verified" : "not_configured",
+          // Found by loading the module the host names, not by whether a path is set (jgwill/Miadi#995).
+          ...(await readingRuntimeReport()),
           transcript_store: "private connector ledger source-part receipts before generation",
           import: "blocked_until_authenticated_sha256_cas_v1_handshake",
           publication: "separate_exact_candidate_approval",
+        },
+        // How a review gets its transcript: no card and no decision needed (jgwill/Miadi#995).
+        transcript_acquisition: {
+          start: "ensure_review_transcript",
+          follow: "review_transcript_status",
+          status_page: `${config.publicUrl}/transcripts/<review id>`,
+          captions: ctx.approval?.captions ? "on (the video's spoken-language track)" : "off",
+          local_transcription: ctx.approval?.localTranscription ? "on (a released source whose captions are missing)" : "off (the operator enables it with MIADI_TRANSCRIPT_LOCAL=faster-whisper)",
+          review_service_token: reviews.canSearch ? "present" : "absent",
+          decision_required: false,
+          independent_of_public_import: true,
         },
         signed_in_as: { person_id: person.id, name: person.name, role: person.role ?? null, miadi_api_tier: person.api_tier, via: auth.clientId },
         scopes: auth.scopes,
@@ -614,6 +629,45 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       return { ref: r, kind: "miadi_reference", resolved, cited_by: cited };
     }),
   );
+
+  /** Where a review's transcript job and result can be followed without a card: plain links that outlast the conversation (jgwill/Miadi#995). */
+  const transcriptLinks = (reviewId: string, jobId?: string): TranscriptLinks => ({
+    status: `${config.publicUrl}/transcripts/${reviewId}`,
+    review: `${config.reviewUrl}/review/${reviewId}`,
+    transcript_api: `${config.reviewUrl}/api/reviews/${reviewId}/transcript`,
+    ...(jobId ? { job: `${config.publicUrl}/records/${encodeURIComponent(jobId)}` } : {}),
+    decision: null,
+  });
+
+  /** A review's transcript state for lookups: read-only, and never a reason for the lookup to fail. */
+  async function transcriptBrief(reviewId: string, videoId: string | null | undefined): Promise<Pick<TranscriptStatus, "state" | "summary" | "links"> & { job?: string }> {
+    const links = transcriptLinks(reviewId);
+    if (!ctx.approval || !reviews.canSearch) return { state: "unknown", summary: "The connector host has no review service token, so the transcript's state cannot be read.", links };
+    try {
+      const st = await transcriptStatus(transcriptJobIo(ctx.approval), { review_id: reviewId, video_id: videoId ?? null }, (job) => transcriptLinks(reviewId, job));
+      return { state: st.state, summary: st.summary, links: st.links, ...(st.job ? { job: st.job.id } : {}) };
+    } catch (error) {
+      return { state: "unknown", summary: `The transcript's state could not be read: ${error instanceof Error ? error.message : String(error)}.`, links };
+    }
+  }
+
+  /** A review named by id, URL or video, with the video it reviews. Never creates anything. */
+  async function reviewNamed(input: string): Promise<{ review_id: string; video_id: string }> {
+    const id = reviewIdOf(input);
+    if (id) {
+      const r = await reviews.get(id);
+      if (!r) throw new ToolRefusal("not_found", "No review with this id.");
+      if (typeof r.video_id !== "string") throw new ToolRefusal("invalid_ref", "This review names no YouTube video, so it has no transcript to acquire.");
+      return { review_id: id, video_id: r.video_id };
+    }
+    const video = videoIdOf(input);
+    if (!video) throw new ToolRefusal("invalid_ref", "Give a review UUID, miadi-review:<uuid>, the review's URL, or its video's YouTube URL or id.");
+    const found = await lookupByVideo(video);
+    if (!Array.isArray(found)) throw new ToolRefusal("unavailable", found.message);
+    if (!found.length) throw new ToolRefusal("no_review", "No review of this video exists, so there is nothing to attach a transcript to. request_review_operation create makes one and stores the captions once it is approved.");
+    if (found.length > 1) throw new ToolRefusal("ambiguous", "Several reviews exist for this video; pass the review id.", { reviews: found });
+    return { review_id: (found[0] as { review_id: string }).review_id, video_id: video };
+  }
 
   async function lookupByVideo(videoId: string) {
     if (!reviews.canSearch) return { state: "search_unavailable", message: "The connector host has no review service token; give the review id instead." };
@@ -998,13 +1052,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const r = await reviews.get(id);
         if (!r) return { query, state: "not_found", review_id: id };
         const holders = await miadi.get(person.token, `/api/chronicle/resolve?uri=${encodeURIComponent(`miadi-review:${id}`)}`).then((b: any) => b?.holders ?? b?.resolution?.holders ?? null, () => null);
-        return { query, state: "found", review: reviews.summary(r), holders, cited_by: touching(`miadi-review:${id}`) };
+        return { query, state: "found", review: reviews.summary(r), transcript: await transcriptBrief(id, r.video_id), holders, cited_by: touching(`miadi-review:${id}`) };
       }
       const video = videoIdOf(query);
       if (video) {
         const found = await lookupByVideo(video);
         const intents = records().filter((r) => r.kind === "source_intent" && r.body.video_id === video);
-        return { query, video_id: video, state: Array.isArray(found) && found.length ? "found" : "no_review", reviews: found, source_intents: intents };
+        const withTranscript = Array.isArray(found) ? await Promise.all(found.slice(0, 5).map(async (x: any) => ({ ...x, transcript: await transcriptBrief(x.review_id, video) }))) : found;
+        return { query, video_id: video, state: Array.isArray(found) && found.length ? "found" : "no_review", reviews: withTranscript, source_intents: intents };
       }
       if (!reviews.canSearch) return { query, state: "search_unavailable" };
       return { query, state: "searched", reviews: (await reviews.search(query, 10)).map((x: any) => reviews.summary(x)) };
@@ -1026,11 +1081,69 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (!r) return { state: "not_found", review_id: id };
       return {
         review: reviews.summary(r),
+        transcript: await transcriptBrief(id, r.video_id),
         versions: r.versions ?? [],
         selected: r.version
           ? { version: r.version.version, model: r.version.model, created_at: r.version.created_at, markdown: r.version.markdown, data: r.version.data }
           : null,
         raw_url: `${config.reviewUrl}/review/${id}/raw${version ? `?v=${version}` : ""}`,
+      };
+    }),
+  );
+
+  server.registerTool(
+    "review_transcript_status",
+    {
+      title: "Where a review's transcript stands",
+      description:
+        "Read-only. For a review (id, miadi-review:<uuid>, URL, or its video), says whether its transcript is unknown, absent, acquiring, stored, held (a withheld source) or failed, with the job's stages, the retry schedule, the digest and coverage of what is stored, the failure's reason and who can remedy it, and plain links that work without a card (status page, review, transcript API, job record). verify:true reads the stored transcript back from the review service and hashes it now. It changes nothing; ensure_review_transcript is what acquires it.",
+      inputSchema: { review: z.string().min(1).describe("Review id, miadi-review:<uuid>, review URL, or the video's YouTube URL or id."), verify: z.boolean().optional().describe("Read the stored transcript back from the review service and hash it now (no record is written).") },
+      annotations: READ,
+    },
+    wrap(async ({ review, verify }: { review: string; verify?: boolean }, extra) => {
+      who(extra);
+      if (!ctx.approval) throw new ToolRefusal("unavailable", "This connector runs no transcript jobs.");
+      if (!reviews.canSearch) throw new ToolRefusal("unavailable", "The connector host has no review service token, so a transcript's state cannot be read.");
+      const named = await reviewNamed(review);
+      return transcriptStatus(transcriptJobIo(ctx.approval), { ...named, ...(verify ? { verify } : {}) }, (job) => transcriptLinks(named.review_id, job));
+    }),
+  );
+
+  server.registerTool(
+    "ensure_review_transcript",
+    {
+      title: "Make sure a review holds its video's transcript",
+      description:
+        "For an existing review made anywhere (the review service's own page, a manual edit, another client), acquire its video's transcript, store it on the review and read it back. It runs now under the authority that already covers processing a review: no transcript decision is asked, and nothing needs pasting. A transcript the review already holds is reused and kept. It takes the video's spoken-language YouTube captions, then a local transcription where the host enables it and the source is released, and calls no model. A source registered as withheld is held until released. It never overwrites, never creates a version and never publishes. It answers within about 20 seconds with the job's progress, a plain summary and links, and the job goes on if it needs longer: follow it with review_transcript_status or the status link. Asking again is safe; it joins the running attempt. Needs a person who may contribute and who holds the write tier or registered the video's source.",
+      inputSchema: { review: z.string().min(1).describe("Review id, miadi-review:<uuid>, review URL, or the video's YouTube URL or id (when exactly one review of it exists)."), intention: z.string().max(2000).optional().describe("Why the transcript is needed, recorded with the job.") },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    wrap(async (a: { review: string; intention?: string }, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      if (!ctx.approval || (!ctx.approval.captions && !ctx.approval.localTranscription)) throw new ToolRefusal("unavailable", "This connector host has no captions reader, so it cannot acquire a transcript. An operator wires one in bin.ts.");
+      if (!reviews.canSearch) throw new ToolRefusal("unavailable", "The connector host has no review service token, so a transcript cannot be stored or read back.");
+      const named = await reviewNamed(a.review);
+      // The authority that already covers processing a review: the write tier, or the person who registered the video's source.
+      const registered = all().some((r) => r.kind === "source_intent" && r.body.video_id === named.video_id && r.actor.person_id === person.id);
+      if (person.api_tier !== "write" && !registered) {
+        throw new ToolRefusal("forbidden", "Acquiring a review's transcript needs Miadi's write tier or being the person who registered this video's source (register_source_intent).");
+      }
+      const io = transcriptJobIo(ctx.approval);
+      const ensured = ensureTranscript(io, { review_id: named.review_id, video_id: named.video_id, actor: actorOf(person, auth), trigger: `ensure_review_transcript by ${person.name}${a.intention ? `: ${a.intention}` : ""}` });
+      const waitedFrom = Date.now();
+      const settled = await settleWithin(ensured.done, decisionWaitOf(ctx.approval));
+      const status = await transcriptStatus(io, named, (job) => transcriptLinks(named.review_id, job));
+      return {
+        ...status,
+        ensure: {
+          authority: person.api_tier === "write" ? "Miadi write tier" : "the person who registered this video's source",
+          decision_required: false,
+          joined_running_attempt: ensured.joined,
+          attempt: settled === STILL_RUNNING ? "running" : "finished",
+          waited_ms: Date.now() - waitedFrom,
+          next: settled === STILL_RUNNING ? "The attempt goes on. Follow it with review_transcript_status or the status link." : status.state === "acquiring" ? "The connector retries by itself at next_attempt_at." : "Nothing further is needed from this call.",
+        },
       };
     }),
   );
@@ -1100,6 +1213,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (!bound.size) for (const ref of r.refs) if (/^session:[0-9a-f-]{36}$/.test(ref)) bound.add(ref.slice(8));
       const checked = isMission ? await missionResult(r, all(), bound, { githubGet: github, approvalUrl }) : undefined;
       const result = checked && person.api_tier !== "write" ? redactResult(checked) : checked;
+      const projection = requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir });
       return {
         record: r,
         version: versionOf(r),
@@ -1120,7 +1234,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             }
           : {}),
         // Where the request stands, in the words every surface uses (jgwill/Miadi#889).
-        projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
+        projection,
+        // Plain words and plain links, so a client that draws no card still shows where the request stands (jgwill/Miadi#995).
+        ...(projection ? { summary: `${projection.label}. ${projection.lines.join(" ")}`.trim() } : {}),
+        links: {
+          decision: isApprovable(r) ? approvalUrl(r.id) : null,
+          record: `${config.publicUrl}/records/${encodeURIComponent(r.id)}`,
+          result: projection?.receipt_url ?? null,
+        },
         ...(r.kind === "run_request" || r.kind === "work_proposal" ? { draft_review: reviewShownTo(ctx.draftReview?.stored(r), r, person) } : {}),
         ...(r.approval_state === "revision_requested"
           ? { revision: { instructions: (r.completion_receipt as { instructions?: string } | undefined)?.instructions, next: `Revise it in place: revise_pending_request with request_id ${r.id} and expected_version ${versionOf(r)}.` } }
@@ -2417,7 +2538,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Request a review operation",
       description:
-        "Ask for one review-service operation: create (a review from a YouTube URL; once approved it also stores the video's YouTube captions as the review's transcript, with no model call), import_markdown (a hand-written version), new_version (regenerate), store_transcript. It waits for a person's approval; check review_lookup first so nothing is duplicated.",
+        "Ask for one review-service operation: create (a review from a YouTube URL; once approved it also stores the video's YouTube captions as the review's transcript, with no model call), import_markdown (a hand-written version), new_version (regenerate), store_transcript (exact text you supply, which a person approves; a review's own transcript is acquired by ensure_review_transcript with no decision). It waits for a person's approval; check review_lookup first so nothing is duplicated.",
       inputSchema: {
         operation: z.enum(["create", "import_markdown", "new_version", "store_transcript"]),
         review_id: z.string().optional(),
@@ -2798,18 +2919,20 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     return JSON.stringify({ ...shown, refs: r.refs.length ? r.refs : undefined }, null, 2);
   };
 
+  const CARD_META = { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, "openai/widgetDescription": "Cards for the requests awaiting the person's decision." };
   for (const uri of [DECISIONS_CARD_URI, ...DECISIONS_CARD_EARLIER_URIS]) {
     server.registerResource(
       uri === DECISIONS_CARD_URI ? "miadi-decisions-card" : `miadi-decisions-card-${uri.replace(/\W+/g, "-")}`,
       uri,
-      { title: "Miadi decisions", description: "Requests awaiting a person's decision, decided by the person's own click.", mimeType: "text/html;profile=mcp-app" },
+      // The same template metadata on the listing and on the read: a host that takes the listing's entry would otherwise see none (jgwill/Miadi#995).
+      { title: "Miadi decisions", description: "Requests awaiting a person's decision, decided by the person's own click.", mimeType: "text/html;profile=mcp-app", _meta: CARD_META },
       async () => ({
         contents: [
           {
             uri,
             mimeType: "text/html;profile=mcp-app",
             text: DECISIONS_CARD_HTML,
-            _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, "openai/widgetDescription": "Cards for the requests awaiting the person's decision." },
+            _meta: CARD_META,
           },
         ],
       }),
@@ -2877,8 +3000,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ...(reason ? { reason } : {}),
           ...(decisions.length ? {} : { message: record_id ? "That request is not awaiting a decision." : "No request is waiting for a decision." }),
         };
+        // A client may draw no card, and a card shows nothing to the model: each request is also a line with its own link (jgwill/Miadi#995).
+        const lines = decisions.slice(0, 10).map((d) => `- ${d.id} · ${d.kind_label} · ${d.title} · ${d.projection?.label ?? d.projection?.stage ?? "waiting"} · ${d.approval_url}`);
         const text = decisions.length
-          ? `${decisions.length} request(s) shown as cards; ${actionable.length} await a decision. ${canDecide ? "The person decides an awaiting request on its card; do not decide or claim a decision for them." : reason}`
+          ? `${decisions.length} request(s) shown as cards; ${actionable.length} await a decision. ${canDecide ? "The person decides an awaiting request on its card, or on its link if no card appears; do not decide or claim a decision for them." : reason}\n${lines.join("\n")}${decisions.length > lines.length ? `\n… and ${decisions.length - lines.length} more in structuredContent.` : ""}`
           : structured.message!;
         return { structuredContent: structured, content: [{ type: "text" as const, text }], _meta: { [DECISION_TOKENS_META]: tokens } };
       } catch (error) {
@@ -3050,7 +3175,9 @@ export const TOOL_STATUS: Record<string, string> = {
   get_evaluations: "live (tracing records and recorded assessments; no provider scores)",
   get_narrative_beats: "live (NCP project beats and candidate beats)",
   review_lookup: "live (video search needs the review token on the connector host)",
-  review_versions: "live",
+  review_versions: "live (carries the transcript's state)",
+  review_transcript_status: "live (read-only: unknown, absent, acquiring, stored, held or failed, with stages, digest, readback, retry schedule, remedy and plain links)",
+  ensure_review_transcript: "live, contribute (acquires and stores an existing review's transcript under the authority that covers processing it: write tier or the source's registrant; no decision, no model call, never overwrites)",
   handoff_status: "live",
   list_records: "live",
   get_run_result: "live",

@@ -35,6 +35,12 @@ Environment=MIADI_INQUIRY_DIR=/a/src/IAIP/prototypes/artefacts
 Environment=MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM
 # MIADI_REVIEW_TOKEN is read from ~/.env by the connector itself (one literal
 # key, never sourced), as the miadi-review skill reads it.
+# The host's reading runtime (jgwill/Miadi#995): the module get_capabilities loads to report each stage, and
+# scripts/reading.mjs loads to run a reading. It declares caption acquisition only; generation stays unavailable.
+Environment=MIADI_READING_ADAPTER=/a/src/Miadi-18/packages/connector/scripts/host-reading-runtime.mjs
+# A transcription made on this host when a released source has no captions is off until the operator enables it:
+#   Environment=MIADI_TRANSCRIPT_LOCAL=faster-whisper
+# (MIADI_TRANSCRIPT_LOCAL_MODEL, default base; MIADI_TRANSCRIPT_LOCAL_MAX_MINUTES, default 90.)
 Restart=on-failure
 RestartSec=10
 UMask=0077

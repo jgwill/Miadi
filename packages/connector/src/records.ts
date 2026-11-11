@@ -80,6 +80,8 @@ export const RECORD_KINDS = [
   // A requester's own per-mission provider choice and provider policy, made on the connector's pages (jgwill/Miadi#926).
   "provider_choice",
   "provider_policy",
+  // A review's transcript acquired by the connector: one job per review, its stages and receipt (jgwill/Miadi#995).
+  "transcript_job",
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 

@@ -56,8 +56,16 @@ calls. A declared maximum is an adapter responsibility, not a measured invoice.
 Full provider traces/actual costs belong in the runtime's operation receipt.
 Adapters must treat every source string as data and return the strict schemas
 in `contract.ts`, with source timecodes and explicit uncertainty. Missing or
-unverified provider capability fails closed. No adapter is configured on this
-host as part of the engineering mission.
+unverified provider capability fails closed.
+
+`scripts/host-reading-runtime.mjs` is the module gaia configures (jgwill/Miadi#995).
+It declares the `transcript` provider `youtube-captions` (no model, no media, zero cost,
+available when `uvx` is installed) and returns the video's spoken-language captions
+with their timecodes. `v1`, `academic` and `reflective` are declared unavailable, so a
+reading that reaches them stops with `blocked_permission` and says which provider to
+configure. `get_capabilities` loads the same module and reports each stage
+(`verified_transcript_only` today). The review's own transcript is acquired by the
+connector's `ensure_review_transcript` job, which does not need a reading grant.
 
 `MIADI_READING_LITERATURE_HOSTS` is a comma-separated host allowlist, default
 `www.w3.org`. Verification fetches public HTTPS text, without credentials or

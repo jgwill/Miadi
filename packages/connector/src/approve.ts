@@ -31,6 +31,7 @@ import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer
 import { contentHash, versionOf } from "./revisions.js";
 import { modelAttributes, routeModel, type ModelRoutingDeps } from "./claude-models.js";
 import { TRANSCRIPT_RETRY_MS, transcriptStep, type FetchCaptions, type TranscriptIo, type TranscriptReceipt } from "./captions.js";
+import { reviewTranscriptService, settleTranscriptJobs, type TranscriptJobIo } from "./transcript-job.js";
 import { ReviewClient } from "./reviews.js";
 import { sourceWordsOf } from "./source-words.js";
 import { canReadReading } from "./reading/privacy.js";
@@ -74,6 +75,8 @@ export interface ApprovalDeps {
   modelRouting?: ModelRoutingDeps;
   /** Reads a video's captions for an approved create; without it a create stores no transcript (tests, other embedders). */
   captions?: FetchCaptions;
+  /** A transcription made on this host from the video's audio, tried for a released source whose captions are missing (jgwill/Miadi#995). */
+  localTranscription?: FetchCaptions;
   /** The link a named person decides a consent request on; set where the decision secret is held. */
   consentLink?: (recordId: string) => string;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them. */
@@ -281,6 +284,17 @@ async function callReview(deps: Pick<ApprovalDeps, "config" | "fetchImpl">, meth
 /** Whether the owner of this video's source registered it as withheld. */
 export function sourceWithheld(records: ConnectorRecord[], videoId: unknown): boolean {
   return records.some((r) => r.kind === "source_intent" && r.body.video_id === videoId && r.body.readiness === "withheld");
+}
+
+/** What a transcript job needs from this connector: its ledger, the review service's transcript door and the readers. */
+export function transcriptJobIo(deps: Pick<ApprovalDeps, "config" | "ledger" | "fetchImpl" | "captions" | "localTranscription" | "log">): TranscriptJobIo {
+  return {
+    ledger: deps.ledger,
+    service: reviewTranscriptService(deps.config, deps.fetchImpl),
+    ...(deps.captions ? { captions: deps.captions } : {}),
+    ...(deps.localTranscription ? { local: deps.localTranscription } : {}),
+    log: (event) => logDecision(deps, event),
+  };
 }
 
 function transcriptIo(deps: ApprovalDeps): TranscriptIo {
@@ -818,11 +832,27 @@ export async function settleTranscripts(deps: ApprovalDeps): Promise<string[]> {
     logDecision(deps, { phase: "transcript", record: r.id, video: waiting.video_id, outcome: next.outcome });
     out.push(r.id);
   }
+  // The jobs ensure_review_transcript started: a retry that is due, a stop that left one half done, a source released since.
+  out.push(...(await settleTranscriptJobs(transcriptJobIo(deps))));
   return out;
 }
 
 /** Runs settleTranscripts while the connector runs, one pass at a time. */
 export function startTranscriptSettling(deps: ApprovalDeps): void {
+  if (!deps.captions && !deps.localTranscription) return;
+  // A job says when it tries again, so its pass looks every minute and acts only on a job that is due.
+  let jobsBusy = false;
+  const jobPass = () => {
+    if (jobsBusy) return;
+    jobsBusy = true;
+    settleTranscriptJobs(transcriptJobIo(deps))
+      .catch((error) => logDecision(deps, { phase: "transcript", error: error instanceof Error ? error.message : String(error) }))
+      .finally(() => {
+        jobsBusy = false;
+      });
+  };
+  setTimeout(jobPass, 15_000).unref();
+  setInterval(jobPass, 60_000).unref();
   if (!deps.captions) return;
   let busy = false;
   const pass = () => {
