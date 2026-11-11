@@ -18,11 +18,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type React from "react"
 import Link from "next/link"
 import {
-  ArrowUpRight, Ban, BookOpen, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, ClipboardList, Compass, Copy, Eye, FilePlus2, FileText, Files, FolderOpen,
+  ArrowUpRight, Ban, BookOpen, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, ClipboardList, Compass, Copy, Eye, EyeOff, FilePlus2, FileText, Files, FolderOpen,
   ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Inbox, Layers, LayoutGrid, LibraryBig, Link2, ListTree, Rows3, Ruler, Shapes, LoaderCircle, Lock, LogOut, Megaphone, MessageCircleQuestion, PencilLine, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, Send, ShieldCheck, ShieldAlert, SquareTerminal,
-  Target, TriangleAlert, Undo2, Users, Video, Waves, Waypoints, X, type LucideIcon,
+  Share2, Target, TriangleAlert, Undo2, UserMinus, UserPlus, UserRound, Users, Video, Waves, Waypoints, X, type LucideIcon,
 } from "lucide-react"
-import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShelfListing } from "@/lib/research"
+import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShareRoute, ShelfListing } from "@/lib/research"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { readableMarkdown } from "@/lib/research-digest"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
@@ -148,13 +148,21 @@ function WordAction({ icon, children, onClick, pressed, disabled, label, busy }:
 }
 
 /** A consequential act unfolds what it will do; only then does the filled confirm appear (skills/miadi-ui-signature). */
-function ConfirmUnfold({ plan, verb, icon, onConfirm, onCancel, busy }: { plan: React.ReactNode; verb: string; icon: LucideIcon; onConfirm: () => void; onCancel: () => void; busy: boolean }) {
+function ConfirmUnfold({ plan, lines, verb, icon, onConfirm, onCancel, busy, autoFocus }: { plan?: React.ReactNode; lines?: Array<{ icon: LucideIcon; text: React.ReactNode }>; verb: string; icon: LucideIcon; onConfirm: () => void; onCancel: () => void; busy: boolean; autoFocus?: boolean }) {
   const Icon = icon
   return (
     <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, border: `1px solid ${PALETTE.accent}` }}>
-      <div style={{ fontSize: 13.5, color: PALETTE.textDim, display: "flex", gap: 8, alignItems: "flex-start" }}>{glyph(ShieldAlert, PALETTE.textDim, 15)}<span>{plan}</span></div>
+      {/* One fact per line, each with its icon, when the plan has more than one thing to say. */}
+      {lines ? (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+          {lines.map((l, i) => <li key={i} style={{ fontSize: 13.5, lineHeight: 1.45, color: PALETTE.textDim, display: "flex", gap: 8, alignItems: "flex-start" }}>{glyph(l.icon, PALETTE.textDim, 15)}<span>{l.text}</span></li>)}
+        </ul>
+      ) : (
+        <div style={{ fontSize: 13.5, color: PALETTE.textDim, display: "flex", gap: 8, alignItems: "flex-start" }}>{glyph(ShieldAlert, PALETTE.textDim, 15)}<span>{plan}</span></div>
+      )}
       <div style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "center" }}>
-        <button type="button" className="miadi-press" disabled={busy} onClick={onConfirm} aria-label={verb} style={confirmStyle(busy)}>{busy ? spinner(16) : <Icon size={16} strokeWidth={2.2} aria-hidden />}{verb}</button>
+        {/* The control that opened the plan may leave with it, so the confirm takes the focus when asked. */}
+        <button type="button" className="miadi-press" disabled={busy} onClick={onConfirm} aria-label={verb} autoFocus={autoFocus} style={confirmStyle(busy)}>{busy ? spinner(16) : <Icon size={16} strokeWidth={2.2} aria-hidden />}{verb}</button>
         <IconAction icon={X} label="Cancel" onClick={onCancel} />
       </div>
     </div>
@@ -649,6 +657,202 @@ function ShelfActions({ item, onDone }: { item: { artefact?: string; issue?: str
   )
 }
 
+// ── sharing (jgwill/Miadi#1005) ──────────────────────────────────────────
+
+type Share = NonNullable<ShelfListing["shares"]>[number]
+type ShareTarget = { kind: "circle"; id: string; name: string; members?: number } | { kind: "person"; id: string; name: string }
+type PlanLine = { icon: LucideIcon; text: React.ReactNode }
+const shareName = (s: Share) => s.name ?? (s.circle ? short(s.circle.replace(/^circle:/, ""), 13) : s.person_id ?? "")
+const shareKey = (s: { circle?: string; person_id?: string }) => (s.circle ? `circle:${s.circle}` : `person:${s.person_id}`)
+const PUSHED: PlanLine = { icon: GitCommitHorizontal, text: "Written to the folder's record and pushed to the shelf's repository." }
+
+/** What sharing with a circle or a person does, one fact per line, the readers nobody has named yet on a line of their own. */
+function sharePlan(t: ShareTarget): PlanLine[] {
+  if (t.kind === "circle")
+    return [
+      { icon: Users, text: <>Every member of <strong>{t.name}</strong> reads it from their own account{typeof t.members === "number" ? `: ${plural(t.members, "member")} now` : ""}.</> },
+      { icon: UserPlus, text: <>Anyone seated in {t.name} later reads it too, from the moment they join.</> },
+      { icon: UserMinus, text: "A member who leaves the circle, or everyone once you withdraw the share, stops reading it on their next read." },
+      PUSHED,
+    ]
+  return [
+    { icon: UserRound, text: <><strong>{t.name}</strong> reads it from their own account.</> },
+    { icon: EyeOff, text: "Until you withdraw the share: then they stop reading it on their next read." },
+    PUSHED,
+  ]
+}
+
+function withdrawPlan(s: Share): PlanLine[] {
+  return [
+    { icon: EyeOff, text: s.circle ? <>The members of <strong>{shareName(s)}</strong> stop reading it on their next read.</> : <><strong>{shareName(s)}</strong> stops reading it on their next read.</> },
+    { icon: ScrollText, text: "The share stays in the folder's record, marked withdrawn." },
+    PUSHED,
+  ]
+}
+
+/** Whom the owner shares a report with now; sharing it with a circle they sit in or with one person, and withdrawing a share, each unfold their plan first. */
+function SharePanel({ entry, onChanged, onShares }: { entry: ShelfListing; onChanged: () => void; onShares?: (shares: Share[]) => void }) {
+  const [shares, setShares] = useState<Share[]>(entry.shares ?? [])
+  useEffect(() => setShares(entry.shares ?? []), [entry.shares])
+  // The card above says how many read it: it follows this list the moment it changes, not at the next reload.
+  useEffect(() => onShares?.(shares), [shares, onShares])
+  const [circles, setCircles] = useState<Array<{ id: string; name: string; members?: number }> | null>(null)
+  const [people, setPeople] = useState<Array<{ id: string; name: string }> | null>(null)
+  const [choice, setChoice] = useState("")
+  const [planned, setPlanned] = useState<{ act: "share"; target: ShareTarget } | { act: "withdraw"; share: Share } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
+  const ownerId = entry.owner?.person_id
+  useEffect(() => {
+    const get = (url: string) => fetch(url, { credentials: "include", cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    get("/api/circles").then((b: { circles?: Array<{ id: string; name: string; members?: number; member?: boolean }> } | null) => setCircles((b?.circles ?? []).filter((c) => c.member).map((c) => ({ id: c.id, name: c.name, members: c.members }))))
+    get("/api/identity/people?status=active&limit=1000").then((b: { people?: Array<{ id: string; name: string }> } | null) => setPeople((b?.people ?? []).filter((p) => p.id !== ownerId).map((p) => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name))))
+  }, [ownerId])
+  const held = new Set(shares.map(shareKey))
+  const chosen = ((): ShareTarget | null => {
+    const at = choice.indexOf(":")
+    const kind = choice.slice(0, at)
+    const id = choice.slice(at + 1)
+    if (kind === "circle") {
+      const c = circles?.find((x) => x.id === id)
+      return c ? { kind, id, name: c.name, members: c.members } : null
+    }
+    const p = people?.find((x) => x.id === id)
+    return kind === "person" && p ? { kind, id, name: p.name } : null
+  })()
+  const ready = circles !== null && people !== null
+
+  const send = async (plan: NonNullable<typeof planned>) => {
+    setBusy(true)
+    setSaid(null)
+    const base = `/api/research/reports/${encodeURIComponent(entry.artefact)}/shares`
+    try {
+      const r =
+        plan.act === "share"
+          ? await fetch(base, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(plan.target.kind === "circle" ? { circle_id: plan.target.id } : { person_id: plan.target.id }) })
+          : await fetch(`${base}?${plan.share.circle ? `circle_id=${encodeURIComponent(plan.share.circle)}` : `person_id=${encodeURIComponent(plan.share.person_id ?? "")}`}`, { method: "DELETE", credentials: "include" })
+      const b = (await r.json().catch(() => ({}))) as { status?: string; shares?: Share[]; shelf?: { state?: string; observed?: string }; message?: string; error?: string }
+      if (r.ok) {
+        setShares((b.shares ?? []).filter((x) => !x.withdrawn))
+        const name = plan.act === "share" ? plan.target.name : shareName(plan.share)
+        const pushed = b.shelf?.state === "landed" ? "recorded in the folder and pushed" : b.shelf?.state === "skipped" ? "nothing changed" : `recorded, not pushed yet (${b.shelf?.observed ?? b.shelf?.state})`
+        setSaid({ ok: true, text: `${b.status === "withdrawn" ? `Withdrawn from ${name}` : b.status === "already_shared" ? `Already shared with ${name}` : `Shared with ${name}`}: ${pushed}.` })
+        setChoice("")
+        onChanged()
+      } else setSaid({ ok: false, text: b.message ?? b.error ?? `HTTP ${r.status}` })
+    } catch (e) {
+      setSaid({ ok: false, text: e instanceof Error ? e.message : String(e) })
+    } finally {
+      setBusy(false)
+      setPlanned(null)
+    }
+  }
+
+  return (
+    <section aria-label="Sharing" style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+      {shares.length ? (
+        <ul aria-label="Shared with" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+          {shares.map((sh) => {
+            const withdrawing = planned?.act === "withdraw" && shareKey(planned.share) === shareKey(sh)
+            return (
+              <li key={`${shareKey(sh)}-${sh.at}`} style={{ minWidth: 0 }}>
+                <div className="miadi-row" style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "3px 3px 3px 10px", border: `1px solid ${withdrawing ? PALETTE.accent : PALETTE.borderMid}`, borderRadius: 10, boxSizing: "border-box", minWidth: 0 }}>
+                  {glyph(sh.circle ? Users : UserRound, PALETTE.textDim, 15)}
+                  <span style={{ flex: "1 1 auto", minWidth: 0 }}>
+                    <span title={sh.circle ?? sh.person_id} style={{ display: "block", fontSize: 13.5, color: PALETTE.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{shareName(sh)}</span>
+                    <span className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
+                      <span>{sh.circle ? "circle" : "person"}</span>
+                      <span>shared {dayOnly(sh.at)}</span>
+                    </span>
+                  </span>
+                  {sh.circle && <IconAction icon={ArrowUpRight} label={`Open the circle ${shareName(sh)}`} href={`/circles/${encodeURIComponent(sh.circle)}`} />}
+                  <IconAction icon={withdrawing ? X : EyeOff} label={withdrawing ? "Keep the share" : `Withdraw the share with ${shareName(sh)}`} expanded={withdrawing} disabled={busy} onClick={() => setPlanned(withdrawing ? null : { act: "withdraw", share: sh })} />
+                </div>
+                {withdrawing && <ConfirmUnfold autoFocus lines={withdrawPlan(sh)} verb="Withdraw" icon={EyeOff} busy={busy} onConfirm={() => send(planned!)} onCancel={() => setPlanned(null)} />}
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: PALETTE.faint }}>{glyph(Lock, PALETTE.faint, 14)}Only you read it now.</div>
+      )}
+      <div style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
+        <label className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38, padding: "0 8px 0 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, flex: "1 1 0", minWidth: 0 }}>
+          <Glyph icon={Share2} color={PALETTE.textDim} size={15} />
+          <select aria-label="Share it with" value={choice} onChange={(e) => { setChoice(e.target.value); setPlanned(null) }} disabled={!ready} style={{ flex: "1 1 auto", minWidth: 0, minHeight: 36, background: "transparent", border: "none", color: PALETTE.textDim, fontSize: 13.5, cursor: ready ? "pointer" : "wait" }}>
+            <option value="" style={{ background: PALETTE.panel, color: PALETTE.text }}>{ready ? "Share it with a circle or a person…" : "Reading your circles and people…"}</option>
+            {circles && circles.length > 0 && (
+              <optgroup label="Circles you sit in" style={{ background: PALETTE.panel, color: PALETTE.textDim }}>
+                {circles.map((c) => <option key={c.id} value={`circle:${c.id}`} disabled={held.has(`circle:${c.id}`)} style={{ background: PALETTE.panel, color: PALETTE.text }}>{c.name}{typeof c.members === "number" ? ` (${plural(c.members, "member")})` : ""}{held.has(`circle:${c.id}`) ? ", shared" : ""}</option>)}
+              </optgroup>
+            )}
+            {people && people.length > 0 && (
+              <optgroup label="One person" style={{ background: PALETTE.panel, color: PALETTE.textDim }}>
+                {people.map((p) => <option key={p.id} value={`person:${p.id}`} disabled={held.has(`person:${p.id}`)} style={{ background: PALETTE.panel, color: PALETTE.text }}>{p.name}{held.has(`person:${p.id}`) ? ", shared" : ""}</option>)}
+              </optgroup>
+            )}
+          </select>
+        </label>
+        {planned?.act !== "share" && <span style={{ flex: "0 0 auto" }}><WordAction icon={Share2} disabled={busy || !chosen} label={chosen ? `Share with ${chosen.name}: see what it does first` : "Choose a circle or a person first"} onClick={() => chosen && setPlanned({ act: "share", target: chosen })}>Share</WordAction></span>}
+      </div>
+      {planned?.act === "share" && <ConfirmUnfold autoFocus lines={sharePlan(planned.target)} verb="Share" icon={Share2} busy={busy} onConfirm={() => send(planned)} onCancel={() => setPlanned(null)} />}
+      {said && <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: said.ok ? PALETTE.textDim : FAILED }}>{glyph(said.ok ? CircleCheck : TriangleAlert, said.ok ? PALETTE.textDim : FAILED, 15)}{said.text}</div>}
+    </section>
+  )
+}
+
+/** How a shared report reaches its reader, in words: through a circle they sit in, or from one person directly. */
+function routeWords(r: ShareRoute): string {
+  return r.via === "circle" ? `Through ${r.circle_name ?? short((r.circle ?? "").replace(/^circle:/, ""), 13)}, shared by ${r.by.name ?? "its owner"}` : `Shared with you by ${r.by.name ?? "its owner"}`
+}
+
+/** What other people shared with this person or with a circle they sit in, each led by how it reached them. */
+function SharedView({ items }: { items: ShelfListing[] }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const [copied, setCopied] = useState<string | null>(null)
+  if (!items.length) return <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: PALETTE.faint }}>{glyph(Share2, PALETTE.faint, 15)}Nothing is shared with you yet. A report someone shares with you, or with a circle you sit in, appears here with how it reached you.</div>
+  return (
+    <ul style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+      {items.map((item) => {
+        const on = open === item.ref
+        const routes = item.access?.routes ?? []
+        const first = routes[0]
+        const circle = routes.find((r) => r.via === "circle")
+        const close = () => { setOpen(null); document.getElementById(anchor(item.ref))?.scrollIntoView({ behavior: smooth(), block: "start" }) }
+        return (
+          <li key={item.ref} id={anchor(item.ref)} style={{ listStyle: "none", minWidth: 0, scrollMarginTop: 72, border: `1px solid ${on ? PALETTE.accent : "transparent"}`, borderRadius: 10, padding: on ? "0 8px 8px" : 0 }}>
+            <div className="miadi-row" style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: "6px 3px 6px 10px", border: `1px solid ${on ? PALETTE.borderSubtle : PALETTE.borderMid}`, borderRadius: 10, boxSizing: "border-box", minWidth: 0, marginTop: on ? 8 : 0 }}>
+              <span title={first ? (first.via === "circle" ? "Reaches you through a circle" : "Shared with you directly") : undefined} style={{ display: "inline-flex", flex: "0 0 auto" }}>{glyph(first?.via === "circle" ? Users : UserRound, PALETTE.textDim, 16)}</span>
+              <span style={{ flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                <span title={item.artefact} style={{ fontSize: 14, color: PALETTE.text, overflowWrap: "anywhere" }}>{shortIds(item.title)}</span>
+                {routes.map((r) => (
+                  <span key={`${r.via}-${r.circle ?? ""}-${r.at}`} style={{ fontSize: 12.5, lineHeight: 1.4, color: PALETTE.textDim, overflowWrap: "anywhere" }}>
+                    {routeWords(r)} <span style={{ fontFamily: FONT_MONO, fontSize: 12, color: PALETTE.faint, whiteSpace: "nowrap" }}>· {dayOnly(r.at)}</span>
+                  </span>
+                ))}
+                <span className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
+                  {item.words > 0 ? <span>{plural(item.words, "word")}</span> : null}
+                  {item.minutes > 0 ? <span>{item.minutes} min</span> : null}
+                  {item.at ? <span>saved {dayOnly(item.at)}</span> : null}
+                </span>
+              </span>
+              {circle?.circle && <IconAction icon={ArrowUpRight} label={`Open the circle ${circle.circle_name ?? circle.circle}`} href={`/circles/${encodeURIComponent(circle.circle)}`} />}
+              <IconAction icon={copied === item.ref ? Check : Copy} label={copied === item.ref ? "Copied" : "Copy its reference, for read_research_artifact in a conversation"} onClick={async () => { await navigator.clipboard?.writeText(item.ref).catch(() => {}); setCopied(item.ref); setTimeout(() => setCopied(null), 1500) }} />
+              <IconAction primary icon={on ? X : BookOpen} label={on ? `Close ${item.title}` : `Read ${item.title}`} expanded={on} onClick={() => (on ? close() : setOpen(item.ref))} />
+            </div>
+            {on && (
+              <>
+                <FolderReader artefact={item.artefact} {...(item.main ? { opensOn: item.main } : {})} />
+                <div style={{ marginTop: 10 }}><WordAction icon={X} onClick={close} label="Close the report and go back to its row">Close the report</WordAction></div>
+              </>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /** Run again a request that was approved and whose run failed, through the connector's door, as you (jgwill/Miadi#884). */
 function RerunButton({ refId, onChanged }: { refId: string; onChanged: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -779,6 +983,8 @@ function ThreadRow({ thread, filter, open, onToggle, mayWrite, known, onGo, onCh
 
 // ── the shelf ────────────────────────────────────────────────────────────
 
+type Panel = "read" | "episode" | "share" | null
+
 const via = (v?: string) => (!v ? undefined : /connector/.test(v) ? "an agent, through the connector" : /research-page/.test(v) ? "saved by hand" : /factory|agent/.test(v) ? "a factory agent" : undefined)
 
 const episodeNumbers = (item: ShelfListing) => item.episodes.map((e) => e.number).filter((n): n is number => typeof n === "number")
@@ -809,8 +1015,11 @@ function InsideLine({ headings, total }: { headings: string[]; total: number }) 
 }
 
 /** One report as a person meets it on a shelf: what it is, how it opens, what is inside, who brought it, what hangs on it. */
-function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel, onChanged, onGo, onDecisions }: { entry: ShelfListing; thread?: ResearchThread; waiting: string[]; mayWrite: boolean; openPanel: "read" | "episode" | null; setOpenPanel: (p: "read" | "episode" | null) => void; onChanged: () => void; onGo: (ref: string) => void; onDecisions: (ref: string) => void }) {
+function ReportCard({ entry: listed, thread, waiting, mayWrite, openPanel, setOpenPanel, onChanged, onGo, onDecisions }: { entry: ShelfListing; thread?: ResearchThread; waiting: string[]; mayWrite: boolean; openPanel: Panel; setOpenPanel: (p: Panel) => void; onChanged: () => void; onGo: (ref: string) => void; onDecisions: (ref: string) => void }) {
   const [copied, setCopied] = useState(false)
+  const [shared, setShared] = useState<Share[] | null>(null)
+  useEffect(() => setShared(null), [listed.shares])
+  const entry = shared ? { ...listed, shares: shared } : listed
   const opened = openPanel !== null
   const copy = async () => {
     await navigator.clipboard?.writeText(entry.ref).catch(() => {})
@@ -820,7 +1029,13 @@ function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel,
   return (
     <article id={anchor(entry.ref)} aria-label={entry.title} style={{ gridColumn: opened ? "1 / -1" : undefined, display: "flex", flexDirection: "column", minWidth: 0, background: PALETTE.card, border: `1px solid ${opened ? PALETTE.accent : PALETTE.border}`, borderRadius: 10, padding: "12px 14px", scrollMarginTop: 72 }}>
       <div className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", fontSize: 12, fontFamily: FONT_MONO, color: PALETTE.faint }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Visibility: ${entry.visibility}${entry.circle ? `, ${entry.circle}` : ""}`} aria-label={`Visibility: ${entry.visibility}`}>{visibilityGlyph(entry.visibility)}{dateOnly(entry.at)}</span>
+        {/* A shared report does not wear the lock: who reads it is the point of the glyph. */}
+        {entry.shares?.length ? (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Shared with ${entry.shares.map(shareName).join(", ")}`} aria-label={`Shared with ${entry.shares.map(shareName).join(", ")}`}>{glyph(Share2, PALETTE.faint, 14)}shared with {entry.shares.length}</span>
+        ) : (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }} title={`Visibility: ${entry.visibility}${entry.circle ? `, ${entry.circle}` : ""}`} aria-label={`Visibility: ${entry.visibility}`}>{visibilityGlyph(entry.visibility)}{dateOnly(entry.at)}</span>
+        )}
+        {entry.shares?.length ? <span>{dateOnly(entry.at)}</span> : null}
         {via(entry.saved?.via) ? <span>{via(entry.saved?.via)}</span> : null}
       </div>
       <h3 style={{ fontSize: 17, lineHeight: 1.3, margin: "8px 0 0", color: PALETTE.text, fontWeight: 650, overflowWrap: "anywhere" }}>{entry.title}</h3>
@@ -841,6 +1056,7 @@ function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel,
       <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
         <EpisodeLinks episodes={episodeNumbers(entry)} />
         <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}>
+          {entry.access?.as === "owner" && <IconAction icon={openPanel === "share" ? X : Share2} label={openPanel === "share" ? "Close sharing" : "Share it with a circle or a person"} expanded={openPanel === "share"} onClick={() => setOpenPanel(openPanel === "share" ? null : "share")} />}
           {mayWrite && <IconAction icon={openPanel === "episode" ? X : Link2} label={openPanel === "episode" ? "Close" : "Link to an episode, or start one"} expanded={openPanel === "episode"} onClick={() => setOpenPanel(openPanel === "episode" ? null : "episode")} />}
           <IconAction icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy its reference, for read_research_artifact in a conversation"} onClick={copy} />
           {entry.issue_url && <IconAction icon={ArrowUpRight} label={`Open its issue, ${entry.issue ?? ""}`} href={entry.issue_url} />}
@@ -855,6 +1071,7 @@ function ReportCard({ entry, thread, waiting, mayWrite, openPanel, setOpenPanel,
         </>
       )}
       {openPanel === "episode" && <ShelfActions item={entry} onDone={onChanged} />}
+      {openPanel === "share" && <SharePanel entry={listed} onChanged={onChanged} onShares={setShared} />}
     </article>
   )
 }
@@ -890,7 +1107,7 @@ function FolderCard({ folder, open, onToggle }: { folder: ShelfListing; open: bo
 }
 
 /** One thing on the shelf as a row, for looking through many at once. */
-function ShelfRow({ item, open, onToggle, waiting, stopped, episodeInHeading, onDecisions }: { item: ShelfListing; open: boolean; onToggle: () => void; waiting: string[]; stopped: number; episodeInHeading: boolean; onDecisions: (ref: string) => void }) {
+function ShelfRow({ item, open, onToggle, sharing, onShare, onChanged, waiting, stopped, episodeInHeading, onDecisions }: { item: ShelfListing; open: boolean; onToggle: () => void; sharing: boolean; onShare: () => void; onChanged: () => void; waiting: string[]; stopped: number; episodeInHeading: boolean; onDecisions: (ref: string) => void }) {
   const Icon = item.kind === "report" ? FileText : FolderOpen
   const [copied, setCopied] = useState(false)
   const episode = episodeNumbers(item)[0]
@@ -909,14 +1126,17 @@ function ShelfRow({ item, open, onToggle, waiting, stopped, episodeInHeading, on
             {item.words > 0 ? <span>{plural(item.words, "word")}</span> : <span>agent notes only</span>}
             {item.at ? <span>{dayOnly(item.at)}</span> : null}
             {stopped > 0 ? <span style={{ color: FAILED }}>{stopped} stopped</span> : null}
+            {item.shares?.length ? <span>shared with {item.shares.length}</span> : null}
           </span>
         </span>
         {episode !== undefined && !episodeInHeading && <Link className="miadi-press" href={`/chronicle/${episode}`} title={item.episodes[0]?.title} style={{ flex: "0 1 auto", minWidth: 0, display: "inline-flex", alignItems: "center", minHeight: 34, padding: "0 6px", borderRadius: 8, fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.accent, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden" }}>{`miadi-chronicle://${episode}`}</Link>}
         {waiting.length > 0 && <IconAction icon={Scale} label={`Go to its ${plural(waiting.length, "decision")}`} onClick={() => onDecisions(waiting[0]!)} />}
+        {item.access?.as === "owner" && <IconAction icon={sharing ? X : Share2} label={sharing ? "Close sharing" : `Share ${item.title} with a circle or a person`} expanded={sharing} onClick={onShare} />}
         <IconAction icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy its reference, for read_research_artifact in a conversation"} onClick={copy} />
         <IconAction primary icon={open ? X : BookOpen} label={open ? `Close ${item.title}` : `Read ${item.title}`} expanded={open} onClick={onToggle} />
       </div>
       {open && <div style={{ padding: "0 2px 8px" }}><FolderReader artefact={item.artefact} {...(item.main ? { opensOn: item.main } : {})} /></div>}
+      {sharing && <SharePanel entry={item} onChanged={onChanged} />}
     </li>
   )
 }
@@ -991,7 +1211,7 @@ function sectionsOf(items: ShelfListing[], group: ShelfGroup): ShelfSection[] {
 
 function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: { reading: ResearchReading; mayWrite: boolean; onChanged: () => void; focus: string | null; onGo: (ref: string) => void; onDecisions: (ref: string) => void }) {
   const [query, setQuery] = useState("")
-  const [panels, setPanels] = useState<Record<string, "read" | "episode" | null>>({})
+  const [panels, setPanels] = useState<Record<string, Panel>>({})
   const [wholeSections, setWholeSections] = useState<Set<string>>(new Set())
   const [kind, setKind] = useState<ShelfKind>("all")
   const [sort, setSort] = useState<ShelfSort>("newest")
@@ -1035,7 +1255,7 @@ function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: {
     const refs = new Set(thread.items.map((i) => i.ref))
     return reading.decisions.filter((d) => refs.has(d.ref) || d.refs.some((r) => refs.has(r))).map((d) => d.ref)
   }
-  const setPanel = (ref: string, p: "read" | "episode" | null) => setPanels((all) => ({ ...all, [ref]: p }))
+  const setPanel = (ref: string, p: Panel) => setPanels((all) => ({ ...all, [ref]: p }))
   const stoppedIn = (thread?: ResearchThread) => thread?.items.filter((i) => i.standing === "stopped").length ?? 0
   // By episode, each episode's things sit in a column of their own, so one report does not take a whole row.
   const inColumns = group === "episode" && layout === "cards"
@@ -1082,7 +1302,7 @@ function ShelfView({ reading, mayWrite, onChanged, focus, onGo, onDecisions }: {
               <ul style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                 {items.map((item) => {
                   const thread = item.kind === "report" ? threadOf(item.ref) : undefined
-                  return <ShelfRow key={item.ref} item={item} waiting={waitingOn(thread)} stopped={stoppedIn(thread)} episodeInHeading={group === "episode"} onDecisions={onDecisions} open={panels[item.ref] === "read"} onToggle={() => setPanel(item.ref, panels[item.ref] === "read" ? null : "read")} />
+                  return <ShelfRow key={item.ref} item={item} waiting={waitingOn(thread)} stopped={stoppedIn(thread)} episodeInHeading={group === "episode"} onDecisions={onDecisions} open={panels[item.ref] === "read"} onToggle={() => setPanel(item.ref, panels[item.ref] === "read" ? null : "read")} sharing={panels[item.ref] === "share"} onShare={() => setPanel(item.ref, panels[item.ref] === "share" ? null : "share")} onChanged={onChanged} />
                 })}
               </ul>
             ) : (
@@ -1198,7 +1418,7 @@ const FILTERS: Array<{ id: Filter; label: string; icon: LucideIcon }> = [
   { id: "stopped", label: "Stopped", icon: CircleX },
 ]
 
-type View = "shelf" | "decisions" | "threads"
+type View = "shelf" | "shared" | "decisions" | "threads"
 
 export default function ResearchPage() {
   const [reading, setReading] = useState<ResearchReading | null>(null)
@@ -1219,7 +1439,7 @@ export default function ResearchPage() {
   // The view is in the address, so a link or a reload opens where the person was.
   useEffect(() => {
     const hash = window.location.hash.slice(1)
-    if (hash === "decisions" || hash === "threads" || hash === "shelf") setView(hash)
+    if (hash === "decisions" || hash === "threads" || hash === "shelf" || hash === "shared") setView(hash)
   }, [])
   const choose = (v: View) => {
     setView(v)
@@ -1254,6 +1474,7 @@ export default function ResearchPage() {
   const reportCount = shelved.filter((e) => e.kind === "report").length
   const views: Array<{ id: View; label: string; icon: LucideIcon; count: number; gold?: boolean }> = [
     { id: "shelf", label: "Shelf", icon: LibraryBig, count: shelved.length },
+    { id: "shared", label: "Shared", icon: Share2, count: reading?.shared?.length ?? 0 },
     { id: "decisions", label: "Decisions", icon: Scale, count: reading?.decisions.length ?? 0, gold: Boolean(reading?.decisions.length) },
     { id: "threads", label: "Threads", icon: ListTree, count: threads.length },
   ]
@@ -1290,7 +1511,9 @@ export default function ResearchPage() {
             <div
               role="tablist"
               aria-label="My Research"
-              style={{ display: "flex", gap: 6 }}
+              // Four tabs in one line from 640 px, two by two below it.
+              className="grid grid-cols-2 sm:grid-cols-4"
+              style={{ gap: 6 }}
               onKeyDown={(e) => {
                 if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
                 const at = views.findIndex((v) => v.id === view)
@@ -1316,6 +1539,15 @@ export default function ResearchPage() {
                 <ShelfView reading={reading} mayWrite={reading.may_approve} onChanged={() => setTimeout(load, 1500)} focus={focus} onGo={goTo} onDecisions={(ref) => { setFocusDecision(ref); choose("decisions") }} />
                 <SaveReportCard inquiries={all.filter((i) => i.kind === "inquiry").map((i) => ({ ref: i.ref, title: i.title }))} onSaved={load} />
               </div>
+            )}
+
+            {view === "shared" && (
+              <section id="panel-shared" role="tabpanel" aria-labelledby="tab-shared" aria-label="Shared with you" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <SharedView items={reading.shared ?? []} />
+                <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "6px 0 0" }}>
+                  A report shared with a circle is yours to read while you sit in that circle. One shared with you directly stays until its owner withdraws it.
+                </p>
+              </section>
             )}
 
             {view === "decisions" && (

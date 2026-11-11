@@ -89,3 +89,52 @@ test("a request sent back or approved with changes keeps the approver's words", 
   const changed = rec({ kind: "work_proposal", approval_state: "approved", state: "in_progress", completion_receipt: { decision: "approve_with_changes", outcome: "queued" } })
   assert.equal(recordStatus(changed).status, "Approved with changes, queued")
 })
+
+// ── shares (jgwill/Miadi#1005) ──────────────────────────────────────────
+
+const CIRCLE = "circle:1793405508847:qnefki"
+const JERRY = { id: "node:human:3:jerry", name: "Jerry (Gerico)" }
+const BY = { person_id: ME.id, name: ME.name }
+const sharedShelf = (shares: unknown[]) =>
+  [{ name: "perplexity-261111-p", weave: { weave: 1, artefact: "perplexity-261111-p", episodes: [], owner: BY, visibility: "private", source: { kind: "deep_research_report", file: "report.md", sha256: "0", bytes: 1, saved_at: "2026-11-11T12:00:00Z" }, shares } }] as any
+
+test("a report shared with a circle reaches each member, named by its circle, read on every reading", async () => {
+  const shelf = sharedShelf([{ circle: CIRCLE, name: "Episode 567 Root Circle", by: BY, at: "2026-11-11T20:00:00Z" }])
+  let asked = 0
+  const member = await readResearch(JERRY, { mayApprove: false, ledger: [], shelf, circles: async () => (asked++, [CIRCLE]) })
+  assert.equal(asked, 1)
+  assert.equal(member.shared.length, 1)
+  assert.deepEqual(member.shared[0].access, { as: "shared", routes: [{ via: "circle", circle: CIRCLE, circle_name: "Episode 567 Root Circle", by: BY, at: "2026-11-11T20:00:00Z" }] })
+  assert.equal(member.shared[0].shares, undefined, "a reader is not shown whom else it is shared with")
+  assert.equal(member.shelf.length, 0, "it is not on their own shelf")
+
+  // Not seated, or removed: nothing reaches them.
+  assert.equal((await readResearch(JERRY, { mayApprove: false, ledger: [], shelf, circles: async () => [] })).shared.length, 0)
+
+  // The owner sees it on their shelf with the share, and it is not listed as shared with them.
+  const owner = await readResearch(ME, { mayApprove: false, ledger: [], shelf, circles: async () => [CIRCLE] })
+  assert.equal(owner.shared.length, 0)
+  assert.deepEqual(owner.shelf[0].shares?.map((s) => s.circle), [CIRCLE])
+  assert.equal(owner.shelf[0].access?.as, "owner")
+})
+
+test("a report shared with one person reaches them directly, without reading their circles, and a withdrawn share reaches no one", async () => {
+  let asked = 0
+  const circles = async () => (asked++, [CIRCLE])
+  const direct = await readResearch(JERRY, { mayApprove: false, ledger: [], shelf: sharedShelf([{ person_id: JERRY.id, name: JERRY.name, by: BY, at: "2026-11-11T20:00:00Z" }]), circles })
+  assert.deepEqual(direct.shared[0].access?.routes.map((r) => r.via), ["person"])
+  assert.equal(asked, 0, "no circle share, so the wheel is not read")
+
+  const withdrawn = sharedShelf([{ person_id: JERRY.id, by: BY, at: "2026-11-11T20:00:00Z", withdrawn: { by: BY, at: "2026-11-11T21:00:00Z" } }, { circle: CIRCLE, by: BY, at: "2026-11-11T20:00:00Z", withdrawn: { by: BY, at: "2026-11-11T21:00:00Z" } }])
+  assert.equal((await readResearch(JERRY, { mayApprove: false, ledger: [], shelf: withdrawn, circles })).shared.length, 0)
+
+  // Both routes at once: the direct share is named first.
+  const both = await readResearch(JERRY, { mayApprove: false, ledger: [], shelf: sharedShelf([{ circle: CIRCLE, by: BY, at: "2026-11-11T20:00:00Z" }, { person_id: JERRY.id, by: BY, at: "2026-11-11T20:05:00Z" }]), circles })
+  assert.deepEqual(both.shared[0].access?.routes.map((r) => r.via), ["person", "circle"])
+})
+
+test("when the reader's circles cannot be read, the reading says so", async () => {
+  const r = await readResearch(JERRY, { mayApprove: false, ledger: [], shelf: sharedShelf([{ circle: CIRCLE, by: BY, at: "2026-11-11T20:00:00Z" }]), circles: async () => { throw new Error("wheel down") } })
+  assert.equal(r.shared.length, 0)
+  assert.ok(r.notes.some((n) => /circles could not be read/.test(n)))
+})

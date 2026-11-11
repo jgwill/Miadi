@@ -15,7 +15,7 @@ import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
 import { folderTitle } from "./research-digest"
-import { shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
+import { listingFor, sharedWithACircle, shelfAccess, shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
 import { defaultRuntime, settlementOf } from "@miadi/connector/runtime-steer"
 import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
 
@@ -53,6 +53,7 @@ export interface ResearchItem {
 }
 
 export type { ShelfListing }
+export type { ShareRoute, ShelfAccess } from "@miadi/connector/research-shelf"
 
 export interface ResearchThread {
   title: string
@@ -131,8 +132,10 @@ function requestDetail(r: ConnectorRecord): Decision["detail"] {
 
 export interface ResearchReading {
   person: { id: string; name: string }
-  /** The person's own folders on the shelf, newest first. */
+  /** The person's own folders on the shelf, newest first, each with whom it is shared with now. */
   shelf: ShelfListing[]
+  /** What other people shared with this person or with a circle they sit in, newest first, each with `access.routes` (jgwill/Miadi#1005). */
+  shared: ShelfListing[]
   threads: ResearchThread[]
   /** Write tier: every request awaiting approval. Others: their own, waiting on an approver. */
   decisions: Decision[]
@@ -298,7 +301,14 @@ export function itemProjection(r: ConnectorRecord, p = researchRequestProjection
 
 export async function readResearch(
   person: { id: string; name: string },
-  options: { mayApprove: boolean; ledger?: ConnectorRecord[]; shelf?: Array<{ name: string; weave: ArtefactWeave }>; shelfRoot?: string },
+  options: {
+    mayApprove: boolean
+    ledger?: ConnectorRecord[]
+    shelf?: Array<{ name: string; weave: ArtefactWeave }>
+    shelfRoot?: string
+    /** The talking circles the person sits in now; read only when a folder someone else owns is shared with a circle. */
+    circles?: () => Promise<Iterable<string>>
+  },
 ): Promise<ResearchReading> {
   const notes: string[] = []
   const approvalBase = connectorPublicUrl()
@@ -309,7 +319,26 @@ export async function readResearch(
   const mine = ledger.filter((r) => r.actor?.person_id === person.id)
   const folders = shelf.filter((f) => f.weave.owner?.person_id === person.id)
   const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
-  const shelfEntries = folders.map((f) => shelfListing(shelfRoot, f.name, f.weave)).sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""))
+  const newestFirst = (a: ShelfListing, b: ShelfListing) => (b.at ?? "").localeCompare(a.at ?? "")
+  const shelfEntries = folders.map((f) => listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, { as: "owner", routes: [] })).sort(newestFirst)
+
+  // What reaches this person from others: shared with them, or with a circle they sit in now.
+  const others = shelf.filter((f) => f.weave.owner && f.weave.owner.person_id !== person.id)
+  let circles: Iterable<string> = []
+  if (options.circles && others.some((f) => sharedWithACircle(f.weave))) {
+    try {
+      circles = await options.circles()
+    } catch (error) {
+      notes.push(`Your circles could not be read (${error instanceof Error ? error.message : String(error)}), so what reaches you through a circle is not listed.`)
+    }
+  }
+  const reader = { id: person.id, api_tier: null, circles }
+  const shared = others
+    .flatMap((f) => {
+      const access = shelfAccess(f.weave, reader)
+      return access?.as === "shared" ? [listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, access)] : []
+    })
+    .sort(newestFirst)
   const digests = new Map(shelfEntries.map((e) => [e.artefact, e.title]))
 
   const items = new Map<string, ResearchItem>()
@@ -401,5 +430,5 @@ export async function readResearch(
         .sort((a, b) => Number(b.titled) - Number(a.titled) || Number(a.kind === "notes") - Number(b.kind === "notes") || (b.at ?? "").localeCompare(a.at ?? ""))
     : []
 
-  return { person, shelf: shelfEntries, threads, decisions, may_approve: options.mayApprove, unowned, notes, read_at: new Date().toISOString() }
+  return { person, shelf: shelfEntries, shared, threads, decisions, may_approve: options.mayApprove, unowned, notes, read_at: new Date().toISOString() }
 }
