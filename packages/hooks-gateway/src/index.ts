@@ -15,6 +15,11 @@ export {
   type StreamPublisher
 } from "./server";
 
+// Durable, in-process receiving for an ingress on one host (jgwill/Miadi#995)
+export { receiveEnvelope, envelopeProblems } from "./receive";
+export { JsonlLedger } from "./jsonl-ledger";
+export { inboxPublisher, type Subscription } from "./inbox";
+
 export { createLogWorker, type LogWorker } from "./worker";
 
 export { httpSink, postEnvelope, type HttpSinkOptions } from "./sink";

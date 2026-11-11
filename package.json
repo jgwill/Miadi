@@ -73,6 +73,8 @@
     "@miadi/episodic-memory-schema": "workspace:*",
     "@miadi/foundations": "workspace:*",
     "@miadi/github-actions": "workspace:^",
+    "@miadi/hooks-core": "workspace:^",
+    "@miadi/hooks-gateway": "workspace:^",
     "@miadi/hooks-interpreter": "workspace:*",
     "@miadi/inquiry-weave": "workspace:*",
     "@miadi/llmops": "workspace:*",

@@ -8,6 +8,7 @@ import { tmuxAdapter } from "./steer.js";
 import { defaultRuntime } from "./runtime-steer.js";
 import { youtubeCaptions } from "./captions.js";
 import { localTranscriptionFromEnv } from "./local-transcription.js";
+import { eventsDir } from "./review-events.js";
 import { VERSION } from "./version.js";
 
 const config = configFromEnv();
@@ -29,6 +30,8 @@ const { app } = createConnectorApp(config, {
   captions: youtubeCaptions,
   // A transcription made on this host, tried after missing captions for a released source, only where the operator enabled it (jgwill/Miadi#995).
   ...(localTranscription ? { localTranscription } : {}),
+  // The facts the review service announces, taken from this connector's inbox, and the outcomes it announces (jgwill/Miadi#995).
+  eventsDir: eventsDir(),
 });
 
 app.listen(config.port, config.host, () => {
@@ -38,6 +41,6 @@ app.listen(config.port, config.host, () => {
   console.log(`  reviews: ${config.reviewUrl} (search ${config.reviewToken ? "enabled" : "disabled: no MIADI_REVIEW_TOKEN"})`);
   console.log(`  state:   ${config.stateDir}`);
   const steering = steeringTransport(tmux);
-  console.log(`  transcripts: captions on, local transcription ${localTranscription ? `on (${process.env.MIADI_TRANSCRIPT_LOCAL})` : "off"}`);
+  console.log(`  transcripts: captions on, local transcription ${localTranscription ? `on (${process.env.MIADI_TRANSCRIPT_LOCAL})` : "off"}, review events from ${eventsDir()}`);
   console.log(`  steering: ${steering.transport}${steering.reason ? ` (${steering.reason})` : ""}`);
 });

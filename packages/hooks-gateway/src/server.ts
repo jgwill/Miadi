@@ -8,20 +8,11 @@
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 
-import { SCHEMA_VERSION, type HookEventEnvelope } from "@miadi/hooks-core";
-
 import type { GatewayLedger } from "./ledger";
 import { MemoryLedger } from "./ledger";
+import { receiveEnvelope, type GatewayReceipt, type StreamPublisher } from "./receive";
 
-/** One stream destination (Redis/NATS later; the log worker today). */
-export type StreamPublisher = (envelope: HookEventEnvelope) => void | Promise<void>;
-
-export type GatewayReceipt = {
-  status: "accepted" | "duplicate";
-  id: string;
-  idempotency_key: string;
-  attempts: number;
-};
+export type { GatewayReceipt, StreamPublisher } from "./receive";
 
 export type GatewayOptions = {
   ledger?: GatewayLedger;
@@ -54,29 +45,6 @@ function respond(response: ServerResponse, statusCode: number, body: unknown): v
   response.end(text);
 }
 
-function envelopeProblems(value: unknown): string[] {
-  const problems: string[] = [];
-  if (typeof value !== "object" || value === null) {
-    return ["body must be a HookEventEnvelope object"];
-  }
-  const envelope = value as Partial<HookEventEnvelope>;
-  if (envelope.schema_version !== SCHEMA_VERSION) {
-    problems.push(
-      `unsupported schema_version "${String(envelope.schema_version)}" (expected "${SCHEMA_VERSION}")`
-    );
-  }
-  if (typeof envelope.id !== "string" || envelope.id.length === 0) {
-    problems.push("id is required");
-  }
-  if (typeof envelope.idempotency_key !== "string" || envelope.idempotency_key.length === 0) {
-    problems.push("idempotency_key is required");
-  }
-  if (typeof envelope.canonical_event !== "string" || envelope.canonical_event.length === 0) {
-    problems.push("canonical_event is required");
-  }
-  return problems;
-}
-
 export function createGateway(options: GatewayOptions = {}): Gateway {
   const ledger = options.ledger ?? new MemoryLedger();
   const publishers = options.publishers ?? [];
@@ -96,31 +64,13 @@ export function createGateway(options: GatewayOptions = {}): Gateway {
       return;
     }
 
-    const problems = envelopeProblems(parsed);
-    if (problems.length > 0) {
-      respond(response, 422, { error: "invalid envelope", problems });
+    const received = await receiveEnvelope(parsed, { ledger, publishers, now });
+    if ("problems" in received) {
+      respond(response, 422, { error: "invalid envelope", problems: received.problems });
       return;
     }
-
-    const envelope = parsed as HookEventEnvelope;
-    const outcome = await ledger.record(envelope, now());
-    const receipt: GatewayReceipt = {
-      status: outcome.status,
-      id: outcome.entry.envelope.id,
-      idempotency_key: outcome.entry.envelope.idempotency_key,
-      attempts: outcome.entry.attempts
-    };
-
-    if (outcome.status === "duplicate") {
-      // Same key → same event: no side effects re-run, original id returned.
-      respond(response, 200, receipt);
-      return;
-    }
-
-    for (const publish of publishers) {
-      await publish(envelope);
-    }
-    respond(response, 202, receipt);
+    const receipt: GatewayReceipt = received.receipt;
+    respond(response, receipt.status === "duplicate" ? 200 : 202, receipt);
   });
 
   return { server, ledger };

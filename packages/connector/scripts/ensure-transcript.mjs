@@ -10,6 +10,7 @@ import { localTranscriptionFromEnv } from "../dist/local-transcription.js";
 import { reviewIdOf } from "../dist/reviews.js";
 import { Ledger } from "../dist/store.js";
 import { ensureTranscript, missionAuthority, reviewTranscriptService, transcriptStatus } from "../dist/transcript-job.js";
+import { announceTranscriptOutcome, eventsDir } from "../dist/review-events.js";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -24,7 +25,15 @@ if (!id || (!mission && !flag("--status"))) {
 
 const config = configFromEnv();
 const ledger = new Ledger(join(config.stateDir, "ledger.jsonl"));
-const io = { ledger, service: reviewTranscriptService(config), captions: youtubeCaptions, ...(localTranscriptionFromEnv() ? { local: localTranscriptionFromEnv() } : {}), log: (e) => console.error(JSON.stringify(e)) };
+const io = {
+  ledger,
+  service: reviewTranscriptService(config),
+  captions: youtubeCaptions,
+  ...(localTranscriptionFromEnv() ? { local: localTranscriptionFromEnv() } : {}),
+  log: (e) => console.error(JSON.stringify(e)),
+  // The job's ending is announced in the event ledger, as the connector announces it (jgwill/Miadi#995).
+  outcome: (job, receipt) => announceTranscriptOutcome(job, receipt, eventsDir()),
+};
 const links = (job) => ({
   status: `${config.publicUrl}/transcripts/${id}`,
   review: `${config.reviewUrl}/review/${id}`,

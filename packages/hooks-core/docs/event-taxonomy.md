@@ -60,6 +60,26 @@ Terminal events should use the same envelope, idempotency, file sink, and
 optional HTTP sink as agent hook events. `hooks-core` owns their canonical shape;
 `tide-runtime` owns tmux capture, approval UX, command execution, and recapture.
 
+## Service Event Set
+
+A service announces facts about its own records in the same envelope, with
+`source: { kind: "service", service: <name> }` (jgwill/Miadi#995, `src/service-events.ts`).
+The producer announces what happened; each subscriber decides what to do with it.
+
+| canonical | announced by | when | idempotency subject |
+|---|---|---|---|
+| `review.created` | `review-service` | a review exists, whichever way it was made: the site, the API, a Shortcut, the connector | the review id |
+| `review.transcript.stored` | `miadi-connector` | the review holds a transcript, stored and read back, or already held | review, job, digest |
+| `review.transcript.held` | `miadi-connector` | the review's source is registered as withheld; nothing is read or stored | review, job, attempt |
+| `review.transcript.failed` | `miadi-connector` | no transcript could be stored; the payload names the remedy and its owner | review, job, failure, attempt |
+
+The review service's webhook body is its native event. Miadi's ingress
+(`/api/factory/review-events`) checks its signature and freshness, normalizes it with
+`normalizeReviewServiceEvent`, records the envelope in the event ledger, then hands it to
+the subscribers' inboxes (`@miadi/hooks-gateway`). The envelope `id` names one delivery;
+the `idempotency_key` names the fact, so a redelivery is recognised and runs nothing twice.
+Every event about one review shares `trace_id: miadi-review:<id>`.
+
 ## Hermes Outliers
 
 `pre_llm_call` maps to canonical `prompt.submit`, but the native event is not a

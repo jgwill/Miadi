@@ -156,6 +156,8 @@ export interface TranscriptJobIo {
   local?: FetchCaptions;
   now?: () => number;
   log?: (event: Record<string, unknown>) => void;
+  /** Told once each time a job reaches an ending (stored, held, failed), to announce it as a fact. Never fails the job. */
+  outcome?: (job: ConnectorRecord, receipt: TranscriptJobReceipt) => void | Promise<unknown>;
 }
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -193,6 +195,7 @@ const runningOf = (io: TranscriptJobIo) => {
 };
 
 function commit(io: TranscriptJobIo, job: ConnectorRecord, receipt: TranscriptJobReceipt, note?: string): ConnectorRecord {
+  const before = receiptOf(job)?.state;
   const next = io.ledger.appendDurable({
     id: newRecordId("transcript_job"),
     kind: "transcript_job",
@@ -208,7 +211,14 @@ function commit(io: TranscriptJobIo, job: ConnectorRecord, receipt: TranscriptJo
     body: { decision: "transcript_job" },
   });
   io.log?.({ evt: "connector.transcript", job: job.id, review: receipt.review_id, state: receipt.state, phase: receipt.phase, attempts: receipt.attempts });
-  return current([...io.ledger.all()]).find((r) => r.id === job.id) ?? next;
+  const folded = current([...io.ledger.all()]).find((r) => r.id === job.id) ?? next;
+  // An ending is announced once per arrival at it: stored, held or failed reached from another state.
+  if (io.outcome && before !== receipt.state && (receipt.state === "stored" || receipt.state === "held" || receipt.state === "failed")) {
+    Promise.resolve()
+      .then(() => io.outcome!(folded, receipt))
+      .catch((error) => io.log?.({ evt: "connector.transcript", job: job.id, outcome_error: error instanceof Error ? error.message : String(error) }));
+  }
+  return folded;
 }
 
 const failures = {
