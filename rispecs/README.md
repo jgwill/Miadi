@@ -249,6 +249,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`memories/`](./memories/) | RAG vector store integration |
 | [`memory-spiral/`](./memory-spiral/) | Memory Spiral Architecture |
 | [`research-participant/`](./research-participant/) | An external research assistant under its own accountable seat, named for what it offers (jgwill/Miadi#976) |
+| [`scenario-participation/`](./scenario-participation/) | People placed in a scenario under a role: a shared root, a route of one's own, corrections kept, a return nobody merges for them. Provisional name. Derived from the Episode 567 pilot |
 | [`memory-system/`](./memory-system/) | Project-scoped, cross-runtime memory: Claude Code evidence → Honcho (specification only, jgwill/Miadi#844) |
 | [`miadi-chronicle-dsl/`](./miadi-chronicle-dsl/) | `miadi-chronicle://` URI scheme and inline DSL |
 | [`miadi-code/`](./miadi-code/) | Miadi-Code: miadi-agent, dashboard, pde, stc |
