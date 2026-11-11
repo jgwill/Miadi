@@ -164,6 +164,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 /** A job that waits three days keeps the last stages only, so its receipt does not grow with every retry. */
 const MAX_STAGES = 24;
+/** How long an attempt this process does not run may go without writing a stage before it counts as abandoned. */
+export const STALE_MS = 5 * 60_000;
 
 export const jobKey = (reviewId: string) => `transcript:${reviewId}`;
 const requested = (at: string, detail: string): JobStage => ({ stage: "requested", status: "completed", at, detail });
@@ -415,6 +417,22 @@ export interface EnsureInput {
   actor: Actor;
   trigger: string;
   refs?: string[];
+  /** What entitles this run, recorded with the job: the approved mission a worker acts under. */
+  authority?: Record<string, unknown>;
+}
+
+/**
+ * Whether an approved mission entitles a worker to acquire this review's transcript: the person with the
+ * write tier approved a run or a work proposal that names the review. The worker has no Miadi API tier of
+ * its own, so the mission is its authority, and the job records it.
+ */
+export function missionAuthority(records: ConnectorRecord[], missionId: string, reviewId: string): { ok: true; authority: Record<string, unknown> } | { ok: false; reason: string } {
+  const m = current(records).find((r) => r.id === missionId);
+  if (!m || (m.kind !== "run_request" && m.kind !== "work_proposal")) return { ok: false, reason: `${missionId} is not a run or work proposal in this ledger.` };
+  if (m.approval_state !== "approved") return { ok: false, reason: `${missionId} is ${m.approval_state ?? "not approved"}; a person approves it before anything runs under it.` };
+  if (!m.refs.includes(`miadi-review:${reviewId}`)) return { ok: false, reason: `${missionId} does not name miadi-review:${reviewId}, so it does not cover this review.` };
+  const receipt = (m.completion_receipt ?? {}) as { decided_by?: { name?: string }; decided_at?: string };
+  return { ok: true, authority: { basis: "approved_mission", mission: m.id, version: m.version ?? 1, approved_by: receipt.decided_by?.name ?? null, approved_at: receipt.decided_at ?? null } };
 }
 export interface Ensured {
   job: ConnectorRecord;
@@ -450,7 +468,7 @@ export function ensureTranscript(io: TranscriptJobIo, input: EnsureInput): Ensur
       idempotency_key: jobKey(input.review_id),
       approval_state: "not_required",
       state: "in_progress",
-      body: { review_id: input.review_id, video_id: input.video_id, trigger: input.trigger },
+      body: { review_id: input.review_id, video_id: input.video_id, trigger: input.trigger, ...(input.authority ? { authority: input.authority } : {}) },
       completion_receipt: { transcript: receipt },
     });
   } else {
@@ -489,15 +507,20 @@ export function ensureTranscript(io: TranscriptJobIo, input: EnsureInput): Ensur
  * Jobs that need a pass: one a restart interrupted (acquiring, with no attempt running here), one whose retry time has
  * come, and one held for a withheld source that has been released since. Called when the connector starts and every 15 minutes.
  */
-export async function settleTranscriptJobs(io: TranscriptJobIo): Promise<string[]> {
+export async function settleTranscriptJobs(io: TranscriptJobIo, o: { resumeAll?: boolean } = {}): Promise<string[]> {
   const out: string[] = [];
   const jobs = runningOf(io);
   for (const job of current(io.ledger.all())) {
     if (job.kind !== "transcript_job") continue;
     const r = receiptOf(job);
     if (!r || jobs.has(r.review_id)) continue;
+    // An attempt that is not waiting for a retry and that this process does not run is one a restart interrupted, or one
+    // a worker's own process runs. At start (resumeAll) the first is certain. Later, it is resumed only once its last
+    // stage is older than STALE_MS, so a worker's attempt in its own process is left alone.
+    const heartbeat = Date.parse(r.stages.at(-1)?.at ?? r.last_attempt_at ?? r.since);
+    const interrupted = !r.next_attempt_at && (o.resumeAll === true || clock(io) - heartbeat >= STALE_MS);
     const due =
-      (r.state === "acquiring" && (!r.next_attempt_at || Date.parse(r.next_attempt_at) <= clock(io))) ||
+      (r.state === "acquiring" && (r.next_attempt_at ? Date.parse(r.next_attempt_at) <= clock(io) : interrupted)) ||
       (r.state === "held" && sourceStatus(io.ledger.all(), r.video_id) !== "withheld");
     if (!due) continue;
     const resumed = r.state === "held" ? { ...r, since: iso(clock(io)) } : r;
