@@ -2,10 +2,11 @@
  * Reading what is on the inquiry shelf (jgwill/Miadi#879). save_research and the agents who work
  * on the shelf write here, and this reads it back from a later conversation without another mission.
  *
- * Who may read: the folder's owner, or Miadi's write tier. That is the same rule the shelf's other
- * doors keep, and a folder with no owner recorded is the write tier's alone. No one has defined who
- * sits in a circle for `visibility: circle`, so sharing with a circle admits no one new until that
- * is decided.
+ * Who may read: the folder's owner, a person the owner shared it with, a member of a talking circle
+ * the owner shared it with (for as long as they sit in it), or Miadi's write tier. A folder with no
+ * owner recorded is the write tier's alone. The legacy `visibility: circle` names one of the five
+ * accountable circles and admits no one; shares do (jgwill/Miadi#1005). Each answer says by which
+ * route the reader was admitted.
  *
  * What can be read: the text files the episode doors read, by their path in the folder. Hidden
  * paths, links, and anything outside the folder are never served. Each answer says whether the
@@ -16,7 +17,7 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { promisify } from "node:util";
-import { artefactVisibility, readArtefactWeave, type ArtefactWeave } from "@miadi/inquiry-weave";
+import { activeShares, artefactVisibility, readArtefactWeave, type ArtefactShare, type ArtefactWeave } from "@miadi/inquiry-weave";
 import { FileRefusal, checkRelativePath, extensionOf, pageOf, TEXT_TYPES } from "./episode-files.js";
 import { digestReport, folderTitle, type ReportDigest } from "./research-digest.js";
 
@@ -36,11 +37,65 @@ export class ShelfRefusal extends Error {
   }
 }
 
-/** Who may read a folder. `weave` is undefined for a folder no one saved through a door. */
-export function canReadShelf(weave: ArtefactWeave | undefined, person: { id: string; api_tier: string | null }): boolean {
-  if (person.api_tier === "write") return true;
-  if (!weave) return false;
-  return weave.owner?.person_id === person.id;
+/** A reader: their id, their API tier, and the talking circles they sit in now, when known. */
+export interface ShelfReader {
+  id: string;
+  api_tier: string | null;
+  circles?: Iterable<string>;
+}
+
+/** The circles a reader sits in, read only when a folder is shared with a circle. Each door reads them its own way. */
+export type CircleLoader = () => Promise<Iterable<string>>;
+
+/** One way a share reaches the reader: through a circle they sit in, or to them directly. */
+export interface ShareRoute {
+  via: "circle" | "person";
+  /** The circle's node id, for a circle route. */
+  circle?: string;
+  /** The circle's name as it was shared, for a circle route. */
+  circle_name?: string;
+  by: { person_id: string; name?: string };
+  at: string;
+}
+
+/** How a reader is admitted: as the owner, through shares (`routes`), or as Miadi's write tier. */
+export interface ShelfAccess {
+  as: "owner" | "shared" | "write_tier";
+  routes: ShareRoute[];
+}
+
+const routeOf = (s: ArtefactShare): ShareRoute => ({
+  via: s.circle ? "circle" : "person",
+  ...(s.circle ? { circle: s.circle, ...(s.name ? { circle_name: s.name } : {}) } : {}),
+  by: { person_id: s.by.person_id, ...(s.by.name ? { name: s.by.name } : {}) },
+  at: s.at,
+});
+
+/** Whether a folder is shared with a circle, so its reader's circles are worth reading. */
+export function sharedWithACircle(weave: ArtefactWeave | undefined): boolean {
+  return activeShares(weave).some((s) => s.circle);
+}
+
+/** How a reader is admitted to a folder, or null. Direct shares come before circle shares. `weave` is undefined for a folder no one saved through a door. */
+export function shelfAccess(weave: ArtefactWeave | undefined, reader: ShelfReader): ShelfAccess | null {
+  if (weave?.owner?.person_id === reader.id) return { as: "owner", routes: [] };
+  const circles = new Set(reader.circles ?? []);
+  const shares = activeShares(weave);
+  const routes = [...shares.filter((s) => s.person_id === reader.id), ...shares.filter((s) => s.circle && circles.has(s.circle))].map(routeOf);
+  if (routes.length) return { as: "shared", routes };
+  if (reader.api_tier === "write") return { as: "write_tier", routes: [] };
+  return null;
+}
+
+/** Who may read a folder. */
+export function canReadShelf(weave: ArtefactWeave | undefined, person: ShelfReader): boolean {
+  return shelfAccess(weave, person) !== null;
+}
+
+/** The reader with their circles read, when a folder needs them and the door can read them. */
+async function withCircles(reader: ShelfReader, weave: ArtefactWeave | undefined, load?: CircleLoader): Promise<ShelfReader> {
+  if (reader.circles || !load || !sharedWithACircle(weave) || weave?.owner?.person_id === reader.id) return reader;
+  return { ...reader, circles: await load() };
 }
 
 function folderOf(root: string, name: string): string {
@@ -135,16 +190,20 @@ export interface ShelfReadOptions {
 }
 
 /** The folder's manifest, and one file's page when a file is named or the folder holds its report. */
-export async function readShelfArtefact(root: string, name: string, person: { id: string; api_tier: string | null }, opts: ShelfReadOptions = {}) {
+export async function readShelfArtefact(root: string, name: string, person: ShelfReader, opts: ShelfReadOptions & { circles?: CircleLoader } = {}) {
   const dir = folderOf(root, name);
   const weave = await readArtefactWeave(dir).catch(() => undefined);
-  if (!canReadShelf(weave, person)) {
-    throw new ShelfRefusal("forbidden", weave ? "That folder belongs to another person. Its owner or a person with Miadi's write tier can read it." : "No owner is recorded for that folder, so only a person with Miadi's write tier can read it.");
+  const access = shelfAccess(weave, await withCircles(person, weave, opts.circles));
+  if (!access) {
+    throw new ShelfRefusal("forbidden", weave ? "That folder belongs to another person and is not shared with you or a circle you sit in." : "No owner is recorded for that folder, so only a person with Miadi's write tier can read it.");
   }
   const { files, truncated } = listFiles(dir);
   const manifest = {
     artefact: name,
     ...(weave?.owner ? { owner: { person_id: weave.owner.person_id, name: weave.owner.name } } : {}),
+    access,
+    // Whom it is shared with is its owner's to see, and the write tier's; a reader sees their own routes in access.
+    ...(access.as !== "shared" && weave?.shares?.length ? { shares: weave.shares } : {}),
     visibility: artefactVisibility(weave),
     ...(weave?.circle ? { circle: weave.circle } : {}),
     ...(weave?.issue ? { issue: weave.issue, issue_url: weave.issue_url } : {}),
@@ -199,6 +258,16 @@ export interface ShelfListing extends ReportDigest {
   issue_url?: string;
   episodes: { number?: number; title: string }[];
   saved?: { sha256: string; bytes: number; saved_at: string; via?: string; refs: string[] };
+  /** How the reader it was listed for is admitted, when listed for a reader. */
+  access?: ShelfAccess;
+  /** The shares that admit someone now, for its owner and the write tier. */
+  shares?: ArtefactShare[];
+}
+
+/** A listing as one reader may see it: how they are admitted and, for the owner or the write tier, whom it is shared with. */
+export function listingFor(listing: ShelfListing, weave: ArtefactWeave | undefined, access: ShelfAccess): ShelfListing {
+  const shares = access.as === "shared" ? [] : activeShares(weave);
+  return { ...listing, access, ...(shares.length ? { shares } : {}) };
 }
 
 /** One folder's listing. A folder that cannot be read is listed by its name. */
@@ -286,20 +355,25 @@ export function sortListings(items: ShelfListing[], sort: ShelfSort = "newest"):
  */
 export async function listShelfArtefacts(
   root: string,
-  person: { id: string; api_tier: string | null },
-  opts: { scope?: "mine" | "all"; query?: string; kind?: ShelfListing["kind"]; sort?: ShelfSort; limit?: number; offset?: number } = {},
+  person: ShelfReader,
+  opts: { scope?: "mine" | "shared" | "all"; query?: string; kind?: ShelfListing["kind"]; sort?: ShelfSort; limit?: number; offset?: number; circles?: CircleLoader } = {},
 ) {
   const scope = opts.scope ?? "mine";
-  if (scope === "all" && person.api_tier !== "write") throw new ShelfRefusal("forbidden", "Listing the whole shelf needs Miadi's write tier. scope mine lists what you own.");
+  if (scope === "all" && person.api_tier !== "write") throw new ShelfRefusal("forbidden", "Listing the whole shelf needs Miadi's write tier. scope mine lists what you own, scope shared what is shared with you.");
   const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
   const offset = Math.max(opts.offset ?? 0, 0);
   const q = opts.query?.trim().toLowerCase();
   const items: ShelfListing[] = [];
+  let reader = person;
   for (const entry of existsSync(root) ? readdirSync(root, { withFileTypes: true }) : []) {
     if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
     const weave = await readArtefactWeave(join(root, entry.name)).catch(() => undefined);
-    if (scope === "mine" ? weave?.owner?.person_id !== person.id : !canReadShelf(weave, person)) continue;
-    const item = shelfListing(root, entry.name, weave);
+    if (scope === "mine" && weave?.owner?.person_id !== person.id) continue;
+    // The reader's circles are read once, at the first folder shared with a circle.
+    reader = await withCircles(reader, weave, opts.circles);
+    const access = shelfAccess(weave, reader);
+    if (!access || (scope === "shared" && access.as !== "shared")) continue;
+    const item = listingFor(shelfListing(root, entry.name, weave), weave, access);
     if (opts.kind && item.kind !== opts.kind) continue;
     if (q && ![item.title, item.excerpt, item.artefact, ...item.headings].some((t) => t?.toLowerCase().includes(q))) continue;
     items.push(item);
@@ -314,4 +388,18 @@ export async function listShelfArtefacts(
     next_offset: offset + limit < sorted.length ? offset + limit : null,
     read_with: "read_research_artifact takes an item's artefact, and its main file opens first",
   };
+}
+
+/**
+ * What is shared with this reader: every folder another person shared with them or with a circle
+ * they sit in, each with the routes it reaches them by. Their own folders are not listed here.
+ */
+export async function sharedWithReader(root: string, reader: ShelfReader, circles?: CircleLoader): Promise<ShelfListing[]> {
+  const items: ShelfListing[] = [];
+  for (let offset: number | null = 0; offset !== null; ) {
+    const page = await listShelfArtefacts(root, reader, { scope: "shared", limit: 200, offset, ...(circles ? { circles } : {}) });
+    items.push(...page.items);
+    offset = page.next_offset;
+  }
+  return items;
 }

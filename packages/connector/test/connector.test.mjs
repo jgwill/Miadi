@@ -12,6 +12,7 @@ import { DecisionTokens, DECISION_TOKEN_TTL } from "../dist/decisions.js";
 import { INTERRUPTED_MESSAGE } from "../dist/approve.js";
 import { projectRequest } from "../dist/request-state.js";
 import { digest } from "../dist/store.js";
+import { shareResearchArtefact } from "@miadi/inquiry-weave";
 
 const ADMIN = "person-token-admin-0123456789abcdef";
 const READER = "person-token-reader-0123456789abcdef";
@@ -53,6 +54,9 @@ const miadiCalls = [];
 const reviewCalls = [];
 // How many more mints the fake door refuses, to play a door that was down and then fixed.
 let mintRefusals = 0;
+// Who sits in which talking circle, as the fake Miadi answers /api/circles for each token (jgwill/Miadi#1005).
+const circleSeats = new Map();
+let circlesDown = false;
 
 // The inquiry shelf: its own origin and clone, and a gh that numbers issues from 500.
 function makeShelf() {
@@ -251,6 +255,11 @@ async function fakeFetch(url, init = {}) {
       if (!p) return json(200, { person: { id: "x" } });
       const permissions = p.permissions.filter((x) => x !== "chronicle_foundations_read" || foundationGrants.has(token));
       return json(200, { person: { id: p.id }, permissions: token === NOTIER && foundationGrants.has(NOTIER) ? [...permissions, "chronicle_foundations_read"] : permissions });
+    }
+    if (u.pathname === "/api/circles") {
+      if (circlesDown) return json(503, { error: "wheel unavailable" });
+      const id = PEOPLE[String(init.headers?.authorization ?? "").replace(/^Bearer /, "")]?.id;
+      return json(200, { circles: [...circleSeats.entries()].map(([circle, seats]) => ({ id: circle, name: circle, member: seats.has(id) })) });
     }
     if (u.pathname === "/api/session") return json(200, { sessions: [{ session_id: "s1" }], count: 1, total: 1 });
     if (u.pathname === "/api/session/search") {
@@ -1357,6 +1366,75 @@ test("list_research_artifacts: the shelf as you may read it, searched, sorted an
   assert.equal(notes.kind, "notes");
   assert.equal(notes.title, "Only notes");
   assert.equal(notes.words, 0);
+});
+
+test("a shelf report shared with a circle or a person is read by them, and access says how it reached them (jgwill/Miadi#1005)", async () => {
+  const CIRCLE = "circle:1793405508847:test";
+  circleSeats.set(CIRCLE, new Set());
+  const saved = await call(ADMIN, "save_research", { title: "Shared through the circle", markdown: "# Shared through the circle\n\nFor the circle.\n" });
+  assert.equal(saved.isError, false, JSON.stringify(saved.data));
+  const name = saved.data.body.artefact;
+  const owner = { person_id: "person:guillaume", name: "Guillaume" };
+  const share = (target, withdraw = false) => shareResearchArtefact({ inquiryRoot: shelf.inquiryRoot, artefact: name, target, by: owner, withdraw });
+  const read = (token) => call(token, "read_research_artifact", { artefact: name });
+  const sharedList = async (token) => (await call(token, "list_research_artifacts", { scope: "shared" })).data.items.map((i) => i.artefact);
+
+  // Before any share: no one else reads it.
+  assert.equal((await read(READER)).data.error, "forbidden");
+  assert.equal((await share({ circle: CIRCLE, name: "Episode 567 Root Circle" })).shelf.state, "landed");
+
+  // Shared with a circle the reader does not sit in: still refused.
+  assert.equal((await read(READER)).data.error, "forbidden");
+  assert.deepEqual(await sharedList(READER), []);
+
+  // Seated after the share: they read it from that moment, through the circle, and are not shown whom else it is shared with.
+  circleSeats.get(CIRCLE).add("person:contributor");
+  const through = await read(READER);
+  assert.equal(through.isError, false, JSON.stringify(through.data));
+  assert.match(through.data.text, /For the circle/);
+  assert.deepEqual(through.data.access, { as: "shared", routes: [{ via: "circle", circle: CIRCLE, circle_name: "Episode 567 Root Circle", by: owner, at: through.data.access.routes[0].at }] });
+  assert.equal(through.data.shares, undefined);
+  assert.deepEqual(await sharedList(READER), [name]);
+  const listed = (await call(READER, "list_research_artifacts", { scope: "shared" })).data.items[0];
+  assert.equal(listed.access.routes[0].via, "circle");
+  assert.equal(listed.shares, undefined);
+
+  // Shared with one person directly, independently of the circle.
+  assert.equal((await read(READER2)).data.error, "forbidden");
+  await share({ person_id: "person:second", name: "A second contributor" });
+  const direct = await read(READER2);
+  assert.equal(direct.isError, false, JSON.stringify(direct.data));
+  assert.deepEqual(direct.data.access.routes.map((r) => r.via), ["person"]);
+  assert.equal(direct.data.access.routes[0].by.person_id, "person:guillaume");
+
+  // The owner reads as the owner and sees every share.
+  const mine = await read(ADMIN);
+  assert.equal(mine.data.access.as, "owner");
+  assert.deepEqual(mine.data.shares.map((x) => x.circle ?? x.person_id), [CIRCLE, "person:second"]);
+  assert.deepEqual(await sharedList(ADMIN), [], "your own folders are not listed as shared with you");
+
+  // Removed from the circle: refused on the next read. Seated again, then the share withdrawn: refused again.
+  circleSeats.get(CIRCLE).delete("person:contributor");
+  assert.equal((await read(READER)).data.error, "forbidden");
+  circleSeats.get(CIRCLE).add("person:contributor");
+  assert.equal((await read(READER)).isError, false);
+  assert.equal((await share({ circle: CIRCLE }, true)).status, "withdrawn");
+  assert.equal((await read(READER)).data.error, "forbidden");
+  assert.deepEqual(await sharedList(READER), []);
+  // The direct share stands; withdrawn, it ends too.
+  assert.equal((await read(READER2)).isError, false);
+  await share({ person_id: "person:second" }, true);
+  assert.equal((await read(READER2)).data.error, "forbidden");
+
+  // When Miadi cannot say which circles a reader sits in, the answer says so instead of "not shared".
+  await share({ circle: CIRCLE });
+  circlesDown = true;
+  try {
+    assert.equal((await read(READER)).data.error, "unavailable");
+  } finally {
+    circlesDown = false;
+    circleSeats.delete(CIRCLE);
+  }
 });
 
 test("read_research_artifact reads a shelf document back, as its owner or the write tier, with where it stands (jgwill/Miadi#879)", async () => {

@@ -2779,14 +2779,22 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     }),
   );
 
+  /** The talking circles this person sits in now, through Miadi as them, read only when a folder is shared with a circle (jgwill/Miadi#1005). */
+  const circlesOf = (token: string) => async (): Promise<string[]> => {
+    const b: any = await miadi.get(token, "/api/circles").catch((e: unknown) => {
+      throw new ToolRefusal("unavailable", `Your circles could not be read from Miadi (${e instanceof MiadiError ? `HTTP ${e.status}` : "unreachable"}), so what reaches you through a circle cannot be decided now.`);
+    });
+    return (b?.circles ?? []).filter((c: any) => c?.member === true && typeof c.id === "string").map((c: any) => c.id);
+  };
+
   server.registerTool(
     "list_research_artifacts",
     {
       title: "List what is on the inquiry shelf",
       description:
-        "Reports and folders on Miadi's private inquiry shelf, as you may read them: each one's title, opening, words, sections, sources, files, date, owner, visibility, issue, episodes and, for a saved report, its sha256. All of it is computed from the files, never summarised. scope mine lists what you own; scope all, for Miadi's write tier, lists every folder. Search with query, narrow with kind, order with sort, and page with offset and next_offset. Read one with read_research_artifact. Read only: nothing is changed.",
+        "Reports and folders on Miadi's private inquiry shelf, as you may read them: each one's title, opening, words, sections, sources, files, date, owner, visibility, issue, episodes and, for a saved report, its sha256. All of it is computed from the files, never summarised. Each says in access how it reaches you: as its owner, shared with you directly by a named person, through a talking circle you sit in (named), or as Miadi's write tier. scope mine lists what you own; scope shared lists what other people shared with you or with your circles; scope all, for Miadi's write tier, lists every folder. Search with query, narrow with kind, order with sort, and page with offset and next_offset. Read one with read_research_artifact. Read only: nothing is changed.",
       inputSchema: {
-        scope: z.enum(["mine", "all"]).default("mine"),
+        scope: z.enum(["mine", "shared", "all"]).default("mine"),
         query: z.string().max(200).optional().describe("Words to find in a title, an opening, a heading or a folder's name."),
         kind: z.enum(["report", "folder", "notes"]).optional().describe("report: saved through a door. folder: holds a document. notes: agent instructions or unreadable files only."),
         sort: z.enum(["newest", "oldest", "longest", "title"]).default("newest"),
@@ -2795,12 +2803,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       },
       annotations: READ,
     },
-    wrap(async (a: { scope?: "mine" | "all"; query?: string; kind?: "report" | "folder" | "notes"; sort?: "newest" | "oldest" | "longest" | "title"; limit?: number; offset?: number }, extra) => {
+    wrap(async (a: { scope?: "mine" | "shared" | "all"; query?: string; kind?: "report" | "folder" | "notes"; sort?: "newest" | "oldest" | "longest" | "title"; limit?: number; offset?: number }, extra) => {
       const { person } = who(extra);
       if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
       try {
         const { scope, query, kind, sort, limit, offset } = a;
         return await listShelfArtefacts(config.inquiryRoot, person, {
+          circles: circlesOf(person.token),
           ...(scope ? { scope } : {}),
           ...(query ? { query } : {}),
           ...(kind ? { kind } : {}),
@@ -2820,7 +2829,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Read a document on the inquiry shelf",
       description:
-        "Read back what is on Miadi's private inquiry shelf, as you: a folder's owner, visibility, its issue, its episodes, the commit that holds it, whether anything on disk differs from that commit, and every file with its bytes and sha256. With the folder's report, or the file you name, you also get its text, in pages when long: pass page.next back; joined, the pages hash to sha256. integrity says whether a saved report's bytes are still the bytes saved. Only the folder's owner or a person with Miadi's write tier can read it. Text files only; hidden files and links are never served. Read only: nothing is changed.",
+        "Read back what is on Miadi's private inquiry shelf, as you: a folder's owner, visibility, its issue, its episodes, the commit that holds it, whether anything on disk differs from that commit, and every file with its bytes and sha256. With the folder's report, or the file you name, you also get its text, in pages when long: pass page.next back; joined, the pages hash to sha256. integrity says whether a saved report's bytes are still the bytes saved. Its owner reads it, and so does a person it is shared with, a member of a talking circle it is shared with (while they sit in it), and a person with Miadi's write tier; access says which of these you read it as, and through which circle or from whom. Text files only; hidden files and links are never served. Read only: nothing is changed.",
       inputSchema: {
         artefact: z.string().min(1).max(300).describe("The shelf folder's name, inquiry-artefact:<name> or the research_artifact record id save_research returned."),
         file: z.string().min(1).max(500).optional().describe("A path in the folder, as files lists it. Default: its saved report, if it has one."),
@@ -2844,6 +2853,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       try {
         const { file, offset, revision, max_bytes: maxBytes } = a;
         return await readShelfArtefact(config.inquiryRoot, name, person, {
+          circles: circlesOf(person.token),
           ...(file !== undefined ? { file } : {}),
           ...(offset !== undefined ? { offset } : {}),
           ...(revision !== undefined ? { revision } : {}),
@@ -3211,8 +3221,8 @@ export const TOOL_STATUS: Record<string, string> = {
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
   save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",
-  list_research_artifacts: "live (the shelf as you may read it: yours, or every folder for the write tier; searched, sorted, paged)",
-  read_research_artifact: "live (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner or Miadi's write tier)",
+  list_research_artifacts: "live (the shelf as you may read it: yours, what is shared with you or your circles, or every folder for the write tier; searched, sorted, paged)",
+  read_research_artifact: "live (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner, whom it is shared with, the members of a circle it is shared with, or Miadi's write tier)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
   show_decisions: "live (cards in the conversation; deciding on them needs the write tier and the miadi:approve sign-in)",
   decide_request: "card only: the person's click on a decisions card; not offered to the assistant",
