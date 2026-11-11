@@ -19,6 +19,7 @@ import { join } from "node:path";
 
 import { reviewCreatedOf, type HookEventEnvelope } from "@miadi/hooks-core";
 
+import { videoIdOf } from "./reviews.js";
 import { ensureTranscript, type TranscriptJobIo } from "./transcript-job.js";
 
 /** How many facts one pass starts: each fetches captions from YouTube, so a burst is spread over passes. */
@@ -91,7 +92,7 @@ export async function settleTranscriptRequests(io: TranscriptJobIo, o: IntakeOpt
       continue;
     }
     // The review service is asked again: the event's word is not the review's.
-    let review: { video_id?: unknown };
+    let review: { video_id?: unknown; video_url?: unknown };
     try {
       const res = await f(`${o.reviewUrl}/review/${fact.review.id}/json`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
       if (res.status === 404) {
@@ -99,14 +100,16 @@ export async function settleTranscriptRequests(io: TranscriptJobIo, o: IntakeOpt
         continue;
       }
       if (!res.ok) throw new Error(`answered ${res.status}`);
-      review = (await res.json()) as { video_id?: unknown };
+      review = (await res.json()) as { video_id?: unknown; video_url?: unknown };
     } catch (error) {
       io.log?.({ evt: "connector.transcript", intake: file, kept: true, error: error instanceof Error ? error.message : String(error) });
       result.kept += 1;
       continue;
     }
-    if (review?.video_id !== fact.review.video_id) {
-      reject(`The review's video is ${String(review?.video_id)}, not ${fact.review.video_id}.`);
+    // A review row may carry its video only as an address (video_id null), as the event's builder reads it too.
+    const reviewVideo = typeof review?.video_id === "string" && review.video_id ? review.video_id : typeof review?.video_url === "string" ? videoIdOf(review.video_url) : null;
+    if (reviewVideo !== fact.review.video_id) {
+      reject(`The review's video is ${String(reviewVideo)}, not ${fact.review.video_id}.`);
       continue;
     }
     const ensured = ensureTranscript(io, {

@@ -1,6 +1,6 @@
 {
   "name": "@miadi/hooks-gateway",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Optional event gateway boundary for Miadi hook events: HTTP ingress for hooks-core envelopes, idempotency ledger, stream publishing, and worker dispatch.",
   "license": "MIT",
   "author": "Miadi",

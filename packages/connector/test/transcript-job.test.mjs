@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
@@ -453,4 +453,41 @@ test("#995 J12: an attempt that has written no stage for five minutes counts as 
   w.clock.t += 2000;
   assert.equal((await settleTranscriptJobs(other)).length, 1);
   assert.equal(receiptOf(jobOf(other.ledger.all(), REVIEW)).state, "stored");
+});
+
+test("#995 J13: with a shared lock folder, two processes never run one review's job at once, and a dead holder's lock is taken over", async () => {
+  const w = world({ readiness: "released_for_review" });
+  const lockDir = join(w.dir, "locks");
+  w.io.lockDir = lockDir;
+  // Process A runs a long attempt (a local transcription can take an hour).
+  let releaseA;
+  const gate = new Promise((r) => (releaseA = r));
+  w.io.captions = async (v) => (w.captionCalls.push(v), await gate, found);
+  const a = w.ensure("process A");
+  await new Promise((r) => setImmediate(r));
+  assert.equal(readFileSync(join(lockDir, REVIEW), "utf8").trim(), String(process.pid));
+  // Process B shares the ledger file and the lock folder, but not A's memory. Its trigger and its pass run nothing.
+  const otherCaptions = [];
+  const b = { ...w.io, ledger: new Ledger(w.path), captions: async (v) => (otherCaptions.push(v), found) };
+  w.clock.t += STALE_MS * 20; // long past the heartbeat
+  const joined = ensureTranscript(b, { review_id: REVIEW, video_id: VIDEO, actor, trigger: "process B" });
+  assert.equal(joined.joined, true);
+  await joined.done;
+  assert.deepEqual(await settleTranscriptJobs(b), []);
+  assert.equal(otherCaptions.length, 0, "B never fetches while A holds the lock");
+  releaseA();
+  await a.done;
+  assert.equal(existsSync(join(lockDir, REVIEW)), false, "A releases its lock when its attempt ends");
+  assert.equal(receiptOf(jobOf(w.ledger.all(), REVIEW)).state, "stored");
+
+  // A process that died holding a lock: the next pass takes it over and resumes the attempt at once.
+  const c = world({ readiness: "released_for_review" });
+  c.io.lockDir = join(c.dir, "locks");
+  c.io.captions = () => new Promise(() => {});
+  c.ensure("a process that will die");
+  await new Promise((r) => setImmediate(r));
+  writeFileSync(join(c.io.lockDir, REVIEW), "999999999\n"); // no such process
+  const after = { ...c.io, ledger: new Ledger(c.path), captions: async () => found };
+  assert.equal((await settleTranscriptJobs(after)).length, 1, "resumed at once, without waiting for the heartbeat");
+  assert.equal(receiptOf(jobOf(after.ledger.all(), REVIEW)).state, "stored");
 });

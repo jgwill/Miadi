@@ -19,6 +19,8 @@
  * either holds the write tier or registered the source. No separate transcript decision exists.
  */
 import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { TRANSCRIPT_RETRY_MS, TRANSCRIPT_WINDOW_MS, coverage, sourceOf, type CaptionsAnswer, type FetchCaptions, type TranscriptMethod } from "./captions.js";
 import { current, newRecordId, type Actor, type ConnectorRecord } from "./records.js";
@@ -156,6 +158,13 @@ export interface TranscriptJobIo {
   local?: FetchCaptions;
   now?: () => number;
   log?: (event: Record<string, unknown>) => void;
+  /**
+   * A folder every process that runs transcript jobs on this host shares (the connector service, the worker
+   * script). An attempt holds `<lockDir>/<review id>` with its process id for as long as it runs, so two
+   * processes never run one review's job at once, however long an attempt takes. A lock whose process is
+   * gone is taken over. Without it, only this process's own attempts are known.
+   */
+  lockDir?: string;
   /** Told once each time a job reaches an ending (stored, held, failed), to announce it as a fact. Never fails the job. */
   outcome?: (job: ConnectorRecord, receipt: TranscriptJobReceipt) => void | Promise<unknown>;
 }
@@ -193,6 +202,54 @@ const runningOf = (io: TranscriptJobIo) => {
   if (!m) running.set(io.ledger, (m = new Map()));
   return m;
 };
+
+/**
+ * Takes the review's lock for this process, or answers null when a live process holds it. The release removes
+ * the lock only if it is still this process's.
+ */
+function takeLock(io: TranscriptJobIo, reviewId: string): (() => void) | null {
+  if (!io.lockDir) return () => {};
+  mkdirSync(io.lockDir, { recursive: true, mode: 0o700 });
+  const file = join(io.lockDir, reviewId);
+  const mine = `${process.pid}\n`;
+  for (let tries = 0; tries < 2; tries += 1) {
+    try {
+      writeFileSync(file, mine, { flag: "wx", mode: 0o600 });
+      return () => {
+        try {
+          if (readFileSync(file, "utf8") === mine) unlinkSync(file);
+        } catch {
+          /* already gone */
+        }
+      };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+    let holder = NaN;
+    try {
+      holder = Number(readFileSync(file, "utf8").trim());
+    } catch {
+      continue; // released between the two calls: try again
+    }
+    if (Number.isSafeInteger(holder) && holder > 0 && processAlive(holder)) return null;
+    // Its process is gone (a stop or a crash): the lock is taken over.
+    try {
+      unlinkSync(file);
+    } catch {
+      /* another taker removed it first */
+    }
+  }
+  return null;
+}
+
+function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
 
 function commit(io: TranscriptJobIo, job: ConnectorRecord, receipt: TranscriptJobReceipt, note?: string): ConnectorRecord {
   const before = receiptOf(job)?.state;
@@ -492,6 +549,9 @@ export function ensureTranscript(io: TranscriptJobIo, input: EnsureInput): Ensur
     }
   }
   const start = job;
+  // Another process on this host runs this review's attempt now: this trigger joins it by waiting for nothing.
+  const release = takeLock(io, input.review_id);
+  if (!release) return { job: start, joined: true, done: Promise.resolve(current(io.ledger.all()).find((r) => r.id === start.id) ?? start) };
   const run: Promise<ConnectorRecord> = (async () => {
     // A stored job is confirmed against the service and written again only if the service no longer holds the words.
     if (prior?.state === "stored") {
@@ -507,6 +567,7 @@ export function ensureTranscript(io: TranscriptJobIo, input: EnsureInput): Ensur
     return current(io.ledger.all()).find((r) => r.id === start.id) ?? start;
   });
   const tracked: Promise<ConnectorRecord> = run.finally(() => {
+    release();
     if (jobs.get(input.review_id) === tracked) jobs.delete(input.review_id);
   });
   jobs.set(input.review_id, tracked);
@@ -527,16 +588,20 @@ export async function settleTranscriptJobs(io: TranscriptJobIo, o: { resumeAll?:
     // An attempt that is not waiting for a retry and that this process does not run is one a restart interrupted, or one
     // a worker's own process runs. At start (resumeAll) the first is certain. Later, it is resumed only once its last
     // stage is older than STALE_MS, so a worker's attempt in its own process is left alone.
+    // With a lock folder, the lock says whether another process runs the attempt, so a free lock is resumed at once.
     const heartbeat = Date.parse(r.stages.at(-1)?.at ?? r.last_attempt_at ?? r.since);
-    const interrupted = !r.next_attempt_at && (o.resumeAll === true || clock(io) - heartbeat >= STALE_MS);
+    const interrupted = !r.next_attempt_at && (o.resumeAll === true || Boolean(io.lockDir) || clock(io) - heartbeat >= STALE_MS);
     const due =
       (r.state === "acquiring" && (r.next_attempt_at ? Date.parse(r.next_attempt_at) <= clock(io) : interrupted)) ||
       (r.state === "held" && sourceStatus(io.ledger.all(), r.video_id) !== "withheld");
     if (!due) continue;
+    const release = takeLock(io, r.review_id);
+    if (!release) continue; // another process on this host is running it
     const resumed = r.state === "held" ? { ...r, since: iso(clock(io)) } : r;
     const base = resumed === r ? job : commit(io, job, resumed);
     const run = attempt(io, base).catch(() => base);
     const tracked = run.finally(() => {
+      release();
       if (jobs.get(r.review_id) === tracked) jobs.delete(r.review_id);
     });
     jobs.set(r.review_id, tracked);
