@@ -69,6 +69,66 @@ Proposed. Guillaume decides the ones the kin file lists.
 - D9 A scenario publishes nothing, imports no review, requests no Deep Diver run and contacts no one. Anything that leaves it goes through the existing request and approval path.
 - D10 Step ids carry no personal name. A route gets a stable key at placement. A step is `<route key>.<n>`, and the shared root uses `root.<n>`.
 
+## Proposals for P2.1 (not decisions)
+
+Prepared for Guillaume on 2026-11-11 from the P2.3 reading (`STATUS.md`, and Walks beside W1 to W7 in `scenario-participation.kin.md`). None of these is a decision. A choice becomes one when Guillaume's words are written under Decisions.
+
+### Name
+
+The word scenario already names three things: RISE's Creative Advancement Scenario, stateloom's replayed scenario, and the writing host's numbered scenarios. The episode room also labels every stateloom sequence drawing "scenario" on screen (W7), so a person, not only a reader of code, would meet two things under one word on one episode page. At `a398b42a`, workshop and cohort appear nowhere in `lib`, `app` or `packages/*/src`. Study appears there in one code comment (`app/v/asset-types.ts`) and in article prose.
+
+| | name | why | collision it avoids | weakness |
+|---|---|---|---|---|
+| N1 | workshop | In a writers' workshop each person brings a piece of their own and the others answer it: routes, corrections, contradictions and returns, for any set of profiles. The mentor-led form is the research-creator path, where Guillaume authors, Jerry learns and an agent seat assists | the three senses of scenario and the on-screen label | suggests an event on one date. A workshop that runs for months is still one |
+| N2 | cohort | Names the people placed together, each under a profile, and grows with them ("more than the both of us") | the three senses of scenario and the on-screen label | names the people and not the shared root, the routes or the returns. A school cohort moves at one pace, and routes here diverge |
+| N3 | study | Names the whole arrangement as research: evidence, participants, routes, returns, synthesis | the three senses of scenario and the on-screen label | one letter from studio (`MIADI_STUDIO_DIR`, `@miadi/ncp-story-studio`), and "case study" suggests a single report |
+
+Recommended: N1. The on-screen collision is the strongest reason to rename, and N1 is the only candidate that names how participants work with each other, for Jerry's path and for any other set of profiles. Under N1 the records become `Workshop` and `WorkshopProfile`. Participant, placement, route, step, correction, contradiction and return keep their names.
+
+Keeping scenario is possible: it is Guillaume's own word, and a training scenario means what this folder means. If it is kept, a person always reads "participation scenario", and the room's label for sequence drawings stays as it is.
+
+### A new package, not an extension of `@miadi/authors-desk`
+
+Recommended: a new package, `@miadi/<name>` (`@miadi/workshop` under N1), with no dependency on `@miadi/authors-desk`. The reading (W1) supports it for three reasons.
+
+1. A desk has one author by rule: `author_changed` and `decision_not_by_author` are validator errors. A scenario has many authors with different rights. Extending the desk would break that rule or put a second model in the same package.
+2. `@miadi/authors-desk` is `private: true`. A library published to npm, as 62 of the 66 packages here can be, cannot depend on a private one. The one piece of code a scenario would take from the desk, address parsing, comes from `@miadi/inquiry-weave/references`, which the desk itself depends on (`src/address.ts`).
+3. The rest is reused as a pattern: the pair `validateX(record)` and `validateXChange(before, after)` that a host runs before it persists, the separate record for an agent's words, and the `copied_material` error for a field that would hold a source's text.
+
+### Starting profiles
+
+Recommended: three profiles first, named for the research-creator path. Each keeps the rights of the profile it maps to in `scenario-placement.spec.md`, and each keeps that file's `never` list. `observer` waits for a scenario that needs it.
+
+| profile | label | maps to | reads | writes | places | hosts a synthesis | first holder | the account it needs |
+|---|---|---|---|---|---|---|---|---|
+| `learner` | Research-creator learner | `explorer` | root, own route, shared steps | own route, corrections, contradictions, returns | no | no | Jerry | any account. Reach never rises above it |
+| `mentor` | Mentor who authors the scenario | `facilitator` | root, own route, shared steps | root steps, own route, corrections, contradictions, returns | yes | yes | Guillaume | the reserved permission to place people (P2.6) |
+| `assistant_seat` | Agent seat | `assistant_seat` | root, own seat route | own seat route | no | no | a seat with an accountable person | `integration_ai` and a #976 grant. Its accountable person accepts for it and reads its route |
+
+- `learner` rather than `explorer`: explorer already names the explorer host and its pages (`app/explorer/`, jgwill/Miadi#966).
+- `mentor` rather than `facilitator`: the scenario's circle has a facilitator seat (`facilitator_id`), and `ceremony_facilitator` is one of the eight roles. A profile with the same word would name a third thing.
+- The record is a scenario profile (`ScenarioProfile`), not a participation profile: `rispecs/research-participant/` already names its seat type `ParticipationProfile`.
+- A mentor does not read a learner's private route. That is D3, and the held decision on admin reading stays where the kin file puts it.
+
+### How a scenario's material reaches its participants
+
+Recommended: through the shelf sharing live since 2026-11-11 (jgwill/Miadi#1005), in four steps.
+
+1. The mentor opens a circle for the scenario in its episode, with `episode_path` set and no `episode_role`. `@medicine-wheel/community-identity` 0.27.10 already reads that as "one circle among others", so nothing changes upstream. The episode's Root Circle is not used, because its members are everyone in the episode and the audience of a share has to be the scenario's participants.
+2. The root's material is shelf folders the mentor owns, each shared with the scenario's circle (`POST /api/research/reports/<folder>/shares` with `{ circle_id }`). Only the owner shares or withdraws, and every share and withdrawal stays in the folder's `.weave.yaml`.
+3. Accepting a placement seats the participant in the circle. Leaving or removal takes the seat away. `shelfAccess` reads the reader's circles on every read, so a participant seated after a share reads from then on and one who left stops at the next read. No share changes when membership does.
+4. A reader is told how the material reached them: `access.routes` names the circle, or the person who shared it.
+
+A share to one person (`{ person_id }`) is for material meant for one participant alone.
+
+What does not go through the shelf:
+
+- Route steps. A share reaches a whole folder, while a step is shared one at a time by its author (D3). `shelfAccess` also admits Miadi's write tier to every folder, and no admin reads a private route by default. Steps stay in the scenario's own record and are served by `readableBy(viewer)` (P2.4).
+- A person who was offered a place and has not accepted. An offer opens no folder (D6).
+- An agent seat, until its profile version adds `read_research_artifact` and `list_research_artifacts` (the #976 row in the kin file).
+
+One thing this path still needs: a shelf folder has no address in `@miadi/inquiry-weave/references`. `inquiry-artefact:<name>` is read only by the share door and the connector, so a root step cannot yet cite a folder in the reference grammar. It belongs with the scenario and step addresses (`STATUS.md`, last inventory row).
+
 ## Creative Advancement Scenarios
 
 **Creative Advancement Scenario**: A second person joins the pilot

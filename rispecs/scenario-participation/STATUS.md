@@ -1,6 +1,6 @@
 # Scenario participation — status
 
-Specified on 2026-11-11. Nothing is implemented in the platform. The only running form is the Episode 567 pilot: a data file, a generator and a verifier in the episode's vessel. This is the first pass of the inventory, read from source in `/a/src/Miadi-18` at `355f0d50`. "Source" means the code exists and was read. It does not say it is deployed.
+Specified on 2026-11-11. Nothing is implemented in the platform. The only running form is the Episode 567 pilot: a data file, a generator and a verifier in the episode's vessel. The inventory was first read from source at `355f0d50`, and read again for P2.3 at `a398b42a` on 2026-11-11. "Source" means the code exists and was read. It does not say it is deployed. What each relative shares with this specification, and where they part, is in `scenario-participation.kin.md`, Walks beside (W1 to W7).
 
 ## Inventory
 
@@ -10,17 +10,19 @@ Specified on 2026-11-11. Nothing is implemented in the platform. The only runnin
 | Additional permissions for one person | source | `lib/community/permissions.ts`, `may()` in `lib/identity.ts` |
 | A permission for each kind an episode holds | source | `lib/chronicle-holdings.ts`, `EPISODE_HOLDINGS` in `@miadi/episodic-memory-schema` |
 | An episode's main circle with members | source | `lib/episode-main-circle.ts`, `EPISODE_ROLES` is `["main"]` |
-| One author's text for one episode, revision by revision | source, a private library with no storage | `packages/authors-desk` 0.5.0 |
+| One author's text for one episode, revision by revision | source, stored by the app | `packages/authors-desk` 0.5.0 holds no storage. `app/ncp/desk/lib/desk-store.ts` keeps one file per author, `<episode>/desk/<key>.desk.json`, and runs `validateDeskChange` before each write. Only the person writes their desk. Any account with the reader tier reads it (`deskCaller` in `app/ncp/desk/lib/caller.ts`) |
+| Material shared with a circle or one person, each share recorded | source | Shelf sharing, jgwill/Miadi#1005: `shareResearchArtefact` in `@miadi/inquiry-weave` records each share and each withdrawal in the folder's `.weave.yaml`. `shelfAccess` in `@miadi/connector` admits the owner, a person it is shared with, a member of a circle it is shared with (circles read on every read), and Miadi's write tier |
+| A circle for one group inside an episode | source | `Circle` in `@medicine-wheel/community-identity` 0.27.10: `episode_path` set and `episode_role` absent is "one circle among others" in that episode. No upstream change |
 | An agent seat with a grant, an audience and an accountable person | specification only | `rispecs/research-participant/`, jgwill/Miadi#976 |
-| A scenario record | missing | A search for "scenario" in `lib`, `app` and `packages` found 12 files (live story monitor, teachings, explorer, docs, workflow client). None was read for a participant-placement concept |
-| Placement and acceptance | missing | |
-| A participation profile for a human | missing | #976 defines one profile, for an external research contributor |
-| A route readable only by its owner | missing | |
-| Correction and contradiction records | missing | |
-| A return and a synthesis | missing | |
-| A reading route that serves each viewer only what they may read | missing | the generator in the pilot: `pilot/build.mjs` in the Episode 567 vessel |
-| Voice validated against the author's kind | missing | |
-| An address for a scenario or a step | missing | `packages/reference-ui` |
+| A scenario record | missing | The 12 files in `app` and `lib` that use the word were read for P2.3. None holds people, a placement or a route. The senses they use are in the kin file, W7 |
+| Placement and acceptance | missing | Nearest record: a shelf share (who, whom, when, withdrawn). It has no acceptance by the person it reaches |
+| A participation profile for a human | missing | #976 defines one profile, `external_research_contributor`, for a seat. Its type is also named `ParticipationProfile` |
+| A route readable only by its owner | missing | A desk is written by its person only and read by every reader tier. `shelfAccess` admits Miadi's write tier to every folder |
+| Correction and contradiction records | missing | Append-only revisions for one author: `validateDeskChange` (`revision_overwritten`, `revision_removed`). The wampum commitment log replaces its note and keeps no history |
+| A return and a synthesis | missing | `NarrativeAnchor.readings` in `@miadi/wampum-narrative-engine` holds several readings with no canonical one, for one anchor. It cites no steps |
+| A reading route that serves each viewer only what they may read | missing | the generator in the pilot: `pilot/build.mjs` in the Episode 567 vessel. `manuscript(desk)` reads one author's staged words in order |
+| Voice validated against the author's kind | missing | Nearest rules: `agent_text_as_author_text` in the desk validator, `mayGenerateInto` in the wampum registry, `refusedAsNotThePage` in `app/explorer/lib/access.ts` |
+| An address for a scenario or a step | missing | `packages/reference-ui`. A shelf folder has none either: `inquiry-artefact:<name>` is read by the share door and the connector, not by `@miadi/inquiry-weave/references`, so the desk's `parseCitationAddress` refuses it |
 
 ## What the Episode 567 pilot showed
 
@@ -46,6 +48,8 @@ Phase 2 produces a library with tests and no storage, no route and no page. Each
 | P2.5 | Make the pilot the first fixture: map `nodes.json` to steps with route keys, add a synthetic third participant and an assistant seat | C9 and R3 pass: the reading of the original two routes equals the pilot's `linear-narrative.md` | no |
 | P2.6 | Add the reserved permission to place people to the catalog in `lib/community/permissions.ts`. No door yet | the admin page lists it as reserved | no |
 | P2.7 | Write the phase 3 specification: storage, the placement door, the offer on the participant's own page, and the reading route, screen-reader first | it is committed and recorded in the episode | no |
+
+P2.3 was done on 2026-11-11: the rows above and the kin file's Walks beside were read from source at `a398b42a`. P2.1 is prepared: `SPEC.md`, "Proposals for P2.1", holds name candidates, the package recommendation, three starting profiles and the sharing path. They are not decisions until Guillaume's words are written in Decisions.
 
 Not in phase 2: storage, doors, any page, and the placement of any real person.
 
