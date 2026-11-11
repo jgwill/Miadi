@@ -85,6 +85,26 @@ export interface ArtefactSource {
   refs?: string[]
 }
 
+/**
+ * The owner shared the artefact with a talking circle (`circle`, the circle's
+ * node id) or with one account (`person_id`), never both. A withdrawn share
+ * stays in the list with `withdrawn`, so the folder keeps who shared what with
+ * whom and when; sharing again after a withdrawal adds a new entry.
+ * jgwill/Miadi#1005.
+ */
+export interface ArtefactShare {
+  circle?: string
+  person_id?: string
+  /** The circle's or the person's name when it was shared. */
+  name?: string
+  by: ArtefactOwner
+  at: string
+  withdrawn?: { by: ArtefactOwner; at: string }
+}
+
+/** Whom a share reaches. */
+export type ArtefactShareTarget = { circle: string; name?: string } | { person_id: string; name?: string }
+
 export interface ArtefactWeave {
   weave: number
   artefact: string
@@ -97,6 +117,48 @@ export interface ArtefactWeave {
   /** The circle an artefact is shared with when `visibility` is `circle`. */
   circle?: string
   source?: ArtefactSource
+  /** Shares the owner made, withdrawn ones included (jgwill/Miadi#1005). */
+  shares?: ArtefactShare[]
+}
+
+const sameTarget = (share: ArtefactShare, target: ArtefactShareTarget) =>
+  "circle" in target ? share.circle === target.circle : share.person_id === target.person_id
+
+/** The shares that admit someone now. */
+export function activeShares(weave: Pick<ArtefactWeave, "shares"> | undefined): ArtefactShare[] {
+  return (weave?.shares ?? []).filter((s) => !s.withdrawn && (s.circle || s.person_id))
+}
+
+/** Record a share. One already active for the same circle or person is returned, not repeated. */
+export function addArtefactShare(
+  weave: ArtefactWeave,
+  target: ArtefactShareTarget,
+  by: ArtefactOwner,
+  at: string,
+): { share: ArtefactShare; added: boolean } {
+  const held = activeShares(weave).find((s) => sameTarget(s, target))
+  if (held) return { share: held, added: false }
+  const share: ArtefactShare = {
+    ...("circle" in target ? { circle: target.circle } : { person_id: target.person_id }),
+    ...(target.name ? { name: target.name } : {}),
+    by: { person_id: by.person_id, ...(by.name ? { name: by.name } : {}) },
+    at,
+  }
+  weave.shares = [...(weave.shares ?? []), share]
+  return { share, added: true }
+}
+
+/** Mark the active share with that circle or person withdrawn; undefined when there is none. */
+export function withdrawArtefactShare(
+  weave: ArtefactWeave,
+  target: ArtefactShareTarget,
+  by: ArtefactOwner,
+  at: string,
+): ArtefactShare | undefined {
+  const held = activeShares(weave).find((s) => sameTarget(s, target))
+  if (!held) return undefined
+  held.withdrawn = { by: { person_id: by.person_id, ...(by.name ? { name: by.name } : {}) }, at }
+  return held
 }
 
 /** An artefact's visibility, `private` when none is recorded. */
