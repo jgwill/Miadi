@@ -7,12 +7,14 @@ import { steeringTransport } from "./tools.js";
 import { tmuxAdapter } from "./steer.js";
 import { defaultRuntime } from "./runtime-steer.js";
 import { youtubeCaptions } from "./captions.js";
+import { localTranscriptionFromEnv } from "./local-transcription.js";
 import { VERSION } from "./version.js";
 
 const config = configFromEnv();
 // The host's steering surface (jgwill/Miadi#909): the tmux server of the user the service runs as,
 // reached only through request_session_steer inside an approved grant, at the mission's bound pane.
 const tmux = tmuxAdapter();
+const localTranscription = localTranscriptionFromEnv();
 const { app } = createConnectorApp(config, {
   identify: identifyThroughMiadi(config.miadiUrl),
   tmux,
@@ -25,6 +27,8 @@ const { app } = createConnectorApp(config, {
   },
   // An approved create stores the video's YouTube captions as the review's transcript, with no model call.
   captions: youtubeCaptions,
+  // A transcription made on this host, tried after missing captions for a released source, only where the operator enabled it (jgwill/Miadi#995).
+  ...(localTranscription ? { localTranscription } : {}),
 });
 
 app.listen(config.port, config.host, () => {
@@ -34,5 +38,6 @@ app.listen(config.port, config.host, () => {
   console.log(`  reviews: ${config.reviewUrl} (search ${config.reviewToken ? "enabled" : "disabled: no MIADI_REVIEW_TOKEN"})`);
   console.log(`  state:   ${config.stateDir}`);
   const steering = steeringTransport(tmux);
+  console.log(`  transcripts: captions on, local transcription ${localTranscription ? `on (${process.env.MIADI_TRANSCRIPT_LOCAL})` : "off"}`);
   console.log(`  steering: ${steering.transport}${steering.reason ? ` (${steering.reason})` : ""}`);
 });
