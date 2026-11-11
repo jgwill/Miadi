@@ -298,6 +298,8 @@ export function transcriptJobIo(deps: Pick<ApprovalDeps, "config" | "ledger" | "
     ...(deps.captions ? { captions: deps.captions } : {}),
     ...(deps.localTranscription ? { local: deps.localTranscription } : {}),
     log: (event) => logDecision(deps, event),
+    // Shared with the worker script, so no two processes run one review's job at once.
+    lockDir: join(deps.config.stateDir, "transcript-locks"),
     // A job's ending is a fact of its own, recorded in the event ledger on the review's trace (jgwill/Miadi#995).
     ...(deps.eventsDir ? { outcome: (job, receipt) => announceTranscriptOutcome(job, receipt, deps.eventsDir) } : {}),
   };

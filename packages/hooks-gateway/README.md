@@ -58,12 +58,15 @@ service's facts this way):
 - `receiveEnvelope(value, { ledger, publishers })` — the same validate, record, dispatch as `POST /events`, in
   process. A fact is recorded before it is dispatched. A redelivery of a fact whose dispatch did not finish
   dispatches it then, once; a redelivery of a dispatched fact runs nothing.
-- `JsonlLedger(dir)` — `GatewayLedger` in one append-only JSONL file. Several processes on the host may record
-  into the same folder: the first arrival of a fact is decided by creating `keys/<idempotency key>`
-  exclusively. A torn last line from a crash is skipped and kept on its own line.
+- `JsonlLedger(dir)` — `GatewayLedger` for several processes on one host. `keys/<idempotency key>` is the
+  fact: the whole first envelope, written to a temporary file and hard-linked to its name, so two writers
+  never both accept it and a key never exists without its fact. `ledger.jsonl` is the append-only history of
+  acceptances, duplicate deliveries and dispatches; a torn last line from a crash is skipped. A fact with no
+  dispatch in its history is dispatched by its next delivery.
 - `inboxPublisher(root, subscriptions)` — one folder per subscriber, one file per event named by its
-  idempotency key, written once. The subscriber takes what is in its folder. A broker publisher replaces it
-  later behind the same seam.
+  idempotency key, created whole in one atomic step. `.handed/<key>` remembers what was handed, so a fact is
+  not handed again after the subscriber took its file. A broker publisher replaces it later behind the same
+  seam.
 
 ## Infrastructure Shape
 
