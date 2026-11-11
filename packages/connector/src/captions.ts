@@ -27,7 +27,8 @@ export const TRANSCRIPT_WINDOW_MS = 72 * 3_600_000;
 
 export type CaptionsAnswer =
   | { state: "found"; text: string; language: string; track: string; words: number; first_ms: number; last_ms: number; duration_s?: number; fetched_at: string; kind?: CaptionKind; basis?: string; method?: TranscriptMethod; segments?: { start_ms: number; end_ms: number; text: string }[] }
-  | { state: "none_yet"; message?: string };
+  /** `absent`: the video has no usable caption track at all, as opposed to a track not made yet or a reader that failed. */
+  | { state: "none_yet"; message?: string; absent?: boolean };
 
 export type FetchCaptions = (videoId: string) => Promise<CaptionsAnswer>;
 
@@ -190,7 +191,7 @@ export function makeYoutubeCaptions(ytdlp: YtDlp = execYtDlp): FetchCaptions {
         return { state: "none_yet", message: "YouTube answered without the video's description of itself." };
       }
       const choice = chooseCaptionTrack(info);
-      if ("none" in choice) return { state: "none_yet", message: choice.none };
+      if ("none" in choice) return { state: "none_yet", message: choice.none, absent: true };
       await ytdlp(["--skip-download", choice.kind === "manual" ? "--write-subs" : "--write-auto-subs", "--sub-langs", choice.track, "--sub-format", "json3", "--output", "video.%(ext)s", url], dir);
       const file = readdirSync(dir).find((f) => f === `video.${choice.track}.json3`);
       if (!file) return { state: "none_yet", message: `YouTube lists the ${choice.track} track but has not produced it yet.` };
@@ -198,7 +199,7 @@ export function makeYoutubeCaptions(ytdlp: YtDlp = execYtDlp): FetchCaptions {
       const fetched_at = new Date().toISOString();
       const rendered = transcriptFromJson3(readFileSync(join(dir, file), "utf8"), { language: choice.language, fetched_at, kind: choice.kind, ...(duration_s ? { duration_s } : {}) });
       if (!rendered) return { state: "none_yet", message: "The caption track holds no words." };
-      if (scriptMismatch(rendered.text, choice.language)) return { state: "none_yet", message: `The ${choice.track} track is not written in ${choice.language}, so it is not stored as what the video's speaker said.` };
+      if (scriptMismatch(rendered.text, choice.language)) return { state: "none_yet", message: `The ${choice.track} track is not written in ${choice.language}, so it is not stored as what the video's speaker said.`, absent: true };
       return { state: "found", ...rendered, language: choice.language, track: choice.track, kind: choice.kind, basis: choice.basis, method: "youtube_captions", ...(duration_s ? { duration_s } : {}), fetched_at };
     } catch (error) {
       // A refusal or a timeout today may answer tomorrow, so it waits with the captions that are not there yet.

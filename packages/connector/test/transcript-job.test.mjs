@@ -271,13 +271,18 @@ test("#995 J5: captions that are not there wait with a schedule, and a window th
 
 test("#995 J6: local transcription is tried after missing captions, only where the source is released", async () => {
   const local = { ...found, text: "(Transcription made on this host)\n\n[00:01] words\n", track: "faster-whisper-base", method: "local_transcription", kind: "local" };
-  const none = { state: "none_yet", message: "no captions" };
+  const none = { state: "none_yet", message: "no captions", absent: true };
   const released = world({ readiness: "released_for_review", captions: none, local });
   const r = receiptOf(await released.ensure().done);
   assert.equal(r.state, "stored");
   assert.equal(r.method, "local_transcription");
   assert.equal(r.source, "local transcription (faster-whisper-base)");
   assert.equal(released.localCalls.length, 1);
+
+  // A reader that failed (a rate limit, a timeout) or a track not made yet waits: no audio is downloaded for it.
+  const transient = world({ readiness: "released_for_review", captions: { state: "none_yet", message: "HTTP Error 429: Too Many Requests" }, local });
+  assert.equal(receiptOf(await transient.ensure().done).state, "acquiring");
+  assert.equal(transient.localCalls.length, 0, "a failed captions reader does not start a local transcription");
 
   const unregistered = world({ captions: none, local });
   const u = receiptOf(await unregistered.ensure().done);
