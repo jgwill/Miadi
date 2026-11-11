@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { chooseCaptionTrack, makeYoutubeCaptions, scriptMismatch, TRANSCRIPT_RETRY_MS, TRANSCRIPT_WINDOW_MS } from "../dist/captions.js";
-import { ensureTranscript, jobOf, receiptOf, settleTranscriptJobs, sourceStatus, transcriptStatus } from "../dist/transcript-job.js";
+import { ensureTranscript, jobOf, missionAuthority, receiptOf, settleTranscriptJobs, sourceStatus, STALE_MS, transcriptStatus } from "../dist/transcript-job.js";
 import { current } from "../dist/records.js";
 import { Ledger } from "../dist/store.js";
 
@@ -222,7 +222,10 @@ test("#995 J4: a connector that stopped mid-job resumes it from the ledger, and 
   // A new process over the same file: no attempt is running there, so the settle pass resumes the job.
   const ledger2 = new Ledger(w.path);
   const io2 = { ...w.io, ledger: ledger2, captions: async () => found, service: w.svc };
-  const settled = await settleTranscriptJobs(io2);
+  // Another process's fresh attempt is left alone, so a worker running its own is not run twice ...
+  assert.deepEqual(await settleTranscriptJobs(io2), [], "an attempt whose last stage is seconds old may belong to another process");
+  // ... until it has been silent past the heartbeat, and at once on a start, when the stopped process is certainly gone.
+  const settled = await settleTranscriptJobs(io2, { resumeAll: true });
   assert.equal(settled.length, 1);
   const r = receiptOf(jobOf(ledger2.all(), REVIEW));
   assert.equal(r.state, "stored");
@@ -417,4 +420,37 @@ test("#995 J10: the review's versions and identity are never touched", async () 
   assert.doesNotMatch(sent, /\/versions|new_version|import_markdown/);
   const job = current(w.ledger.all()).find((r) => r.kind === "transcript_job");
   assert.deepEqual(job.refs.filter((x) => x.startsWith("miadi-review:")), [`miadi-review:${REVIEW}`]);
+});
+
+test("#995 J11: a worker acts under an approved mission that names the review, and the job records it", async () => {
+  const w = world({ readiness: "released_for_review" });
+  const mission = (o = {}) => ({ id: `run_request:${randomUUID()}`, kind: "run_request", created_at: new Date().toISOString(), actor, refs: [`miadi-review:${REVIEW}`], evidence_refs: [], approval_state: "approved", state: "in_progress", body: {}, completion_receipt: { decided_by: { name: "Guillaume" }, decided_at: "2026-11-11T01:06:35.269Z" }, ...o });
+  const ok = w.ledger.append(mission());
+  const covered = missionAuthority(w.ledger.all(), ok.id, REVIEW);
+  assert.equal(covered.ok, true);
+  assert.deepEqual(covered.authority, { basis: "approved_mission", mission: ok.id, version: 1, approved_by: "Guillaume", approved_at: "2026-11-11T01:06:35.269Z" });
+  const waiting = w.ledger.append(mission({ approval_state: "awaiting_approval" }));
+  assert.match(missionAuthority(w.ledger.all(), waiting.id, REVIEW).reason, /a person approves it before anything runs/);
+  const elsewhere = w.ledger.append(mission({ refs: ["miadi-review:00000000-0000-4000-8000-000000000000"] }));
+  assert.match(missionAuthority(w.ledger.all(), elsewhere.id, REVIEW).reason, /does not cover this review/);
+  assert.match(missionAuthority(w.ledger.all(), "run_request:nope", REVIEW).reason, /not a run or work proposal/);
+  const obs = w.ledger.append({ id: `observation:${randomUUID()}`, kind: "observation", created_at: new Date().toISOString(), actor, refs: [`miadi-review:${REVIEW}`], evidence_refs: [], body: {} });
+  assert.equal(missionAuthority(w.ledger.all(), obs.id, REVIEW).ok, false, "an observation is not an approval");
+
+  const job = await ensureTranscript(w.io, { review_id: REVIEW, video_id: VIDEO, actor: { person_id: "person:worker", name: "Miadi factory worker", client_id: "ensure-transcript.mjs" }, trigger: "worker", authority: covered.authority }).done;
+  assert.equal(receiptOf(job).state, "stored");
+  assert.deepEqual(job.body.authority, covered.authority);
+});
+
+test("#995 J12: an attempt that has written no stage for five minutes counts as abandoned, without a restart", async () => {
+  const w = world({ readiness: "released_for_review" });
+  w.io.captions = () => new Promise(() => {});
+  w.ensure();
+  await new Promise((r) => setImmediate(r));
+  const other = { ...w.io, ledger: new Ledger(w.path), captions: async () => found };
+  w.clock.t += STALE_MS - 1000;
+  assert.deepEqual(await settleTranscriptJobs(other), []);
+  w.clock.t += 2000;
+  assert.equal((await settleTranscriptJobs(other)).length, 1);
+  assert.equal(receiptOf(jobOf(other.ledger.all(), REVIEW)).state, "stored");
 });

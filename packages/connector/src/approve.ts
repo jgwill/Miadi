@@ -842,17 +842,18 @@ export function startTranscriptSettling(deps: ApprovalDeps): void {
   if (!deps.captions && !deps.localTranscription) return;
   // A job says when it tries again, so its pass looks every minute and acts only on a job that is due.
   let jobsBusy = false;
-  const jobPass = () => {
+  const jobPass = (resumeAll: boolean) => {
     if (jobsBusy) return;
     jobsBusy = true;
-    settleTranscriptJobs(transcriptJobIo(deps))
+    settleTranscriptJobs(transcriptJobIo(deps), { resumeAll })
       .catch((error) => logDecision(deps, { phase: "transcript", error: error instanceof Error ? error.message : String(error) }))
       .finally(() => {
         jobsBusy = false;
       });
   };
-  setTimeout(jobPass, 15_000).unref();
-  setInterval(jobPass, 60_000).unref();
+  // The first pass after a start resumes every job the stopped process left half done; later passes leave a fresh attempt to its own process.
+  setTimeout(() => jobPass(true), 15_000).unref();
+  setInterval(() => jobPass(false), 60_000).unref();
   if (!deps.captions) return;
   let busy = false;
   const pass = () => {
