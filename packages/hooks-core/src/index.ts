@@ -33,6 +33,25 @@ export {
   type IdempotencyParts
 } from "./envelope";
 
+// Service events: facts a service announces about its records (jgwill/Miadi#995)
+export {
+  REVIEW_SERVICE,
+  TRANSCRIPT_SERVICE,
+  REVIEW_CREATED_EVENT,
+  REVIEW_TRANSCRIPT_EVENTS,
+  REVIEW_EVENTS,
+  reviewTraceId,
+  deriveServiceIdempotencyKey,
+  normalizeReviewServiceEvent,
+  buildReviewCreatedEvent,
+  reviewCreatedOf,
+  buildReviewTranscriptEvent,
+  type ReviewEvent,
+  type ReviewTranscriptEvent,
+  type ReviewCreatedPayload,
+  type ReviewTranscriptPayload
+} from "./service-events";
+
 // Dependency wait contracts
 export {
   EPISODE_DEPENDENCY_AWAITING_EVENT,

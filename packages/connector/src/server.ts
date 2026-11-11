@@ -64,6 +64,8 @@ export interface ConnectorDeps {
   captions?: FetchCaptions;
   /** A transcription made on this host, tried for a released source whose captions are missing (jgwill/Miadi#995). */
   localTranscription?: FetchCaptions;
+  /** The event folder: the review.created facts this connector takes, and the ledger it announces outcomes in (jgwill/Miadi#995). */
+  eventsDir?: string;
   /** Person-token attempts allowed per address in 15 minutes on each sign-in form (default 30). */
   tokenAttemptsPerWindow?: number;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them (jgwill/Miadi#924). */
@@ -156,6 +158,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
     ...(deps.captions ? { captions: deps.captions } : {}),
     ...(deps.localTranscription ? { localTranscription: deps.localTranscription } : {}),
+    ...(deps.eventsDir ? { eventsDir: deps.eventsDir } : {}),
     log: deps.log,
     modelRouting: { adapter: deps.jevAdapter, env: deps.draftReviewEnv, fetchImpl: deps.fetchImpl, providersProbe: deps.providersProbe, modelOf: deps.modelOf },
   };

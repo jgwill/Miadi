@@ -46,7 +46,12 @@ export const CANONICAL_EVENTS = [
   "terminal.exec.approved",
   "terminal.exec.completed",
   "terminal.context.squashed",
-  "agent.handoff.created"
+  "agent.handoff.created",
+  // Service events: facts a service announces about its records (src/service-events.ts)
+  "review.created",
+  "review.transcript.stored",
+  "review.transcript.held",
+  "review.transcript.failed"
 ] as const;
 
 export type CanonicalEvent = (typeof CANONICAL_EVENTS)[number];

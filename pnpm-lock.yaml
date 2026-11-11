@@ -173,6 +173,12 @@ importers:
       '@miadi/github-actions':
         specifier: workspace:^
         version: link:packages/github-actions
+      '@miadi/hooks-core':
+        specifier: workspace:^
+        version: link:packages/hooks-core
+      '@miadi/hooks-gateway':
+        specifier: workspace:^
+        version: link:packages/hooks-gateway
       '@miadi/hooks-interpreter':
         specifier: workspace:*
         version: link:packages/hooks-interpreter
@@ -973,6 +979,12 @@ importers:
 
   packages/connector:
     dependencies:
+      '@miadi/hooks-core':
+        specifier: workspace:^
+        version: link:../hooks-core
+      '@miadi/hooks-gateway':
+        specifier: workspace:^
+        version: link:../hooks-gateway
       '@miadi/inquiry-weave':
         specifier: workspace:*
         version: link:../inquiry-weave
@@ -1116,8 +1128,8 @@ importers:
   packages/hooks-gateway:
     dependencies:
       '@miadi/hooks-core':
-        specifier: ^0.5.2
-        version: 0.5.2
+        specifier: workspace:^
+        version: link:../hooks-core
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

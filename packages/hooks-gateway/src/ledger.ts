@@ -13,6 +13,11 @@ export type LedgerEntry = {
   first_received_at: string;
   /** Delivery attempts observed for this idempotency key, first one included. */
   attempts: number;
+  /**
+   * false once recorded and until every publisher took it; absent for a ledger that does not track
+   * dispatch (the in-memory first slice publishes in the same call).
+   */
+  dispatched?: boolean;
 };
 
 export type LedgerRecordOutcome = {
@@ -24,6 +29,8 @@ export interface GatewayLedger {
   record(envelope: HookEventEnvelope, receivedAt: string): Promise<LedgerRecordOutcome>;
   get(idempotencyKey: string): Promise<LedgerEntry | undefined>;
   list(): Promise<LedgerEntry[]>;
+  /** Records that every publisher took the event; a ledger that does not track dispatch omits it. */
+  markDispatched?(idempotencyKey: string, at: string): Promise<void>;
 }
 
 export class MemoryLedger implements GatewayLedger {

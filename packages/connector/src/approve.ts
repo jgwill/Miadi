@@ -33,6 +33,7 @@ import { modelAttributes, routeModel, type ModelRoutingDeps } from "./claude-mod
 import { TRANSCRIPT_RETRY_MS, transcriptStep, type FetchCaptions, type TranscriptIo, type TranscriptReceipt } from "./captions.js";
 import { reviewTranscriptService, settleTranscriptJobs, type TranscriptJobIo } from "./transcript-job.js";
 import { settleTranscriptRequests } from "./transcript-intake.js";
+import { announceTranscriptOutcome, eventsDir, transcriptInbox } from "./review-events.js";
 import { ReviewClient } from "./reviews.js";
 import { sourceWordsOf } from "./source-words.js";
 import { canReadReading } from "./reading/privacy.js";
@@ -78,6 +79,8 @@ export interface ApprovalDeps {
   captions?: FetchCaptions;
   /** A transcription made on this host from the video's audio, tried for a released source whose captions are missing (jgwill/Miadi#995). */
   localTranscription?: FetchCaptions;
+  /** The event folder (`MIADI_EVENTS_DIR`, default /srv/miadi/events): the ledger of facts and this connector's inbox. Absent, no fact is taken or announced. */
+  eventsDir?: string;
   /** The link a named person decides a consent request on; set where the decision secret is held. */
   consentLink?: (recordId: string) => string;
   /** Where decision events go (default: one JSON line on stdout, the service journal); tests collect them. */
@@ -288,13 +291,15 @@ export function sourceWithheld(records: ConnectorRecord[], videoId: unknown): bo
 }
 
 /** What a transcript job needs from this connector: its ledger, the review service's transcript door and the readers. */
-export function transcriptJobIo(deps: Pick<ApprovalDeps, "config" | "ledger" | "fetchImpl" | "captions" | "localTranscription" | "log">): TranscriptJobIo {
+export function transcriptJobIo(deps: Pick<ApprovalDeps, "config" | "ledger" | "fetchImpl" | "captions" | "localTranscription" | "log" | "eventsDir">): TranscriptJobIo {
   return {
     ledger: deps.ledger,
     service: reviewTranscriptService(deps.config, deps.fetchImpl),
     ...(deps.captions ? { captions: deps.captions } : {}),
     ...(deps.localTranscription ? { local: deps.localTranscription } : {}),
     log: (event) => logDecision(deps, event),
+    // A job's ending is a fact of its own, recorded in the event ledger on the review's trace (jgwill/Miadi#995).
+    ...(deps.eventsDir ? { outcome: (job, receipt) => announceTranscriptOutcome(job, receipt, deps.eventsDir) } : {}),
   };
 }
 
@@ -855,12 +860,16 @@ export function startTranscriptSettling(deps: ApprovalDeps): void {
   // The first pass after a start resumes every job the stopped process left half done; later passes leave a fresh attempt to its own process.
   setTimeout(() => jobPass(true), 15_000).unref();
   setInterval(() => jobPass(false), 60_000).unref();
-  // The requests the review service sends for a review made on its site or API wait as files; a pass takes them every 15 seconds (jgwill/Miadi#995).
+  // The review.created facts the ingress hands to this connector's inbox; a pass takes them every 15 seconds (jgwill/Miadi#995).
   let intakeBusy = false;
   const intakePass = () => {
     if (intakeBusy) return;
     intakeBusy = true;
-    settleTranscriptRequests(transcriptJobIo(deps), { dir: join(deps.factoryDir ?? factoryDir(), "transcript-requests"), reviewUrl: deps.config.reviewUrl, ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}) })
+    if (!deps.eventsDir) {
+      intakeBusy = false;
+      return;
+    }
+    settleTranscriptRequests(transcriptJobIo(deps), { dir: transcriptInbox(deps.eventsDir), reviewUrl: deps.config.reviewUrl, ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}) })
       .catch((error) => logDecision(deps, { phase: "transcript", intake: true, error: error instanceof Error ? error.message : String(error) }))
       .finally(() => {
         intakeBusy = false;
