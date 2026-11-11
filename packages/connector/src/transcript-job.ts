@@ -162,6 +162,9 @@ const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 const clock = (io: Pick<TranscriptJobIo, "now">) => (io.now ?? Date.now)();
 const iso = (ms: number) => new Date(ms).toISOString();
 
+/** A job that waits three days keeps the last stages only, so its receipt does not grow with every retry. */
+const MAX_STAGES = 24;
+
 export const jobKey = (reviewId: string) => `transcript:${reviewId}`;
 const requested = (at: string, detail: string): JobStage => ({ stage: "requested", status: "completed", at, detail });
 
@@ -259,7 +262,7 @@ async function attempt(io: TranscriptJobIo, startJob: ConnectorRecord): Promise<
   const at = () => iso(clock(io));
   let r: TranscriptJobReceipt = { ...receiptOf(job)!, stages: [...receiptOf(job)!.stages] };
   const mark = (stage: StageName, status: JobStage["status"], detail?: string): void => {
-    r.stages = [...r.stages, { stage, status, at: at(), ...(detail ? { detail } : {}), attempt: r.attempts }].slice(-60);
+    r.stages = [...r.stages, { stage, status, at: at(), ...(detail ? { detail } : {}), attempt: r.attempts }].slice(-MAX_STAGES);
   };
   const save = (note?: string) => (job = commit(io, job, r, note));
   const fail = (failure: JobFailure, stage: StageName, note: string) => {
@@ -333,7 +336,10 @@ async function attempt(io: TranscriptJobIo, startJob: ConnectorRecord): Promise<
   save();
   let answer: CaptionsAnswer | undefined = io.captions ? await io.captions(r.video_id) : undefined;
   let usedLocal = false;
-  if ((!answer || answer.state !== "found") && io.local && source === "released") {
+  // The audio is downloaded and transcribed only when the video has no usable caption track. A reader that failed or a
+  // track not made yet waits and retries: a transient failure must not start sixteen minutes of work on this host.
+  const captionsAbsent = !io.captions || (answer?.state === "none_yet" && answer.absent === true);
+  if ((!answer || answer.state !== "found") && io.local && source === "released" && captionsAbsent) {
     mark("acquire", "waiting", `Captions: ${answer?.state === "none_yet" ? answer.message ?? "none yet" : "no reader"}. Trying local transcription.`);
     save();
     usedLocal = true;
@@ -451,7 +457,7 @@ export function ensureTranscript(io: TranscriptJobIo, input: EnsureInput): Ensur
     prior = receiptOf(job)!;
     // A person asking again starts a new window when the job failed or was held, because the cause is usually repaired.
     if (prior.state === "failed" || prior.state === "held") {
-      const next: TranscriptJobReceipt = { ...prior, state: "acquiring", phase: "requested", trigger: input.trigger, since: iso(now), stages: [...prior.stages, requested(iso(now), input.trigger)].slice(-60) };
+      const next: TranscriptJobReceipt = { ...prior, state: "acquiring", phase: "requested", trigger: input.trigger, since: iso(now), stages: [...prior.stages, requested(iso(now), input.trigger)].slice(-MAX_STAGES) };
       delete next.failure;
       delete next.next_attempt_at;
       job = commit(io, job, next);
@@ -463,7 +469,7 @@ export function ensureTranscript(io: TranscriptJobIo, input: EnsureInput): Ensur
     if (prior?.state === "stored") {
       const held = await io.service.state(input.review_id);
       if (held.status !== 200 || held.has_transcript) return start;
-      const next: TranscriptJobReceipt = { ...prior, state: "acquiring", phase: "requested", trigger: input.trigger, since: iso(clock(io)), stages: [...prior.stages, requested(iso(clock(io)), `${input.trigger} (the review service no longer holds the transcript this job stored)`)].slice(-60) };
+      const next: TranscriptJobReceipt = { ...prior, state: "acquiring", phase: "requested", trigger: input.trigger, since: iso(clock(io)), stages: [...prior.stages, requested(iso(clock(io)), `${input.trigger} (the review service no longer holds the transcript this job stored)`)].slice(-MAX_STAGES) };
       delete next.readback;
       return attempt(io, commit(io, start, next));
     }
