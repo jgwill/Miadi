@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { personFromNode, publicCredential } from "@medicine-wheel/community-identity";
 import { audit, credentials, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
+import { seatMetaOf } from "@/lib/research-participant";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -23,8 +24,13 @@ export async function POST(request: Request, context: RouteContext) {
     /* no body is fine */
   }
   try {
-    const person = personFromNode(await wheel().nodes.get(id));
+    const node = await wheel().nodes.get(id);
+    const person = personFromNode(node);
     if (!person) return NextResponse.json({ error: `No person ${id}` }, { status: 404 });
+    // A seat's every credential is bound to a grant (jgwill/Miadi#976).
+    if (seatMetaOf(node?.metadata)) {
+      return NextResponse.json({ error: "This is a Research Participant seat. Issue its credential as a grant: POST /api/identity/seats/<id>/grants" }, { status: 409 });
+    }
     const issued = await credentials().issue(person.id, `${label} (by ${gate.identity.person.name})`);
     await audit(gate.identity, "token.issued", { type: "token", id: issued.record.id }, { for: person.id, label: issued.record.label }, request);
     return NextResponse.json(

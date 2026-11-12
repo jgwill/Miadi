@@ -28,7 +28,13 @@ export const ROLE_LABELS: Record<Role, string> = {
 export type PersonStatus = "active" | "deactivated";
 /** `being`: what holds the seat, a person (`human`) or an agent (`agent`), jgwill/medicine-wheel#152. */
 export interface Person { id: string; name: string; role: Role; being?: "human" | "agent"; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; github_handle?: string; local_accounts?: { host: string; user: string }[]; grants?: string[]; role_permissions?: string[]; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
-export interface Me { person: Person; role_label: string; permissions: string[]; api_tier?: "write" | "read" | null; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string }[] }
+export interface Me { person: Person; role_label: string; permissions: string[]; api_tier?: "write" | "read" | null; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string }[]; seat?: SeatSelf; accountable_for?: SeatView[]; accountable_for_unavailable?: true }
+/** One grant of a Research Participant seat, as the seat routes show it (jgwill/Miadi#976). */
+export interface GrantView { id: string; credential_id: string; client_profile: { id: string; version: number; label: string; provider: string | null }; environment: string; audience: { ref: string; include_linked: boolean }[]; issued_by: string; issued_at: string; expires_at: string; state: "live" | "revoked" | "expired"; revoked_at?: string; last_used_at?: string }
+/** A Research Participant seat with its grants: who it is, what it holds, who answers for it. */
+export interface SeatView { seat: { id: string; name: string; status: string }; profile: { id: string; version: number; label?: string }; accountable_person?: { id: string; name: string | null }; grants: GrantView[] }
+/** What a seat's own who-am-I says of it. */
+export interface SeatSelf { profile: { id: string; version: number; label: string }; client_profile: { id: string; label: string; provider: string }; grant: { id: string; environment: string; audience: { ref: string; include_linked: boolean }[]; expires_at: string }; accountable_person: { id: string; name: string } }
 export interface Token { id: string; label: string; created_at: string; last_used_at?: string; revoked_at?: string }
 export type CircleType = "ongoing" | "seasonal" | "one_time";
 export interface CircleContainer { private_by_default: boolean; explicit_sharing_consent: boolean; hide_engagement_metrics: boolean }

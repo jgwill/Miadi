@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { circleFromNode, circlesOf, githubHandlePatch, normalizeGithubHandle, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { audit, cookieToken, effectivePermissions, personByEmail, personByGithubHandle, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
+import { audit, cookieToken, credentials as credentialStore, effectivePermissions, personByEmail, personByGithubHandle, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
-import { tierOfIdentity } from "@/lib/api-access";
+import { seatTier, tierOfIdentity } from "@/lib/api-access";
+import { grantView, grantsOfSeat, profileOf, seatMetaOf } from "@/lib/research-participant";
 
 export const runtime = "nodejs";
 
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   // `?anonymous=ok` is the site's own pages asking (`whoAmI`). Every other caller keeps its 401.
   const gate = await requireIdentity(request, { nobodyIsAnAnswer: new URL(request.url).searchParams.get("anonymous") === "ok" });
   if (gate.response) return gate.response;
-  const { person, credential, system } = gate.identity;
+  const { person, credential, system, participation } = gate.identity;
   try {
     // Circles come from the wheel. When it cannot be reached the answer still
     // says who you are, without circles: an outage must not read as signed out.
@@ -43,7 +44,20 @@ export async function GET(request: Request) {
         grants: gate.identity.grants ?? [],
         // What this token reaches across /api beyond /api/identity (lib/api-access.ts).
         // The shared tokens answer for themselves: writer writes, reader reads.
-        api_tier: system ? (system === "writer" ? "write" : "read") : await tierOfIdentity(gate.identity),
+        api_tier: system ? (system === "writer" ? "write" : "read") : participation ? seatTier(request) : await tierOfIdentity(gate.identity),
+        // A seat's profile, grant and the person who answers for it (jgwill/Miadi#976); the connector reads it.
+        ...(participation
+          ? {
+              seat: {
+                profile: { id: participation.profile.id, version: participation.profile.version, label: participation.profile.label, tools: participation.profile.tools, never: participation.profile.never },
+                client_profile: { id: participation.client_profile.id, version: participation.client_profile.version, label: participation.client_profile.label, provider: participation.client_profile.provider, observable: participation.client_profile.observable },
+                grant: { id: participation.grant.id, environment: participation.grant.environment, audience: participation.grant.audience, issued_at: participation.grant.issued_at, expires_at: participation.grant.expires_at },
+                accountable_person: participation.accountable,
+              },
+            }
+          : system
+            ? {}
+            : await accountableFor(person.id)),
         ...(credential ? { credential } : {}),
         ...(system ? { system } : {}),
         circles,
@@ -57,6 +71,32 @@ export async function GET(request: Request) {
     return cookie && cookie === presentedIdentityToken(request) ? withIdentityCookie(res, request, cookie) : res;
   } catch (err) {
     return wheelFailure(err, "identity/me");
+  }
+}
+
+/**
+ * The seats this person answers for, with their grants, for the "Seats I answer
+ * for" card. A wheel outage says so instead of failing who-am-I.
+ */
+async function accountableFor(personId: string): Promise<{ accountable_for: unknown[] } | { accountable_for_unavailable: true }> {
+  try {
+    const agents = await wheel().nodes.list({ type: "agent", limit: "all" });
+    const mine = agents.items.filter((n) => seatMetaOf(n.metadata)?.accountable_person_id === personId);
+    const out = [];
+    for (const node of mine) {
+      const seat = personFromNode(node);
+      const meta = seatMetaOf(node.metadata)!;
+      if (!seat) continue;
+      const used = new Map((await credentialStore().list(seat.id)).map((c) => [c.id, c.last_used_at]));
+      out.push({
+        seat: { id: seat.id, name: seat.name, status: seat.status },
+        profile: { ...meta.participation_profile, label: profileOf(meta.participation_profile.id, meta.participation_profile.version)?.label ?? meta.participation_profile.id },
+        grants: grantsOfSeat(seat.id).map((g) => grantView(g, used.get(g.credential_id))),
+      });
+    }
+    return { accountable_for: out };
+  } catch {
+    return { accountable_for_unavailable: true };
   }
 }
 

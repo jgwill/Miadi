@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, BarChart3, Circle as CircleIcon, FileText, Flame, MessageSquare, Settings, ShieldCheck, Users } from "lucide-react";
+import { Activity, BarChart3, Bot, Circle as CircleIcon, FileText, Flame, MessageSquare, Settings, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,6 +19,7 @@ import { ConfigPanel } from "@/components/admin/config-panel";
 import { AdminAnalytics } from "@/components/admin/analytics";
 import { PersonDetail } from "@/components/admin/person-detail";
 import { AccountProposals } from "@/components/admin/account-proposals";
+import { AdminSeats } from "@/components/admin/seats";
 import { DeliveryChoice, MintedInvitation } from "@/components/community/invitation-delivery";
 import { api, can, whoAmI, ROLE_GLYPH, ROLE_LABELS, ROLES, type Circle, type Me, type Minted, type Person, type Role, type Stats } from "@/lib/community/client";
 
@@ -149,9 +150,10 @@ export default function AdminPage() {
       )}
 
       <Tabs defaultValue="users">
-        <TabsList aria-label="Admin sections" className="grid w-full grid-cols-5">
+        <TabsList aria-label="Admin sections" className="grid w-full grid-cols-6">
           <TabsTrigger value="users" className="gap-1.5"><Users className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Users</span></TabsTrigger>
           <TabsTrigger value="circles" className="gap-1.5"><CircleIcon className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Circles</span></TabsTrigger>
+          <TabsTrigger value="seats" className="gap-1.5" aria-label="Seats"><Bot className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Seats</span></TabsTrigger>
           <TabsTrigger value="audit" className="gap-1.5"><FileText className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Audit</span></TabsTrigger>
           <TabsTrigger value="config" className="gap-1.5"><Settings className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Config</span></TabsTrigger>
           <TabsTrigger value="analytics" className="gap-1.5"><BarChart3 className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">Analytics</span></TabsTrigger>
@@ -203,6 +205,7 @@ export default function AdminPage() {
           </div>
         </TabsContent>
         <TabsContent value="circles" className="mt-4"><CircleManager meId={me!.person.id} refreshKey={refreshKey} onChanged={changed} /></TabsContent>
+        <TabsContent value="seats" className="mt-4"><AdminSeats refreshKey={refreshKey} /></TabsContent>
         <TabsContent value="audit" className="mt-4"><AuditTable refreshKey={refreshKey} /></TabsContent>
         <TabsContent value="config" className="mt-4"><ConfigPanel onSaved={changed} /></TabsContent>
         <TabsContent value="analytics" className="mt-4"><AdminAnalytics /></TabsContent>

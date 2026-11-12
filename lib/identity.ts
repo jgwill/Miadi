@@ -38,6 +38,17 @@ import { requireMiadiAuth } from "@/lib/api-gate";
 import { bearerToken, isWriterToken, readerToken } from "@/lib/api-tokens";
 import { wheel } from "@/lib/wheel";
 import { miadiRolePermissions, personGrantsOf } from "@/lib/community/permissions";
+import { connectorAttested } from "@/lib/connector-attestation";
+import {
+  clientProfileOf,
+  grantByCredential,
+  isLive,
+  profileOf,
+  seatMetaOf,
+  type ClientProfile,
+  type Grant,
+  type ParticipationProfile,
+} from "@/lib/research-participant";
 
 export const IDENTITY_COOKIE = "miadi_identity";
 
@@ -103,6 +114,19 @@ export interface Identity {
   system?: "writer" | "reader";
   /** Permissions given to this person alone, on top of their role (`lib/community/permissions.ts`). */
   grants?: string[];
+  /**
+   * Set when the caller is a Research Participant seat (jgwill/Miadi#976): the
+   * profile it holds, the grant its credential is bound to, and who answers for
+   * it. Such an identity has no permission and no API tier of its own.
+   */
+  participation?: SeatParticipation;
+}
+
+export interface SeatParticipation {
+  profile: ParticipationProfile;
+  client_profile: ClientProfile;
+  grant: Grant;
+  accountable: { id: string; name: string };
 }
 
 function systemIdentity(kind: "writer" | "reader"): Identity {
@@ -173,8 +197,48 @@ export async function identityFromToken(token: string): Promise<Identity | null>
     return null;
   }
   const identity: Identity = { person, credential: { id: record.id, label: record.label }, grants: personGrantsOf(node?.metadata) };
+  // A seat's credential opens something only with a live grant and a person who answers for it.
+  // It is never kept in lastKnown, so a seat fails closed while the wheel is out of reach.
+  const seat = seatMetaOf(node?.metadata);
+  const grant = grantByCredential(record.id);
+  if (seat || grant) {
+    const participation = seat && grant ? await participationOf(seat, grant, record.person_id) : null;
+    lastKnown.delete(record.id);
+    if (!participation) return null;
+    return { ...identity, grants: [], participation };
+  }
   lastKnown.set(record.id, identity);
   return identity;
+}
+
+/** The seat's participation, or null when its grant, profile, client profile or accountable person does not hold. */
+async function participationOf(seat: NonNullable<ReturnType<typeof seatMetaOf>>, grant: Grant, seatId: string): Promise<SeatParticipation | null> {
+  if (grant.seat_id !== seatId || !isLive(grant)) return null;
+  const profile = profileOf(seat.participation_profile.id, seat.participation_profile.version);
+  const client = clientProfileOf(grant.client_profile.id, grant.client_profile.version);
+  if (!profile || !client || !seat.accountable_person_id) return null;
+  const accountable = personFromNode(await wheel().nodes.get(seat.accountable_person_id));
+  // Only an active person answers for a seat; another seat cannot.
+  if (!accountable || accountable.status !== "active" || accountable.being === "agent") return null;
+  return { profile, client_profile: client, grant, accountable: { id: accountable.id, name: accountable.name } };
+}
+
+/**
+ * What a seat's identity may reach in Miadi: its own `GET /api/identity/me`,
+ * and reads the connector vouches for. Nothing else, whatever its role or a
+ * community grant says (participant-seat.spec.md, "The ceiling").
+ */
+export function seatMayPass(request: Request): boolean {
+  const method = request.method.toUpperCase();
+  if (method !== "GET" && method !== "HEAD") return false;
+  return new URL(request.url).pathname === "/api/identity/me" || connectorAttested(request);
+}
+
+function seatRefusal(): NextResponse {
+  return NextResponse.json(
+    { error: "A Research Participant seat reaches Miadi through the connector only", seat: true },
+    { status: 403, headers: { "cache-control": "no-store" } },
+  );
 }
 
 /**
@@ -195,6 +259,8 @@ const lastKnown = new Map<string, Identity>();
  * reached by the admin's `*`, a personal grant, or `MIADI_ROLE_PERMISSIONS`.
  */
 export async function may(identity: Identity, permission: Permission | string): Promise<boolean> {
+  // A seat holds no permission: its profile is its ceiling (jgwill/Miadi#976).
+  if (identity.participation) return false;
   if (identity.grants?.includes(permission)) return true;
   if (miadiRolePermissions(identity.person.role).includes(permission)) return true;
   const config: CommunityConfig = await communityConfig().get();
@@ -203,6 +269,7 @@ export async function may(identity: Identity, permission: Permission | string): 
 
 /** Everything this identity may do: its role's permissions with the community's grants, the Miadi ones its role holds, then its own. */
 export async function effectivePermissions(identity: Identity): Promise<string[]> {
+  if (identity.participation) return [];
   const fromRole = permissionsFor(identity.person.role, await communityConfig().get());
   return [...new Set([...fromRole, ...miadiRolePermissions(identity.person.role), ...(identity.grants ?? [])])];
 }
@@ -234,6 +301,7 @@ export async function requireIdentity(request: Request, options: { permission?: 
       ),
     };
   }
+  if (identity.participation && !seatMayPass(request)) return { response: seatRefusal() };
   if (options.permission && !(await may(identity, options.permission))) {
     return {
       response: NextResponse.json(
@@ -256,6 +324,7 @@ export async function requireReader(request: Request): Promise<Response | null> 
   const denied = requireMiadiAuth(request);
   if (!denied) return null;
   const who = await identityOf(request).catch(() => null);
+  if (who?.participation && !seatMayPass(request)) return seatRefusal();
   return who ? null : denied;
 }
 

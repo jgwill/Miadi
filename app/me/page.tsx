@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
+import { SeatsCard } from "@/components/community/seats-card";
 import { api, can, whoAmI, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
@@ -37,7 +38,8 @@ export default function MePage() {
     const r = await whoAmI();
     if (r.status === 401) { setStatus("anonymous"); setMe(null); return; }
     if (!r.ok) { setStatus("error"); setError(r.data.error ?? `HTTP ${r.status}`); return; }
-    if (!r.data.system) {
+    // A seat has no tokens of its own to list: its credentials are grants (jgwill/Miadi#976).
+    if (!r.data.system && !r.data.seat) {
       const t = await api<{ tokens: Token[] }>("/api/identity/tokens");
       if (t.ok) setTokens(t.data.tokens);
     }
@@ -141,11 +143,18 @@ export default function MePage() {
           <Button asChild size="sm"><a href={next}>Continue there</a></Button>
         </div>
       )}
+      {m.seat && (
+        <div className="mb-6 rounded-md border p-3 text-sm" role="status">
+          A Research Participant seat, answered for by <strong>{m.seat.accountable_person.name}</strong>, connected through {m.seat.client_profile.label}. It reaches Miadi through the connector only, until {new Date(m.seat.grant.expires_at).toLocaleDateString()}.
+        </div>
+      )}
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Profile</CardTitle><CardDescription>Your name is how the circle sees you. Your role is granted by an admin.</CardDescription></CardHeader>
           <CardContent>
-            {m.system ? (
+            {m.seat ? (
+              <p className="text-sm text-muted-foreground">A seat's name and profile are kept by an admin.</p>
+            ) : m.system ? (
               <p className="text-sm text-muted-foreground">A shared token has no profile. Bring yourself in from <OutsideLink href="/admin" className="underline">Admin</OutsideLink>, then sign in as yourself.</p>
             ) : (
               <form onSubmit={saveProfile} className="space-y-3">
@@ -179,7 +188,11 @@ export default function MePage() {
         </Card>
       </div>
 
-      {!m.system && (
+      {!m.system && !m.seat && (m.accountable_for?.length || m.accountable_for_unavailable) ? (
+        <div className="mb-6"><SeatsCard seats={m.accountable_for ?? []} unavailable={Boolean(m.accountable_for_unavailable)} onChanged={() => void load()} /></div>
+      ) : null}
+
+      {!m.system && !m.seat && (
         <Card>
           <CardHeader><CardTitle>My tokens</CardTitle><CardDescription>Each token is a door in your name. Issue one per device; revoke what you lose.</CardDescription></CardHeader>
           <CardContent className="space-y-4">

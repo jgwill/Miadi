@@ -40,6 +40,7 @@ import { mayDo, permissionsFor, ROLES, type CommunityConfig } from "@medicine-wh
 import { requireMiadiAuth } from "@/lib/api-gate";
 import { bearerToken, isReaderToken, isWriterToken } from "@/lib/api-tokens";
 import { communityConfig, cookieToken, identityFromToken, type Identity } from "@/lib/identity";
+import { connectorAttested } from "@/lib/connector-attestation";
 
 export type ApiTier = "write" | "read";
 
@@ -69,6 +70,8 @@ export async function tierOfRole(role: Role): Promise<ApiTier | null> {
  * personal grant: it stays with the role that carries `*`.
  */
 export async function tierOfIdentity(identity: Identity): Promise<ApiTier | null> {
+  // A Research Participant seat has no tier of its own (jgwill/Miadi#976): see seatTier.
+  if (identity.participation) return null;
   const fromRole = await tierOfRole(identity.person.role);
   if (fromRole) return fromRole;
   return identity.grants?.includes("read_public_api") ? "read" : null;
@@ -85,6 +88,15 @@ export async function apiTiers(): Promise<{ by_map: Record<Role, ApiTier | null>
 function isSafeMethod(method: string): boolean {
   const m = method.toUpperCase();
   return m === "GET" || m === "HEAD";
+}
+
+/**
+ * A seat reads through the connector and nothing else: the read tier on a
+ * GET or HEAD the connector vouches for, and no tier anywhere else. Write is
+ * never a seat's (participant-seat.spec.md, "The ceiling").
+ */
+export function seatTier(request: Request, method: string = request.method): ApiTier | null {
+  return connectorAttested(request) && isSafeMethod(method) ? "read" : null;
 }
 
 async function personFrom(token: string | null | undefined): Promise<Identity | null> {
@@ -107,9 +119,10 @@ async function personFrom(token: string | null | undefined): Promise<Identity | 
 export async function personAccess(request: Request, method: string = request.method): Promise<PersonAccess | null> {
   const header = bearerToken(request) ?? request.headers.get("x-miadi-token")?.trim() ?? null;
   const fromHeader = await personFrom(header);
-  if (fromHeader) return { identity: fromHeader, tier: await tierOfIdentity(fromHeader) };
+  if (fromHeader) return { identity: fromHeader, tier: fromHeader.participation ? seatTier(request, method) : await tierOfIdentity(fromHeader) };
   const fromCookie = await personFrom(cookieToken(request));
   if (!fromCookie) return null;
+  if (fromCookie.participation) return { identity: fromCookie, tier: null };
   const tier = await tierOfIdentity(fromCookie);
   return { identity: fromCookie, tier: tier === "write" && isSafeMethod(method) ? "read" : tier };
 }
