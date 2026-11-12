@@ -381,14 +381,17 @@ test("a capability row keeps its statement only within 55 words, and two files n
   assert.equal(kindOf("capability:draw-a-specification"), undefined);
 });
 
-test("a capability two repositories provide is one row with two providers and two provides edges", () => {
+test("a capability two repositories provide is a row for each, each speaking for its own, and two provides edges", () => {
   const ctx = (repository: string) => ({ repository, commit: "abc", observedBy: "test", observedAt: "2026-10-27T00:00:00Z" });
   const merged = mergeCapabilityRows([
     ...capabilityRows([{ kind: "skill", name: "chronicle-episode", path: "skills/a/SKILL.md" }], ctx("repository:jgwill/Miadi")),
     ...capabilityRows([{ kind: "skill", name: "chronicle-episode", path: "skills/b/SKILL.md" }], ctx("repository:jgwill/miadi-orchestration-kit")),
   ]);
-  assert.equal(merged.length, 1);
-  assert.deepEqual(merged[0].providedBy, ["repository:jgwill/Miadi", "repository:jgwill/miadi-orchestration-kit"]);
+  // @medicine-wheel/developer-repository-mapping 0.27.12 (N1): one repository's words are never shown as another's
+  assert.deepEqual(merged.map((r) => [r.nodeId, r.providedBy]), [
+    ["capability:skill-chronicle-episode", ["repository:jgwill/Miadi"]],
+    ["capability:skill-chronicle-episode", ["repository:jgwill/miadi-orchestration-kit"]],
+  ]);
   assert.deepEqual(providesEdges(merged).map((e) => [e.from, e.type, e.to]), [
     ["repository:jgwill/Miadi", "provides", "capability:skill-chronicle-episode"],
     ["repository:jgwill/miadi-orchestration-kit", "provides", "capability:skill-chronicle-episode"],
@@ -824,6 +827,28 @@ test("a capability's page reads its own repository's package, never a fork's of 
   } finally {
     if (saved === undefined) delete process.env.MIADI_REPOSITORY_PACKAGES;
     else process.env.MIADI_REPOSITORY_PACKAGES = saved;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+import { readCapabilities } from "../src/index";
+
+test("a host's rows for a fork do not hide the upstream's, and each page reads its own words (N1)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mapper-shared-"));
+  const saved = process.env.MIADI_REPOSITORY_CAPABILITIES;
+  try {
+    const file = join(dir, "capabilities.jsonl");
+    writeFileSync(file, JSON.stringify({ nodeId: "capability:package-miadi-inquiry-weave", name: "@miadi/inquiry-weave", statement: "Fork words.", status: "clear", providedBy: ["repository:someone/fork"], statedBy: "someone", statedAt: "2026-11-12T00:00:00Z", grounding: ["someone/fork@abc:packages/inquiry-weave/package.json"], revision: "affirmed", revisedBy: "someone", revisedAt: "2026-11-12T00:00:00Z" }) + "\n");
+    process.env.MIADI_REPOSITORY_CAPABILITIES = file;
+    const rows = readCapabilities().capabilities.filter((c) => c.nodeId === "capability:package-miadi-inquiry-weave");
+    assert.deepEqual(rows.map((r) => r.providedBy), [["repository:someone/fork"], ["repository:jgwill/Miadi"]]);
+    const upstream = findCapability({ owner: "jgwill", repo: "Miadi", kind: "package", name: "@miadi/inquiry-weave" });
+    assert.ok(upstream, "the upstream's page is still found");
+    assert.notEqual(upstream?.capability.statement, "Fork words.");
+    assert.equal(findCapability({ owner: "someone", repo: "fork", kind: "package", name: "@miadi/inquiry-weave" })?.capability.statement, "Fork words.");
+  } finally {
+    if (saved === undefined) delete process.env.MIADI_REPOSITORY_CAPABILITIES;
+    else process.env.MIADI_REPOSITORY_CAPABILITIES = saved;
     rmSync(dir, { recursive: true, force: true });
   }
 });
