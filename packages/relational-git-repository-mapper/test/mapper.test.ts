@@ -715,6 +715,11 @@ test("a commit changes the capabilities whose defining files it changed: a packa
     "a file counts for the deepest package folder; a version-and-ranges package.json and a lockfile define nothing; another repository's row is not read",
   );
   const weave = answer.capabilities.find((c) => c.name === "@miadi/weave")!;
+  assert.deepEqual(
+    answer.capabilities.map((c) => [c.name, c.version]),
+    [["weave", "1.1.0"], ["@miadi/weave", "1.1.0"], ["@miadi/weave-ui", undefined], ["miadi-project", undefined], ["weaving", undefined]],
+    "a package and a CLI carry the version their manifest names at the commit; a skill, and a manifest the commit does not hold, carry none",
+  );
   assert.deepEqual(weave.attribution, {
     statedBy: "@miadi/relational-git-repository-mapper",
     statedAt: "2026-11-10T22:00:00Z",
@@ -751,6 +756,7 @@ test("capabilitiesOfCommit reads the commit from a clone whose origin is its rep
     assert.equal(answer.repository, "repository:jgwill/Miadi", "the registry's spelling");
     assert.deepEqual(answer.files, ["packages/weave/src/cli.ts"]);
     assert.deepEqual(answer.capabilities.map((c) => c.address), ["miadi-capability://jgwill/Miadi/cli/weave", "miadi-capability://jgwill/Miadi/package/@miadi/weave"]);
+    assert.deepEqual(answer.capabilities.map((c) => c.version), ["1.0.0", "1.0.0"], "as read at the commit, from the clone");
     const root = capabilitiesOfCommit(`jgwill/Miadi@${run("rev-parse", "HEAD~1")}`, clone, { rows: ROWS });
     assert.deepEqual(root.files, ["packages/weave/package.json", "packages/weave/src/cli.ts"], "a root commit is read against nothing");
     assert.throws(() => capabilitiesOfCommit(`jgwill/other@${sha}`, clone, { rows: ROWS }), (e: unknown) => e instanceof CommitReadError && e.code === "clone-not-of-repository");

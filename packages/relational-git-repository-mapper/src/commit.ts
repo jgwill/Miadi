@@ -22,6 +22,8 @@ export interface CommitCapability {
   name: string;
   /** the files of the commit that define it */
   files: string[];
+  /** the version its package.json names at the commit (a CLI: the package that ships it); absent for a skill or when the manifest is unreadable there */
+  version?: string;
   /** the commit and its files; `revision` is `pending` until a person reads it */
   attribution: Attribution;
 }
@@ -77,6 +79,17 @@ export function changesOnlyVersions(before: string | undefined, after: string | 
   const a = manifestShape(before);
   const b = manifestShape(after);
   return a !== undefined && a === b;
+}
+
+/** The `version` a package.json text names, or undefined. */
+function manifestVersion(text: string | undefined): string | undefined {
+  if (text === undefined) return undefined;
+  try {
+    const v = (JSON.parse(text) as { version?: unknown }).version;
+    return typeof v === "string" && v.trim() ? v.trim() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The path a shipped row's grounding names (`owner/name@sha:<path>`), or undefined. */
@@ -179,11 +192,18 @@ export function changedCapabilities(input: ChangedCapabilitiesInput): Pick<Commi
   const at = input.at ?? new Date().toISOString();
   const by = input.by ?? "@miadi/relational-git-repository-mapper";
   const capabilities = [...changed.values()]
-    .map(({ row, kind, files }) => ({
+    .map(({ row, kind, files }) => {
+      // A package and a CLI are versioned by the manifest their row is grounded in, as it reads at the commit.
+      const manifest = kind === "skill" ? undefined : groundedPath(row);
+      const version = manifest && posix.basename(manifest) === "package.json" ? manifestVersion(input.read(manifest, "after")) : undefined;
+      return { row, kind, files, version };
+    })
+    .map(({ row, kind, files, version }) => ({
       address: capabilityAddress(provider(row), kind, row.name),
       nodeId: row.nodeId,
       kind,
       name: row.name,
+      ...(version ? { version } : {}),
       files: files.sort(),
       attribution: { statedBy: by, statedAt: at, grounding: [input.commit, ...files.sort().map((f) => `${input.commit}:${f}`)], revision: "pending" as const },
     }))
