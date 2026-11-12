@@ -24,6 +24,8 @@ export interface CommitCapability {
   files: string[];
   /** the version its package.json names at the commit (a CLI: the package that ships it); absent for a skill or when the manifest is unreadable there */
   version?: string;
+  /** true when the commit itself changed that version: it is the release this change shipped in, not an earlier one */
+  versionChanged?: boolean;
   /** the commit and its files; `revision` is `pending` until a person reads it */
   attribution: Attribution;
 }
@@ -42,7 +44,7 @@ export interface CommitCapabilities {
   capabilities: CommitCapability[];
 }
 
-export type CommitReadFailure = "not-a-commit-ref" | "clone-not-of-repository" | "commit-not-in-clone";
+export type CommitReadFailure = "not-a-commit-ref" | "clone-not-of-repository" | "commit-not-in-clone" | "merge-commit" | "not-on-origin";
 
 export class CommitReadError extends Error {
   constructor(
@@ -182,7 +184,8 @@ export function changedCapabilities(input: ChangedCapabilitiesInput): Pick<Commi
     const path = groundedPath(row);
     if (!path) continue;
     if (kind === "skill" && defining.includes(path)) add(row, "skill", path);
-    if (kind === "cli" && posix.basename(path) === "package.json") {
+    // A CLI's entry point lives in its package's folder: a commit that changed nothing there reads no manifest for it.
+    if (kind === "cli" && posix.basename(path) === "package.json" && defining.some((f) => inFolder(f, posix.dirname(path)))) {
       const entry = binEntry(input.read(path, "after") ?? input.read(path, "before"), row.name);
       if (!entry) continue;
       for (const candidate of entryCandidates(posix.dirname(path), entry)) if (defining.includes(candidate)) add(row, "cli", candidate);
@@ -195,15 +198,18 @@ export function changedCapabilities(input: ChangedCapabilitiesInput): Pick<Commi
     .map(({ row, kind, files }) => {
       // A package and a CLI are versioned by the manifest their row is grounded in, as it reads at the commit.
       const manifest = kind === "skill" ? undefined : groundedPath(row);
-      const version = manifest && posix.basename(manifest) === "package.json" ? manifestVersion(input.read(manifest, "after")) : undefined;
-      return { row, kind, files, version };
+      const isManifest = manifest !== undefined && posix.basename(manifest) === "package.json";
+      const version = isManifest ? manifestVersion(input.read(manifest, "after")) : undefined;
+      const versionChanged = isManifest && version !== undefined && manifestVersion(input.read(manifest, "before")) !== version;
+      return { row, kind, files, version, versionChanged };
     })
-    .map(({ row, kind, files, version }) => ({
+    .map(({ row, kind, files, version, versionChanged }) => ({
       address: capabilityAddress(provider(row), kind, row.name),
       nodeId: row.nodeId,
       kind,
       name: row.name,
       ...(version ? { version } : {}),
+      ...(versionChanged ? { versionChanged: true } : {}),
       files: files.sort(),
       attribution: { statedBy: by, statedAt: at, grounding: [input.commit, ...files.sort().map((f) => `${input.commit}:${f}`)], revision: "pending" as const },
     }))
@@ -221,7 +227,7 @@ export function remoteRepository(url: string): string | undefined {
 
 const git = (clone: string, args: string[]): string | undefined => {
   try {
-    return execFileSync("git", ["-C", clone, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
+    return execFileSync("git", ["-C", clone, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024, timeout: 15_000 });
   } catch {
     return undefined;
   }
@@ -232,14 +238,18 @@ export interface CommitCapabilitiesOptions {
   rows?: readonly CapabilityFacet[];
   by?: string;
   at?: string;
+  /** refuse a commit no `origin` remote-tracking branch holds: a local, amended or rebased-away commit is not what was pushed */
+  onOrigin?: boolean;
 }
 
 /**
  * The capability rows `owner/name@sha` changed, read from a local clone whose
  * `origin` is that repository. Read-only: `git remote get-url`, `rev-parse`,
  * `diff`, `show`. Never fetches. Throws {@link CommitReadError} when the ref is
- * not a commit ref, the clone's origin names another repository, or the clone
- * does not hold the commit.
+ * not a commit ref, the clone's origin names another repository, the clone
+ * does not hold the commit, the commit is a merge (against its first parent a merge
+ * counts everything it brought in as its own), or, with `onOrigin`, no `origin`
+ * remote-tracking branch holds it.
  */
 export function capabilitiesOfCommit(ref: string, clone: string, options: CommitCapabilitiesOptions = {}): CommitCapabilities {
   const rows = options.rows ?? readCapabilities().capabilities;
@@ -252,6 +262,11 @@ export function capabilitiesOfCommit(ref: string, clone: string, options: Commit
   }
   const sha = git(clone, ["rev-parse", "--verify", "--quiet", `${t.sha}^{commit}`])?.trim();
   if (!sha) throw new CommitReadError("commit-not-in-clone", `${clone} does not hold ${t.sha}`);
+  const parents = (git(clone, ["rev-list", "--parents", "-n", "1", sha]) ?? "").trim().split(/\s+/).slice(1);
+  if (parents.length > 1) throw new CommitReadError("merge-commit", `${sha} is a merge of ${parents.length} parents`);
+  if (options.onOrigin && !git(clone, ["for-each-ref", "--contains", sha, "--count=1", "--format=%(refname)", "refs/remotes/origin"])?.trim()) {
+    throw new CommitReadError("not-on-origin", `no origin branch holds ${sha}`);
+  }
   const parent = git(clone, ["rev-parse", "--verify", "--quiet", `${sha}^1`])?.trim();
   const listed = parent
     ? git(clone, ["diff", "--name-only", "--no-renames", parent, sha])

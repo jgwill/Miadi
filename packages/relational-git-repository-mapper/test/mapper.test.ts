@@ -716,6 +716,11 @@ test("a commit changes the capabilities whose defining files it changed: a packa
   );
   const weave = answer.capabilities.find((c) => c.name === "@miadi/weave")!;
   assert.deepEqual(
+    answer.capabilities.map((c) => [c.name, c.versionChanged]),
+    [["weave", true], ["@miadi/weave", true], ["@miadi/weave-ui", undefined], ["miadi-project", undefined], ["weaving", undefined]],
+    "the commit that moved a manifest's version says so: it is the release the change shipped in",
+  );
+  assert.deepEqual(
     answer.capabilities.map((c) => [c.name, c.version]),
     [["weave", "1.1.0"], ["@miadi/weave", "1.1.0"], ["@miadi/weave-ui", undefined], ["miadi-project", undefined], ["weaving", undefined]],
     "a package and a CLI carry the version their manifest names at the commit; a skill, and a manifest the commit does not hold, carry none",
@@ -734,6 +739,21 @@ test("a commit changes the capabilities whose defining files it changed: a packa
   assert.equal(changesOnlyVersions(JSON.stringify(MANIFEST), after({ dependencies: { zod: "^3.0.0", yaml: "^2.0.0" } })), false, "a new dependency is more than a range");
   assert.equal(changesOnlyVersions(JSON.stringify(MANIFEST), after({ bin: { weave: "dist/main.js" } })), false);
   assert.equal(changesOnlyVersions(undefined, JSON.stringify(MANIFEST)), false, "a new manifest defines a package");
+});
+
+test("a commit that changed nothing in a CLI's package folder reads no manifest for it", () => {
+  const reads: string[] = [];
+  const read = (path: string) => {
+    reads.push(path);
+    return JSON.stringify(MANIFEST);
+  };
+  const none = changedCapabilities({ repository: "repository:jgwill/Miadi", commit: "jgwill/Miadi@abc1234", files: ["docs/notes.md"], read, rows: ROWS });
+  assert.deepEqual(none.capabilities.map((c) => c.name), ["miadi-project"], "only the root package holds a docs file");
+  assert.deepEqual(reads.filter((p) => p !== "package.json"), [], "no CLI row had a manifest read for a commit that never touched its folder");
+  reads.length = 0;
+  const touched = changedCapabilities({ repository: "repository:jgwill/Miadi", commit: "jgwill/Miadi@abc1234", files: ["packages/weave/src/cli.ts"], read, rows: ROWS });
+  assert.ok(touched.capabilities.some((c) => c.name === "weave"));
+  assert.ok(reads.includes("packages/weave/package.json"));
 });
 
 test("capabilitiesOfCommit reads the commit from a clone whose origin is its repository, and refuses any other", () => {
@@ -759,6 +779,18 @@ test("capabilitiesOfCommit reads the commit from a clone whose origin is its rep
     assert.deepEqual(answer.capabilities.map((c) => c.version), ["1.0.0", "1.0.0"], "as read at the commit, from the clone");
     const root = capabilitiesOfCommit(`jgwill/Miadi@${run("rev-parse", "HEAD~1")}`, clone, { rows: ROWS });
     assert.deepEqual(root.files, ["packages/weave/package.json", "packages/weave/src/cli.ts"], "a root commit is read against nothing");
+    assert.throws(() => capabilitiesOfCommit(`jgwill/Miadi@${sha}`, clone, { rows: ROWS, onOrigin: true }), (e: unknown) => e instanceof CommitReadError && e.code === "not-on-origin", "a commit no origin branch holds is not what was pushed");
+    run("update-ref", "refs/remotes/origin/main", "HEAD");
+    assert.equal(capabilitiesOfCommit(`jgwill/Miadi@${sha}`, clone, { rows: ROWS, onOrigin: true }).files.length, 1, "once an origin branch holds it, it is read");
+    // A merge counts everything it brought in against its first parent, so it is not read as the agent's change.
+    const trunk = run("branch", "--show-current");
+    run("checkout", "-q", "-b", "side", "HEAD~1");
+    writeFileSync(join(clone, "packages", "weave", "src", "other.ts"), "export {};\n");
+    run("add", "-A");
+    run("commit", "-q", "-m", "side work");
+    run("merge", "-q", "--no-ff", "-m", "merge the trunk", trunk);
+    const merge = run("rev-parse", "--short=8", "HEAD");
+    assert.throws(() => capabilitiesOfCommit(`jgwill/Miadi@${merge}`, clone, { rows: ROWS }), (e: unknown) => e instanceof CommitReadError && e.code === "merge-commit");
     assert.throws(() => capabilitiesOfCommit(`jgwill/other@${sha}`, clone, { rows: ROWS }), (e: unknown) => e instanceof CommitReadError && e.code === "clone-not-of-repository");
     assert.throws(() => capabilitiesOfCommit("jgwill/Miadi@0000000", clone, { rows: ROWS }), (e: unknown) => e instanceof CommitReadError && e.code === "commit-not-in-clone");
     assert.throws(() => capabilitiesOfCommit("jgwill/Miadi", clone, { rows: ROWS }), (e: unknown) => e instanceof CommitReadError && e.code === "not-a-commit-ref");
