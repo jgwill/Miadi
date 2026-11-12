@@ -144,12 +144,14 @@ export function readCapabilities(
         issues.push({ severity: "error", file: source, line: index + 1, message: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") });
         return;
       }
-      const earlier = seen.get(parsed.data.nodeId);
+      // One row per capability and provider: two repositories with one id (a fork and its upstream) each keep their own words.
+      const key = `${parsed.data.nodeId}|${parsed.data.providedBy.map((p) => p.toLowerCase()).sort().join(",")}`;
+      const earlier = seen.get(key);
       if (earlier) {
-        issues.push({ severity: "warning", file: source, nodeId: parsed.data.nodeId, message: `${parsed.data.nodeId} is already read from ${earlier}; skipped` });
+        issues.push({ severity: "warning", file: source, nodeId: parsed.data.nodeId, message: `${parsed.data.nodeId} of ${parsed.data.providedBy.join(", ")} is already read from ${earlier}; skipped` });
         return;
       }
-      seen.set(parsed.data.nodeId, source);
+      seen.set(key, source);
       capabilities.push(parsed.data);
     });
   }
@@ -230,10 +232,9 @@ export function findCapability(
     const provider = c.providedBy.find((p) => p.toLowerCase() === repository);
     if (!provider) continue;
     // The provider's own reading: a fork, or another repository with a package of the same name, never speaks for it.
-    const { packages: all } = readPackages();
-    const own = all.find((p) => p.name === c.name && p.repository.toLowerCase() === repository);
-    const packages = all.filter((p) => p.name !== c.name || p === own);
-    const impact = kind === "package" && own ? impactOf(c.name, packages) : undefined;
+    const { packages } = readPackages();
+    const own = packages.find((p) => p.name === c.name && p.repository.toLowerCase() === repository);
+    const impact = kind === "package" && own ? impactOf(c.name, packages, undefined, { repository: own.repository }) : undefined;
     const related: RelatedCapability[] = [];
     const version = (v?: string) => (v ? { version: v } : {});
     if (impact) {
