@@ -23,6 +23,8 @@ const DEMOTED = "person-token-demoted-0123456789abcd";
 const UNREACHABLE = "person-token-miadi-down-0123456789";
 // Holds chronicle_foundations_read and nothing else: no API tier (jgwill/Miadi#905).
 const NARROW = "person-token-narrow-0123456789abcdef"
+// A participant as Miadi on gaia gives the role: no API tier at all, like a research-creator reading what is shared with them (jgwill/Miadi#1005).
+const PARTICIPANT = "person-token-participant-0123456789a";
 const PEOPLE = {
   [ADMIN]: { id: "person:guillaume", name: "Guillaume", role: "admin", api_tier: "write", permissions: ["*"] },
   [READER]: { id: "person:contributor", name: "A contributor", role: "participant", api_tier: "read", permissions: [] },
@@ -30,6 +32,7 @@ const PEOPLE = {
   [OTHER_ADMIN]: { id: "person:other-admin", name: "Another admin", role: "admin", api_tier: "write", permissions: ["*"] },
   [NOTIER]: { id: "person:guest", name: "A guest", role: "guest", api_tier: null, permissions: [] },
   [NARROW]: { id: "person:foundation-reader", name: "A foundation reader", role: "participant", api_tier: null, permissions: ["create_beats", "chronicle_foundations_read"] },
+  [PARTICIPANT]: { id: "person:participant", name: "A participant", role: "participant", api_tier: null, permissions: [] },
   [DEMOTED]: { id: "person:steward", name: "A steward", role: "admin", api_tier: "write", permissions: ["*"] },
 };
 const REVIEW = "4804bd57-7d6d-4d24-8863-31a59bdea7c9";
@@ -1351,7 +1354,10 @@ test("list_research_artifacts: the shelf as you may read it, searched, sorted an
   const other = await call(READER, "list_research_artifacts", {});
   assert.equal(other.data.items.some((i) => i.owner?.person_id === "person:second"), false);
   assert.equal((await call(READER, "list_research_artifacts", { scope: "all" })).data.error, "forbidden");
-  assert.equal((await call(NOTIER, "list_research_artifacts", {})).isError, true);
+  // No API tier: the shelf's rule decides, so they list their own folders (none), nothing of anyone else's (jgwill/Miadi#1005).
+  const guest = await call(NOTIER, "list_research_artifacts", {});
+  assert.equal(guest.isError, false, JSON.stringify(guest.data));
+  assert.deepEqual(guest.data.items, []);
   const whole = await call(ADMIN, "list_research_artifacts", { scope: "all", limit: 200 });
   assert.ok(whole.data.items.some((i) => i.artefact === one.data.body.artefact));
 
@@ -1431,6 +1437,86 @@ test("a shelf report shared with a circle or a person is read by them, and acces
   circlesDown = true;
   try {
     assert.equal((await read(READER)).data.error, "unavailable");
+  } finally {
+    circlesDown = false;
+    circleSeats.delete(CIRCLE);
+  }
+});
+
+test("a participant with no API tier reads what is shared with them through the connector, and nothing else (jgwill/Miadi#1005)", async () => {
+  const CIRCLE = "circle:1793405508847:notier";
+  circleSeats.set(CIRCLE, new Set(["person:participant"]));
+  const owner = { person_id: "person:guillaume", name: "Guillaume" };
+  const save = async (title) => {
+    const saved = await call(ADMIN, "save_research", { title, markdown: `# ${title}\n\nWritten for the shelf.\n` });
+    assert.equal(saved.isError, false, JSON.stringify(saved.data));
+    return saved.data.body.artefact;
+  };
+  const toThem = await save("Shared with the participant");
+  const toCircle = await save("Shared with their circle");
+  const notShared = await save("Not shared with them");
+  const share = (artefact, target) => shareResearchArtefact({ inquiryRoot: shelf.inquiryRoot, artefact, target, by: owner });
+  await share(toThem, { person_id: "person:participant", name: "A participant" });
+  await share(toCircle, { circle: CIRCLE, name: "Their circle" });
+  const read = (artefact) => call(PARTICIPANT, "read_research_artifact", { artefact });
+  try {
+    // Not shared with them: refused by the shelf's rule, not by a tier.
+    const refused = await read(notShared);
+    assert.equal(refused.data.error, "forbidden");
+    assert.match(refused.data.message, /not shared with you/);
+    assert.doesNotMatch(refused.data.message, /tier/);
+
+    // Shared with them directly, and through a circle they sit in: read.
+    const direct = await read(toThem);
+    assert.equal(direct.isError, false, JSON.stringify(direct.data));
+    assert.match(direct.data.text, /Written for the shelf/);
+    assert.deepEqual(direct.data.access.routes.map((r) => r.via), ["person"]);
+    const through = await read(toCircle);
+    assert.equal(through.isError, false, JSON.stringify(through.data));
+    assert.deepEqual(through.data.access.routes.map((r) => r.circle), [CIRCLE]);
+
+    // Listing: what is shared with them, their own (none), and never the whole shelf.
+    const shared = await call(PARTICIPANT, "list_research_artifacts", { scope: "shared" });
+    assert.equal(shared.isError, false, JSON.stringify(shared.data));
+    assert.deepEqual(shared.data.items.map((i) => i.artefact).sort(), [toThem, toCircle].sort());
+    assert.deepEqual((await call(PARTICIPANT, "list_research_artifacts", { scope: "mine" })).data.items, []);
+    const all = await call(PARTICIPANT, "list_research_artifacts", { scope: "all" });
+    assert.equal(all.data.error, "forbidden");
+    assert.match(all.data.message, /write tier/);
+
+    // Removed from the circle: the circle's report stops on the next read; the direct share stands.
+    circleSeats.get(CIRCLE).delete("person:participant");
+    assert.equal((await read(toCircle)).data.error, "forbidden");
+    assert.equal((await read(toThem)).isError, false);
+
+    // The two shelf tools are the only reads it opens: another read tool still needs the tier.
+    assert.equal((await call(PARTICIPANT, "list_records", {})).data.error, "forbidden");
+  } finally {
+    circleSeats.delete(CIRCLE);
+  }
+});
+
+test("the write tier is not refused a shelf folder when Miadi cannot read its circles; listing what is shared with it still says unavailable (jgwill/Miadi#1005)", async () => {
+  const CIRCLE = "circle:1793405508847:writetier";
+  circleSeats.set(CIRCLE, new Set(["person:guillaume"]));
+  const saved = await call(READER, "save_research", { title: "Theirs, shared with a circle", markdown: "# Theirs\n\nShared with a circle.\n" });
+  assert.equal(saved.isError, false, JSON.stringify(saved.data));
+  const name = saved.data.body.artefact;
+  await shareResearchArtefact({ inquiryRoot: shelf.inquiryRoot, artefact: name, target: { circle: CIRCLE, name: "A circle" }, by: { person_id: "person:contributor", name: "A contributor" } });
+  try {
+    // Readable: the route is named through the circle.
+    assert.equal((await call(ADMIN, "read_research_artifact", { artefact: name })).data.access.as, "shared");
+    circlesDown = true;
+    const read = await call(ADMIN, "read_research_artifact", { artefact: name });
+    assert.equal(read.isError, false, JSON.stringify(read.data));
+    assert.equal(read.data.access.as, "write_tier");
+    const all = await call(ADMIN, "list_research_artifacts", { scope: "all", limit: 200 });
+    assert.equal(all.isError, false, JSON.stringify(all.data));
+    assert.equal(all.data.items.find((i) => i.artefact === name)?.access.as, "write_tier");
+    assert.equal((await call(ADMIN, "list_research_artifacts", { scope: "shared" })).data.error, "unavailable");
+    // A reader below the write tier is still told the circles could not be read.
+    circleSeats.get(CIRCLE).add("person:participant");
+    assert.equal((await call(PARTICIPANT, "read_research_artifact", { artefact: name })).data.error, "unavailable");
   } finally {
     circlesDown = false;
     circleSeats.delete(CIRCLE);

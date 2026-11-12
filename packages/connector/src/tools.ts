@@ -325,7 +325,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   let viewer: MiadiPerson | undefined;
   /**
    * The signed-in person, held to Miadi's read tier unless the tool says
-   * otherwise: a person Miadi gives no API tier reaches only get_capabilities.
+   * otherwise: a person Miadi gives no API tier reaches get_capabilities,
+   * read_episode_file's foundation documents and the inquiry shelf's two reads,
+   * where the shelf's own rule decides (jgwill/Miadi#1005).
    */
   const who = (extra: Extra, minTier: "read" | "none" = "read") => {
     const found = personOf(extra);
@@ -2804,7 +2806,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (a: { scope?: "mine" | "shared" | "all"; query?: string; kind?: "report" | "folder" | "notes"; sort?: "newest" | "oldest" | "longest" | "title"; limit?: number; offset?: number }, extra) => {
-      const { person } = who(extra);
+      // No API tier needed: the shelf's own rule (shelfAccess) decides who reads what, and scope all stays the write tier's (jgwill/Miadi#1005).
+      const { person } = who(extra, "none");
       if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
       try {
         const { scope, query, kind, sort, limit, offset } = a;
@@ -2840,7 +2843,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (a: { artefact: string; file?: string; offset?: number; revision?: string; max_bytes?: number }, extra) => {
-      const { person } = who(extra);
+      // No API tier needed: a participant reads what is shared with them; shelfAccess decides (jgwill/Miadi#1005).
+      const { person } = who(extra, "none");
       if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
       const ref = a.artefact.trim();
       let name = ref.replace(/^inquiry-artefact:/, "");
@@ -3221,8 +3225,8 @@ export const TOOL_STATUS: Record<string, string> = {
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
   save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",
-  list_research_artifacts: "live (the shelf as you may read it: yours, what is shared with you or your circles, or every folder for the write tier; searched, sorted, paged)",
-  read_research_artifact: "live (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner, whom it is shared with, the members of a circle it is shared with, or Miadi's write tier)",
+  list_research_artifacts: "live, no API tier needed (the shelf as you may read it: yours, what is shared with you or your circles, or every folder for the write tier; searched, sorted, paged)",
+  read_research_artifact: "live, no API tier needed (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner, whom it is shared with, the members of a circle it is shared with, or Miadi's write tier)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
   show_decisions: "live (cards in the conversation; deciding on them needs the write tier and the miadi:approve sign-in)",
   decide_request: "card only: the person's click on a decisions card; not offered to the assistant",
