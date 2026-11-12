@@ -16,6 +16,10 @@
       "types": "./dist/records.d.ts",
       "import": "./dist/records.js"
     },
+    "./capabilities": {
+      "types": "./dist/capabilities.d.ts",
+      "import": "./dist/capabilities.js"
+    },
     "./research-digest": {
       "types": "./dist/research-digest.d.ts",
       "import": "./dist/research-digest.js"
@@ -54,6 +58,7 @@
     "@miadi/hooks-gateway": "workspace:^",
     "@miadi/inquiry-weave": "workspace:*",
     "@miadi/node-service-kit": "workspace:*",
+    "@miadi/relational-git-repository-mapper": "workspace:^",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "express": "^5.2.1",
     "express-rate-limit": "^8.2.1",

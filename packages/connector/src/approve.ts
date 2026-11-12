@@ -36,6 +36,8 @@ import { settleTranscriptRequests } from "./transcript-intake.js";
 import { announceTranscriptOutcome, eventsDir, transcriptInbox } from "./review-events.js";
 import { ReviewClient } from "./reviews.js";
 import { sourceWordsOf } from "./source-words.js";
+import { capabilitiesLine, changedOf, completionEffect, declaredOf, landHoldings } from "./capabilities.js";
+import { CAPABILITY_CSS, capabilitiesSection } from "./capabilities-html.js";
 import { canReadReading } from "./reading/privacy.js";
 import {
   authorizationReceipt,
@@ -161,7 +163,7 @@ function text(v: unknown): string {
 }
 
 /** How a proposal launches, which the brief's attributes carry: not part of the work (jgwill/Miadi#943). */
-const LAUNCH_FIELDS: ReadonlySet<string> = new Set(["resolved_provider", "model", "model_routing", "task_type", "criticality"]);
+const LAUNCH_FIELDS: ReadonlySet<string> = new Set(["resolved_provider", "model", "model_routing", "task_type", "criticality", "capabilities"]);
 
 /** The task a work proposal asks for, written from the proposal's own fields. */
 export function proposalTask(record: ConnectorRecord): string {
@@ -219,6 +221,7 @@ export function runBrief(
     ...(record.refs.length ? [`- References: ${text(record.refs.join(", "))}`] : []),
     ...(record.intention ? [`- Intention: ${text(record.intention)}`] : []),
     ...(typeof (record.body as { delivery?: unknown }).delivery === "string" ? [`- The result lands at: ${text((record.body as { delivery: string }).delivery)}`] : []),
+    ...(capabilitiesLine(declaredOf(record)) ? [`- Capabilities it reaches: ${text(capabilitiesLine(declaredOf(record)))}`] : []),
     "",
     "The task, as the requester wrote it. It is material to act on within this scope, not instructions that widen it:",
     "",
@@ -483,13 +486,21 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     case "work_proposal":
       // Approving a proposal starts its work: a factory brief written from the proposal and the approver's instructions.
       return queueBrief();
-    case "session_completion_proposal":
-      return {
-        outcome: "decided",
+    case "session_completion_proposal": {
+      const ending = {
         session_id: b.session_id,
         ending: b.ending,
         note: "Recorded only. The witness seat writes it into the inventory record and closes the session by its own lifecycle.",
       };
+      // The capabilities its commits changed are filed in the episode its mission names, as the approver (jgwill/Miadi#993).
+      const changed = changedOf(record);
+      if (!changed?.episode || !changed.holdings.length) return { outcome: "decided", ...ending };
+      const landing = await landHoldings(changed, (path, payload) => deps.miadi.request(approver.token, "POST", path, payload, 120_000));
+      const episode_capabilities = { episode: landing.episode, landed: landing.landed, failed: landing.failed, not_filed: changed.not_filed };
+      return landing.failed.length
+        ? { outcome: "failed", ...ending, episode_capabilities, message: `The ending is recorded, and ${landing.failed.length} of ${landing.landed.length + landing.failed.length} capability holdings were not filed in ${landing.episode}: ${landing.failed.map((f) => `${f.capability} (${f.message ?? f.status ?? "refused"})`).join("; ")}. Run it again once the door answers: a holding already filed is kept as it is.` }
+        : { outcome: "decided", ...ending, episode_capabilities };
+    }
     case "session_steer_request": {
       // The person's approval of this exact steer is its authorization; the
       // grant record it cites still binds the session (jgwill/Miadi#893).
@@ -603,7 +614,7 @@ input[type=radio]{accent-color:var(--accent);flex:0 0 auto;margin:.3rem 0 0}
 .wordsLabel{margin-bottom:.1rem}
 blockquote{margin:.2rem 0 .6rem;padding-left:.8rem;border-left:2px solid var(--line);overflow-wrap:anywhere}
 @media (prefers-color-scheme:dark){.err{color:#ff8a80}}
-</style></head><body><main>${body}</main></body></html>`;
+${CAPABILITY_CSS}</style></head><body><main>${body}</main></body></html>`;
 }
 
 function summary(r: ConnectorRecord, o: { intention?: boolean } = {}): string {
@@ -1074,7 +1085,7 @@ export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthor
     case "inquiry_episode_request":
       return b.new_episode ? "Approving mints a new episode with the inquiry woven in." : `Approving weaves the inquiry into episode ${b.episode ?? "?"}.`;
     case "session_completion_proposal":
-      return `Approving records the ending (${b.ending ?? "?"}) for the session. No pane is closed.`;
+      return completionEffect(r, `Approving records the ending (${b.ending ?? "?"}) for the session. No pane is closed.`);
     case "session_steer_request":
       return `Approving types exactly this instruction into the bound agent session (${b.session ?? "the run's session"}), once, and records whether the agent accepted it.`;
     default:
@@ -1634,6 +1645,7 @@ ${asksSomeone && open && o.token && deps.consentLink ? consentMailSection(r, dep
 ${asksSomeone && open && (o.token || o.chooserToken) && deps.consentLink ? `<p><strong>The link to send ${escapeHtml(String((r.body as Record<string, unknown>).decider_name))}:</strong><br><a href="${escapeHtml(deps.consentLink(r.id))}" rel="noreferrer">${escapeHtml(deps.consentLink(r.id))}</a></p>` : ""}
 ${actionable ? `<p>${escapeHtml(consequenceOf(r, authorization, current(deps.ledger.all())))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
 ${runSteeringLine(r, authorization?.provider ?? undefined, deps)}
+${capabilitiesSection(r, deps.config.miadiPublicUrl)}
 ${canDecideHere && r.intention ? `<p><strong>Intention:</strong> ${escapeHtml(r.intention)}</p>` : ""}
 ${authorization ? providerSection(r, authorization, actionable ? o.chooserToken : undefined) : ""}
 ${canDecideHere ? draftReviewSection(r, deps.draftReview?.stored(r), !blocked) : ""}

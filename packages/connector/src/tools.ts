@@ -83,6 +83,7 @@ import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steerin
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
+import { capabilitiesInput, clonesFromEnv, readChangedCapabilities, resolveCapabilities, type DeclaredCapability } from "./capabilities.js";
 import { factoryDir as defaultFactoryDir } from "./queue-state.js";
 import { join } from "node:path";
 import { readingScope, canonicalVideo, suppliedDialogue } from "./reading/contract.js";
@@ -152,6 +153,8 @@ export interface ToolContext {
   draftReview?: DraftReviewService;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
+  /** Where a repository's clone lives on this host, for reading the commits of a completion (jgwill/Miadi#993). Default: MIADI_CONNECTOR_CLONES, then the service's own checkout for jgwill/Miadi. */
+  clones?: (repository: string) => string | undefined;
 }
 
 type Extra = { authInfo?: AuthInfo };
@@ -233,6 +236,23 @@ const personWordsField = z.string().min(1).max(4000).optional().describe("The pe
 /** Refs with the declared primary issue first, never duplicated. */
 function withPrimary(refs: string[], primary: string | undefined): string[] {
   return primary ? [primary, ...refs.filter((r) => r !== primary)] : refs;
+}
+
+/**
+ * What a mission names, resolved against the registry before anything is stored: an address the
+ * registry does not hold is refused by name (brings-into-being may name one with no row yet), and one
+ * refusal stores nothing (jgwill/Miadi#993).
+ */
+function declareCapabilities(input: ReadonlyArray<{ address: string; relation: "uses" | "revises" | "brings-into-being" }>): DeclaredCapability[] {
+  const { declared, refused } = resolveCapabilities(input);
+  if (refused.length) {
+    throw new ToolRefusal(
+      refused.every((r) => r.code === "not_in_registry") ? "unknown_capability" : "invalid_capability",
+      `${refused.map((r) => r.message).join(" ")} Nothing was stored.`,
+      { refused },
+    );
+  }
+  return declared;
 }
 
 /**
@@ -1815,6 +1835,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         repo: z.string().max(120).optional(),
         delivery: deliveryField,
         person_words: personWordsField,
+        capabilities: capabilitiesInput.optional(),
         ...launchModelFields,
         ...base,
       },
@@ -1828,6 +1849,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (resolution.state !== "ok") return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded; the proposal is unstarted." };
       const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
+      const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
       const r = append("work_proposal", person, auth, {
         circle: a.circle,
         refs: withPrimary(a.refs, a.primary_issue),
@@ -1847,6 +1869,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
           ...(a.delivery ? { delivery: a.delivery } : {}),
           ...(a.person_words ? { person_words: a.person_words } : {}),
+          ...(capabilities ? { capabilities } : {}),
         },
       });
       return { ...r, approval_url: approvalUrl(r.id), draft_review: await draftReviewOf(r) };
@@ -1933,6 +1956,17 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       requireContribute(auth);
       const id = a.session_id.replace(/^session:/, "");
       const startedAt = new Date().toISOString();
+      // The capabilities its commits changed, read from the commits themselves and set against what the mission declared (jgwill/Miadi#993).
+      let changedCapabilities: ReturnType<typeof readChangedCapabilities>;
+      if (a.result?.outputs?.length) {
+        try {
+          const mission = a.mission ? all().find((x) => x.id === a.mission) : undefined;
+          changedCapabilities = readChangedCapabilities({ outputs: a.result.outputs, sessionId: id, ...(mission ? { mission } : {}), ...(a.mission ? { missionId: a.mission } : {}), clones: ctx.clones ?? clonesFromEnv() });
+        } catch {
+          // A registry or a clone that cannot answer never refuses the ending: it is stored without the reading.
+          changedCapabilities = undefined;
+        }
+      }
       const r = append("session_completion_proposal", person, auth, {
         circle: "continuity",
         refs: a.mission ? [`session:${id}`, a.mission] : [`session:${id}`],
@@ -1945,6 +1979,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           reason: a.reason,
           ...(a.mission ? { mission: a.mission } : {}),
           ...(a.result ? { result: a.result } : {}),
+          ...(changedCapabilities ? { changed_capabilities: changedCapabilities } : {}),
           // Set by the connector, never by the caller: a result is verified only when the write tier submits it (#922 R3).
           submitted_with_tier: person.api_tier ?? null,
         },
@@ -2047,6 +2082,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         primary_issue: primaryIssue,
         delivery: deliveryField,
         person_words: personWordsField,
+        capabilities: capabilitiesInput.optional(),
         session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("An existing tmux session to hand it to, or a name for a new one."),
         cwd: z.string().max(300).optional().describe("Working folder for a new session (default: the factory runner's defaultCwd on the host)."),
         provider: z
@@ -2080,6 +2116,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
+      const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
       const r = append("run_request", person, auth, {
         circle: a.circle,
         refs: withPrimary(a.refs, a.primary_issue),
@@ -2100,6 +2137,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
           ...(a.delivery ? { delivery: a.delivery } : {}),
           ...(a.person_words ? { person_words: a.person_words } : {}),
+          ...(capabilities ? { capabilities } : {}),
           ...(a.steering ? { steering: a.steering } : {}),
         },
       });
@@ -2165,6 +2203,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             primary_issue: primaryIssue,
             delivery: deliveryField,
             person_words: personWordsField,
+            capabilities: capabilitiesInput.optional().describe("The whole new list of capabilities the mission reaches, replacing the old one; an empty list names none. Each address is checked as request_authorized_run checks it."),
             session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional(),
             cwd: z.string().max(300).optional(),
             provider: z.enum(["codex", "pi", "copilot", "claude"]).optional().describe("Verified installed on the connector host again, as request_authorized_run does."),
@@ -2219,6 +2258,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       if (c.primary_issue !== undefined) body.primary_issue = c.primary_issue;
       for (const k of ["delivery", "person_words"]) if (c[k] !== undefined) body[k] = c[k];
+      if (c.capabilities !== undefined && (live?.kind === "run_request" || live?.kind === "work_proposal")) {
+        const declared = c.capabilities.length ? declareCapabilities(c.capabilities) : [];
+        if (declared.length) body.capabilities = declared;
+        else delete body.capabilities;
+      }
       const nextRefs = withPrimary(c.refs ?? live?.refs ?? [], c.primary_issue ?? (body.primary_issue as string | undefined));
       let record: ConnectorRecord;
       try {
