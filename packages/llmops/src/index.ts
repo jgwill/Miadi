@@ -11,7 +11,9 @@
  * a delayed step's session reference, and the service over the first
  * provider. It builds on `@miadi/tracing` and `@miadi/tracing-langfuse`.
  * 0.3.0 reads the labels a prompt reference carries and recognises the
- * factory's `creative-ready` (`./labels.js`).
+ * factory's `creative-ready` (`./labels.js`). 0.4.0 reads where a host keeps
+ * each domain's keys (`@miadi/llmops/keys`, Node only, not exported here so a
+ * browser bundle never imports `node:fs`).
  *
  * Ref: jgwill/Miadi#824, jgwill/Miadi#769. Vocabulary:
  * `miadi-foundation:tracing-provider-vocabulary/vocabulary.md`.

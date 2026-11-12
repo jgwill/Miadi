@@ -108,6 +108,50 @@ promptLabelsOf({ labels: ["production", "creative-ready"] })  // ["production", 
 isCreativeReady({ label: "creative-ready" })                   // true, an episode's tracing entry
 ```
 
+## Access to the tracing domains on a host (0.4.0)
+
+Each domain is one Langfuse project, reached with three keys:
+`<DOMAIN>_LANGFUSE_PUBLIC_KEY`, `_SECRET_KEY` and `_BASE_URL`, for `CEREMONY`, `CREATIVE` and `ENG`.
+The keys are secrets of the person or seat that uses them, so they live at user level, one file per
+user (decided 2026-11-12, jgwill/Miadi#824):
+
+```text
+~/.config/miadi/tracing.env     mode 0600, beside the other per-user files in ~/.config/miadi/
+```
+
+They are never kept in `/etc/miadi/miadi.env`. That file comes from the `miadi-config` deb, every
+user can read it, and its own header rules out secrets. A value is taken from the first place that has it:
+
+1. the environment
+2. the file named by `$MIADI_TRACING_ENV`
+3. `~/.config/miadi/tracing.env`
+4. `$MIADI_SRC/.env`, where the keys lived before 2026-11-12, so a host that has not moved still reads
+
+Files are read as literal `KEY=VALUE` lines, never sourced. `@miadi/llmops/keys` (Node only) holds the
+reading: `loadTracingEnv()` fills the environment for `createLlmopsService({ env })` or a child
+process, `domainKeyStates()` says where each name came from without its value, and
+`langfuseEnvFor(domain)` gives a domain's keys under the names the provider's SDK and coaia read.
+`miadi-run` and `scripts/tracing-domain.sh` read the same file in the same order.
+
+On a new host, for each user that traces:
+
+```bash
+npx @miadi/llmops domains --init      # writes ~/.config/miadi/tracing.env with the nine names, mode 0600, never overwrites
+$EDITOR ~/.config/miadi/tracing.env   # one key pair per project: Project Settings > API Keys
+npx @miadi/llmops domains --check     # one JSON line per domain: where each key came from, and the project it reaches
+```
+
+`domains` exits 1 while a domain lacks a key or, with `--check`, does not reach its project, and warns
+when the file can be read by others. To run any Langfuse client as one domain:
+
+```bash
+npx @miadi/llmops env eng -- coaia fuse prompts list
+```
+
+A project key reads and writes its project's traces, prompts, datasets, scores and evaluation rules.
+It cannot read the organization's export settings (`/api/public/integrations/blob-storage` asks for an
+organization-scoped key), and no file here holds one.
+
 ## Left for later
 
 - **Ceremonial prompts around the Author's Desk, Creative prompts from its surface** (Q4, answered
