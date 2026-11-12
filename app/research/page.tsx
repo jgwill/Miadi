@@ -20,9 +20,10 @@ import Link from "next/link"
 import {
   ArrowUpRight, Ban, BookOpen, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, ClipboardList, Compass, Copy, Eye, EyeOff, FilePlus2, FileText, Files, FolderOpen,
   ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Inbox, Layers, LayoutGrid, LibraryBig, Link2, ListTree, Rows3, Ruler, Shapes, LoaderCircle, Lock, LogOut, Megaphone, MessageCircleQuestion, PencilLine, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, Send, ShieldCheck, ShieldAlert, SquareTerminal,
-  KeyRound, ListPlus, Mail, Share2, Target, TriangleAlert, Undo2, UserMinus, UserPlus, UserRound, Users, Video, Waves, Waypoints, X, type LucideIcon,
+  KeyRound, ListPlus, Mail, Package, Share2, Target, Terminal, TriangleAlert, Undo2, UserMinus, UserPlus, UserRound, Users, Video, Waves, Waypoints, X, CircleMinus, type LucideIcon,
 } from "lucide-react"
-import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShareRoute, ShelfListing } from "@/lib/research"
+import type { CapabilityChip, ChangedView, Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShareRoute, ShelfListing } from "@/lib/research"
+import { ROW, ROW_CLASS } from "@/app/chronicle/components/Reference"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { readableMarkdown } from "@/lib/research-digest"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
@@ -323,6 +324,127 @@ function DetailValue({ label, text }: { label: string; text: string }) {
   return <RichText text={shortIds(text)} clamp={500} />
 }
 
+/**
+ * A capability as the signature's outbound row: its kind's icon, the name in the accent because it is the
+ * link, its relation and what a revision reaches beneath it, the arrow at the right edge (jgwill/Miadi#993).
+ * It opens in a new tab, as the arrow says, so the words typed in this decision stay where they are. A
+ * capability the registry holds no row for opens nothing: its row has no link and no arrow.
+ */
+function CapabilityRow({ chip, how }: { chip: CapabilityChip; how?: Array<string | { strong: string }> }) {
+  const Kind = chip.kind === "cli" ? Terminal : chip.kind === "skill" ? BookOpen : Package
+  const facts = how ?? [chip.relation.replace(/-/g, " ")]
+  const said = [chip.kind, ...facts.map((f) => (typeof f === "string" ? f : f.strong)), ...(chip.in_registry ? [] : ["no row yet"]), ...(chip.dependents !== undefined ? [`${chip.dependents} ${chip.dependents === 1 ? "dependent" : "dependents"}`] : [])]
+  const inner = (
+    <>
+      {glyph(Kind, PALETTE.textDim)}
+      <span style={{ display: "flex", flexDirection: "column", flex: "1 1 auto", minWidth: 0, padding: "3px 0" }}>
+        <span style={{ fontFamily: FONT_MONO, fontSize: 13, color: chip.in_registry ? PALETTE.accent : PALETTE.textDim, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{chip.name}</span>
+        <span className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.faint }}>
+          <span>{chip.kind}</span>
+          {facts.map((f) => (typeof f === "string" ? <span key={f} style={{ color: PALETTE.textDim }}>{f}</span> : <span key={f.strong} style={{ color: PALETTE.text, fontWeight: 700 }}>{f.strong}</span>))}
+          {!chip.in_registry && <span>no row yet</span>}
+          {chip.dependents !== undefined && <span>{chip.dependents} {chip.dependents === 1 ? "dependent" : "dependents"}</span>}
+        </span>
+      </span>
+    </>
+  )
+  if (!chip.in_registry) return <div className={ROW_CLASS} title={chip.address} style={{ ...ROW, color: PALETTE.text }}>{inner}</div>
+  return (
+    <a href={chip.route} target="_blank" rel="noreferrer" className={`${ROW_CLASS} miadi-press`} title={chip.address} aria-label={`${chip.name}, ${said.join(", ")}: open its page in a new tab`} style={{ ...ROW, color: PALETTE.text, textDecoration: "none" }}>
+      {inner}
+      <span style={{ width: 34, height: 34, display: "grid", placeItems: "center", flex: "0 0 auto" }}>{glyph(ArrowUpRight, PALETTE.accent)}</span>
+    </a>
+  )
+}
+
+const COMMIT_STATE = {
+  read: { icon: CircleCheck, color: PALETTE.textDim, label: "Read" },
+  "no capability row": { icon: CircleMinus, color: PALETTE.faint, label: "No capability row" },
+  unread: { icon: TriangleAlert, color: FAILED, label: "Unread" },
+} as const
+
+function CapabilityList({ title, chips, how }: { title: string; chips: CapabilityChip[]; how: (c: CapabilityChip) => Array<string | { strong: string }> }) {
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div style={{ fontSize: 12.5, fontWeight: 600, color: PALETTE.textDim, marginBottom: 6 }}>{title} ({chips.length})</div>
+      {chips.length ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{chips.map((c) => <CapabilityRow key={c.address} chip={c} how={how(c)} />)}</div>
+      ) : (
+        <div style={{ fontSize: 13, color: PALETTE.faint }}>None.</div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * What approving does. An ending that files capability holdings in an episode says so on a line of its own, under the
+ * plain sentence, with its icon: it is the one consequence here that cannot be taken back (jgwill/Miadi#993).
+ */
+function FilingEffect({ text }: { text: string }) {
+  const at = text.indexOf("Approving also files")
+  if (at < 0) return <p style={{ fontSize: 13, color: PALETTE.textDim, margin: "8px 0 0" }}>{text}</p>
+  return (
+    <>
+      <p style={{ fontSize: 13, color: PALETTE.textDim, margin: "8px 0 0" }}>{text.slice(0, at).trim()}</p>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8, margin: "8px 0 0" }}>
+        {glyph(FilePlus2, PALETTE.textDim)}
+        <p style={{ fontSize: 14, lineHeight: 1.5, color: PALETTE.text, margin: 0, overflowWrap: "anywhere" }}>{text.slice(at)}</p>
+      </div>
+    </>
+  )
+}
+
+/** What a mission reaches, or what a completion's commits changed against what the mission declared; shown before the person decides. */
+function CapabilityBlocks({ d }: { d: Decision }) {
+  if (d.capabilities?.length) {
+    return (
+      <section aria-label="Capabilities it reaches" style={{ marginTop: 14 }}>
+        <div style={{ fontSize: 12.5, fontWeight: 600, color: PALETTE.textDim, marginBottom: 6 }}>Capabilities it reaches ({d.capabilities.length})</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{d.capabilities.map((c) => <CapabilityRow key={c.address} chip={c} />)}</div>
+      </section>
+    )
+  }
+  const c: ChangedView | undefined = d.changed
+  if (!c) return null
+  const unread = c.commits.filter((x) => x.state === "unread").length
+  const notFiled = new Set(c.not_filed.map((x) => x.address))
+  const summary = `${c.commits.length} ${c.commits.length === 1 ? "commit" : "commits"} named${unread ? `, ${unread} unread` : ", all read"}.`
+  const partial = unread > 0 || Boolean(c.partial_reason)
+  return (
+    <section aria-label="What its commits changed" style={{ marginTop: 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600, color: PALETTE.textDim }}>{glyph(GitCommitHorizontal, PALETTE.textDim, 14)}What its commits changed</div>
+      {partial ? (
+        <div role="status" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 13, color: FAILED, margin: "6px 0 8px" }}>
+          {glyph(TriangleAlert, FAILED, 14)}
+          <span>{summary} {c.partial_reason ?? "The lists leave out what an unread commit changed."}</span>
+        </div>
+      ) : (
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 13, color: PALETTE.textDim, margin: "6px 0 8px" }}>{glyph(CircleCheck, PALETTE.textDim, 14)}<span>{summary}</span></div>
+      )}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        {c.commits.map((x) => {
+          const st = COMMIT_STATE[x.state]
+          return (
+            <div key={x.commit} className={ROW_CLASS} style={{ ...ROW, fontFamily: FONT_MONO, fontSize: 12 }} title={x.ref}>
+              <Glyph icon={st.icon} color={st.color} />
+              <span style={{ flex: "1 1 auto", minWidth: 0 }}>
+                <span style={{ display: "block", color: PALETTE.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.commit.replace(/@([0-9a-f]{7})[0-9a-f]*$/i, "@$1")}</span>
+                <span style={{ display: "block", fontSize: 11.5, color: x.state === "unread" ? FAILED : PALETTE.faint, overflowWrap: "anywhere" }}>
+                  {x.state === "read" ? `${x.capabilities.length} ${x.capabilities.length === 1 ? "capability" : "capabilities"} changed` : x.state === "unread" ? `unread: ${x.reason ?? "it could not be read"}` : `no capability row${x.reason ? `: ${x.reason}` : ""}`}
+                </span>
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      <CapabilityList title="Declared and changed" chips={c.declared_and_changed} how={(x) => [`declared ${x.relation.replace(/-/g, " ")}`, x.relation === "uses" ? "changed, filed as revises" : "changed"]} />
+      <CapabilityList title="Declared and not changed" chips={c.declared_not_changed} how={(x) => [`declared ${x.relation.replace(/-/g, " ")}`, "unchanged", ...(notFiled.has(x.address) ? [{ strong: "not filed" }] : [])]} />
+      <CapabilityList title="Changed and not declared" chips={c.changed_not_declared} how={() => ["changed by a commit"]} />
+      {!c.episode && c.episode_note && <p style={{ fontSize: 13, color: PALETTE.faint, margin: "10px 0 0" }}>Nothing is filed in an episode: {c.episode_note}.</p>}
+    </section>
+  )
+}
+
 /** What starts an agent when approved, as against what records a note. These come first in the list. */
 const STARTS_WORK = new Set(["run_request", "work_proposal"])
 
@@ -426,6 +548,7 @@ function DecisionRow({ d, focused, mayApprove, known, onGo, onDecided }: { d: De
         </dl>
       )}
       <RefRow refs={d.refs} known={known} onGo={onGo} />
+      <CapabilityBlocks d={d} />
 
       {result ? (
         <div role="status" style={{ marginTop: 14, padding: "10px 12px", borderRadius: 10, border: `1px solid ${result.ok ? PALETTE.accent : FAILED}` }}>
@@ -455,7 +578,7 @@ function DecisionRow({ d, focused, mayApprove, known, onGo, onDecided }: { d: De
               </button>
             ))}
           </div>
-          <p style={{ fontSize: 13, color: PALETTE.textDim, margin: "8px 0 0" }}>{c.hint || d.effect}</p>
+          <FilingEffect text={c.hint || d.effect} />
           {c.field && (
             <label style={{ display: "block", fontSize: 13, color: PALETTE.faint, marginTop: 10 }}>
               {c.field}

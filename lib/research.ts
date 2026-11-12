@@ -18,10 +18,11 @@ import { folderTitle } from "@miadi/connector/research-digest"
 import { listingFor, sharedWithACircle, shelfAccess, shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
 import { defaultRuntime, settlementOf } from "@miadi/connector/runtime-steer"
 import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
+import { changedOf, changedViewOf, chipsOf, completionEffect, declaredOf, type CapabilityChip, type ChangedView } from "@miadi/connector/capabilities"
 
 /** The kinds a person decides, as the connector's approval door defines them (jgwill/Miadi#889). */
 export const APPROVABLE_KINDS: ReadonlySet<string> = APPROVABLE
-export type { RequestProjection }
+export type { RequestProjection, CapabilityChip, ChangedView }
 
 export interface ResearchItem {
   /** A record id, or `inquiry-artefact:<folder>` for a shelf folder. */
@@ -79,6 +80,10 @@ export interface Decision {
   refs: string[]
   approval_url: string
   mine: boolean
+  /** A run or proposal: the capabilities the mission names, each with its page and relation (jgwill/Miadi#993). */
+  capabilities?: CapabilityChip[]
+  /** A session ending: what its commits changed, set against what its mission declared, and what approving files (jgwill/Miadi#993). */
+  changed?: ChangedView
   /** The version shown (jgwill/Miadi#919); a decision sends it, and the connector refuses one on any other. */
   version: number
 }
@@ -102,7 +107,7 @@ export function approvalEffect(r: ConnectorRecord): string {
     case "work_proposal":
       return "Approving starts the work: a terminal session receives the proposal, with your changes if you write any, within 5 minutes."
     case "session_completion_proposal":
-      return "Approving records the session ending. No pane is closed."
+      return completionEffect(r, "Approving records the session ending. No pane is closed.")
     default:
       return "Approving records your decision."
   }
@@ -117,7 +122,8 @@ function requestSummary(r: ConnectorRecord): { field?: string; text: string } {
 }
 
 function requestDetail(r: ConnectorRecord): Decision["detail"] {
-  const skip = new Set(["title", requestSummary(r).field])
+  // Capabilities are shown as rows with their pages, never as the JSON the ledger keeps (jgwill/Miadi#993).
+  const skip = new Set(["title", "capabilities", "changed_capabilities", requestSummary(r).field])
   const out: Decision["detail"] = []
   const add = (label: string, v: unknown) => {
     if (v === undefined || v === null || v === "") return
@@ -146,8 +152,24 @@ export interface ResearchReading {
   read_at: string
 }
 
+/** What a decision shows of capabilities: the ones a mission names, or what a completion's commits changed. */
+function decisionCapabilities(r: ConnectorRecord): Pick<Decision, "capabilities" | "changed"> {
+  if (r.kind === "run_request" || r.kind === "work_proposal") {
+    const chips = chipsOf(declaredOf(r))
+    return chips.length ? { capabilities: chips } : {}
+  }
+  if (r.kind === "session_completion_proposal") {
+    const changed = changedOf(r)
+    return changed ? { changed: changedViewOf(changed) } : {}
+  }
+  return {}
+}
+
 const connectorStateDir = () => process.env.MIADI_CONNECTOR_STATE_DIR || "/srv/miadi/connector"
 const connectorPublicUrl = () => (process.env.MIADI_CONNECTOR_PUBLIC_URL || "https://mcp.sanctuaireagentique.com").replace(/\/$/, "")
+
+/** The connector's approval page for a record: where its decision is read, and taken by a person who may. */
+export const approvalUrlOf = (id: string): string => `${connectorPublicUrl()}/approve/${encodeURIComponent(id)}`
 
 export function readLedger(dir: string = connectorStateDir()): ConnectorRecord[] {
   const path = join(dir, "ledger.jsonl")
@@ -459,6 +481,7 @@ export async function readResearch(
       refs: r.refs,
       approval_url: `${approvalBase}/approve/${encodeURIComponent(r.id)}`,
       mine: r.actor?.person_id === person.id,
+      ...decisionCapabilities(r),
       version: typeof r.version === "number" && r.version >= 1 ? r.version : 1,
     }))
     .sort((a, b) => b.at.localeCompare(a.at))
