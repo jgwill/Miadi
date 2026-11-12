@@ -253,6 +253,32 @@ milestone_person_node() {
          // empty) | .id' 2>/dev/null
 }
 
+# The memory scope of a milestone's PDE, one entry per line on stdout: the episodes the
+# description names, (C12) the episodes about what it names, (A9) the episodes Jev finds
+# about its subject, and what the caller adds; the person who opened the milestone when
+# none of the first three finds an episode. How it was found goes to the log and stderr.
+# Usage: milestone_memory_scope <uuid> <description> <log file> [own owner/repo] [extra scope...]
+#   MILESTONE_TITLE, MILESTONE_EPISODE and MILESTONE_SENDER are read when set.
+milestone_memory_scope() {
+    local uuid="$1" description="$2" log_file="$3" own_repo="${4:-}"
+    shift 4 2>/dev/null || shift "$#"
+    local named=() about=() jev=() person=""
+    mapfile -t named < <(episodes_named_in "$description")
+    mapfile -t about < <(episodes_about "$description" "$own_repo")
+    mapfile -t jev < <(episodes_jev_about "${MILESTONE_TITLE:-}" "$description" "$log_file" "${MILESTONE_EPISODE:-}")
+    if [ "${#named[@]}" -eq 0 ] && [ "${#about[@]}" -eq 0 ] && [ "${#jev[@]}" -eq 0 ]; then
+        person=$(milestone_person_node "${MILESTONE_SENDER:-}")
+    fi
+    {
+        echo "   🪶 Memory resolve for $uuid within: ${named[*]:-no episode named in the description}"
+        echo "   🪶 Scope widened (C12) with episodes about what it names: ${about[*]:-none found}"
+        echo "   🪶 Scope widened (A9) with episodes Jev finds about its subject: ${jev[*]:-none kept}"
+        [ -n "$person" ] && echo "   🪶 Scope widened with the ceremonies of the person who opened it: $person"
+    } | tee -a "$log_file" >&2
+    printf '%s\n' "${named[@]}" "${about[@]}" "${jev[@]}" "$@" "$person" | grep . | awk '!seen[$0]++'
+    return 0
+}
+
 # C3 as the milestone hook runs it after "✅ Root PDE", and as anyone can run
 # it by hand on an existing root: scope from the episodes the description
 # names, (C12) the episodes about what it names, (A9) the episodes Jev finds
@@ -265,18 +291,8 @@ milestone_person_node() {
 milestone_memory_step() {
     local miaco_bin="$1" workspace_path="$2" uuid="$3" description="$4" log_file="$5" own_repo="${6:-}"
     shift 6 2>/dev/null || shift "$#"
-    local named=() about=() jev=() within=() person=""
-    mapfile -t named < <(episodes_named_in "$description")
-    mapfile -t about < <(episodes_about "$description" "$own_repo")
-    mapfile -t jev < <(episodes_jev_about "${MILESTONE_TITLE:-}" "$description" "$log_file" "${MILESTONE_EPISODE:-}")
-    if [ "${#named[@]}" -eq 0 ] && [ "${#about[@]}" -eq 0 ] && [ "${#jev[@]}" -eq 0 ]; then
-        person=$(milestone_person_node "${MILESTONE_SENDER:-}")
-    fi
-    mapfile -t within < <(printf '%s\n' "${named[@]}" "${about[@]}" "${jev[@]}" "$@" "$person" | grep . | awk '!seen[$0]++')
-    echo "   🪶 Memory resolve for $uuid within: ${named[*]:-no episode named in the description}" | tee -a "$log_file"
-    echo "   🪶 Scope widened (C12) with episodes about what it names: ${about[*]:-none found}" | tee -a "$log_file"
-    echo "   🪶 Scope widened (A9) with episodes Jev finds about its subject: ${jev[*]:-none kept}" | tee -a "$log_file"
-    [ -n "$person" ] && echo "   🪶 Scope widened with the ceremonies of the person who opened it: $person" | tee -a "$log_file"
+    local within=()
+    mapfile -t within < <(milestone_memory_scope "$uuid" "$description" "$log_file" "$own_repo" "$@")
     local out rc counts
     out=$(run_pde_memory_resolve "$miaco_bin" "$workspace_path" "$uuid" "${within[@]}" 2>&1)
     rc=$?
@@ -345,5 +361,50 @@ milestone_routing_step() {
         3|4|5) echo "   ⏭️  Routing for $uuid $out" ;;
         *) echo "   ⚠️  Routing failed for $uuid (exit $rc): $out" ;;
     esac | tee -a "$log_file"
+    return "$rc"
+}
+
+# C3d. The memory chain as one loop (jgwill/mia-code feat/decomposition-loop,
+# rispecs/miaco/decomposition-loop/SPEC.md): `miaco memory loop` resolves within the
+# scope above, routes with Jev (milestone_route_pde.sh), settles from the files and
+# applies, and also checks each assumption and implicit intent of the PDE. When the
+# files or memory contradict one, it decomposes the PDE again as a refinement child with
+# the corrections stated and runs the same pass on it, until no premise changes or
+# MILESTONE_LOOP_DEPTH (default 2). loop.json beside the PDE says how deep it went, why
+# it stopped and what only the person can answer. A miaco with no `memory loop` runs the
+# four steps as before.
+# Usage: milestone_memory_chain <miaco bin> <workspace> <uuid> <description> <log file> <title> [own owner/repo] [extra scope...]
+milestone_memory_chain() {
+    local miaco_bin="$1" workspace_path="$2" uuid="$3" description="$4" log_file="$5" title="$6" own_repo="${7:-}"
+    shift 7 2>/dev/null || shift "$#"
+    if ! "$miaco_bin" memory loop --help >/dev/null 2>&1; then
+        milestone_memory_step "$miaco_bin" "$workspace_path" "$uuid" "$description" "$log_file" "$own_repo" "$@" || return 1
+        milestone_routing_step "$workspace_path" "$uuid" "$title" "$description" "$log_file"
+        milestone_settle_step "$miaco_bin" "$workspace_path" "$uuid" "$log_file"
+        milestone_apply_step "$miaco_bin" "$workspace_path" "$uuid" "$log_file"
+        return "$?"
+    fi
+    local wheel="${MIADI_CHRONICLE_MW_URL:-}"
+    if [ -z "$wheel" ]; then
+        echo "   ⚠️  Memory loop for $uuid not run: MIADI_CHRONICLE_MW_URL is not set" | tee -a "$log_file"
+        return 2
+    fi
+    local within=() dirs=() out rc json loop_file
+    mapfile -t within < <(milestone_memory_scope "$uuid" "$description" "$log_file" "$own_repo" "$@")
+    read -r -a dirs <<< "${MIADI_SETTLE_DIRS:-${MIADI_SRC:-/a/src/Miadi}}"
+    out=$(cd "$workspace_path" && MW_API_URL="$wheel" MILESTONE_TITLE="$title" MILESTONE_DESCRIPTION="$description" \
+        "$miaco_bin" memory loop --pde "$uuid" -w "$workspace_path" -e claude \
+        ${within[@]:+--within "${within[@]}"} ${dirs[@]:+--add-dir "${dirs[@]}"} \
+        --route-cmd "$MILESTONE_CHAIN_HELPERS_DIR/milestone_route_pde.sh" \
+        --max-depth "${MILESTONE_LOOP_DEPTH:-2}" 2>&1)
+    rc=$?
+    json=$(pde_json_path "$workspace_path" "$uuid")
+    loop_file="${json:+$(dirname "$json")/loop.json}"
+    if [ -n "$loop_file" ] && [ -f "$loop_file" ]; then
+        echo "   🔁 Memory loop for $uuid (C3d): $(jq -r '"stopped: \(.stop.reason) at depth \(.depth // 0); premise changes: \([.passes[].premise_changes | length] | add // 0); for the person: \(.for_the_person | length)"' "$loop_file" 2>/dev/null) ($loop_file)" | tee -a "$log_file"
+    fi
+    if [ "$rc" -ne 0 ]; then
+        echo "   ⚠️  memory loop failed for $uuid (exit $rc): $(printf '%s\n' "$out" | tail -1)" | tee -a "$log_file"
+    fi
     return "$rc"
 }

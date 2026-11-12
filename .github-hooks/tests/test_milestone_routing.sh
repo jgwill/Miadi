@@ -138,10 +138,17 @@ LANE_CHECK_DIR="$LANE" FAKE_KEY=1 FAKE_ANSWERS="$TMP/all-throw.json" milestone_r
 [ "$rc" -eq 6 ] && _ok "every call failing exits 6" || _fail "all failing gave exit $rc"
 
 echo "▶ milestone hook wiring"
-mem_line=$(grep -n 'milestone_memory_step "\$MIACO_BIN"' "$MILESTONE_HOOK" | head -1 | cut -d: -f1)
-route_line=$(grep -n 'milestone_routing_step "\$WORKSPACE_PATH"' "$MILESTONE_HOOK" | head -1 | cut -d: -f1)
-[ -n "$mem_line" ] && [ -n "$route_line" ] && [ "$route_line" -gt "$mem_line" ] \
-  && _ok "routing runs after the memory step" || _fail "memory line $mem_line, routing line $route_line"
+# The hook runs the chain as one call (C3d). Without `memory loop` the chain runs the
+# memory step, then routing; with it, the loop runs the router after resolve.
+mem_line=$(grep -n 'milestone_memory_chain "\$MIACO_BIN"' "$MILESTONE_HOOK" | head -1 | cut -d: -f1)
+HELPERS="$HOOKS_DIR/handlers/milestone_chain_helpers.sh"
+chain_body=$(sed -n '/^milestone_memory_chain() {/,/^}/p' "$HELPERS")
+chain_mem=$(printf '%s\n' "$chain_body" | grep -n 'milestone_memory_step "\$miaco_bin"' | head -1 | cut -d: -f1)
+chain_route=$(printf '%s\n' "$chain_body" | grep -n 'milestone_routing_step "\$workspace_path"' | head -1 | cut -d: -f1)
+[ -n "$mem_line" ] && [ -n "$chain_mem" ] && [ -n "$chain_route" ] && [ "$chain_route" -gt "$chain_mem" ] \
+  && _ok "routing runs after the memory step" || _fail "hook chain line $mem_line, memory line $chain_mem, routing line $chain_route"
+printf '%s\n' "$chain_body" | grep -q -- '--route-cmd "\$MILESTONE_CHAIN_HELPERS_DIR/milestone_route_pde.sh"' \
+  && _ok "the loop routes with Jev's router" || _fail "the loop is not given milestone_route_pde.sh"
 sed -n "${mem_line},$((mem_line+1))p" "$MILESTONE_HOOK" | grep -q '"\$REPO_FULL_NAME"' \
   && _ok "the hook passes its own repository to the memory step" || _fail "the memory step does not receive REPO_FULL_NAME"
 

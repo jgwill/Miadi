@@ -248,15 +248,12 @@ ${DESCRIPTION_TRUNCATED}"
                         # milestone's circle and episode. C3b: Jev routes what memory left
                         # inferred or open to the author, the circle or an agent. C3c: an agent
                         # settles from the files what is not the author's. C15: what was
-                        # resolved and settled revises the PDE.
-                        if milestone_memory_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" \
-                            "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE" "$REPO_FULL_NAME" \
-                            ${MILESTONE_CIRCLE:+"$MILESTONE_CIRCLE"} ${MILESTONE_EPISODE:+"$MILESTONE_EPISODE"}; then
-                            milestone_routing_step "$WORKSPACE_PATH" "$OWNED_UUID" \
-                                "$MILESTONE_TITLE" "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE"
-                            milestone_settle_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" "$WEBHOOK_OUTPUT_FILE"
-                            milestone_apply_step "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" "$WEBHOOK_OUTPUT_FILE"
-                        fi
+                        # resolved and settled revises the PDE. C3d: with a miaco that has
+                        # `memory loop`, the four run as one loop that also checks the PDE's
+                        # assumptions and decomposes again when one is contradicted.
+                        milestone_memory_chain "$MIACO_BIN" "$WORKSPACE_PATH" "$OWNED_UUID" \
+                            "$MILESTONE_DESCRIPTION" "$WEBHOOK_OUTPUT_FILE" "$MILESTONE_TITLE" "$REPO_FULL_NAME" \
+                            ${MILESTONE_CIRCLE:+"$MILESTONE_CIRCLE"} ${MILESTONE_EPISODE:+"$MILESTONE_EPISODE"}
                     else
                         echo "   ⚠️  reset-root call returned non-success for UUID $OWNED_UUID" | tee -a "$WEBHOOK_OUTPUT_FILE"
                         echo "   📄 response: $RESET_RESPONSE" >> "$WEBHOOK_OUTPUT_FILE"

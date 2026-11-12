@@ -452,17 +452,14 @@ Structural tension: current_reality vs desired_state"
         # C6 to C9: the child is recorded in the milestone's episode and on the wheel, then
         # memory is asked within the root's subject and the milestone's circle and episode,
         # routing sorts what is open, an agent settles from the files what is not the
-        # author's, and the child PDE is revised.
-        if type milestone_memory_step >/dev/null 2>&1; then
+        # author's, and the child PDE is revised. With a miaco that has `memory loop`
+        # these run as one loop that also checks the child's assumptions (C3d).
+        if type milestone_memory_chain >/dev/null 2>&1; then
             milestone_circle_of "$REPO_FULL_NAME" "$MILESTONE_NUMBER"
             milestone_pde_record_step "$WORKSPACE_PATH" "$CHILD_UUID" "$REPO_FULL_NAME" "$MILESTONE_NUMBER" \
                 "#${ISSUE_NUMBER} ${ISSUE_TITLE}" "$MILESTONE_EPISODE" "$MILESTONE_CIRCLE" "$WEBHOOK_OUTPUT_FILE"
-            if milestone_memory_step "$MIACO_BIN" "$WORKSPACE_PATH" "$CHILD_UUID" "$CHILD_PROMPT" "$WEBHOOK_OUTPUT_FILE" \
-                "$REPO_FULL_NAME" "pde:${CHAIN_ROOT_PDE}" ${MILESTONE_CIRCLE:+"$MILESTONE_CIRCLE"} ${MILESTONE_EPISODE:+"$MILESTONE_EPISODE"}; then
-                milestone_routing_step "$WORKSPACE_PATH" "$CHILD_UUID" "$MILESTONE_TITLE" "$CHILD_PROMPT" "$WEBHOOK_OUTPUT_FILE"
-                milestone_settle_step "$MIACO_BIN" "$WORKSPACE_PATH" "$CHILD_UUID" "$WEBHOOK_OUTPUT_FILE"
-                milestone_apply_step "$MIACO_BIN" "$WORKSPACE_PATH" "$CHILD_UUID" "$WEBHOOK_OUTPUT_FILE"
-            fi
+            milestone_memory_chain "$MIACO_BIN" "$WORKSPACE_PATH" "$CHILD_UUID" "$CHILD_PROMPT" "$WEBHOOK_OUTPUT_FILE" \
+                "$MILESTONE_TITLE" "$REPO_FULL_NAME" "pde:${CHAIN_ROOT_PDE}" ${MILESTONE_CIRCLE:+"$MILESTONE_CIRCLE"} ${MILESTONE_EPISODE:+"$MILESTONE_EPISODE"}
         fi
     fi
 elif [ "$ATTACH_NEW_CHILD" != "true" ]; then
