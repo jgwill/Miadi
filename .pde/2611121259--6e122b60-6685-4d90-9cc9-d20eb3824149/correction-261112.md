@@ -1,0 +1,7 @@
+# Correction to the input prompt
+
+Written 2026-11-12 after Guillaume asked that the input be checked against what he gave. `input-prompt.md` and the decomposition are left as they were. This file is where they are corrected.
+
+- **Four packages.** The input prompt says the mission touches "four packages". It touches two packages, `packages/connector` and `packages/relational-git-repository-mapper`, plus `app/` and `lib/`. The four came from the four capability addresses in the request's refs: two packages edited, `@miadi/inquiry-weave` cited, and the `miadi-repomap` CLI. The decomposition repeats the figure in its second intent. jgwill/Miadi#1008 states it correctly.
+- **Multiple threads.** Guillaume's sentence "handling multiple threads at the same time, which obviously I don't is capable of actually doing that" was read by the decomposition as "Sonnet cannot handle several concurrent threads". The seat read it as Guillaume not being able to follow several threads, which is why one issue and one branch were made and no fix was started. The issue lists "concurrent concerns" as a request feature in either reading. To confirm with Guillaume.
+- **Not decided by the decomposition.** Which branch "I forked" names, what "the additional extraction" refers to (read as his French approval note on `work_proposal:f7b8a699-d86b-449c-abc0-0bbad0e9e95a`), and that "a more intelligent model" means fable or opus. These readings are listed in a comment on jgwill/Miadi#1008.
