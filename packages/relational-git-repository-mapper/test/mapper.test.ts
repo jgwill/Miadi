@@ -808,3 +808,23 @@ test("a capability lists the sessions whose record names it", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("a capability's page reads its own repository's package, never a fork's of the same name (CR5)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mapper-fork-"));
+  const saved = process.env.MIADI_REPOSITORY_PACKAGES;
+  try {
+    const file = join(dir, "packages.jsonl");
+    writeFileSync(file, JSON.stringify({ capability: "capability:package-miadi-inquiry-weave", name: "@miadi/inquiry-weave", version: "9.9.9", repository: "repository:someone/fork", path: "packages/inquiry-weave/package.json", commit: "abc", dependsOn: {}, bins: ["forkcmd"] }) + "\n");
+    process.env.MIADI_REPOSITORY_PACKAGES = file;
+    assert.equal(readPackages().packages.filter((p) => p.name === "@miadi/inquiry-weave").length, 2, "the fork and the upstream each keep their reading");
+    const own = findCapability({ owner: "jgwill", repo: "Miadi", kind: "package", name: "@miadi/inquiry-weave" });
+    assert.notEqual(own?.impact?.package.version, "9.9.9");
+    assert.equal(own?.impact?.package.repository, "repository:jgwill/Miadi");
+    assert.ok(!own?.related.some((r) => r.name === "forkcmd"), "the fork's command is not shipped by the upstream");
+  } finally {
+    if (saved === undefined) delete process.env.MIADI_REPOSITORY_PACKAGES;
+    else process.env.MIADI_REPOSITORY_PACKAGES = saved;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+

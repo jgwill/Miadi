@@ -71,7 +71,7 @@ export function readWhere(path: string | undefined = process.env.MIADI_REPOSITOR
 export function readPackages(file: string | undefined = process.env.MIADI_REPOSITORY_PACKAGES): { packages: PackageReading[]; issues: MappingIssue[] } {
   const packages: PackageReading[] = [];
   const issues: MappingIssue[] = [];
-  // A host's own reading first (`mw-repomap capabilities map --packages <file>`): the first to name a package speaks for it.
+  // A host's own reading first (`mw-repomap capabilities map --packages <file>`): the first to name a package of a repository speaks for it.
   if (file) {
     try {
       const parsed = parseJsonl(readFileSync(file, "utf8"), PackageReadingSchema, file);
@@ -81,11 +81,12 @@ export function readPackages(file: string | undefined = process.env.MIADI_REPOSI
       issues.push({ severity: "error", file, message: `could not read: ${(error as Error).message}` });
     }
   }
-  const named = new Set(packages.map((p) => p.name));
+  const key = (p: PackageReading) => `${p.repository.toLowerCase()}|${p.name}`;
+  const named = new Set(packages.map(key));
   SHIPPED_PACKAGES.forEach((row, index) => {
     const parsed = PackageReadingSchema.safeParse(row);
     if (parsed.success) {
-      if (!named.has(parsed.data.name)) packages.push(parsed.data);
+      if (!named.has(key(parsed.data))) packages.push(parsed.data);
     } else issues.push({ severity: "error", file: SHIPPED_CAPABILITIES_SOURCE, line: index + 1, message: parsed.error.issues.map((i) => i.message).join("; ") });
   });
   return { packages, issues };
@@ -228,14 +229,17 @@ export function findCapability(
     if (kind !== parts.kind || c.name !== parts.name) continue;
     const provider = c.providedBy.find((p) => p.toLowerCase() === repository);
     if (!provider) continue;
-    const { packages } = readPackages();
-    const impact = kind === "package" ? impactOf(c.name, packages) : undefined;
+    // The provider's own reading: a fork, or another repository with a package of the same name, never speaks for it.
+    const { packages: all } = readPackages();
+    const own = all.find((p) => p.name === c.name && p.repository.toLowerCase() === repository);
+    const packages = all.filter((p) => p.name !== c.name || p === own);
+    const impact = kind === "package" && own ? impactOf(c.name, packages) : undefined;
     const related: RelatedCapability[] = [];
     const version = (v?: string) => (v ? { version: v } : {});
     if (impact) {
       for (const l of impact.consumes) related.push({ relation: "consumes", kind: "package", name: l.name, address: capabilityAddress(l.repository, "package", l.name), ...version(l.version), range: l.range });
       for (const l of impact.consumers.filter((x) => x.depth === 1)) related.push({ relation: "consumed-by", kind: "package", name: l.name, address: capabilityAddress(l.repository, "package", l.name), ...version(l.version), range: l.range });
-      for (const bin of packages.find((p) => p.name === c.name)?.bins ?? []) related.push({ relation: "ships", kind: "cli", name: bin, address: capabilityAddress(provider, "cli", bin) });
+      for (const bin of own?.bins ?? []) related.push({ relation: "ships", kind: "cli", name: bin, address: capabilityAddress(provider, "cli", bin) });
     }
     if (kind === "cli") {
       const shipper = packages.find((p) => p.repository.toLowerCase() === repository && p.bins?.includes(c.name));

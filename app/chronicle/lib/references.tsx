@@ -50,6 +50,7 @@ import { foundationInfoOf } from "@/lib/foundations"
 import { closingOf, episodeOf } from "@medicine-wheel/client"
 import { circleFromNode, circlesOf, type Circle } from "@medicine-wheel/community-identity"
 import { IDENTITY_COOKIE, identityFromToken, may, type Identity } from "@/lib/identity"
+import { tierOfIdentity } from "@/lib/api-access"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import { wheel } from "@/lib/wheel"
 import { ChronicleInventory } from "@/app/articles/components/ChronicleInventory"
@@ -265,7 +266,9 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   }
   // Capabilities (Episode 568): the registry's row, its statement only for a signed-in reader.
   const capabilityUris = extractCapabilityUris(joined)
-  const capabilityDetail = capabilityUris.length > 0 ? (await viewerIdentity()) !== null : false
+  // A statement and a version are the registry's read tier, as on /api/repositories/capability and the resolve door.
+  const capabilityViewer = capabilityUris.length > 0 ? await viewerIdentity() : null
+  const capabilityDetail = capabilityViewer ? (await tierOfIdentity(capabilityViewer)) !== null : false
   for (const uri of capabilityUris) {
     const parsed = parseCapabilityUri(uri)
     if (!parsed || artefactInfos.has(parsed.canonical)) continue
