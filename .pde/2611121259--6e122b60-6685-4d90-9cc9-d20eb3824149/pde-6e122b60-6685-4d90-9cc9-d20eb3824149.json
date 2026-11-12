@@ -1,0 +1,356 @@
+{
+  "id": "6e122b60-6685-4d90-9cc9-d20eb3824149",
+  "timestamp": "2026-11-12T17:59:39.504Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "Context: a factory mission (work_proposal:f7b8a699-d86b-449c-abc0-0bbad0e9e95a, jgwill/Miadi#993) touching four packages, the app, a ledger field, a release path and episode writes was routed by Jev to claude:sonnet at confidence 1 (uncalibrated). The requester had labelled it task_type \"implementation\" and left criticality at normal; claude-models.ts says sonnet fits \"an implementation task at normal criticality\" and fable fits architecture_refactor or security_critical. The draft review returned needs_revision [] and no aspect judging model fit. Guillaume's approval note asked for the complexity of a request to be assessed so the right model gets it (Episode 564), and said an unclear mission once went to a model not intelligent enough to notice it was unclear.\n\nGuillaume's message to the working seat, verbatim (voice transcription):\n\n\"why then that did not choose a more intelligent model ?\"\n\n\"want us to explore is actually ensuring that we are leaving at least specifications or diagnostic I would have expected with the additional extraction that I gave which expand the scope a lot actually exploring here to have a really more intelligent model than the one that was chosen. So I think that is in this branch, which I forked, we will create either you will make a worktree where you will fix that, or you at least document that inside of a new issue. And when I come back later on, we'll have whatever happened being capable of merging and revising this whole other to actually choose doing the work Basically right now it involves being capable of handling multiple threads at the same time, which obviously I don't is capable of actually doing that.\"\n",
+  "result": {
+    "primary": {
+      "action": "fix in a worktree, or document in a new issue",
+      "target": "Jev's model routing, which sent the multi-package mission work_proposal:f7b8a699-d86b-449c-abc0-0bbad0e9e95a (jgwill/Miadi#993) to claude:sonnet instead of a more intelligent model",
+      "urgency": "session",
+      "confidence": 0.8
+    },
+    "secondary": [
+      {
+        "action": "explain",
+        "target": "why the router did not choose a more intelligent model for this mission",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "diagnose",
+        "target": "routing inputs: requester-set task_type 'implementation' and criticality 'normal' matched the sonnet rule in claude-models.ts, while the mission's real scope (four packages, the app, a ledger field, a release path, episode writes) was never measured",
+        "implicit": true,
+        "dependency": "explain why the router did not choose a more intelligent model",
+        "confidence": 0.85
+      },
+      {
+        "action": "leave",
+        "target": "specifications or a diagnostic of how request complexity should be assessed before a model is chosen",
+        "implicit": false,
+        "dependency": "diagnose routing inputs",
+        "confidence": 0.85
+      },
+      {
+        "action": "account for",
+        "target": "the scope expansion caused by Guillaume's additional extraction, which he expected would raise the routed model",
+        "implicit": false,
+        "dependency": "diagnose routing inputs",
+        "confidence": 0.7
+      },
+      {
+        "action": "treat as a complexity signal",
+        "target": "the need to handle several concurrent threads (concerns) in one mission, which Guillaume judges sonnet cannot do",
+        "implicit": true,
+        "dependency": "diagnose routing inputs",
+        "confidence": 0.65
+      },
+      {
+        "action": "calibrate",
+        "target": "Jev's routing confidence, reported as 1 without calibration",
+        "implicit": true,
+        "dependency": "diagnose routing inputs",
+        "confidence": 0.6
+      },
+      {
+        "action": "add",
+        "target": "a model-fit aspect to the draft review, which returned needs_revision [] with no judgement of model fit",
+        "implicit": true,
+        "dependency": "diagnose routing inputs",
+        "confidence": 0.6
+      },
+      {
+        "action": "create",
+        "target": "a git worktree from the branch Guillaume forked, so the fix stays apart from the session connector-261112-f7b8a699 that holds packages/connector files",
+        "implicit": false,
+        "dependency": "decide fix versus issue only",
+        "confidence": 0.7
+      },
+      {
+        "action": "author",
+        "target": "a new jgwill/Miadi issue that records the diagnosis and the specification, referencing jgwill/Miadi#993 and Episode 564 (miadi-chronicle://564)",
+        "implicit": false,
+        "dependency": "leave specifications or a diagnostic",
+        "confidence": 0.85
+      },
+      {
+        "action": "prepare",
+        "target": "a branch Guillaume can merge and revise when he returns",
+        "implicit": false,
+        "dependency": "create a git worktree",
+        "confidence": 0.75
+      },
+      {
+        "action": "re-route",
+        "target": "the jgwill/Miadi#993 mission to a stronger model once routing is fixed",
+        "implicit": true,
+        "dependency": "prepare a branch Guillaume can merge",
+        "confidence": 0.35
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "packages/connector/src/claude-models.ts",
+        "Jev routing / intake code in packages/connector (model selection and confidence)",
+        "draft review / mission standard code (jgwill/Miadi#939)",
+        "work_proposal:f7b8a699-d86b-449c-abc0-0bbad0e9e95a record and its approval note",
+        "Episode 564 (miadi-chronicle://564) approval note",
+        "jgwill/Miadi#993 issue body",
+        "packages/connector/src/capabilities.ts (held by session connector-261112-f7b8a699)"
+      ],
+      "tools_required": [
+        "git worktree",
+        "gh issue create",
+        "structural-issue-authoring skill",
+        "pde-vessel-ceremony skill",
+        "Miadi connector / mission records reader",
+        "miadi-hooks-interpret digest (to read what the other session holds)",
+        "cd packages/connector && npm test"
+      ],
+      "assumptions": [
+        "The router chose sonnet because of the requester's labels, not the mission content",
+        "Confidence 1 from Jev is uncalibrated",
+        "The additional extraction Guillaume gave expanded the scope substantially",
+        "A more intelligent model would have noticed the mission was unclear",
+        "Sonnet cannot handle several concurrent threads of work in one mission",
+        "The current branch feature/decision-capabilities-261112 is the branch Guillaume forked",
+        "fable is the more intelligent model the routing should have picked",
+        "Guillaume will return later to merge and revise the result"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "worktree branch for the routing fix (e.g. fix/mission-complexity-routing-261112)",
+        "diagnostic / specification for complexity-assessed model routing",
+        ".pde/ decomposition folder for this request"
+      ],
+      "updates": [
+        "packages/connector/src/claude-models.ts",
+        "Jev routing logic (complexity signals, escalation threshold, confidence calibration)",
+        "draft review standard (model-fit aspect)",
+        "connector tests"
+      ],
+      "communications": [
+        "new jgwill/Miadi issue on complexity-assessed model routing",
+        "comment on jgwill/Miadi#993 linking the new issue",
+        "read-back to Guillaume naming the issue, the branch and the diagnosis"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Understand Guillaume's question: why a more intelligent model was not chosen",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Receive the vision from Episode 564: the complexity of a request is assessed so the right model gets it",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Survey what session connector-261112-f7b8a699 holds before touching packages/connector",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "south": [
+        {
+          "text": "Read claude-models.ts and the Jev routing code to see which inputs decide the model",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Read the work proposal record: routed model, confidence, task_type, criticality, draft review result",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Count the mission's concurrent concerns (packages, app, ledger field, release path, episode writes) as complexity signals",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Find the additional extraction Guillaume gave and measure how it changed scope",
+          "confidence": 0.6,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Check the diagnosis against the recorded routing decision",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Run connector tests in the worktree and show their output",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Confirm the draft review would now flag an under-powered model for this mission",
+          "confidence": 0.55,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Author the new jgwill/Miadi issue with diagnosis and specification",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Implement complexity-assessed routing in a worktree branch",
+          "confidence": 0.6,
+          "implicit": false
+        },
+        {
+          "text": "Commit with the issue reference and push the branch so it is ready to merge",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Report the issue, branch and diagnosis for Guillaume's return",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read Guillaume's question and the approval note on work_proposal f7b8a699 and Episode 564",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Survey what session connector-261112-f7b8a699 holds in packages/connector",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read claude-models.ts and the Jev routing code to see which inputs choose the model",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read the work proposal record: routed model, confidence, task_type, criticality, draft review result",
+        "direction": "south",
+        "dependency": "Read Guillaume's question and the approval note on work_proposal f7b8a699 and Episode 564",
+        "completed": false
+      },
+      {
+        "text": "Diagnose why sonnet was chosen: requester labels drive the choice, mission scope is not measured, confidence is not calibrated, draft review has no model-fit aspect",
+        "direction": "south",
+        "dependency": "Read the work proposal record: routed model, confidence, task_type, criticality, draft review result",
+        "completed": false
+      },
+      {
+        "text": "Decide fix in a worktree versus issue only, from the size of the change",
+        "direction": "east",
+        "dependency": "Diagnose why sonnet was chosen: requester labels drive the choice, mission scope is not measured, confidence is not calibrated, draft review has no model-fit aspect",
+        "completed": false
+      },
+      {
+        "text": "Load the structural-issue-authoring skill",
+        "direction": "south",
+        "dependency": "Decide fix in a worktree versus issue only, from the size of the change",
+        "completed": false
+      },
+      {
+        "text": "Author a new jgwill/Miadi issue with the diagnosis and a specification for complexity-assessed routing",
+        "direction": "north",
+        "dependency": "Load the structural-issue-authoring skill",
+        "completed": false
+      },
+      {
+        "text": "Commit this decomposition in .pde/ with the new issue reference",
+        "direction": "north",
+        "dependency": "Author a new jgwill/Miadi issue with the diagnosis and a specification for complexity-assessed routing",
+        "completed": false
+      },
+      {
+        "text": "Create a worktree from the forked branch for the routing fix",
+        "direction": "north",
+        "dependency": "Survey what session connector-261112-f7b8a699 holds in packages/connector",
+        "completed": false
+      },
+      {
+        "text": "Implement complexity signals in routing: count packages, surfaces, ledger fields, release paths, episode writes and concurrent threads, and escalate to fable above a threshold",
+        "direction": "north",
+        "dependency": "Create a worktree from the forked branch for the routing fix",
+        "completed": false
+      },
+      {
+        "text": "Add a model-fit aspect to the draft review so needs_revision names an under-powered model",
+        "direction": "north",
+        "dependency": "Create a worktree from the forked branch for the routing fix",
+        "completed": false
+      },
+      {
+        "text": "Run packages/connector tests in the worktree",
+        "direction": "west",
+        "dependency": "Implement complexity signals in routing: count packages, surfaces, ledger fields, release paths, episode writes and concurrent threads, and escalate to fable above a threshold",
+        "completed": false
+      },
+      {
+        "text": "Commit with Ref to the new issue and push the worktree branch",
+        "direction": "north",
+        "dependency": "Run packages/connector tests in the worktree",
+        "completed": false
+      },
+      {
+        "text": "Comment on jgwill/Miadi#993 linking the new issue and the branch",
+        "direction": "north",
+        "dependency": "Commit with Ref to the new issue and push the worktree branch",
+        "completed": false
+      },
+      {
+        "text": "Report the issue, branch and diagnosis so Guillaume can merge and revise when he returns",
+        "direction": "north",
+        "dependency": "Comment on jgwill/Miadi#993 linking the new issue and the branch",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "you will make a worktree where you will fix that, or you at least document that inside of a new issue",
+        "suggestion": "Always write the issue. Add the worktree fix if the diagnosis shows a bounded change in the routing code."
+      },
+      {
+        "text": "in this branch, which I forked",
+        "suggestion": "Assume feature/decision-capabilities-261112 is the base and name it in the read-back. The session connector-261112-f7b8a699 is also editing packages/connector, so work in a worktree."
+      },
+      {
+        "text": "the additional extraction that I gave which expand the scope a lot",
+        "suggestion": "Find that extraction in the work proposal's approval note or the mission prompt and quote it in the issue."
+      },
+      {
+        "text": "a really more intelligent model than the one that was chosen",
+        "suggestion": "Name the target model explicitly (fable, per claude-models.ts, or opus) and state the threshold that escalates to it."
+      },
+      {
+        "text": "specifications or diagnostic",
+        "suggestion": "Use the issue body for the diagnostic and a rispec section for the routing specification."
+      },
+      {
+        "text": "being capable of merging and revising this whole other to actually choose doing the work",
+        "suggestion": "The voice transcription is garbled. Read it as: the branch must be mergeable, and routing must choose the model that does the work. Do not re-dispatch jgwill/Miadi#993 without Guillaume's say-so."
+      },
+      {
+        "text": "handling multiple threads at the same time",
+        "suggestion": "Read 'threads' as concurrent concerns in one mission (packages, app, ledger, release, episode writes), not OS threads, and make their count a measured routing input."
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611121259--6e122b60-6685-4d90-9cc9-d20eb3824149",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611121259--6e122b60-6685-4d90-9cc9-d20eb3824149"
+}
