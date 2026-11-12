@@ -20,4 +20,4 @@ jgwill/Miadi#993, branch `feature/decision-capabilities-261112`. Reviewer: a gen
 | R14 | nit | two messages misname what happened | partly fixed: the "mission not in the ledger" wording. Left: "no capability row" for a repository the registry has no rows for. |
 | R15 | nit | the Missions card shows a blocked completion as approved | fixed: approved with holdings not all filed shows a TriangleAlert. |
 
-Breaking findings: 3 found, 3 fixed, 0 open. Findings left open: the three "left" items above.
+Breaking findings: 3 found, 3 fixed, 0 open. Findings left open: the four "left" items above (R2, R10, R13, R14), none of them rated as breaking.
