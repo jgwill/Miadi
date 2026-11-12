@@ -260,6 +260,24 @@ interface StructuredResult {
  * The result a mission's agent submitted, checked. `boundSessions` are the Claude
  * Code session ids the mission is bound to (empty when the viewer may not see them).
  */
+/**
+ * Whether a submission is verified: it names the mission, ends one of the sessions the mission is bound to,
+ * and was made with the write tier. The one rule `missionResult` reads a result by, and the one a completion's
+ * capability holdings are filed by (jgwill/Miadi#993): a session id is a field anyone can type (#922 R3).
+ */
+export function associationOf(i: { names: boolean; sessionId: string; boundSessions: ReadonlySet<string>; writeTier: boolean }): {
+  association: ResultSubmission["association"];
+  code?: AssociationReason;
+} {
+  if (!i.names) return { association: "cited_only", code: "cited_only" };
+  if (!i.boundSessions.size) return { association: "unverified_association", code: "no_binding" };
+  if (!i.sessionId || !i.boundSessions.has(i.sessionId)) return { association: "unverified_association", code: "not_bound_session" };
+  if (!i.writeTier) return { association: "unverified_association", code: "submitter_below_write_tier" };
+  return { association: "verified" };
+}
+
+export const ASSOCIATION_REASON_TEXT: Record<AssociationReason, string> = REASON_TEXT;
+
 export async function missionResult(
   mission: ConnectorRecord,
   records: ConnectorRecord[],
@@ -276,23 +294,7 @@ export async function missionResult(
     const cites = r.refs.includes(mission.id) || r.evidence_refs.includes(mission.id);
     if (!names && !cites) continue;
     const sessionId = str(b.session_id).replace(/^session:/, "");
-    let association: ResultSubmission["association"];
-    let code: AssociationReason | undefined;
-    if (!names) {
-      association = "cited_only";
-      code = "cited_only";
-    } else if (!boundSessions.size) {
-      association = "unverified_association";
-      code = "no_binding";
-    } else if (!sessionId || !boundSessions.has(sessionId)) {
-      association = "unverified_association";
-      code = "not_bound_session";
-    } else if (!(deps.submittedWithWriteTier ?? submittedWithWriteTier)(r)) {
-      association = "unverified_association";
-      code = "submitter_below_write_tier";
-    } else {
-      association = "verified";
-    }
+    const { association, code } = associationOf({ names, sessionId, boundSessions, writeTier: (deps.submittedWithWriteTier ?? submittedWithWriteTier)(r) });
     const receipt = (r.completion_receipt ?? {}) as Record<string, any>;
     submissions.push({
       r,

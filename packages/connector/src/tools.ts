@@ -82,7 +82,7 @@ import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type R
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
-import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
+import { associationOf, missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
 import { capabilitiesInput, clonesFromEnv, readChangedCapabilities, resolveCapabilities, type DeclaredCapability } from "./capabilities.js";
 import { factoryDir as defaultFactoryDir } from "./queue-state.js";
 import { join } from "node:path";
@@ -1957,11 +1957,32 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const id = a.session_id.replace(/^session:/, "");
       const startedAt = new Date().toISOString();
       // The capabilities its commits changed, read from the commits themselves and set against what the mission declared (jgwill/Miadi#993).
-      let changedCapabilities: ReturnType<typeof readChangedCapabilities>;
-      if (a.result?.outputs?.length) {
+      // A submission already waiting is handed back unchanged by append, so it is not read a second time.
+      const idempotencyKey = a.mission ? `${id}:${a.ending}:${a.mission}` : `${id}:${a.ending}`;
+      const waiting = all().some((x) => x.kind === "session_completion_proposal" && x.idempotency_key === idempotencyKey && x.actor.person_id === person.id && (x.approval_state === undefined || x.approval_state === "awaiting_approval" || x.approval_state === "not_required"));
+      const named = [...(a.result?.outputs ?? []), ...(a.evidence_refs ?? []).map((ref: string) => ({ ref }))];
+      let changedCapabilities: Awaited<ReturnType<typeof readChangedCapabilities>>;
+      if (!waiting && named.length) {
         try {
           const mission = a.mission ? all().find((x) => x.id === a.mission) : undefined;
-          changedCapabilities = readChangedCapabilities({ outputs: a.result.outputs, sessionId: id, ...(mission ? { mission } : {}), ...(a.mission ? { missionId: a.mission } : {}), clones: ctx.clones ?? clonesFromEnv() });
+          // Holdings are filed only for a result read as verified by the rule a mission's result is read by: an approved
+          // mission, a submission that names it from a session it is bound to, made with the write tier (#922 R3, R4).
+          const bound = new Set<string>(mission ? receiptsForRecord(receipts(), mission.id).flatMap((x) => (x.session_id ? [x.session_id] : [])) : []);
+          if (mission && !bound.size) for (const ref of mission.refs) if (/^session:[0-9a-f-]{36}$/.test(ref)) bound.add(ref.slice(8));
+          const association = associationOf({ names: Boolean(mission), sessionId: id, boundSessions: bound, writeTier: person.id === "system:writer" || person.api_tier === "write" });
+          const REASON: Record<string, string> = {
+            no_binding: "the mission has no bound session to compare this one with",
+            not_bound_session: "this session is not one the mission is bound to",
+            submitter_below_write_tier: "the submission was made below Miadi's write tier",
+          };
+          const filing = !mission
+            ? { allowed: false, reason: a.mission ? "the mission this completion names is not in the ledger" : "the completion names no mission" }
+            : mission.approval_state !== "approved"
+              ? { allowed: false, reason: `the mission is ${(mission.approval_state ?? "undecided").replace(/_/g, " ")}, not approved` }
+              : association.association !== "verified"
+                ? { allowed: false, reason: REASON[association.code ?? ""] ?? "the submission is not verified as the mission's result" }
+                : { allowed: true };
+          changedCapabilities = await readChangedCapabilities({ outputs: named, sessionId: id, ...(mission ? { mission } : {}), ...(a.mission ? { missionId: a.mission } : {}), filing, clones: ctx.clones ?? clonesFromEnv() });
         } catch {
           // A registry or a clone that cannot answer never refuses the ending: it is stored without the reading.
           changedCapabilities = undefined;
@@ -1972,7 +1993,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         refs: a.mission ? [`session:${id}`, a.mission] : [`session:${id}`],
         evidence_refs: a.evidence_refs,
         approval_state: "awaiting_approval",
-        idempotency_key: a.mission ? `${id}:${a.ending}:${a.mission}` : `${id}:${a.ending}`,
+        idempotency_key: idempotencyKey,
         body: {
           session_id: id,
           ending: a.ending,

@@ -994,7 +994,10 @@ async function decideOnce(
   };
   let state: ConnectorRecord["state"] = decision === "approved" ? "completed" : decision === "revision_requested" ? "pending" : "withdrawn";
   if (decision === "approved") {
-    if (!RUNS_AT_ONCE.has(r.kind)) {
+    // An ending that files holdings in an episode lands one chronicle commit per holding: it is recorded as running first, so a restart
+    // mid-landing leaves a run a person may run again, never holdings filed under a decision nobody recorded (jgwill/Miadi#993).
+    const filesHoldings = r.kind === "session_completion_proposal" && Boolean(changedOf(r)?.episode && changedOf(r)?.holdings.length);
+    if (!RUNS_AT_ONCE.has(r.kind) || filesHoldings) {
       // Written ahead of the run: the decision is in the ledger before anything is called, so a restart
       // mid-run can never offer the request for a second approval, and every surface reads it as running (#924).
       deps.ledger.append({
@@ -1614,6 +1617,19 @@ ${canAnswer && open.length ? `<p class="muted">Approving as it stands starts the
 </section>`;
 }
 
+const FILE_PLUS_PATHS = `<path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M14 19h6"/><path d="M17 16v6"/>`;
+
+/**
+ * What approving does, then what declining does. An ending that files capability holdings in an episode says so on a line
+ * of its own with its icon: it is the one consequence here that cannot be taken back (jgwill/Miadi#993).
+ */
+function effectParagraphs(effect: string): string {
+  const tail = "Declining records your refusal. Either is kept in the ledger with your name.";
+  const at = effect.indexOf("Approving also files");
+  if (at < 0) return `<p>${escapeHtml(effect)} ${tail}</p>`;
+  return `<p>${escapeHtml(effect.slice(0, at).trim())}</p>${stateLine("Files holdings in an episode", FILE_PLUS_PATHS, `<strong>${escapeHtml(effect.slice(at))}</strong>`)}<p>${tail}</p>`;
+}
+
 /** The request, and the decision form for a write-tier person (their token carried in the form they just signed into). */
 function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string; chooserToken?: string; error?: string } = {}): string {
   const open = r.approval_state === "awaiting_approval";
@@ -1643,7 +1659,7 @@ ${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt
 ${canDecideHere ? `<p>You are signed in. Nothing is approved until you press a button below.</p>` : ""}
 ${asksSomeone && open && o.token && deps.consentLink ? consentMailSection(r, deps) : ""}
 ${asksSomeone && open && (o.token || o.chooserToken) && deps.consentLink ? `<p><strong>The link to send ${escapeHtml(String((r.body as Record<string, unknown>).decider_name))}:</strong><br><a href="${escapeHtml(deps.consentLink(r.id))}" rel="noreferrer">${escapeHtml(deps.consentLink(r.id))}</a></p>` : ""}
-${actionable ? `<p>${escapeHtml(consequenceOf(r, authorization, current(deps.ledger.all())))} Declining records your refusal. Either is kept in the ledger with your name.</p>` : ""}
+${actionable ? effectParagraphs(consequenceOf(r, authorization, current(deps.ledger.all()))) : ""}
 ${runSteeringLine(r, authorization?.provider ?? undefined, deps)}
 ${capabilitiesSection(r, deps.config.miadiPublicUrl)}
 ${canDecideHere && r.intention ? `<p><strong>Intention:</strong> ${escapeHtml(r.intention)}</p>` : ""}
