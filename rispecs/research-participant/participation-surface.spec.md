@@ -22,9 +22,13 @@ The connector builds one server per request for a known person, registers the sa
 | group | tools |
 |---|---|
 | discover | `get_capabilities` |
-| orient, audience-filtered | `get_participation_context`*, `search`, `fetch`, `get_evidence`, `read_episode_file`, `review_lookup`, `review_versions`, `list_records`, `handoff_status` |
+| orient, audience-filtered | `get_participation_context`*, `get_context`, `search`, `fetch`, `get_evidence`, `read_episode_file`, `review_versions`, `list_records`, `handoff_status` |
 | contribute | `begin_contribution`*, `checkpoint_contribution`*, `append_observation`, `open_inquiry`, `link_records`, `record_handoff`, `update_handoff` (its own records) |
 | deliver | `deliver_contribution`*, `get_contribution`* |
+
+`review_lookup` is outside version 1: its search runs over the whole review service. `search` gives a seat the reviews its audience admits.
+
+Whatever a profile lists, the connector keeps a floor no seat holds: `SEAT_NEVER` in `src/participation.ts`. `get_contribution` is offered to people too, so the person who answers for a seat and the write tier read what it delivered.
 | propose, always awaiting a person | `propose_work`, `revise_pending_request`, `get_run_result`, `get_request_history` |
 
 \* new.
@@ -33,9 +37,10 @@ Everything else is outside the profile, including `list_sessions`, `get_session`
 
 ## Audience
 
-- A read is allowed when its target resolves to an audience entry, or, with `include_linked`, is one link from it.
-- Miadi holds the rule and answers for a list of references. The connector asks before returning records it holds and reviews it fetched.
+- A read is allowed when its target is an audience entry, a file of an episode entry, a connector record the seat made or that cites an entry, or, for an entry with `include_linked`, a reference a `link` record ties to it.
+- Miadi holds the audience on the grant and describes it on the seat's `GET /api/identity/me`. The connector applies it to every read and every record, since a seat reaches Miadi only through it.
 - A target that cannot be resolved is left out.
+- Every Miadi reference a seat's record cites must be admitted. A URL or a DOI points outside Miadi and may be cited freely. A record cites at least one admitted reference or names its contribution.
 - Search and context answers report what was left out as a count and a reason, never as titles.
 
 ## New tools

@@ -1,40 +1,48 @@
 # Research Participant — status
 
-Specified on 2026-11-08 on a secondary host. Nothing is implemented. This is the first pass of the inventory the brief asks for, read from source at `0c1764e0` and from one `get_capabilities` answer of `@miadi/connector` 0.1.31. "Source" means the code exists and was read, and says nothing of whether it runs as described. The implementing agent confirms each row on the main system and adds `deployed-and-tested` where it applies.
+Built on 2026-11-11 on branch `feature/research-participant-976` (jgwill/Miadi#976), on host `hu`. Tested there; not deployed. The first-pass inventory of 2026-11-08 is in git history.
 
-| requirement | state | anchor |
-|---|---|---|
-| Agent-held seat | source, and live for the Factory | `lib/miadi-factory.ts`, `app/api/identity/people/route.ts` (`agent: true`) |
-| `integration_ai` role | source | `@medicine-wheel/community-identity` 0.17.5 `roles.js`, `lib/api-access.ts` |
-| Per-person permissions | source | `lib/community/permissions.ts`, `lib/identity.ts` `may()` |
-| Labelled, revocable tokens | source | `app/api/identity/tokens/route.ts`, `app/api/identity/people/[id]/tokens/route.ts` |
-| Audit | source | `lib/identity.ts` `audit()` |
-| Participation profile | missing | |
-| Client profile | missing | |
-| Grant: client, audience, expiry | missing | `CredentialRecord` has a label only |
-| Accountable person | missing | |
-| Tier held at a ceiling | missing | `lib/api-access.ts` `tierOfIdentity()` |
-| Seats on `/me` and in admin | missing | `app/me/page.tsx`, `/admin → People` |
-| Discover: identity, tools, services | partial | `packages/connector/src/tools.ts` `get_capabilities` |
-| Discovery following reach | missing | `tools.ts` `registerTools`, `server.ts` builds one server per request and states every tool is offered |
-| Enforcement at invocation | source, by tier and scope | `tools.ts` `requireTier`, `requireContribute` |
-| Resource audience | missing as a grant, partial per door | episode files apply Miadi's audience and room rules, `research-shelf.ts` `canReadShelf`, `tools.ts` record redaction |
-| Orient | partial | `get_context`, `search`, `fetch`, `get_evidence` |
-| Begin or resume a contribution | missing | |
-| Incremental contribution | source, ledger only, no contribution id | `append_observation`, `open_inquiry`, `link_records`, `record_handoff` |
-| Checkpoint | missing | |
-| Deliver bytes with a hash | source | `save_research` |
-| Delivery without side effects | missing | `save_research` opens an issue, commits and pushes |
-| Idempotent finalization | partial | parts with `upload_id` |
-| Manifest and receipt | partial | `research-shelf.ts` reads back hash and commit |
-| Route: handoffs, work proposals | source, live | `record_handoff`, `propose_work`, always awaiting a person |
-| Record attribution beyond the person | missing | `records.ts`, actor |
-| Claim categories, wider set | partial | `records.ts` `CLAIM_CATEGORIES` |
-| Connector traces | missing | no use of `@miadi/tracing` in `packages/connector` |
-| Token audience validation | missing | `oauth.ts` records `resource` and does not compare it |
-| A token bound to the connector | missing | `oauth.ts` direct path, `people.ts` |
-| Fresh check on sensitive writes | missing | 5-minute cache in `oauth.ts`, outage fallback in `oauth.ts` and `lib/identity.ts` |
+## Built and tested
 
-Intentionally excluded: session steering, approvals, consent decisions, token issuance and role changes by the seat, and any background worker on the client's side.
+| requirement | state | anchor | evidence |
+|---|---|---|---|
+| Seat on the wheel, `being: agent`, `integration_ai`, its profile and accountable person in metadata | source, tested | `lib/research-participant.ts`, `app/api/identity/seats/route.ts` | `tests/research-participant-seat.test.mjs` |
+| Participation profile `external_research_contributor@1` and client profile `perplexity-research@1`, as data | source, tested | `lib/research-participant.ts` | same |
+| Grant: one credential per connection, client profile, environment, audience, expiry (default and maximum 90 days) | source, tested | `lib/research-participant.ts` (`grants.json` beside the credentials), `app/api/identity/seats/[id]/grants/` | same |
+| A seat's credential without a live grant, or with no active person answering for it, opens nothing | source, tested | `lib/identity.ts` `identityFromToken`, `participationOf` | same |
+| A seat fails closed while the wheel is out of reach | source | `lib/identity.ts` (a seat is never kept in `lastKnown`) | read, not run |
+| The ceiling: `GET /api/identity/me`, and reads the connector vouches for, nothing else; no permission, never write | source, tested | `lib/identity.ts` `seatMayPass`, `may`, `effectivePermissions`; `lib/api-access.ts` `seatTier` | same |
+| The connector vouches with `MIADI_CONNECTOR_KEY` | source, tested | `lib/connector-attestation.ts`, connector `config.ts`, `miadi.ts`, `people.ts` | both suites |
+| No ordinary token for a seat | source, tested | `app/api/identity/people/[id]/tokens/route.ts` | Miadi suite |
+| `/me`: who-am-I says what a seat is; a person sees "Seats I answer for" and revokes a grant | source, type-checked | `app/api/identity/me/route.ts`, `app/me/page.tsx`, `components/community/seats-card.tsx` | route tested; page not walked in a browser |
+| `/admin → Seats`: bring a seat in, issue and revoke grants | source, type-checked | `components/admin/seats.tsx`, `app/admin/page.tsx` | not walked in a browser |
+| Seat signs in through OAuth only, for this connector as the resource | source, tested | connector `oauth.ts` | `packages/connector/test/participation.test.mjs` |
+| Discovery and invocation follow the profile, minus a floor | source, tested | connector `participation.ts` `seatServer`, `SEAT_NEVER` | same |
+| Audience on reads and on what a record cites | source, tested | connector `participation.ts` `Audience`, `tools.ts` `requireAdmitted`, `append` | same |
+| Attribution: seat, accountable person, client profile, grant, claimed model as said | source, tested | connector `tools.ts` `actorOf`, `records.ts` `Actor` | same |
+| Claim categories `source_claim`, `participant_account`, `assistant_interpretation` | source, tested | connector `records.ts` | same |
+| `get_participation_context`, `begin_contribution`, `checkpoint_contribution` | source, tested | connector `tools.ts` | same |
+| Private delivery, read back, receipt, idempotent, versions | source, tested | connector `contributions.ts`, `deliver_contribution` | same |
+| A local agent reads and verifies a delivery; a changed file is reported | source, tested | `get_contribution` | same |
+| Operation log, server-observed, per seat call | source, tested | connector `participation.ts`, `<state>/operations.jsonl` | same |
+| A person's connection unchanged, apart from `get_contribution` | tested | `test/connector.test.mjs` (504 connector tests pass) | |
 
-The next person to read this file should also read jgwill/Miadi#976 for what has moved since.
+## Not built
+
+| requirement | why |
+|---|---|
+| Telling the new accountable person when it changes | No mail is sent; the audit entry records it |
+| A delivery sent in parts with an `upload_id` | v1 takes inline text, at most 2 MiB and 50 files per call |
+| Moving a staged delivery to the shelf, a repository or an issue on a person's decision | No request kind for it yet; `propose_work` asks for it in words |
+| Exporting the operation log through `@miadi/tracing` | The log is local JSONL; the tracing layer has no span writer to hand it to |
+| `review_lookup` for a seat | Its search runs over the whole review service; `search` covers reviews for a seat, filtered to its audience |
+| Seats in circles | `visibility: circle` membership is still being defined (jgwill/Miadi#1005) |
+
+## Held for a person on the main system
+
+1. Set `MIADI_CONNECTOR_KEY` (32 characters or more, the same value) in Miadi's environment and in `~/.config/miadi/connector.env`, then restart both. Without it a seat reads nothing.
+2. Merge, rebuild :3335, and restart `miadi-connector.service`.
+3. Bring the seat in under `/admin → Seats`, name who answers for it, and issue its first grant with the inquiries it may read.
+4. Add the connector in the client with OAuth, and run acceptance checks C1 to C10 in `SPEC.md` against the live connection.
+
+Acceptance checks C1 to C10 hold in the test suites against fakes of Miadi and the review service. C4 holds for connector calls. C8 holds within the 5-minute identity check.

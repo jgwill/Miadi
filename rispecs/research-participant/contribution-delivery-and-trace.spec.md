@@ -20,7 +20,9 @@ Pausing or closing a contribution never closes its parent inquiry. A useful conv
 
 ### deliver_contribution
 
-Input: `contribution_id`, `manifest`, `files` (inline text, or parts with an `upload_id`, as `save_research` already does), `idempotency_key`.
+Input: `contribution_id`, the manifest's fields, `files` as inline text (at most 50 files and 2 MiB per call in version 1; parts with an `upload_id` are not built yet), `artifact_id` to add a version, `idempotency_key`.
+
+Stored under the connector's state directory, `contributions/<contribution>/deliveries/<artifact>/v<n>/`, with `files/`, `manifest.json` and `receipt.json`, mode 0700 and 0600.
 
 - Stores privately, in a staging area only the seat, its accountable person and the write tier can read.
 - Creates **no** issue, commit, push or publication.
@@ -88,7 +90,7 @@ interface ContributionEnvelope {
 }
 ```
 
-- Connector middleware instruments every operation under a grant: authorization, tool, duration, outcome, retries, artifact ids and side effects. It goes through the provider-neutral tracing layer, and no specific tracing provider is named here.
+- Connector middleware instruments every operation under a grant: tool, duration, outcome, the refusal's code, record and artifact ids, and side effects. Version 1 writes them to `<state>/operations.jsonl`, one line per call. Exporting them through the provider-neutral tracing layer waits for that layer to accept spans, and no specific tracing provider is named here.
 - Real ids are generated server-side. An id from a conversation is not a trace id.
 - Each event is labelled `server_observed` or `client_reported`. External searches and conversation turns are `client_reported` at most.
 - Inquiry observations hold what telemetry cannot: a changed interpretation, a participant's correction, a disagreement, a non-coding contribution, a consent concern.

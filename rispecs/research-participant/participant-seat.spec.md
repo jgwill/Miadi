@@ -91,6 +91,8 @@ When a token resolves to a credential with a grant, the identity carries that gr
 
 - A grant-bound credential has **no general API tier**, whatever the role and the community's role grants say.
 - It opens `GET /api/identity/me` and the participation surface. Anywhere else it is refused, naming the profile.
+- The connector proves it is the caller with a key both services hold, `MIADI_CONNECTOR_KEY`, sent as `x-miadi-connector-key`. A seat's GET or HEAD carrying it reads at the read tier. Without it, or on any other method, the seat has no tier. Without a configured key, no request is vouched for, and a seat reads nothing.
+- A seat holds no permission, so `may()` answers no for it and its permission list is empty.
 - Every live credential of a seat with a profile is grant-bound. The doors that issue ordinary tokens refuse a profile seat and point to its grants.
 - A seat cannot issue, revoke or list credentials, edit its own profile, change a role, or approve anything.
 
@@ -118,7 +120,7 @@ Deactivating the accountable person leaves the seat unable to act until someone 
 | `DELETE /api/identity/seats/{id}/grants/{grant}` | revokes it and its credential |
 | `GET /api/identity/participation-profiles` | the catalog and client profiles |
 
-Every change writes an audit event: `seat.created`, `seat.accountable_changed`, `grant.issued`, `grant.audience_changed`, `grant.revoked`.
+Every change writes an audit event. The audit store's actions are a closed list in `@medicine-wheel/community-identity`, so the existing actions carry the facts: `person.created` with `seat: true`, `token.issued` with the grant, `person.updated` for an audience or accountable change, and `token.revoked` with the grant.
 
 ## Screens
 
@@ -139,4 +141,4 @@ Interface work follows `skills/miadi-ui-signature`.
 
 ## Limits
 
-Identity answers are cached for 5 minutes, which is the declared delay for revocation. A seat's write checks freshly and fails closed when Miadi or the wheel cannot be reached. A seat is not seated in a circle in this work, because `visibility: circle` has no defined membership yet.
+Identity answers are cached for 5 minutes, which is the declared delay for revocation. A seat is never kept as last known in Miadi, so while the wheel is out of reach its token opens nothing. The connector ends a seat's sign-in while Miadi cannot be reached, where a person's sign-in keeps its last answer. A seat is not seated in a circle in this work, because `visibility: circle` has no defined membership yet.
