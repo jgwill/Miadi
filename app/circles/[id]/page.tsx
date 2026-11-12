@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Power, Trash2 } from "lucide-react";
+import { ArrowUpRight, FileText, Power, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +17,10 @@ import { episodeNumber } from "@/lib/ceremony-view";
 import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
 import { CircleEditForm, CircleInvitations, CircleMembers } from "@/components/community/circle-admin";
 import { api, whoAmI, type CircleView, type Me, type Person } from "@/lib/community/client";
+import { OutsideLink } from "@/components/writing-host";
+
+/** A report on the inquiry shelf shared with this circle, as GET /api/circles/{id}/shared lists it to its members (jgwill/Miadi#1005). */
+type CircleShare = { artefact: string; title: string; owner?: { name?: string }; by: { person_id: string; name?: string }; at: string; words: number };
 
 /** One circle: who sits in it, its codes, its ceremonies; and, for its facilitator, everything that manages it. */
 export default function CirclePage() {
@@ -35,6 +39,8 @@ export default function CirclePage() {
   const [status, setStatus] = useState<"loading" | "anonymous" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  // What is shared with the circle: read for its members only; null when not read.
+  const [shared, setShared] = useState<CircleShare[] | null>(null);
 
   const load = useCallback(async () => {
     const [r, m] = await Promise.all([api<CircleView>(`/api/circles/${encodeURIComponent(id)}`), whoAmI()]);
@@ -43,6 +49,10 @@ export default function CirclePage() {
     setView(r.data);
     if (m.ok) setMe(m.data);
     setStatus("ready");
+    if (r.data.me) {
+      const sh = await api<{ items: CircleShare[] }>(`/api/circles/${encodeURIComponent(id)}/shared`);
+      setShared(sh.ok ? sh.data.items : null);
+    }
     if (r.data.can.manage && !peopleAsked.current) {
       // The people directory is the admin's; a facilitator without it seats by invitation code.
       peopleAsked.current = true;
@@ -97,6 +107,30 @@ export default function CirclePage() {
         </span>
       ) : undefined}
     >
+      {/* What is shared with the circle comes first for its members: it is how a circle is told of a share (jgwill/Miadi#1005). */}
+      {mine && shared !== null && shared.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Shared with this circle</CardTitle><CardDescription>{`${shared.length} report${shared.length === 1 ? "" : "s"} from the inquiry shelf. Every member reads ${shared.length === 1 ? "it" : "them"} from their own account, under Shared.`}</CardDescription></CardHeader>
+          <CardContent>
+            <ul className="divide-y text-sm">
+              {shared.map((r) => (
+                <li key={r.artefact} className="py-1">
+                  <OutsideLink href={`/research?report=${encodeURIComponent(r.artefact)}#shared`} className="miadi-press flex min-h-10 items-center gap-2 rounded-md px-2 py-1" aria-label={`Read ${r.title}`}>
+                    <FileText aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium [overflow-wrap:anywhere]" title={r.title}>{r.title}</span>
+                      <span className="block text-xs text-muted-foreground">Shared by {r.by.name ?? r.owner?.name ?? "its owner"}</span>
+                      <span className="block font-mono text-xs text-muted-foreground">{new Date(r.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {r.words} words</span>
+                    </span>
+                    <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />
+                  </OutsideLink>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Members</CardTitle><CardDescription>{can.manage ? "Seat, remove, or hand the circle to another member." : mine ? "Who sits with you." : "Who sits in this circle."}</CardDescription></CardHeader>

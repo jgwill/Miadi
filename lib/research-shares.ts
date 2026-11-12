@@ -1,12 +1,14 @@
 /**
  * Shares on the inquiry shelf, as Miadi reads them from the wheel: the talking
  * circles a reader sits in now, read on every read so that a member who joins
- * reads from that moment and one who leaves stops on the next read, and the
- * circle or person a share names, checked before the owner shares.
- * jgwill/Miadi#1005.
+ * reads from that moment and one who leaves stops on the next read, the
+ * circle or person a share names, checked before the owner shares, and the
+ * notice a share gives: an email to the person, the circle's own page for a
+ * circle. jgwill/Miadi#1005.
  */
 
 import { circleFromNode, circlesOf, membersOf, personFromNode } from "@medicine-wheel/community-identity"
+import { sendMail } from "@/lib/mail"
 import { wheel } from "@/lib/wheel"
 
 /** The talking circles this person sits in now. */
@@ -16,7 +18,7 @@ export async function readerCircles(personId: string): Promise<string[]> {
 }
 
 export type ShareTargetCheck =
-  | { ok: true; target: { circle: string; name: string } | { person_id: string; name: string } }
+  | { ok: true; target: { circle: string; name: string } | { person_id: string; name: string }; email?: string }
   | { ok: false; status: number; error: string; message: string }
 
 /**
@@ -42,5 +44,33 @@ export async function checkShareTarget(sharer: { id: string; role?: string }, bo
   const person = personFromNode(await wheel().nodes.get(personId).catch(() => null))
   if (!person) return { ok: false, status: 404, error: "not_found", message: `No person ${personId}.` }
   if (person.status === "deactivated") return { ok: false, status: 409, error: "deactivated", message: `${person.name} is deactivated.` }
-  return { ok: true, target: { person_id: person.id, name: person.name } }
+  // The address stays out of the share record: it is read from the person's own record, for the notice only.
+  return { ok: true, target: { person_id: person.id, name: person.name }, ...(person.email ? { email: person.email } : {}) }
+}
+
+/** What told the people a share reaches: an email to the person, or the circle's page for its members. */
+export type ShareNotice =
+  | { by: "email"; sent: true }
+  | { by: "email"; sent: false; reason: string }
+  | { by: "circle_page"; href: string }
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!)
+
+/**
+ * Tell the person a report was shared with them, by email at the address on their record, with the
+ * report's title and the link to what is shared with them. A circle is told through its own page,
+ * which lists what is shared with it to its members. Mail never makes the share fail.
+ */
+export async function noticeOfShare(input: { target: { circle: string; name?: string } | { person_id: string; name?: string }; email?: string; title: string; by: string; link: string }): Promise<ShareNotice> {
+  if ("circle" in input.target) return { by: "circle_page", href: `/circles/${encodeURIComponent(input.target.circle)}` }
+  if (!input.email) return { by: "email", sent: false, reason: "no email address on their profile" }
+  const greeting = input.target.name ? `${input.target.name},` : "Hello,"
+  const title = input.title.replace(/[\r\n]+/g, " ").trim()
+  const text = [greeting, "", `${input.by} shared the report "${title}" with you on Miadi.`, "", `Read it in your account, under Shared: ${input.link}`, "", `It stays there until ${input.by} withdraws the share.`].join("\n")
+  const html = `<p>${escapeHtml(greeting)}</p>
+<p>${escapeHtml(input.by)} shared the report <strong>${escapeHtml(title)}</strong> with you on Miadi.</p>
+<p><a href="${escapeHtml(input.link)}">Read it in your account</a>, under Shared.</p>
+<p style="color:#666">It stays there until ${escapeHtml(input.by)} withdraws the share.</p>`
+  const sent = await sendMail({ to: input.email, subject: `${input.by} shared a report with you: ${title}`.slice(0, 200), text, html })
+  return sent.sent ? { by: "email", sent: true } : { by: "email", sent: false, reason: sent.reason }
 }

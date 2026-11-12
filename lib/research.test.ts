@@ -11,7 +11,17 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { runBriefFile } from "@miadi/connector/records"
 import { approvalEffect, readResearch, recordStatus } from "./research.ts"
+
+// The factory queue a request's words are read from: a fixture, never the host's own (/srv/miadi/factory).
+const FACTORY = mkdtempSync(join(tmpdir(), "research-factory-"))
+mkdirSync(join(FACTORY, "queue"), { recursive: true })
+process.env.MIADI_FACTORY_DIR = FACTORY
+const queued = (id: string) => (writeFileSync(join(FACTORY, "queue", runBriefFile({ id })), "brief\n"), id)
 
 const ME = { id: "node:human:1:me", name: "Guillaume" }
 const OTHER = { id: "node:human:2:other", name: "Someone else" }
@@ -65,10 +75,11 @@ test("decisions: every awaiting request for an approver, only one's own otherwis
 test("each kind keeps its own state words", () => {
   assert.equal(recordStatus(LEDGER[0]).status, "Research pending, no approval needed")
   assert.equal(recordStatus(LEDGER[1]).status, "Waiting for engineering to accept")
-  assert.deepEqual(recordStatus(LEDGER[2]), { status: "Awaiting approval", standing: "waiting" })
+  // A request's words are the connector's projection, the same the decision card and the approval page show.
+  assert.deepEqual(recordStatus(LEDGER[2]), { status: "Awaiting a decision", standing: "waiting" })
   assert.equal(recordStatus(LEDGER[3]).status, "Report saved on the shelf")
-  assert.equal(recordStatus(rec({ kind: "run_request", approval_state: "approved", state: "in_progress", completion_receipt: { outcome: "queued" } })).status, "Approved, queued")
-  assert.equal(recordStatus(rec({ kind: "inquiry_episode_request", approval_state: "declined" })).standing, "stopped")
+  assert.equal(recordStatus(rec({ id: queued("run_request:queued"), kind: "run_request", approval_state: "approved", state: "in_progress", completion_receipt: { decision: "approve", outcome: "queued" } })).status, "Approved, dispatching")
+  assert.equal(recordStatus(rec({ id: "inquiry_episode_request:d", kind: "inquiry_episode_request", approval_state: "declined", completion_receipt: { decision: "decline" } })).standing, "stopped")
 })
 
 test("a decision says what approving does and carries the request as written", async () => {
@@ -84,10 +95,10 @@ test("a decision says what approving does and carries the request as written", a
 })
 
 test("a request sent back or approved with changes keeps the approver's words", () => {
-  const back = rec({ kind: "work_proposal", approval_state: "revision_requested", state: "pending", completion_receipt: { decision: "request_revision", instructions: "Split it" } })
+  const back = rec({ id: "work_proposal:back", kind: "work_proposal", approval_state: "revision_requested", state: "pending", completion_receipt: { decision: "request_revision", instructions: "Split it" } })
   assert.deepEqual(recordStatus(back), { status: "Sent back for revision", standing: "waiting" })
-  const changed = rec({ kind: "work_proposal", approval_state: "approved", state: "in_progress", completion_receipt: { decision: "approve_with_changes", outcome: "queued" } })
-  assert.equal(recordStatus(changed).status, "Approved with changes, queued")
+  const changed = rec({ id: queued("work_proposal:changed"), kind: "work_proposal", approval_state: "approved", state: "in_progress", completion_receipt: { decision: "approve_with_changes", outcome: "queued" } })
+  assert.equal(recordStatus(changed).status, "Approved with changes, dispatching")
 })
 
 // ── shares (jgwill/Miadi#1005) ──────────────────────────────────────────

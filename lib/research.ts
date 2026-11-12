@@ -13,8 +13,8 @@
 import { existsSync, readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
-import { artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
-import { folderTitle } from "./research-digest"
+import { activeShares, artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
+import { folderTitle } from "@miadi/connector/research-digest"
 import { listingFor, sharedWithACircle, shelfAccess, shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
 import { defaultRuntime, settlementOf } from "@miadi/connector/runtime-steer"
 import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
@@ -299,6 +299,63 @@ export function itemProjection(r: ConnectorRecord, p = researchRequestProjection
   }
 }
 
+const newestFirst = (a: ShelfListing, b: ShelfListing) => (b.at ?? "").localeCompare(a.at ?? "")
+
+/**
+ * What reaches this person from others: shared with them, or with a circle they sit in now, newest
+ * first, each with its routes. Their circles are read only when a folder someone else owns is shared
+ * with a circle; when they cannot be read, `notes` says so and the circle shares are not listed.
+ */
+export async function sharedWithPerson(
+  person: { id: string },
+  options: { shelf?: Array<{ name: string; weave: ArtefactWeave }>; shelfRoot?: string; circles?: () => Promise<Iterable<string>> } = {},
+): Promise<{ shared: ShelfListing[]; notes: string[] }> {
+  const notes: string[] = []
+  const shelf = options.shelf ?? (await readShelf())
+  const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
+  const others = shelf.filter((f) => f.weave.owner && f.weave.owner.person_id !== person.id)
+  let circles: Iterable<string> = []
+  if (options.circles && others.some((f) => sharedWithACircle(f.weave))) {
+    try {
+      circles = await options.circles()
+    } catch (error) {
+      notes.push(`Your circles could not be read (${error instanceof Error ? error.message : String(error)}), so what reaches you through a circle is not listed.`)
+    }
+  }
+  const reader = { id: person.id, api_tier: null, circles }
+  const shared = others
+    .flatMap((f) => {
+      const access = shelfAccess(f.weave, reader)
+      return access?.as === "shared" ? [listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, access)] : []
+    })
+    .sort(newestFirst)
+  return { shared, notes }
+}
+
+/** One report shared with a circle, as the circle's page lists it to its members. */
+export interface CircleShare {
+  artefact: string
+  title: string
+  owner?: { person_id: string; name?: string }
+  by: { person_id: string; name?: string }
+  at: string
+  words: number
+}
+
+/** The reports shared with one circle now, newest share first: what its members read through it. */
+export async function sharedWithCircle(circleId: string, options: { shelf?: Array<{ name: string; weave: ArtefactWeave }>; shelfRoot?: string } = {}): Promise<CircleShare[]> {
+  const shelf = options.shelf ?? (await readShelf())
+  const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
+  return shelf
+    .flatMap((f) => {
+      const share = activeShares(f.weave).find((x) => x.circle === circleId)
+      if (!share) return []
+      const listing = shelfListing(shelfRoot, f.name, f.weave)
+      return [{ artefact: f.name, title: listing.title, ...(listing.owner ? { owner: listing.owner } : {}), by: share.by, at: share.at, words: listing.words }]
+    })
+    .sort((a, b) => b.at.localeCompare(a.at))
+}
+
 export async function readResearch(
   person: { id: string; name: string },
   options: {
@@ -319,26 +376,10 @@ export async function readResearch(
   const mine = ledger.filter((r) => r.actor?.person_id === person.id)
   const folders = shelf.filter((f) => f.weave.owner?.person_id === person.id)
   const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
-  const newestFirst = (a: ShelfListing, b: ShelfListing) => (b.at ?? "").localeCompare(a.at ?? "")
   const shelfEntries = folders.map((f) => listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, { as: "owner", routes: [] })).sort(newestFirst)
 
-  // What reaches this person from others: shared with them, or with a circle they sit in now.
-  const others = shelf.filter((f) => f.weave.owner && f.weave.owner.person_id !== person.id)
-  let circles: Iterable<string> = []
-  if (options.circles && others.some((f) => sharedWithACircle(f.weave))) {
-    try {
-      circles = await options.circles()
-    } catch (error) {
-      notes.push(`Your circles could not be read (${error instanceof Error ? error.message : String(error)}), so what reaches you through a circle is not listed.`)
-    }
-  }
-  const reader = { id: person.id, api_tier: null, circles }
-  const shared = others
-    .flatMap((f) => {
-      const access = shelfAccess(f.weave, reader)
-      return access?.as === "shared" ? [listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, access)] : []
-    })
-    .sort(newestFirst)
+  const { shared, notes: sharedNotes } = await sharedWithPerson(person, { shelf, shelfRoot, ...(options.circles ? { circles: options.circles } : {}) })
+  notes.push(...sharedNotes)
   const digests = new Map(shelfEntries.map((e) => [e.artefact, e.title]))
 
   const items = new Map<string, ResearchItem>()

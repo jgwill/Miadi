@@ -20,7 +20,7 @@ import Link from "next/link"
 import {
   ArrowUpRight, Ban, BookOpen, CalendarDays, Check, ChevronDown, ChevronRight, ChevronUp, Circle, CircleCheck, CircleDashed, CircleSlash, CircleX, ClipboardList, Compass, Copy, Eye, EyeOff, FilePlus2, FileText, Files, FolderOpen,
   ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Inbox, Layers, LayoutGrid, LibraryBig, Link2, ListTree, Rows3, Ruler, Shapes, LoaderCircle, Lock, LogOut, Megaphone, MessageCircleQuestion, PencilLine, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, Send, ShieldCheck, ShieldAlert, SquareTerminal,
-  Share2, Target, TriangleAlert, Undo2, UserMinus, UserPlus, UserRound, Users, Video, Waves, Waypoints, X, type LucideIcon,
+  KeyRound, ListPlus, Mail, Share2, Target, TriangleAlert, Undo2, UserMinus, UserPlus, UserRound, Users, Video, Waves, Waypoints, X, type LucideIcon,
 } from "lucide-react"
 import type { Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShareRoute, ShelfListing } from "@/lib/research"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
@@ -673,10 +673,12 @@ function sharePlan(t: ShareTarget): PlanLine[] {
       { icon: Users, text: <>Every member of <strong>{t.name}</strong> reads it from their own account{typeof t.members === "number" ? `: ${plural(t.members, "member")} now` : ""}.</> },
       { icon: UserPlus, text: <>Anyone seated in {t.name} later reads it too, from the moment they join.</> },
       { icon: UserMinus, text: "A member who leaves the circle, or everyone once you withdraw the share, stops reading it on their next read." },
+      { icon: ListPlus, text: <>The page of {t.name} lists it for its members, with your name and the day. No one is sent a message.</> },
       PUSHED,
     ]
   return [
     { icon: UserRound, text: <><strong>{t.name}</strong> reads it from their own account.</> },
+    { icon: Mail, text: "If their profile holds an email address, they are told there, with the report's title and a link to it. The result below says whether they were." },
     { icon: EyeOff, text: "Until you withdraw the share: then they stop reading it on their next read." },
     PUSHED,
   ]
@@ -701,7 +703,7 @@ function SharePanel({ entry, onChanged, onShares }: { entry: ShelfListing; onCha
   const [choice, setChoice] = useState("")
   const [planned, setPlanned] = useState<{ act: "share"; target: ShareTarget } | { act: "withdraw"; share: Share } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
+  const [said, setSaid] = useState<{ ok: boolean; text: string; told?: { ok: boolean; text: string; href?: string } } | null>(null)
   const ownerId = entry.owner?.person_id
   useEffect(() => {
     const get = (url: string) => fetch(url, { credentials: "include", cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
@@ -731,12 +733,15 @@ function SharePanel({ entry, onChanged, onShares }: { entry: ShelfListing; onCha
         plan.act === "share"
           ? await fetch(base, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(plan.target.kind === "circle" ? { circle_id: plan.target.id } : { person_id: plan.target.id }) })
           : await fetch(`${base}?${plan.share.circle ? `circle_id=${encodeURIComponent(plan.share.circle)}` : `person_id=${encodeURIComponent(plan.share.person_id ?? "")}`}`, { method: "DELETE", credentials: "include" })
-      const b = (await r.json().catch(() => ({}))) as { status?: string; shares?: Share[]; shelf?: { state?: string; observed?: string }; message?: string; error?: string }
+      const b = (await r.json().catch(() => ({}))) as { status?: string; shares?: Share[]; shelf?: { state?: string; observed?: string }; notice?: { by: string; sent?: boolean; reason?: string; href?: string }; message?: string; error?: string }
       if (r.ok) {
         setShares((b.shares ?? []).filter((x) => !x.withdrawn))
         const name = plan.act === "share" ? plan.target.name : shareName(plan.share)
         const pushed = b.shelf?.state === "landed" ? "recorded in the folder and pushed" : b.shelf?.state === "skipped" ? "nothing changed" : `recorded, not pushed yet (${b.shelf?.observed ?? b.shelf?.state})`
-        setSaid({ ok: true, text: `${b.status === "withdrawn" ? `Withdrawn from ${name}` : b.status === "already_shared" ? `Already shared with ${name}` : `Shared with ${name}`}: ${pushed}.` })
+        // Who was told: the person by email, a circle's members on its page (jgwill/Miadi#1005).
+        const n = b.notice
+        const told = !n ? undefined : n.by === "circle_page" ? { ok: true, text: "Its members see it on the circle's page.", ...(n.href ? { href: n.href } : {}) } : n.sent ? { ok: true, text: `${name} was told by email.` } : { ok: false, text: `${name} was not told by email: ${n.reason ?? "mail failed"}.` }
+        setSaid({ ok: true, text: `${b.status === "withdrawn" ? `Withdrawn from ${name}` : b.status === "already_shared" ? `Already shared with ${name}` : `Shared with ${name}`}: ${pushed}.`, ...(told ? { told } : {}) })
         setChoice("")
         onChanged()
       } else setSaid({ ok: false, text: b.message ?? b.error ?? `HTTP ${r.status}` })
@@ -774,8 +779,9 @@ function SharePanel({ entry, onChanged, onShares }: { entry: ShelfListing; onCha
           })}
         </ul>
       ) : (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: PALETTE.faint }}>{glyph(Lock, PALETTE.faint, 14)}Only you read it now.</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: PALETTE.faint }}>{glyph(Lock, PALETTE.faint, 14)}Not shared with anyone.</div>
       )}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 13.5, lineHeight: "19px", color: PALETTE.faint }}><span style={{ display: "inline-flex", flex: "0 0 auto", marginTop: 2 }}>{glyph(KeyRound, PALETTE.faint, 14)}</span>Also read by people whose Miadi role carries the write tier (its admins), and by whoever reads the shelf&apos;s repository.</div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", minWidth: 0 }}>
         <label className="miadi-press" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 38, padding: "0 8px 0 10px", border: `1px solid ${PALETTE.borderMid}`, borderRadius: 10, flex: "1 1 0", minWidth: 0 }}>
           <Glyph icon={Share2} color={PALETTE.textDim} size={15} />
@@ -797,6 +803,13 @@ function SharePanel({ entry, onChanged, onShares }: { entry: ShelfListing; onCha
       </div>
       {planned?.act === "share" && <ConfirmUnfold autoFocus lines={sharePlan(planned.target)} verb="Share" icon={Share2} busy={busy} onConfirm={() => send(planned)} onCancel={() => setPlanned(null)} />}
       {said && <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: said.ok ? PALETTE.textDim : FAILED }}>{glyph(said.ok ? CircleCheck : TriangleAlert, said.ok ? PALETTE.textDim : FAILED, 15)}{said.text}</div>}
+      {said?.told && (
+        <div role="status" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, color: said.told.ok ? PALETTE.textDim : FAILED }}>
+          {glyph(said.told.ok ? (said.told.href ? ListPlus : Mail) : TriangleAlert, said.told.ok ? PALETTE.textDim : FAILED, 15)}
+          <span style={{ flex: "1 1 auto", minWidth: 0 }}>{said.told.text}</span>
+          {said.told.href && <IconAction icon={ArrowUpRight} label="Open the circle's page" href={said.told.href} />}
+        </div>
+      )}
     </section>
   )
 }
@@ -807,8 +820,19 @@ function routeWords(r: ShareRoute): string {
 }
 
 /** What other people shared with this person or with a circle they sit in, each led by how it reached them. */
-function SharedView({ items }: { items: ShelfListing[] }) {
+function SharedView({ items, opens, onOpened }: { items: ShelfListing[]; opens?: string | null; onOpened?: () => void }) {
   const [open, setOpen] = useState<string | null>(null)
+  // `?report=<folder>` (the email's link, a circle page's row) opens that report once, when it reaches this reader.
+  const opened = useRef(false)
+  useEffect(() => {
+    const ref = opens && !opened.current ? items.find((i) => i.artefact === opens)?.ref : undefined
+    if (!ref) return
+    opened.current = true
+    // Opened once: closing it and coming back to the tab does not open it again.
+    onOpened?.()
+    setOpen(ref)
+    setTimeout(() => document.getElementById(anchor(ref))?.scrollIntoView({ behavior: smooth(), block: "start" }), 60)
+  }, [opens, items, onOpened])
   const [copied, setCopied] = useState<string | null>(null)
   if (!items.length) return <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: PALETTE.faint }}>{glyph(Share2, PALETTE.faint, 15)}Nothing is shared with you yet. A report someone shares with you, or with a circle you sit in, appears here with how it reached you.</div>
   return (
@@ -1425,6 +1449,8 @@ export default function ResearchPage() {
   const [state, setState] = useState<{ denied?: boolean; error?: string }>({})
   const [filter, setFilter] = useState<Filter>("all")
   const [view, setView] = useState<View>("shelf")
+  const [opensReport, setOpensReport] = useState<string | null>(null)
+  const clearOpensReport = useCallback(() => setOpensReport(null), [])
   const [openThreads, setOpenThreads] = useState<Set<string>>(new Set())
   const [focus, setFocus] = useState<string | null>(null)
   const [focusDecision, setFocusDecision] = useState<string | null>(null)
@@ -1440,6 +1466,7 @@ export default function ResearchPage() {
   useEffect(() => {
     const hash = window.location.hash.slice(1)
     if (hash === "decisions" || hash === "threads" || hash === "shelf" || hash === "shared") setView(hash)
+    setOpensReport(new URLSearchParams(window.location.search).get("report"))
   }, [])
   const choose = (v: View) => {
     setView(v)
@@ -1543,7 +1570,7 @@ export default function ResearchPage() {
 
             {view === "shared" && (
               <section id="panel-shared" role="tabpanel" aria-labelledby="tab-shared" aria-label="Shared with you" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <SharedView items={reading.shared ?? []} />
+                <SharedView items={reading.shared ?? []} opens={opensReport} onOpened={clearOpensReport} />
                 <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "6px 0 0" }}>
                   A report shared with a circle is yours to read while you sit in that circle. One shared with you directly stays until its owner withdraws it.
                 </p>
