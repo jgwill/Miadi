@@ -27,6 +27,11 @@ export interface ConnectorConfig {
    * Past it the answer says the decision is recorded and still running, and the run goes on. Default 20 s, at most 50 s.
    */
   decisionWaitMs?: number;
+  /**
+   * MIADI_CONNECTOR_KEY, the key Miadi also holds: sent on every call so Miadi knows its connector made it.
+   * A Research Participant seat reads Miadi only through such calls (jgwill/Miadi#976). Ignored below 32 characters.
+   */
+  connectorKey?: string;
 }
 
 export const DEFAULT_DECISION_TOKEN_TTL = 7 * 24 * 3600;
@@ -55,5 +60,6 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ConnectorCo
     inquiryRepo: shelf.repo,
     decisionTokenTtl: bounded(env.MIADI_CONNECTOR_DECISION_TOKEN_TTL, DEFAULT_DECISION_TOKEN_TTL, 300, 30 * 24 * 3600),
     decisionWaitMs: bounded(env.MIADI_CONNECTOR_DECISION_WAIT_MS, DEFAULT_DECISION_WAIT_MS, 0, 50_000),
+    ...(env.MIADI_CONNECTOR_KEY && env.MIADI_CONNECTOR_KEY.trim().length >= 32 ? { connectorKey: env.MIADI_CONNECTOR_KEY.trim() } : {}),
   };
 }

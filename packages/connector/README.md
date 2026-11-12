@@ -186,6 +186,17 @@ Without that sign-in, or for a person without the write tier, the cards link to 
 
 Every record has a claim category: `observed`, `hypothesis`, `desired_future`, `fiction` or `verified_implementation`. Witnessed fact, envisioned features and fiction stay apart.
 
+## A Research Participant seat
+
+An assistant from outside Miadi can connect under a seat of its own instead of a person's token (jgwill/Miadi#976, `rispecs/research-participant/`). An admin brings the seat in and issues it one grant per connection under `/admin → Seats` (`/api/identity/seats`); the person who answers for it sees it on `/me` and revokes a grant there.
+
+- **Sign-in.** A seat signs in through OAuth only, and only when the client names this connector's `/mcp` as the resource (RFC 8707). Its Miadi token is refused as a bearer at `/mcp`. Paste the grant's secret on the sign-in page.
+- **Tools.** Only its profile's tools exist on its connection, minus a floor no seat holds (`SEAT_NEVER` in `src/participation.ts`: `save_research`, every run, steer, review and episode request, the decision cards, sessions and host data). A person's tools do not change, except that `get_contribution` is offered to everyone and reads what a seat delivered to the seat, the person who answers for it and the write tier.
+- **Audience.** It reads an inquiry its grant names, a file of an episode its grant names, a record it made or that cites one of them, and, for an entry with `include_linked`, what a link record ties to it. Search and context answers count what they left out. Every Miadi reference a seat's record cites must be admitted; a URL or DOI is free.
+- **Attribution.** Its records carry `on_behalf_of`, `client_profile`, `grant_id` and, when it says one, `claimed_model` (`verified: false`), all set by the connector.
+- **Contribution.** `begin_contribution`, `checkpoint_contribution`, `deliver_contribution` and `get_participation_context` are offered to seats only. A delivery is written under `<state>/contributions/`, read back, and answered with a receipt of each file's bytes and sha256; it opens no issue and makes no commit or push. The same idempotency key returns the first receipt.
+- **Operation log.** Every call a seat makes is a line in `<state>/operations.jsonl`: trace and span ids, tool, grant, contribution, outcome, record and artifact ids, `label: server_observed`. Nothing a person does is written there.
+
 ## Run it
 
 ```bash
@@ -206,6 +217,7 @@ MIADI_CONNECTOR_PUBLIC_URL=https://mcp.sanctuaireagentique.com node packages/con
 | `MIADI_INQUIRY_GITHUB_REPO` | `miadisabelle/Etuaptmumk-RSM` | where a saved report's inquiry issue is opened, with the host's `gh` login |
 | `MIADI_CONNECTOR_DECISION_TOKEN_TTL` | `604800` (7 days) | seconds a card's decision token stays usable, held between 300 and 2592000 |
 | `MIADI_CONNECTOR_DECISION_WAIT_MS` | `20000` | how long a decision answer waits for its run before answering it as recorded and running, at most 50000 |
+| `MIADI_CONNECTOR_KEY` | none | at least 32 characters, the same value in Miadi's environment: sent on every call so Miadi knows its connector asks. A Research Participant seat reads Miadi only through such calls; without it a seat reads nothing |
 
 On gaia it runs as the user service `miadi-connector.service`, and the Cloudflare tunnel `gaia` routes `mcp.sanctuaireagentique.com` to it.
 

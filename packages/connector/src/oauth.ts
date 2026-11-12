@@ -42,6 +42,23 @@ export interface Person {
 
 export type Identify = (token: string) => Promise<Person | null>;
 
+/** A Research Participant seat (jgwill/Miadi#976): Miadi described it with a participation. */
+function isSeat(person: Person | null | undefined): boolean {
+  return Boolean(person && (person as { participation?: unknown }).participation);
+}
+
+/** A resource URI compared as RFC 8707 and the MCP authorization spec compare it: scheme and host case-folded, no trailing slash. */
+export function canonicalResource(uri: string | undefined): string | null {
+  if (!uri) return null;
+  try {
+    const u = new URL(uri);
+    const path = u.pathname.length > 1 ? u.pathname.replace(/\/+$/, "") : "";
+    return `${u.protocol.toLowerCase()}//${u.host.toLowerCase()}${path}`;
+  } catch {
+    return null;
+  }
+}
+
 interface Pending {
   client_id: string;
   params: { state?: string; scopes?: string[]; codeChallenge: string; redirectUri: string; resource?: string };
@@ -177,6 +194,21 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
       );
       return;
     }
+    // A seat's token is good for this connector only: the client must name it as the resource (RFC 8707, jgwill/Miadi#976).
+    if (person && isSeat(person) && !this.isThisResource(pending.params.resource)) {
+      res.status(400).type("html").send(
+        signInPage({
+          requestId: body.request_id,
+          client,
+          scopes: wanted(pending.params.scopes),
+          action: this.confirmPath,
+          redirectUri: pending.params.redirectUri,
+          approvable: false,
+          error: "This is a Research Participant seat's token. It signs in only for this connector, and this client did not name the connector as the resource it wants a token for.",
+        }),
+      );
+      return;
+    }
     if (!person) {
       res
         .status(401)
@@ -267,8 +299,11 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
         person = fresh;
       } catch (error) {
         if (!(error instanceof MiadiUnavailable)) throw error;
+        // A seat fails closed while Miadi cannot say who it is (jgwill/Miadi#976).
+        if (isSeat(grant.person)) throw new InvalidTokenError("Miadi cannot be reached to confirm this seat");
         // During a short Miadi outage the sign-in keeps the person as last known.
       }
+      if (isSeat(person) && !this.isThisResource(grant.resource)) throw new InvalidTokenError("This seat's sign-in was not made for this connector");
       const scopes = person.api_tier === "write" ? grant.scopes : grant.scopes.filter((x) => x !== SCOPE_APPROVE);
       return info(token, grant.client_id, scopes, grant.expires_at, person, grant.resource);
     }
@@ -281,7 +316,16 @@ export class MiadiOAuthProvider implements OAuthServerProvider {
       throw error;
     }
     if (!person) throw new InvalidTokenError("Unknown token");
+    // A seat's Miadi credential never works here as a bearer: it signs in through OAuth, and its client holds only connector tokens (jgwill/Miadi#976).
+    if (isSeat(person)) throw new InvalidTokenError("A Research Participant seat signs in through OAuth; its Miadi token is not accepted here directly");
     return info(token, "direct", DIRECT_SCOPES, this.direct.get(digest(token))!.until, person);
+  }
+
+  /** Is this the connector's own MCP endpoint, as a resource? Without a known issuer, nothing is. */
+  private isThisResource(resource: string | undefined): boolean {
+    if (!this.issuer) return false;
+    const mine = canonicalResource(new URL("/mcp", this.issuer).href);
+    return mine !== null && canonicalResource(resource) === mine;
   }
 
   /** Miadi's answer for a person token, from the 5-minute cache or fresh. */

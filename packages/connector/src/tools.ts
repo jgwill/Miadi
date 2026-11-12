@@ -84,6 +84,8 @@ import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, st
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
 import { factoryDir as defaultFactoryDir } from "./queue-state.js";
+import { Audience, normalizeRef, seatOf, seatServer, seatTools } from "./participation.js";
+import { DeliveryRefusal, readDeliveries, stageDelivery } from "./contributions.js";
 import { join } from "node:path";
 import { readingScope, canonicalVideo, suppliedDialogue } from "./reading/contract.js";
 import { workflowId } from "./reading/workflow.js";
@@ -152,6 +154,8 @@ export interface ToolContext {
   draftReview?: DraftReviewService;
   /** Re-peek delay after a steer is typed (default 4000ms; tests pass 0). */
   steerSettleMs?: number;
+  /** The person this request signed in as, known before the tools are registered: a seat is shown only its profile's tools (jgwill/Miadi#976). */
+  viewer?: MiadiPerson;
 }
 
 type Extra = { authInfo?: AuthInfo };
@@ -318,8 +322,24 @@ const launchModelFields = {
   criticality: z.enum(CRITICALITIES).optional().describe("Default normal."),
 };
 
-export function registerTools(server: McpServer, ctx: ToolContext): void {
+export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
   const { config, miadi, reviews, ledger } = ctx;
+
+  // A Research Participant seat (jgwill/Miadi#976): only its profile's tools exist on this request's
+  // server, each call is logged, and what it reads and cites is held to its grant's audience.
+  const seat = seatOf(ctx.viewer);
+  const audience = seat ? new Audience(seat, ctx.viewer!.id) : undefined;
+  // The arguments of the call being served, for the attribution append() adds. One server serves one request.
+  let callArgs: Record<string, unknown> = {};
+  const server = seat ? seatServer(rawServer, ctx.viewer!, config.stateDir, (args) => (callArgs = args)) : rawServer;
+  const outsideAudience = (ref: string) =>
+    new ToolRefusal("outside_audience", `${ref} is outside the inquiries this connection may read. ${seat?.accountable_person.name ?? "The person who answers for this seat"} can widen its grant.`);
+  /** For a seat, refuse a reference its grant does not admit. For anyone else, nothing. */
+  const requireAdmitted = (ref: string) => {
+    if (audience && !audience.admits(ref, all())) throw outsideAudience(ref);
+  };
+  /** A URL or a DOI points outside Miadi: a seat may cite it freely. */
+  const external = (ref: string) => /^https?:\/\//i.test(ref) || /^(doi:)?10\.\d{4,9}\//i.test(ref);
 
   // One server is made per request, so the person a tool call runs for is this request's viewer.
   let viewer: MiadiPerson | undefined;
@@ -329,6 +349,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
    */
   const who = (extra: Extra, minTier: "read" | "none" = "read") => {
     const found = personOf(extra);
+    if (seatOf(found.person) && found.person.api_tier === null) {
+      throw new ToolRefusal("unavailable", "Miadi gives this seat its reads only through the connector, and this connector host has no MIADI_CONNECTOR_KEY that Miadi shares.");
+    }
     if (minTier === "read") requireTier(found.person, "read");
     viewer = found.person;
     return found;
@@ -359,7 +382,23 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
 
   const actorOf = (person: MiadiPerson, auth: AuthInfo) => {
     const client = ctx.oauthState.read().clients[auth.clientId];
-    return { person_id: person.id, name: person.name, client_id: auth.clientId, ...(client?.client_name ? { client_name: client.client_name } : {}) };
+    const p = person.participation;
+    const claimed = typeof callArgs.claimed_model === "string" && callArgs.claimed_model.trim() ? callArgs.claimed_model.trim().slice(0, 80) : undefined;
+    return {
+      person_id: person.id,
+      name: person.name,
+      client_id: auth.clientId,
+      ...(client?.client_name ? { client_name: client.client_name } : {}),
+      // Set here, never from a payload: who answers for the seat, through which client and grant (jgwill/Miadi#976).
+      ...(p
+        ? {
+            on_behalf_of: { person_id: p.accountable_person.id, name: p.accountable_person.name },
+            client_profile: { id: p.client_profile.id, version: p.client_profile.version },
+            grant_id: p.grant.id,
+            ...(claimed ? { claimed_model: { name: claimed, verified: false as const } } : {}),
+          }
+        : {}),
+    };
   };
 
   const approvalUrl = (id: string) => `${config.publicUrl}/approve/${encodeURIComponent(id)}`;
@@ -370,6 +409,22 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     auth: AuthInfo,
     fields: Partial<ConnectorRecord> & { body: Record<string, unknown> },
   ): ConnectorRecord => {
+    if (audience) {
+      // A seat's record lands only in what its grant admits: every reference it cites is admitted or points outside Miadi.
+      const cid = typeof callArgs.contribution_id === "string" && callArgs.contribution_id ? callArgs.contribution_id : fields.contribution_id;
+      if (cid) {
+        const c = all().find((r) => r.id === cid && r.kind === "contribution");
+        if (!c || c.actor.person_id !== person.id) throw new ToolRefusal("not_found", "No contribution of this seat with that contribution_id.");
+        fields = { ...fields, contribution_id: cid };
+      }
+      const cited = [...(fields.refs ?? []), ...(fields.evidence_refs ?? [])];
+      const everything = all();
+      const outside = cited.filter((r) => !external(r) && !audience.admits(r, everything));
+      if (outside.length) throw outsideAudience(outside[0]!);
+      if (!cid && !cited.some((r) => !external(r))) {
+        throw new ToolRefusal("outside_audience", "A seat's record cites at least one reference this connection may read, or names its contribution_id.");
+      }
+    }
     if (fields.idempotency_key) {
       // A request already decided (approved, declined, sent back) is not handed back: the same key makes a new one.
       const prior = all().find(
@@ -435,7 +490,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     const raw = all();
     // Completion results can contain exact drafts too. Hide their parent mission as
     // well, so missionStatus/get_run_result cannot rehydrate it from trusted records.
-    return raw.filter(r => !viewer || canReadReading(r, raw, viewer)).map(r => {
+    return raw.filter(r => !viewer || canReadReading(r, raw, viewer)).filter((r) => !audience || audience.admitsRecord(r)).map(r => {
       // The source owner can read a factory-authored result for their private mission.
       if (readingOwner(r, raw) === viewer?.id) return r;
       return redact(r);
@@ -546,7 +601,21 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           review_service: { url: config.reviewUrl, search: reviews.canSearch ? "enabled" : "disabled: no token on the connector host" },
           ledger: "connector ledger (append-only, /srv/miadi/connector)",
         },
-        tools: TOOL_STATUS,
+        tools: seat ? Object.fromEntries(Object.entries({ ...TOOL_STATUS, ...SEAT_TOOL_STATUS }).filter(([name]) => seatTools(seat).has(name))) : TOOL_STATUS,
+        ...(seat
+          ? {
+              seat: {
+                profile: seat.profile,
+                client_profile: seat.client_profile,
+                accountable_person: seat.accountable_person,
+                grant: { id: seat.grant.id, environment: seat.grant.environment ?? null, expires_at: seat.grant.expires_at },
+                audience: seat.grant.audience,
+                acts_as: "itself, never as the person who answers for it",
+                capture: "connector calls are logged as server_observed; what you report of your own searches is client-reported",
+                delivery: "private staging with a receipt; no issue, commit, push or publication",
+              },
+            }
+          : {}),
         mission_standard: ctx.draftReview ? await standardStatus(ctx.draftReview) : { state: "unavailable" },
         // Registered is not operational: whether a steer can reach a pane on this host now (jgwill/Miadi#909).
         steering: {
@@ -589,6 +658,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     wrap(async ({ ref }: { ref: string }, extra) => {
       const { person } = who(extra);
       const r = ref.trim();
+      requireAdmitted(r);
       const cited = touching(r);
       if (/^session:/.test(r)) {
         requireTier(person, "write");
@@ -836,6 +906,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     },
     wrap(async ({ episode }: { episode: string }, extra) => {
       const { person } = who(extra);
+      requireAdmitted(episode);
       const ref = episodeRef(episode);
       const [files, screenwalks, epReviews] = await Promise.all([
         miadi.get(person.token, `/api/chronicle/episodes/${ref}/files`).catch(asState),
@@ -973,6 +1044,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     wrap(async (a: { episode: string; path?: string; offset?: number; revision?: string; max_bytes?: number }, extra) => {
       // No API tier needed: the permission alone admits foundation documents (jgwill/Miadi#905).
       const { person } = who(extra, "none");
+      requireAdmitted(parseFileRef(a.episode)?.episode ?? a.episode);
       let episode = a.episode;
       let path = a.path;
       if (!path) {
@@ -1075,9 +1147,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       inputSchema: { review_id: z.string().min(8), version: z.number().int().min(1).optional() },
       annotations: READ,
     },
-    wrap(async ({ review_id, version }: { review_id: string; version?: number }) => {
+    wrap(async ({ review_id, version }: { review_id: string; version?: number }, extra) => {
       const id = reviewIdOf(review_id);
       if (!id) throw new ToolRefusal("invalid_ref", "Give a review UUID, miadi-review:<uuid> or the review's URL.");
+      if (audience) {
+        who(extra);
+        requireAdmitted(`miadi-review:${id}`);
+      }
       const r = await reviews.get(id, version);
       if (!r) return { state: "not_found", review_id: id };
       return {
@@ -1452,8 +1528,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       who(extra);
       const needle = query.toLowerCase();
       const results: { id: string; title: string; url: string }[] = [];
+      let omitted = 0;
       if (reviews.canSearch) {
         for (const r of await reviews.search(query, 10).catch(() => [])) {
+          if (audience && !audience.admits(`miadi-review:${r.id}`, all())) {
+            omitted++;
+            continue;
+          }
           results.push({ id: `miadi-review:${r.id}`, title: r.title ?? r.id, url: `${config.reviewUrl}/review/${r.id}` });
         }
       }
@@ -1463,7 +1544,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           results.push({ id: r.id, title: `${r.kind} by ${r.actor.name}: ${String(r.body.title ?? r.body.text ?? r.intention ?? "").slice(0, 80)}`, url: `${config.publicUrl}/records/${encodeURIComponent(r.id)}` });
         }
       }
-      return { results };
+      return { results, ...(audience ? { omitted: { count: omitted, reason: "reviews outside the inquiries this connection may read" } } : {}) };
     }),
   );
 
@@ -1479,6 +1560,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     wrap(async ({ id }: { id: string }, extra) => {
       const { person } = who(extra);
       const file = parseFileRef(id);
+      requireAdmitted(file ? file.episode : id);
       if (file) {
         const read = await readEpisodeFile(person, file);
         return {
@@ -1523,6 +1605,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     intention: z.string().max(2000).optional().describe("Why this is recorded: the human intention it serves."),
     role: z.string().max(80).optional().describe("The role you act in: author, steward, agent, reviewer…"),
     idempotency_key: z.string().max(200).optional().describe("Repeat the same key to get the first record back instead of a duplicate."),
+    // Offered to a seat only (jgwill/Miadi#976).
+    ...(seat
+      ? {
+          contribution_id: z.string().max(80).optional().describe("The contribution this record belongs to, from begin_contribution."),
+          claimed_model: z.string().max(80).optional().describe("The model you say you are. Recorded as said, never verified."),
+        }
+      : {}),
   };
 
   server.registerTool(
@@ -2181,6 +2270,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     wrap(async (a: any, extra) => {
       const { person, auth } = who(extra);
       requireContribute(auth);
+      if (audience) for (const r of (a.changes?.refs ?? []) as string[]) if (!external(r)) requireAdmitted(r);
       const raw = ledger.all();
       if (a.idempotency_key) {
         const prior = raw.find((r) => r.supersedes === a.request_id && r.revision && r.idempotency_key === a.idempotency_key && r.actor.person_id === person.id);
@@ -2950,6 +3040,285 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     );
   }
 
+  // ── a Research Participant seat's contribution (jgwill/Miadi#976) ─────────
+
+  const contributionOf = (id: string, person: MiadiPerson): ConnectorRecord => {
+    const c = all().find((r) => r.id === id && r.kind === "contribution");
+    const answersFor = c?.actor.on_behalf_of?.person_id === person.id;
+    if (!c || (c.actor.person_id !== person.id && person.api_tier !== "write" && !answersFor)) throw new ToolRefusal("not_found", "No contribution with that id.");
+    return c;
+  };
+  const ownContribution = (id: string, person: MiadiPerson): ConnectorRecord => {
+    const c = contributionOf(id, person);
+    if (c.actor.person_id !== person.id) throw new ToolRefusal("forbidden", "Only the seat that began a contribution adds to it.");
+    return c;
+  };
+  const brief = (r: ConnectorRecord) => ({
+    id: r.id,
+    kind: r.kind,
+    by: r.actor.name,
+    ...(r.actor.on_behalf_of ? { on_behalf_of: r.actor.on_behalf_of.name } : {}),
+    created_at: r.created_at,
+    ...(r.state ? { state: r.state } : {}),
+    ...(r.approval_state ? { approval_state: r.approval_state } : {}),
+    ...(r.claim_category ? { claim_category: r.claim_category } : {}),
+    text: String(r.body.text ?? r.body.question ?? r.body.title ?? r.intention ?? r.body.progress ?? "").slice(0, 300),
+  });
+  const contributionState = (c: ConnectorRecord, everything: ConnectorRecord[]) => {
+    const events = everything.filter((r) => r.contribution_id === c.id);
+    const checkpoints = events.filter((r) => r.kind === "contribution_checkpoint");
+    const last = checkpoints[checkpoints.length - 1];
+    const delivered = events.some((r) => r.kind === "contribution_delivery");
+    const handedOff = events.some((r) => r.kind === "handoff");
+    const said = last ? String(last.body.state ?? "open") : "open";
+    const state = said === "paused" || said === "closed" ? said : handedOff ? "handed_off" : delivered ? "delivered" : last ? "checkpointed" : "open";
+    return { state, events, checkpoints, last };
+  };
+
+  if (seat) {
+    const MODES = ["conversation", "evidence_check", "research", "architecture_analysis", "implementation_proposal"] as const;
+
+    server.registerTool(
+      "get_participation_context",
+      {
+        title: "Where the inquiries you were given stand",
+        description:
+          "One bounded bundle for this seat: each inquiry this connection may read, resolved, with its open questions, pending decisions, handoffs, prior results and what changed since your last visit; your own contributions and their next steps; who answers for this seat. Says what it left out as counts. Ten inquiries per page: pass next_cursor back.",
+        inputSchema: {
+          inquiry: z.string().optional().describe("One reference from this connection's audience; leave it out for all of them."),
+          since: z.string().optional().describe("An ISO time: what changed after it is listed under changed_since."),
+          cursor: z.string().optional(),
+        },
+        annotations: READ,
+      },
+      wrap(async (a: { inquiry?: string; since?: string; cursor?: string }, extra) => {
+        const { person } = who(extra);
+        if (a.inquiry) requireAdmitted(a.inquiry);
+        const everything = all();
+        const shown = records();
+        const entries = a.inquiry ? [{ ref: normalizeRef(a.inquiry), include_linked: false }] : audience!.entries;
+        const offset = Math.max(0, Number(a.cursor ?? 0) || 0);
+        const pageEntries = entries.slice(offset, offset + 10);
+        const since = a.since ? Date.parse(a.since) : NaN;
+        const stale: { ref: string; reason: string }[] = [];
+        const cites = (r: ConnectorRecord, ref: string) => r.id === ref || [...r.refs, ...r.evidence_refs].some((x) => { const n = normalizeRef(x); return n === ref || n.startsWith(`${ref}/`); });
+        const inquiries = [];
+        for (const e of pageEntries) {
+          const touching = shown.filter((r) => cites(r, e.ref));
+          let resolved: unknown = null;
+          if (/^miadi-(chronicle|review):/.test(e.ref)) {
+            resolved = await miadi.get(person.token, `/api/chronicle/resolve?uri=${encodeURIComponent(e.ref)}`).catch((err: unknown) => {
+              stale.push({ ref: e.ref, reason: err instanceof MiadiError ? `Miadi answered ${err.status}` : "unreadable" });
+              return null;
+            });
+          }
+          inquiries.push({
+            ref: e.ref,
+            include_linked: e.include_linked,
+            resolved,
+            open_questions: touching.filter((r) => r.kind === "inquiry" && r.state !== "completed" && r.state !== "withdrawn").map(brief),
+            pending_decisions: touching.filter((r) => r.approval_state === "awaiting_approval").map(brief),
+            handoffs: touching.filter((r) => r.kind === "handoff" && r.state !== "completed" && r.state !== "withdrawn").map(brief),
+            prior_results: touching.filter((r) => r.kind === "contribution_delivery" || r.kind === "research_artifact").map(brief),
+            recent: touching.slice(-10).map(brief),
+            ...(Number.isFinite(since) ? { changed_since: touching.filter((r) => Date.parse(r.created_at) > since).map(brief) } : {}),
+          });
+        }
+        const mine = everything
+          .filter((r) => r.kind === "contribution" && r.actor.person_id === person.id)
+          .map((c) => {
+            const s = contributionState(c, everything);
+            return { contribution_id: c.id, inquiry_ref: c.body.inquiry_ref, intention: c.intention, state: s.state, next_action: s.last?.body.next_action ?? null, open_branches: s.last?.body.open_branches ?? [] };
+          });
+        return {
+          seat: { id: person.id, name: person.name, accountable_person: seat.accountable_person, client_profile: seat.client_profile, grant_expires_at: seat.grant.expires_at },
+          as_of: new Date().toISOString(),
+          inquiries,
+          contributions: mine,
+          contacts: [{ name: seat.accountable_person.name, responsibility: "answers for this seat, and widens or narrows what it may read" }],
+          sources: pageEntries.map((e) => e.ref),
+          stale,
+          omitted: [{ count: everything.length - shown.length, reason: "records this connection may not read" }],
+          ...(offset + 10 < entries.length ? { next_cursor: String(offset + 10) } : {}),
+        };
+      }),
+    );
+
+    server.registerTool(
+      "begin_contribution",
+      {
+        title: "Begin, or resume, one bounded piece of work",
+        description:
+          "Registers what the person asked (their words, a redacted form or a reference, as capture_policy allows) apart from your interpretation, linked to one inquiry this connection may read. Answers with the contribution_id that later records, checkpoints and deliveries name. Repeat the idempotency_key to get the same contribution back.",
+        inputSchema: {
+          inquiry: z.string().min(1).describe("One reference from this connection's audience."),
+          intention: z.string().min(1).max(2000).describe("What the person wants this work to bring about, as they said it."),
+          mode: z.enum(MODES),
+          input: z
+            .object({ text: z.string().max(20000).optional(), redacted_text: z.string().max(20000).optional(), reference: z.string().max(500).optional() })
+            .describe("Exactly one: the person's words, a redacted form of them, or a reference to where they are."),
+          capture_policy: z.enum(["full", "reference_only", "none"]).default("reference_only").describe("full keeps the words; reference_only keeps only a reference; none keeps nothing of the input."),
+          resume_of: z.string().optional().describe("An earlier contribution of this seat that this one continues."),
+          idempotency_key: z.string().min(1).max(200),
+          claimed_model: z.string().max(80).optional().describe("The model you say you are. Recorded as said, never verified."),
+        },
+        annotations: WRITE,
+      },
+      wrap(async (a: any, extra) => {
+        const { person, auth } = who(extra);
+        requireContribute(auth);
+        requireAdmitted(a.inquiry);
+        const given = (["text", "redacted_text", "reference"] as const).filter((k) => typeof a.input?.[k] === "string" && a.input[k].trim());
+        if (given.length !== 1) throw new ToolRefusal("invalid_input", "input holds exactly one of text, redacted_text or reference.");
+        const kind = given[0]!;
+        if (a.capture_policy === "reference_only" && kind !== "reference") throw new ToolRefusal("invalid_input", "capture_policy reference_only keeps a reference only: send input.reference, or choose capture_policy full.");
+        if (a.resume_of) ownContribution(a.resume_of, person);
+        const input = a.capture_policy === "none" ? { kind: "none" } : { kind, value: a.input[kind] };
+        const rec = append("contribution", person, auth, {
+          refs: [a.inquiry, ...(a.resume_of ? [a.resume_of] : [])],
+          intention: a.intention,
+          idempotency_key: a.idempotency_key,
+          body: { inquiry_ref: normalizeRef(a.inquiry), mode: a.mode, capture_policy: a.capture_policy, input, ...(a.resume_of ? { resume_of: a.resume_of } : {}) },
+        });
+        return {
+          contribution_id: rec.id,
+          input_ref: `${rec.id}#input`,
+          context_snapshot_ref: `${rec.id}#context@${rec.created_at}`,
+          state: "open",
+          record: rec,
+        };
+      }),
+    );
+
+    server.registerTool(
+      "checkpoint_contribution",
+      {
+        title: "Keep the progress, the open branches and the next step",
+        description: "Saves where a contribution stands so another session can continue from Miadi's state, not from a conversation's memory. state paused or closed ends this stretch of work without closing the inquiry it serves.",
+        inputSchema: {
+          contribution_id: z.string().min(1),
+          progress: z.string().min(1).max(5000),
+          open_branches: z.array(z.string().max(500)).max(30).default([]),
+          next_action: z.string().max(1000).optional(),
+          state: z.enum(["open", "paused", "closed"]).default("open"),
+          idempotency_key: z.string().min(1).max(200),
+        },
+        annotations: WRITE,
+      },
+      wrap(async (a: any, extra) => {
+        const { person, auth } = who(extra);
+        requireContribute(auth);
+        const c = ownContribution(a.contribution_id, person);
+        const rec = append("contribution_checkpoint", person, auth, {
+          refs: [c.id, String(c.body.inquiry_ref)],
+          contribution_id: c.id,
+          idempotency_key: a.idempotency_key,
+          next_action: a.next_action,
+          body: { progress: a.progress, open_branches: a.open_branches, next_action: a.next_action ?? null, state: a.state },
+        });
+        return { contribution_id: c.id, state: contributionState(c, all()).state, checkpoint: rec.id, continuation: "get_contribution reads this back; get_participation_context lists it under contributions." };
+      }),
+    );
+
+    const locator = z.object({
+      url: z.string().max(2000).optional(),
+      doi: z.string().max(200).optional(),
+      retrieved_at: z.string().max(40).optional(),
+      review_version: z.string().max(80).optional(),
+      screenwalk_timestamp: z.string().max(40).optional(),
+      locator: z.string().max(500).optional(),
+    });
+
+    server.registerTool(
+      "deliver_contribution",
+      {
+        title: "Deliver a result privately, with a receipt",
+        description:
+          "Stores the files of a result in this connector's private staging, reads them back, and answers with a receipt: each file's bytes and sha256 as stored, where it is, and what else happened (nothing: no issue, commit, push or publication). Repeat the idempotency_key and the first receipt comes back. A person moves a staged result further by deciding a proposal.",
+        inputSchema: {
+          contribution_id: z.string().min(1),
+          title: z.string().min(1).max(200),
+          language: z.string().max(20).default("en"),
+          files: z.array(z.object({ path: z.string().min(1).max(200), text: z.string(), media_type: z.string().max(80).optional() })).min(1).max(50),
+          findings: z.array(z.object({ statement: z.string().min(1).max(5000), claim_category: claim, sources: z.array(locator).max(50).default([]) })).max(100).default([]),
+          limitations: z.array(z.string().max(1000)).max(50).default([]),
+          open_questions: z.array(z.string().max(1000)).max(50).default([]),
+          next_actions: z.array(z.string().max(1000)).max(50).default([]),
+          reuse_restrictions: z.array(z.string().max(500)).max(20).default([]),
+          capabilities_used: z.array(z.string().max(120)).max(30).default([]).describe("What you used to make it (web search, academic search…), as you report it."),
+          artifact_id: z.string().optional().describe("An earlier artifact of this contribution, to add a version to it."),
+          idempotency_key: z.string().min(1).max(200),
+        },
+        annotations: WRITE,
+      },
+      wrap(async (a: any, extra) => {
+        const { person, auth } = who(extra);
+        requireContribute(auth);
+        const c = ownContribution(a.contribution_id, person);
+        let staged;
+        try {
+          staged = stageDelivery(config.stateDir, {
+            contribution_id: c.id,
+            idempotency_key: a.idempotency_key,
+            artifact_id: a.artifact_id,
+            files: a.files,
+            manifest: {
+              title: a.title,
+              language: a.language,
+              contribution_id: c.id,
+              inquiry_ref: String(c.body.inquiry_ref),
+              input_ref: `${c.id}#input`,
+              context_snapshot_ref: `${c.id}#context@${c.created_at}`,
+              findings: a.findings,
+              limitations: a.limitations,
+              open_questions: a.open_questions,
+              next_actions: a.next_actions,
+              reuse_restrictions: a.reuse_restrictions,
+              capabilities_used: a.capabilities_used,
+            },
+          });
+        } catch (error) {
+          if (error instanceof DeliveryRefusal) throw new ToolRefusal("invalid_delivery", error.message);
+          throw error;
+        }
+        const rec = append("contribution_delivery", person, auth, {
+          refs: [c.id, String(c.body.inquiry_ref)],
+          contribution_id: c.id,
+          idempotency_key: `delivery:${a.idempotency_key}`,
+          body: { title: a.title, artifact_id: staged.receipt.artifact_id, version: staged.receipt.version, files: staged.manifest.files, receipt: staged.receipt },
+        });
+        return { contribution_id: c.id, receipt: staged.receipt, manifest: staged.manifest, replayed: staged.replayed, delivery_record: rec.id };
+      }),
+    );
+  }
+
+  server.registerTool(
+    "get_contribution",
+    {
+      title: "A seat's contribution, as Miadi holds it",
+      description:
+        "One contribution of a Research Participant seat: what was asked, its records, checkpoints, open branches, next action, pending handoffs and its deliveries, each delivery checked again against its receipt. With include_text the files' text comes too, so a local agent verifies them. Read by the seat, the person who answers for it, and the write tier.",
+      inputSchema: { contribution_id: z.string().min(1), include_text: z.boolean().default(false) },
+      annotations: READ,
+    },
+    wrap(async (a: { contribution_id: string; include_text: boolean }, extra) => {
+      const { person } = who(extra);
+      const c = contributionOf(a.contribution_id, person);
+      const everything = all();
+      const s = contributionState(c, everything);
+      return {
+        contribution: c,
+        state: s.state,
+        next_action: s.last?.body.next_action ?? null,
+        open_branches: s.last?.body.open_branches ?? [],
+        checkpoints: s.checkpoints.map(brief),
+        records: s.events.filter((r) => !r.kind.startsWith("contribution")).map(brief),
+        pending_handoffs: s.events.filter((r) => r.kind === "handoff" && r.state !== "completed" && r.state !== "withdrawn").map(brief),
+        deliveries: readDeliveries(config.stateDir, c.id, a.include_text),
+      };
+    }),
+  );
+
   server.registerTool(
     "show_decisions",
     {
@@ -3173,8 +3542,17 @@ function ics(uid: string, title: string, start: Date, end: Date, agenda: string,
 }
 
 /** What get_capabilities reports for each tool. */
+/** What get_capabilities reports for the tools only a Research Participant seat is offered (jgwill/Miadi#976). */
+export const SEAT_TOOL_STATUS: Record<string, string> = {
+  get_participation_context: "live, seat (the inquiries this connection may read, their open questions and pending decisions, your contributions; omissions counted)",
+  begin_contribution: "live, seat, contribute (the person's input kept apart from your interpretation, as capture_policy allows)",
+  checkpoint_contribution: "live, seat, contribute (progress, open branches, next step)",
+  deliver_contribution: "live, seat, contribute (private staging, read back, receipt with bytes and sha256; no issue, commit, push or publication)",
+};
+
 export const TOOL_STATUS: Record<string, string> = {
   get_capabilities: "live",
+  get_contribution: "live (a seat's contribution and its deliveries, checked against their receipts; the seat, the person who answers for it, or the write tier)",
   get_context: "live",
   list_circles: "live",
   get_circle: "live",

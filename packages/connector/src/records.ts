@@ -55,7 +55,17 @@ export const CIRCLE_IDS = CIRCLES.map((c) => c.id) as [CircleId, ...CircleId[]];
 export const DOMAINS = ["creative", "ceremonial", "engineering"] as const;
 
 /** #815 "claim category": what kind of statement a record makes. */
-export const CLAIM_CATEGORIES = ["observed", "hypothesis", "desired_future", "fiction", "verified_implementation"] as const;
+export const CLAIM_CATEGORIES = [
+  "observed",
+  "hypothesis",
+  "desired_future",
+  "fiction",
+  "verified_implementation",
+  // What a source says, what a participant said of their own experience, and how an assistant read either (jgwill/Miadi#976).
+  "source_claim",
+  "participant_account",
+  "assistant_interpretation",
+] as const;
 export type ClaimCategory = (typeof CLAIM_CATEGORIES)[number];
 
 export const RECORD_KINDS = [
@@ -82,6 +92,10 @@ export const RECORD_KINDS = [
   "provider_policy",
   // A review's transcript acquired by the connector: one job per review, its stages and receipt (jgwill/Miadi#995).
   "transcript_job",
+  // A Research Participant seat's bounded piece of work, its checkpoints and its private deliveries (jgwill/Miadi#976).
+  "contribution",
+  "contribution_checkpoint",
+  "contribution_delivery",
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -103,6 +117,15 @@ export interface Actor {
   /** The OAuth client the person used, e.g. ChatGPT's registration id, or "direct". */
   client_id: string;
   client_name?: string;
+  /**
+   * Set by the connector when a Research Participant seat made the record (jgwill/Miadi#976): who
+   * answers for it, through which client profile and grant, and the model it said it was, labelled
+   * as said. Never taken from a payload.
+   */
+  on_behalf_of?: { person_id: string; name: string };
+  client_profile?: { id: string; version: number };
+  grant_id?: string;
+  claimed_model?: { name: string; verified: false };
 }
 
 export interface ConnectorRecord {
@@ -138,6 +161,8 @@ export interface ConnectorRecord {
   lineage?: RequestLineage;
   /** Folded only: the version the request is at, counted across its lineage. Absent means 1. */
   version?: number;
+  /** The seat's contribution this record belongs to (jgwill/Miadi#976). */
+  contribution_id?: string;
 }
 
 export function newRecordId(kind: RecordKind): string {

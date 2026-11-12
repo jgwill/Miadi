@@ -17,6 +17,8 @@ export class MiadiClient {
   constructor(
     readonly baseUrl: string,
     private readonly fetchImpl: typeof fetch = fetch,
+    /** MIADI_CONNECTOR_KEY: tells Miadi the call comes from its connector, which a seat's reads need (jgwill/Miadi#976). */
+    private readonly connectorKey?: string,
   ) {}
 
   async request<T = any>(token: string, method: string, path: string, body?: unknown, timeoutMs = 30_000): Promise<T> {
@@ -27,6 +29,7 @@ export class MiadiClient {
         headers: {
           accept: "application/json",
           authorization: `Bearer ${token}`,
+          ...(this.connectorKey ? { "x-miadi-connector-key": this.connectorKey } : {}),
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),

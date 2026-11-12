@@ -15,7 +15,10 @@ export {
   type ClaimCategory,
   type RecordKind,
 } from "./records.js";
-export { TOOL_STATUS, githubGetter, steeringTransport } from "./tools.js";
+export { TOOL_STATUS, SEAT_TOOL_STATUS, githubGetter, steeringTransport } from "./tools.js";
+export { Audience, SEAT_NEVER, SEAT_INSTRUCTIONS, normalizeRef, operationsFile, seatTools, type Operation } from "./participation.js";
+export { readDeliveries, stageDelivery, DeliveryRefusal, type DeliveryManifest, type DeliveryReceipt } from "./contributions.js";
+export { type Participation } from "./people.js";
 export { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 export {
   classifyOutput,

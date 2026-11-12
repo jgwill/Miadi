@@ -17,7 +17,7 @@ const config = configFromEnv();
 const tmux = tmuxAdapter();
 const localTranscription = localTranscriptionFromEnv();
 const { app } = createConnectorApp(config, {
-  identify: identifyThroughMiadi(config.miadiUrl),
+  identify: identifyThroughMiadi(config.miadiUrl, fetch, config.connectorKey),
   tmux,
   tmuxSessions: () => tmux.listSessions!(),
   // Each session's own steering inbox and Claude Code's registry of running sessions (jgwill/Miadi#930).

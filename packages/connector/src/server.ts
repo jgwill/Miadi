@@ -36,6 +36,7 @@ import type { JevAdapter } from "./model-preflight.js";
 import { draftReviewService } from "./draft-review.js";
 import type { StandardSource } from "./mission-standard.js";
 import { VERSION } from "./version.js";
+import { SEAT_INSTRUCTIONS } from "./participation.js";
 
 export interface ConnectorDeps {
   identify: (token: string) => Promise<MiadiPerson | null>;
@@ -80,7 +81,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   // The issuer string exactly as the metadata states it (URL.href, so with its trailing slash).
   const issuer = new URL(config.publicUrl).href;
   const provider = new MiadiOAuthProvider(oauthState, deps.identify, issuer);
-  const miadi = new MiadiClient(config.miadiUrl, deps.fetchImpl);
+  const miadi = new MiadiClient(config.miadiUrl, deps.fetchImpl, config.connectorKey);
   const reviews = new ReviewClient(config.reviewUrl, config.reviewToken, deps.fetchImpl);
 
   const publicUrl = new URL(config.publicUrl);
@@ -215,8 +216,10 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
       ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
     };
-    const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });
-    registerTools(server, ctx);
+    // Who signed in is known before the tools are registered: a Research Participant seat is shown only its profile's tools (jgwill/Miadi#976).
+    const viewer = (req as express.Request & { auth?: { extra?: { person?: MiadiPerson } } }).auth?.extra?.person;
+    const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: viewer?.participation ? SEAT_INSTRUCTIONS : INSTRUCTIONS });
+    registerTools(server, { ...ctx, ...(viewer ? { viewer } : {}) });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       transport.close().catch(() => {});
