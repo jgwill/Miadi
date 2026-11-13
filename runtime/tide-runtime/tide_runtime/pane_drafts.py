@@ -186,6 +186,61 @@ def _quote_open(line: str) -> bool:
     return False
 
 
+def _open_quote(text: str) -> tuple[str, bool]:
+    """The quote bash leaves open at the end of ``text`` (``'``, ``"`` or ""), and whether a
+    backslash ends it, which would escape the quote added to close it or make Enter continue."""
+    quote, escaped = "", False
+    for char in text:
+        if escaped:
+            escaped = False
+        elif quote == "'":
+            quote = "" if char == "'" else quote
+        elif char == "\\":
+            escaped = True
+        elif quote == '"':
+            quote = "" if char == '"' else quote
+        elif char in "'\"":
+            quote = char
+    return quote, escaped
+
+
+def _pasted_prompt_end(text: str, prompt: re.Pattern[str]) -> int:
+    """Where the last pasted copy of a shell prompt ends, when that copy is followed by the same
+    ``mctgo`` line again; 0 when the text holds none. A screen copied with its prompt and pasted at
+    the prompt leaves one in the line (draft:dc787a29bde2, 2026-11-13): it ran together with the
+    copied words, and an apostrophe of the second copy opened a quote that never closed."""
+    head = team_target(text)
+    if not head:
+        return 0
+    inside = re.compile(prompt.pattern.lstrip("^"))
+    end = 0
+    for match in inside.finditer(text):
+        if match.start() > 0 and team_target(text[match.end():]) == head:
+            end = match.end()
+    return end
+
+
+def complete_line(text: str, prompt: re.Pattern[str] | None = None) -> tuple[str, list[str]]:
+    """The line a scheduler seat sends for a judged draft, and what it changed, as labels.
+
+    A pasted copy of the prompt and what came before it are removed, a backslash at the very end
+    is removed, and a quote left open is closed at the end. The words between stay as typed."""
+    prompt = prompt or prompt_pattern()
+    changes: list[str] = []
+    cut = _pasted_prompt_end(text, prompt)
+    if cut:
+        text = text[cut:]
+        changes.append("a pasted copy of the prompt removed")
+    quote, escaped = _open_quote(text)
+    if escaped:
+        text = text[:-1]
+        changes.append("a backslash at the end removed")
+    if quote:
+        text += quote
+        changes.append("a single quote closed" if quote == "'" else "a double quote closed")
+    return text, changes
+
+
 def ran_on_screen(screen: str, text: str, prompt: re.Pattern[str]) -> bool:
     """Whether ``text`` is on the screen as a command that ran: after a prompt that is not the last one."""
     first = text.split("\n", 1)[0]
@@ -423,7 +478,7 @@ class DraftStore:
             os.close(directory)
 
     def emit(self, draft: Draft, state: str, now: float, causation_id: str | None = None,
-             content: bool = False, by: str = "", **extra: object) -> dict:
+             content: bool = False, by: str = "", by_kind: str = "person", **extra: object) -> dict:
         """One ``tide.draft.<state>`` line in the MiadiEventEnvelope shape. Only ``content`` events
         (``versioned``) carry words."""
         at = _now_iso(now)
@@ -456,7 +511,7 @@ class DraftStore:
             "subject": {"kind": "draft", "id": f"draft:{draft.id}"},
             "occurred_at": at,
             "observed_at": at,
-            "actor": {"kind": "person", "id": by} if by else self.actor(),
+            "actor": {"kind": by_kind, "id": by} if by else self.actor(),
             "correlation_id": f"draft:{draft.id}",
             **({"causation_id": causation_id} if causation_id else {}),
             "idempotency_key": event_id,
@@ -1068,16 +1123,14 @@ def ready(store: DraftStore, ref: str, *, send_at: float = 0.0, judged: bool = F
         target = draft.target
         if draft.kind != "mctgo" or not (target and target["session"]):
             raise LookupError(f"draft {draft.id} is not a mctgo line naming its session: tide sends only those")
-        try:
-            shlex.split(draft.text)
-        except ValueError:
-            raise LookupError(f"draft {draft.id} is not complete (a quote is still open): Enter would not send it")
+        completion = complete_line(draft.text)[1]  # done at the moment, before Enter: a draft holds an intention
         events = _version(store, draft, now)
         draft.ready_digest, draft.send_at, draft.scheduler = store.digest(draft.text), send_at, "judged" if judged else ""
         draft.send_window, draft.due_reason, draft.pressed_at, draft.state, draft.reason = window, "", 0.0, "ready", ""
         draft.ready_by = by
         when = {"send_at": _now_iso(send_at)} if send_at else {"scheduler": "judged"}
-        events.append(store.emit(draft, "readied", now, by=by, window_seconds=int(window), **when))
+        events.append(store.emit(draft, "readied", now, by=by, window_seconds=int(window),
+                                 completion=completion or None, **when))
     return events
 
 
@@ -1107,6 +1160,124 @@ def press_enter(pane_id: str) -> None:
     _tmux("send-keys", "-t", pane_id, "Enter")
 
 
+def interrupt(pane_id: str) -> None:
+    """Ctrl-C at a shell prompt: bash drops the line, continuation lines included."""
+    _tmux("send-keys", "-t", pane_id, "C-c")
+
+
+def paste_line(pane_id: str, text: str) -> None:
+    from tide_runtime.agent_restore import tmux_paste
+
+    tmux_paste(pane_id, text)
+
+
+def _shows(pane_id: str, text: str, store: DraftStore, read_screen: Callable[[str, int], str],
+           prompt: re.Pattern[str], sleep: Callable[[float], None], tries: int = 20) -> bool:
+    """Whether the pane's prompt shows ``text``, read again for up to five seconds while it is drawn."""
+    for _ in range(tries):
+        try:
+            shown = draft_from_screen(read_screen(pane_id, SCREEN_LINES), prompt)
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            shown = None
+        if shown is not None and store.digest(shown) == store.digest(text):
+            return True
+        sleep(0.25)
+    return False
+
+
+def _complete_at_prompt(store: DraftStore, draft: Draft, now: float, *, read_screen: Callable[[str, int], str],
+                        cancel: Callable[[str], None], paste: Callable[[str, str], None],
+                        sleep: Callable[[float], None], prompt: re.Pattern[str]) -> tuple[str, list[str], list[dict]]:
+    """Make the draft's line complete at its prompt before Enter (``complete_line``).
+
+    Ctrl-C drops the line, the completed line is pasted at the empty prompt and becomes the
+    draft's text, its next version and, when flagged, the text the flag holds: the session starts
+    from a version. Returns why it could not ("" when the line is complete), what changed, and the
+    events. When the completed line does not show, the typed text is put back."""
+    typed = draft.text
+    completed, changes = complete_line(typed, prompt)
+    if not changes:
+        return "", [], []
+    cancel(draft.pane_id)
+    if wait_for_prompt(draft.pane_id, 10.0, read_screen=read_screen, prompt=prompt, sleep=sleep) is False:
+        return "the prompt did not come back empty after Ctrl-C", changes, []
+    paste(draft.pane_id, completed)
+    if not _shows(draft.pane_id, completed, store, read_screen, prompt, sleep):
+        cancel(draft.pane_id)
+        wait_for_prompt(draft.pane_id, 10.0, read_screen=read_screen, prompt=prompt, sleep=sleep)
+        paste(draft.pane_id, typed)
+        return "the completed line did not show at the prompt: the typed text was put back", changes, []
+    draft.text, draft.changed_at = completed, now
+    events = _version(store, draft, now)
+    if draft.ready_digest:
+        draft.ready_digest = store.digest(completed)
+    return "", changes, events
+
+
+RUNNABLE = {"typing", "parked", "restored", "ready"}
+
+
+def run(
+    store: DraftStore,
+    ref: str,
+    *,
+    by: str = "",
+    agent: bool = False,
+    server_started: float | None = None,
+    panes: dict[str, PaneView] | None = None,
+    read_screen: Callable[[str, int], str] = capture,
+    guard: Callable[[str], int] = pane_write_guard,
+    press: Callable[[str], None] = press_enter,
+    cancel: Callable[[str], None] = interrupt,
+    paste: Callable[[str, str], None] = paste_line,
+    sleep: Callable[[float], None] = time.sleep,
+    now: float | None = None,
+    prompt: re.Pattern[str] | None = None,
+) -> list[dict]:
+    """Run a mctgo draft now: ``tide.draft.run``, Enter typed once or held with the reason.
+
+    A person (``by``, the door that acts for them) runs any open draft: the click is the word. An
+    agent (``agent``, a scheduler seat judging the moment, R3) runs only a draft the person flagged
+    judged, and never while a focused terminal shows the pane. Either way the pane must run a
+    shell, show the draft's text and the pane-write-guard say clear, and a line left incomplete is
+    completed first (``_complete_at_prompt``)."""
+    now = time.time() if now is None else now
+    by = person(by)
+    started = tmux_server_started() if server_started is None else server_started
+    prompt = prompt or prompt_pattern()
+    events: list[dict] = []
+    with store.locked() as drafts:
+        draft = find(drafts, ref)
+        if draft.state not in RUNNABLE:
+            raise LookupError(f"draft {draft.id} is {draft.state}: only an open draft runs")
+        target = draft.target
+        if draft.kind != "mctgo" or not (target and target["session"]):
+            raise LookupError(f"draft {draft.id} is not a mctgo line naming its session: tide runs only those")
+        if agent and not (draft.state == "ready" and draft.scheduler == "judged"):
+            raise LookupError(f"draft {draft.id} is not flagged judged: an agent runs only a draft its person flagged judged")
+        if draft.server_started != started:
+            raise LookupError(f"draft {draft.id} belongs to an earlier tmux server: it waits for the restore")
+        panes = list_panes(focus_for(store, started)) if panes is None else panes
+
+        def ran(sent: bool, **extra: object) -> dict:
+            return store.emit(draft, "run", now, by=by, by_kind="agent" if agent else "person", sent=sent,
+                              scheduler=draft.scheduler or None, flagged_by=draft.ready_by or None, **extra)
+
+        expected = draft.ready_digest if draft.state == "ready" else store.digest(draft.text)
+        reason = _hold_reason(draft, store, panes, read_screen, guard, prompt, expected=expected, focus=agent)
+        if reason:
+            return [ran(False, reason=reason)]
+        reason, changes, versioned = _complete_at_prompt(store, draft, now, read_screen=read_screen, cancel=cancel,
+                                                         paste=paste, sleep=sleep, prompt=prompt)
+        if reason:
+            return [ran(False, reason=reason, completion=changes)]
+        events += versioned
+        press(draft.pane_id)
+        draft.pressed_at, draft.due_reason = now, ""
+        events.append(ran(True, completion=changes or None))
+    return events
+
+
 def due(
     store: DraftStore,
     *,
@@ -1115,10 +1286,15 @@ def due(
     read_screen: Callable[[str, int], str] = capture,
     guard: Callable[[str], int] = pane_write_guard,
     press: Callable[[str], None] = press_enter,
+    cancel: Callable[[str], None] = interrupt,
+    paste: Callable[[str, str], None] = paste_line,
+    sleep: Callable[[float], None] = time.sleep,
     now: float | None = None,
     prompt: re.Pattern[str] | None = None,
 ) -> list[dict]:
-    """At a ready draft's ``send_at``, press Enter once, or hold and say why (R2): ``tide.draft.due``."""
+    """At a ready draft's ``send_at``, press Enter once, or hold and say why (R2): ``tide.draft.due``.
+
+    A line left incomplete is completed first (``_complete_at_prompt``)."""
     now = time.time() if now is None else now
     started = tmux_server_started() if server_started is None else server_started
     prompt = prompt or prompt_pattern()
@@ -1132,11 +1308,16 @@ def due(
         for draft in moments:
             late = now - draft.send_at > (draft.send_window or DEFAULT_WINDOW_SECONDS)
             reason = "its window closed" if late else _hold_reason(draft, store, panes, read_screen, guard, prompt)
+            changes: list[str] = []
+            if not reason:
+                reason, changes, versioned = _complete_at_prompt(store, draft, now, read_screen=read_screen,
+                                                                 cancel=cancel, paste=paste, sleep=sleep, prompt=prompt)
+                events += versioned
             if not reason:
                 press(draft.pane_id)
                 draft.pressed_at = now
                 events.append(store.emit(draft, "due", now, sent=True, send_at=_now_iso(draft.send_at),
-                                         flagged_by=draft.ready_by or None))
+                                         flagged_by=draft.ready_by or None, completion=changes or None))
                 continue
             if reason != draft.due_reason or late:
                 draft.due_reason = reason
@@ -1149,8 +1330,11 @@ def due(
 
 def _hold_reason(draft: Draft, store: DraftStore, panes: dict[str, PaneView],
                  read_screen: Callable[[str, int], str], guard: Callable[[str], int],
-                 prompt: re.Pattern[str]) -> str:
-    """Why Enter must not be pressed now, or "" when all three checks of R2 hold."""
+                 prompt: re.Pattern[str], *, expected: str = "", focus: bool = True) -> str:
+    """Why Enter must not be pressed now, or "" when all three checks of R2 hold.
+
+    ``expected`` is the digest the screen must show (the flagged text's by default). ``focus``
+    off: a person ran it from a door, and a focused terminal does not hold it."""
     view = panes.get(draft.pane_id)
     if view is None:
         return "its pane is gone"
@@ -1160,15 +1344,15 @@ def _hold_reason(draft: Draft, store: DraftStore, panes: dict[str, PaneView],
         text = draft_from_screen(read_screen(draft.pane_id, SCREEN_LINES), prompt)
     except (OSError, RuntimeError, subprocess.SubprocessError):
         text = None
-    if text is None or store.digest(text) != draft.ready_digest:
-        return "the pane does not show the flagged text"
+    if text is None or store.digest(text) != (expected or draft.ready_digest):
+        return "the pane does not show the flagged text" if draft.ready_digest else "the pane does not show the draft's text"
     try:
         verdict = guard(draft.pane_id)
     except (OSError, subprocess.SubprocessError):
         verdict = 127
     if verdict != 0:
         return f"the pane-write-guard did not say clear ({verdict})"
-    if view.in_view:
+    if focus and view.in_view:
         return "a focused terminal shows the pane: the person sends it themselves"
     return ""
 

@@ -818,7 +818,7 @@ def _moment(text: str) -> float:
 @click.argument("draft_id")
 @click.option("--at", "at", default=None, help="Send at this time: 14:30, or 2026-10-31T14:30.")
 @click.option("--in", "delay", default=None, help="Send after this long: 1h, 4h, 90m.")
-@click.option("--judged", is_flag=True, default=False, help="A scheduler seat chooses the moment (none runs yet).")
+@click.option("--judged", is_flag=True, default=False, help="A scheduler seat chooses the moment and runs it with `tide drafts run --agent`.")
 @click.option("--window", default="1h", show_default=True, help="How late after the moment it may still go.")
 @click.option("--by", "by", default="", help="The person's node id, when a door such as /tide acts for them: the event's actor.")
 def drafts_ready(draft_id: str, at: str | None, delay: str | None, judged: bool, window: str, by: str) -> None:
@@ -826,7 +826,8 @@ def drafts_ready(draft_id: str, at: str | None, delay: str | None, judged: bool,
 
     At the moment tide presses Enter once, only if the pane still shows this exact text, runs a
     shell, the pane-write-guard says clear and no focused terminal shows it; otherwise it holds
-    and says why (tide.draft.due). Changing the text ends the flag. Episode 548, R1 and R2."""
+    and says why (tide.draft.due). A quote left open is closed then, before Enter. Changing the
+    text ends the flag. Episode 548, R1 and R2."""
     import time as _time
 
     from tide_runtime.pane_drafts import DraftStore, ready
@@ -857,6 +858,31 @@ def drafts_unready(draft_id: str, by: str) -> None:
     except LookupError as error:
         raise click.ClickException(str(error))
     click.echo(f"{event['event_type']}  {event['subject']['id']}  {event['payload']['pane']}")
+
+
+@drafts.command("run")
+@click.argument("draft_id")
+@click.option("--by", "by", default="", help="The node id of who runs it, when a door such as /tide acts for them: the event's actor.")
+@click.option("--agent", is_flag=True, default=False,
+              help="An agent runs it (a scheduler seat, R3): only a draft flagged judged, never in front of a focused terminal.")
+def drafts_run(draft_id: str, by: str, agent: bool) -> None:
+    """Run a mctgo draft now: tide.draft.run. tide presses Enter once at its prompt.
+
+    The pane must run a shell, show the draft's text and the pane-write-guard say clear. A line
+    left incomplete (a quote still open, a pasted copy of the prompt) is completed first, and the
+    completed line is the draft's next version. Otherwise it holds and says why."""
+    from tide_runtime.pane_drafts import DraftStore, run
+
+    try:
+        events = run(DraftStore(get_config_dir()), draft_id, by=by, agent=agent)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    event = events[-1]
+    payload = event["payload"]
+    done = "sent" if payload["sent"] else f"held: {payload.get('reason', '')}"
+    completion = "; ".join(payload.get("completion") or [])
+    click.echo(f"{event['event_type']}  {event['subject']['id']}  {payload['pane']}  {done}"
+               + (f"  completed: {completion}" if completion else ""))
 
 
 @drafts.command("reopen")

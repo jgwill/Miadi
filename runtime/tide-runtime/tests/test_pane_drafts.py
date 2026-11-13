@@ -8,8 +8,8 @@ import json
 import stat
 
 from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
-from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, dismiss, draft_from_screen, draft_labels,
-                                      in_view, machine_lines,
+from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, complete_line, dismiss, draft_from_screen,
+                                      draft_labels, in_view, machine_lines, run,
                                       claim, due, mark_restored, observe, public, ready, release, reopen, unready,
                                       withdraw,
                                       prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
@@ -416,7 +416,7 @@ def test_a_flag_is_consent_for_one_complete_mctgo_text_and_its_words_become_a_ve
     # Nothing moves while the flagged text holds, in view or out of it.
     assert _observe(store, {"%1": READY}, {"%1": _view(in_view=False)}, now=500.0) == []
     other = DraftStore(tmp_path / "b")
-    for text, why in ((f"{P}git status\n", "not a mctgo line"), (f"{P}mctgo T2 t2-x 'still open\n", "quote is still open")):
+    for text, why in ((f"{P}git status\n", "not a mctgo line"), (f"{P}mctgo T2\n", "not a mctgo line")):
         _observe(other, {"%2": text}, {"%2": _view("%2", session="work")}, now=1.0)
         (open_one,) = [d for d in other.read() if d.state in {"typing", "parked"}]
         try:
@@ -763,3 +763,123 @@ def test_after_its_agent_is_back_the_box_gets_the_words_without_enter(tmp_path) 
                                  read_box=lambda pane_id: "", type_text=lambda p, t: typed.append(t),
                                  sleep=lambda s: None, clock=lambda: next(clock))
     assert steps[0].done == "skipped: its agent did not come back with an input box"
+
+
+# ---------------------------------------------------------------------------
+# A draft holds an intention: every send completes the line (2026-11-13)
+# ---------------------------------------------------------------------------
+
+LINE = "mctgo T8 t8-x-2611110542 "
+PASTED = f'{LINE}"the Diver\'s outline /tmp/shot_0{P}{LINE}"the Diver\'s outline /tmp/shot_054356.png, and more "'
+
+
+def test_a_line_is_completed_by_removing_a_pasted_prompt_and_closing_an_open_quote() -> None:
+    assert complete_line(PASTED, PROMPT) == (f'{LINE}"the Diver\'s outline /tmp/shot_054356.png, and more "',
+                                             ["a pasted copy of the prompt removed"])
+    assert complete_line(f"{LINE}'still open", PROMPT) == (f"{LINE}'still open'", ["a single quote closed"])
+    assert complete_line(f'{LINE}"it\'s open', PROMPT) == (f'{LINE}"it\'s open"', ["a double quote closed"])
+    assert complete_line(f'{LINE}"ends in \\', PROMPT) == (f'{LINE}"ends in "',
+                                                           ["a backslash at the end removed", "a double quote closed"])
+    assert complete_line(f"{LINE}'the primer, complete'", PROMPT) == (f"{LINE}'the primer, complete'", [])
+    # A prompt copy followed by another line is not removed: it is part of the words.
+    other = f"{LINE}'see {P}git status'"
+    assert complete_line(other, PROMPT) == (other, [])
+
+
+class _Pane:
+    """A shell pane as tide reads and types into it: its prompt line, Ctrl-C, a paste, Enter."""
+
+    def __init__(self, line: str) -> None:
+        self.line, self.keys = line, []
+
+    def screen(self, pane_id: str, lines: int) -> str:
+        return f"{P}{self.line}\n"
+
+    def cancel(self, pane_id: str) -> None:
+        self.keys.append("C-c")
+        self.line = ""
+
+    def paste(self, pane_id: str, text: str) -> None:
+        self.keys.append("paste")
+        self.line += text
+
+    def press(self, pane_id: str) -> None:
+        self.keys.append("Enter")
+
+
+def _run(store, pane: _Pane, ref: str, in_view=False, guard=0, **kw):
+    return run(store, ref, server_started=STARTED, panes={"%1": _view(in_view=in_view)}, read_screen=pane.screen,
+               guard=lambda pane_id: guard, press=pane.press, cancel=pane.cancel, paste=pane.paste,
+               sleep=lambda seconds: None, now=kw.pop("now", 300.0), prompt=PROMPT, **kw)
+
+
+def _open_store(tmp_path, line: str, in_view: bool = False) -> tuple[DraftStore, str]:
+    store = DraftStore(tmp_path)
+    _observe(store, {"%1": f"{P}{line}\n"}, {"%1": _view(in_view=in_view)}, now=1.0)
+    (draft,) = store.read()
+    return store, draft.id
+
+
+def test_a_flag_on_an_open_line_is_taken_and_says_what_its_moment_will_complete(tmp_path) -> None:
+    for name, kwargs in (("timed", {"send_at": 100.0}), ("judged", {"judged": True})):
+        store, draft_id = _open_store(tmp_path / name, PASTED)
+        flagged = ready(store, draft_id, now=2.0, **kwargs)[-1]["payload"]
+        assert flagged["completion"] == ["a pasted copy of the prompt removed"], name
+
+
+def test_a_person_runs_a_draft_now_and_its_open_line_is_completed_first(tmp_path) -> None:
+    store, draft_id = _open_store(tmp_path, PASTED, in_view=True)
+    pane = _Pane(PASTED)
+    events = _run(store, pane, draft_id, in_view=True, by="person-guillaume")
+    assert pane.keys == ["C-c", "paste", "Enter"]
+    assert [e["event_type"] for e in events] == ["tide.draft.versioned", "tide.draft.run"]
+    ran = events[-1]
+    assert ran["actor"] == {"kind": "person", "id": "person-guillaume"}
+    assert ran["payload"]["sent"] is True and ran["payload"]["completion"] == ["a pasted copy of the prompt removed"]
+    (draft,) = store.read()
+    assert draft.text == pane.line and draft.version == 1  # the completed line is the version the session starts from
+    # The prompt returns empty after the line ran: sent, then launching until its session starts.
+    sent = _observe(store, {"%1": f"{P}{pane.line}\nstarting\n{P}\n"}, {"%1": _view()}, now=310.0)
+    assert [e["event_type"] for e in sent] == ["tide.draft.sent"] and store.read()[0].state == "launching"
+
+
+def test_a_complete_line_runs_as_typed_and_a_line_that_will_not_show_is_put_back(tmp_path) -> None:
+    store, draft_id = _ready_store(tmp_path)
+    pane = _Pane(READY[len(P):-1])
+    assert _run(store, pane, draft_id)[-1]["payload"]["sent"] is True and pane.keys == ["Enter"]
+
+    store, draft_id = _open_store(tmp_path / "b", f"{LINE}'still open")
+    pane = _Pane(f"{LINE}'still open")
+    pane.paste = lambda pane_id, text: (pane.keys.append("paste"), setattr(pane, "line", "garbled" if text.endswith("'") else text))
+    held = _run(store, pane, draft_id)[-1]["payload"]
+    assert held["sent"] is False and "put back" in held["reason"] and pane.line == f"{LINE}'still open"
+    assert "Enter" not in pane.keys and store.read()[0].text == f"{LINE}'still open"
+
+
+def test_an_agent_runs_only_a_draft_flagged_judged_and_never_in_front_of_a_person(tmp_path) -> None:
+    store, draft_id = _open_store(tmp_path, f"{LINE}'still open")
+    pane = _Pane(f"{LINE}'still open")
+    try:
+        _run(store, pane, draft_id, agent=True, by="node:agent:1:seat")
+        raise AssertionError("an agent ran an unflagged draft")
+    except LookupError as error:
+        assert "flagged judged" in str(error)
+    ready(store, draft_id, judged=True, now=2.0, by="person-guillaume")
+    held = _run(store, pane, draft_id, agent=True, in_view=True, by="node:agent:1:seat")[-1]
+    assert held["payload"]["sent"] is False and "focused terminal" in held["payload"]["reason"] and pane.keys == []
+    ran = _run(store, pane, draft_id, agent=True, by="node:agent:1:seat")[-1]
+    assert ran["actor"] == {"kind": "agent", "id": "node:agent:1:seat"}
+    assert ran["payload"]["sent"] is True and ran["payload"]["flagged_by"] == "person-guillaume"
+    assert ran["payload"]["scheduler"] == "judged" and ran["payload"]["completion"] == ["a single quote closed"]
+    assert pane.line == f"{LINE}'still open'" and store.read()[0].ready_digest == store.digest(pane.line)
+
+
+def test_a_timed_moment_completes_an_open_line_before_enter(tmp_path) -> None:
+    store, draft_id = _open_store(tmp_path, f"{LINE}'still open")
+    ready(store, draft_id, send_at=100.0, now=2.0)
+    pane = _Pane(f"{LINE}'still open")
+    events = due(store, server_started=STARTED, panes={"%1": _view(in_view=False)}, read_screen=pane.screen,
+                 guard=lambda pane_id: 0, press=pane.press, cancel=pane.cancel, paste=pane.paste,
+                 sleep=lambda seconds: None, now=200.0, prompt=PROMPT)
+    assert pane.keys == ["C-c", "paste", "Enter"]
+    assert events[-1]["payload"]["sent"] is True and events[-1]["payload"]["completion"] == ["a single quote closed"]
