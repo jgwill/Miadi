@@ -865,7 +865,8 @@ def drafts_unready(draft_id: str, by: str) -> None:
 @click.option("--by", "by", default="", help="The node id of who runs it, when a door such as /tide acts for them: the event's actor.")
 @click.option("--agent", is_flag=True, default=False,
               help="An agent runs it (a scheduler seat, R3): only a draft flagged judged, never in front of a focused terminal.")
-def drafts_run(draft_id: str, by: str, agent: bool) -> None:
+@click.option("--seen", default="", help="The changed_at of the draft the person was shown (tide drafts list --json): refused if it changed since.")
+def drafts_run(draft_id: str, by: str, agent: bool, seen: str) -> None:
     """Run a mctgo draft now: tide.draft.run. tide presses Enter once at its prompt.
 
     The pane must run a shell, show the draft's text and the pane-write-guard say clear. A line
@@ -874,7 +875,7 @@ def drafts_run(draft_id: str, by: str, agent: bool) -> None:
     from tide_runtime.pane_drafts import DraftStore, run
 
     try:
-        events = run(DraftStore(get_config_dir()), draft_id, by=by, agent=agent)
+        events = run(DraftStore(get_config_dir()), draft_id, by=by, agent=agent, seen=seen)
     except LookupError as error:
         raise click.ClickException(str(error))
     event = events[-1]

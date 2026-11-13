@@ -1215,6 +1215,7 @@ def _complete_at_prompt(store: DraftStore, draft: Draft, now: float, *, read_scr
 
 
 RUNNABLE = {"typing", "parked", "restored", "ready"}
+SESSION_NAME = re.compile(r"[\w.@:+-]+")  # what a draft must name for mctgo to start a session
 
 
 def run(
@@ -1223,6 +1224,7 @@ def run(
     *,
     by: str = "",
     agent: bool = False,
+    seen: str = "",
     server_started: float | None = None,
     panes: dict[str, PaneView] | None = None,
     read_screen: Callable[[str, int], str] = capture,
@@ -1240,7 +1242,8 @@ def run(
     agent (``agent``, a scheduler seat judging the moment, R3) runs only a draft the person flagged
     judged, and never while a focused terminal shows the pane. Either way the pane must run a
     shell, show the draft's text and the pane-write-guard say clear, and a line left incomplete is
-    completed first (``_complete_at_prompt``)."""
+    completed first (``_complete_at_prompt``). ``seen`` is the ``changed_at`` of the draft the
+    person was shown: a draft changed since is refused, so Enter sends only what they saw."""
     now = time.time() if now is None else now
     by = person(by)
     started = tmux_server_started() if server_started is None else server_started
@@ -1253,6 +1256,11 @@ def run(
         target = draft.target
         if draft.kind != "mctgo" or not (target and target["session"]):
             raise LookupError(f"draft {draft.id} is not a mctgo line naming its session: tide runs only those")
+        if not SESSION_NAME.fullmatch(target["session"]):
+            raise LookupError(f"draft {draft.id} names no session mctgo can start ({target['session']!r} after the team "
+                              f"{target['team']!r}): read its line")
+        if seen and seen != _now_iso(draft.changed_at):
+            raise LookupError(f"draft {draft.id} changed since it was shown: look at it again before running it")
         if agent and not (draft.state == "ready" and draft.scheduler == "judged"):
             raise LookupError(f"draft {draft.id} is not flagged judged: an agent runs only a draft its person flagged judged")
         if draft.server_started != started:
@@ -1455,6 +1463,7 @@ def public(draft: Draft) -> dict:
         "target_session": target.get("session") or None,
         "session_id": draft.session_id or None,
         "labels": draft_labels(draft.text, target.get("team", "")) if draft.kind == "mctgo" else {},
+        "completion": complete_line(draft.text)[1] if draft.kind == "mctgo" else [],
         "version": draft.version,
         "chars": len(draft.text),
         "in_view": draft.in_view,

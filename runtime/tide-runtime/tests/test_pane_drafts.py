@@ -378,7 +378,7 @@ def test_the_list_gives_tide_what_it_shows_without_the_words(tmp_path) -> None:
     _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view(in_view=False)}, now=1.0, session_id_of=lambda view: sid)
     (draft,) = store.read()
     view = public(draft)
-    assert set(view) == {"id", "subject", "state", "kind", "pane", "team", "target_session", "session_id", "labels",
+    assert set(view) == {"id", "subject", "state", "kind", "pane", "team", "target_session", "session_id", "labels", "completion",
                          "version", "chars", "in_view", "reason", "send_at", "scheduler", "window_seconds",
                          "opened_at", "changed_at", "closed_at"}
     assert (view["team"], view["target_session"], view["session_id"], view["version"]) == (
@@ -883,3 +883,23 @@ def test_a_timed_moment_completes_an_open_line_before_enter(tmp_path) -> None:
                  sleep=lambda seconds: None, now=200.0, prompt=PROMPT)
     assert pane.keys == ["C-c", "paste", "Enter"]
     assert events[-1]["payload"]["sent"] is True and events[-1]["payload"]["completion"] == ["a single quote closed"]
+
+
+def test_a_run_sends_only_what_the_person_was_shown_and_only_a_line_naming_a_session(tmp_path) -> None:
+    store, draft_id = _open_store(tmp_path, f"{LINE}'still open")
+    pane = _Pane(f"{LINE}'still open")
+    shown = public(store.read()[0])
+    assert shown["completion"] == ["a single quote closed"]
+    try:
+        _run(store, pane, draft_id, seen="2026-11-13T00:00:00+00:00")
+        raise AssertionError("ran a draft that changed since it was shown")
+    except LookupError as error:
+        assert "changed since it was shown" in str(error) and pane.keys == []
+    assert _run(store, pane, draft_id, seen=shown["changed_at"])[-1]["payload"]["sent"] is True
+
+    store, draft_id = _open_store(tmp_path / "b", 'mctgo T8-dogfood-2611130445 " a line without its session')
+    try:
+        _run(store, _Pane("x"), draft_id)
+        raise AssertionError("ran a draft naming no session")
+    except LookupError as error:
+        assert "names no session mctgo can start" in str(error)
