@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
+import { OutputLanguageSelect } from "@/components/community/output-language-select";
 import { api, can, whoAmI, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
@@ -26,7 +27,7 @@ export default function MePage() {
   const [tokenInput, setTokenInput] = useState("");
   const [tokens, setTokens] = useState<Token[]>([]);
   const [issuing, setIssuing] = useState(false);
-  const [profile, setProfile] = useState({ name: "", email: "", github_handle: "" });
+  const [profile, setProfile] = useState({ name: "", email: "", github_handle: "", output_language: "" });
   const [busy, setBusy] = useState(false);
   // Where the person was asked to sign in from: they go back there once they are in (jgwill/Miadi#709).
   const [next, setNext] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export default function MePage() {
       void api<{ count: number }>("/api/research/shared").then((s) => setShared(s.ok ? s.data.count : null));
     }
     setMe(r.data);
-    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "" });
+    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "", output_language: r.data.person.output_language ?? "" });
     setStatus("signed-in");
   }, []);
 
@@ -84,7 +85,7 @@ export default function MePage() {
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
-    const r = await api<{ person: Me["person"] }>("/api/identity/me", { method: "PATCH", json: { name: profile.name, email: profile.email || null, github_handle: profile.github_handle.trim() || null } });
+    const r = await api<{ person: Me["person"] }>("/api/identity/me", { method: "PATCH", json: { name: profile.name, email: profile.email || null, github_handle: profile.github_handle.trim() || null, output_language: profile.output_language || null } });
     if (!r.ok) return toast.error(r.data.error ?? "Could not save");
     toast.success("Profile saved");
     await load();
@@ -155,6 +156,7 @@ export default function MePage() {
                 <div className="space-y-1.5"><Label htmlFor="name">Name</Label><Input id="name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label htmlFor="email">Email (optional)</Label><Input id="email" type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} /></div>
                 <div className="space-y-1.5"><Label htmlFor="github">GitHub handle (optional)</Label><Input id="github" value={profile.github_handle} onChange={(e) => setProfile({ ...profile, github_handle: e.target.value })} placeholder="your-login" autoComplete="off" spellCheck={false} className="font-mono" /></div>
+                <div className="space-y-1.5"><Label htmlFor="output-language">Your circles&apos; memory answers in</Label><OutputLanguageSelect id="output-language" value={profile.output_language} onChange={(v) => setProfile({ ...profile, output_language: v })} /></div>
                 <div className="flex flex-wrap items-center gap-3"><Button type="submit" variant="secondary">Save</Button><Badge variant="secondary">{m.role_label}</Badge><Badge variant="outline">{m.person.api_access ? "API access enabled" : "API access off"}</Badge><code className="text-xs text-muted-foreground">{m.person.id}</code></div>
               </form>
             )}

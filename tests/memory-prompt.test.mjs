@@ -49,5 +49,18 @@ test("an unknown variable, an empty or an oversized template is refused with the
   assert.deepEqual(templateVariables("{{question}} {{person}} {{ question }}"), ["question", "person"])
 })
 
+test("the language is named in the built-in template, and appended last to one that never names it (jgwill/Miadi#1013)", () => {
+  const out = renderMemoryPrompt(DEFAULT_MEMORY_TEMPLATE, { ...values, language: "English" })
+  assert.ok(out.includes("Write your whole answer in English, whatever language"))
+  assert.ok(!/\{\{/.test(out))
+  const old = "{{person}} asks: {{question}}\n\nAnswer in the language of the question."
+  const appended = renderMemoryPrompt(old, { ...values, language: "French (français)" })
+  assert.ok(appended.endsWith("Write your whole answer in French (français), whatever language the question, the earlier turns or the records are in."))
+  const both = renderMemoryPrompt("Hello", { ...values, language: "English" })
+  assert.ok(both.endsWith("What did we commit to?\n\nWrite your whole answer in English, whatever language the question, the earlier turns or the records are in."))
+  assert.equal(renderMemoryPrompt(old, values), "Guillaume asks: What did we commit to?\n\nAnswer in the language of the question.")
+  assert.ok(renderMemoryPrompt(DEFAULT_MEMORY_TEMPLATE, values).includes("in the language of the question, whatever"))
+})
+
 rmSync(outDir, { recursive: true, force: true })
 console.log(`\n${passed} passed`)

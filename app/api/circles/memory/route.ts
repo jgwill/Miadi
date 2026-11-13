@@ -4,6 +4,7 @@ import { ceremonyReader } from "@/lib/ceremony-access";
 import { templateProblem } from "@/lib/memory-prompt";
 import { currentMemoryTemplate } from "@/lib/memory-prompt-store";
 import { askAndKeep, circlesById, conversationToContinue, refusalOf } from "@/lib/memory-conversations";
+import { answerLanguage } from "@/lib/memory-language";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -21,7 +22,10 @@ const MAX_QUESTION = 2000;
  * (jgwill/medicine-wheel#171). Each ask is recorded as a trace in the
  * Ceremonial tracing project. jgwill/Miadi#884
  *
- *   POST /api/circles/memory  { question, circle_ids?: string[], template?: string, conversation?, retry_of? }
+ *   POST /api/circles/memory  { question, circle_ids?: string[], template?: string, conversation?, retry_of?, language? }
+ *
+ * `language` is the tag the answer is written in, among those /admin offers;
+ * absent, the asker's profile language, else the platform's (jgwill/Miadi#1013).
  *
  * Every question is a turn of a conversation the wheel keeps
  * (jgwill/medicine-wheel#174): a new one, a reply (`conversation`), or the
@@ -52,7 +56,7 @@ export async function POST(request: Request) {
   try {
     const place = { kind: "home" as const };
     const conversation = conversationId ? await conversationToContinue(gate.identity, conversationId, place) : null;
-    const [ceremonies, circles, saved] = await Promise.all([wheel().ceremonies.list({ limit: "all" }), circlesById(), currentMemoryTemplate()]);
+    const [ceremonies, circles, saved, language] = await Promise.all([wheel().ceremonies.list({ limit: "all" }), circlesById(), currentMemoryTemplate(), answerLanguage(gate.identity, body?.language)]);
     const canRead = ceremonyReader(gate.identity, { seatOnly: true });
     // A reply keeps the circles its conversation was opened with.
     const within = conversation && Array.isArray(conversation.metadata?.circle_ids) ? (conversation.metadata!.circle_ids as string[]) : narrowed;
@@ -70,6 +74,7 @@ export async function POST(request: Request) {
       reachKind: "mine",
       circles,
       template: override !== null ? { text: override, name: saved.name, version: null, source: "edited" } : { text: saved.text, name: saved.name, version: saved.version, source: saved.source },
+      language,
       traceName: "circles-memory-ask",
       tags: ["miadi", "circle-memory", "home"],
       limit: 10,

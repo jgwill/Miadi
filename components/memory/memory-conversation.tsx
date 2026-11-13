@@ -11,7 +11,7 @@
  * read, reach and continue. jgwill/Miadi#690
  */
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -23,9 +23,11 @@ import {
   CircleSlash,
   CircleX,
   ChevronRight,
+  ChevronDown,
   CircleDashed,
   Copy,
   LoaderCircle,
+  Languages,
   Lock,
   Mic,
   Square,
@@ -79,7 +81,7 @@ interface ViewSource {
   circle: { id: string; name: string; direction: string } | null;
   hidden?: boolean;
 }
-type ViewTurn = MemoryConversationTurn & { view?: { sources: ViewSource[]; reach_kind: string | null; circles: { id: string; name: string }[]; prompt: { name: string; version: number | null; source: string } | null } };
+type ViewTurn = MemoryConversationTurn & { view?: { sources: ViewSource[]; reach_kind: string | null; circles: { id: string; name: string }[]; prompt: { name: string; version: number | null; source: string } | null; language?: string | null } };
 interface Can { reply: boolean; reply_refused?: string; rename: boolean; share: boolean; remove: boolean }
 type Opened = { kind: "home"; href: null } | { kind: "ceremony"; id: string; title: string | null; circle?: string | null; href: string } | { kind: "desk"; episode: string; episode_label?: string; href: string };
 type Row = MemoryConversationSummary & { can?: Can; opened?: Opened };
@@ -207,6 +209,11 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
   const [listOpen, setListOpen] = useState(false);
   // The reader's wheel id; null for a sign-in that keeps no conversation (a legacy shared token).
   const [me, setMe] = useState<string | null | undefined>(undefined);
+  // The language the memory answers in: the reader's profile's, else the platform's, changed here per question (jgwill/Miadi#1013).
+  const languages = useAnswerLanguages();
+  const [language, setLanguage] = useState<string | null>(null);
+  const languageRef = useRef<string | null>(null);
+  languageRef.current = language ?? languages?.default ?? null;
 
   const adapter = useMemo<ConversationAdapter>(() => {
     const fail = (r: { status: number; data: { error?: string } }) => new Error(r.data.error ?? `HTTP ${r.status}`);
@@ -224,7 +231,8 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
         return r.data;
       },
       async ask(input) {
-        const r = await api<{ conversation?: Row; turn?: ViewTurn; session_url?: string | null }>(ask, { method: "POST", json: { ...(extra?.() ?? {}), ...input } });
+        const chosen = languageRef.current;
+        const r = await api<{ conversation?: Row; turn?: ViewTurn; session_url?: string | null }>(ask, { method: "POST", json: { ...(extra?.() ?? {}), ...input, ...(chosen ? { language: chosen } : {}) } });
         if (!r.ok) {
           const e = fail(r);
           // The question that failed is back in the box; say so, so no one presses the answer above it to retry.
@@ -263,6 +271,14 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
   });
   const active = state.active as Active | null;
   const can = active?.can;
+  // A conversation opened again continues in the language of its latest answer, when it is still offered.
+  const activeLanguage = active ? ([...active.turns].reverse().find((t) => t.view?.language)?.view?.language ?? null) : null;
+  const activeId = active?.id ?? null;
+  useEffect(() => {
+    // A new conversation starts in the reader's default again.
+    if (!activeId) setLanguage(null);
+    else if (activeLanguage && languages?.languages.some((l) => l.tag === activeLanguage)) setLanguage(activeLanguage);
+  }, [activeId, activeLanguage, languages]);
   const holds = !!can?.share;
   // Why the box is closed, when it is: a sign-in that keeps nothing, a reply the door refuses here, or no right to start one.
   const closed = me === null
@@ -372,7 +388,7 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
                 {renderAfterAnswer?.(t)}
               </>
             )}
-            renderSources={(t) => <Sources turn={t as ViewTurn} here={here} groupByCircle={groupByCircle} latest={t.id === active.turns[active.turns.length - 1]?.id} linkTo={linkTo} outsideMark={outsideMark} renderSourceActions={renderSourceActions} />}
+            renderSources={(t) => <Sources turn={t as ViewTurn} here={here} groupByCircle={groupByCircle} linkTo={linkTo} outsideMark={outsideMark} renderSourceActions={renderSourceActions} />}
             renderAnswerActions={(t) => (t.answer ? (voice?.hear ? voice.hear(t.answer) : <HearIt text={t.answer} />) : null)}
             renderQuestionFacts={(t) => {
               const i = active.turns.findIndex((x) => x.id === t.id);
@@ -399,7 +415,12 @@ export function MemoryConversationPanel(props: MemoryConversationPanelProps) {
           icons={ICONS}
           classNames={classes}
           labels={labels}
-          renderActions={({ append, busy }) => (voice?.record ? voice.record(append, busy) : <SayIt onText={(text) => append(appendSaid("", text))} disabled={busy} />)}
+          renderActions={({ append, busy }) => (
+            <>
+              {voice?.record ? voice.record(append, busy) : <SayIt onText={(text) => append(appendSaid("", text))} disabled={busy} />}
+              {languages && languages.languages.length > 1 && <LanguagePick choices={languages} value={languageRef.current} conversation={activeLanguage} onChange={setLanguage} disabled={busy} />}
+            </>
+          )}
           footnote={state.busy === "ask" && layout === "split"
             ? <span className="hidden items-center gap-1.5 text-foreground md:inline-flex" aria-hidden="true"><LoaderCircle className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" strokeWidth={1.9} aria-hidden="true" />The memory is reading…</span>
             : state.busy === "ask" ? null : footnote !== undefined ? footnote : (active ? <ReachLine active={active} /> : null)}
@@ -531,12 +552,18 @@ function TurnFacts({ turn, prev }: { turn: ViewTurn; prev: ViewTurn | null }) {
   const before = prev?.view?.prompt;
   const promptChanged = !!prev && !!p && (!before || before.source !== p.source || before.version !== p.version);
   const facts: string[] = [];
+  const language = turn.view?.language ?? null;
+  const languageChanged = !!prev && !!language && (prev.view?.language ?? null) !== language;
   if (!prev) {
     // "this ceremony" is already its count; a wider reach says how many it held.
     if (reach) facts.push(turn.view?.reach_kind === "ceremony" || !turn.reached.ceremonies ? reach : `${reach}: ${turn.reached.ceremonies} ${turn.reached.ceremonies === 1 ? "ceremony" : "ceremonies"}`);
     else facts.push(`${turn.reached.ceremonies} ${turn.reached.ceremonies === 1 ? "ceremony" : "ceremonies"}`);
     if (which) facts.push(which);
-  } else if (promptChanged && which) facts.push(which);
+    if (language) facts.push(language);
+  } else {
+    if (promptChanged && which) facts.push(which);
+    if (languageChanged && language) facts.push(language);
+  }
   if (!facts.length && !turn.retry_of) return null;
   return (
     <span className="miadi-facts mt-1 flex justify-end overflow-hidden whitespace-nowrap font-mono text-[10px] text-muted-foreground tabular-nums">
@@ -551,8 +578,8 @@ function ReachLine({ active }: { active: Active }) {
   return <>{kind ? `Replies reach ${REACH_WORDS[kind] ?? kind}, as far as you may read.` : null}</>;
 }
 
-/** The words an answer rests on, folded under it; the newest answer's are open. */
-function Sources({ turn, here, groupByCircle, latest, linkTo, outsideMark, renderSourceActions }: { turn: ViewTurn; here?: string; groupByCircle?: boolean; latest: boolean; linkTo?: (path: string) => string; outsideMark?: ReactNode; renderSourceActions?: (source: { ceremony: { id: string; title: string } | null }) => ReactNode }) {
+/** The words an answer rests on, folded under it until the reader opens them (Guillaume, 2026-11-13). */
+function Sources({ turn, here, groupByCircle, linkTo, outsideMark, renderSourceActions }: { turn: ViewTurn; here?: string; groupByCircle?: boolean; linkTo?: (path: string) => string; outsideMark?: ReactNode; renderSourceActions?: (source: { ceremony: { id: string; title: string } | null }) => ReactNode }) {
   const to = (path: string) => (linkTo ? linkTo(path) : path);
   const away = outsideMark ? { target: "_blank", rel: "noreferrer" } : {};
   const sources = turn.view?.sources ?? [];
@@ -565,7 +592,7 @@ function Sources({ turn, here, groupByCircle, latest, linkTo, outsideMark, rende
   }
   const onlyAgents = sources.every((s) => s.hidden || s.speaker_kind === "agent" || s.speaker_kind === "wheel");
   return (
-    <details className="group rounded-[10px] border text-sm" open={latest}>
+    <details className="group rounded-[10px] border text-sm">
       <summary className="miadi-press flex min-h-[34px] cursor-pointer select-none list-none items-center gap-2 rounded-[10px] px-2.5 text-xs text-muted-foreground">
         <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" strokeWidth={1.9} aria-hidden="true" />
         <span>{sources.length} {sources.length === 1 ? "source" : "sources"}</span>
@@ -611,5 +638,58 @@ function Sources({ turn, here, groupByCircle, latest, linkTo, outsideMark, rende
         ))}
       </div>
     </details>
+  );
+}
+
+/** The languages the reader may choose, from /api/circles/memory/languages; null until read, or when the door answers nothing. */
+interface LanguageChoices {
+  languages: { tag: string; name: string; native: string }[];
+  default: string;
+  source: "profile" | "platform";
+  platform_default: string;
+  profile: string | null;
+}
+
+function useAnswerLanguages(): LanguageChoices | null {
+  const [choices, setChoices] = useState<LanguageChoices | null>(null);
+  useEffect(() => {
+    let live = true;
+    api<LanguageChoices>("/api/circles/memory/languages").then((r) => {
+      if (live && r.ok && Array.isArray(r.data.languages)) setChoices(r.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return choices;
+}
+
+/** The language the next answer is written in, beside the microphone. Each language is named in itself. */
+function LanguagePick({ choices, value, conversation, onChange, disabled }: { choices: LanguageChoices; value: string | null; conversation: string | null; onChange: (tag: string) => void; disabled?: boolean }) {
+  const current = choices.languages.find((l) => l.tag === value) ?? choices.languages.find((l) => l.tag === choices.default) ?? choices.languages[0];
+  const from = current.tag === conversation ? "as this conversation's last answer" : current.tag === choices.default ? (choices.source === "profile" ? "your profile's language" : "the platform's default") : "chosen here";
+  const label = `The memory answers in ${current.name}${current.native.toLowerCase() !== current.name.toLowerCase() ? ` (${current.native})` : ""}, ${from}`;
+  return (
+    <label
+      className="miadi-press relative inline-flex h-[34px] shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:text-foreground has-[select:focus-visible]:outline has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-[#d4a843] has-[select:disabled]:pointer-events-none has-[select:disabled]:text-[#737373]"
+      title={label}
+    >
+      <Languages className="size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+      <span className="font-mono" aria-hidden="true">{current.tag}</span>
+      <ChevronDown className="size-3 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+      <select
+        className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default"
+        aria-label={label}
+        value={current.tag}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {choices.languages.map((l) => (
+          <option key={l.tag} value={l.tag}>
+            {l.native.toLowerCase() !== l.name.toLowerCase() ? `${l.native} (${l.name})` : l.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

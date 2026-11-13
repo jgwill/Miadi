@@ -3,6 +3,7 @@ import { requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { currentMemoryTemplate } from "@/lib/memory-prompt-store";
 import { askAndKeep, circlesById, conversationToContinue, reachKindOf, refusalOf, type Ceremony } from "@/lib/memory-conversations";
+import { answerLanguage } from "@/lib/memory-language";
 import { wheel } from "@/lib/wheel";
 
 export const runtime = "nodejs";
@@ -17,7 +18,7 @@ const MAX_QUESTION = 2000;
  * the wheel keeps: a new one, or a reply to one opened here or shared here
  * (`conversation`), or the latest question asked again (`retry_of`).
  *
- *   POST { question, scope: ceremony|circle|subject|mine, conversation?, retry_of? }
+ *   POST { question, scope: ceremony|circle|subject|mine, conversation?, retry_of?, language? }
  *
  * The answer reaches this ceremony, its circle, every ceremony held about the
  * same subject (a review, a PDE), or every circle the asker sits in, and
@@ -79,7 +80,7 @@ export async function POST(request: Request, context: RouteContext) {
       reach = await keep(all, ceremonyReader(gate.identity, { seatOnly: true }));
     }
 
-    const [circles, saved] = await Promise.all([circlesById(), currentMemoryTemplate()]);
+    const [circles, saved, language] = await Promise.all([circlesById(), currentMemoryTemplate(), answerLanguage(gate.identity, body?.language)]);
     const out = await askAndKeep({
       identity: gate.identity,
       place,
@@ -90,6 +91,7 @@ export async function POST(request: Request, context: RouteContext) {
       reachKind: scope,
       circles,
       template: { text: saved.text, name: saved.name, version: saved.version, source: saved.source },
+      language,
       traceName: "ceremony-memory-ask",
       tags: ["miadi", "circle-memory", "ceremony"],
       limit: 8,

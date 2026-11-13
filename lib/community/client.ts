@@ -27,7 +27,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 
 export type PersonStatus = "active" | "deactivated";
 /** `being`: what holds the seat, a person (`human`) or an agent (`agent`), jgwill/medicine-wheel#152. */
-export interface Person { id: string; name: string; role: Role; being?: "human" | "agent"; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; github_handle?: string; local_accounts?: { host: string; user: string }[]; grants?: string[]; role_permissions?: string[]; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
+export interface Person { id: string; name: string; role: Role; being?: "human" | "agent"; status: PersonStatus; api_access: boolean; role_label?: string; email?: string; github_handle?: string; output_language?: string; local_accounts?: { host: string; user: string }[]; grants?: string[]; role_permissions?: string[]; created_at: string; updated_at?: string; live_tokens?: number; last_seen?: string; circles?: number }
 export interface Me { person: Person; role_label: string; permissions: string[]; api_tier?: "write" | "read" | null; credential?: { id: string; label: string }; system?: "writer" | "reader"; circles: { circle_id: string; role: string; since: string; name: string; intention: string }[] }
 export interface Token { id: string; label: string; created_at: string; last_used_at?: string; revoked_at?: string }
 export type CircleType = "ongoing" | "seasonal" | "one_time";
@@ -99,7 +99,7 @@ export function episodeNumberOf(path?: string): string | undefined {
 
 export interface AuditRecord { id: string; at: string; actor_id: string; actor_name?: string; action: string; entity_type?: string; entity_id?: string; metadata?: Record<string, unknown>; origin?: string }
 export type RegistrationMode = "invite_only" | "open" | "closed";
-export interface CommunityConfig { registration: RegistrationMode; default_role: Role; default_api_access: boolean; role_grants: Partial<Record<Role, string[]>>; site_notice?: string; updated_at?: string; updated_by?: string }
+export interface CommunityConfig { registration: RegistrationMode; default_role: Role; default_api_access: boolean; role_grants: Partial<Record<Role, string[]>>; site_notice?: string; output_languages: string[]; default_output_language: string; updated_at?: string; updated_by?: string }
 export interface Stats {
   people: { total: number; new_this_week: number; deactivated: number; by_role: Record<string, { total: number; active: number }> };
   circles: { total: number; active: number };

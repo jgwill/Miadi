@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, githubHandlePatch, isRole, localAccountsPatch, normalizeGithubHandle, normalizeLocalAccount, permissionsFor, personFromNode, publicCredential, reactivatePatch, roleGrant, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { apiAccessPatch, circleFromNode, circlesOf, deactivatePatch, githubHandlePatch, isRole, localAccountsPatch, normalizeGithubHandle, outputLanguagePatch, normalizeLocalAccount, permissionsFor, personFromNode, publicCredential, reactivatePatch, roleGrant, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { profileLanguageOf } from "@/lib/memory-language";
 import { isGrantable, personGrantsOf } from "@/lib/community/permissions";
 import { audit, auditLog, communityConfig, credentials, personByEmail, personByGithubHandle, requireIdentity, wheelFailure } from "@/lib/identity";
 import { personByLocalAccount } from "@/lib/account-proposals";
@@ -34,7 +35,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   const gate = await requireIdentity(request, { permission: "manage_people" });
   if (gate.response) return gate.response;
   const { id } = await context.params;
-  let body: { status?: unknown; name?: unknown; email?: unknown; github_handle?: unknown; local_accounts?: unknown; api_access?: unknown; role?: unknown; grants?: unknown; agent?: unknown } = {};
+  let body: { status?: unknown; name?: unknown; email?: unknown; github_handle?: unknown; local_accounts?: unknown; api_access?: unknown; role?: unknown; grants?: unknown; agent?: unknown; output_language?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -60,6 +61,9 @@ export async function PATCH(request: Request, context: RouteContext) {
   // The whole list of local accounts that act for the person; [] or null removes it (jgwill/Miadi#887).
   const accounts = body.local_accounts === undefined ? undefined : body.local_accounts === null ? [] : Array.isArray(body.local_accounts) ? body.local_accounts.map((a) => normalizeLocalAccount(a ?? {})) : false;
   if (accounts === false || accounts?.some((a) => a === null)) return NextResponse.json({ error: "local_accounts must be a list of { host, user }" }, { status: 400 });
+  // The language answers are written in, among those /admin offers; null or "" removes it (jgwill/Miadi#1013).
+  const language = await profileLanguageOf(body.output_language);
+  if (language.error) return NextResponse.json({ error: language.error }, { status: 400 });
   if (body.status === "deactivated" && id === gate.identity.person.id) {
     return NextResponse.json({ error: "You cannot deactivate yourself" }, { status: 409 });
   }
@@ -91,6 +95,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (holder) return NextResponse.json({ error: `${a!.user}@${a!.host} already acts for ${holder.name}` }, { status: 409 });
     }
     if (accounts !== undefined) metadata = localAccountsPatch(accounts as { host: string; user: string }[], metadata);
+    if (language.value !== undefined) metadata = outputLanguagePatch(language.value, metadata);
     const name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 120) : undefined;
     // What holds the seat: an agent is an `agent` node, a person a `human` one (jgwill/medicine-wheel#152).
     // The id stays as minted; only the type says what the node is.
@@ -110,6 +115,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (isRole(body.role) && before.role !== body.role) await audit(gate.identity, "person.role_changed", { type: "person", id }, { name: person.name, from: before.role, to: body.role }, request);
     if (name || typeof body.email === "string") await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, email: person.email ?? null }, request);
     if (accounts !== undefined) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, local_accounts: (person.local_accounts ?? []).map((a) => `${a.user}@${a.host}`) }, request);
+    if (language.value !== undefined && (before.output_language ?? null) !== language.value) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, output_language: language.value }, request);
     if (github !== undefined && (before.github_handle ?? null) !== github) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, github_handle: github }, request);
     const added = grantsAfter.filter((g) => !grantsBefore.includes(g));
     const removed = grantsBefore.filter((g) => !grantsAfter.includes(g));

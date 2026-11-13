@@ -18,6 +18,7 @@ import { requireIdentity, wheelFailure } from "@/lib/identity"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import { currentMemoryTemplate } from "@/lib/memory-prompt-store"
 import { askAndKeep, circlesById, conversationToContinue, reachKindOf, refusalOf } from "@/lib/memory-conversations"
+import { answerLanguage } from "@/lib/memory-language"
 import { wheel } from "@/lib/wheel"
 import { deskCaller, deskErrorResponse } from "@/app/ncp/desk/lib/caller"
 import { DeskError, resolveDeskEpisode } from "@/app/ncp/desk/lib/desk-store"
@@ -106,7 +107,7 @@ export async function POST(request: Request, { params }: Context) {
       reach = await keep((await wheel().ceremonies.list({ limit: "all" })).items as Ceremony[], ceremonyReader(who.identity, { seatOnly: true }))
     }
     // An empty reach is still a turn: the wheel answers "empty" and the thread says so, as at the other doors.
-    const [circles, saved] = await Promise.all([circlesById(), currentMemoryTemplate()])
+    const [circles, saved, language] = await Promise.all([circlesById(), currentMemoryTemplate(), answerLanguage(who.identity, body?.language)])
     const out = await askAndKeep({
       identity: who.identity,
       place,
@@ -117,6 +118,7 @@ export async function POST(request: Request, { params }: Context) {
       reachKind: scope,
       circles,
       template: { text: saved.text, name: saved.name, version: saved.version, source: saved.source },
+      language,
       traceName: "desk-memory-ask",
       tags: ["miadi", "circle-memory", "desk"],
       limit: 8,

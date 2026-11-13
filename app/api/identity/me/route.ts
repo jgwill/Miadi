@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { circleFromNode, circlesOf, githubHandlePatch, normalizeGithubHandle, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { circleFromNode, circlesOf, githubHandlePatch, normalizeGithubHandle, outputLanguagePatch, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { profileLanguageOf } from "@/lib/memory-language";
 import { audit, cookieToken, effectivePermissions, personByEmail, personByGithubHandle, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 import { tierOfIdentity } from "@/lib/api-access";
@@ -60,13 +61,13 @@ export async function GET(request: Request) {
   }
 }
 
-/** Edit my own name, email or GitHub handle. The role is not mine to change. */
+/** Edit my own name, email, GitHub handle or the language answers are written in (`output_language`). The role is not mine to change. */
 export async function PATCH(request: Request) {
   const gate = await requireIdentity(request);
   if (gate.response) return gate.response;
   const me = gate.identity.person;
   if (gate.identity.system) return NextResponse.json({ error: "A system token has no profile" }, { status: 403 });
-  let body: { name?: unknown; email?: unknown; github_handle?: unknown } = {};
+  let body: { name?: unknown; email?: unknown; github_handle?: unknown; output_language?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
   } catch {
@@ -78,7 +79,10 @@ export async function PATCH(request: Request) {
   // null or "" removes the handle (jgwill/Miadi#874).
   const github = body.github_handle === null || body.github_handle === "" ? null : typeof body.github_handle === "string" ? normalizeGithubHandle(body.github_handle) ?? false : undefined;
   if (github === false) return NextResponse.json({ error: "github_handle is not a GitHub handle" }, { status: 400 });
-  if (name === undefined && email === undefined && github === undefined) return NextResponse.json({ error: "Nothing to change" }, { status: 400 });
+  // null or "" removes it; a tag must be one /admin offers (jgwill/Miadi#1013).
+  const language = await profileLanguageOf(body.output_language);
+  if (language.error) return NextResponse.json({ error: language.error }, { status: 400 });
+  if (name === undefined && email === undefined && github === undefined && language.value === undefined) return NextResponse.json({ error: "Nothing to change" }, { status: 400 });
   try {
     const node = await wheel().nodes.get(me.id);
     if (!node) return NextResponse.json({ error: "You are not on the wheel anymore" }, { status: 404 });
@@ -88,8 +92,9 @@ export async function PATCH(request: Request) {
     if (email === null) delete metadata.email;
     else if (email) metadata.email = email;
     if (github !== undefined) metadata = githubHandlePatch(github, metadata);
+    if (language.value !== undefined) metadata = outputLanguagePatch(language.value, metadata);
     const patched = await wheel().nodes.patch(me.id, { ...(name ? { name } : {}), metadata });
-    await audit(gate.identity, "person.updated", { type: "person", id: me.id }, { self: true, ...(name ? { name } : {}), ...(email !== undefined ? { email: email ?? null } : {}), ...(github !== undefined ? { github_handle: github } : {}) }, request);
+    await audit(gate.identity, "person.updated", { type: "person", id: me.id }, { self: true, ...(name ? { name } : {}), ...(email !== undefined ? { email: email ?? null } : {}), ...(github !== undefined ? { github_handle: github } : {}), ...(language.value !== undefined ? { output_language: language.value } : {}) }, request);
     return NextResponse.json({ person: personFromNode(patched) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/me patch");

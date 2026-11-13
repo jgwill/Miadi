@@ -22,7 +22,7 @@ export const DEFAULT_MEMORY_TEMPLATE = `You are the memory of the talking circle
 
 {{person}} asks: {{question}}
 
-Answer in the language of the question. Name the circle and the person behind each thing you draw on. When the circles hold nothing about it, say so plainly instead of guessing.`
+Write your whole answer in {{language}}, whatever language the question, the earlier turns or the records are in. Name the circle and the person behind each thing you draw on. When the circles hold nothing about it, say so plainly instead of guessing.`
 
 /** What a template may name, with what each stands for. */
 export const MEMORY_PROMPT_VARIABLES: Record<string, string> = {
@@ -31,6 +31,7 @@ export const MEMORY_PROMPT_VARIABLES: Record<string, string> = {
   circles: "how many circles the answer may draw on",
   ceremonies: "how many ceremonies the answer may draw on",
   circle_names: "the names of those circles, up to twelve",
+  language: "the language the answer is written in, by name (English, French): the one the asker chose, else their profile's, else the platform's (jgwill/Miadi#1013)",
   today: "today's date, YYYY-MM-DD",
 }
 
@@ -40,6 +41,8 @@ export interface MemoryPromptValues {
   circles: number
   ceremonies: number
   circle_names: string[]
+  /** The language the answer is written in, by name. Absent: the prompt names none. */
+  language?: string
   today?: string
 }
 
@@ -59,10 +62,16 @@ export function templateProblem(template: string): string | null {
   return null
 }
 
+/** The line added to a template that never names {{language}}, so the language always reaches the memory. */
+export function languageLine(language: string): string {
+  return `Write your whole answer in ${language}, whatever language the question, the earlier turns or the records are in.`
+}
+
 /**
  * The template with its variables filled. A template that never names
  * {{question}} gets the question appended, so the person's words always reach
- * the memory.
+ * the memory; one that never names {{language}} gets the language line after
+ * it, so the answer's language is named last.
  */
 export function renderMemoryPrompt(template: string, values: MemoryPromptValues): string {
   const names = values.circle_names.slice(0, 12)
@@ -72,8 +81,11 @@ export function renderMemoryPrompt(template: string, values: MemoryPromptValues)
     circles: String(values.circles),
     ceremonies: String(values.ceremonies),
     circle_names: names.length ? `${names.join("; ")}${values.circle_names.length > names.length ? `; and ${values.circle_names.length - names.length} more` : ""}` : "none named",
+    language: values.language?.trim() || "the language of the question",
     today: values.today ?? new Date().toISOString().slice(0, 10),
   }
   const out = template.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (whole, name: string) => (name in filled ? filled[name] : whole))
-  return templateVariables(template).includes("question") ? out : `${out.trimEnd()}\n\n${filled.question}`
+  const named = templateVariables(template)
+  const asked = named.includes("question") ? out : `${out.trimEnd()}\n\n${filled.question}`
+  return named.includes("language") || !values.language?.trim() ? asked : `${asked.trimEnd()}\n\n${languageLine(values.language.trim())}`
 }

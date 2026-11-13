@@ -14,12 +14,14 @@
  * the home page and the Author's Desk share.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BrainCircuit } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { MemoryConversationPanel } from "@/components/memory/memory-conversation";
+import { ExpandToggle, useMemoryExpanded, useOverlayWhile } from "@/components/memory/expand-toggle";
+import { cn } from "@/lib/utils";
 import { api } from "@/lib/community/client";
 import type { MemoryScope } from "@/components/memory/memory-answer";
 
@@ -45,6 +47,11 @@ const REACH: { value: MemoryScope; label: string; hint: string }[] = [
 export function MemoryAsk({ ceremonyId, inCircle, subject, canAsk = true }: MemoryAskProps) {
   const [scope, setScope] = useState<MemoryScope>("ceremony");
   const extra = useCallback(() => ({ scope }), [scope]);
+  // Full screen, the card lays itself over the page; Escape or the toggle folds it back (jgwill/Miadi#1013).
+  const [expanded, setExpanded] = useMemoryExpanded();
+  const fold = useCallback(() => setExpanded(false), [setExpanded]);
+  const frame = useRef<HTMLDivElement>(null);
+  useOverlayWhile(expanded, fold, frame);
   const offered = REACH.filter((r) => r.value !== "subject" || subject);
   // A reader who may not ask sees the card only when a conversation is shared here.
   const [shared, setShared] = useState<number | null>(canAsk ? null : -1);
@@ -57,12 +64,20 @@ export function MemoryAsk({ ceremonyId, inCircle, subject, canAsk = true }: Memo
   if (!canAsk && (shared === null || shared <= 0)) return null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><BrainCircuit className="size-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />Talk with the circle&apos;s memory</CardTitle>
+    <Card
+      ref={frame}
+      className={cn(expanded && "fixed inset-0 z-50 !m-0 overflow-y-auto rounded-none border-0")}
+      {...(expanded ? { role: "dialog", "aria-modal": true, "aria-label": "The circle's memory, full screen" } : {})}
+    >
+      <CardHeader className={cn(expanded && "mx-auto w-full max-w-6xl")}>
+        <CardTitle className="flex items-center gap-2">
+          <BrainCircuit className="size-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+          <span className="min-w-0 flex-1">Talk with the circle&apos;s memory</span>
+          <ExpandToggle expanded={expanded} onToggle={setExpanded} className="-my-2 -mr-2" />
+        </CardTitle>
         <CardDescription>{canAsk ? <>Every turn and diary entry reaches the wheel&apos;s memory. Ask it, then reply to its answer; your conversations stay here.</> : <>Conversations with the wheel&apos;s memory that were shared in this ceremony.</>}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className={cn(expanded && "mx-auto w-full max-w-6xl")}>
         <MemoryConversationPanel
           ask={`/api/ceremony/${encodeURIComponent(ceremonyId)}/memory`}
           listQuery={`?ceremony=${encodeURIComponent(ceremonyId)}`}

@@ -18,6 +18,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ExpandToggle, useMemoryExpanded } from "@/components/memory/expand-toggle";
+import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/community/client";
 import { MemoryConversationPanel } from "./memory-conversation";
@@ -109,13 +111,13 @@ function PromptEditor({ template, setTemplate }: { template: string | null; setT
   );
 }
 
-/** The conversations and the prompt, inside the sheet or the drawer. */
-function Conversations() {
+/** The conversations and the prompt, inside the sheet or the drawer. Full screen and wide, the conversations sit beside the thread. */
+function Conversations({ split = false }: { split?: boolean }) {
   const [template, setTemplate] = useState<string | null>(null);
   const extra = useCallback(() => (template !== null ? { template } : {}), [template]);
   return (
     <div className="space-y-4">
-      <MemoryConversationPanel ask={ENDPOINT} listQuery="" everywhere extra={extra} layout="stack" groupByCircle placeholder="What is still unresolved across my circles?" />
+      <MemoryConversationPanel ask={ENDPOINT} listQuery="" everywhere extra={extra} layout={split ? "split" : "stack"} groupByCircle placeholder="What is still unresolved across my circles?" />
       <PromptEditor template={template} setTemplate={setTemplate} />
     </div>
   );
@@ -133,6 +135,7 @@ export function CirclesMemory({ layout, circles, className }: CirclesMemoryProps
   // Opened from an address that names a conversation (?conversation=), the sheet or the drawer opens on it:
   // only the one this screen shows (the wall mounts both, one hidden, and each opens in a portal).
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useMemoryExpanded("miadi.memory.full-screen");
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).get("conversation")) return;
     const wide = window.matchMedia("(min-width: 1024px)").matches;
@@ -157,10 +160,13 @@ export function CirclesMemory({ layout, circles, className }: CirclesMemoryProps
       <div className={className}>
         {launcher}
         <Drawer open={open} onOpenChange={setOpen}>
-          <DrawerContent className="max-h-[94vh] focus:outline-none focus-visible:outline-none">
-            <DrawerHeader className="text-left">
-              <DrawerTitle>Your circles&apos; memory</DrawerTitle>
-              <DrawerDescription>{reach}</DrawerDescription>
+          <DrawerContent className={cn("focus:outline-none focus-visible:outline-none", expanded ? "h-[100dvh] max-h-[100dvh] rounded-none" : "max-h-[94vh]")}>
+            <DrawerHeader className="flex items-start gap-2 text-left">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <DrawerTitle>Your circles&apos; memory</DrawerTitle>
+                <DrawerDescription>{reach}</DrawerDescription>
+              </div>
+              <ExpandToggle expanded={expanded} onToggle={setExpanded} className="-mr-2 -mt-1.5" />
             </DrawerHeader>
             <div className="overflow-y-auto px-4 pb-6">
               <Conversations />
@@ -179,12 +185,16 @@ export function CirclesMemory({ layout, circles, className }: CirclesMemoryProps
       </CardHeader>
       <CardContent>{launcher}</CardContent>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto focus:outline-none focus-visible:outline-none sm:max-w-xl">
-          <SheetHeader className="text-left">
-            <SheetTitle>Your circles&apos; memory</SheetTitle>
-            <SheetDescription>{reach}</SheetDescription>
-          </SheetHeader>
-          <div className="mt-4"><Conversations /></div>
+        <SheetContent side="right" className={cn("w-full overflow-y-auto focus:outline-none focus-visible:outline-none", expanded ? "sm:max-w-none" : "sm:max-w-xl")}>
+          {/* Beside the sheet's own close (top-4 right-4, 16 px), centred on the same line. */}
+          <ExpandToggle expanded={expanded} onToggle={setExpanded} className="absolute right-[38px] top-[7px]" />
+          <div className={cn(expanded && "mx-auto w-full max-w-6xl")}>
+            <SheetHeader className="pr-16 text-left">
+              <SheetTitle>Your circles&apos; memory</SheetTitle>
+              <SheetDescription>{reach}</SheetDescription>
+            </SheetHeader>
+            <div className="mt-4"><Conversations split={expanded} /></div>
+          </div>
         </SheetContent>
       </Sheet>
     </Card>

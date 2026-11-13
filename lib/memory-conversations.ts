@@ -29,6 +29,7 @@ import { may, type Identity } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { ceremonyHeadline } from "@/lib/ceremony-view";
 import { renderMemoryPrompt } from "@/lib/memory-prompt";
+import { LanguageRefusal, promptLanguage, type AnswerLanguage } from "@/lib/memory-language";
 import { REPLY_SHARED_PERMISSION, replyRight } from "@/lib/memory-reply-rule";
 import { tracingPage, traceMemoryAsk } from "@/lib/memory-prompt-store";
 import { wheel } from "@/lib/wheel";
@@ -105,6 +106,8 @@ export interface AskArgs {
   circles: Map<string, Circle>;
   /** The prompt the question is placed in, and where it came from. */
   template: { text: string; name: string; version: number | null; source: "provider" | "built-in" | "edited" };
+  /** The language the answer is written in (lib/memory-language.ts, jgwill/Miadi#1013). */
+  language: AnswerLanguage;
   traceName: string;
   tags: string[];
   limit: number;
@@ -134,7 +137,7 @@ export interface ViewSource {
  */
 export interface ViewTurn extends Omit<MemoryConversationTurn, "sources" | "prompt"> {
   prompt?: string;
-  view: { sources: ViewSource[]; reach_kind: string | null; circles: { id: string; name: string }[]; prompt: { name: string; version: number | null; source: string } | null };
+  view: { sources: ViewSource[]; reach_kind: string | null; circles: { id: string; name: string }[]; prompt: { name: string; version: number | null; source: string } | null; language: string | null };
 }
 
 export interface ConversationView extends Omit<MemoryConversation, "turns" | "metadata"> {
@@ -219,10 +222,10 @@ export async function viewTurn(
       };
     }),
   );
-  const meta = (turn.metadata ?? {}) as { reach?: { kind?: string; circles?: string[] }; prompt?: { name: string; version: number | null; source: string } };
+  const meta = (turn.metadata ?? {}) as { reach?: { kind?: string; circles?: string[] }; prompt?: { name: string; version: number | null; source: string }; language?: { tag?: string } };
   const circles = (meta.reach?.circles ?? []).map((id) => ({ id, name: opts.circles.get(id)?.name ?? id }));
   const { sources: _sources, prompt, ...rest } = turn;
-  return { ...rest, ...(asker && prompt ? { prompt } : {}), view: { sources, reach_kind: meta.reach?.kind ?? null, circles, prompt: meta.prompt ?? null } };
+  return { ...rest, ...(asker && prompt ? { prompt } : {}), view: { sources, reach_kind: meta.reach?.kind ?? null, circles, prompt: meta.prompt ?? null, language: typeof meta.language?.tag === "string" ? meta.language.tag : null } };
 }
 
 /** A conversation as the reader sees it, from `here` when the reader names the place they read it in. */
@@ -279,7 +282,9 @@ export async function askAndKeep(a: AskArgs) {
     circles: reachedCircles.length,
     ceremonies: a.reach.length,
     circle_names: reachedCircles.map((id) => a.circles.get(id)!.name),
+    language: promptLanguage(a.language),
   });
+  const languageMeta = { tag: a.language.tag, source: a.language.source };
   const promptMeta = { name: a.template.name, version: a.template.source === "edited" ? null : a.template.version, source: a.template.source };
   const scope = { ceremonies: [...held.keys()] };
 
@@ -296,7 +301,7 @@ export async function askAndKeep(a: AskArgs) {
       reasoning_level: "low",
       limit: a.limit,
       ...(a.conversation ? {} : { opened_from: openedFromOf(a.place), metadata: { ...(a.metadata ?? {}), reach_kind: a.reachKind, host: "miadi", place: a.place.kind } }),
-      turn_metadata: { reach: { kind: a.reachKind, circles: reachedCircles, ceremonies: a.reach.length }, prompt: promptMeta },
+      turn_metadata: { reach: { kind: a.reachKind, circles: reachedCircles, ceremonies: a.reach.length }, prompt: promptMeta, language: languageMeta },
     });
     answer = kept.answer;
   } else {
@@ -308,7 +313,7 @@ export async function askAndKeep(a: AskArgs) {
     name: a.traceName,
     input: { question, prompt, reach: { kind: a.reachKind, circles: reachedCircles.length, ceremonies: a.reach.length }, ...(a.conversation ? { earlier_turns: a.conversation.turns.length } : {}), ...(a.retryOf ? { retry_of: a.retryOf } : {}) },
     output: { mode: answer.mode, answer: answer.answer ?? null, note: answer.note ?? null, sources: answer.sources.map((s) => `${s.provider}:${s.wheel_id}`) },
-    metadata: { template: a.template.source === "edited" ? "edited for this ask" : a.template.source === "provider" ? `${a.template.name} v${a.template.version}` : "built-in", prompted: answer.prompted === true, provider: answer.provider, place: a.place.kind },
+    metadata: { template: a.template.source === "edited" ? "edited for this ask" : a.template.source === "provider" ? `${a.template.name} v${a.template.version}` : "built-in", prompted: answer.prompted === true, provider: answer.provider, place: a.place.kind, language: a.language.tag, language_source: a.language.source },
     userId: a.identity.person.id,
     ...(sessionId ? { sessionId } : {}),
     tags: [...a.tags, ...(sessionId ? ["memory-conversation"] : [])],
@@ -342,6 +347,7 @@ export async function askAndKeep(a: AskArgs) {
     circles: reachedCircles.length,
     sources,
     prompt: { name: a.template.name, version: promptMeta.version, source: a.template.source, prompted: answer.prompted === true, text: prompt },
+    language: { tag: a.language.tag, name: a.language.name, native: a.language.native, source: a.language.source },
     ...(trace ? { trace: { id: trace.traceId, ...(admin ? { url: await tracingPage("trace", trace.traceId) } : {}) } } : {}),
     ...(kept && turn
       ? {
@@ -360,7 +366,7 @@ export function hereOf(place: Place): { opened_from: string | null; ceremony?: s
 
 /** A refusal, or a wheel failure, as the door answers it. */
 export function refusalOf(error: unknown): { status: number; error: string } | null {
-  if (error instanceof ConversationRefusal) return { status: error.status, error: error.message };
+  if (error instanceof ConversationRefusal || error instanceof LanguageRefusal) return { status: error.status, error: error.message };
   const e = error as { status?: number; body?: string; message?: string };
   // The wheel's own refusals (403 holder only, 404, 409 retry or unshare first) carry its words in the body.
   if (typeof e?.status === "number" && e.status >= 400 && e.status < 500) {

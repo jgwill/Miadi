@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OutputLanguageSelect } from "@/components/community/output-language-select";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TokenDialog } from "@/components/community/token-dialog";
@@ -31,7 +32,7 @@ const HOLDING_KINDS = PERMISSION_CATALOG.filter((perm) => perm.group === "episod
 export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(false);
-  const [profile, setProfile] = useState({ name: "", email: "", github_handle: "" });
+  const [profile, setProfile] = useState({ name: "", email: "", github_handle: "", output_language: "" });
   const [issuing, setIssuing] = useState(false);
   const [seatIn, setSeatIn] = useState("");
   const [circles, setCircles] = useState<Circle[]>([]);
@@ -47,7 +48,7 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
     setLoading(false);
     if (!r.ok) return toast.error(r.data.error ?? "Could not read the person");
     setDetail(r.data);
-    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "" });
+    setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "", output_language: r.data.person.output_language ?? "" });
     setActivity(a.ok ? a.data.records : []);
     setArmed(false);
   }, [path, personId]);
@@ -154,12 +155,13 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
         <p className="text-xs"><code className="text-muted-foreground">{person.id}</code> · since {new Date(person.created_at).toLocaleDateString()}</p>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
-        <form onSubmit={(e) => { e.preventDefault(); void patch({ name: profile.name, email: profile.email, github_handle: profile.github_handle.trim() }, "Profile saved"); }} className="space-y-2">
+        <form onSubmit={(e) => { e.preventDefault(); void patch({ name: profile.name, email: profile.email, github_handle: profile.github_handle.trim(), output_language: profile.output_language || null }, "Profile saved"); }} className="space-y-2">
           <div className="space-y-1.5"><Label htmlFor="pd-name">Name</Label><Input id="pd-name" required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></div>
           <div className="space-y-1.5"><Label htmlFor="pd-email">Email</Label><Input id="pd-email" type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} placeholder="none" /></div>
           <div className="space-y-1.5"><Label htmlFor="pd-github">GitHub handle</Label><Input id="pd-github" value={profile.github_handle} onChange={(e) => setProfile({ ...profile, github_handle: e.target.value })} placeholder="none" autoComplete="off" spellCheck={false} className="font-mono" /></div>
+          <div className="space-y-1.5"><Label htmlFor="pd-language">The circles&apos; memory answers {person.being === "agent" ? "this agent" : "them"} in</Label><OutputLanguageSelect id="pd-language" value={profile.output_language} onChange={(v) => setProfile({ ...profile, output_language: v })} /></div>
           <p className="text-xs"><span className="text-muted-foreground">Local accounts:</span> <span className="font-mono">{person.local_accounts?.length ? person.local_accounts.map((a) => `${a.user}@${a.host}`).join(", ") : "none"}</span></p>
-          <Button type="submit" size="sm" variant="secondary" disabled={profile.name === person.name && profile.email === (person.email ?? "") && profile.github_handle.trim() === (person.github_handle ?? "")}>Save profile</Button>
+          <Button type="submit" size="sm" variant="secondary" disabled={profile.name === person.name && profile.email === (person.email ?? "") && profile.github_handle.trim() === (person.github_handle ?? "") && profile.output_language === (person.output_language ?? "")}>Save profile</Button>
         </form>
 
         <div className="space-y-1.5">
