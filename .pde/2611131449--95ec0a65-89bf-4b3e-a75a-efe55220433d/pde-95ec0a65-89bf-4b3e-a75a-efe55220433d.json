@@ -1,0 +1,432 @@
+{
+  "id": "95ec0a65-89bf-4b3e-a75a-efe55220433d",
+  "timestamp": "2026-11-13T19:49:06.031Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Input prompt: the factory answers its email\n\nGuillaume, 2026-11-13 ~14:45 EST, in the Mia seat `f1-t6-mailing-and-prep-atelier-jerry-2611131123` (jgwill/Miadi), verbatim:\n\n> Also, we talked about before of building up the capability for the factory to actually get his email. So I see that you just receive the email, or I don't know. I think he just sent it. I saw him approving the sending, so it might take a few seconds before it arrives. So I'm not sure if we are on the right time zone here, but anyway, I was about to say that, it's going to be important that we create reusable skills and capability inside of the factory so that she would be capable of actually getting email, responding to a user such as Jerry. And obviously I would add a permission that we had to a user so that he or she could communicate with the factory, such as what you did, and there would be a reply, except if there's an evaluation from Jev that the request is dangerous or something. That would be a good implementation filter for practices of episode 564, isn't it? Keep replying to Jerry, whatever he asked.\n\n## Context the seat holds\n\n- The factory mailbox is miadi@jgwill.com (alias miadi@sanctuaireagentique.com). The SMTP app password in `.env` (`MIADI_SMTP_URL`) that `lib/mail.ts` sends member mail with also opens IMAP.\n- Written today, uncommitted, in `skills/miadi-factory-mail/`: `read_mail.py` (digest, full text, attachments, read-only) and `watch_mail.py` (one line per arriving message, for a Monitor). A Monitor in this seat watches the mailbox now.\n- Today the seat replied twice to Gérico (Jerry, gerico@jgwill.com) from the factory, threaded, with Guillaume and Stsee in copy, signed \"Mia, pour la Miadi Factory\".\n- Permissions live in `PERMISSION_CATALOG`, `lib/community/permissions.ts` (ids such as `tide_annotate`, `ask_memory`, `feedback_ship`), granted per person in `/admin`.\n- Jev is the factory's decision engine. Episode 564 (miadi-chronicle://564, \"Jev decides with the factory\") studies it. Its read gate (`claude/miadi-witness/scripts/read-gate.mjs` in jgwill/miadi-orchestration-kit, `jev-read-gate` skill) sends a state and questions to Jev and acts on scores against bars.\n- The Tide Share specification request (Section 5) makes email \"the second front door\": an emailed instruction counts only from an authenticated participant naming a session offered to them, and anything ambiguous is refused and reported.\n- Service events (`review.created`) are facts, not commands, in the hooks-gateway ledger at `/srv/miadi/events`.\n- Commits in jgwill/Miadi need an issue. No issue exists for factory mail.\n",
+  "result": {
+    "primary": {
+      "action": "build",
+      "target": "reusable factory mail skills and capability: the Miadi Factory reads its mailbox (miadi@jgwill.com) and replies to a person who holds a mail permission, unless Jev scores the request dangerous",
+      "urgency": "session",
+      "confidence": 0.85
+    },
+    "secondary": [
+      {
+        "action": "reply",
+        "target": "Jerry (gerico@jgwill.com), every new message, whatever he asks, threaded, Guillaume and Stsee in copy, signed for the Miadi Factory",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "check",
+        "target": "whether Jerry's latest message has arrived in the factory mailbox after he approved the send",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.75
+      },
+      {
+        "action": "verify",
+        "target": "the time zone the watcher and digest use for arrival times against EST",
+        "implicit": true,
+        "dependency": "check whether Jerry's latest message has arrived",
+        "confidence": 0.55
+      },
+      {
+        "action": "add",
+        "target": "a permission in PERMISSION_CATALOG (lib/community/permissions.ts) that lets a person write to the factory and get a reply, granted per person in /admin",
+        "implicit": false,
+        "dependency": "open a jgwill/Miadi issue for factory mail",
+        "confidence": 0.85
+      },
+      {
+        "action": "gate",
+        "target": "each outgoing reply through a Jev evaluation (jev-read-gate, read-gate.mjs in jgwill/miadi-orchestration-kit) that holds a request scored dangerous",
+        "implicit": false,
+        "dependency": "add the mail permission to PERMISSION_CATALOG",
+        "confidence": 0.8
+      },
+      {
+        "action": "answer",
+        "target": "Guillaume's question whether a Jev filter on mail replies applies the practices of episode 564 (miadi-chronicle://564)",
+        "implicit": false,
+        "dependency": "read the jev-read-gate skill and read-gate.mjs",
+        "confidence": 0.75
+      },
+      {
+        "action": "open",
+        "target": "a GitHub issue in jgwill/Miadi for factory mail, since commits need an issue and none exists",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "add",
+        "target": "a reusable reply script in skills/miadi-factory-mail/ that sends a threaded reply through the factory SMTP account",
+        "implicit": true,
+        "dependency": "open a jgwill/Miadi issue for factory mail",
+        "confidence": 0.7
+      },
+      {
+        "action": "apply",
+        "target": "the Tide Share Section 5 rule to mail: an instruction counts only from an authenticated participant, and anything ambiguous is refused and reported",
+        "implicit": true,
+        "dependency": "gate each outgoing reply through a Jev evaluation",
+        "confidence": 0.65
+      },
+      {
+        "action": "record",
+        "target": "each arriving message as a fact in the hooks-gateway events ledger (/srv/miadi/events), acted on only through the permission and Jev gate",
+        "implicit": true,
+        "dependency": "gate each outgoing reply through a Jev evaluation",
+        "confidence": 0.5
+      },
+      {
+        "action": "commit",
+        "target": "skills/miadi-factory-mail/ (SKILL.md, read_mail.py, watch_mail.py, the reply and gate scripts) and lib/community/permissions.ts with the issue reference, then push",
+        "implicit": true,
+        "dependency": "open a jgwill/Miadi issue for factory mail",
+        "confidence": 0.8
+      },
+      {
+        "action": "record",
+        "target": "on episode 564 (miadi-chronicle://564) how the mail gate uses Jev's read gate as a practice",
+        "implicit": true,
+        "dependency": "gate each outgoing reply through a Jev evaluation",
+        "confidence": 0.6
+      },
+      {
+        "action": "grant",
+        "target": "the new mail permission to Jerry in /admin",
+        "implicit": true,
+        "dependency": "add the mail permission to PERMISSION_CATALOG",
+        "confidence": 0.6
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "skills/miadi-factory-mail/SKILL.md",
+        "skills/miadi-factory-mail/scripts/read_mail.py",
+        "skills/miadi-factory-mail/scripts/watch_mail.py",
+        "lib/mail.ts",
+        "lib/community/permissions.ts",
+        ".env (variable names only: MIADI_SMTP_URL)",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-witness/scripts/read-gate.mjs",
+        "jev-read-gate skill (SKILL.md)",
+        "Tide Share specification request, Section 5 (path not given)",
+        "/srv/miadi/events (hooks-gateway ledger)",
+        "app/admin permission grant surface"
+      ],
+      "tools_required": [
+        "Bash",
+        "Monitor (running watch_mail.py)",
+        "python imaplib and smtplib through the skill scripts",
+        "node read-gate.mjs (Jev read gate)",
+        "gh CLI",
+        "structural-issue-authoring skill",
+        "chronicle-medicine-wheel skill and the wheel at http://127.0.0.1:8040",
+        "Edit",
+        "Write",
+        "git with pathspec commits"
+      ],
+      "assumptions": [
+        "Jerry just sent a message and it may take a few seconds to arrive",
+        "The seat may already have received Jerry's message",
+        "The seat's clock or the watcher's printed times may be in the wrong time zone",
+        "The SMTP app password in MIADI_SMTP_URL also opens IMAP for the factory mailbox",
+        "A per-person permission granted in /admin is the right control for who may write to the factory",
+        "Jev can judge whether an emailed request is dangerous",
+        "A Jev filter on replies fits the practices of episode 564 (miadi-chronicle://564)",
+        "Replying to Jerry today does not wait for the gate to exist",
+        "skills/ in jgwill/Miadi is the right home for the reusable capability",
+        "The factory replies as Mia, signed for the Miadi Factory"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "skills/miadi-factory-mail/scripts/reply_mail.py (threaded reply from the factory account)",
+        "skills/miadi-factory-mail/scripts/gate_mail script (permission check plus Jev read gate, refusals reported)",
+        ".pde/ decomposition folder for this prompt"
+      ],
+      "updates": [
+        "skills/miadi-factory-mail/SKILL.md",
+        "skills/miadi-factory-mail/scripts/read_mail.py",
+        "skills/miadi-factory-mail/scripts/watch_mail.py",
+        "lib/community/permissions.ts (new mail permission id)",
+        "AGENTS.md repo skills index (miadi-factory-mail row)"
+      ],
+      "communications": [
+        "GitHub issue in jgwill/Miadi: the factory answers its email",
+        "Threaded replies to Jerry (gerico@jgwill.com) with Guillaume and Stsee in copy",
+        "A note on episode 564 (miadi-chronicle://564) on the mail gate as a Jev practice",
+        "An answer to Guillaume on whether the Jev filter applies episode 564 practices"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "The factory reads its mailbox and answers a person who holds the mail permission",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Every reply passes a Jev evaluation, and a request Jev scores dangerous is held and reported instead of answered",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "The conversation with Jerry keeps going today, whatever he asks",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "The capability lives as reusable skills that any factory seat can load, not as seat-local commands",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read PERMISSION_CATALOG and the /admin grant flow to place a mail permission beside tide_annotate, ask_memory and feedback_ship",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Read the jev-read-gate skill and read-gate.mjs to learn how a state and questions are scored against bars",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Read Section 5 of the Tide Share specification request so the mail rule matches the email front door",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Compare message Date headers with the watcher's printed times to settle the time zone question",
+          "confidence": 0.55,
+          "implicit": true
+        },
+        {
+          "text": "Decide how a sender is authenticated: From address matched to a person on the wheel, plus the Authentication-Results header",
+          "confidence": 0.55,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Confirm Jerry's latest message arrived and was answered in its thread",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Test the gate with a permitted sender, a sender without the permission and a request Jev scores dangerous",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Answer whether a Jev filter on mail replies applies the practices of episode 564 (miadi-chronicle://564)",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Confirm read_mail.py stays read-only and only the reply script sends",
+          "confidence": 0.6,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Open the factory mail issue in jgwill/Miadi",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Add the mail permission to PERMISSION_CATALOG",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Add the reply script and the gate to skills/miadi-factory-mail",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Commit the skill and the permission change with the issue reference and push",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Record on episode 564 (miadi-chronicle://564) how the mail gate uses Jev's read gate",
+          "confidence": 0.6,
+          "implicit": true
+        },
+        {
+          "text": "Write arriving messages to the events ledger as facts",
+          "confidence": 0.5,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read the newest messages in the factory mailbox with read_mail.py and name what Jerry asks",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Reply to Jerry from the factory, threaded, with Guillaume and Stsee in copy",
+        "direction": "north",
+        "dependency": "Read the newest messages in the factory mailbox with read_mail.py and name what Jerry asks",
+        "completed": false
+      },
+      {
+        "text": "Keep the mailbox Monitor running and answer each new message from Jerry during the session",
+        "direction": "north",
+        "dependency": "Reply to Jerry from the factory, threaded, with Guillaume and Stsee in copy",
+        "completed": false
+      },
+      {
+        "text": "Compare message Date headers with the watcher's printed times to settle the time zone question",
+        "direction": "south",
+        "dependency": "Read the newest messages in the factory mailbox with read_mail.py and name what Jerry asks",
+        "completed": false
+      },
+      {
+        "text": "Read PERMISSION_CATALOG in lib/community/permissions.ts and how /admin grants a permission",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read the jev-read-gate skill and read-gate.mjs to learn how a request is scored against a bar",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read Section 5 of the Tide Share specification request on email as the second front door",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Answer Guillaume whether a Jev gate on mail replies applies the practices of episode 564 (miadi-chronicle://564)",
+        "direction": "west",
+        "dependency": "Read the jev-read-gate skill and read-gate.mjs to learn how a request is scored against a bar",
+        "completed": false
+      },
+      {
+        "text": "Draft the factory mail issue for jgwill/Miadi with the structural-issue-authoring skill",
+        "direction": "north",
+        "dependency": "Read Section 5 of the Tide Share specification request on email as the second front door",
+        "completed": false
+      },
+      {
+        "text": "Open the factory mail issue in jgwill/Miadi",
+        "direction": "north",
+        "dependency": "Draft the factory mail issue for jgwill/Miadi with the structural-issue-authoring skill",
+        "completed": false
+      },
+      {
+        "text": "Add a factory mail permission id to PERMISSION_CATALOG",
+        "direction": "north",
+        "dependency": "Open the factory mail issue in jgwill/Miadi",
+        "completed": false
+      },
+      {
+        "text": "Add a reply script to skills/miadi-factory-mail that sends a threaded reply signed for the Miadi Factory",
+        "direction": "north",
+        "dependency": "Open the factory mail issue in jgwill/Miadi",
+        "completed": false
+      },
+      {
+        "text": "Add a gate that replies only when the sender holds the mail permission and Jev does not score the request dangerous, and reports every refusal",
+        "direction": "north",
+        "dependency": "Add a factory mail permission id to PERMISSION_CATALOG",
+        "completed": false
+      },
+      {
+        "text": "Write each arriving message to the events ledger as a fact, not a command",
+        "direction": "north",
+        "dependency": "Add a gate that replies only when the sender holds the mail permission and Jev does not score the request dangerous, and reports every refusal",
+        "completed": false
+      },
+      {
+        "text": "Test the gate with a permitted sender, a sender without the permission and a request Jev scores dangerous",
+        "direction": "west",
+        "dependency": "Add a gate that replies only when the sender holds the mail permission and Jev does not score the request dangerous, and reports every refusal",
+        "completed": false
+      },
+      {
+        "text": "Update skills/miadi-factory-mail/SKILL.md with the gate and the reply step",
+        "direction": "north",
+        "dependency": "Test the gate with a permitted sender, a sender without the permission and a request Jev scores dangerous",
+        "completed": false
+      },
+      {
+        "text": "Commit skills/miadi-factory-mail and lib/community/permissions.ts with the issue reference and push",
+        "direction": "north",
+        "dependency": "Update skills/miadi-factory-mail/SKILL.md with the gate and the reply step",
+        "completed": false
+      },
+      {
+        "text": "Record on episode 564 (miadi-chronicle://564) how the mail gate uses Jev's read gate",
+        "direction": "north",
+        "dependency": "Test the gate with a permitted sender, a sender without the permission and a request Jev scores dangerous",
+        "completed": false
+      },
+      {
+        "text": "Grant the mail permission to Jerry in /admin once Guillaume names it",
+        "direction": "north",
+        "dependency": "Commit skills/miadi-factory-mail and lib/community/permissions.ts with the issue reference and push",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "I see that you just receive the email, or I don't know",
+        "suggestion": "Run read_mail.py digest and report whether Jerry's newest message is in the mailbox and when it arrived"
+      },
+      {
+        "text": "I'm not sure if we are on the right time zone here",
+        "suggestion": "Name which time looks wrong (watcher output, Date header, seat clock) and print all three in EST"
+      },
+      {
+        "text": "a permission that we had to a user",
+        "suggestion": "Check PERMISSION_CATALOG for an existing permission that covers writing to the factory, and add a new id such as factory_mail only if none fits"
+      },
+      {
+        "text": "an evaluation from Jev that the request is dangerous or something",
+        "suggestion": "Write the questions and the bar the read gate scores a mail request against, and state what happens to a held request (refusal reply, report to Guillaume, or both)"
+      },
+      {
+        "text": "Keep replying to Jerry, whatever he asked",
+        "suggestion": "Reply to Jerry today on Guillaume's word, and apply the permission and Jev gate to Jerry once it exists"
+      },
+      {
+        "text": "reusable skills and capability inside of the factory",
+        "suggestion": "Keep the skill in jgwill/Miadi skills/ for now, and move it to jgwill/miadi-orchestration-kit when a seat outside this repo needs it; a mail daemon is a later step"
+      },
+      {
+        "text": "so that he or she could communicate with the factory",
+        "suggestion": "Define the sender check: From address matched to a person's email on the wheel plus the Authentication-Results header, since a From line alone can be forged"
+      },
+      {
+        "text": "Commits in jgwill/Miadi need an issue. No issue exists for factory mail.",
+        "suggestion": "Opening an issue is held for consent under the system rules; treat this request to build the capability as that consent or show the issue draft first"
+      },
+      {
+        "text": "That would be a good implementation filter for practices of episode 564, isn't it?",
+        "suggestion": "Answer the question directly in the seat and record the answer on miadi-chronicle://564 only after the gate is tested"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d"
+}
