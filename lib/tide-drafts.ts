@@ -84,6 +84,8 @@ export interface DraftCard {
   window_seconds: number | null
   opened_at: string | null
   changed_at: string | null
+  /** What tide completes before Enter, as labels (`a single quote closed`); empty when the line is complete. */
+  completion: string[]
   /** Author only: the tmux pane that holds the draft, `<session>:<window>.<pane>`. */
   pane?: string
   /** Author only: the whole session id. */
@@ -166,6 +168,7 @@ export function projectDraft(raw: unknown, reach: DraftReach, openable: Readonly
     window_seconds: typeof d.window_seconds === "number" && Number.isFinite(d.window_seconds) ? d.window_seconds : null,
     opened_at: str(d.opened_at),
     changed_at: str(d.changed_at),
+    completion: Array.isArray(d.completion) ? d.completion.filter((c): c is string => typeof c === "string" && c.length <= 80) : [],
   }
   if (reach === "author") {
     card.pane = str(d.pane) ?? ""
@@ -222,15 +225,27 @@ export function changedAgo(iso: string | null, now: number = Date.now()): string
 const FLAGGABLE = new Set(["typing", "parked", "restored"])
 
 /** Whether the card offers "Ready…": a mctgo line naming its session, open and not flagged. */
+/** What mctgo starts a session from, as tide checks it before Enter. */
+const SESSION_NAME = /^[\w.@:+-]+$/
+
 export function canFlagReady(card: Pick<DraftCard, "kind" | "state" | "target_session">): boolean {
-  return card.kind === "mctgo" && Boolean(card.target_session) && FLAGGABLE.has(card.state)
+  return card.kind === "mctgo" && SESSION_NAME.test(card.target_session ?? "") && FLAGGABLE.has(card.state)
 }
 
 const RUNNABLE = new Set(["typing", "parked", "restored", "ready"])
 
-/** A draft tide runs now: a mctgo line naming its session, open at its prompt. */
+/** A draft tide runs now: a mctgo line naming a session, open at its prompt. */
 export function canRunNow(card: Pick<DraftCard, "kind" | "state" | "target_session">): boolean {
-  return card.kind === "mctgo" && Boolean(card.target_session) && RUNNABLE.has(card.state)
+  return card.kind === "mctgo" && SESSION_NAME.test(card.target_session ?? "") && RUNNABLE.has(card.state)
+}
+
+/** The body of POST /api/tide/drafts/<id>/run: the `changed_at` the confirm showed. */
+export function runRequest(body: unknown): { seen: string } | { error: string } {
+  const seen = (body as { seen?: unknown } | null)?.seen
+  if (typeof seen !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/.test(seen)) {
+    return { error: "say what you saw: { seen: \"<the draft's changed_at>\" }, so a draft changed since is not run" }
+  }
+  return { seen }
 }
 
 /** 3600 → "1 h", 5400 → "1 h 30 min", 1800 → "30 min", 172800 → "2 d"; "" for nothing. */
@@ -303,7 +318,7 @@ export function draftRefusal(said: string): { status: number; error: string } {
   if (/^no draft/.test(error)) return { status: 404, error }
   if (/^more than one draft/.test(error)) return { status: 400, error: `${error}: give more of the id` }
   if (/moment has passed|say when|not a time|not a duration|Invalid value/i.test(error)) return { status: 400, error }
-  if (/not open|not ready|being typed back|only an open draft|not a mctgo line|not complete|earlier tmux server|flagged judged/.test(error)) return { status: 409, error }
+  if (/not open|not ready|being typed back|only an open draft|not a mctgo line|not complete|earlier tmux server|flagged judged|changed since|names no session/.test(error)) return { status: 409, error }
   return { status: 502, error }
 }
 

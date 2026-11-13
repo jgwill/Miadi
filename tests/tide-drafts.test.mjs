@@ -30,7 +30,7 @@ writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
 const {
   projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
-  canFlagReady, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf,
+  canFlagReady, canRunNow, runRequest, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf,
   reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION,
 } = await import(
   pathToFileURL(join(outDir, "tide-drafts.js")).href
@@ -209,6 +209,25 @@ test("a draft from a runtime before 0.9.61 projects with no moment", () => {
   const { send_at, scheduler, window_seconds, ...older } = ready()
   const card = projectDraft(older, "author")
   assert.deepEqual([card.send_at, card.scheduler, card.window_seconds], [null, null, null])
+})
+
+test("canRunNow: an open mctgo line naming a session mctgo starts, ready ones too", () => {
+  for (const state of ["typing", "parked", "restored", "ready"]) assert.equal(canRunNow({ kind: "mctgo", state, target_session: "t5-x-2611130445" }), true, state)
+  assert.equal(canRunNow({ kind: "mctgo", state: "parked", target_session: '"' }), false)
+  assert.equal(canRunNow({ kind: "mctgo", state: "launching", target_session: "t5-x" }), false)
+  assert.equal(canRunNow({ kind: "shell", state: "parked", target_session: "t5-x" }), false)
+})
+
+test("runRequest: a run says the changed_at it was shown", () => {
+  assert.deepEqual(runRequest({ seen: "2026-11-13T15:21:19.536894+00:00" }), { seen: "2026-11-13T15:21:19.536894+00:00" })
+  for (const body of [{}, null, { seen: "now" }, { seen: 3 }]) assert.ok("error" in runRequest(body), JSON.stringify(body))
+  assert.equal(draftRefusal("Error: draft dc787a29bde2 changed since it was shown: look at it again before running it").status, 409)
+})
+
+test("a card carries what tide completes, as labels only", () => {
+  const card = projectDraft({ id: "dc787a29bde2", kind: "mctgo", state: "parked", completion: ["a pasted copy of the prompt removed", 7] }, "observer")
+  assert.deepEqual(card.completion, ["a pasted copy of the prompt removed"])
+  assert.deepEqual(projectDraft({ id: "dc787a29bde2", kind: "mctgo", state: "parked" }, "author").completion, [])
 })
 
 test("canFlagReady: an open mctgo line naming its session, not already ready", () => {

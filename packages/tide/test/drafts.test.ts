@@ -257,8 +257,9 @@ test("a failing draftWords carries tide's stderr, never the words on its stdout"
 test("runDraft runs tide drafts run and reads a send, its completion, and a hold", async () => {
   const sent = fakeTide(`echo "tide.draft.run  815c1c5433c0  mctgo-2611110542:0.0  sent  completed: a pasted copy of the prompt removed; a single quote closed"`)
   try {
-    const ran = await runDraft("815c1c5433c0", { by: "node:human:1789710464906:v02y5m" })
-    assert.deepEqual(argv(sent.log), ["drafts", "run", "815c1c5433c0", "--by", "node:human:1789710464906:v02y5m"])
+    const ran = await runDraft("815c1c5433c0", { by: "node:human:1789710464906:v02y5m", seen: "2026-11-13T15:21:19.536894+00:00" })
+    assert.deepEqual(argv(sent.log), ["drafts", "run", "815c1c5433c0", "--by", "node:human:1789710464906:v02y5m", "--seen", "2026-11-13T15:21:19.536894+00:00"])
+    await assert.rejects(runDraft("815c1c5433c0", { seen: "yesterday" }), TideError)
     assert.deepEqual({ ...ran, line: undefined }, { id: "815c1c5433c0", sent: true, reason: null,
       completion: ["a pasted copy of the prompt removed", "a single quote closed"], line: undefined })
   } finally {

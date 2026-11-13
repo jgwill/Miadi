@@ -1399,15 +1399,20 @@ export interface TideDraftRun {
   line: string
 }
 
+/** A draft's `changed_at` as `tide drafts list --json` gives it: ISO UTC with microseconds and offset. */
+export const DRAFT_SEEN_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/
+
 /**
- * Run a mctgo draft now (`tide.draft.run`, ironsilk ≥ 0.9.77): tide completes a line left
+ * Run a mctgo draft now (`tide.draft.run`, ironsilk ≥ 0.9.78 for `seen`): tide completes a line left
  * incomplete and presses Enter once at its prompt. `by` names who runs it. `agent` is a
  * scheduler seat (R3): tide then runs only a draft flagged judged, and never in front of a
- * focused terminal. A hold is an answer with `sent: false`; refusals are `TideError`s of kind `exit`.
+ * focused terminal. `seen` is the `changed_at` the person was shown: a draft changed since is
+ * refused, so Enter sends only what they saw. A hold is an answer with `sent: false`; refusals are `TideError`s of kind `exit`.
  */
-export async function runDraft(ref: string, opts: TideRunOptions & { by?: string; agent?: boolean } = {}): Promise<TideDraftRun> {
+export async function runDraft(ref: string, opts: TideRunOptions & { by?: string; agent?: boolean; seen?: string } = {}): Promise<TideDraftRun> {
   const id = draftRef(ref)
-  const args = ["drafts", "run", id, ...byArgs(opts.by), ...(opts.agent ? ["--agent"] : [])]
+  if (opts.seen !== undefined && !DRAFT_SEEN_PATTERN.test(opts.seen)) throw new TideError(`"${opts.seen}" is not a changed_at as tide drafts list gives it`)
+  const args = ["drafts", "run", id, ...byArgs(opts.by), ...(opts.agent ? ["--agent"] : []), ...(opts.seen ? ["--seen", opts.seen] : [])]
   // Ctrl-C, the prompt, the paste and the guard take seconds.
   const line = await runDraftVerb(args, { ...opts, timeoutMs: opts.timeoutMs ?? 45_000 })
   // tide.draft.run  <id>  <pane>  sent | held: <reason>  [completed: <a>; <b>]

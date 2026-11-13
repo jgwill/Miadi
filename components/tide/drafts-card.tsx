@@ -30,6 +30,7 @@ import {
   Hourglass,
   LoaderCircle,
   Play,
+  Quote,
   Scale,
   ScrollText,
   ToggleLeft,
@@ -65,10 +66,10 @@ export const DRAFTS_CARD_CSS = `
 @media (prefers-reduced-motion: reduce) { .tide-drafts__spin { animation: none } }
 
 .tide-draft { border: 1px solid #404040; border-radius: 10px; overflow: hidden; }
-.tide-draft[data-open="true"] { border-color: #d4a843; }
+.tide-draft[data-open="true"], .tide-draft[data-acting="true"] { border-color: #d4a843; }
 .tide-draft__row { display: flex; align-items: center; gap: 3px; padding: 3px; min-height: 40px; box-sizing: border-box; }
 .tide-draft__open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 7px; border: 0; border-radius: 7px; color: #f9f9f9; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.tide-draft__team { flex: 0 0 auto; font-family: monospace; font-size: 12px; color: #d0d0d0; }
+.tide-draft__team { flex: 0 0 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; font-size: 12px; color: #d0d0d0; }
 .tide-draft__name { flex: 1 1 auto; min-width: 0; font-family: monospace; font-size: 12.5px; color: #f9f9f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tide-draft[data-open="true"] .tide-draft__name { white-space: normal; overflow-wrap: anywhere; }
 .tide-draft[data-open="true"] .tide-draft__open { height: auto; min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
@@ -260,7 +261,7 @@ function Draft({
   }
   const unready = () => act("unready", {}, () => onChanged(card.id, `${said} is no longer ready. It stays at its prompt, unsent.`, false))
   const runNow = () =>
-    act("run", {}, (answer) => {
+    act("run", { seen: card.changed_at }, (answer) => {
       const completion = Array.isArray(answer.completion) && answer.completion.length ? ` Completed first: ${answer.completion.join(", ")}.` : ""
       if (answer.sent === true) onChanged(card.id, `${said} runs: Enter pressed at its prompt.${completion}`, false)
       else setError(`${said} was not run: ${typeof answer.reason === "string" ? answer.reason : "tide held it"}.`)
@@ -272,7 +273,7 @@ function Draft({
   const glyph = stateGlyph(card.state)
   const Glyph = glyph.icon
   return (
-    <div className="tide-draft miadi-row" data-draft={card.id} data-open={open ? "true" : undefined}>
+    <div className="tide-draft miadi-row" data-draft={card.id} data-open={open ? "true" : undefined} data-acting={mode ? "true" : undefined}>
       <div className="tide-draft__row">
         <button
           type="button"
@@ -394,10 +395,37 @@ function Draft({
               Run <span className="tide-draft__mono">{said}</span> now: tide presses Enter at its prompt, which starts the session it names.
             </span>
           </div>
-          <div className="tide-draft__fact">
-            <CircleCheck {...ICON} />
-            <span>A quote left open, or a pasted copy of the prompt, is completed first. The completed line becomes its next version.</span>
+          <div className="tide-draft__fact" data-warn="true">
+            <TriangleAlert {...ICON} />
+            <span>It runs even if someone has that pane in front of them.</span>
           </div>
+          {isReady && (
+            <div className="tide-draft__fact">
+              <AlarmClock {...ICON} />
+              <span>It goes now, instead of {card.send_at ? `at ${momentWords(card.send_at)}` : "when a scheduler seat judges the moment"}.</span>
+            </div>
+          )}
+          <div className="tide-draft__fact">
+            <Quote {...ICON} />
+            <span>
+              {card.completion.length
+                ? `Before Enter, tide changes its line: ${card.completion.join(", ")}. The changed line becomes its next version.`
+                : "Its line is complete: it runs as typed."}
+            </span>
+          </div>
+          {canRead && !open && <DraftWords id={card.id} version={card.version} />}
+          {canRead && open && (
+            <div className="tide-draft__fact">
+              <ScrollText {...ICON} />
+              <span>Your words are in its details, below.</span>
+            </div>
+          )}
+          {!canRead && (
+            <div className="tide-draft__fact">
+              <ScrollText {...ICON} />
+              <span>Its words are its author's: you run it without reading them.</span>
+            </div>
+          )}
           <div className="tide-draft__choices">
             <button type="button" className="tide-draft__go miadi-press" disabled={busy} onClick={() => void runNow()} aria-label={`Run draft ${short} now: Enter at its prompt`}>
               {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Play {...ICON} fill="currentColor" />}
@@ -477,7 +505,7 @@ function Draft({
  * /api/tide/drafts/<id>/words when opened and again when the draft has a newer
  * version; closing unmounts this and drops them. Never cached, never sent anywhere.
  */
-function DraftWords({ id, version, onClose }: { id: string; version: number; onClose: () => void }) {
+function DraftWords({ id, version, onClose }: { id: string; version: number; onClose?: () => void }) {
   const [state, setState] = useState<{ text: string; version: number } | { error: string } | null>(null)
   useEffect(() => {
     let live = true
@@ -530,7 +558,7 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
             ))}
           </div>
           {/* The end of a long draft is far from its row: close it here too. */}
-          <div className="tide-draft__words-end">
+          {onClose && <div className="tide-draft__words-end">
             <button
               type="button"
               className="tide-drafts__icon miadi-press"
@@ -540,7 +568,7 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
             >
               <X size={16} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
             </button>
-          </div>
+          </div>}
         </>
       )}
     </div>
