@@ -32,7 +32,7 @@ test("an episode holds a capability it revised: the entry per version with its e
   assert.equal(first.ok, true)
   const node = wheel.store.nodes.get(NODE)
   assert.deepEqual([node.type, node.metadata.kind, node.metadata.address, node.metadata.capability_kind, node.metadata.name], ["knowledge", "capability", MAPPER, "package", "@miadi/relational-git-repository-mapper"])
-  assert.equal(node.direction, undefined, "a capability carries no direction of its own")
+  assert.equal(node.direction, "west", "a capability is west, what executes and is offered")
   const edges = () => wheel.store.edges.filter((e) => e.to_id === NODE)
   assert.equal(edges().length, 1)
   assert.equal(edges()[0].relationship_type, "revises")
@@ -145,3 +145,23 @@ test("miadi-chronicle:<N>/capabilities names what an episode holds, and resolves
   await attachEpisodeCapability(ctx, "573", { capability: MAPPER, relation: "uses", version: "0.5.1" })
   assert.deepEqual(await resolveArtifactTarget("capabilities", ep.identity.dir), { kind: "capabilities", path: join(ep.identity.dir, "episode.yaml") })
 })
+
+test("a capability node made before it had a direction is given west the next time an episode holds it", async (t) => {
+  const repos = await makeChronicleRepos()
+  const wheel = await makeWheel({ nodes: [{ id: NODE, type: "knowledge", name: "Capability — package mapper", metadata: { kind: "capability" } }] })
+  t.after(async () => {
+    await wheel.close()
+    await repos.cleanup()
+  })
+  const ctx = { chronicleRoot: repos.chronicleRoot, inquiryRoot: join(repos.base, "inquiry-root"), wheelUrl: wheel.url, now: () => new Date("2026-11-11T15:00:00Z") }
+  await mintEpisode(ctx, { title: "registry", goal: "g", references: ["jgwill/Miadi#901"], number: 574 })
+  const dry = await attachEpisodeCapability(ctx, "574", { capability: MAPPER, relation: "uses", version: "0.6.1", dryRun: true })
+  assert.equal(dry.wheel.node.state, "skipped")
+  assert.equal(wheel.store.nodes.get(NODE).direction, undefined)
+  const held = await attachEpisodeCapability(ctx, "574", { capability: MAPPER, relation: "uses", version: "0.6.1" })
+  assert.equal(held.wheel.node.state, "refreshed")
+  assert.equal(wheel.store.nodes.get(NODE).direction, "west")
+  const again = await attachEpisodeCapability(ctx, "574", { capability: MAPPER, relation: "uses", version: "0.6.2" })
+  assert.equal(again.wheel.node.state, "already-present")
+})
+

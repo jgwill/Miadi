@@ -61,6 +61,8 @@ export interface ConnectorDeps {
   steeringRuntime?: RuntimeDeps;
   /** Asks the factory runner for a pass now. Its timer is the net (jgwill/Miadi#942). */
   wakeRunner?: () => void;
+  /** Where a repository's clone lives on this host, for reading a completion's commits (jgwill/Miadi#993). Default: MIADI_CONNECTOR_CLONES, then the service's own checkout for jgwill/Miadi; tests pass their own. */
+  clones?: (repository: string) => string | undefined;
   /** Reads a video's captions for an approved create; the service passes youtubeCaptions, tests their own. */
   captions?: FetchCaptions;
   /** A transcription made on this host, tried for a released source whose captions are missing (jgwill/Miadi#995). */
@@ -215,6 +217,7 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       steerSettleMs: deps.steerSettleMs,
       ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
       ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
+      ...(deps.clones ? { clones: deps.clones } : {}),
     };
     // Who signed in is known before the tools are registered: a Research Participant seat is shown only its profile's tools (jgwill/Miadi#976).
     const viewer = (req as express.Request & { auth?: { extra?: { person?: MiadiPerson } } }).auth?.extra?.person;

@@ -92,9 +92,21 @@ export function canReadShelf(weave: ArtefactWeave | undefined, person: ShelfRead
   return shelfAccess(weave, person) !== null;
 }
 
-/** The reader with their circles read, when a folder needs them and the door can read them. */
-async function withCircles(reader: ShelfReader, weave: ArtefactWeave | undefined, load?: CircleLoader): Promise<ShelfReader> {
+/**
+ * The reader with their circles read, when a folder needs them and the door can read them. The write
+ * tier reads every folder, so for it the circles only name the route: when they cannot be read it is
+ * still admitted, as the write tier, unless `strict` (listing what is shared with them, where the
+ * circles are the whole answer).
+ */
+async function withCircles(reader: ShelfReader, weave: ArtefactWeave | undefined, load?: CircleLoader, strict = false): Promise<ShelfReader> {
   if (reader.circles || !load || !sharedWithACircle(weave) || weave?.owner?.person_id === reader.id) return reader;
+  if (reader.api_tier === "write" && !strict) {
+    try {
+      return { ...reader, circles: await load() };
+    } catch {
+      return { ...reader, circles: [] };
+    }
+  }
   return { ...reader, circles: await load() };
 }
 
@@ -370,7 +382,7 @@ export async function listShelfArtefacts(
     const weave = await readArtefactWeave(join(root, entry.name)).catch(() => undefined);
     if (scope === "mine" && weave?.owner?.person_id !== person.id) continue;
     // The reader's circles are read once, at the first folder shared with a circle.
-    reader = await withCircles(reader, weave, opts.circles);
+    reader = await withCircles(reader, weave, opts.circles, scope === "shared");
     const access = shelfAccess(weave, reader);
     if (!access || (scope === "shared" && access.as !== "shared")) continue;
     const item = listingFor(shelfListing(root, entry.name, weave), weave, access);

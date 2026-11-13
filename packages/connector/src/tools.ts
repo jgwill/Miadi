@@ -82,7 +82,8 @@ import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type R
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
 import { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
-import { missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
+import { associationOf, missionResult, redactResult, type GithubAnswer, type GithubGet } from "./mission-result.js";
+import { capabilitiesInput, clonesFromEnv, readChangedCapabilities, resolveCapabilities, type DeclaredCapability } from "./capabilities.js";
 import { factoryDir as defaultFactoryDir } from "./queue-state.js";
 import { Audience, normalizeRef, seatOf, seatServer, seatTools } from "./participation.js";
 import { DeliveryRefusal, readDeliveries, stageDelivery } from "./contributions.js";
@@ -156,6 +157,8 @@ export interface ToolContext {
   steerSettleMs?: number;
   /** The person this request signed in as, known before the tools are registered: a seat is shown only its profile's tools (jgwill/Miadi#976). */
   viewer?: MiadiPerson;
+  /** Where a repository's clone lives on this host, for reading the commits of a completion (jgwill/Miadi#993). Default: MIADI_CONNECTOR_CLONES, then the service's own checkout for jgwill/Miadi. */
+  clones?: (repository: string) => string | undefined;
 }
 
 type Extra = { authInfo?: AuthInfo };
@@ -237,6 +240,23 @@ const personWordsField = z.string().min(1).max(4000).optional().describe("The pe
 /** Refs with the declared primary issue first, never duplicated. */
 function withPrimary(refs: string[], primary: string | undefined): string[] {
   return primary ? [primary, ...refs.filter((r) => r !== primary)] : refs;
+}
+
+/**
+ * What a mission names, resolved against the registry before anything is stored: an address the
+ * registry does not hold is refused by name (brings-into-being may name one with no row yet), and one
+ * refusal stores nothing (jgwill/Miadi#993).
+ */
+function declareCapabilities(input: ReadonlyArray<{ address: string; relation: "uses" | "revises" | "brings-into-being" }>): DeclaredCapability[] {
+  const { declared, refused } = resolveCapabilities(input);
+  if (refused.length) {
+    throw new ToolRefusal(
+      refused.every((r) => r.code === "not_in_registry") ? "unknown_capability" : "invalid_capability",
+      `${refused.map((r) => r.message).join(" ")} Nothing was stored.`,
+      { refused },
+    );
+  }
+  return declared;
 }
 
 /**
@@ -345,7 +365,9 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
   let viewer: MiadiPerson | undefined;
   /**
    * The signed-in person, held to Miadi's read tier unless the tool says
-   * otherwise: a person Miadi gives no API tier reaches only get_capabilities.
+   * otherwise: a person Miadi gives no API tier reaches get_capabilities,
+   * read_episode_file's foundation documents and the inquiry shelf's two reads,
+   * where the shelf's own rule decides (jgwill/Miadi#1005).
    */
   const who = (extra: Extra, minTier: "read" | "none" = "read") => {
     const found = personOf(extra);
@@ -1902,6 +1924,7 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
         repo: z.string().max(120).optional(),
         delivery: deliveryField,
         person_words: personWordsField,
+        capabilities: capabilitiesInput.optional(),
         ...launchModelFields,
         ...base,
       },
@@ -1915,6 +1938,7 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
       if (resolution.state !== "ok") return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded; the proposal is unstarted." };
       const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
+      const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
       const r = append("work_proposal", person, auth, {
         circle: a.circle,
         refs: withPrimary(a.refs, a.primary_issue),
@@ -1934,6 +1958,7 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
           ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
           ...(a.delivery ? { delivery: a.delivery } : {}),
           ...(a.person_words ? { person_words: a.person_words } : {}),
+          ...(capabilities ? { capabilities } : {}),
         },
       });
       return { ...r, approval_url: approvalUrl(r.id), draft_review: await draftReviewOf(r) };
@@ -2020,18 +2045,51 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
       requireContribute(auth);
       const id = a.session_id.replace(/^session:/, "");
       const startedAt = new Date().toISOString();
+      // The capabilities its commits changed, read from the commits themselves and set against what the mission declared (jgwill/Miadi#993).
+      // A submission already waiting is handed back unchanged by append, so it is not read a second time.
+      const idempotencyKey = a.mission ? `${id}:${a.ending}:${a.mission}` : `${id}:${a.ending}`;
+      const waiting = all().some((x) => x.kind === "session_completion_proposal" && x.idempotency_key === idempotencyKey && x.actor.person_id === person.id && (x.approval_state === undefined || x.approval_state === "awaiting_approval" || x.approval_state === "not_required"));
+      const named = [...(a.result?.outputs ?? []), ...(a.evidence_refs ?? []).map((ref: string) => ({ ref }))];
+      let changedCapabilities: Awaited<ReturnType<typeof readChangedCapabilities>>;
+      if (!waiting && named.length) {
+        try {
+          const mission = a.mission ? all().find((x) => x.id === a.mission) : undefined;
+          // Holdings are filed only for a result read as verified by the rule a mission's result is read by: an approved
+          // mission, a submission that names it from a session it is bound to, made with the write tier (#922 R3, R4).
+          const bound = new Set<string>(mission ? receiptsForRecord(receipts(), mission.id).flatMap((x) => (x.session_id ? [x.session_id] : [])) : []);
+          if (mission && !bound.size) for (const ref of mission.refs) if (/^session:[0-9a-f-]{36}$/.test(ref)) bound.add(ref.slice(8));
+          const association = associationOf({ names: Boolean(mission), sessionId: id, boundSessions: bound, writeTier: person.id === "system:writer" || person.api_tier === "write" });
+          const REASON: Record<string, string> = {
+            no_binding: "the mission has no bound session to compare this one with",
+            not_bound_session: "this session is not one the mission is bound to",
+            submitter_below_write_tier: "the submission was made below Miadi's write tier",
+          };
+          const filing = !mission
+            ? { allowed: false, reason: a.mission ? "the mission this completion names is not in the ledger" : "the completion names no mission" }
+            : mission.approval_state !== "approved"
+              ? { allowed: false, reason: `the mission is ${(mission.approval_state ?? "undecided").replace(/_/g, " ")}, not approved` }
+              : association.association !== "verified"
+                ? { allowed: false, reason: REASON[association.code ?? ""] ?? "the submission is not verified as the mission's result" }
+                : { allowed: true };
+          changedCapabilities = await readChangedCapabilities({ outputs: named, sessionId: id, ...(mission ? { mission } : {}), ...(a.mission ? { missionId: a.mission } : {}), filing, clones: ctx.clones ?? clonesFromEnv() });
+        } catch {
+          // A registry or a clone that cannot answer never refuses the ending: it is stored without the reading.
+          changedCapabilities = undefined;
+        }
+      }
       const r = append("session_completion_proposal", person, auth, {
         circle: "continuity",
         refs: a.mission ? [`session:${id}`, a.mission] : [`session:${id}`],
         evidence_refs: a.evidence_refs,
         approval_state: "awaiting_approval",
-        idempotency_key: a.mission ? `${id}:${a.ending}:${a.mission}` : `${id}:${a.ending}`,
+        idempotency_key: idempotencyKey,
         body: {
           session_id: id,
           ending: a.ending,
           reason: a.reason,
           ...(a.mission ? { mission: a.mission } : {}),
           ...(a.result ? { result: a.result } : {}),
+          ...(changedCapabilities ? { changed_capabilities: changedCapabilities } : {}),
           // Set by the connector, never by the caller: a result is verified only when the write tier submits it (#922 R3).
           submitted_with_tier: person.api_tier ?? null,
         },
@@ -2134,6 +2192,7 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
         primary_issue: primaryIssue,
         delivery: deliveryField,
         person_words: personWordsField,
+        capabilities: capabilitiesInput.optional(),
         session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional().describe("An existing tmux session to hand it to, or a name for a new one."),
         cwd: z.string().max(300).optional().describe("Working folder for a new session (default: the factory runner's defaultCwd on the host)."),
         provider: z
@@ -2167,6 +2226,7 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
       }
       const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
+      const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
       const r = append("run_request", person, auth, {
         circle: a.circle,
         refs: withPrimary(a.refs, a.primary_issue),
@@ -2187,6 +2247,7 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
           ...(a.primary_issue ? { primary_issue: a.primary_issue } : {}),
           ...(a.delivery ? { delivery: a.delivery } : {}),
           ...(a.person_words ? { person_words: a.person_words } : {}),
+          ...(capabilities ? { capabilities } : {}),
           ...(a.steering ? { steering: a.steering } : {}),
         },
       });
@@ -2252,6 +2313,7 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
             primary_issue: primaryIssue,
             delivery: deliveryField,
             person_words: personWordsField,
+            capabilities: capabilitiesInput.optional().describe("The whole new list of capabilities the mission reaches, replacing the old one; an empty list names none. Each address is checked as request_authorized_run checks it."),
             session: z.string().regex(/^[A-Za-z0-9._-]{3,80}$/).optional(),
             cwd: z.string().max(300).optional(),
             provider: z.enum(["codex", "pi", "copilot", "claude"]).optional().describe("Verified installed on the connector host again, as request_authorized_run does."),
@@ -2307,6 +2369,11 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
       }
       if (c.primary_issue !== undefined) body.primary_issue = c.primary_issue;
       for (const k of ["delivery", "person_words"]) if (c[k] !== undefined) body[k] = c[k];
+      if (c.capabilities !== undefined && (live?.kind === "run_request" || live?.kind === "work_proposal")) {
+        const declared = c.capabilities.length ? declareCapabilities(c.capabilities) : [];
+        if (declared.length) body.capabilities = declared;
+        else delete body.capabilities;
+      }
       const nextRefs = withPrimary(c.refs ?? live?.refs ?? [], c.primary_issue ?? (body.primary_issue as string | undefined));
       let record: ConnectorRecord;
       try {
@@ -2894,7 +2961,8 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (a: { scope?: "mine" | "shared" | "all"; query?: string; kind?: "report" | "folder" | "notes"; sort?: "newest" | "oldest" | "longest" | "title"; limit?: number; offset?: number }, extra) => {
-      const { person } = who(extra);
+      // No API tier needed: the shelf's own rule (shelfAccess) decides who reads what, and scope all stays the write tier's (jgwill/Miadi#1005).
+      const { person } = who(extra, "none");
       if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
       try {
         const { scope, query, kind, sort, limit, offset } = a;
@@ -2930,7 +2998,8 @@ export function registerTools(rawServer: McpServer, ctx: ToolContext): void {
       annotations: READ,
     },
     wrap(async (a: { artefact: string; file?: string; offset?: number; revision?: string; max_bytes?: number }, extra) => {
-      const { person } = who(extra);
+      // No API tier needed: a participant reads what is shared with them; shelfAccess decides (jgwill/Miadi#1005).
+      const { person } = who(extra, "none");
       if (!config.inquiryRoot) throw new ToolRefusal("unavailable", "This connector host has no inquiry shelf configured.");
       const ref = a.artefact.trim();
       let name = ref.replace(/^inquiry-artefact:/, "");
@@ -3599,8 +3668,8 @@ export const TOOL_STATUS: Record<string, string> = {
   request_deep_diver: "live, contribute, needs_approval",
   link_review_to_episode: "live, contribute, needs_approval",
   save_research: "live, contribute (the whole report, in parts when long; saved on the inquiry shelf with its issue, pushed; private by default)",
-  list_research_artifacts: "live (the shelf as you may read it: yours, what is shared with you or your circles, or every folder for the write tier; searched, sorted, paged)",
-  read_research_artifact: "live (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner, whom it is shared with, the members of a circle it is shared with, or Miadi's write tier)",
+  list_research_artifacts: "live, no API tier needed (the shelf as you may read it: yours, what is shared with you or your circles, or every folder for the write tier; searched, sorted, paged)",
+  read_research_artifact: "live, no API tier needed (a shelf folder's manifest and its text files, paged, with sha256 and the commit that holds them; its owner, whom it is shared with, the members of a circle it is shared with, or Miadi's write tier)",
   request_inquiry_episode: "live, contribute, needs_approval (weaves a shelf folder into an episode or starts one)",
   show_decisions: "live (cards in the conversation; deciding on them needs the write tier and the miadi:approve sign-in)",
   decide_request: "card only: the person's click on a decisions card; not offered to the assistant",

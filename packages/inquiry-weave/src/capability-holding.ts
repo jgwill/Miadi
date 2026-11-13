@@ -27,6 +27,9 @@ import {
 import { missingManifestRemedy } from "./episode.js"
 import { edgesFrom, failure, wheelJson } from "./review.js"
 
+/** A capability is west: what executes and is offered, the reason a service is west (@medicine-wheel capabilities.spec.md). */
+export const CAPABILITY_DIRECTION = "west"
+
 export type CapabilityHoldingErrorCode = "invalid_capability" | "capability_manifest_conflict"
 
 export class CapabilityHoldingError extends Error {
@@ -156,7 +159,7 @@ export async function upsertEpisodeCapability(input: { episodeYamlPath: string; 
 
 // ── Wheel ───────────────────────────────────────────────────────────────────
 
-export type CapabilityProjectionState = "created" | "already-present" | "skipped" | "pending"
+export type CapabilityProjectionState = "created" | "refreshed" | "already-present" | "skipped" | "pending"
 
 export interface CapabilityProjection {
   node: { id: string; state: CapabilityProjectionState; error?: string }
@@ -184,7 +187,16 @@ export async function projectEpisodeCapability(
   const nodeUrl = `${base}/api/nodes/${encodeURIComponent(nodeId)}`
   const read = await wheelJson(fetchImpl, nodeUrl)
   if (read.ok) {
-    projection.node.state = "already-present"
+    // A capability is west, what executes and is offered (capabilities.spec.md); a node made before that was said gets it now.
+    const node = (read.body as { node?: { direction?: unknown } } | null)?.node
+    if (node && node.direction) {
+      projection.node.state = "already-present"
+    } else if (options.dryRun) {
+      projection.node.state = "skipped"
+    } else {
+      const patched = await wheelJson(fetchImpl, nodeUrl, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ direction: CAPABILITY_DIRECTION }) })
+      projection.node = patched.ok ? { id: nodeId, state: "refreshed" } : { id: nodeId, state: "pending", error: failure("PATCH", nodeUrl, patched) }
+    }
   } else if (read.status === 404) {
     if (options.dryRun) {
       projection.node.state = "skipped"
@@ -196,6 +208,7 @@ export async function projectEpisodeCapability(
           id: nodeId,
           type: "knowledge",
           name: `Capability — ${input.ref.kind} ${input.ref.name}`,
+          direction: CAPABILITY_DIRECTION,
           description: `One thing ${input.ref.owner}/${input.ref.repo} provides: the ${input.ref.kind} ${input.ref.name}. Its address is ${input.ref.reference}.`,
           metadata: {
             kind: CAPABILITY_NODE_KIND,

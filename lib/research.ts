@@ -13,15 +13,16 @@
 import { existsSync, readFileSync } from "node:fs"
 import { readdir } from "node:fs/promises"
 import { join } from "node:path"
-import { artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
-import { folderTitle } from "./research-digest"
+import { activeShares, artefactVisibility, readArtefactWeave, resolveEnv, type ArtefactWeave } from "@miadi/inquiry-weave"
+import { folderTitle } from "@miadi/connector/research-digest"
 import { listingFor, sharedWithACircle, shelfAccess, shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
 import { defaultRuntime, settlementOf } from "@miadi/connector/runtime-steer"
 import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
+import { changedOf, changedViewOf, chipsOf, completionEffect, declaredOf, type CapabilityChip, type ChangedView } from "@miadi/connector/capabilities"
 
 /** The kinds a person decides, as the connector's approval door defines them (jgwill/Miadi#889). */
 export const APPROVABLE_KINDS: ReadonlySet<string> = APPROVABLE
-export type { RequestProjection }
+export type { RequestProjection, CapabilityChip, ChangedView }
 
 export interface ResearchItem {
   /** A record id, or `inquiry-artefact:<folder>` for a shelf folder. */
@@ -79,6 +80,10 @@ export interface Decision {
   refs: string[]
   approval_url: string
   mine: boolean
+  /** A run or proposal: the capabilities the mission names, each with its page and relation (jgwill/Miadi#993). */
+  capabilities?: CapabilityChip[]
+  /** A session ending: what its commits changed, set against what its mission declared, and what approving files (jgwill/Miadi#993). */
+  changed?: ChangedView
   /** The version shown (jgwill/Miadi#919); a decision sends it, and the connector refuses one on any other. */
   version: number
 }
@@ -102,7 +107,7 @@ export function approvalEffect(r: ConnectorRecord): string {
     case "work_proposal":
       return "Approving starts the work: a terminal session receives the proposal, with your changes if you write any, within 5 minutes."
     case "session_completion_proposal":
-      return "Approving records the session ending. No pane is closed."
+      return completionEffect(r, "Approving records the session ending. No pane is closed.")
     default:
       return "Approving records your decision."
   }
@@ -117,7 +122,8 @@ function requestSummary(r: ConnectorRecord): { field?: string; text: string } {
 }
 
 function requestDetail(r: ConnectorRecord): Decision["detail"] {
-  const skip = new Set(["title", requestSummary(r).field])
+  // Capabilities are shown as rows with their pages, never as the JSON the ledger keeps (jgwill/Miadi#993).
+  const skip = new Set(["title", "capabilities", "changed_capabilities", requestSummary(r).field])
   const out: Decision["detail"] = []
   const add = (label: string, v: unknown) => {
     if (v === undefined || v === null || v === "") return
@@ -146,8 +152,24 @@ export interface ResearchReading {
   read_at: string
 }
 
+/** What a decision shows of capabilities: the ones a mission names, or what a completion's commits changed. */
+function decisionCapabilities(r: ConnectorRecord): Pick<Decision, "capabilities" | "changed"> {
+  if (r.kind === "run_request" || r.kind === "work_proposal") {
+    const chips = chipsOf(declaredOf(r))
+    return chips.length ? { capabilities: chips } : {}
+  }
+  if (r.kind === "session_completion_proposal") {
+    const changed = changedOf(r)
+    return changed ? { changed: changedViewOf(changed) } : {}
+  }
+  return {}
+}
+
 const connectorStateDir = () => process.env.MIADI_CONNECTOR_STATE_DIR || "/srv/miadi/connector"
 const connectorPublicUrl = () => (process.env.MIADI_CONNECTOR_PUBLIC_URL || "https://mcp.sanctuaireagentique.com").replace(/\/$/, "")
+
+/** The connector's approval page for a record: where its decision is read, and taken by a person who may. */
+export const approvalUrlOf = (id: string): string => `${connectorPublicUrl()}/approve/${encodeURIComponent(id)}`
 
 export function readLedger(dir: string = connectorStateDir()): ConnectorRecord[] {
   const path = join(dir, "ledger.jsonl")
@@ -299,6 +321,63 @@ export function itemProjection(r: ConnectorRecord, p = researchRequestProjection
   }
 }
 
+const newestFirst = (a: ShelfListing, b: ShelfListing) => (b.at ?? "").localeCompare(a.at ?? "")
+
+/**
+ * What reaches this person from others: shared with them, or with a circle they sit in now, newest
+ * first, each with its routes. Their circles are read only when a folder someone else owns is shared
+ * with a circle; when they cannot be read, `notes` says so and the circle shares are not listed.
+ */
+export async function sharedWithPerson(
+  person: { id: string },
+  options: { shelf?: Array<{ name: string; weave: ArtefactWeave }>; shelfRoot?: string; circles?: () => Promise<Iterable<string>> } = {},
+): Promise<{ shared: ShelfListing[]; notes: string[] }> {
+  const notes: string[] = []
+  const shelf = options.shelf ?? (await readShelf())
+  const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
+  const others = shelf.filter((f) => f.weave.owner && f.weave.owner.person_id !== person.id)
+  let circles: Iterable<string> = []
+  if (options.circles && others.some((f) => sharedWithACircle(f.weave))) {
+    try {
+      circles = await options.circles()
+    } catch (error) {
+      notes.push(`Your circles could not be read (${error instanceof Error ? error.message : String(error)}), so what reaches you through a circle is not listed.`)
+    }
+  }
+  const reader = { id: person.id, api_tier: null, circles }
+  const shared = others
+    .flatMap((f) => {
+      const access = shelfAccess(f.weave, reader)
+      return access?.as === "shared" ? [listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, access)] : []
+    })
+    .sort(newestFirst)
+  return { shared, notes }
+}
+
+/** One report shared with a circle, as the circle's page lists it to its members. */
+export interface CircleShare {
+  artefact: string
+  title: string
+  owner?: { person_id: string; name?: string }
+  by: { person_id: string; name?: string }
+  at: string
+  words: number
+}
+
+/** The reports shared with one circle now, newest share first: what its members read through it. */
+export async function sharedWithCircle(circleId: string, options: { shelf?: Array<{ name: string; weave: ArtefactWeave }>; shelfRoot?: string } = {}): Promise<CircleShare[]> {
+  const shelf = options.shelf ?? (await readShelf())
+  const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
+  return shelf
+    .flatMap((f) => {
+      const share = activeShares(f.weave).find((x) => x.circle === circleId)
+      if (!share) return []
+      const listing = shelfListing(shelfRoot, f.name, f.weave)
+      return [{ artefact: f.name, title: listing.title, ...(listing.owner ? { owner: listing.owner } : {}), by: share.by, at: share.at, words: listing.words }]
+    })
+    .sort((a, b) => b.at.localeCompare(a.at))
+}
+
 export async function readResearch(
   person: { id: string; name: string },
   options: {
@@ -319,26 +398,10 @@ export async function readResearch(
   const mine = ledger.filter((r) => r.actor?.person_id === person.id)
   const folders = shelf.filter((f) => f.weave.owner?.person_id === person.id)
   const shelfRoot = options.shelfRoot ?? resolveEnv().inquiryRoot
-  const newestFirst = (a: ShelfListing, b: ShelfListing) => (b.at ?? "").localeCompare(a.at ?? "")
   const shelfEntries = folders.map((f) => listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, { as: "owner", routes: [] })).sort(newestFirst)
 
-  // What reaches this person from others: shared with them, or with a circle they sit in now.
-  const others = shelf.filter((f) => f.weave.owner && f.weave.owner.person_id !== person.id)
-  let circles: Iterable<string> = []
-  if (options.circles && others.some((f) => sharedWithACircle(f.weave))) {
-    try {
-      circles = await options.circles()
-    } catch (error) {
-      notes.push(`Your circles could not be read (${error instanceof Error ? error.message : String(error)}), so what reaches you through a circle is not listed.`)
-    }
-  }
-  const reader = { id: person.id, api_tier: null, circles }
-  const shared = others
-    .flatMap((f) => {
-      const access = shelfAccess(f.weave, reader)
-      return access?.as === "shared" ? [listingFor(shelfListing(shelfRoot, f.name, f.weave), f.weave, access)] : []
-    })
-    .sort(newestFirst)
+  const { shared, notes: sharedNotes } = await sharedWithPerson(person, { shelf, shelfRoot, ...(options.circles ? { circles: options.circles } : {}) })
+  notes.push(...sharedNotes)
   const digests = new Map(shelfEntries.map((e) => [e.artefact, e.title]))
 
   const items = new Map<string, ResearchItem>()
@@ -418,6 +481,7 @@ export async function readResearch(
       refs: r.refs,
       approval_url: `${approvalBase}/approve/${encodeURIComponent(r.id)}`,
       mine: r.actor?.person_id === person.id,
+      ...decisionCapabilities(r),
       version: typeof r.version === "number" && r.version >= 1 ? r.version : 1,
     }))
     .sort((a, b) => b.at.localeCompare(a.at))

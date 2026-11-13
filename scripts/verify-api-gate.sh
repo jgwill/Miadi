@@ -249,6 +249,22 @@ else
 fi
 
 echo
+echo "17. THE SHELF'S DOORS — a report and whom it is shared with answer only a signed-in person (jgwill/Miadi#1005)"
+echo "   The route itself refuses: loopback passes the gate, so the local checks prove"
+echo "   the route's own 401. The folder does not exist, so nothing is shared even if one opened."
+SHELF_PROBE="verify-api-gate-probe"
+for side in local public; do
+  [ "$side" = local ] && B="$LOCAL" || B="$PUBLIC"
+  check 401 "$side GET /api/research (anonymous)"                    "$B/api/research"
+  check 401 "$side GET /api/research/reports/<folder> (anonymous)"   "$B/api/research/reports/$SHELF_PROBE"
+  check 401 "$side GET  …/<folder>/shares (anonymous)"               "$B/api/research/reports/$SHELF_PROBE/shares"
+  check 401 "$side POST …/<folder>/shares (anonymous)"   -X POST -H 'Content-Type: application/json' \
+        -d '{"person_id":"verify-api-gate-probe"}' "$B/api/research/reports/$SHELF_PROBE/shares"
+  check 401 "$side DELETE …/<folder>/shares (anonymous)" -X DELETE \
+        "$B/api/research/reports/$SHELF_PROBE/shares?person_id=verify-api-gate-probe"
+done
+
+echo
 echo "──────────────────────────────────────────────────────────────────────────────"
 echo "PASS=$PASS  FAIL=$FAIL"
 [ "$FAIL" -eq 0 ] || exit 1

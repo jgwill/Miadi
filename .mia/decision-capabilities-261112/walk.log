@@ -1,0 +1,19 @@
+[1280] decisions listed: 3
+[1280] Run request: capability links 4
+[1280] Proposal: capability links 1
+[1280] Session ending: capability links 5
+[1280] research overflow: 0
+[1280] capability page missions: 6 overflow: 0
+[400] decisions listed: 3
+[400] Run request: capability links 4
+[400] Proposal: capability links 1
+[400] Session ending: capability links 5
+[400] research overflow: 0
+[400] capability page missions: 6 overflow: 0
+[1280 dark] 6-approve-mission: overflow 0 rows: 5 links: 4
+[1280 dark] 7-approve-completion: overflow 0 rows: 6 links: 5
+[400 dark] 6-approve-mission: overflow 0 rows: 5 links: 4
+[400 dark] 7-approve-completion: overflow 0 rows: 6 links: 5
+[400 light] 6-approve-mission: overflow 0 rows: 5 links: 4
+[400 light] 7-approve-completion: overflow 0 rows: 6 links: 5
+done

@@ -9,15 +9,18 @@
  *
  * Each change is written to the folder's .weave.yaml and committed and pushed in the shelf's
  * repository (@miadi/inquiry-weave shareResearchArtefact). Only the owner shares; anyone who
- * cannot read the folder gets 404, as if it did not exist. jgwill/Miadi#1005.
+ * cannot read the folder gets 404, as if it did not exist. A new share answers with `notice`: the
+ * person is told by email at the address on their record, a circle's members on the circle's page
+ * (lib/research-shares noticeOfShare). jgwill/Miadi#1005.
  */
 
 import { join } from "node:path"
 import { NextResponse } from "next/server"
 import { readArtefactWeave, resolveEnv, shareResearchArtefact, ShareRefusal } from "@miadi/inquiry-weave"
-import { shelfAccess } from "@miadi/connector/research-shelf"
+import { shelfAccess, shelfListing } from "@miadi/connector/research-shelf"
 import { personAccess } from "@/lib/api-access"
-import { checkShareTarget, readerCircles } from "@/lib/research-shares"
+import { publicUrl } from "@/lib/mail"
+import { checkShareTarget, noticeOfShare, readerCircles } from "@/lib/research-shares"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -55,7 +58,9 @@ export async function POST(request: Request, context: Context) {
   const body = (await request.json().catch(() => ({}))) as { circle_id?: unknown; person_id?: unknown }
   const checked = await checkShareTarget({ id: s.me.id, role: s.me.role }, body)
   if (!checked.ok) return NextResponse.json({ error: checked.error, message: checked.message }, { status: checked.status, headers: noStore })
-  return change(s, checked.target, false)
+  return change(s, checked.target, false, async () =>
+    noticeOfShare({ target: checked.target, email: checked.email, title: shelfListing(s.env.inquiryRoot, s.artefact, s.weave).title, by: s.me.name, link: publicUrl(request, `/research?report=${encodeURIComponent(s.artefact)}#shared`) }),
+  )
 }
 
 export async function DELETE(request: Request, context: Context) {
@@ -73,11 +78,14 @@ async function change(
   s: { artefact: string; env: ReturnType<typeof resolveEnv>; me: { id: string; name: string } },
   target: { circle: string; name?: string } | { person_id: string; name?: string },
   withdraw: boolean,
+  notice?: () => Promise<unknown>,
 ) {
   try {
     const r = await shareResearchArtefact({ inquiryRoot: s.env.inquiryRoot, artefact: s.artefact, target, by: { person_id: s.me.id, name: s.me.name }, withdraw })
     const status = r.status === "shared" ? 201 : r.status === "not_shared" ? 404 : 200
-    return NextResponse.json(r, { status, headers: noStore })
+    // Only a new share is announced; sharing again with whom it already reaches tells no one twice.
+    const told = r.status === "shared" && notice ? await notice().catch((e: unknown) => ({ by: "email", sent: false, reason: e instanceof Error ? e.message : String(e) })) : undefined
+    return NextResponse.json({ ...r, ...(told ? { notice: told } : {}) }, { status, headers: noStore })
   } catch (error) {
     if (error instanceof ShareRefusal) return NextResponse.json({ error: error.code, message: error.message }, { status: error.code === "forbidden" ? 403 : error.code === "not_found" ? 404 : 400, headers: noStore })
     return NextResponse.json({ error: "share_failed", message: error instanceof Error ? error.message : String(error) }, { status: 500, headers: noStore })

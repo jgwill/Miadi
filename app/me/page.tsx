@@ -15,7 +15,7 @@ import { SeatsCard } from "@/components/community/seats-card";
 import { api, can, whoAmI, type Me, type Token } from "@/lib/community/client";
 import { registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
-import { Compass, LoaderCircle, LogIn, PenLine, UserPlus } from "lucide-react";
+import { Compass, LoaderCircle, LogIn, LogOut, PenLine, Share2, ShieldCheck, UserPlus } from "lucide-react";
 import { mountedPath } from "@/lib/public-mount";
 
 export default function MePage() {
@@ -31,6 +31,8 @@ export default function MePage() {
   const [busy, setBusy] = useState(false);
   // Where the person was asked to sign in from: they go back there once they are in (jgwill/Miadi#709).
   const [next, setNext] = useState<string | null>(null);
+  // How many reports other people shared with this person or their circles (jgwill/Miadi#1005); null until read.
+  const [shared, setShared] = useState<number | null>(null);
 
   useEffect(() => { setNext(returnPathFrom(window.location.search)); }, []);
 
@@ -42,6 +44,7 @@ export default function MePage() {
     if (!r.data.system && !r.data.seat) {
       const t = await api<{ tokens: Token[] }>("/api/identity/tokens");
       if (t.ok) setTokens(t.data.tokens);
+      void api<{ count: number }>("/api/research/shared").then((s) => setShared(s.ok ? s.data.count : null));
     }
     setMe(r.data);
     setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "" });
@@ -134,7 +137,7 @@ export default function MePage() {
     <PageShell
       title={m.person.name}
       description={onWritingHost ? <>{m.role_label}{m.system ? ", signed in with the shared token" : ""}.</> : <>{m.role_label}{m.system ? ", signed in with the shared token" : ""}. What you may do: {m.permissions.includes("*") ? "everything" : m.permissions.map((x) => x.replace(/_/g, " ")).join(", ")}.</>}
-      actions={<>{onWritingHost && !m.system && <Button asChild><Link href="/" className="miadi-press">{onExplorerHost ? <><Compass aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />The explorations</> : <><PenLine aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Your desk</>}</Link></Button>}{can(m, "manage_people") && <Button asChild variant="outline"><OutsideLink href="/admin">Admin</OutsideLink></Button>}<Button variant="ghost" onClick={signOut}>Sign out</Button></>}
+      actions={<>{onWritingHost && !m.system && <Button asChild><Link href="/" className="miadi-press">{onExplorerHost ? <><Compass aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />The explorations</> : <><PenLine aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Your desk</>}</Link></Button>}{!m.system && <Button asChild variant="outline"><OutsideLink href="/research#shared" className="miadi-press" aria-label={shared === null ? "What is shared with you" : `Shared with you: ${shared} report${shared === 1 ? "" : "s"}`}><Share2 aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />{shared === null ? "Shared with you" : `Shared with you (${shared})`}</OutsideLink></Button>}{can(m, "manage_people") && <Button asChild variant="outline"><OutsideLink href="/admin" className="miadi-press"><ShieldCheck aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Admin</OutsideLink></Button>}<Button variant="ghost" onClick={signOut} className="miadi-press"><LogOut aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Sign out</Button></>}
     >
       {/* A shared token has no desk: on the writing host "Continue there" would come straight back. */}
       {next && !(onWritingHost && m.system) && (
