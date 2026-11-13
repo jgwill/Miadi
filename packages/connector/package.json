@@ -36,6 +36,10 @@
       "types": "./dist/research-shelf.d.ts",
       "import": "./dist/research-shelf.js"
     },
+    "./record-shares": {
+      "types": "./dist/record-shares.d.ts",
+      "import": "./dist/record-shares.js"
+    },
     "./package.json": "./package.json"
   },
   "bin": {

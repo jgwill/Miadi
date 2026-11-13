@@ -101,8 +101,8 @@ const BARE_FOUNDATION_RE = /(?<![\w/?=&%.~+:@#!-])miadi-foundation:(?:\/\/)?[A-Z
 // An artefact address: a notebook, a prototype, a tracing resource (and the trace/prompt aliases).
 const BARE_ARTEFACT_RE = /(?<![\w/?=&%.~+:@#!-])miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt):(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
 // A capability: miadi-capability:<owner>/<repo>/<kind>/<name>, a scoped package name keeping its `/` and `@`.
-// A tmux session: miadi-tmux:<account>@<host>:<session>, its `@` and `:` kept.
-const BARE_TMUX_RE = /(?<![\w/?=&%.~+:@#!-])miadi-tmux:(?:\/\/)?[A-Za-z0-9._~:?=&%#+@-]{1,512}/gi
+// A tmux session: miadi-tmux:<account>@<host>:<session>, its `@` and `:` kept, and the `/` of `//<account>@<host>/<session>`.
+const BARE_TMUX_RE = /(?<![\w/?=&%.~+:@#!-])miadi-tmux:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
 const BARE_CAPABILITY_RE = /(?<![\w/?=&%.~+:@#!-])miadi-capability:(?:\/\/)?[A-Za-z0-9._~/?=&%#+@-]{1,512}/gi
 // A spec address: rise://<owner>/<repo>/<path>[@<commit>].
 const BARE_RISE_RE = /(?<![\w/?=&%.~+:@#!-])rise:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,600}/gi

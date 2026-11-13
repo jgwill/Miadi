@@ -10,8 +10,9 @@
  * (jgwill/miadi-orchestration-kit) builds this URL from the Terminator plugin
  * and from the desktop scheme handler, and resolves nothing on the client.
  *
- * The Location is relative, so the browser stays on whichever front it came
- * through — public, tailnet or loopback. A reference that names nothing is a
+ * The Location is relative to the door (lib/door-location.ts), so the browser
+ * stays on whichever front it came through — public, tailnet, loopback, or one
+ * that serves Miadi under a prefix. A reference that names nothing is a
  * readable page in the browser that opened it, not a JSON error.
  */
 
@@ -23,6 +24,9 @@ import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { chronicleUrisBeforeQtRewrite, foundationRoute, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { tmuxDoorAnswer } from "@/lib/tmux-info"
+import { connectorRecordLocation, parseConnectorRecordRef } from "@/lib/connector-record-ref"
+import { readLedger } from "@/lib/research"
+import { doorRelative } from "@/lib/door-location"
 import { artefactOpenLocation, riseOpenResolved } from "@/app/chronicle/lib/artefactRef"
 import { episodeDiagramExists } from "@/app/chronicle/lib/diagram"
 import { openRouteFor, openRouteForWheelRef, locationFor } from "@/app/chronicle/lib/openRef"
@@ -83,7 +87,7 @@ export async function GET(request: NextRequest) {
   if (wheelRef) {
     return new Response(null, {
       status: 302,
-      headers: { Location: openRouteForWheelRef(wheelRef), "Cache-Control": "no-store" },
+      headers: { Location: doorRelative(openRouteForWheelRef(wheelRef)), "Cache-Control": "no-store" },
     })
   }
   // A foundation packet opens its page (SPEC §10); the page says when there is no such packet.
@@ -91,8 +95,16 @@ export async function GET(request: NextRequest) {
   if (foundation) {
     return new Response(null, {
       status: 302,
-      headers: { Location: foundationRoute(foundation), "Cache-Control": "no-store" },
+      headers: { Location: doorRelative(foundationRoute(foundation)), "Cache-Control": "no-store" },
     })
+  }
+  // A connector record (`inquiry:<uuid>`, `handoff:<uuid>`) opens on My Research, in the thread that holds it:
+  // here when this host's ledger holds it, else on the public front, where the connector keeps its ledger.
+  // The page says when the reader holds no such record (jgwill/Miadi#879).
+  const record = parseConnectorRecordRef(uri)
+  if (record) {
+    const holds = (id: string) => readLedger().some((r) => r.id === id)
+    return new Response(null, { status: 302, headers: { Location: doorRelative(connectorRecordLocation(record, holds, process.env.MIADI_PUBLIC_URL?.trim() || "https://miadi.sanctuaireagentique.com")), "Cache-Control": "no-store" } })
   }
   // A capability opens its page (Episode 568); an address the registry does not hold says so here.
   // A tmux session opens in the cockpit of the host that holds it (jgwill/Miadi#968).
@@ -100,7 +112,7 @@ export async function GET(request: NextRequest) {
   if (tmux) {
     const answer = tmuxDoorAnswer(tmux, uri, await requestIsSignedIn(request))
     if ("elsewhere" in answer) return page(404, "This session is on another host", answer.elsewhere, { href: "/tide", label: "Open this cockpit" })
-    return new Response(null, { status: 302, headers: { Location: answer.location, "Cache-Control": "no-store" } })
+    return new Response(null, { status: 302, headers: { Location: doorRelative(answer.location), "Cache-Control": "no-store" } })
   }
   const capability = parseCapabilityUri(uri)
   if (capability) {
@@ -108,7 +120,7 @@ export async function GET(request: NextRequest) {
     if (!info.exists || !info.route) {
       return page(404, "Capability not found", `${capability.canonical} names nothing the capability registry holds: ${capability.owner}/${capability.repo} provides no ${capability.kind} named ${capability.name} in the rows it has read.`)
     }
-    return new Response(null, { status: 302, headers: { Location: info.route, "Cache-Control": "no-store" } })
+    return new Response(null, { status: 302, headers: { Location: doorRelative(info.route), "Cache-Control": "no-store" } })
   }
   // A spec opens in the room when the chronicle keeps it (jgwill/Miadi#769); else on GitHub wherever it
   // lives now: the default branch, an open pull request's branch, or the commit an episode recorded (#888).
@@ -122,7 +134,7 @@ export async function GET(request: NextRequest) {
         `${rise.canonical} is on no branch looked at: ${(location?.checked ?? []).join("; ") || "nothing could be looked at"}. Pin it with @<commit>, or hold it on its episode with the commit it stands on.`,
       )
     }
-    return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store" } })
+    return new Response(null, { status: 302, headers: { Location: doorRelative(url), "Cache-Control": "no-store" } })
   }
   // A notebook opens at its public page; a review at its service's page; a prototype at its published address;
   // a tracing resource in the room of the episode holding it, or at the
@@ -140,7 +152,7 @@ export async function GET(request: NextRequest) {
     const signedIn = artefact.kind === "tracing" ? await requestIsSignedIn(request) : false
     const location = await artefactOpenLocation(artefact, visible, { signedIn })
     if (!location) return (await visitorFromWritingHost(request, uri, artefact.canonical)) ?? page(404, "Artefact not found", `${artefact.canonical} names nothing this chronicle holds.`)
-    return new Response(null, { status: 302, headers: { Location: location, "Cache-Control": "no-store" } })
+    return new Response(null, { status: 302, headers: { Location: doorRelative(location), "Cache-Control": "no-store" } })
   }
 
   // Konsole hands on miadi-chronicle://560 as miadi-chronicle://0.0.2.48 (Qt reads the number
@@ -191,6 +203,6 @@ export async function GET(request: NextRequest) {
   }
   return new Response(null, {
     status: 302,
-    headers: { Location: locationFor(route), "Cache-Control": "no-store" },
+    headers: { Location: doorRelative(locationFor(route)), "Cache-Control": "no-store" },
   })
 }

@@ -245,8 +245,15 @@ nothing on the client.
   names what was looked at. GitHub out of reach opens the recorded commit, else
   the default branch, unverified. `resolveRiseLocation` and
   `recordedRiseCommits` in `@miadi/inquiry-weave` (jgwill/Miadi#888).
-- The `Location` is relative, so the browser stays on the front it came
-  through: public, tailnet or loopback.
+- A connector record id, `<kind>:<uuid>` as the Miadi Factory connector mints it
+  (`inquiry:f6938a49-d7d5-4d64-bd47-fd2004f38865`), opens on My Research at
+  `/research?ref=<id>`, which opens the thread holding it or says the reader
+  holds no such record. A host whose connector ledger does not hold the record
+  sends it to that page on `MIADI_PUBLIC_URL`, the front whose host keeps the
+  ledger. Only the connector's kinds with a whole UUID count (jgwill/Miadi#879).
+- The `Location` is relative to the door (`../../<page>`), so the browser stays
+  on the front it came through: public, tailnet, loopback, or a front that serves
+  Miadi under a prefix and rewrites paths in pages but not in a `Location`.
 - Unparseable or missing `uri` → `400`; nothing resolved → `404`. Both are a
   short HTML page, because a browser is what reads them.
 
@@ -693,6 +700,10 @@ miadi-tmux://mia@gaia:mino-t3-2611071211-fork1-t5-miadi-film-apt-2611071058
   name reaches tmux as a target.
 - `//` is accepted and dropped from the canonical form; `mc.*` options and a
   fragment travel as in §1. A person cites it with the `//`, so a terminal links it.
+- `miadi-tmux://<account>@<host>/<session>` is the same address. After `//` a URL
+  parser (Qt, a browser, Python's `urlsplit`) reads `<host>:<session>` as a host
+  and a port it refuses, and `<host>/<session>` as a host and a path. The
+  canonical form keeps the `:`.
 
 RFC 7595 §3 asks a scheme to say why existing schemes do not serve
 (`foundations/resource-addressing-and-terminal-hypermedia/synthesis.md`):

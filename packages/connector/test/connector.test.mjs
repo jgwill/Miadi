@@ -3173,3 +3173,51 @@ test("943: mission_model_preflight offers what a launch offers, so a consult is 
   assert.equal(p.data.recommendation.provider, "claude");
   assert.equal(p.data.recommendation.model_id, "opus");
 });
+
+// A record is shared through a talking circle or with one person, as a shelf report is (jgwill/Miadi#1005):
+// a link from its author, relation shared_with; share_withdrawn ends it. The record page admits by it.
+test("1005: an inquiry's author shares it with a person and a circle, withdraws it, and no one else can share it", async () => {
+  const readPage = async (token, id) => {
+    const response = await fetch(`${base}/records/${encodeURIComponent(id)}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ person_token: token }) });
+    return { status: response.status, text: await response.text() };
+  };
+  const inquiry = await call(READER, "open_inquiry", { question: "Which atelier choices does the guest keep as their own taste?", refs: [] });
+  assert.equal(inquiry.isError, false);
+  const id = inquiry.data.id;
+  assert.match(id, /^inquiry:/);
+
+  assert.equal((await readPage(READER, id)).status, 200, "its author reads it");
+  assert.equal((await readPage(READER2, id)).status, 200, "the read tier reads it, as before");
+  assert.equal((await readPage(PARTICIPANT, id)).status, 403, "a participant with no tier does not, until it is shared");
+
+  const notAuthor = await call(READER2, "link_records", { from: id, to: PEOPLE[PARTICIPANT].id, relation: "shared_with" });
+  assert.equal(notAuthor.isError, true, "only the author shares a record");
+  assert.equal((await readPage(PARTICIPANT, id)).status, 403);
+  assert.equal((await call(READER, "link_records", { from: id, to: "a phrase", relation: "shared_with" })).isError, true, "a share reaches a circle or a person");
+
+  assert.equal((await call(READER, "link_records", { from: id, to: PEOPLE[PARTICIPANT].id, relation: "shared_with" })).isError, false);
+  const direct = await readPage(PARTICIPANT, id);
+  assert.equal(direct.status, 200);
+  assert.match(direct.text, /Shared with you by A contributor/);
+  assert.match(direct.text, /atelier choices/);
+
+  assert.equal((await call(READER, "link_records", { from: id, to: PEOPLE[PARTICIPANT].id, relation: "share_withdrawn" })).isError, false);
+  assert.equal((await readPage(PARTICIPANT, id)).status, 403, "a withdrawn share admits no one");
+
+  const ATELIER = "circle:1793405508847:atelier";
+  circleSeats.set(ATELIER, new Set([PEOPLE[NOTIER].id]));
+  assert.equal((await readPage(NOTIER, id)).status, 403);
+  assert.equal((await call(READER, "link_records", { from: id, to: `miadi-circle:${ATELIER}`, relation: "shared_with" })).isError, false);
+  const viaCircle = await readPage(NOTIER, id);
+  assert.equal(viaCircle.status, 200, "a member of the circle reads it");
+  assert.match(viaCircle.text, new RegExp(`Shared with the circle ${ATELIER} by A contributor`));
+  circleSeats.set(ATELIER, new Set());
+  assert.equal((await readPage(NOTIER, id)).status, 403, "a member who left reads it no more");
+  circlesDown = true;
+  try {
+    assert.equal((await readPage(NOTIER, id)).status, 503, "circles that cannot be read decide nothing");
+  } finally {
+    circlesDown = false;
+    circleSeats.delete(ATELIER);
+  }
+});
