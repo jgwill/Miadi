@@ -47,6 +47,7 @@ Decisions D1 to D7 are in the packet's `synthesis.md`, with the reasoning. In sh
 | `participant-seat.spec.md` | the seat, profiles, grants, identity routes, the `/me` and admin surfaces |
 | `participation-surface.spec.md` | what the connector offers a seat, audience, the new tools, attribution |
 | `contribution-delivery-and-trace.spec.md` | the contribution's life, staging, manifest, receipt, trace |
+| `user-experience.md` | what it is like for a person working with the assistant, in plain words, and the work so far read as steps |
 | `research-participant.kin.md` | who this is in relationship with, and who holds what |
 | `STATUS.md` | the first-pass inventory and the code anchors |
 
