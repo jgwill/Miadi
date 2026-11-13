@@ -1033,12 +1033,13 @@ function RerunButton({ refId, onChanged }: { refId: string; onChanged: () => voi
 
 // ── a thread ─────────────────────────────────────────────────────────────
 
-function TimelineItem({ item, threadTitle, last, mayWrite, known, onGo, onChanged }: { item: ResearchItem; threadTitle: string; last: boolean; mayWrite: boolean; known: Set<string>; onGo: (ref: string) => void; onChanged: () => void }) {
+function TimelineItem({ item, threadTitle, last, mayWrite, known, onGo, onChanged, focused }: { item: ResearchItem; threadTitle: string; last: boolean; mayWrite: boolean; known: Set<string>; onGo: (ref: string) => void; onChanged: () => void; focused?: boolean }) {
   const [panel, setPanel] = useState<"report" | "episode" | null>(null)
   const s = STANDING[item.standing]
   const choiceWord: Record<string, string> = { approve_with_changes: "approved it with changes", request_revision: "sent it back", decline: "declined it", approve: "approved it" }
   return (
-    <li id={anchor(item.ref)} style={{ listStyle: "none", display: "grid", gridTemplateColumns: "18px 1fr", gap: 10, scrollMarginTop: 80 }}>
+    // The record a link opened is marked gold among its siblings, as the shelf marks its focus.
+    <li id={anchor(item.ref)} style={{ listStyle: "none", display: "grid", gridTemplateColumns: "18px 1fr", gap: 10, scrollMarginTop: 80, borderRadius: 8, outline: focused ? `1px solid ${PALETTE.accent}` : undefined, outlineOffset: 4 }}>
       <div style={{ position: "relative" }} aria-hidden>
         <span style={{ position: "absolute", top: 2, left: 1 }}>{item.projection?.stage === "declined" || item.decision?.choice === "decline" ? glyph(Ban, PALETTE.faint) : glyph(s.icon, s.color)}</span>
         {!last && <span style={{ position: "absolute", top: 22, bottom: -8, left: 8, width: 1, background: PALETTE.borderMid }} />}
@@ -1095,7 +1096,7 @@ function threadStanding(thread: ResearchThread): ResearchItem["standing"] {
   return "done"
 }
 
-function ThreadRow({ thread, filter, open, onToggle, mayWrite, known, onGo, onChanged }: { thread: ResearchThread; filter: Filter; open: boolean; onToggle: () => void; mayWrite: boolean; known: Set<string>; onGo: (ref: string) => void; onChanged: () => void }) {
+function ThreadRow({ thread, filter, open, onToggle, mayWrite, known, onGo, onChanged, focus }: { thread: ResearchThread; filter: Filter; open: boolean; onToggle: () => void; mayWrite: boolean; known: Set<string>; onGo: (ref: string) => void; onChanged: () => void; focus?: string | null }) {
   const items = filter === "all" ? thread.items : thread.items.filter((i) => i.standing === filter)
   if (!items.length) return null
   const count = (s: ResearchItem["standing"]) => thread.items.filter((i) => i.standing === s).length
@@ -1121,7 +1122,7 @@ function ThreadRow({ thread, filter, open, onToggle, mayWrite, known, onGo, onCh
     >
       <ul style={{ margin: "12px 0 0", padding: 0 }}>
         {items.map((i, n) => (
-          <TimelineItem key={i.ref} item={i} threadTitle={thread.title} last={n === items.length - 1} mayWrite={mayWrite} known={known} onGo={onGo} onChanged={onChanged} />
+          <TimelineItem key={i.ref} item={i} threadTitle={thread.title} last={n === items.length - 1} mayWrite={mayWrite} known={known} onGo={onGo} onChanged={onChanged} focused={focus === i.ref} />
         ))}
       </ul>
     </UnfoldRow>
@@ -1573,6 +1574,11 @@ export default function ResearchPage() {
   const [filter, setFilter] = useState<Filter>("all")
   const [view, setView] = useState<View>("shelf")
   const [opensReport, setOpensReport] = useState<string | null>(null)
+  // `?ref=<record id>`: the open door's answer for a connector record, `inquiry:<uuid>` clicked in a terminal (jgwill/Miadi#879).
+  const [opensRef, setOpensRef] = useState<string | null>(null)
+  const [missingRef, setMissingRef] = useState<string | null>(null)
+  const [focusRef, setFocusRef] = useState<string | null>(null)
+  const [copiedRef, setCopiedRef] = useState(false)
   const clearOpensReport = useCallback(() => setOpensReport(null), [])
   const [openThreads, setOpenThreads] = useState<Set<string>>(new Set())
   const [focus, setFocus] = useState<string | null>(null)
@@ -1590,6 +1596,7 @@ export default function ResearchPage() {
     const hash = window.location.hash.slice(1)
     if (hash === "decisions" || hash === "threads" || hash === "shelf" || hash === "shared") setView(hash)
     setOpensReport(new URLSearchParams(window.location.search).get("report"))
+    setOpensRef(new URLSearchParams(window.location.search).get("ref"))
   }, [])
   const choose = (v: View) => {
     setView(v)
@@ -1612,10 +1619,31 @@ export default function ResearchPage() {
     }
     const holder = threads.find((t) => t.items.some((i) => i.ref === ref))
     if (!holder) return
+    // The gold mark follows the record gone to, so it never stays on the one just left.
+    setFocusRef(ref)
     choose("threads")
     setFilter("all")
     setOpenThreads((open) => new Set(open).add(threadKey(holder)))
     setTimeout(() => document.getElementById(anchor(ref))?.scrollIntoView({ behavior: smooth(), block: "start" }), 60)
+  }
+  // The record the address named opens once, when the reading arrives: a request awaiting this reader's
+  // decision on its decision row, one of their own records in its thread, marked. One they hold neither
+  // way is said, never silently dropped. The address is read once, so a reload does not pull them back.
+  useEffect(() => {
+    if (!opensRef || !reading) return
+    setOpensRef(null)
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash)
+    if (reading.decisions.some((d) => d.ref === opensRef)) {
+      setFocusDecision(opensRef)
+      choose("decisions")
+    } else if (known.has(opensRef)) {
+      goTo(opensRef)
+    } else setMissingRef(opensRef)
+  }, [opensRef, reading]) // eslint-disable-line react-hooks/exhaustive-deps
+  const copyMissing = async () => {
+    await navigator.clipboard?.writeText(missingRef ?? "").catch(() => {})
+    setCopiedRef(true)
+    setTimeout(() => setCopiedRef(false), 1500)
   }
 
   const folders = reading?.unowned ?? []
@@ -1656,6 +1684,16 @@ export default function ResearchPage() {
           <section role="status" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: PALETTE.faint }}>{spinner(16)}Reading your shelf, the connector&apos;s records and what awaits a decision…</section>
         )}
 
+        {missingRef && (
+          <section role="status" style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, fontSize: 14, color: PALETTE.textDim }}>
+            <span style={{ flex: "1 1 auto", display: "flex", alignItems: "flex-start", gap: 8, minWidth: 0 }}>
+              <span style={{ display: "inline-flex", paddingTop: 2, flex: "0 0 auto" }}>{glyph(CircleSlash, PALETTE.textDim)}</span>
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><span title={missingRef} style={{ fontFamily: FONT_MONO, color: PALETTE.text }}>{missingRef.slice(0, missingRef.indexOf(":") + 9)}</span> is not among your records or decisions on this host.</span>
+            </span>
+            <IconAction icon={copiedRef ? Check : Copy} label={copiedRef ? "Copied" : `Copy ${missingRef}`} onClick={copyMissing} />
+            <IconAction icon={X} label="Close this line" onClick={() => { setMissingRef(null); document.getElementById(`tab-${view}`)?.focus() }} />
+          </section>
+        )}
         {reading && (
           <>
             <div
@@ -1740,6 +1778,7 @@ export default function ResearchPage() {
                       known={known}
                       onGo={goTo}
                       onChanged={() => setTimeout(load, 1500)}
+                      focus={focusRef}
                     />
                   )
                 })}

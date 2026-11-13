@@ -30,6 +30,21 @@ test("the address Guillaume cited in e7db5c7f parses, // accepted and dropped", 
   assert.equal(canonicalTmuxRef(parsed), `miadi-tmux:mia@gaia:${SESSION}`)
 })
 
+test("a / between host and session is the same address: the spelling a URL parser reads after //", () => {
+  const clicked = "miadi-tmux://mia@eury/t3-eury-mia-preparer-jamai-261111"
+  const parsed = parseTmuxUri(clicked)
+  assert.deepEqual(
+    [parsed.account, parsed.host, parsed.session, parsed.canonical],
+    ["mia", "eury", "t3-eury-mia-preparer-jamai-261111", "miadi-tmux:mia@eury:t3-eury-mia-preparer-jamai-261111"],
+  )
+  assert.equal(parseTmuxUri("miadi-tmux:mia@eury/t3?mc.show=card#x").canonical, "miadi-tmux:mia@eury:t3?mc.show=card#x")
+  for (const bad of ["miadi-tmux://mia@eury/a/b", "miadi-tmux://mia@eury/", "miadi-tmux://eury/t3", "miadi-tmux://t3-eury-mia-preparer-jamai-261111"]) {
+    assert.equal(parseTmuxUri(bad), null, bad)
+  }
+  assert.deepEqual(extractTmuxUris(`see ${clicked}.`), [clicked])
+  assert.deepEqual(findTextReferences(`see ${clicked}.`).filter((r) => r.kind === "tmux").map((r) => r.uri), [clicked])
+})
+
 test("a full host name is kept and lowercased; options and fragment fold", () => {
   const parsed = parseTmuxUri("miadi-tmux:mia@Gaia.Example.net:t8-a?mc.label=the%20seat&x=1#here")
   assert.equal(parsed.host, "gaia.example.net")

@@ -63,11 +63,19 @@ function safeDecode(s: string): string {
   }
 }
 
-/** `<account>@<host>:<session>`, or null when the parts are not an address. Nothing is percent-decoded here: an encoded separator is not a separator. */
+/**
+ * `<account>@<host>:<session>`, or null when the parts are not an address. Nothing is percent-decoded here: an encoded separator is not a separator.
+ *
+ * `<account>@<host>/<session>` is the same address. Written after `//` it is the spelling a URL parser
+ * reads (Qt, a browser, Python's urlsplit): `//mia@eury:t3` makes `t3` a port, which they refuse, while
+ * `//mia@eury/t3` is a user, a host and a path. Guillaume clicked `miadi-tmux://mia@eury/t3-…` and the door
+ * read it as a chronicle reference (jgwill/Miadi#968). Neither a host nor a session can hold a `/` or a `:`.
+ */
 function partsOf(path: string): TmuxAddressParts | null {
   const at = path.indexOf("@")
-  const colon = path.indexOf(":", at + 1)
-  if (at < 1 || colon < 0) return null
+  const separator = path.slice(at + 1).search(/[:/]/)
+  if (at < 1 || separator < 0) return null
+  const colon = at + 1 + separator
   const account = path.slice(0, at)
   const host = path.slice(at + 1, colon)
   const session = path.slice(colon + 1)
@@ -139,7 +147,7 @@ export function tmuxOpenRoute(parts: TmuxAddressParts): string {
 export function extractTmuxUris(text: string): string[] {
   const seen = new Set<string>()
   const out: string[] = []
-  const re = /(?<![\w/?=&%.~+:@#!-])miadi-tmux:(?:\/\/)?[A-Za-z0-9._~:?=&%#+@-]{1,512}/gi
+  const re = /(?<![\w/?=&%.~+:@#!-])miadi-tmux:(?:\/\/)?[A-Za-z0-9._~:/?=&%#+@-]{1,512}/gi
   const prose = text.replace(/```[\s\S]*?```/g, " ").replace(/`[^`\n]*`/g, " ")
   for (const m of prose.matchAll(re)) {
     const raw = m[0].replace(/[.,;:)\]]+$/, "")

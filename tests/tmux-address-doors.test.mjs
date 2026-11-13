@@ -25,7 +25,7 @@ before(async () => {
 const answer = (uri, signedIn = true) => info.tmuxDoorAnswer(dsl.parseTmuxUri(uri), uri, signedIn, HERE)
 
 test("a person signed in reaches the session in this host's cockpit, by short or full host name", () => {
-  for (const uri of ["miadi-tmux://mia@gaia:t8-a", "miadi-tmux:mia@gaia.example.net:t8-a"]) {
+  for (const uri of ["miadi-tmux://mia@gaia:t8-a", "miadi-tmux:mia@gaia.example.net:t8-a", "miadi-tmux://mia@gaia/t8-a"]) {
     assert.deepEqual(answer(uri), { location: "/tide?mux=tmux&session=t8-a" }, uri)
   }
 })
