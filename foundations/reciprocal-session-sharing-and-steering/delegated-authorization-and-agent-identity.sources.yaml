@@ -1,0 +1,202 @@
+# Source ledger for delegated-authorization-and-agent-identity.md
+# Read on 2026-11-12 by a deep-research-foundations lane (Opus class) for the Mia seat.
+- id: AZ-S1
+  field: delegated-authorization-and-agent-identity
+  title: "Miller, M. S. (2006). Robust Composition: Towards a Unified Approach to Access Control and Concurrency Control. PhD thesis, Johns Hopkins University"
+  url: https://lispmeister.github.io/file/2011/06/6365052-robust-composition-mark.s.miller-thesis.pdf
+  doi: null
+  supports: "Permission versus authority, attenuation by interposed access abstractions, capabilities give no revocation by themselves, Redell's caretaker as selective revocation (AZ3, cautions)"
+  verified: true
+  via: "full text, sections 2.2 and 9.3 read from a hosted copy of the thesis PDF"
+- id: AZ-S2
+  field: delegated-authorization-and-agent-identity
+  title: "Hardy, N. (1988). The Confused Deputy (or why capabilities might have been invented). ACM SIGOPS Operating Systems Review 22(4), 36-38"
+  url: https://www.cs.utexas.edu/~witchel/S25-380L/papers/hardy88confused.pdf
+  doi: null
+  supports: "A program applying its own authority to a name a requester supplied, and the capability remedy (AZ4)"
+  verified: true
+  via: "full text (course-hosted PDF), volume and pages from a bibliographic listing"
+- id: AZ-S3
+  field: delegated-authorization-and-agent-identity
+  title: "Birgisson, A., Politz, J. G., Erlingsson, U., Taly, A., Vrable, M., Lentczner, M. (2014). Macaroons: Cookies with Contextual Caveats for Decentralized Authorization in the Cloud. NDSS 2014"
+  url: https://www.ndss-symposium.org/wp-content/uploads/2017/09/04_3_1.pdf
+  doi: 10.14722/ndss.2014.23212
+  supports: "Holder attenuation by chained HMAC caveats, third-party caveats with fresh discharges, four revocation strategies, bearer nature (AZ5, AZ6, Q4 two-discharge design)"
+  verified: true
+  via: "full text, abstract and section II read, DOI taken from the NDSS listing"
+- id: AZ-S4
+  field: delegated-authorization-and-agent-identity
+  title: "Biscuit specification"
+  url: https://doc.biscuitsec.org/reference/specifications
+  doi: null
+  supports: "Public-key signed blocks, offline attenuation that cannot add rights, Datalog checks, per-block revocation ids checked against lists the authorizer supplies (AZ5)"
+  verified: true
+  via: "docs page"
+- id: AZ-S5
+  field: delegated-authorization-and-agent-identity
+  title: "UCAN specification v1.0.0"
+  url: https://github.com/ucan-wg/spec
+  doi: null
+  supports: "Delegation versus invocation, each delegation restates or attenuates, signed invocation with unique id against replay (concepts, steer as invocation)"
+  verified: true
+  via: "spec text in repository README"
+- id: AZ-S6
+  field: delegated-authorization-and-agent-identity
+  title: "UCAN Revocation v1.0.0-rc.1"
+  url: https://github.com/ucan-wg/revocation
+  doi: null
+  supports: "Issuer in the proof chain may revoke and may delegate that power, eventual consistency, bounded confirmation only at the agent controlling the resource, irreversible revocations kept until expiry (AZ6, AZ7, P5, Q4)"
+  verified: true
+  via: "spec text in repository README, release candidate"
+- id: AZ-S7
+  field: delegated-authorization-and-agent-identity
+  title: "Authorization Capabilities (ZCAP) v0.4.0, W3C Credentials Community Group draft"
+  url: https://w3c-ccg.github.io/zcap-spec/v0.4.0/
+  doi: null
+  supports: "Delegated capabilities must expire and be no less restrictive than the parent, verifiers store revoked zcaps until expiry and should reject expiries beyond three months (AZ5, AZ7)"
+  verified: true
+  via: "spec text, draft with no publication date shown"
+- id: AZ-S8
+  field: delegated-authorization-and-agent-identity
+  title: "RFC 8693, OAuth 2.0 Token Exchange"
+  url: https://www.rfc-editor.org/rfc/rfc8693.html
+  doi: null
+  supports: "Delegation versus impersonation, act claim with nested prior actors excluded from access control, may_act naming who may act (AZ1, AZ2)"
+  verified: true
+  via: "RFC text, sections 1.1, 4.1 and 4.4"
+- id: AZ-S9
+  field: delegated-authorization-and-agent-identity
+  title: "RFC 9396, OAuth 2.0 Rich Authorization Requests"
+  url: https://www.rfc-editor.org/rfc/rfc9396.html
+  doi: null
+  supports: "Typed authorization_details with locations, actions, identifier and privileges, partial grants, no standard comparison of details (AZ8)"
+  verified: true
+  via: "RFC text"
+- id: AZ-S10
+  field: delegated-authorization-and-agent-identity
+  title: "RFC 9635, Grant Negotiation and Authorization Protocol (GNAP)"
+  url: https://www.rfc-editor.org/rfc/rfc9635.html
+  doi: null
+  supports: "Grant as a managed object, modification returns to processing, end user distinct from resource owner, key-bound tokens rotated under a grant (AZ9, P4)"
+  verified: true
+  via: "RFC text, first 100,000 of about 490,000 characters"
+- id: AZ-S11
+  field: delegated-authorization-and-agent-identity
+  title: "Model Context Protocol specification 2026-07-28, Authorization"
+  url: https://modelcontextprotocol.io/specification/latest/basic/authorization
+  doi: null
+  supports: "MCP server as resource server, audience validation, no token passthrough, insufficient_scope step-up and scope hierarchies, dynamic client registration deprecated (AZ4, AZ13)"
+  verified: true
+  via: "docs page, latest resolved to 2026-07-28"
+- id: AZ-S12
+  field: delegated-authorization-and-agent-identity
+  title: "Model Context Protocol specification 2026-07-28, Authorization Security Considerations"
+  url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations
+  doi: null
+  supports: "Token audience binding, confused deputy for proxy servers, upstream tokens are separate, short-lived access tokens recommended (AZ4)"
+  verified: true
+  via: "docs page"
+- id: AZ-S13
+  field: delegated-authorization-and-agent-identity
+  title: "RFC 7009, OAuth 2.0 Token Revocation"
+  url: https://www.rfc-editor.org/rfc/rfc7009.html
+  doi: null
+  supports: "Declared propagation delay, self-contained tokens need non-standard backend interaction, short-lived tokens as mitigation (AZ6)"
+  verified: true
+  via: "RFC text"
+- id: AZ-S14
+  field: delegated-authorization-and-agent-identity
+  title: "RFC 7662, OAuth 2.0 Token Introspection"
+  url: https://www.rfc-editor.org/rfc/rfc7662.html
+  doi: null
+  supports: "Caching introspection answers leaves a window in which a revoked token is accepted (AZ6)"
+  verified: true
+  via: "RFC text"
+- id: AZ-S15
+  field: delegated-authorization-and-agent-identity
+  title: "RFC 9449, OAuth 2.0 Demonstrating Proof of Possession (DPoP)"
+  url: https://www.rfc-editor.org/rfc/rfc9449.html
+  doi: null
+  supports: "Sender-constrained tokens bound to a public key through cnf and jkt (grant item 7)"
+  verified: true
+  via: "RFC text, first 100,000 of about 107,000 characters"
+- id: AZ-S16
+  field: delegated-authorization-and-agent-identity
+  title: "OpenID Continuous Access Evaluation Profile 1.0"
+  url: https://openid.net/specs/openid-caep-1_0-final.html
+  doi: null
+  supports: "Pushed session-revoked, token-claims-change and credential-change events with no receiver deadline (AZ6)"
+  verified: true
+  via: "spec text dated 29 August 2025, final status read from the URL"
+- id: AZ-S17
+  field: delegated-authorization-and-agent-identity
+  title: "draft-ietf-oauth-transaction-tokens-11, Transaction Tokens"
+  url: https://datatracker.ietf.org/doc/html/draft-ietf-oauth-transaction-tokens
+  doi: null
+  supports: "Short-lived token bound to one transaction, narrow scope, immutable tctx, valid only inside its trust domain (AZ10, grant item 4)"
+  verified: true
+  via: "draft text, revision 11 dated 30 July 2026"
+- id: AZ-S18
+  field: delegated-authorization-and-agent-identity
+  title: "draft-ietf-oauth-identity-chaining-17, OAuth Identity and Authorization Chaining Across Domains"
+  url: https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-chaining
+  doi: null
+  supports: "Cross-domain access by token exchange then JWT grant, scopes may only narrow (Q5, QAZ7)"
+  verified: true
+  via: "draft text, revision 17 dated 19 July 2026"
+- id: AZ-S19
+  field: delegated-authorization-and-agent-identity
+  title: "SPIFFE Concepts"
+  url: https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/
+  doi: null
+  supports: "SPIFFE ID within a trust domain, short-lived rotated SVIDs, a workload may span many nodes, granularity varies by context (AZ12, Q5)"
+  verified: true
+  via: "docs page"
+- id: AZ-S20
+  field: delegated-authorization-and-agent-identity
+  title: "draft-ietf-wimse-aims-01, AI Identity Management System (replaces draft-klrc-aiagent-auth)"
+  url: https://datatracker.ietf.org/doc/html/draft-ietf-wimse-aims
+  doi: null
+  supports: "Exactly one WIMSE identifier per agent, never reassigned, expiring credentials, static keys an antipattern, model has no access to credentials, mission translation out of scope, transaction tokens not reusable after details change (AZ10, AZ11, AZ12)"
+  verified: true
+  via: "draft text, revision 01 dated 2 November 2026"
+- id: AZ-S21
+  field: delegated-authorization-and-agent-identity
+  title: "South, T. et al. (2025). Identity Management for Agentic AI. OpenID Foundation whitepaper, arXiv:2510.25819"
+  url: https://arxiv.org/abs/2510.25819
+  doi: null
+  supports: "sub and act as two identities, per-instance identifiers, no protocol for shared agents, no immediate revocation down offline token chains (AZ1, AZ12)"
+  verified: true
+  via: "full text HTML (arxiv.org/html/2510.25819v1), first 100,000 of about 114,000 characters"
+- id: AZ-S22
+  field: delegated-authorization-and-agent-identity
+  title: "South, T., Marro, S., Hardjono, T., Mahari, R., Whitney, C. D., Greenwood, D., Chan, A., Pentland, A. (2025). Authenticated Delegation and Authorized AI Agents. arXiv:2501.09674"
+  url: https://arxiv.org/abs/2501.09674
+  doi: null
+  supports: "Natural-language permissions translated into auditable access control configurations, no standard for it (AZ11)"
+  verified: true
+  via: "abstract"
+- id: AZ-S23
+  field: delegated-authorization-and-agent-identity
+  title: "draft-oauth-ai-agents-on-behalf-of-user-02, OAuth 2.0 Extension: On-Behalf-Of User Authorization for AI Agents"
+  url: https://www.ietf.org/archive/id/draft-oauth-ai-agents-on-behalf-of-user-02.html
+  doi: null
+  supports: "Consent names the requested_actor, code bound to user, client and actor, token carries sub and act.sub (AZ1, AZ2)"
+  verified: true
+  via: "draft text, revision 02 dated 26 August 2025, expired 27 February 2026"
+- id: AZ-S24
+  field: delegated-authorization-and-agent-identity
+  title: "RFC 8707, Resource Indicators for OAuth 2.0"
+  url: https://www.rfc-editor.org/rfc/rfc8707.html
+  doi: null
+  supports: "Audience restriction so a token for one resource cannot be used at another (grant item 7)"
+  verified: true
+  via: "RFC text"
+- id: AZ-S25
+  field: delegated-authorization-and-agent-identity
+  title: "Miadi Factory connector tool descriptions for request_session_steer and revoke_session_steering (jgwill/Miadi#893, jgwill/Miadi#930)"
+  url: null
+  doi: null
+  supports: "Today's steer is bound to an approved run_request and session, its instruction is not new authority, revoke stops queued steers and cannot take back a read correction (AZ7, P1, P2, P5)"
+  verified: true
+  via: "tool schema read through the connector on 2026-11-12"

@@ -1,0 +1,344 @@
+- id: LP1
+  field: existing-session-sharing-systems
+  title: "Field: AI-Native Terminal Multiplexing"
+  url: "/a/src/Miadi-18/foundations/ai-native-terminal-multiplexer-integration-layer/field.md"
+  doi: null
+  supports: "Prior packet naming upterm reverse-SSH tunnelling as the Tide collaboration path. Not repeated here."
+  verified: true
+  via: "full text"
+- id: LP2
+  field: existing-session-sharing-systems
+  title: "Terminal Multiplexing and Session Persistence"
+  url: "/a/src/Miadi-18/foundations/terminal-workspace-orchestration/terminal-multiplexing-and-session-persistence.md"
+  doi: null
+  supports: "Prior packet covering tmux grouped sessions as local observer and controller modes. Not repeated here."
+  verified: true
+  via: "full text"
+- id: ES01
+  field: existing-session-sharing-systems
+  title: "tmate README"
+  url: "https://github.com/tmate-io/tmate"
+  doi: null
+  supports: "tmate public servers shut down July 2025. Self-hosted tmate-ssh-server is the remaining path."
+  verified: true
+  via: "README"
+- id: ES02
+  field: existing-session-sharing-systems
+  title: "tmate-ssh-server source"
+  url: "https://github.com/tmate-io/tmate-ssh-server"
+  doi: null
+  supports: "tmate read-only token is an ro- alias of the session. Server rebuilds panes and marks read-only clients, so the relay handles plaintext."
+  verified: true
+  via: "source code"
+- id: ES03
+  field: existing-session-sharing-systems
+  title: "upterm README"
+  url: "https://github.com/owenthereal/upterm"
+  doi: null
+  supports: "upterm --read-only, authorized keys and provider:username, host approval of guest requests with 60 s expiry, stop session, flags change on restart, session records kept 7 days, relay readability not stated."
+  verified: true
+  via: "README"
+- id: ES04
+  field: existing-session-sharing-systems
+  title: "sshx README"
+  url: "https://github.com/ekzhang/sshx"
+  doi: null
+  supports: "sshx end-to-end encryption with Argon2 and AES. Self-hosting not supported."
+  verified: true
+  via: "README"
+- id: ES05
+  field: existing-session-sharing-systems
+  title: "sshx controller.rs"
+  url: "https://github.com/ekzhang/sshx/blob/main/crates/sshx/src/controller.rs"
+  doi: null
+  supports: "sshx encryption key placed in URL fragment. Separate write password with server-side verifier for writable links."
+  verified: true
+  via: "source code"
+- id: ES06
+  field: existing-session-sharing-systems
+  title: "sshx.io"
+  url: "https://sshx.io/"
+  doi: null
+  supports: "sshx states the server never sees what is typed. Access by link."
+  verified: true
+  via: "docs page"
+- id: ES07
+  field: existing-session-sharing-systems
+  title: "tty-share README"
+  url: "https://github.com/elisescu/tty-share"
+  doi: null
+  supports: "tty-share --readonly, proxy terminates TLS, end-to-end encryption on TODO list, self-hosted proxy possible."
+  verified: true
+  via: "README"
+- id: ES08
+  field: existing-session-sharing-systems
+  title: "Live Share security"
+  url: "https://learn.microsoft.com/en-us/visualstudio/liveshare/reference/security"
+  doi: null
+  supports: "Live Share end-to-end SSH over relay, service limited to auth and discovery, JWT identity claims, remove participant, guest approval, anonymous read-only guests, read-only sessions and terminals, excludeFiles."
+  verified: true
+  via: "full text"
+- id: ES09
+  field: existing-session-sharing-systems
+  title: "Zed channels"
+  url: "https://zed.dev/docs/collaboration/channels"
+  doi: null
+  supports: "Zed channel guests read-only, write access granted for the duration of a call, unsharing disconnects collaborators, terminals not followed."
+  verified: true
+  via: "docs page"
+- id: ES10
+  field: existing-session-sharing-systems
+  title: "Zed FAQ"
+  url: "https://zed.dev/faq"
+  doi: null
+  supports: "Zed collaboration traffic proxied through Zed servers, file contents not persisted, paths and status kept transiently, sign-in required."
+  verified: true
+  via: "docs page"
+- id: ES11
+  field: existing-session-sharing-systems
+  title: "Code With Me, Rider 2025.3"
+  url: "https://www.jetbrains.com/help/rider/2025.3/Code_with_me.html"
+  doi: null
+  supports: "Code With Me permission levels Read-only, Edit files, Full access, Custom, per-guest permissions, permission requests, Remove Guest, ending session disables link."
+  verified: true
+  via: "docs page"
+- id: ES12
+  field: existing-session-sharing-systems
+  title: "Code With Me security FAQ"
+  url: "https://www.jetbrains.com/help/go/2025.3/faq-about-code-with-me-security.html"
+  doi: null
+  supports: "Code With Me TLS 1.3 end-to-end, metadata visible to JetBrains, security code verification, on-premises servers, local logs per participant."
+  verified: true
+  via: "docs page"
+- id: ES13
+  field: existing-session-sharing-systems
+  title: "Code With Me, IntelliJ IDEA"
+  url: "https://www.jetbrains.com/help/idea/code-with-me.html"
+  doi: null
+  supports: "Code With Me plugin not bundled with IntelliJ IDEA as of 2026.1."
+  verified: true
+  via: "docs page"
+- id: ES14
+  field: existing-session-sharing-systems
+  title: "Working collaboratively in a codespace"
+  url: "https://docs.github.com/en/codespaces/developing-in-a-codespace/working-collaboratively-in-a-codespace"
+  doi: null
+  supports: "Codespaces collaboration through Live Share, stop sharing, session ends when starter closes codespace, idle timeout applies to starter only."
+  verified: true
+  via: "docs page"
+- id: ES15
+  field: existing-session-sharing-systems
+  title: "Forwarding ports in your codespace"
+  url: "https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace"
+  doi: null
+  supports: "Codespaces port visibility private, organization, public, organization policy can restrict."
+  verified: true
+  via: "docs page"
+- id: ES16
+  field: existing-session-sharing-systems
+  title: "Codespaces organization audit logs"
+  url: "https://docs.github.com/en/codespaces/managing-codespaces-for-your-organization/reviewing-your-organizations-audit-logs-for-github-codespaces"
+  doi: null
+  supports: "Codespaces organization audit log records who, what and when."
+  verified: true
+  via: "docs page"
+- id: ES17
+  field: existing-session-sharing-systems
+  title: "Warp session sharing"
+  url: "https://docs.warp.dev/agent-platform/local-agents/session-sharing/"
+  doi: null
+  supports: "Warp view and edit access, edit includes agent queries and commands and starting conversations, scrollback uploaded to Warp servers, stop share ends all access, data expires about one week with no earlier delete, sign-in required."
+  verified: true
+  via: "docs page"
+- id: ES18
+  field: existing-session-sharing-systems
+  title: "Warp agent session sharing"
+  url: "https://docs.warp.dev/agent-platform/cloud-agents/agent-session-sharing"
+  doi: null
+  supports: "Warp cloud agent session sharing: same view and edit model, no audit log or attribution described."
+  verified: true
+  via: "docs page"
+- id: ES19
+  field: existing-session-sharing-systems
+  title: "Warp security overview"
+  url: "https://docs.warp.dev/enterprise/security-and-compliance/security-overview"
+  doi: null
+  supports: "Warp security overview: session sharing transmits data, TLS in transit and AES-256 at rest, no session-sharing audit described."
+  verified: true
+  via: "docs page"
+- id: ES20
+  field: existing-session-sharing-systems
+  title: "Jupyter real-time collaboration"
+  url: "https://jupyterlab-realtime-collaboration.readthedocs.io/en/latest/"
+  doi: null
+  supports: "Jupyter RTC has no roles, collaborators get full access, anonymous temporary usernames."
+  verified: true
+  via: "docs page"
+- id: ES21
+  field: existing-session-sharing-systems
+  title: "JupyterHub sharing"
+  url: "https://jupyterhub.readthedocs.io/en/stable/reference/sharing.html"
+  doi: null
+  supports: "JupyterHub 5 shares scoped to one server, share codes expire in one day, revocation by owner or recipient, created_at and exchange_count, no audit log."
+  verified: true
+  via: "docs page"
+- id: ES22
+  field: existing-session-sharing-systems
+  title: "Claude Code Remote Control"
+  url: "https://code.claude.com/docs/en/remote-control"
+  doi: null
+  supports: "Claude Code Remote Control outbound HTTPS only, traffic via Anthropic API over TLS, transcript stored on Anthropic servers, short-lived scoped credentials, Trusted Devices with per-device credential and immediate revocation."
+  verified: true
+  via: "full text"
+- id: ES23
+  field: existing-session-sharing-systems
+  title: "Claude Code cloud sessions"
+  url: "https://code.claude.com/docs/en/claude-code-on-the-web"
+  doi: null
+  supports: "Claude Code cloud sessions: queued message retractable until read, share visibility Private/Team/Public, snapshot view, repository access verification, credential files left out of upload, follow-ups to running sessions."
+  verified: true
+  via: "full text"
+- id: ES24
+  field: existing-session-sharing-systems
+  title: "Claude Code channels"
+  url: "https://code.claude.com/docs/en/channels"
+  doi: null
+  supports: "Claude Code channels: sender allowlist, pairing, permission relay lets allowlisted senders approve tool use, admin channelsEnabled."
+  verified: true
+  via: "full text"
+- id: ES25
+  field: existing-session-sharing-systems
+  title: "Codex cloud"
+  url: "https://learn.chatgpt.com/docs/cloud"
+  doi: null
+  supports: "Codex cloud: tasks run in cloud, published environments shared in Enterprise workspaces, no task sharing described."
+  verified: true
+  via: "docs page"
+- id: ES26
+  field: existing-session-sharing-systems
+  title: "Codex feature request, shared task links"
+  url: "https://community.openai.com/t/new-feture-request-in-codex/1380974"
+  doi: null
+  supports: "Shareable Codex task links requested May 2026 and not released at that date."
+  verified: true
+  via: "forum thread"
+- id: ES27
+  field: existing-session-sharing-systems
+  title: "Devin Local Hands"
+  url: "https://docs.devin.ai/work-with-devin/local-hands"
+  doi: null
+  supports: "Devin Local Hands: pairing code issued to session owner, single use, 10-minute expiry, connecting a machine makes the session private so others cannot steer."
+  verified: true
+  via: "docs page"
+- id: ES28
+  field: existing-session-sharing-systems
+  title: "Cursor Cloud Agents"
+  url: "https://cursor.com/docs/cloud-agents"
+  doi: null
+  supports: "Cursor cloud agents: team view read-only, per-viewer repository access check, team follow-ups enabled by admin, agents run in isolated VMs."
+  verified: true
+  via: "docs page"
+- id: ES29
+  field: existing-session-sharing-systems
+  title: "Cursor forum, team follow-ups"
+  url: "https://forum.cursor.com/t/cursor-cloud-agent-sessions-are-shared-across-users-act-on-behalf/158866"
+  doi: null
+  supports: "Cursor team follow-ups execute with the session creator integration tokens, admin options Disabled, Service accounts only, All."
+  verified: true
+  via: "forum thread"
+- id: ES30
+  field: existing-session-sharing-systems
+  title: "OpenHands organizations"
+  url: "https://docs.openhands.dev/openhands/usage/cloud/organizations/overview"
+  doi: null
+  supports: "OpenHands conversations private to each member by default."
+  verified: true
+  via: "docs page"
+- id: ES31
+  field: existing-session-sharing-systems
+  title: "OpenHands automations"
+  url: "https://docs.openhands.dev/enterprise/automations"
+  doi: null
+  supports: "OpenHands automation conversations read-only for other members, automations run as creator or service account."
+  verified: true
+  via: "docs page"
+- id: ES32
+  field: existing-session-sharing-systems
+  title: "OpenHands shared conversations API"
+  url: "https://docs.openhands.dev/openhands/usage/cloud/api-reference/sharing/batch-get-shared-conversations"
+  doi: null
+  supports: "OpenHands shared conversation read API (GET only)."
+  verified: true
+  via: "docs page"
+- id: ES33
+  field: existing-session-sharing-systems
+  title: "Happy README"
+  url: "https://github.com/slopus/happy"
+  doi: null
+  supports: "Happy: end-to-end encrypted mobile client for Claude Code and Codex, invited colleague can steer."
+  verified: true
+  via: "README"
+- id: ES34
+  field: existing-session-sharing-systems
+  title: "Happy security"
+  url: "https://happy.engineering/docs/security"
+  doi: null
+  supports: "Happy: relay stores encrypted blobs only, master secret on phone, removed machine keeps 14 days of session keys, self-hosting possible."
+  verified: true
+  via: "docs page"
+- id: ES35
+  field: existing-session-sharing-systems
+  title: "VibeTunnel README"
+  url: "https://github.com/amantus-ai/vibetunnel"
+  doi: null
+  supports: "VibeTunnel: browser access to terminals through Tailscale, ngrok, Cloudflare, auth modes, no read-only mode, asciinema recording of all sessions."
+  verified: true
+  via: "README"
+- id: ES36
+  field: existing-session-sharing-systems
+  title: "Claude-Code-Remote README"
+  url: "https://github.com/JessyTsui/Claude-Code-Remote"
+  doi: null
+  supports: "Claude-Code-Remote: commands injected into tmux or PTY from email, Telegram, LINE, sender allowlist, 8-character token, 24-hour timeout."
+  verified: true
+  via: "README"
+- id: ES37
+  field: existing-session-sharing-systems
+  title: "CCBot README"
+  url: "https://github.com/six-ddc/ccbot"
+  doi: null
+  supports: "CCBot: Telegram messages sent to tmux as keystrokes, ALLOWED_USERS allowlist, reads session JSONL."
+  verified: true
+  via: "README"
+- id: ES38
+  field: existing-session-sharing-systems
+  title: "claude-squad README"
+  url: "https://github.com/smtg-ai/claude-squad"
+  doi: null
+  supports: "claude-squad: local tmux agent sessions with git worktrees, no remote sharing."
+  verified: true
+  via: "README"
+- id: ES39
+  field: existing-session-sharing-systems
+  title: "sshx main.rs"
+  url: "https://github.com/ekzhang/sshx/blob/main/crates/sshx/src/main.rs"
+  doi: null
+  supports: "sshx --enable-readers generates separate read-only and writable URLs."
+  verified: true
+  via: "source code"
+- id: ES40
+  field: existing-session-sharing-systems
+  title: "upterm architecture article"
+  url: "https://dev.to/owenthereal/upterm-secure-terminal-sharing-1cmb"
+  doi: null
+  supports: "upterm architecture: host sshd with reverse tunnel to uptermd. Relay readability not stated."
+  verified: true
+  via: "full text"
+- id: ES41
+  field: existing-session-sharing-systems
+  title: "Using Codex cloud, OpenAI Help Center"
+  url: "https://help.openai.com/en/articles/20001545-using-codex-cloud"
+  doi: null
+  supports: "OpenAI help article on Codex cloud. Snippet says Enterprise environment sharing does not give access to another person task. Not opened."
+  verified: false
+  via: "search snippet (HTTP 403)"

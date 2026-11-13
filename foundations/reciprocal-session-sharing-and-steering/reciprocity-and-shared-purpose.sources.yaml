@@ -1,0 +1,265 @@
+# Sources for reciprocity-and-shared-purpose.md
+# Generated 2026-11-12 by the deep-research-foundations lane for the Mia seat.
+# 29 sources. 28 opened on 2026-11-12 (verified: true), 1 not opened (verified: false).
+# "via" says how each was read. A DOI is listed only when Crossref returned the same title for it.
+
+- id: levesque-1990
+  field: reciprocity-and-shared-purpose
+  title: "Levesque, Cohen, Nunes (1990). On Acting Together. AAAI-90."
+  url: https://cse-robotics.engr.tamu.edu/dshell/cs631/papers/Levesque-AAAI90.pdf
+  doi: null
+  supports: "Joint commitment. A team member who privately discovers that the goal is impossible or achieved is left with a goal to make this known to the team (RE2)."
+  verified: true
+  via: "full text (scanned PDF with a text layer)"
+
+- id: cohen-levesque-1991
+  field: reciprocity-and-shared-purpose
+  title: "Cohen, Levesque (1991). Teamwork. Nous 25(4), 487-512."
+  url: https://www.sri.com/publication/teamwork/
+  doi: 10.2307/2216075
+  supports: "A joint activity is performed by individuals sharing specific mental properties. Agents accept the cost of coordinating in return for a division of effort that survives breakdowns."
+  verified: true
+  via: "abstract on the SRI listing. Full text not read."
+
+- id: grosz-kraus-1996
+  field: reciprocity-and-shared-purpose
+  title: "Grosz, Kraus (1996). Collaborative plans for complex group action. Artificial Intelligence 86(2), 269-357."
+  url: https://u.cs.biu.ac.il/~krauss/data/articles/1-s20-0004370295001034-main.pdf
+  doi: 10.1016/0004-3702(95)00103-4
+  supports: "Components of a collaborative plan: mutual belief of a recipe, intentions that the action be done and that collaborators succeed (Fig. 1). Contracting 'is not in and of itself collaborative' and 'does not require reciprocity in this commitment'. The paper states its formalization has the features of Bratman's shared cooperative activity: mutual responsiveness, commitment to the joint activity, commitment to mutual support (RE1, RE14)."
+  verified: true
+  via: "full text (author copy, scanned with a text layer)"
+
+- id: clark-brennan-1991
+  field: reciprocity-and-shared-purpose
+  title: "Clark, Brennan (1991). Grounding in communication. In Resnick, Levine, Teasley (eds.), Perspectives on Socially Shared Cognition, APA."
+  url: "https://web.stanford.edu/~clark/1990s/Clark,%20H.H.%20_%20Brennan,%20S.E.%20_Grounding%20in%20communication_%201991.pdf"
+  doi: 10.1037/10096-006
+  supports: "The grounding criterion. Eight constraints a medium can impose: copresence, visibility, audibility, cotemporality, simultaneity, sequentiality, reviewability, revisability. Grounding costs change with the medium (RE4)."
+  verified: true
+  via: "full text (author copy, scanned with a text layer)"
+
+- id: klein-2004
+  field: reciprocity-and-shared-purpose
+  title: "Klein, Woods, Bradshaw, Hoffman, Feltovich (2004). Ten Challenges for Making Automation a 'Team Player' in Joint Human-Agent Activity. IEEE Intelligent Systems 19(6), 91-95."
+  url: https://www.ihmc.us/wp-content/uploads/2021/04/17.-Team-Players.pdf
+  doi: 10.1109/MIS.2004.74
+  supports: "The Basic Compact, mutual predictability, directability, common ground. A party that intends to drop out must signal it. The Compact includes an expectation of repair. Challenge 7 goal negotiation, challenge 10 cost control. 'No form of automation today or on the horizon can enter fully into the rich forms of Basic Compact that are used among people' (RE2, RE3, RE14, Cautions)."
+  verified: true
+  via: "full text"
+
+- id: gutwin-greenberg-2002
+  field: reciprocity-and-shared-purpose
+  title: "Gutwin, Greenberg (2002). A Descriptive Framework of Workspace Awareness for Real-Time Groupware. Computer Supported Cooperative Work 11(3-4), 411-446."
+  url: https://collablab.northwestern.edu/CollabolabDistro/nucmc/GutwinGreenberg_FrameworkWorkspaceAwareness.pdf
+  doi: 10.1023/A:1021271517844
+  supports: "Definition of workspace awareness. Its elements (presence, identity, authorship, action, intention, artifact, location, gaze, view, reach). Consequential communication and feedthrough. Five uses: management of coupling, simplification of communication, coordination, anticipation, assistance. Reach can exceed view (RE5)."
+  verified: true
+  via: "full text (authors' preprint, which cites itself as 2001. The journal record is 2002.)"
+
+- id: dourish-bellotti-1992
+  field: reciprocity-and-shared-purpose
+  title: "Dourish, Bellotti (1992). Awareness and Coordination in Shared Workspaces. CSCW '92."
+  url: https://www.dourish.com/publications/1992/cscw92-awareness.pdf
+  doi: 10.1145/143457.143468
+  supports: "Awareness as 'an understanding of the activities of others, which provides a context for your own activity'. With informational and role-restrictive mechanisms 'the user who provides the information does not directly benefit'. Shared feedback as the alternative (RE7)."
+  verified: true
+  via: "full text"
+
+- id: erickson-kellogg-2000
+  field: reciprocity-and-shared-purpose
+  title: "Erickson, Kellogg (2000). Social Translucence: An Approach to Designing Systems that Support Social Processes. ACM TOCHI 7(1), 59-83."
+  url: https://collablab.northwestern.edu//CollabolabDistro/nucmc/p59-erickson.pdf
+  doi: 10.1145/344949.345004
+  supports: "Visibility, awareness and accountability. 'I know that you know that I know you are there'. Awareness and accountability 'are not necessarily coupled in the digital realm' (RE6)."
+  verified: true
+  via: "full text"
+
+- id: grudin-1988
+  field: reciprocity-and-shared-purpose
+  title: "Grudin (1988). Why CSCW Applications Fail: Problems in the Design and Evaluation of Organizational Interfaces. CSCW '88."
+  url: "https://web.archive.org/web/2013id_/http://www.cs.uml.edu/~holly/teaching/91550/spring2012/p85-grudin.pdf"
+  doi: 10.1145/62266.62273
+  supports: "'The disparity between those who will benefit from an application and those who must do additional work to support it' (RE7)."
+  verified: true
+  via: "full text (Wayback Machine copy of a course-hosted PDF)"
+
+- id: ostrom-1990
+  field: reciprocity-and-shared-purpose
+  title: "Ostrom (1990). Governing the Commons: The Evolution of Institutions for Collective Action. Cambridge University Press."
+  url: https://www.cambridge.org/core/books/governing-the-commons/7AB7AE11BADA84409C34815CC288CD79
+  doi: 10.1017/CBO9780511807763
+  supports: "The eight design principles for long-enduring commons institutions (RE8). Their wording here is taken from cox-2010."
+  verified: true
+  via: "publisher page. Book text not opened."
+
+- id: cox-2010
+  field: reciprocity-and-shared-purpose
+  title: "Cox, Arnold, Villamayor Tomas (2010). A Review of Design Principles for Community-based Natural Resource Management. Ecology and Society 15(4), 38."
+  url: https://www.ecologyandsociety.org/vol15/iss4/art38/
+  doi: 10.5751/ES-03704-150438
+  supports: "Ostrom's principles as quoted from the 1990 book. Principle 2 as congruence between appropriation and provision rules, read as costs matched to benefits. Principle 4B: monitors accountable to the users. The abstract finds the principles well supported empirically (RE8)."
+  verified: true
+  via: "full text (main.html of the open-access article)"
+
+- id: sahlins-1972
+  field: reciprocity-and-shared-purpose
+  title: "Sahlins (1972). Stone Age Economics. Chapter 5, On the Sociology of Primitive Exchange."
+  url: https://archive.org/details/StoneAgeEconomics_201611
+  doi: null
+  supports: "Generalized, balanced and negative reciprocity, with the quoted definitions. Generalized reciprocity tolerates 'a sustained one-way flow'. In balanced exchange 'social relations hinge on the material flow'. Reciprocity and rank: 'to be generous is to be noble' (RE9, RE14)."
+  verified: true
+  via: "full text (Internet Archive scan of the Routledge Classics 2017 edition)"
+
+- id: mauss-1925
+  field: reciprocity-and-shared-purpose
+  title: "Mauss (1925). The Gift. Expanded edition, selected, annotated and translated by Jane I. Guyer, HAU Books, 2016."
+  url: https://haubooks.org/the-gift/
+  doi: null
+  supports: "The three obligations: to give, to receive, to reciprocate. 'To give is to show one's superiority' (RE10, RE14)."
+  verified: true
+  via: "full text (open-access PDF linked from the publisher page)"
+
+- id: wilson-2008
+  field: reciprocity-and-shared-purpose
+  title: "Wilson (2008). Research Is Ceremony: Indigenous Research Methods. Fernwood Publishing."
+  url: https://fernwoodpublishing.ca/book/research-is-ceremony-shawn-wilson
+  doi: null
+  supports: "The publisher's framing of relational accountability. The private index entries for pp. 77, 78 and 79 were used to check the relayed summaries, and they agree. By the index entry, p. 79 speaks of the relationship formed when a new idea is brought into being and of choosing research topics (Cautions)."
+  verified: true
+  via: "publisher page, and the private source folder's INDEX.md on this host (/src/IAIP/sources/wilson-2008-research-is-ceremony/). The page text for pp. 77 to 79 is not on this host."
+
+- id: wilson-2008-pp32-34
+  field: reciprocity-and-shared-purpose
+  title: "Wilson (2008). Research Is Ceremony, pp. 32-34."
+  url: "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/reciprocal-session-sharing-and-steering-261112/relation.md"
+  doi: null
+  supports: "Axiology asks what part of reality is worth finding out, what it is ethical to do to gain the knowledge, and what the knowledge will be used for. Wilson writes as a storyteller, and listeners filter the story through their own experience (RE11)."
+  verified: true
+  via: "Wilson 2008, pp. 32-34, via Guillaume's photographed pages distilled by Iggy, 2026-11-12. Photographed pages relayed. Nothing is quoted beyond what relation.md quotes."
+
+- id: wilson-2008-pp77-79
+  field: reciprocity-and-shared-purpose
+  title: "Wilson (2008). Research Is Ceremony, pp. 77-79."
+  url: "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/reciprocal-session-sharing-and-steering-261112/relation.md"
+  doi: null
+  supports: "p. 77: an Indigenous axiology is built on relational accountability. Respect, reciprocity and responsibility are Cora Weber-Pillwax's three R's as Wilson presents them. The researcher's questions include role, responsibility, obligations and what is given back. p. 78: Cora restores the relationship, not only the translation. p. 79: a new relationship respects the others around it, and both sides share the power or one gains at the other's expense (RE11, RE14, the table, the design section)."
+  verified: true
+  via: "Wilson 2008, p. 77, via Iggy's summary of Guillaume's photographed pages, 2026-11-12, and Wilson 2008, pp. 78-79, via Iggy's summary of Guillaume's photographed pages, 2026-11-12. Summaries, not quotations."
+
+- id: kovach-2009
+  field: reciprocity-and-shared-purpose
+  title: "Kovach (2009). Indigenous Methodologies: Characteristics, Conversations, and Contexts. University of Toronto Press."
+  url: null
+  doi: null
+  supports: "Ethics and reciprocity as part of method. Stated here only as brown-2012 reports it (RE12)."
+  verified: false
+  via: "not opened. The publisher page returned HTTP 403. Read through brown-2012."
+
+- id: brown-2012
+  field: reciprocity-and-shared-purpose
+  title: "Brown (2012). Book review of Kovach, Indigenous Methodologies. Canadian Journal of Nursing Research 44(2), 163-166."
+  url: https://cjnr.archive.mcgill.ca/article/view/2356/2350
+  doi: null
+  supports: "Kovach describes the relational context and reciprocity of relationship as foundational to sampling and analysis. Chapter 8 treats Indigenous research ethics as integral to methodology, reminds the reader that protocol documents are guidelines, and describes the 'giving back' ethic in Cree tradition (RE12)."
+  verified: true
+  via: "full text"
+
+- id: kuokkanen-2007-book
+  field: reciprocity-and-shared-purpose
+  title: "Kuokkanen (2007). Reshaping the University: Responsibility, Indigenous Epistemes, and the Logic of the Gift. UBC Press."
+  url: https://www.ubcpress.ca/reshaping-the-university
+  doi: 10.59962/9780774855693
+  supports: "The book proposes a logic grounded in principles central to indigenous philosophies. Chapters include 'The Gift' and 'Hospitality and the Logic of the Gift in the Academy'."
+  verified: true
+  via: "publisher page. Chapters not opened. Her wording is taken from kuokkanen-2007-article."
+
+- id: kuokkanen-2007-article
+  field: reciprocity-and-shared-purpose
+  title: "Kuokkanen (2007). The Responsibility of the Academy: A Call for Doing Homework. Journal of Curriculum Theorizing, Summer 2007, from p. 75."
+  url: https://rauna.net/wp-content/uploads/2007/10/journalcurrst.pdf
+  doi: null
+  supports: "'The gift is the manifestation of reciprocity with and responsibility toward others, whether other human beings or the natural environment.' The logic of the gift is set against a market-driven exchange paradigm (Canonical concepts)."
+  verified: true
+  via: "full text (author-hosted PDF)"
+
+- id: kimmerer-2013
+  field: reciprocity-and-shared-purpose
+  title: "Kimmerer (2013). Braiding Sweetgrass: Indigenous Wisdom, Scientific Knowledge and the Teachings of Plants. Milkweed Editions."
+  url: https://milkweed.org/book/braiding-sweetgrass
+  doi: null
+  supports: "The book's theme of a reciprocal relationship with the rest of the living world. The Honorable Harvest list is cited from kimmerer-2015 (RE10)."
+  verified: true
+  via: "publisher page. The chapter was not opened."
+
+- id: kimmerer-2015
+  field: reciprocity-and-shared-purpose
+  title: "Kimmerer. The Honorable Harvest: Lessons From an Indigenous Tradition of Giving Thanks. YES! Magazine (the syndication link dates it 2015-11-26)."
+  url: https://www.dailygood.org/story/1566/the-honorable-harvest-lessons-from-an-indigenous-tradition-of-giving-thanks-robin-wall-kimmerer/
+  doi: null
+  supports: "The protocol 'is not written down, but if it were, it would look something like this'. The list includes 'Ask permission of the ones whose lives you seek. Abide by the answer.', 'Take only that which is given to you.' and 'Reciprocate the gift.' It is 'a covenant of reciprocity between humans and the land' (RE10, RE14, Cautions)."
+  verified: true
+  via: "full text of the DailyGood syndicated copy. The YES! Magazine page returned HTTP 403."
+
+- id: kirkness-barnhardt-1991
+  field: reciprocity-and-shared-purpose
+  title: "Kirkness, Barnhardt (1991). First Nations and Higher Education: The Four R's - Respect, Relevance, Reciprocity, Responsibility. Journal of American Indian Education 30(3), 1-15."
+  url: https://www.uaf.edu/ankn/publications/collective-works-of-ray-b/Four-Rs-2nd-Ed.pdf
+  doi: null
+  supports: "The Four R's are theirs. Reciprocity as teaching and learning made 'two-way processes', with the institution making itself accessible and 'vulnerable' (RE12, Cautions)."
+  verified: true
+  via: "full text (2001 republication in Knowledge Across Cultures)"
+
+- id: tcps2-ch9
+  field: reciprocity-and-shared-purpose
+  title: "Tri-Council Policy Statement: Ethical Conduct for Research Involving Humans, TCPS 2 (2022). Chapter 9, Research Involving the First Nations, Inuit and Metis Peoples of Canada."
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter9-chapitre9.html
+  doi: null
+  supports: "Reciprocity as 'the obligation to give something back in return for gifts received'. Article 9.13: research should benefit the participating community, for example 'training, local hiring, recognition of contributors, return of results' (RE12)."
+  verified: true
+  via: "full text (official page)"
+
+- id: care-2020
+  field: reciprocity-and-shared-purpose
+  title: "Carroll et al. (2020). The CARE Principles for Indigenous Data Governance. Data Science Journal 19, 43."
+  url: https://datascience.codata.org/articles/10.5334/dsj-2020-043
+  doi: 10.5334/dsj-2020-043
+  supports: "Collective benefit, authority to control, responsibility, ethics (RE12, RE14)."
+  verified: true
+  via: "full text"
+
+- id: bartlett-2012
+  field: reciprocity-and-shared-purpose
+  title: "Bartlett, Marshall, Marshall (2012). Two-Eyed Seeing and other lessons learned within a co-learning journey of bringing together indigenous and mainstream knowledges and ways of knowing. Journal of Environmental Studies and Sciences 2(4), 331-340."
+  url: https://ideas.repec.org/a/spr/jenvss/v2y2012i4p331-340.html
+  doi: 10.1007/s13412-012-0086-8
+  supports: "Two-Eyed Seeing as the guiding lesson of a co-learning journey between Indigenous and mainstream knowledges (Cautions)."
+  verified: true
+  via: "abstract (RePEc record). Full text is restricted."
+
+- id: ep556-foundation
+  field: reciprocity-and-shared-purpose
+  title: "Episode 556, A Save Becomes an Event: Relationality, and the Reciprocity It Owes. Deep-research foundation."
+  url: "/srv/miadi/episodes/miadi-chronicle/2026-10-15-episode-556-a-save-becomes-an-event-relationality-and-the-reciprocity-it-owes/foundations/deep-research-foundation.md"
+  doi: null
+  supports: "What is given must be witnessed, and what is owed must be said. No community was asked. Attribution care for Wilson (RE11, Cautions)."
+  verified: true
+  via: "local file, read whole. The episode has no README.md."
+
+- id: delegation-packet
+  field: reciprocity-and-shared-purpose
+  title: "Delegation and Adjustable Autonomy, foundations packet (2026-10-08)."
+  url: "/a/src/Miadi-18/foundations/delegation-and-adjustable-autonomy/README.md"
+  doi: null
+  supports: "Delegation, help levels, transfer of control and intention commitment, which this field does not repeat."
+  verified: true
+  via: "local file, read whole"
+
+- id: relation-261112
+  field: reciprocity-and-shared-purpose
+  title: "Staging folder reciprocal-session-sharing-and-steering-261112: relation.md, current-reality.md, iggy-exchange-261112.md."
+  url: "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/reciprocal-session-sharing-and-steering-261112/"
+  doi: null
+  supports: "The definition of the relation and its description, QR1 to QR10, the four proposed commitments of shared power. The delivery states, the plain-text ledger and steer texts on the connector host. Q1 to Q12, P1 to P7, D1 and D2 (RE2, RE13, the design section)."
+  verified: true
+  via: "local files, read on 2026-11-12. relation.md was read at its state after the Wilson pages were added."

@@ -1,0 +1,1353 @@
+meta:
+  packet: reciprocal-session-sharing-and-steering
+  address: miadi-foundation:reciprocal-session-sharing-and-steering
+  generated: '2026-11-12'
+  method: deep-research-foundations
+  verification_status: mixed
+  note: Merged from the five lane ledgers beside each field file. Ids are each lane's own and are prefixed here with the field
+    to keep them unique.
+  counts:
+    sources: 149
+    verified: 146
+    unverified: 3
+sources:
+- id: existing-session-sharing-systems:LP1
+  field: existing-session-sharing-systems
+  title: 'Field: AI-Native Terminal Multiplexing'
+  url: /a/src/Miadi-18/foundations/ai-native-terminal-multiplexer-integration-layer/field.md
+  doi: null
+  supports: Prior packet naming upterm reverse-SSH tunnelling as the Tide collaboration path. Not repeated here.
+  verified: true
+  via: full text
+- id: existing-session-sharing-systems:LP2
+  field: existing-session-sharing-systems
+  title: Terminal Multiplexing and Session Persistence
+  url: /a/src/Miadi-18/foundations/terminal-workspace-orchestration/terminal-multiplexing-and-session-persistence.md
+  doi: null
+  supports: Prior packet covering tmux grouped sessions as local observer and controller modes. Not repeated here.
+  verified: true
+  via: full text
+- id: existing-session-sharing-systems:ES01
+  field: existing-session-sharing-systems
+  title: tmate README
+  url: https://github.com/tmate-io/tmate
+  doi: null
+  supports: tmate public servers shut down July 2025. Self-hosted tmate-ssh-server is the remaining path.
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES02
+  field: existing-session-sharing-systems
+  title: tmate-ssh-server source
+  url: https://github.com/tmate-io/tmate-ssh-server
+  doi: null
+  supports: tmate read-only token is an ro- alias of the session. Server rebuilds panes and marks read-only clients, so the
+    relay handles plaintext.
+  verified: true
+  via: source code
+- id: existing-session-sharing-systems:ES03
+  field: existing-session-sharing-systems
+  title: upterm README
+  url: https://github.com/owenthereal/upterm
+  doi: null
+  supports: upterm --read-only, authorized keys and provider:username, host approval of guest requests with 60 s expiry, stop
+    session, flags change on restart, session records kept 7 days, relay readability not stated.
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES04
+  field: existing-session-sharing-systems
+  title: sshx README
+  url: https://github.com/ekzhang/sshx
+  doi: null
+  supports: sshx end-to-end encryption with Argon2 and AES. Self-hosting not supported.
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES05
+  field: existing-session-sharing-systems
+  title: sshx controller.rs
+  url: https://github.com/ekzhang/sshx/blob/main/crates/sshx/src/controller.rs
+  doi: null
+  supports: sshx encryption key placed in URL fragment. Separate write password with server-side verifier for writable links.
+  verified: true
+  via: source code
+- id: existing-session-sharing-systems:ES06
+  field: existing-session-sharing-systems
+  title: sshx.io
+  url: https://sshx.io/
+  doi: null
+  supports: sshx states the server never sees what is typed. Access by link.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES07
+  field: existing-session-sharing-systems
+  title: tty-share README
+  url: https://github.com/elisescu/tty-share
+  doi: null
+  supports: tty-share --readonly, proxy terminates TLS, end-to-end encryption on TODO list, self-hosted proxy possible.
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES08
+  field: existing-session-sharing-systems
+  title: Live Share security
+  url: https://learn.microsoft.com/en-us/visualstudio/liveshare/reference/security
+  doi: null
+  supports: Live Share end-to-end SSH over relay, service limited to auth and discovery, JWT identity claims, remove participant,
+    guest approval, anonymous read-only guests, read-only sessions and terminals, excludeFiles.
+  verified: true
+  via: full text
+- id: existing-session-sharing-systems:ES09
+  field: existing-session-sharing-systems
+  title: Zed channels
+  url: https://zed.dev/docs/collaboration/channels
+  doi: null
+  supports: Zed channel guests read-only, write access granted for the duration of a call, unsharing disconnects collaborators,
+    terminals not followed.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES10
+  field: existing-session-sharing-systems
+  title: Zed FAQ
+  url: https://zed.dev/faq
+  doi: null
+  supports: Zed collaboration traffic proxied through Zed servers, file contents not persisted, paths and status kept transiently,
+    sign-in required.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES11
+  field: existing-session-sharing-systems
+  title: Code With Me, Rider 2025.3
+  url: https://www.jetbrains.com/help/rider/2025.3/Code_with_me.html
+  doi: null
+  supports: Code With Me permission levels Read-only, Edit files, Full access, Custom, per-guest permissions, permission requests,
+    Remove Guest, ending session disables link.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES12
+  field: existing-session-sharing-systems
+  title: Code With Me security FAQ
+  url: https://www.jetbrains.com/help/go/2025.3/faq-about-code-with-me-security.html
+  doi: null
+  supports: Code With Me TLS 1.3 end-to-end, metadata visible to JetBrains, security code verification, on-premises servers,
+    local logs per participant.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES13
+  field: existing-session-sharing-systems
+  title: Code With Me, IntelliJ IDEA
+  url: https://www.jetbrains.com/help/idea/code-with-me.html
+  doi: null
+  supports: Code With Me plugin not bundled with IntelliJ IDEA as of 2026.1.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES14
+  field: existing-session-sharing-systems
+  title: Working collaboratively in a codespace
+  url: https://docs.github.com/en/codespaces/developing-in-a-codespace/working-collaboratively-in-a-codespace
+  doi: null
+  supports: Codespaces collaboration through Live Share, stop sharing, session ends when starter closes codespace, idle timeout
+    applies to starter only.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES15
+  field: existing-session-sharing-systems
+  title: Forwarding ports in your codespace
+  url: https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace
+  doi: null
+  supports: Codespaces port visibility private, organization, public, organization policy can restrict.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES16
+  field: existing-session-sharing-systems
+  title: Codespaces organization audit logs
+  url: https://docs.github.com/en/codespaces/managing-codespaces-for-your-organization/reviewing-your-organizations-audit-logs-for-github-codespaces
+  doi: null
+  supports: Codespaces organization audit log records who, what and when.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES17
+  field: existing-session-sharing-systems
+  title: Warp session sharing
+  url: https://docs.warp.dev/agent-platform/local-agents/session-sharing/
+  doi: null
+  supports: Warp view and edit access, edit includes agent queries and commands and starting conversations, scrollback uploaded
+    to Warp servers, stop share ends all access, data expires about one week with no earlier delete, sign-in required.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES18
+  field: existing-session-sharing-systems
+  title: Warp agent session sharing
+  url: https://docs.warp.dev/agent-platform/cloud-agents/agent-session-sharing
+  doi: null
+  supports: 'Warp cloud agent session sharing: same view and edit model, no audit log or attribution described.'
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES19
+  field: existing-session-sharing-systems
+  title: Warp security overview
+  url: https://docs.warp.dev/enterprise/security-and-compliance/security-overview
+  doi: null
+  supports: 'Warp security overview: session sharing transmits data, TLS in transit and AES-256 at rest, no session-sharing
+    audit described.'
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES20
+  field: existing-session-sharing-systems
+  title: Jupyter real-time collaboration
+  url: https://jupyterlab-realtime-collaboration.readthedocs.io/en/latest/
+  doi: null
+  supports: Jupyter RTC has no roles, collaborators get full access, anonymous temporary usernames.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES21
+  field: existing-session-sharing-systems
+  title: JupyterHub sharing
+  url: https://jupyterhub.readthedocs.io/en/stable/reference/sharing.html
+  doi: null
+  supports: JupyterHub 5 shares scoped to one server, share codes expire in one day, revocation by owner or recipient, created_at
+    and exchange_count, no audit log.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES22
+  field: existing-session-sharing-systems
+  title: Claude Code Remote Control
+  url: https://code.claude.com/docs/en/remote-control
+  doi: null
+  supports: Claude Code Remote Control outbound HTTPS only, traffic via Anthropic API over TLS, transcript stored on Anthropic
+    servers, short-lived scoped credentials, Trusted Devices with per-device credential and immediate revocation.
+  verified: true
+  via: full text
+- id: existing-session-sharing-systems:ES23
+  field: existing-session-sharing-systems
+  title: Claude Code cloud sessions
+  url: https://code.claude.com/docs/en/claude-code-on-the-web
+  doi: null
+  supports: 'Claude Code cloud sessions: queued message retractable until read, share visibility Private/Team/Public, snapshot
+    view, repository access verification, credential files left out of upload, follow-ups to running sessions.'
+  verified: true
+  via: full text
+- id: existing-session-sharing-systems:ES24
+  field: existing-session-sharing-systems
+  title: Claude Code channels
+  url: https://code.claude.com/docs/en/channels
+  doi: null
+  supports: 'Claude Code channels: sender allowlist, pairing, permission relay lets allowlisted senders approve tool use,
+    admin channelsEnabled.'
+  verified: true
+  via: full text
+- id: existing-session-sharing-systems:ES25
+  field: existing-session-sharing-systems
+  title: Codex cloud
+  url: https://learn.chatgpt.com/docs/cloud
+  doi: null
+  supports: 'Codex cloud: tasks run in cloud, published environments shared in Enterprise workspaces, no task sharing described.'
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES26
+  field: existing-session-sharing-systems
+  title: Codex feature request, shared task links
+  url: https://community.openai.com/t/new-feture-request-in-codex/1380974
+  doi: null
+  supports: Shareable Codex task links requested May 2026 and not released at that date.
+  verified: true
+  via: forum thread
+- id: existing-session-sharing-systems:ES27
+  field: existing-session-sharing-systems
+  title: Devin Local Hands
+  url: https://docs.devin.ai/work-with-devin/local-hands
+  doi: null
+  supports: 'Devin Local Hands: pairing code issued to session owner, single use, 10-minute expiry, connecting a machine makes
+    the session private so others cannot steer.'
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES28
+  field: existing-session-sharing-systems
+  title: Cursor Cloud Agents
+  url: https://cursor.com/docs/cloud-agents
+  doi: null
+  supports: 'Cursor cloud agents: team view read-only, per-viewer repository access check, team follow-ups enabled by admin,
+    agents run in isolated VMs.'
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES29
+  field: existing-session-sharing-systems
+  title: Cursor forum, team follow-ups
+  url: https://forum.cursor.com/t/cursor-cloud-agent-sessions-are-shared-across-users-act-on-behalf/158866
+  doi: null
+  supports: Cursor team follow-ups execute with the session creator integration tokens, admin options Disabled, Service accounts
+    only, All.
+  verified: true
+  via: forum thread
+- id: existing-session-sharing-systems:ES30
+  field: existing-session-sharing-systems
+  title: OpenHands organizations
+  url: https://docs.openhands.dev/openhands/usage/cloud/organizations/overview
+  doi: null
+  supports: OpenHands conversations private to each member by default.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES31
+  field: existing-session-sharing-systems
+  title: OpenHands automations
+  url: https://docs.openhands.dev/enterprise/automations
+  doi: null
+  supports: OpenHands automation conversations read-only for other members, automations run as creator or service account.
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES32
+  field: existing-session-sharing-systems
+  title: OpenHands shared conversations API
+  url: https://docs.openhands.dev/openhands/usage/cloud/api-reference/sharing/batch-get-shared-conversations
+  doi: null
+  supports: OpenHands shared conversation read API (GET only).
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES33
+  field: existing-session-sharing-systems
+  title: Happy README
+  url: https://github.com/slopus/happy
+  doi: null
+  supports: 'Happy: end-to-end encrypted mobile client for Claude Code and Codex, invited colleague can steer.'
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES34
+  field: existing-session-sharing-systems
+  title: Happy security
+  url: https://happy.engineering/docs/security
+  doi: null
+  supports: 'Happy: relay stores encrypted blobs only, master secret on phone, removed machine keeps 14 days of session keys,
+    self-hosting possible.'
+  verified: true
+  via: docs page
+- id: existing-session-sharing-systems:ES35
+  field: existing-session-sharing-systems
+  title: VibeTunnel README
+  url: https://github.com/amantus-ai/vibetunnel
+  doi: null
+  supports: 'VibeTunnel: browser access to terminals through Tailscale, ngrok, Cloudflare, auth modes, no read-only mode,
+    asciinema recording of all sessions.'
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES36
+  field: existing-session-sharing-systems
+  title: Claude-Code-Remote README
+  url: https://github.com/JessyTsui/Claude-Code-Remote
+  doi: null
+  supports: 'Claude-Code-Remote: commands injected into tmux or PTY from email, Telegram, LINE, sender allowlist, 8-character
+    token, 24-hour timeout.'
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES37
+  field: existing-session-sharing-systems
+  title: CCBot README
+  url: https://github.com/six-ddc/ccbot
+  doi: null
+  supports: 'CCBot: Telegram messages sent to tmux as keystrokes, ALLOWED_USERS allowlist, reads session JSONL.'
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES38
+  field: existing-session-sharing-systems
+  title: claude-squad README
+  url: https://github.com/smtg-ai/claude-squad
+  doi: null
+  supports: 'claude-squad: local tmux agent sessions with git worktrees, no remote sharing.'
+  verified: true
+  via: README
+- id: existing-session-sharing-systems:ES39
+  field: existing-session-sharing-systems
+  title: sshx main.rs
+  url: https://github.com/ekzhang/sshx/blob/main/crates/sshx/src/main.rs
+  doi: null
+  supports: sshx --enable-readers generates separate read-only and writable URLs.
+  verified: true
+  via: source code
+- id: existing-session-sharing-systems:ES40
+  field: existing-session-sharing-systems
+  title: upterm architecture article
+  url: https://dev.to/owenthereal/upterm-secure-terminal-sharing-1cmb
+  doi: null
+  supports: 'upterm architecture: host sshd with reverse tunnel to uptermd. Relay readability not stated.'
+  verified: true
+  via: full text
+- id: existing-session-sharing-systems:ES41
+  field: existing-session-sharing-systems
+  title: Using Codex cloud, OpenAI Help Center
+  url: https://help.openai.com/en/articles/20001545-using-codex-cloud
+  doi: null
+  supports: OpenAI help article on Codex cloud. Snippet says Enterprise environment sharing does not give access to another
+    person task. Not opened.
+  verified: false
+  via: search snippet (HTTP 403)
+- id: delegated-authorization-and-agent-identity:AZ-S1
+  field: delegated-authorization-and-agent-identity
+  title: 'Miller, M. S. (2006). Robust Composition: Towards a Unified Approach to Access Control and Concurrency Control.
+    PhD thesis, Johns Hopkins University'
+  url: https://lispmeister.github.io/file/2011/06/6365052-robust-composition-mark.s.miller-thesis.pdf
+  doi: null
+  supports: Permission versus authority, attenuation by interposed access abstractions, capabilities give no revocation by
+    themselves, Redell's caretaker as selective revocation (AZ3, cautions)
+  verified: true
+  via: full text, sections 2.2 and 9.3 read from a hosted copy of the thesis PDF
+- id: delegated-authorization-and-agent-identity:AZ-S2
+  field: delegated-authorization-and-agent-identity
+  title: Hardy, N. (1988). The Confused Deputy (or why capabilities might have been invented). ACM SIGOPS Operating Systems
+    Review 22(4), 36-38
+  url: https://www.cs.utexas.edu/~witchel/S25-380L/papers/hardy88confused.pdf
+  doi: null
+  supports: A program applying its own authority to a name a requester supplied, and the capability remedy (AZ4)
+  verified: true
+  via: full text (course-hosted PDF), volume and pages from a bibliographic listing
+- id: delegated-authorization-and-agent-identity:AZ-S3
+  field: delegated-authorization-and-agent-identity
+  title: 'Birgisson, A., Politz, J. G., Erlingsson, U., Taly, A., Vrable, M., Lentczner, M. (2014). Macaroons: Cookies with
+    Contextual Caveats for Decentralized Authorization in the Cloud. NDSS 2014'
+  url: https://www.ndss-symposium.org/wp-content/uploads/2017/09/04_3_1.pdf
+  doi: 10.14722/ndss.2014.23212
+  supports: Holder attenuation by chained HMAC caveats, third-party caveats with fresh discharges, four revocation strategies,
+    bearer nature (AZ5, AZ6, Q4 two-discharge design)
+  verified: true
+  via: full text, abstract and section II read, DOI taken from the NDSS listing
+- id: delegated-authorization-and-agent-identity:AZ-S4
+  field: delegated-authorization-and-agent-identity
+  title: Biscuit specification
+  url: https://doc.biscuitsec.org/reference/specifications
+  doi: null
+  supports: Public-key signed blocks, offline attenuation that cannot add rights, Datalog checks, per-block revocation ids
+    checked against lists the authorizer supplies (AZ5)
+  verified: true
+  via: docs page
+- id: delegated-authorization-and-agent-identity:AZ-S5
+  field: delegated-authorization-and-agent-identity
+  title: UCAN specification v1.0.0
+  url: https://github.com/ucan-wg/spec
+  doi: null
+  supports: Delegation versus invocation, each delegation restates or attenuates, signed invocation with unique id against
+    replay (concepts, steer as invocation)
+  verified: true
+  via: spec text in repository README
+- id: delegated-authorization-and-agent-identity:AZ-S6
+  field: delegated-authorization-and-agent-identity
+  title: UCAN Revocation v1.0.0-rc.1
+  url: https://github.com/ucan-wg/revocation
+  doi: null
+  supports: Issuer in the proof chain may revoke and may delegate that power, eventual consistency, bounded confirmation only
+    at the agent controlling the resource, irreversible revocations kept until expiry (AZ6, AZ7, P5, Q4)
+  verified: true
+  via: spec text in repository README, release candidate
+- id: delegated-authorization-and-agent-identity:AZ-S7
+  field: delegated-authorization-and-agent-identity
+  title: Authorization Capabilities (ZCAP) v0.4.0, W3C Credentials Community Group draft
+  url: https://w3c-ccg.github.io/zcap-spec/v0.4.0/
+  doi: null
+  supports: Delegated capabilities must expire and be no less restrictive than the parent, verifiers store revoked zcaps until
+    expiry and should reject expiries beyond three months (AZ5, AZ7)
+  verified: true
+  via: spec text, draft with no publication date shown
+- id: delegated-authorization-and-agent-identity:AZ-S8
+  field: delegated-authorization-and-agent-identity
+  title: RFC 8693, OAuth 2.0 Token Exchange
+  url: https://www.rfc-editor.org/rfc/rfc8693.html
+  doi: null
+  supports: Delegation versus impersonation, act claim with nested prior actors excluded from access control, may_act naming
+    who may act (AZ1, AZ2)
+  verified: true
+  via: RFC text, sections 1.1, 4.1 and 4.4
+- id: delegated-authorization-and-agent-identity:AZ-S9
+  field: delegated-authorization-and-agent-identity
+  title: RFC 9396, OAuth 2.0 Rich Authorization Requests
+  url: https://www.rfc-editor.org/rfc/rfc9396.html
+  doi: null
+  supports: Typed authorization_details with locations, actions, identifier and privileges, partial grants, no standard comparison
+    of details (AZ8)
+  verified: true
+  via: RFC text
+- id: delegated-authorization-and-agent-identity:AZ-S10
+  field: delegated-authorization-and-agent-identity
+  title: RFC 9635, Grant Negotiation and Authorization Protocol (GNAP)
+  url: https://www.rfc-editor.org/rfc/rfc9635.html
+  doi: null
+  supports: Grant as a managed object, modification returns to processing, end user distinct from resource owner, key-bound
+    tokens rotated under a grant (AZ9, P4)
+  verified: true
+  via: RFC text, first 100,000 of about 490,000 characters
+- id: delegated-authorization-and-agent-identity:AZ-S11
+  field: delegated-authorization-and-agent-identity
+  title: Model Context Protocol specification 2026-07-28, Authorization
+  url: https://modelcontextprotocol.io/specification/latest/basic/authorization
+  doi: null
+  supports: MCP server as resource server, audience validation, no token passthrough, insufficient_scope step-up and scope
+    hierarchies, dynamic client registration deprecated (AZ4, AZ13)
+  verified: true
+  via: docs page, latest resolved to 2026-07-28
+- id: delegated-authorization-and-agent-identity:AZ-S12
+  field: delegated-authorization-and-agent-identity
+  title: Model Context Protocol specification 2026-07-28, Authorization Security Considerations
+  url: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations
+  doi: null
+  supports: Token audience binding, confused deputy for proxy servers, upstream tokens are separate, short-lived access tokens
+    recommended (AZ4)
+  verified: true
+  via: docs page
+- id: delegated-authorization-and-agent-identity:AZ-S13
+  field: delegated-authorization-and-agent-identity
+  title: RFC 7009, OAuth 2.0 Token Revocation
+  url: https://www.rfc-editor.org/rfc/rfc7009.html
+  doi: null
+  supports: Declared propagation delay, self-contained tokens need non-standard backend interaction, short-lived tokens as
+    mitigation (AZ6)
+  verified: true
+  via: RFC text
+- id: delegated-authorization-and-agent-identity:AZ-S14
+  field: delegated-authorization-and-agent-identity
+  title: RFC 7662, OAuth 2.0 Token Introspection
+  url: https://www.rfc-editor.org/rfc/rfc7662.html
+  doi: null
+  supports: Caching introspection answers leaves a window in which a revoked token is accepted (AZ6)
+  verified: true
+  via: RFC text
+- id: delegated-authorization-and-agent-identity:AZ-S15
+  field: delegated-authorization-and-agent-identity
+  title: RFC 9449, OAuth 2.0 Demonstrating Proof of Possession (DPoP)
+  url: https://www.rfc-editor.org/rfc/rfc9449.html
+  doi: null
+  supports: Sender-constrained tokens bound to a public key through cnf and jkt (grant item 7)
+  verified: true
+  via: RFC text, first 100,000 of about 107,000 characters
+- id: delegated-authorization-and-agent-identity:AZ-S16
+  field: delegated-authorization-and-agent-identity
+  title: OpenID Continuous Access Evaluation Profile 1.0
+  url: https://openid.net/specs/openid-caep-1_0-final.html
+  doi: null
+  supports: Pushed session-revoked, token-claims-change and credential-change events with no receiver deadline (AZ6)
+  verified: true
+  via: spec text dated 29 August 2025, final status read from the URL
+- id: delegated-authorization-and-agent-identity:AZ-S17
+  field: delegated-authorization-and-agent-identity
+  title: draft-ietf-oauth-transaction-tokens-11, Transaction Tokens
+  url: https://datatracker.ietf.org/doc/html/draft-ietf-oauth-transaction-tokens
+  doi: null
+  supports: Short-lived token bound to one transaction, narrow scope, immutable tctx, valid only inside its trust domain (AZ10,
+    grant item 4)
+  verified: true
+  via: draft text, revision 11 dated 30 July 2026
+- id: delegated-authorization-and-agent-identity:AZ-S18
+  field: delegated-authorization-and-agent-identity
+  title: draft-ietf-oauth-identity-chaining-17, OAuth Identity and Authorization Chaining Across Domains
+  url: https://datatracker.ietf.org/doc/html/draft-ietf-oauth-identity-chaining
+  doi: null
+  supports: Cross-domain access by token exchange then JWT grant, scopes may only narrow (Q5, QAZ7)
+  verified: true
+  via: draft text, revision 17 dated 19 July 2026
+- id: delegated-authorization-and-agent-identity:AZ-S19
+  field: delegated-authorization-and-agent-identity
+  title: SPIFFE Concepts
+  url: https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/
+  doi: null
+  supports: SPIFFE ID within a trust domain, short-lived rotated SVIDs, a workload may span many nodes, granularity varies
+    by context (AZ12, Q5)
+  verified: true
+  via: docs page
+- id: delegated-authorization-and-agent-identity:AZ-S20
+  field: delegated-authorization-and-agent-identity
+  title: draft-ietf-wimse-aims-01, AI Identity Management System (replaces draft-klrc-aiagent-auth)
+  url: https://datatracker.ietf.org/doc/html/draft-ietf-wimse-aims
+  doi: null
+  supports: Exactly one WIMSE identifier per agent, never reassigned, expiring credentials, static keys an antipattern, model
+    has no access to credentials, mission translation out of scope, transaction tokens not reusable after details change (AZ10,
+    AZ11, AZ12)
+  verified: true
+  via: draft text, revision 01 dated 2 November 2026
+- id: delegated-authorization-and-agent-identity:AZ-S21
+  field: delegated-authorization-and-agent-identity
+  title: South, T. et al. (2025). Identity Management for Agentic AI. OpenID Foundation whitepaper, arXiv:2510.25819
+  url: https://arxiv.org/abs/2510.25819
+  doi: null
+  supports: sub and act as two identities, per-instance identifiers, no protocol for shared agents, no immediate revocation
+    down offline token chains (AZ1, AZ12)
+  verified: true
+  via: full text HTML (arxiv.org/html/2510.25819v1), first 100,000 of about 114,000 characters
+- id: delegated-authorization-and-agent-identity:AZ-S22
+  field: delegated-authorization-and-agent-identity
+  title: South, T., Marro, S., Hardjono, T., Mahari, R., Whitney, C. D., Greenwood, D., Chan, A., Pentland, A. (2025). Authenticated
+    Delegation and Authorized AI Agents. arXiv:2501.09674
+  url: https://arxiv.org/abs/2501.09674
+  doi: null
+  supports: Natural-language permissions translated into auditable access control configurations, no standard for it (AZ11)
+  verified: true
+  via: abstract
+- id: delegated-authorization-and-agent-identity:AZ-S23
+  field: delegated-authorization-and-agent-identity
+  title: 'draft-oauth-ai-agents-on-behalf-of-user-02, OAuth 2.0 Extension: On-Behalf-Of User Authorization for AI Agents'
+  url: https://www.ietf.org/archive/id/draft-oauth-ai-agents-on-behalf-of-user-02.html
+  doi: null
+  supports: Consent names the requested_actor, code bound to user, client and actor, token carries sub and act.sub (AZ1, AZ2)
+  verified: true
+  via: draft text, revision 02 dated 26 August 2025, expired 27 February 2026
+- id: delegated-authorization-and-agent-identity:AZ-S24
+  field: delegated-authorization-and-agent-identity
+  title: RFC 8707, Resource Indicators for OAuth 2.0
+  url: https://www.rfc-editor.org/rfc/rfc8707.html
+  doi: null
+  supports: Audience restriction so a token for one resource cannot be used at another (grant item 7)
+  verified: true
+  via: RFC text
+- id: delegated-authorization-and-agent-identity:AZ-S25
+  field: delegated-authorization-and-agent-identity
+  title: Miadi Factory connector tool descriptions for request_session_steer and revoke_session_steering (jgwill/Miadi#893,
+    jgwill/Miadi#930)
+  url: null
+  doi: null
+  supports: Today's steer is bound to an approved run_request and session, its instruction is not new authority, revoke stops
+    queued steers and cannot take back a read correction (AZ7, P1, P2, P5)
+  verified: true
+  via: tool schema read through the connector on 2026-11-12
+- id: audit-provenance-and-retention:au-crosby-2009
+  field: audit-provenance-and-retention
+  title: Efficient Data Structures for Tamper-Evident Logging (Crosby, Wallach, USENIX Security 2009)
+  url: https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf
+  doi: null
+  supports:
+  - AU1
+  - AU3
+  verified: true
+  via: full text (PDF text extracted)
+- id: audit-provenance-and-retention:au-schneier-kelsey-1999
+  field: audit-provenance-and-retention
+  title: Secure Audit Logs to Support Computer Forensics (Schneier, Kelsey, ACM TISSEC 2(2), 1999)
+  url: https://www.schneier.com/wp-content/uploads/2016/02/paper-auditlogs.pdf
+  doi: 10.1145/317087.317089
+  supports:
+  - AU4
+  verified: true
+  via: full text (author copy PDF), DOI metadata from Crossref
+- id: audit-provenance-and-retention:au-rfc9162
+  field: audit-provenance-and-retention
+  title: RFC 9162, Certificate Transparency Version 2.0 (Experimental, December 2021)
+  url: https://www.rfc-editor.org/rfc/rfc9162.html
+  doi: 10.17487/RFC9162
+  supports:
+  - AU2
+  verified: true
+  via: full text, sections 1 to 8.2 read, section 11 not read
+- id: audit-provenance-and-retention:au-c2sp-witness
+  field: audit-provenance-and-retention
+  title: C2SP, Transparency Log Witness Protocol (editor's copy)
+  url: https://github.com/C2SP/C2SP/blob/main/tlog-witness.md
+  doi: null
+  supports:
+  - AU2
+  verified: true
+  via: full text
+- id: audit-provenance-and-retention:au-rekor
+  field: audit-provenance-and-retention
+  title: Sigstore documentation, Rekor overview
+  url: https://docs.sigstore.dev/logging/overview/
+  doi: null
+  supports:
+  - AU5
+  verified: true
+  via: docs page
+- id: audit-provenance-and-retention:au-trillian
+  field: audit-provenance-and-retention
+  title: google/trillian README (maintenance mode, Tessera recommended)
+  url: https://github.com/google/trillian
+  doi: null
+  supports:
+  - AU5
+  verified: true
+  via: docs page
+- id: audit-provenance-and-retention:au-prov-dm
+  field: audit-provenance-and-retention
+  title: 'PROV-DM: The PROV Data Model (W3C Recommendation, 2013)'
+  url: https://www.w3.org/TR/prov-dm/
+  doi: null
+  supports:
+  - AU7
+  verified: true
+  via: full text (delegation and invalidation definitions)
+- id: audit-provenance-and-retention:au-prov-o
+  field: audit-provenance-and-retention
+  title: 'PROV-O: The PROV Ontology (W3C Recommendation, 2013)'
+  url: https://www.w3.org/TR/prov-o/
+  doi: null
+  supports:
+  - AU7
+  verified: true
+  via: docs page, partial (prov:actedOnBehalfOf entry read)
+- id: audit-provenance-and-retention:au-otel-genai-agent-spans
+  field: audit-provenance-and-retention
+  title: OpenTelemetry semantic conventions for GenAI agent and framework spans (Development)
+  url: https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md
+  doi: null
+  supports:
+  - AU8
+  verified: true
+  via: full text at commit da2b5736 (2026-11-05)
+- id: audit-provenance-and-retention:au-otel-enduser
+  field: audit-provenance-and-retention
+  title: OpenTelemetry attribute registry, end user attributes (deprecated)
+  url: https://github.com/open-telemetry/semantic-conventions/blob/main/docs/registry/attributes/enduser.md
+  doi: null
+  supports:
+  - AU8
+  verified: true
+  via: registry page
+- id: audit-provenance-and-retention:au-nist-800-53r5
+  field: audit-provenance-and-retention
+  title: NIST SP 800-53 Rev. 5, Security and Privacy Controls (AU-3, AU-3(3), AU-9, AU-11)
+  url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf
+  doi: 10.6028/NIST.SP.800-53r5
+  supports:
+  - AU9
+  verified: true
+  via: full text
+- id: audit-provenance-and-retention:au-qc-p39-1
+  field: audit-provenance-and-retention
+  title: Act respecting the protection of personal information in the private sector, CQLR c P-39.1 (as amended by S.Q. 2021,
+    c. 25)
+  url: https://www.legisquebec.gouv.qc.ca/en/document/cs/P-39.1
+  doi: null
+  supports:
+  - AU10
+  - AU12
+  verified: true
+  via: statute text, current to 2026-10-15 (ss. 1, 3.2, 3.3, 3.8, 8, 17, 18.3, 23, 27)
+- id: audit-provenance-and-retention:au-qc-incidents-reg
+  field: audit-provenance-and-retention
+  title: Regulation respecting confidentiality incidents, CQLR c A-2.1, r. 3.1
+  url: https://www.legisquebec.gouv.qc.ca/en/document/cr/A-2.1,%20r.%203.1
+  doi: null
+  supports:
+  - AU11
+  verified: true
+  via: statute text, current to 2026-07-01 (ss. 7, 8)
+- id: audit-provenance-and-retention:au-qc-a2-1
+  field: audit-provenance-and-retention
+  title: Act respecting access to documents held by public bodies and the protection of personal information, CQLR c A-2.1
+  url: https://www.legisquebec.gouv.qc.ca/en/document/cs/A-2.1
+  doi: null
+  supports:
+  - Cautions
+  verified: true
+  via: statute text, current to 2026-10-15 (ss. 3, 6)
+- id: audit-provenance-and-retention:au-qc-e14-1
+  field: audit-provenance-and-retention
+  title: Act respecting educational institutions at the university level, CQLR c E-14.1
+  url: https://www.legisquebec.gouv.qc.ca/en/document/cs/E-14.1
+  doi: null
+  supports:
+  - Cautions
+  verified: true
+  via: statute text (s. 1, paragraph 7, Concordia University)
+- id: audit-provenance-and-retention:au-pipeda
+  field: audit-provenance-and-retention
+  title: Personal Information Protection and Electronic Documents Act, S.C. 2000, c. 5 (Schedule 1 clauses 4.5, 4.9)
+  url: https://laws-lois.justice.gc.ca/eng/acts/P-8.6/FullText.html
+  doi: null
+  supports:
+  - AU11
+  verified: true
+  via: statute text, current to 2026-10-19
+- id: audit-provenance-and-retention:au-pipeda-breach-regs
+  field: audit-provenance-and-retention
+  title: Breach of Security Safeguards Regulations, SOR/2018-64
+  url: https://laws-lois.justice.gc.ca/eng/regulations/SOR-2018-64/FullText.html
+  doi: null
+  supports:
+  - AU11
+  verified: true
+  via: statute text (s. 6)
+- id: audit-provenance-and-retention:au-gdpr
+  field: audit-provenance-and-retention
+  title: Regulation (EU) 2016/679, General Data Protection Regulation (Arts. 3(2), 5(1)(e), 20)
+  url: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679
+  doi: null
+  supports:
+  - AU13
+  verified: true
+  via: statute text
+- id: audit-provenance-and-retention:au-wp242
+  field: audit-provenance-and-retention
+  title: Article 29 Working Party, Guidelines on the right to data portability, WP 242 rev.01 (2017)
+  url: https://ec.europa.eu/newsroom/article29/items/611233
+  doi: null
+  supports:
+  - AU13
+  verified: true
+  via: full text (PDF linked from the newsroom page)
+- id: audit-provenance-and-retention:au-edpb-blockchain-2025
+  field: audit-provenance-and-retention
+  title: EDPB Guidelines 02/2025 on processing of personal data through blockchain technologies, version 2.0 (adopted 2026-07-07)
+  url: https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202502_blockchain_v2_en.pdf
+  doi: null
+  supports:
+  - AU6
+  verified: true
+  via: full text
+- id: audit-provenance-and-retention:au-tcps2-ch5
+  field: audit-provenance-and-retention
+  title: Tri-Council Policy Statement, TCPS 2 (2022), Chapter 5, Privacy and Confidentiality
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter5-chapitre5.html
+  doi: null
+  supports:
+  - AU14
+  verified: true
+  via: full text (Article 5.3 and application)
+- id: audit-provenance-and-retention:au-tcps2-ch9
+  field: audit-provenance-and-retention
+  title: Tri-Council Policy Statement, TCPS 2 (2022), Chapter 9, Research Involving the First Nations, Inuit and Métis Peoples
+    of Canada
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter9-chapitre9.html
+  doi: null
+  supports:
+  - AU14
+  verified: true
+  via: full text (Article 9.8 and application)
+- id: audit-provenance-and-retention:au-tri-agency-rdm
+  field: audit-provenance-and-retention
+  title: Tri-Agency Research Data Management Policy
+  url: https://science.gc.ca/site/science/en/interagency-research-funding/policies-and-guidelines/research-data-management/tri-agency-research-data-management-policy
+  doi: null
+  supports:
+  - AU14
+  verified: true
+  via: docs page
+- id: audit-provenance-and-retention:au-fnigc-ocap
+  field: audit-provenance-and-retention
+  title: First Nations Information Governance Centre, The First Nations Principles of OCAP®
+  url: https://fnigc.ca/ocap-training/
+  doi: null
+  supports:
+  - AU15
+  verified: true
+  via: docs page
+- id: audit-provenance-and-retention:au-care-dsj-2020
+  field: audit-provenance-and-retention
+  title: The CARE Principles for Indigenous Data Governance (Carroll et al., Data Science Journal 19:43, 2020)
+  url: https://datascience.codata.org/articles/10.5334/dsj-2020-043
+  doi: 10.5334/dsj-2020-043
+  supports:
+  - AU15
+  verified: true
+  via: article page, partial (four principles, no sub-principle wording)
+- id: audit-provenance-and-retention:au-care-one-pager-2019
+  field: audit-provenance-and-retention
+  title: CARE Principles for Indigenous Data Governance, one-pagers (RDA IIDSIG and GIDA, September 2019)
+  url: https://www.nnigovernance.arizona.edu/sites/default/files/resources/CARE%2520Principles_One%2520Pagers%2520FINAL_Oct_17_2019.pdf
+  doi: null
+  supports:
+  - AU15
+  verified: true
+  via: full text (A1, A2, A3, E3 read)
+- id: audit-provenance-and-retention:au-tracing-vocabulary
+  field: audit-provenance-and-retention
+  title: Miadi foundations packet tracing-provider-vocabulary (README, lanes L1 and L5)
+  url: foundations/tracing-provider-vocabulary/README.md
+  doi: null
+  supports:
+  - AU7
+  - AU15
+  verified: true
+  via: full text (repository file)
+- id: consent-and-third-party-material:co-hws-intent
+  field: consent-and-third-party-material
+  title: hosted-witness-service, 02 Intent (section Boundaries)
+  url: /workspace/repos/jgwill/miadi-orchestration-kit/rispecs/hosted-witness-service/02-intent.md
+  doi: null
+  supports: Two consent layers (invitation, then per-flow consent). Participant consent request answered on the person's own
+    link with no sign-in. Capture includes what a person types.
+  verified: true
+  via: file read
+- id: consent-and-third-party-material:co-miadi-962
+  field: consent-and-third-party-material
+  title: 'jgwill/Miadi#962: A person on the record has a release from the start of the production, and a person mentioned
+    holds nothing back'
+  url: https://github.com/jgwill/Miadi/issues/962
+  doi: null
+  supports: Mentioned versus on the record. Release agreed before the production. Open step on how a person withdraws a release.
+  verified: true
+  via: issue body (gh)
+- id: consent-and-third-party-material:co-kaye-2015
+  field: consent-and-third-party-material
+  title: 'Dynamic consent: a patient interface for twenty-first century research networks'
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4130658/
+  doi: 10.1038/ejhg.2014.71
+  supports: Dynamic consent definition. Preferences modified over time. Granular per-project choices. Two-way communication.
+  verified: true
+  via: full text
+- id: consent-and-third-party-material:co-budin-ljosne-2017
+  field: consent-and-third-party-material
+  title: 'Dynamic Consent: a potential solution to some of the challenges of modern biomedical research'
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC5264333/
+  doi: 10.1186/s12910-016-0162-9
+  supports: Granular choices about third-party access. Burden of complex decisions on participants. Overload and digital divide.
+  verified: true
+  via: full text
+- id: consent-and-third-party-material:co-teare-2021
+  field: consent-and-third-party-material
+  title: 'Reflections on dynamic consent in biomedical research: the story so far'
+  url: https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7695991/fullTextXML
+  doi: 10.1038/s41431-020-00771-z
+  supports: Consent fatigue as the routine criticism. Thin evidence on real adoption.
+  verified: true
+  via: full text (Europe PMC XML)
+- id: consent-and-third-party-material:co-melham-2014
+  field: consent-and-third-party-material
+  title: 'The evolution of withdrawal: negotiating research relationships in biobanking'
+  url: https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4512976/fullTextXML
+  doi: 10.1186/s40504-014-0016-5
+  supports: Past uses cannot be undone. Three withdrawal levels (no further contact, access, use). CARTaGENE (Quebec) cannot
+    withdraw data already used.
+  verified: true
+  via: full text (Europe PMC XML)
+- id: consent-and-third-party-material:co-tcps2-ch2
+  field: consent-and-third-party-material
+  title: 'TCPS 2 (2022), Chapter 2: Scope and Approach'
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter2-chapitre2.html
+  doi: null
+  supports: Risk weighed for participants or third parties. Article 2.3 observation in public without expectation of privacy.
+  verified: true
+  via: policy text
+- id: consent-and-third-party-material:co-tcps2-ch3
+  field: consent-and-third-party-material
+  title: 'TCPS 2 (2022), Chapter 3: The Consent Process'
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter3-chapitre3.html
+  doi: null
+  supports: Article 3.1 withdrawal at any time, data withdrawal may not be possible, consent process must say so. Article
+    3.3 consent as ongoing.
+  verified: true
+  via: policy text
+- id: consent-and-third-party-material:co-tcps2-ch9
+  field: consent-and-third-party-material
+  title: 'TCPS 2 (2022), Chapter 9: Research Involving the First Nations, Inuit and Métis Peoples of Canada'
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter9-chapitre9.html
+  doi: null
+  supports: 9.3 leadership engagement does not replace individual consent. 9.8 restrictions on traditional or sacred knowledge.
+    9.16 personal information to partners only with approval. 9.20 secondary use needs REB review and individual consent.
+  verified: true
+  via: policy text
+- id: consent-and-third-party-material:co-tcps2-ch10
+  field: consent-and-third-party-material
+  title: 'TCPS 2 (2022), Chapter 10: Qualitative Research'
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter10-chapitre10.html
+  doi: null
+  supports: 10.3 observation in virtual settings with an expectation of privacy needs a justified exception. 10.4 record consent
+    where identity is disclosed.
+  verified: true
+  via: policy text
+- id: consent-and-third-party-material:co-gdpr
+  field: consent-and-third-party-material
+  title: Regulation (EU) 2016/679 (GDPR), Articles 7(3) and 17(2)
+  url: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679
+  doi: null
+  supports: Withdrawal does not affect earlier processing. Erasure after publication reaches copies only through reasonable
+    steps.
+  verified: true
+  via: policy text
+- id: consent-and-third-party-material:co-nissenbaum-2004
+  field: consent-and-third-party-material
+  title: Privacy as Contextual Integrity
+  url: https://digitalcommons.law.uw.edu/wlr/vol79/iss1/10/
+  doi: null
+  supports: Two informational norms (appropriateness, flow). Violation when either is breached.
+  verified: true
+  via: full text (author copy at nissenbaum.tech.cornell.edu) and abstract page
+- id: consent-and-third-party-material:co-nissenbaum-2010
+  field: consent-and-third-party-material
+  title: 'Privacy in Context: Technology, Policy, and the Integrity of Social Life'
+  url: null
+  doi: 10.1515/9780804772891
+  supports: Book-length development of contextual integrity. No claim rests on it alone.
+  verified: false
+  via: DOI metadata and catalogue record only, book not opened
+- id: consent-and-third-party-material:co-barth-2006
+  field: consent-and-third-party-material
+  title: 'Privacy and contextual integrity: framework and applications'
+  url: https://nissenbaum.tech.cornell.edu/papers/Privacy%20and%20Contextual%20Integrity%20-%20Frameworks%20and%20Applications.pdf
+  doi: 10.1109/SP.2006.32
+  supports: Subject matters as much as sender and recipient. Transmission principles turning on the subject's awareness and
+    consent.
+  verified: true
+  via: full text (author copy)
+- id: consent-and-third-party-material:co-such-criado-2016
+  field: consent-and-third-party-material
+  title: Resolving Multi-Party Privacy Conflicts in Social Media
+  url: https://arxiv.org/pdf/1507.04642
+  doi: 10.1109/TKDE.2016.2539165
+  supports: Only the uploader sets privacy. Mentions count as co-owned items. Fixed aggregation fails, concession-based mediation
+    proposed.
+  verified: true
+  via: full text (arXiv v2 preprint)
+- id: consent-and-third-party-material:co-such-2017
+  field: consent-and-third-party-material
+  title: 'Photo Privacy Conflicts in Social Media: A Large-scale Empirical Study'
+  url: https://hasp-lab.github.io/pubs/photo-privacy-conflicts-share.pdf
+  doi: 10.1145/3025453.3025668
+  supports: 96% of co-owners never asked. 90% handled after sharing. Damage could not be rectified. Co-ownership types. Co-owners
+    not known in advance.
+  verified: true
+  via: full text (author copy)
+- id: consent-and-third-party-material:co-such-criado-2018
+  field: consent-and-third-party-material
+  title: Multiparty privacy in social media
+  url: https://kclpure.kcl.ac.uk/ws/files/82576549/multi_party_privacy_management.pdf
+  doi: 10.1145/3208039
+  supports: Majority and veto both fail when fixed. Collaborative software and cloud documents as multiparty domains.
+  verified: true
+  via: full text (accepted version)
+- id: consent-and-third-party-material:co-humbert-2019
+  field: consent-and-third-party-material
+  title: A Survey on Interdependent Privacy
+  url: null
+  doi: 10.1145/3360498
+  supports: Privacy depends on others' disclosures. Research studied in separate communities.
+  verified: true
+  via: abstract (Semantic Scholar record)
+- id: consent-and-third-party-material:co-das-kramer-2013
+  field: consent-and-third-party-material
+  title: Self-Censorship on Facebook
+  url: null
+  doi: 10.1609/icwsm.v7i1.14412
+  supports: 71% of 3.9 million users withheld written content at least once in 17 days. Unsent text as a decision not to disclose.
+  verified: true
+  via: abstract (Crossref record)
+- id: consent-and-third-party-material:co-fnigc-ocap
+  field: consent-and-third-party-material
+  title: The First Nations Principles of OCAP®
+  url: https://fnigc.ca/ocap-training/
+  doi: null
+  supports: Collective ownership. Possession as the mechanism of ownership. OCAP® specific to First Nations. Trademark citation
+    requirement.
+  verified: true
+  via: docs page
+- id: consent-and-third-party-material:co-care-2020
+  field: consent-and-third-party-material
+  title: The CARE Principles for Indigenous Data Governance
+  url: https://datascience.codata.org/articles/10.5334/dsj-2020-043
+  doi: 10.5334/dsj-2020-043
+  supports: Authority to Control, including for data held by other entities.
+  verified: true
+  via: full text
+- id: consent-and-third-party-material:co-wilson-2008
+  field: consent-and-third-party-material
+  title: 'Research Is Ceremony: Indigenous Research Methods'
+  url: https://fernwoodpublishing.ca/book/research-is-ceremony-shawn-wilson
+  doi: null
+  supports: Research as maintaining accountability to relationships.
+  verified: true
+  via: publisher page
+- id: consent-and-third-party-material:co-ms-purview-labels
+  field: consent-and-third-party-material
+  title: Learn about sensitivity labels (Microsoft Purview)
+  url: https://learn.microsoft.com/en-us/purview/sensitivity-labels
+  doi: null
+  supports: Label in clear-text metadata, stays with content. One label per item. Priority order. Justification to lower.
+    Guests cannot see labels.
+  verified: true
+  via: docs page
+- id: consent-and-third-party-material:co-ms-purview-meetings
+  field: consent-and-third-party-material
+  title: Use sensitivity labels to protect calendar items, Teams meetings, and chat
+  url: https://learn.microsoft.com/en-us/purview/sensitivity-labels-meetings
+  doi: null
+  supports: Meeting inherits highest-priority label of shared files, not of screen-shared files. Copy prevention cannot stop
+    screen captures. Recording label does not follow later meeting label changes.
+  verified: true
+  via: docs page
+- id: consent-and-third-party-material:co-ms-teams-recording
+  field: consent-and-third-party-material
+  title: Manage Teams recording policies for meetings and events
+  url: https://learn.microsoft.com/en-us/microsoftteams/meeting-recording
+  doi: null
+  supports: ExplicitRecordingConsent requires each participant's explicit consent to be recorded or transcribed.
+  verified: true
+  via: docs page
+- id: reciprocity-and-shared-purpose:levesque-1990
+  field: reciprocity-and-shared-purpose
+  title: Levesque, Cohen, Nunes (1990). On Acting Together. AAAI-90.
+  url: https://cse-robotics.engr.tamu.edu/dshell/cs631/papers/Levesque-AAAI90.pdf
+  doi: null
+  supports: Joint commitment. A team member who privately discovers that the goal is impossible or achieved is left with a
+    goal to make this known to the team (RE2).
+  verified: true
+  via: full text (scanned PDF with a text layer)
+- id: reciprocity-and-shared-purpose:cohen-levesque-1991
+  field: reciprocity-and-shared-purpose
+  title: Cohen, Levesque (1991). Teamwork. Nous 25(4), 487-512.
+  url: https://www.sri.com/publication/teamwork/
+  doi: 10.2307/2216075
+  supports: A joint activity is performed by individuals sharing specific mental properties. Agents accept the cost of coordinating
+    in return for a division of effort that survives breakdowns.
+  verified: true
+  via: abstract on the SRI listing. Full text not read.
+- id: reciprocity-and-shared-purpose:grosz-kraus-1996
+  field: reciprocity-and-shared-purpose
+  title: Grosz, Kraus (1996). Collaborative plans for complex group action. Artificial Intelligence 86(2), 269-357.
+  url: https://u.cs.biu.ac.il/~krauss/data/articles/1-s20-0004370295001034-main.pdf
+  doi: 10.1016/0004-3702(95)00103-4
+  supports: 'Components of a collaborative plan: mutual belief of a recipe, intentions that the action be done and that collaborators
+    succeed (Fig. 1). Contracting ''is not in and of itself collaborative'' and ''does not require reciprocity in this commitment''.
+    The paper states its formalization has the features of Bratman''s shared cooperative activity: mutual responsiveness,
+    commitment to the joint activity, commitment to mutual support (RE1, RE14).'
+  verified: true
+  via: full text (author copy, scanned with a text layer)
+- id: reciprocity-and-shared-purpose:clark-brennan-1991
+  field: reciprocity-and-shared-purpose
+  title: Clark, Brennan (1991). Grounding in communication. In Resnick, Levine, Teasley (eds.), Perspectives on Socially Shared
+    Cognition, APA.
+  url: https://web.stanford.edu/~clark/1990s/Clark,%20H.H.%20_%20Brennan,%20S.E.%20_Grounding%20in%20communication_%201991.pdf
+  doi: 10.1037/10096-006
+  supports: 'The grounding criterion. Eight constraints a medium can impose: copresence, visibility, audibility, cotemporality,
+    simultaneity, sequentiality, reviewability, revisability. Grounding costs change with the medium (RE4).'
+  verified: true
+  via: full text (author copy, scanned with a text layer)
+- id: reciprocity-and-shared-purpose:klein-2004
+  field: reciprocity-and-shared-purpose
+  title: Klein, Woods, Bradshaw, Hoffman, Feltovich (2004). Ten Challenges for Making Automation a 'Team Player' in Joint
+    Human-Agent Activity. IEEE Intelligent Systems 19(6), 91-95.
+  url: https://www.ihmc.us/wp-content/uploads/2021/04/17.-Team-Players.pdf
+  doi: 10.1109/MIS.2004.74
+  supports: The Basic Compact, mutual predictability, directability, common ground. A party that intends to drop out must
+    signal it. The Compact includes an expectation of repair. Challenge 7 goal negotiation, challenge 10 cost control. 'No
+    form of automation today or on the horizon can enter fully into the rich forms of Basic Compact that are used among people'
+    (RE2, RE3, RE14, Cautions).
+  verified: true
+  via: full text
+- id: reciprocity-and-shared-purpose:gutwin-greenberg-2002
+  field: reciprocity-and-shared-purpose
+  title: Gutwin, Greenberg (2002). A Descriptive Framework of Workspace Awareness for Real-Time Groupware. Computer Supported
+    Cooperative Work 11(3-4), 411-446.
+  url: https://collablab.northwestern.edu/CollabolabDistro/nucmc/GutwinGreenberg_FrameworkWorkspaceAwareness.pdf
+  doi: 10.1023/A:1021271517844
+  supports: 'Definition of workspace awareness. Its elements (presence, identity, authorship, action, intention, artifact,
+    location, gaze, view, reach). Consequential communication and feedthrough. Five uses: management of coupling, simplification
+    of communication, coordination, anticipation, assistance. Reach can exceed view (RE5).'
+  verified: true
+  via: full text (authors' preprint, which cites itself as 2001. The journal record is 2002.)
+- id: reciprocity-and-shared-purpose:dourish-bellotti-1992
+  field: reciprocity-and-shared-purpose
+  title: Dourish, Bellotti (1992). Awareness and Coordination in Shared Workspaces. CSCW '92.
+  url: https://www.dourish.com/publications/1992/cscw92-awareness.pdf
+  doi: 10.1145/143457.143468
+  supports: Awareness as 'an understanding of the activities of others, which provides a context for your own activity'. With
+    informational and role-restrictive mechanisms 'the user who provides the information does not directly benefit'. Shared
+    feedback as the alternative (RE7).
+  verified: true
+  via: full text
+- id: reciprocity-and-shared-purpose:erickson-kellogg-2000
+  field: reciprocity-and-shared-purpose
+  title: 'Erickson, Kellogg (2000). Social Translucence: An Approach to Designing Systems that Support Social Processes. ACM
+    TOCHI 7(1), 59-83.'
+  url: https://collablab.northwestern.edu//CollabolabDistro/nucmc/p59-erickson.pdf
+  doi: 10.1145/344949.345004
+  supports: Visibility, awareness and accountability. 'I know that you know that I know you are there'. Awareness and accountability
+    'are not necessarily coupled in the digital realm' (RE6).
+  verified: true
+  via: full text
+- id: reciprocity-and-shared-purpose:grudin-1988
+  field: reciprocity-and-shared-purpose
+  title: 'Grudin (1988). Why CSCW Applications Fail: Problems in the Design and Evaluation of Organizational Interfaces. CSCW
+    ''88.'
+  url: https://web.archive.org/web/2013id_/http://www.cs.uml.edu/~holly/teaching/91550/spring2012/p85-grudin.pdf
+  doi: 10.1145/62266.62273
+  supports: '''The disparity between those who will benefit from an application and those who must do additional work to support
+    it'' (RE7).'
+  verified: true
+  via: full text (Wayback Machine copy of a course-hosted PDF)
+- id: reciprocity-and-shared-purpose:ostrom-1990
+  field: reciprocity-and-shared-purpose
+  title: 'Ostrom (1990). Governing the Commons: The Evolution of Institutions for Collective Action. Cambridge University
+    Press.'
+  url: https://www.cambridge.org/core/books/governing-the-commons/7AB7AE11BADA84409C34815CC288CD79
+  doi: 10.1017/CBO9780511807763
+  supports: The eight design principles for long-enduring commons institutions (RE8). Their wording here is taken from cox-2010.
+  verified: true
+  via: publisher page. Book text not opened.
+- id: reciprocity-and-shared-purpose:cox-2010
+  field: reciprocity-and-shared-purpose
+  title: Cox, Arnold, Villamayor Tomas (2010). A Review of Design Principles for Community-based Natural Resource Management.
+    Ecology and Society 15(4), 38.
+  url: https://www.ecologyandsociety.org/vol15/iss4/art38/
+  doi: 10.5751/ES-03704-150438
+  supports: 'Ostrom''s principles as quoted from the 1990 book. Principle 2 as congruence between appropriation and provision
+    rules, read as costs matched to benefits. Principle 4B: monitors accountable to the users. The abstract finds the principles
+    well supported empirically (RE8).'
+  verified: true
+  via: full text (main.html of the open-access article)
+- id: reciprocity-and-shared-purpose:sahlins-1972
+  field: reciprocity-and-shared-purpose
+  title: Sahlins (1972). Stone Age Economics. Chapter 5, On the Sociology of Primitive Exchange.
+  url: https://archive.org/details/StoneAgeEconomics_201611
+  doi: null
+  supports: 'Generalized, balanced and negative reciprocity, with the quoted definitions. Generalized reciprocity tolerates
+    ''a sustained one-way flow''. In balanced exchange ''social relations hinge on the material flow''. Reciprocity and rank:
+    ''to be generous is to be noble'' (RE9, RE14).'
+  verified: true
+  via: full text (Internet Archive scan of the Routledge Classics 2017 edition)
+- id: reciprocity-and-shared-purpose:mauss-1925
+  field: reciprocity-and-shared-purpose
+  title: Mauss (1925). The Gift. Expanded edition, selected, annotated and translated by Jane I. Guyer, HAU Books, 2016.
+  url: https://haubooks.org/the-gift/
+  doi: null
+  supports: 'The three obligations: to give, to receive, to reciprocate. ''To give is to show one''s superiority'' (RE10,
+    RE14).'
+  verified: true
+  via: full text (open-access PDF linked from the publisher page)
+- id: reciprocity-and-shared-purpose:wilson-2008
+  field: reciprocity-and-shared-purpose
+  title: 'Wilson (2008). Research Is Ceremony: Indigenous Research Methods. Fernwood Publishing.'
+  url: https://fernwoodpublishing.ca/book/research-is-ceremony-shawn-wilson
+  doi: null
+  supports: The publisher's framing of relational accountability. The private index entries for pp. 77, 78 and 79 were used
+    to check the relayed summaries, and they agree. By the index entry, p. 79 speaks of the relationship formed when a new
+    idea is brought into being and of choosing research topics (Cautions).
+  verified: true
+  via: publisher page, and the private source folder's INDEX.md on this host (/src/IAIP/sources/wilson-2008-research-is-ceremony/).
+    The page text for pp. 77 to 79 is not on this host.
+- id: reciprocity-and-shared-purpose:wilson-2008-pp32-34
+  field: reciprocity-and-shared-purpose
+  title: Wilson (2008). Research Is Ceremony, pp. 32-34.
+  url: /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/reciprocal-session-sharing-and-steering-261112/relation.md
+  doi: null
+  supports: Axiology asks what part of reality is worth finding out, what it is ethical to do to gain the knowledge, and what
+    the knowledge will be used for. Wilson writes as a storyteller, and listeners filter the story through their own experience
+    (RE11).
+  verified: true
+  via: Wilson 2008, pp. 32-34, via Guillaume's photographed pages distilled by Iggy, 2026-11-12. Photographed pages relayed.
+    Nothing is quoted beyond what relation.md quotes.
+- id: reciprocity-and-shared-purpose:wilson-2008-pp77-79
+  field: reciprocity-and-shared-purpose
+  title: Wilson (2008). Research Is Ceremony, pp. 77-79.
+  url: /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/reciprocal-session-sharing-and-steering-261112/relation.md
+  doi: null
+  supports: 'p. 77: an Indigenous axiology is built on relational accountability. Respect, reciprocity and responsibility
+    are Cora Weber-Pillwax''s three R''s as Wilson presents them. The researcher''s questions include role, responsibility,
+    obligations and what is given back. p. 78: Cora restores the relationship, not only the translation. p. 79: a new relationship
+    respects the others around it, and both sides share the power or one gains at the other''s expense (RE11, RE14, the table,
+    the design section).'
+  verified: true
+  via: Wilson 2008, p. 77, via Iggy's summary of Guillaume's photographed pages, 2026-11-12, and Wilson 2008, pp. 78-79, via
+    Iggy's summary of Guillaume's photographed pages, 2026-11-12. Summaries, not quotations.
+- id: reciprocity-and-shared-purpose:kovach-2009
+  field: reciprocity-and-shared-purpose
+  title: 'Kovach (2009). Indigenous Methodologies: Characteristics, Conversations, and Contexts. University of Toronto Press.'
+  url: null
+  doi: null
+  supports: Ethics and reciprocity as part of method. Stated here only as brown-2012 reports it (RE12).
+  verified: false
+  via: not opened. The publisher page returned HTTP 403. Read through brown-2012.
+- id: reciprocity-and-shared-purpose:brown-2012
+  field: reciprocity-and-shared-purpose
+  title: Brown (2012). Book review of Kovach, Indigenous Methodologies. Canadian Journal of Nursing Research 44(2), 163-166.
+  url: https://cjnr.archive.mcgill.ca/article/view/2356/2350
+  doi: null
+  supports: Kovach describes the relational context and reciprocity of relationship as foundational to sampling and analysis.
+    Chapter 8 treats Indigenous research ethics as integral to methodology, reminds the reader that protocol documents are
+    guidelines, and describes the 'giving back' ethic in Cree tradition (RE12).
+  verified: true
+  via: full text
+- id: reciprocity-and-shared-purpose:kuokkanen-2007-book
+  field: reciprocity-and-shared-purpose
+  title: 'Kuokkanen (2007). Reshaping the University: Responsibility, Indigenous Epistemes, and the Logic of the Gift. UBC
+    Press.'
+  url: https://www.ubcpress.ca/reshaping-the-university
+  doi: 10.59962/9780774855693
+  supports: The book proposes a logic grounded in principles central to indigenous philosophies. Chapters include 'The Gift'
+    and 'Hospitality and the Logic of the Gift in the Academy'.
+  verified: true
+  via: publisher page. Chapters not opened. Her wording is taken from kuokkanen-2007-article.
+- id: reciprocity-and-shared-purpose:kuokkanen-2007-article
+  field: reciprocity-and-shared-purpose
+  title: 'Kuokkanen (2007). The Responsibility of the Academy: A Call for Doing Homework. Journal of Curriculum Theorizing,
+    Summer 2007, from p. 75.'
+  url: https://rauna.net/wp-content/uploads/2007/10/journalcurrst.pdf
+  doi: null
+  supports: '''The gift is the manifestation of reciprocity with and responsibility toward others, whether other human beings
+    or the natural environment.'' The logic of the gift is set against a market-driven exchange paradigm (Canonical concepts).'
+  verified: true
+  via: full text (author-hosted PDF)
+- id: reciprocity-and-shared-purpose:kimmerer-2013
+  field: reciprocity-and-shared-purpose
+  title: 'Kimmerer (2013). Braiding Sweetgrass: Indigenous Wisdom, Scientific Knowledge and the Teachings of Plants. Milkweed
+    Editions.'
+  url: https://milkweed.org/book/braiding-sweetgrass
+  doi: null
+  supports: The book's theme of a reciprocal relationship with the rest of the living world. The Honorable Harvest list is
+    cited from kimmerer-2015 (RE10).
+  verified: true
+  via: publisher page. The chapter was not opened.
+- id: reciprocity-and-shared-purpose:kimmerer-2015
+  field: reciprocity-and-shared-purpose
+  title: 'Kimmerer. The Honorable Harvest: Lessons From an Indigenous Tradition of Giving Thanks. YES! Magazine (the syndication
+    link dates it 2015-11-26).'
+  url: https://www.dailygood.org/story/1566/the-honorable-harvest-lessons-from-an-indigenous-tradition-of-giving-thanks-robin-wall-kimmerer/
+  doi: null
+  supports: The protocol 'is not written down, but if it were, it would look something like this'. The list includes 'Ask
+    permission of the ones whose lives you seek. Abide by the answer.', 'Take only that which is given to you.' and 'Reciprocate
+    the gift.' It is 'a covenant of reciprocity between humans and the land' (RE10, RE14, Cautions).
+  verified: true
+  via: full text of the DailyGood syndicated copy. The YES! Magazine page returned HTTP 403.
+- id: reciprocity-and-shared-purpose:kirkness-barnhardt-1991
+  field: reciprocity-and-shared-purpose
+  title: 'Kirkness, Barnhardt (1991). First Nations and Higher Education: The Four R''s - Respect, Relevance, Reciprocity,
+    Responsibility. Journal of American Indian Education 30(3), 1-15.'
+  url: https://www.uaf.edu/ankn/publications/collective-works-of-ray-b/Four-Rs-2nd-Ed.pdf
+  doi: null
+  supports: The Four R's are theirs. Reciprocity as teaching and learning made 'two-way processes', with the institution making
+    itself accessible and 'vulnerable' (RE12, Cautions).
+  verified: true
+  via: full text (2001 republication in Knowledge Across Cultures)
+- id: reciprocity-and-shared-purpose:tcps2-ch9
+  field: reciprocity-and-shared-purpose
+  title: 'Tri-Council Policy Statement: Ethical Conduct for Research Involving Humans, TCPS 2 (2022). Chapter 9, Research
+    Involving the First Nations, Inuit and Metis Peoples of Canada.'
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter9-chapitre9.html
+  doi: null
+  supports: 'Reciprocity as ''the obligation to give something back in return for gifts received''. Article 9.13: research
+    should benefit the participating community, for example ''training, local hiring, recognition of contributors, return
+    of results'' (RE12).'
+  verified: true
+  via: full text (official page)
+- id: reciprocity-and-shared-purpose:care-2020
+  field: reciprocity-and-shared-purpose
+  title: Carroll et al. (2020). The CARE Principles for Indigenous Data Governance. Data Science Journal 19, 43.
+  url: https://datascience.codata.org/articles/10.5334/dsj-2020-043
+  doi: 10.5334/dsj-2020-043
+  supports: Collective benefit, authority to control, responsibility, ethics (RE12, RE14).
+  verified: true
+  via: full text
+- id: reciprocity-and-shared-purpose:bartlett-2012
+  field: reciprocity-and-shared-purpose
+  title: Bartlett, Marshall, Marshall (2012). Two-Eyed Seeing and other lessons learned within a co-learning journey of bringing
+    together indigenous and mainstream knowledges and ways of knowing. Journal of Environmental Studies and Sciences 2(4),
+    331-340.
+  url: https://ideas.repec.org/a/spr/jenvss/v2y2012i4p331-340.html
+  doi: 10.1007/s13412-012-0086-8
+  supports: Two-Eyed Seeing as the guiding lesson of a co-learning journey between Indigenous and mainstream knowledges (Cautions).
+  verified: true
+  via: abstract (RePEc record). Full text is restricted.
+- id: reciprocity-and-shared-purpose:ep556-foundation
+  field: reciprocity-and-shared-purpose
+  title: 'Episode 556, A Save Becomes an Event: Relationality, and the Reciprocity It Owes. Deep-research foundation.'
+  url: /srv/miadi/episodes/miadi-chronicle/2026-10-15-episode-556-a-save-becomes-an-event-relationality-and-the-reciprocity-it-owes/foundations/deep-research-foundation.md
+  doi: null
+  supports: What is given must be witnessed, and what is owed must be said. No community was asked. Attribution care for Wilson
+    (RE11, Cautions).
+  verified: true
+  via: local file, read whole. The episode has no README.md.
+- id: reciprocity-and-shared-purpose:delegation-packet
+  field: reciprocity-and-shared-purpose
+  title: Delegation and Adjustable Autonomy, foundations packet (2026-10-08).
+  url: /a/src/Miadi-18/foundations/delegation-and-adjustable-autonomy/README.md
+  doi: null
+  supports: Delegation, help levels, transfer of control and intention commitment, which this field does not repeat.
+  verified: true
+  via: local file, read whole
+- id: reciprocity-and-shared-purpose:relation-261112
+  field: reciprocity-and-shared-purpose
+  title: 'Staging folder reciprocal-session-sharing-and-steering-261112: relation.md, current-reality.md, iggy-exchange-261112.md.'
+  url: /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/reciprocal-session-sharing-and-steering-261112/
+  doi: null
+  supports: The definition of the relation and its description, QR1 to QR10, the four proposed commitments of shared power.
+    The delivery states, the plain-text ledger and steer texts on the connector host. Q1 to Q12, P1 to P7, D1 and D2 (RE2,
+    RE13, the design section).
+  verified: true
+  via: local files, read on 2026-11-12. relation.md was read at its state after the Wilson pages were added.

@@ -1,0 +1,217 @@
+# Sources for audit-provenance-and-retention.md (Tide Share packet), checked 2026-11-12.
+- id: au-crosby-2009
+  field: audit-provenance-and-retention
+  title: "Efficient Data Structures for Tamper-Evident Logging (Crosby, Wallach, USENIX Security 2009)"
+  url: https://www.usenix.org/legacy/event/sec09/tech/full_papers/crosby.pdf
+  doi: null
+  supports: [AU1, AU3]
+  verified: true
+  via: full text (PDF text extracted)
+- id: au-schneier-kelsey-1999
+  field: audit-provenance-and-retention
+  title: "Secure Audit Logs to Support Computer Forensics (Schneier, Kelsey, ACM TISSEC 2(2), 1999)"
+  url: https://www.schneier.com/wp-content/uploads/2016/02/paper-auditlogs.pdf
+  doi: 10.1145/317087.317089
+  supports: [AU4]
+  verified: true
+  via: full text (author copy PDF), DOI metadata from Crossref
+- id: au-rfc9162
+  field: audit-provenance-and-retention
+  title: "RFC 9162, Certificate Transparency Version 2.0 (Experimental, December 2021)"
+  url: https://www.rfc-editor.org/rfc/rfc9162.html
+  doi: 10.17487/RFC9162
+  supports: [AU2]
+  verified: true
+  via: full text, sections 1 to 8.2 read, section 11 not read
+- id: au-c2sp-witness
+  field: audit-provenance-and-retention
+  title: "C2SP, Transparency Log Witness Protocol (editor's copy)"
+  url: https://github.com/C2SP/C2SP/blob/main/tlog-witness.md
+  doi: null
+  supports: [AU2]
+  verified: true
+  via: full text
+- id: au-rekor
+  field: audit-provenance-and-retention
+  title: "Sigstore documentation, Rekor overview"
+  url: https://docs.sigstore.dev/logging/overview/
+  doi: null
+  supports: [AU5]
+  verified: true
+  via: docs page
+- id: au-trillian
+  field: audit-provenance-and-retention
+  title: "google/trillian README (maintenance mode, Tessera recommended)"
+  url: https://github.com/google/trillian
+  doi: null
+  supports: [AU5]
+  verified: true
+  via: docs page
+- id: au-prov-dm
+  field: audit-provenance-and-retention
+  title: "PROV-DM: The PROV Data Model (W3C Recommendation, 2013)"
+  url: https://www.w3.org/TR/prov-dm/
+  doi: null
+  supports: [AU7]
+  verified: true
+  via: full text (delegation and invalidation definitions)
+- id: au-prov-o
+  field: audit-provenance-and-retention
+  title: "PROV-O: The PROV Ontology (W3C Recommendation, 2013)"
+  url: https://www.w3.org/TR/prov-o/
+  doi: null
+  supports: [AU7]
+  verified: true
+  via: docs page, partial (prov:actedOnBehalfOf entry read)
+- id: au-otel-genai-agent-spans
+  field: audit-provenance-and-retention
+  title: "OpenTelemetry semantic conventions for GenAI agent and framework spans (Development)"
+  url: https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md
+  doi: null
+  supports: [AU8]
+  verified: true
+  via: full text at commit da2b5736 (2026-11-05)
+- id: au-otel-enduser
+  field: audit-provenance-and-retention
+  title: "OpenTelemetry attribute registry, end user attributes (deprecated)"
+  url: https://github.com/open-telemetry/semantic-conventions/blob/main/docs/registry/attributes/enduser.md
+  doi: null
+  supports: [AU8]
+  verified: true
+  via: registry page
+- id: au-nist-800-53r5
+  field: audit-provenance-and-retention
+  title: "NIST SP 800-53 Rev. 5, Security and Privacy Controls (AU-3, AU-3(3), AU-9, AU-11)"
+  url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf
+  doi: 10.6028/NIST.SP.800-53r5
+  supports: [AU9]
+  verified: true
+  via: full text
+- id: au-qc-p39-1
+  field: audit-provenance-and-retention
+  title: "Act respecting the protection of personal information in the private sector, CQLR c P-39.1 (as amended by S.Q. 2021, c. 25)"
+  url: https://www.legisquebec.gouv.qc.ca/en/document/cs/P-39.1
+  doi: null
+  supports: [AU10, AU12]
+  verified: true
+  via: statute text, current to 2026-10-15 (ss. 1, 3.2, 3.3, 3.8, 8, 17, 18.3, 23, 27)
+- id: au-qc-incidents-reg
+  field: audit-provenance-and-retention
+  title: "Regulation respecting confidentiality incidents, CQLR c A-2.1, r. 3.1"
+  url: https://www.legisquebec.gouv.qc.ca/en/document/cr/A-2.1,%20r.%203.1
+  doi: null
+  supports: [AU11]
+  verified: true
+  via: statute text, current to 2026-07-01 (ss. 7, 8)
+- id: au-qc-a2-1
+  field: audit-provenance-and-retention
+  title: "Act respecting access to documents held by public bodies and the protection of personal information, CQLR c A-2.1"
+  url: https://www.legisquebec.gouv.qc.ca/en/document/cs/A-2.1
+  doi: null
+  supports: [Cautions]
+  verified: true
+  via: statute text, current to 2026-10-15 (ss. 3, 6)
+- id: au-qc-e14-1
+  field: audit-provenance-and-retention
+  title: "Act respecting educational institutions at the university level, CQLR c E-14.1"
+  url: https://www.legisquebec.gouv.qc.ca/en/document/cs/E-14.1
+  doi: null
+  supports: [Cautions]
+  verified: true
+  via: statute text (s. 1, paragraph 7, Concordia University)
+- id: au-pipeda
+  field: audit-provenance-and-retention
+  title: "Personal Information Protection and Electronic Documents Act, S.C. 2000, c. 5 (Schedule 1 clauses 4.5, 4.9)"
+  url: https://laws-lois.justice.gc.ca/eng/acts/P-8.6/FullText.html
+  doi: null
+  supports: [AU11]
+  verified: true
+  via: statute text, current to 2026-10-19
+- id: au-pipeda-breach-regs
+  field: audit-provenance-and-retention
+  title: "Breach of Security Safeguards Regulations, SOR/2018-64"
+  url: https://laws-lois.justice.gc.ca/eng/regulations/SOR-2018-64/FullText.html
+  doi: null
+  supports: [AU11]
+  verified: true
+  via: statute text (s. 6)
+- id: au-gdpr
+  field: audit-provenance-and-retention
+  title: "Regulation (EU) 2016/679, General Data Protection Regulation (Arts. 3(2), 5(1)(e), 20)"
+  url: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679
+  doi: null
+  supports: [AU13]
+  verified: true
+  via: statute text
+- id: au-wp242
+  field: audit-provenance-and-retention
+  title: "Article 29 Working Party, Guidelines on the right to data portability, WP 242 rev.01 (2017)"
+  url: https://ec.europa.eu/newsroom/article29/items/611233
+  doi: null
+  supports: [AU13]
+  verified: true
+  via: full text (PDF linked from the newsroom page)
+- id: au-edpb-blockchain-2025
+  field: audit-provenance-and-retention
+  title: "EDPB Guidelines 02/2025 on processing of personal data through blockchain technologies, version 2.0 (adopted 2026-07-07)"
+  url: https://www.edpb.europa.eu/system/files/2026-07/edpb_guidelines_202502_blockchain_v2_en.pdf
+  doi: null
+  supports: [AU6]
+  verified: true
+  via: full text
+- id: au-tcps2-ch5
+  field: audit-provenance-and-retention
+  title: "Tri-Council Policy Statement, TCPS 2 (2022), Chapter 5, Privacy and Confidentiality"
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter5-chapitre5.html
+  doi: null
+  supports: [AU14]
+  verified: true
+  via: full text (Article 5.3 and application)
+- id: au-tcps2-ch9
+  field: audit-provenance-and-retention
+  title: "Tri-Council Policy Statement, TCPS 2 (2022), Chapter 9, Research Involving the First Nations, Inuit and Métis Peoples of Canada"
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter9-chapitre9.html
+  doi: null
+  supports: [AU14]
+  verified: true
+  via: full text (Article 9.8 and application)
+- id: au-tri-agency-rdm
+  field: audit-provenance-and-retention
+  title: "Tri-Agency Research Data Management Policy"
+  url: https://science.gc.ca/site/science/en/interagency-research-funding/policies-and-guidelines/research-data-management/tri-agency-research-data-management-policy
+  doi: null
+  supports: [AU14]
+  verified: true
+  via: docs page
+- id: au-fnigc-ocap
+  field: audit-provenance-and-retention
+  title: "First Nations Information Governance Centre, The First Nations Principles of OCAP®"
+  url: https://fnigc.ca/ocap-training/
+  doi: null
+  supports: [AU15]
+  verified: true
+  via: docs page
+- id: au-care-dsj-2020
+  field: audit-provenance-and-retention
+  title: "The CARE Principles for Indigenous Data Governance (Carroll et al., Data Science Journal 19:43, 2020)"
+  url: https://datascience.codata.org/articles/10.5334/dsj-2020-043
+  doi: 10.5334/dsj-2020-043
+  supports: [AU15]
+  verified: true
+  via: article page, partial (four principles, no sub-principle wording)
+- id: au-care-one-pager-2019
+  field: audit-provenance-and-retention
+  title: "CARE Principles for Indigenous Data Governance, one-pagers (RDA IIDSIG and GIDA, September 2019)"
+  url: https://www.nnigovernance.arizona.edu/sites/default/files/resources/CARE%2520Principles_One%2520Pagers%2520FINAL_Oct_17_2019.pdf
+  doi: null
+  supports: [AU15]
+  verified: true
+  via: full text (A1, A2, A3, E3 read)
+- id: au-tracing-vocabulary
+  field: audit-provenance-and-retention
+  title: "Miadi foundations packet tracing-provider-vocabulary (README, lanes L1 and L5)"
+  url: foundations/tracing-provider-vocabulary/README.md
+  doi: null
+  supports: [AU7, AU15]
+  verified: true
+  via: full text (repository file)

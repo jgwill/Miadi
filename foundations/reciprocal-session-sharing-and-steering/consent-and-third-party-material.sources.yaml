@@ -1,0 +1,201 @@
+# Source ledger for consent-and-third-party-material.md (Tide Share packet). Checked 2026-11-12.
+- id: co-hws-intent
+  field: consent-and-third-party-material
+  title: "hosted-witness-service, 02 Intent (section Boundaries)"
+  url: /workspace/repos/jgwill/miadi-orchestration-kit/rispecs/hosted-witness-service/02-intent.md
+  doi: null
+  supports: "Two consent layers (invitation, then per-flow consent). Participant consent request answered on the person's own link with no sign-in. Capture includes what a person types."
+  verified: true
+  via: file read
+- id: co-miadi-962
+  field: consent-and-third-party-material
+  title: "jgwill/Miadi#962: A person on the record has a release from the start of the production, and a person mentioned holds nothing back"
+  url: https://github.com/jgwill/Miadi/issues/962
+  doi: null
+  supports: "Mentioned versus on the record. Release agreed before the production. Open step on how a person withdraws a release."
+  verified: true
+  via: issue body (gh)
+- id: co-kaye-2015
+  field: consent-and-third-party-material
+  title: "Dynamic consent: a patient interface for twenty-first century research networks"
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4130658/
+  doi: 10.1038/ejhg.2014.71
+  supports: "Dynamic consent definition. Preferences modified over time. Granular per-project choices. Two-way communication."
+  verified: true
+  via: full text
+- id: co-budin-ljosne-2017
+  field: consent-and-third-party-material
+  title: "Dynamic Consent: a potential solution to some of the challenges of modern biomedical research"
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC5264333/
+  doi: 10.1186/s12910-016-0162-9
+  supports: "Granular choices about third-party access. Burden of complex decisions on participants. Overload and digital divide."
+  verified: true
+  via: full text
+- id: co-teare-2021
+  field: consent-and-third-party-material
+  title: "Reflections on dynamic consent in biomedical research: the story so far"
+  url: https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7695991/fullTextXML
+  doi: 10.1038/s41431-020-00771-z
+  supports: "Consent fatigue as the routine criticism. Thin evidence on real adoption."
+  verified: true
+  via: full text (Europe PMC XML)
+- id: co-melham-2014
+  field: consent-and-third-party-material
+  title: "The evolution of withdrawal: negotiating research relationships in biobanking"
+  url: https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4512976/fullTextXML
+  doi: 10.1186/s40504-014-0016-5
+  supports: "Past uses cannot be undone. Three withdrawal levels (no further contact, access, use). CARTaGENE (Quebec) cannot withdraw data already used."
+  verified: true
+  via: full text (Europe PMC XML)
+- id: co-tcps2-ch2
+  field: consent-and-third-party-material
+  title: "TCPS 2 (2022), Chapter 2: Scope and Approach"
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter2-chapitre2.html
+  doi: null
+  supports: "Risk weighed for participants or third parties. Article 2.3 observation in public without expectation of privacy."
+  verified: true
+  via: policy text
+- id: co-tcps2-ch3
+  field: consent-and-third-party-material
+  title: "TCPS 2 (2022), Chapter 3: The Consent Process"
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter3-chapitre3.html
+  doi: null
+  supports: "Article 3.1 withdrawal at any time, data withdrawal may not be possible, consent process must say so. Article 3.3 consent as ongoing."
+  verified: true
+  via: policy text
+- id: co-tcps2-ch9
+  field: consent-and-third-party-material
+  title: "TCPS 2 (2022), Chapter 9: Research Involving the First Nations, Inuit and Métis Peoples of Canada"
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter9-chapitre9.html
+  doi: null
+  supports: "9.3 leadership engagement does not replace individual consent. 9.8 restrictions on traditional or sacred knowledge. 9.16 personal information to partners only with approval. 9.20 secondary use needs REB review and individual consent."
+  verified: true
+  via: policy text
+- id: co-tcps2-ch10
+  field: consent-and-third-party-material
+  title: "TCPS 2 (2022), Chapter 10: Qualitative Research"
+  url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter10-chapitre10.html
+  doi: null
+  supports: "10.3 observation in virtual settings with an expectation of privacy needs a justified exception. 10.4 record consent where identity is disclosed."
+  verified: true
+  via: policy text
+- id: co-gdpr
+  field: consent-and-third-party-material
+  title: "Regulation (EU) 2016/679 (GDPR), Articles 7(3) and 17(2)"
+  url: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679
+  doi: null
+  supports: "Withdrawal does not affect earlier processing. Erasure after publication reaches copies only through reasonable steps."
+  verified: true
+  via: policy text
+- id: co-nissenbaum-2004
+  field: consent-and-third-party-material
+  title: "Privacy as Contextual Integrity"
+  url: https://digitalcommons.law.uw.edu/wlr/vol79/iss1/10/
+  doi: null
+  supports: "Two informational norms (appropriateness, flow). Violation when either is breached."
+  verified: true
+  via: full text (author copy at nissenbaum.tech.cornell.edu) and abstract page
+- id: co-nissenbaum-2010
+  field: consent-and-third-party-material
+  title: "Privacy in Context: Technology, Policy, and the Integrity of Social Life"
+  url: null
+  doi: 10.1515/9780804772891
+  supports: "Book-length development of contextual integrity. No claim rests on it alone."
+  verified: false
+  via: DOI metadata and catalogue record only, book not opened
+- id: co-barth-2006
+  field: consent-and-third-party-material
+  title: "Privacy and contextual integrity: framework and applications"
+  url: https://nissenbaum.tech.cornell.edu/papers/Privacy%20and%20Contextual%20Integrity%20-%20Frameworks%20and%20Applications.pdf
+  doi: 10.1109/SP.2006.32
+  supports: "Subject matters as much as sender and recipient. Transmission principles turning on the subject's awareness and consent."
+  verified: true
+  via: full text (author copy)
+- id: co-such-criado-2016
+  field: consent-and-third-party-material
+  title: "Resolving Multi-Party Privacy Conflicts in Social Media"
+  url: https://arxiv.org/pdf/1507.04642
+  doi: 10.1109/TKDE.2016.2539165
+  supports: "Only the uploader sets privacy. Mentions count as co-owned items. Fixed aggregation fails, concession-based mediation proposed."
+  verified: true
+  via: full text (arXiv v2 preprint)
+- id: co-such-2017
+  field: consent-and-third-party-material
+  title: "Photo Privacy Conflicts in Social Media: A Large-scale Empirical Study"
+  url: https://hasp-lab.github.io/pubs/photo-privacy-conflicts-share.pdf
+  doi: 10.1145/3025453.3025668
+  supports: "96% of co-owners never asked. 90% handled after sharing. Damage could not be rectified. Co-ownership types. Co-owners not known in advance."
+  verified: true
+  via: full text (author copy)
+- id: co-such-criado-2018
+  field: consent-and-third-party-material
+  title: "Multiparty privacy in social media"
+  url: https://kclpure.kcl.ac.uk/ws/files/82576549/multi_party_privacy_management.pdf
+  doi: 10.1145/3208039
+  supports: "Majority and veto both fail when fixed. Collaborative software and cloud documents as multiparty domains."
+  verified: true
+  via: full text (accepted version)
+- id: co-humbert-2019
+  field: consent-and-third-party-material
+  title: "A Survey on Interdependent Privacy"
+  url: null
+  doi: 10.1145/3360498
+  supports: "Privacy depends on others' disclosures. Research studied in separate communities."
+  verified: true
+  via: abstract (Semantic Scholar record)
+- id: co-das-kramer-2013
+  field: consent-and-third-party-material
+  title: "Self-Censorship on Facebook"
+  url: null
+  doi: 10.1609/icwsm.v7i1.14412
+  supports: "71% of 3.9 million users withheld written content at least once in 17 days. Unsent text as a decision not to disclose."
+  verified: true
+  via: abstract (Crossref record)
+- id: co-fnigc-ocap
+  field: consent-and-third-party-material
+  title: "The First Nations Principles of OCAP®"
+  url: https://fnigc.ca/ocap-training/
+  doi: null
+  supports: "Collective ownership. Possession as the mechanism of ownership. OCAP® specific to First Nations. Trademark citation requirement."
+  verified: true
+  via: docs page
+- id: co-care-2020
+  field: consent-and-third-party-material
+  title: "The CARE Principles for Indigenous Data Governance"
+  url: https://datascience.codata.org/articles/10.5334/dsj-2020-043
+  doi: 10.5334/dsj-2020-043
+  supports: "Authority to Control, including for data held by other entities."
+  verified: true
+  via: full text
+- id: co-wilson-2008
+  field: consent-and-third-party-material
+  title: "Research Is Ceremony: Indigenous Research Methods"
+  url: https://fernwoodpublishing.ca/book/research-is-ceremony-shawn-wilson
+  doi: null
+  supports: "Research as maintaining accountability to relationships."
+  verified: true
+  via: publisher page
+- id: co-ms-purview-labels
+  field: consent-and-third-party-material
+  title: "Learn about sensitivity labels (Microsoft Purview)"
+  url: https://learn.microsoft.com/en-us/purview/sensitivity-labels
+  doi: null
+  supports: "Label in clear-text metadata, stays with content. One label per item. Priority order. Justification to lower. Guests cannot see labels."
+  verified: true
+  via: docs page
+- id: co-ms-purview-meetings
+  field: consent-and-third-party-material
+  title: "Use sensitivity labels to protect calendar items, Teams meetings, and chat"
+  url: https://learn.microsoft.com/en-us/purview/sensitivity-labels-meetings
+  doi: null
+  supports: "Meeting inherits highest-priority label of shared files, not of screen-shared files. Copy prevention cannot stop screen captures. Recording label does not follow later meeting label changes."
+  verified: true
+  via: docs page
+- id: co-ms-teams-recording
+  field: consent-and-third-party-material
+  title: "Manage Teams recording policies for meetings and events"
+  url: https://learn.microsoft.com/en-us/microsoftteams/meeting-recording
+  doi: null
+  supports: "ExplicitRecordingConsent requires each participant's explicit consent to be recorded or transcribed."
+  verified: true
+  via: docs page
