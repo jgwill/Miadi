@@ -36,7 +36,9 @@ Built on 2026-11-11 on branch `feature/research-participant-976` (jgwill/Miadi#9
 | Moving a staged delivery to the shelf, a repository or an issue on a person's decision | No request kind for it yet; `propose_work` asks for it in words |
 | Exporting the operation log through `@miadi/tracing` | The log is local JSONL; the tracing layer has no span writer to hand it to |
 | `review_lookup` for a seat | Its search runs over the whole review service; `search` covers reviews for a seat, filtered to its audience |
-| Seats in circles | `visibility: circle` membership is still being defined (jgwill/Miadi#1005) |
+| Seats in circles | A later decision: seating a seat would let circle-shared material reach it outside its audience |
+| A fresh identity check before `deliver_contribution`, `propose_work` and `revise_pending_request` | Required by `participant-seat.spec.md`; today they use the connector's check from the last 5 minutes |
+| A grant whose credential was revoked by deactivating the seat reads as revoked | Required by `participant-seat.spec.md`; today it reads as live until it expires, and opens nothing |
 
 ## Held for a person on the main system
 
