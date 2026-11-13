@@ -13,6 +13,7 @@ Then read it whole with read_mail.py --full <uid>. A failed poll prints one
   watch_mail.py                 poll every 30 s
   watch_mail.py --every 60
   watch_mail.py --since-uid 57  also report everything after UID 57
+  watch_mail.py --once          exit after the first message, for a background wait
 """
 import argparse, email, imaplib, os, re, sys, time
 from email.header import decode_header, make_header
@@ -53,17 +54,18 @@ def report(imap, uid, own):
     data = imap.uid("fetch", str(uid), "(BODY.PEEK[HEADER] BODYSTRUCTURE X-GM-LABELS)")[1]
     head = next((part for part in data if isinstance(part, tuple)), None)
     if not head:
-        return
+        return False
     meta = head[0].decode(errors="replace")
     if "\\\\Sent" in meta or "\\Sent" in meta:
-        return
+        return False
     msg = email.message_from_bytes(head[1])
     sender = header(msg.get("From"))
     if own and own.lower() in sender.lower():
-        return
+        return False
     structure = " ".join(p.decode(errors="replace") if isinstance(p, bytes) else str(p) for part in data for p in (part if isinstance(part, tuple) else (part,)))
     names = list(dict.fromkeys(re.findall(r'"(?:name|filename)"\s+"([^"]+)"', structure, re.I)))
     print(f"MAIL {uid} | {msg.get('Date')} | {sender} | {header(msg.get('Subject'))} | attachments: {', '.join(names) or 'none'}", flush=True)
+    return True
 
 
 def main():
@@ -72,6 +74,7 @@ def main():
     ap.add_argument("--env", default=os.environ.get("MIADI_ENV_FILE", os.path.normpath(os.path.join(here, "..", "..", "..", ".env"))))
     ap.add_argument("--every", type=int, default=30)
     ap.add_argument("--since-uid", type=int)
+    ap.add_argument("--once", action="store_true", help="exit after the first message reported, for a background wait")
     args = ap.parse_args()
 
     user, password = credentials(args.env)
@@ -84,8 +87,11 @@ def main():
             imap.select(BOX, readonly=True)
             uids = [int(u) for u in imap.uid("search", None, f"UID {last + 1}:*")[1][0].split()]
             for uid in sorted(u for u in uids if u > last):
-                report(imap, uid, user)
+                reported = report(imap, uid, user)
                 last = uid
+                if reported and args.once:
+                    imap.logout()
+                    return
         except Exception as err:
             print(f"MAIL-WATCH error: {err}", flush=True)
             try:

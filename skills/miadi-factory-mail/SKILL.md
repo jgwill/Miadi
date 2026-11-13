@@ -30,7 +30,7 @@ To wait for mail, run the watcher under a Monitor. It prints one line per messag
 /usr/bin/python3 -I skills/miadi-factory-mail/scripts/read_mail.py --uid --full <uid> --save "$SCRATCH/mail-<uid>"
 ```
 
-A Monitor lasts 30 minutes at most. Re-arm it with `--since-uid` set to the last UID it reported, so nothing that arrived in between is missed.
+A Monitor lasts 30 minutes at most. Re-arm it with `--since-uid` set to the last UID it reported, so nothing that arrived in between is missed. For a long quiet wait, run the watcher with `--once` as a background command instead: it exits on the first message, so the seat wakes once instead of every 30 minutes. Never end it with `| grep -m1`: the watcher only notices the closed pipe at its next print, so the command hangs after the match.
 
 `--env` or `MIADI_ENV_FILE` points at another env file. Stdlib only; `/usr/bin/python3` per `skills/miadi-python-env`.
 
