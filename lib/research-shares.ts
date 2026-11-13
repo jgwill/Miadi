@@ -17,6 +17,11 @@ export async function readerCircles(personId: string): Promise<string[]> {
   return circlesOf(personId, edges).map((m) => m.circle_id)
 }
 
+/** A talking circle's name on the wheel, or undefined when it cannot be read. */
+export async function circleNameOf(circleId: string): Promise<string | undefined> {
+  return circleFromNode(await wheel().nodes.get(circleId).catch(() => null))?.name ?? undefined
+}
+
 export type ShareTargetCheck =
   | { ok: true; target: { circle: string; name: string } | { person_id: string; name: string }; email?: string }
   | { ok: false; status: number; error: string; message: string }

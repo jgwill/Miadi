@@ -22,7 +22,7 @@ import {
   ArrowDownAZ, ArrowDownWideNarrow, CalendarClock, GitCommitHorizontal, Globe, Inbox, Layers, LayoutGrid, LibraryBig, Link2, ListTree, Rows3, Ruler, Shapes, LoaderCircle, Lock, LogOut, Megaphone, MessageCircleQuestion, PencilLine, Play, Plus, RotateCcw, Save, Scale, ScrollText, Search, Send, ShieldCheck, ShieldAlert, SquareTerminal,
   KeyRound, ListPlus, Mail, Package, Share2, Target, Terminal, TriangleAlert, Undo2, UserMinus, UserPlus, UserRound, Users, Video, Waves, Waypoints, X, CircleMinus, type LucideIcon,
 } from "lucide-react"
-import type { CapabilityChip, ChangedView, Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShareRoute, ShelfListing } from "@/lib/research"
+import type { CapabilityChip, ChangedView, Decision, RequestProjection, ResearchItem, ResearchReading, ResearchThread, ShareRoute, SharedRecord, ShelfListing } from "@/lib/research"
 import { ROW, ROW_CLASS } from "@/app/chronicle/components/Reference"
 import { PALETTE, FONT_MONO, PROSE_VARS } from "@/app/chronicle/lib/theme"
 import { readableMarkdown } from "@/lib/research-digest"
@@ -352,6 +352,30 @@ function CapabilityRow({ chip, how }: { chip: CapabilityChip; how?: Array<string
   return (
     <a href={chip.route} target="_blank" rel="noreferrer" className={`${ROW_CLASS} miadi-press`} title={chip.address} aria-label={`${chip.name}, ${said.join(", ")}: open its page in a new tab`} style={{ ...ROW, color: PALETTE.text, textDecoration: "none" }}>
       {inner}
+      <span style={{ width: 34, height: 34, display: "grid", placeItems: "center", flex: "0 0 auto" }}>{glyph(ArrowUpRight, PALETTE.accent)}</span>
+    </a>
+  )
+}
+
+/**
+ * A record someone else shared with this reader, as an outbound row: its kind, its words in gold (the row is the
+ * link to the record's page), how it reached them, and the page's arrow. The record opened by a link is marked.
+ */
+function SharedRecordRow({ item, href, focused }: { item: SharedRecord; href: string; focused: boolean }) {
+  const reached = item.routes.map((r) => (r.via === "circle" ? `Through ${r.circle_name ?? short((r.circle ?? "").replace(/^circle:/, ""), 13)}` : "Shared with you"))
+  return (
+    // The mark is a shadow, so the keyboard's :focus-visible outline still shows on the row a link opened.
+    <a id={anchor(item.ref)} href={href} target="_blank" rel="noreferrer" className={`${ROW_CLASS} miadi-press`} title={`${item.ref}: opens on the connector, which asks for your Miadi person token`} aria-label={`${kindOf(item.kind).label} by ${item.by}, ${shortIds(item.title)}, ${reached.join(", ")}: open it on the connector, which asks for your person token, in a new tab`} style={{ ...ROW, color: PALETTE.text, textDecoration: "none", scrollMarginTop: 72, boxShadow: focused ? `0 0 0 1px ${PALETTE.accent}` : undefined }}>
+      {glyph(kindOf(item.kind).icon, PALETTE.textDim)}
+      <span style={{ display: "flex", flexDirection: "column", flex: "1 1 auto", minWidth: 0, padding: "3px 0" }}>
+        <span style={{ fontSize: 13.5, color: PALETTE.accent, overflowWrap: "anywhere" }}>{shortIds(item.title)}</span>
+        <span className="miadi-facts" style={{ display: "flex", flexWrap: "wrap", fontFamily: FONT_MONO, fontSize: 11.5, color: PALETTE.faint }}>
+          <span>{kindOf(item.kind).label.toLowerCase()}</span>
+          <span style={{ color: PALETTE.textDim }}>{item.by}</span>
+          {reached.map((w) => <span key={w} title={w} style={{ minWidth: 0, maxWidth: "min(26ch, 100%)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{w}</span>)}
+          <span>{dayOnly(item.at)}</span>
+        </span>
+      </span>
       <span style={{ width: 34, height: 34, display: "grid", placeItems: "center", flex: "0 0 auto" }}>{glyph(ArrowUpRight, PALETTE.accent)}</span>
     </a>
   )
@@ -1636,6 +1660,10 @@ export default function ResearchPage() {
     if (reading.decisions.some((d) => d.ref === opensRef)) {
       setFocusDecision(opensRef)
       choose("decisions")
+    } else if ((reading.shared_records ?? []).some((r) => r.ref === opensRef)) {
+      setFocusRef(opensRef)
+      choose("shared")
+      setTimeout(() => document.getElementById(anchor(opensRef))?.scrollIntoView({ behavior: smooth(), block: "start" }), 60)
     } else if (known.has(opensRef)) {
       goTo(opensRef)
     } else setMissingRef(opensRef)
@@ -1652,7 +1680,7 @@ export default function ResearchPage() {
   const reportCount = shelved.filter((e) => e.kind === "report").length
   const views: Array<{ id: View; label: string; icon: LucideIcon; count: number; gold?: boolean }> = [
     { id: "shelf", label: "Shelf", icon: LibraryBig, count: shelved.length },
-    { id: "shared", label: "Shared", icon: Share2, count: reading?.shared?.length ?? 0 },
+    { id: "shared", label: "Shared", icon: Share2, count: (reading?.shared?.length ?? 0) + (reading?.shared_records?.length ?? 0) },
     { id: "decisions", label: "Decisions", icon: Scale, count: reading?.decisions.length ?? 0, gold: Boolean(reading?.decisions.length) },
     { id: "threads", label: "Threads", icon: ListTree, count: threads.length },
   ]
@@ -1690,6 +1718,7 @@ export default function ResearchPage() {
               <span style={{ display: "inline-flex", paddingTop: 2, flex: "0 0 auto" }}>{glyph(CircleSlash, PALETTE.textDim)}</span>
               <span style={{ minWidth: 0, overflowWrap: "anywhere" }}><span title={missingRef} style={{ fontFamily: FONT_MONO, color: PALETTE.text }}>{missingRef.slice(0, missingRef.indexOf(":") + 9)}</span> is not among your records or decisions on this host.</span>
             </span>
+            {reading?.record_page_base && <IconAction icon={ArrowUpRight} label={`Open the record's page on the connector, which asks for your person token: read there by its author and whoever it is shared with`} href={`${reading.record_page_base}/${encodeURIComponent(missingRef)}`} />}
             <IconAction icon={copiedRef ? Check : Copy} label={copiedRef ? "Copied" : `Copy ${missingRef}`} onClick={copyMissing} />
             <IconAction icon={X} label="Close this line" onClick={() => { setMissingRef(null); document.getElementById(`tab-${view}`)?.focus() }} />
           </section>
@@ -1731,9 +1760,18 @@ export default function ResearchPage() {
 
             {view === "shared" && (
               <section id="panel-shared" role="tabpanel" aria-labelledby="tab-shared" aria-label="Shared with you" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <SharedView items={reading.shared ?? []} opens={opensReport} onOpened={clearOpensReport} />
+                {(reading.shared_records ?? []).length > 0 && (
+                  <ul aria-label="Records shared with you" style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                    {(reading.shared_records ?? []).map((r) => (
+                      <li key={r.ref} style={{ listStyle: "none", minWidth: 0 }}>
+                        <SharedRecordRow item={r} href={`${reading.record_page_base}/${encodeURIComponent(r.ref)}`} focused={focusRef === r.ref} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {((reading.shared ?? []).length > 0 || (reading.shared_records ?? []).length === 0) && <SharedView items={reading.shared ?? []} opens={opensReport} onOpened={clearOpensReport} />}
                 <p style={{ fontSize: 12.5, color: PALETTE.faint, margin: "6px 0 0" }}>
-                  A report shared with a circle is yours to read while you sit in that circle. One shared with you directly stays until its owner withdraws it.
+                  What is shared with a circle is yours to read while you sit in that circle. What is shared with you directly stays until its owner withdraws it.
                 </p>
               </section>
             )}

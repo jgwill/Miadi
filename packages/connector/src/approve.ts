@@ -21,6 +21,7 @@ import type { MiadiClient } from "./miadi.js";
 import { MiadiError } from "./miadi.js";
 import { MiadiUnavailable, type MiadiPerson } from "./people.js";
 import { current, newRecordId, type ConnectorRecord } from "./records.js";
+import { recordAccess, recordSharedWithACircle } from "./record-shares.js";
 import { APPROVABLE, projectRequest, type RequestProjection } from "./request-state.js";
 import { factoryDir, runBriefFile, readQueueState } from "./queue-state.js";
 import type { DraftReview, DraftReviewService } from "./draft-review.js";
@@ -1252,7 +1253,8 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     res.type("html").send(page("Recorded", `<h1>${heading}</h1>${again}${summary(find(r.id)!)}${projectionBlock(p, receipt)}${p?.stage === "recording" ? refreshForm(token) : ""}`));
   });
 
-  // A record's own page, for citations in ChatGPT: its author and anyone with Miadi's read tier may read it.
+  // A record's own page, for citations in ChatGPT and for a click on its id: its author, the people and the
+  // talking circles its author shared it with, and anyone with Miadi's read tier may read it (jgwill/Miadi#1005).
   app.get("/records/:id", (req: Request, res: Response) => {
     res.type("html").send(page("Miadi record", recordForm(String(req.params.id))));
   });
@@ -1270,10 +1272,25 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     if (!canReadReading(r, current(deps.ledger.all()), person)) {
       return void res.status(403).type("html").send(page("Miadi record", recordForm(String(req.params.id), "This source and its reading are private to the source owner and factory operators.")));
     }
-    if (!person.api_tier && r.actor.person_id !== person.id) {
-      return void res.status(403).type("html").send(page("Miadi record", recordForm(String(req.params.id), `Reading records needs Miadi's read tier; ${person.name} has none.`)));
+    const ledger = current(deps.ledger.all());
+    let circles: string[] | undefined;
+    // The reader's circles are read only when a circle could admit them: the author and the read tier need none.
+    if (r.actor.person_id !== person.id && !person.api_tier && recordSharedWithACircle(r, ledger)) {
+      try {
+        const b = (await deps.miadi.get(String((req.body ?? {}).person_token ?? "").trim(), "/api/circles")) as { circles?: Array<{ id?: unknown; member?: unknown }> } | null;
+        circles = (b?.circles ?? []).filter((c) => c?.member === true && typeof c.id === "string").map((c) => c.id as string);
+      } catch {
+        return void res.status(503).type("html").send(page("Miadi record", recordForm(String(req.params.id), "Your talking circles could not be read from Miadi, so whether this record reaches you through one cannot be decided now. Try again in a minute.")));
+      }
     }
-    res.type("html").send(page("Miadi record", `<h1>${escapeHtml(r.kind)}</h1>${summary(r)}`));
+    const access = recordAccess(r, ledger, { id: person.id, api_tier: person.api_tier, circles });
+    if (!access) {
+      return void res.status(403).type("html").send(page("Miadi record", recordForm(String(req.params.id), `This record is read by its author, by the people and circles its author shares it with, and by Miadi's read tier; ${person.name} is none of these.`)));
+    }
+    const reached = access.as === "shared"
+      ? `<p>${access.routes.map((s) => escapeHtml(s.circle ? `Shared with the circle ${s.circle} by ${s.by}` : `Shared with you by ${s.by}`)).join("<br>")}</p>`
+      : "";
+    res.type("html").send(page("Miadi record", `<h1>${escapeHtml(r.kind)}</h1>${reached}${summary(r)}`));
   });
 }
 

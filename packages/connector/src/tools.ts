@@ -78,6 +78,7 @@ import {
   type JevAdapter,
 } from "./model-preflight.js";
 import { ShelfRefusal, listShelfArtefacts, readShelfArtefact } from "./research-shelf.js";
+import { isShareRelation, shareTarget } from "./record-shares.js";
 import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps, transcriptPathOf } from "./runtime-steer.js";
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
@@ -1610,13 +1611,21 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     "link_records",
     {
       title: "Relate two references",
-      description: "Record a relation between two references (a review and an episode, a session and an issue, a beat and a source), with the relation's name and why.",
+      description:
+        "Record a relation between two references (a review and an episode, a session and an issue, a beat and a source), with the relation's name and why. " +
+        "To share a record you made (an inquiry, a handoff, a proposal) with a talking circle or one person, link from the record's id to miadi-circle:<circle id> or the person's id with the relation shared_with: its members, or that person, then read it on the record's page and in My Research. The relation share_withdrawn, from the same record to the same reader, ends the share. Only a record's author shares it.",
       inputSchema: { from: z.string().min(1), to: z.string().min(1), relation: z.string().min(1).max(80), note: z.string().max(2000).optional(), ...base },
       annotations: WRITE,
     },
     wrap(async (a: any, extra) => {
       const { person, auth } = who(extra);
       requireContribute(auth);
+      if (isShareRelation(a.relation)) {
+        const shared = all().find((r) => r.id === a.from);
+        if (!shared) throw new ToolRefusal("not_found", `No record with the id ${a.from}: a share links from a record's id.`);
+        if (shared.actor.person_id !== person.id) throw new ToolRefusal("forbidden", "Only a record's author shares it, or withdraws a share; this record was made by someone else.");
+        if (!shareTarget(a.to)) throw new ToolRefusal("invalid_ref", "A share reaches a talking circle (miadi-circle:<circle id>) or one person (their node id).");
+      }
       return append("link", person, auth, {
         refs: [a.from, a.to],
         intention: a.intention,

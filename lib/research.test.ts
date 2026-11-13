@@ -15,7 +15,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { runBriefFile } from "@miadi/connector/records"
-import { approvalEffect, readResearch, recordStatus } from "./research.ts"
+import { approvalEffect, readResearch, recordStatus, recordsSharedWith } from "./research.ts"
 
 // The factory queue a request's words are read from: a fixture, never the host's own (/srv/miadi/factory).
 const FACTORY = mkdtempSync(join(tmpdir(), "research-factory-"))
@@ -148,4 +148,29 @@ test("when the reader's circles cannot be read, the reading says so", async () =
   const r = await readResearch(JERRY, { mayApprove: false, ledger: [], shelf: sharedShelf([{ circle: CIRCLE, by: BY, at: "2026-11-11T20:00:00Z" }]), circles: async () => { throw new Error("wheel down") } })
   assert.equal(r.shared.length, 0)
   assert.ok(r.notes.some((n) => /circles could not be read/.test(n)))
+})
+
+test("a record someone shared with me, directly or through a circle I sit in, is listed; one withdrawn or shared by a non-author is not (jgwill/Miadi#1005)", async () => {
+  const ava = { id: "node:human:3:ava", name: "Ava" }
+  const link = (id: string, by: { id: string; name: string }, to: string, relation: string, at: string) =>
+    rec({ id, kind: "link", actor: actor(by), created_at: at, body: { from: "inquiry:a", to, relation } })
+  const ledger = [
+    rec({ id: "inquiry:a", kind: "inquiry", actor: actor(ava), body: { question: "Which atelier choices does Jerry keep?" } }),
+    rec({ id: "inquiry:b", kind: "inquiry", actor: actor(ava), body: { question: "Withdrawn from me" } }),
+    link("link:1", ava, ME.id, "shared_with", "2026-11-13T10:00:00Z"),
+    link("link:2", ava, "miadi-circle:circle:1:atelier", "shared_with", "2026-11-13T10:01:00Z"),
+    link("link:3", OTHER, "miadi-circle:circle:1:atelier", "shared_with", "2026-11-13T10:02:00Z"),
+    rec({ id: "link:4", kind: "link", actor: actor(ava), created_at: "2026-11-13T10:03:00Z", body: { from: "inquiry:b", to: ME.id, relation: "shared_with" } }),
+    rec({ id: "link:5", kind: "link", actor: actor(ava), created_at: "2026-11-13T10:04:00Z", body: { from: "inquiry:b", to: ME.id, relation: "share_withdrawn" } }),
+  ]
+  const notes: string[] = []
+  const listed = await recordsSharedWith(ME, ledger, async () => ["circle:1:atelier"], notes, async (id) => (id === "circle:1:atelier" ? "Atelier Jerry" : undefined))
+  assert.deepEqual(listed.map((r) => r.ref), ["inquiry:a"])
+  assert.deepEqual(listed[0].routes, [{ via: "person", by: "Ava" }, { via: "circle", circle: "circle:1:atelier", circle_name: "Atelier Jerry", by: "Ava" }])
+  assert.equal(listed[0].by, "Ava")
+  const down: string[] = []
+  const without = await recordsSharedWith(ME, ledger, async () => { throw new Error("wheel down") }, down)
+  assert.deepEqual(without[0].routes, [{ via: "person", by: "Ava" }], "a circle that cannot be read admits nobody")
+  assert.match(down[0], /could not be read/)
+  assert.deepEqual(await recordsSharedWith(ava, ledger, undefined, []), [], "an author's own record is not shared with them")
 })

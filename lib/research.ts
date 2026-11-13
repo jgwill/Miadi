@@ -17,6 +17,7 @@ import { activeShares, artefactVisibility, readArtefactWeave, resolveEnv, type A
 import { folderTitle } from "@miadi/connector/research-digest"
 import { listingFor, sharedWithACircle, shelfAccess, shelfListing, type ShelfListing } from "@miadi/connector/research-shelf"
 import { defaultRuntime, settlementOf } from "@miadi/connector/runtime-steer"
+import { recordShares } from "@miadi/connector/record-shares"
 import { current, projectRequest, readQueueState, APPROVABLE, type ConnectorRecord, type RequestProjection } from "@miadi/connector/records"
 import { changedOf, changedViewOf, chipsOf, completionEffect, declaredOf, type CapabilityChip, type ChangedView } from "@miadi/connector/capabilities"
 
@@ -136,6 +137,17 @@ function requestDetail(r: ConnectorRecord): Decision["detail"] {
   return out
 }
 
+/** A record someone else made and shared with this person, directly or through a talking circle they sit in (jgwill/Miadi#1005). */
+export interface SharedRecord {
+  ref: string
+  kind: string
+  title: string
+  /** Its author. */
+  by: string
+  at: string
+  routes: Array<{ via: "person" | "circle"; circle?: string; circle_name?: string; by: string }>
+}
+
 export interface ResearchReading {
   person: { id: string; name: string }
   /** The person's own folders on the shelf, newest first, each with whom it is shared with now. */
@@ -149,6 +161,10 @@ export interface ResearchReading {
   /** Shelf folders with a weave but no owner recorded, for people who may write. */
   unowned: ShelfListing[]
   notes: string[]
+  /** Records other people shared with this person or with a circle they sit in, newest first. */
+  shared_records: SharedRecord[]
+  /** The connector's page of any record, `<base>/<id>`: read there by its author, the people and circles it is shared with, and the read tier (jgwill/Miadi#1005). */
+  record_page_base: string
   read_at: string
 }
 
@@ -378,6 +394,60 @@ export async function sharedWithCircle(circleId: string, options: { shelf?: Arra
     .sort((a, b) => b.at.localeCompare(a.at))
 }
 
+/**
+ * Records other people shared with this person, directly or through a circle they sit in: the rule the
+ * connector's record page reads by (`@miadi/connector/record-shares`). The circles are read only when a
+ * record is shared with one, and when they cannot be read the notes say so.
+ */
+export async function recordsSharedWith(
+  person: { id: string },
+  ledger: ConnectorRecord[],
+  circles: (() => Promise<Iterable<string>>) | undefined,
+  notes: string[],
+  circleName?: (id: string) => Promise<string | undefined>,
+): Promise<SharedRecord[]> {
+  const linksFrom = new Map<string, ConnectorRecord[]>()
+  for (const l of ledger) {
+    const from = l.kind === "link" ? (l.body as { from?: unknown }).from : undefined
+    if (typeof from === "string") linksFrom.set(from, [...(linksFrom.get(from) ?? []), l])
+  }
+  const candidates = ledger
+    .filter((r) => r.kind !== "link" && r.actor?.person_id !== person.id && linksFrom.has(r.id))
+    .map((r) => ({ r, shares: recordShares(r, linksFrom.get(r.id)!) }))
+    .filter((c) => c.shares.length)
+  let seats = new Set<string>()
+  if (circles && candidates.some((c) => c.shares.some((s) => s.circle))) {
+    try {
+      seats = new Set(await circles())
+    } catch {
+      notes.push("Your talking circles could not be read, so records shared with a circle are not listed.")
+    }
+  }
+  const listed = candidates.flatMap(({ r, shares }) => {
+    const routes = shares.filter((s) => s.person_id === person.id || (s.circle !== undefined && seats.has(s.circle)))
+    return routes.length ? [{ r, routes }] : []
+  })
+  // A circle is named as the wheel names it, read once per circle a listed record reaches the reader through.
+  const names = new Map<string, string | undefined>()
+  for (const id of new Set(listed.flatMap(({ routes }) => routes.flatMap((s) => (s.circle ? [s.circle] : []))))) {
+    names.set(id, circleName ? await circleName(id).catch(() => undefined) : undefined)
+  }
+  return listed
+    .map(({ r, routes }) => ({
+      ref: r.id,
+      kind: r.kind,
+      title: recordTitle(r),
+      by: r.actor.name,
+      at: r.created_at,
+      routes: routes.map((s) => {
+        if (!s.circle) return { via: "person" as const, by: s.by }
+        const name = names.get(s.circle)
+        return { via: "circle" as const, circle: s.circle, ...(name ? { circle_name: name } : {}), by: s.by }
+      }),
+    }))
+    .sort((a, b) => b.at.localeCompare(a.at))
+}
+
 export async function readResearch(
   person: { id: string; name: string },
   options: {
@@ -387,6 +457,8 @@ export async function readResearch(
     shelfRoot?: string
     /** The talking circles the person sits in now; read only when a folder someone else owns is shared with a circle. */
     circles?: () => Promise<Iterable<string>>
+    /** A circle's name, for a record shared through it. */
+    circleName?: (id: string) => Promise<string | undefined>
   },
 ): Promise<ResearchReading> {
   const notes: string[] = []
@@ -494,5 +566,6 @@ export async function readResearch(
         .sort((a, b) => Number(b.titled) - Number(a.titled) || Number(a.kind === "notes") - Number(b.kind === "notes") || (b.at ?? "").localeCompare(a.at ?? ""))
     : []
 
-  return { person, shelf: shelfEntries, shared, threads, decisions, may_approve: options.mayApprove, unowned, notes, read_at: new Date().toISOString() }
+  const shared_records = await recordsSharedWith(person, ledger, options.circles, notes, options.circleName)
+  return { person, shelf: shelfEntries, shared, threads, decisions, may_approve: options.mayApprove, unowned, notes, shared_records, record_page_base: `${approvalBase}/records`, read_at: new Date().toISOString() }
 }
