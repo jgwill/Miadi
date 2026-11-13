@@ -1389,6 +1389,38 @@ export async function readyDraft(
   }
 }
 
+export interface TideDraftRun {
+  id: string
+  /** Enter was typed. False: tide held, and `reason` says why. */
+  sent: boolean
+  reason: string | null
+  /** What tide completed before Enter, as labels: `a single quote closed`, … */
+  completion: string[]
+  line: string
+}
+
+/**
+ * Run a mctgo draft now (`tide.draft.run`, ironsilk ≥ 0.9.77): tide completes a line left
+ * incomplete and presses Enter once at its prompt. `by` names who runs it. `agent` is a
+ * scheduler seat (R3): tide then runs only a draft flagged judged, and never in front of a
+ * focused terminal. A hold is an answer with `sent: false`; refusals are `TideError`s of kind `exit`.
+ */
+export async function runDraft(ref: string, opts: TideRunOptions & { by?: string; agent?: boolean } = {}): Promise<TideDraftRun> {
+  const id = draftRef(ref)
+  const args = ["drafts", "run", id, ...byArgs(opts.by), ...(opts.agent ? ["--agent"] : [])]
+  // Ctrl-C, the prompt, the paste and the guard take seconds.
+  const line = await runDraftVerb(args, { ...opts, timeoutMs: opts.timeoutMs ?? 45_000 })
+  // tide.draft.run  <id>  <pane>  sent | held: <reason>  [completed: <a>; <b>]
+  const m = /^tide\.draft\.run\s+([0-9a-f]+)\s+\S+\s+(sent|held: (.*?))(?:\s{2}completed: (.*))?$/.exec(line)
+  return {
+    id: m?.[1] ?? id.replace(/^draft:/, ""),
+    sent: m?.[2] === "sent",
+    reason: m?.[3] ?? (m ? null : line),
+    completion: m?.[4] ? m[4].split("; ") : [],
+    line,
+  }
+}
+
 /** End a draft's ready flag (`tide.draft.unreadied`). It stays at its prompt, unsent. */
 export async function unreadyDraft(ref: string, opts: TideRunOptions & { by?: string } = {}): Promise<{ id: string; line: string }> {
   const id = draftRef(ref)

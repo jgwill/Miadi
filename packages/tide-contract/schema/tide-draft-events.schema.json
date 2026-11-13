@@ -589,6 +589,13 @@
             "window_seconds": {
               "type": "number",
               "description": "How long after its moment the flag still holds (default 3600)."
+            },
+            "completion": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What the moment will complete before Enter, as labels: `a pasted copy of the prompt removed`, `a single quote closed`, … (ironsilk 0.9.77). Absent when the line is complete."
             }
           },
           "additionalProperties": false
@@ -752,6 +759,108 @@
             "send_at": {
               "type": "string",
               "description": "The moment the flag named, ISO UTC."
+            },
+            "completion": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What tide completed before Enter (ironsilk 0.9.77): the completed line is the draft's next version."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "title": "tide.draft.run",
+      "description": "A person or an agent ran the draft now: tide completed a line left incomplete and pressed Enter once, or held and says why. An agent runs only a draft flagged judged (R3).",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.run"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view",
+            "sent"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "session_id": {
+              "type": "string",
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+            },
+            "sent": {
+              "type": "boolean",
+              "description": "Enter was typed."
+            },
+            "scheduler": {
+              "type": "string",
+              "description": "`judged` when the draft was flagged for a scheduler seat."
+            },
+            "flagged_by": {
+              "type": "string",
+              "description": "The person whose ready flag it acts on, when it was flagged."
+            },
+            "completion": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What tide completed before Enter: the completed line is the draft's next version."
             }
           },
           "additionalProperties": false

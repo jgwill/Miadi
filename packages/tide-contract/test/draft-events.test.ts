@@ -59,6 +59,12 @@ test("lines shaped as tide 0.9.51 writes them conform", () => {
     line("tide.draft.unstarted", { ...base, ...target, reason: "no session started within 600 s of the send" }, { causation_id: "tdev:1793369990000:99aa88bb" }),
     line("tide.draft.dismissed", { ...base, kind: "shell", reason: "a line tide typed itself, not a person's draft" }),
     line("tide.draft.reopened", { ...base, ...target, closed_as: "sent", closed_reason: "the pane runs npm", attached: true }),
+    line("tide.draft.readied", { ...base, ...target, scheduler: "judged", window_seconds: 3600, completion: ["a pasted copy of the prompt removed"] }),
+    line("tide.draft.due", { ...base, ...target, sent: true, send_at: "2026-10-31T15:00:00+00:00", completion: ["a single quote closed"] }),
+    line("tide.draft.run", { ...base, ...target, sent: true, scheduler: "judged", flagged_by: "node:human:1789710464906:v02y5m", completion: ["a single quote closed"] },
+      { actor: { kind: "agent", id: "node:agent:1793203576790:qed8et" } }),
+    line("tide.draft.run", { ...base, ...target, sent: false, reason: "the pane does not show the draft's text" },
+      { actor: { kind: "person", id: "node:human:1789710464906:v02y5m" } }),
   ]
   for (const event of lines) assert.deepEqual(checkTideDraftEvent(event), [], event.event_type)
 })

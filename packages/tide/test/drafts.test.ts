@@ -11,7 +11,7 @@ import { mkdtempSync, writeFileSync, chmodSync, rmSync, readFileSync } from "nod
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { listDrafts, withdrawDraft, readyDraft, unreadyDraft, draftWords, resetTideBinCache } from "../src/client"
+import { listDrafts, withdrawDraft, readyDraft, unreadyDraft, runDraft, draftWords, resetTideBinCache } from "../src/client"
 import { TideError } from "../src/errors"
 
 /** A fake `tide`: writes its argv to a file, then runs `body`. Fixtures come through files, never the script. */
@@ -251,5 +251,27 @@ test("a failing draftWords carries tide's stderr, never the words on its stdout"
     })
   } finally {
     fake.cleanup()
+  }
+})
+
+test("runDraft runs tide drafts run and reads a send, its completion, and a hold", async () => {
+  const sent = fakeTide(`echo "tide.draft.run  815c1c5433c0  mctgo-2611110542:0.0  sent  completed: a pasted copy of the prompt removed; a single quote closed"`)
+  try {
+    const ran = await runDraft("815c1c5433c0", { by: "node:human:1789710464906:v02y5m" })
+    assert.deepEqual(argv(sent.log), ["drafts", "run", "815c1c5433c0", "--by", "node:human:1789710464906:v02y5m"])
+    assert.deepEqual({ ...ran, line: undefined }, { id: "815c1c5433c0", sent: true, reason: null,
+      completion: ["a pasted copy of the prompt removed", "a single quote closed"], line: undefined })
+  } finally {
+    sent.cleanup()
+  }
+  const held = fakeTide(`echo "tide.draft.run  815c1c5433c0  p  held: the pane does not show the draft's text"`)
+  try {
+    const ran = await runDraft("815c1c5433c0", { by: "node:agent:1793203576790:qed8et", agent: true })
+    assert.deepEqual(argv(held.log), ["drafts", "run", "815c1c5433c0", "--by", "node:agent:1793203576790:qed8et", "--agent"])
+    assert.equal(ran.sent, false)
+    assert.equal(ran.reason, "the pane does not show the draft's text")
+    assert.deepEqual(ran.completion, [])
+  } finally {
+    held.cleanup()
   }
 })

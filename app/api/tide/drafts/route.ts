@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireApiAccess } from "@/lib/api-access"
 import { projectDrafts, seatedAddresses } from "@/lib/tide-drafts"
-import { draftReach, isDraftAuthor, observerOf, openableFor, withdrawerOf } from "@/lib/tide-drafts-access"
+import { draftReach, isDraftAuthor, mayRunDrafts, observerOf, openableFor, withdrawerOf } from "@/lib/tide-drafts-access"
 import { listDrafts, TideError } from "@miadi/tide"
 
 export const dynamic = "force-dynamic"
@@ -47,5 +47,5 @@ export async function GET(req: NextRequest) {
   const openable = reach === "observer" ? await openableFor(await observerOf(req), seatedAddresses(raws)) : undefined
   const listing = projectDrafts(raws, { reach, shell: req.nextUrl.searchParams.get("shell") === "1", openable })
   const acts = reach === "author" && "person" in (await withdrawerOf(req))
-  return json({ ...listing, withdraw: acts, ready: acts, words: await isDraftAuthor(req) })
+  return json({ ...listing, withdraw: acts, ready: acts, run: await mayRunDrafts(req), words: await isDraftAuthor(req) })
 }

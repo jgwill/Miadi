@@ -6,9 +6,10 @@
  * One row per draft tide holds, as GET /api/tide/drafts projects them for this
  * reader. Pressing a row unfolds what it knows: its facts, labels and, for its
  * author, its words. Its author may withdraw one, or flag one ready to be sent at a
- * moment (in 1 h, in 4 h, at a time, or judged) and take the flag back (R1). It has
- * no Send: the flag is the person's consent, and tide sends at the moment only when
- * nobody has the pane in front of them (R2).
+ * moment (in 1 h, in 4 h, at a time, or judged) and take the flag back (R1); tide
+ * sends at the moment only when nobody has the pane in front of them (R2). A person
+ * who holds tide_drafts_run runs one now: tide completes a line left incomplete and
+ * presses Enter once (2026-11-13).
  * Addresses are drawn by @miadi/reference-ui, resolved as the reader through
  * /api/chronicle/resolve, as components/ceremony/turn-text.tsx does.
  */
@@ -28,6 +29,7 @@ import {
   CircleDashed,
   Hourglass,
   LoaderCircle,
+  Play,
   Scale,
   ScrollText,
   ToggleLeft,
@@ -39,11 +41,11 @@ import {
 } from "lucide-react"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
-import { canFlagReady, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
+import { canFlagReady, canRunNow, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
 
 const AppLink = Link as unknown as LinkLike
 
-type Answer = DraftListing & { withdraw: boolean; ready?: boolean; words?: boolean }
+type Answer = DraftListing & { withdraw: boolean; ready?: boolean; run?: boolean; words?: boolean }
 
 const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
 
@@ -180,7 +182,7 @@ function readyWords(card: DraftCard): string {
   return card.scheduler === "judged" ? "judged: a scheduler chooses the moment" : "ready"
 }
 
-type Mode = null | "withdraw" | "ready"
+type Mode = null | "withdraw" | "ready" | "run"
 
 /** What a row calls a draft. Two with the same words need their ids to be told apart. */
 const draftName = (card: DraftCard) => (card.kind === "mctgo" ? (card.target_session ?? "a session not named yet") : `shell · ${card.pane || "a shell prompt"}`)
@@ -191,6 +193,7 @@ function Draft({
   views,
   canWithdraw,
   canReady,
+  canRun,
   canRead,
   onChanged,
 }: {
@@ -200,6 +203,7 @@ function Draft({
   views: ReadonlyMap<string, ReferenceView>
   canWithdraw: boolean
   canReady: boolean
+  canRun: boolean
   canRead: boolean
   onChanged: (id: string, notice: string, gone: boolean) => void
 }) {
@@ -211,7 +215,7 @@ function Draft({
   const [error, setError] = useState<string | null>(null)
 
   /** One draft act: POST it, then say what changed. The route answers `error` on a refusal. */
-  async function act(verb: "withdraw" | "ready" | "unready", body: unknown, done: (answer: Record<string, unknown>) => void) {
+  async function act(verb: "withdraw" | "ready" | "unready" | "run", body: unknown, done: (answer: Record<string, unknown>) => void) {
     setBusy(true)
     setError(null)
     try {
@@ -243,7 +247,7 @@ function Draft({
     )
   const ready = (when: { in: string } | { at: string } | { judged: true }) =>
     act("ready", when, (answer) => {
-      const moment = typeof answer.send_at === "string" ? `sends at ${momentWords(answer.send_at)}, only if nobody has the pane in front of them` : "a scheduler chooses the moment, and none runs yet, so it waits"
+      const moment = typeof answer.send_at === "string" ? `sends at ${momentWords(answer.send_at)}, only if nobody has the pane in front of them` : "a scheduler seat chooses the moment, and none runs yet, so it waits"
       onChanged(card.id, `${said} is ready: ${moment}.`, false)
     })
   const readyAt = () => {
@@ -255,6 +259,12 @@ function Draft({
     void ready({ at })
   }
   const unready = () => act("unready", {}, () => onChanged(card.id, `${said} is no longer ready. It stays at its prompt, unsent.`, false))
+  const runNow = () =>
+    act("run", {}, (answer) => {
+      const completion = Array.isArray(answer.completion) && answer.completion.length ? ` Completed first: ${answer.completion.join(", ")}.` : ""
+      if (answer.sent === true) onChanged(card.id, `${said} runs: Enter pressed at its prompt.${completion}`, false)
+      else setError(`${said} was not run: ${typeof answer.reason === "string" ? answer.reason : "tide held it"}.`)
+    })
 
   const ago = changedAgo(card.changed_at)
   const isReady = card.state === "ready"
@@ -282,6 +292,18 @@ function Draft({
           </span>
           {open ? <ChevronUp {...ICON} className="tide-draft__chevron" /> : <ChevronDown {...ICON} className="tide-draft__chevron" />}
         </button>
+        {canRun && canRunNow(card) && (
+          <button
+            type="button"
+            className="tide-drafts__icon miadi-press"
+            aria-expanded={mode === "run"}
+            aria-label={mode === "run" ? `Keep draft ${short} unsent` : `Run draft ${short} now`}
+            title="Run now: read what it does first"
+            onClick={() => setMode((m) => (m === "run" ? null : "run"))}
+          >
+            <Play {...ICON} />
+          </button>
+        )}
         {canReady && canFlagReady(card) && (
           <button
             type="button"
@@ -360,6 +382,30 @@ function Draft({
               <Scale {...ICON} />judged
             </button>
             <span className="tide-drafts__note">A scheduler seat chooses the moment. None runs yet, so a judged draft waits.</span>
+          </div>
+        </div>
+      )}
+
+      {mode === "run" && (
+        <div className="tide-draft__act">
+          <div className="tide-draft__fact">
+            <Play {...ICON} />
+            <span>
+              Run <span className="tide-draft__mono">{said}</span> now: tide presses Enter at its prompt, which starts the session it names.
+            </span>
+          </div>
+          <div className="tide-draft__fact">
+            <CircleCheck {...ICON} />
+            <span>A quote left open, or a pasted copy of the prompt, is completed first. The completed line becomes its next version.</span>
+          </div>
+          <div className="tide-draft__choices">
+            <button type="button" className="tide-draft__go miadi-press" disabled={busy} onClick={() => void runNow()} aria-label={`Run draft ${short} now: Enter at its prompt`}>
+              {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Play {...ICON} fill="currentColor" />}
+              Run
+            </button>
+            <button type="button" className="tide-drafts__icon miadi-press" disabled={busy} onClick={() => setMode(null)} aria-label="Keep it unsent" title="Keep it unsent">
+              <X {...ICON} />
+            </button>
           </div>
         </div>
       )}
@@ -624,6 +670,7 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
           views={views}
           canWithdraw={answer?.withdraw === true}
           canReady={answer?.ready === true}
+          canRun={answer?.run === true}
           canRead={answer?.words === true}
           onChanged={onChanged}
         />

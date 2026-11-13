@@ -6,7 +6,7 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import type { Identity } from "@/lib/identity"
-import { DRAFTS_AUTHOR_ENV, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, draftAuthorOf, reachOf, seatedTarget, type DraftReach } from "@/lib/tide-drafts"
+import { DRAFTS_AUTHOR_ENV, DRAFTS_READ_PERMISSION, DRAFTS_RUN_PERMISSION, DRAFTS_WRITE_PERMISSION, draftAuthorOf, reachOf, seatedTarget, type DraftReach } from "@/lib/tide-drafts"
 import { may } from "@/lib/identity"
 import { wheel } from "@/lib/wheel"
 
@@ -39,11 +39,12 @@ export interface DraftPerson {
 export async function draftReach(req: Request): Promise<DraftReach | "none"> {
   const access = await personAccess(req, "POST").catch(() => null)
   if (access) {
-    const [readsDrafts, decidesDrafts] = await Promise.all([
+    const [readsDrafts, decidesDrafts, runsDrafts] = await Promise.all([
       may(access.identity, DRAFTS_READ_PERMISSION),
       may(access.identity, DRAFTS_WRITE_PERMISSION),
+      may(access.identity, DRAFTS_RUN_PERMISSION),
     ])
-    return reachOf({ person: { writes: access.tier === "write", readsDrafts, decidesDrafts } }) ?? "none"
+    return reachOf({ person: { writes: access.tier === "write", readsDrafts: readsDrafts || runsDrafts, decidesDrafts } }) ?? "none"
   }
   return reachOf({ writerWithoutPerson: await mayWrite(req) }) ?? "none"
 }
@@ -99,6 +100,41 @@ export async function requireDraftPerson(req: Request, act: string): Promise<{ p
       { status: 401, headers: { "WWW-Authenticate": "Bearer", "cache-control": "no-store" } },
     ),
   }
+}
+
+/**
+ * The gate of running a draft now: a named person or agent who holds
+ * tide_drafts_run (admins through their role). Neither a role that writes nor a
+ * writer token alone runs a draft: running starts a session. Answers who runs it,
+ * or the response to return.
+ */
+export async function requireDraftRunner(req: Request): Promise<{ person: DraftPerson } | { response: Response }> {
+  const access = await personAccess(req, "POST").catch(() => null)
+  const headers = { "cache-control": "no-store" }
+  if (!access) {
+    return {
+      response: NextResponse.json(
+        { error: "Unauthorized", message: "Running a draft needs a signed-in person: sign in at /me" },
+        { status: 401, headers: { ...headers, "WWW-Authenticate": "Bearer" } },
+      ),
+    }
+  }
+  const { person } = access.identity
+  if (!(await may(access.identity, DRAFTS_RUN_PERMISSION))) {
+    return {
+      response: NextResponse.json(
+        { error: `${person.name} may not run drafts; running a draft needs "Run drafts being prepared" (${DRAFTS_RUN_PERMISSION}), which an admin gives in /admin → People → Additional permissions`, needs: [DRAFTS_RUN_PERMISSION] },
+        { status: 403, headers },
+      ),
+    }
+  }
+  return { person: { id: person.id, name: person.name, via: "person" } }
+}
+
+/** Whether this request's person may run drafts: what the Drafts card shows Run now for. */
+export async function mayRunDrafts(req: Request): Promise<boolean> {
+  const access = await personAccess(req, "POST").catch(() => null)
+  return access ? may(access.identity, DRAFTS_RUN_PERMISSION) : false
 }
 
 /**

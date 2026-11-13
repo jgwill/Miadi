@@ -27,6 +27,8 @@ export type DraftReach = "author" | "observer"
  */
 export const DRAFTS_READ_PERMISSION = "tide_drafts_read"
 export const DRAFTS_WRITE_PERMISSION = "tide_drafts_write"
+/** Run a draft now: admins through their role, anyone else given it in /admin. */
+export const DRAFTS_RUN_PERMISSION = "tide_drafts_run"
 
 /** What the gate knows about a caller of /api/tide/drafts. */
 export interface DraftCaller {
@@ -224,6 +226,13 @@ export function canFlagReady(card: Pick<DraftCard, "kind" | "state" | "target_se
   return card.kind === "mctgo" && Boolean(card.target_session) && FLAGGABLE.has(card.state)
 }
 
+const RUNNABLE = new Set(["typing", "parked", "restored", "ready"])
+
+/** A draft tide runs now: a mctgo line naming its session, open at its prompt. */
+export function canRunNow(card: Pick<DraftCard, "kind" | "state" | "target_session">): boolean {
+  return card.kind === "mctgo" && Boolean(card.target_session) && RUNNABLE.has(card.state)
+}
+
 /** 3600 → "1 h", 5400 → "1 h 30 min", 1800 → "30 min", 172800 → "2 d"; "" for nothing. */
 export function windowWords(seconds: number | null | undefined): string {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return ""
@@ -294,7 +303,7 @@ export function draftRefusal(said: string): { status: number; error: string } {
   if (/^no draft/.test(error)) return { status: 404, error }
   if (/^more than one draft/.test(error)) return { status: 400, error: `${error}: give more of the id` }
   if (/moment has passed|say when|not a time|not a duration|Invalid value/i.test(error)) return { status: 400, error }
-  if (/not open|not ready|being typed back|only an open draft|not a mctgo line|not complete/.test(error)) return { status: 409, error }
+  if (/not open|not ready|being typed back|only an open draft|not a mctgo line|not complete|earlier tmux server|flagged judged/.test(error)) return { status: 409, error }
   return { status: 502, error }
 }
 

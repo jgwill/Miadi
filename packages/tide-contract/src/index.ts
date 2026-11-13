@@ -621,6 +621,7 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
       send_at: { type: "string", description: "When tide may press Enter, ISO UTC. Absent for a judged flag." },
       scheduler: { type: "string", description: "`judged`: the scheduler seat sets the moment (R3)." },
       window_seconds: { type: "number", description: "How long after its moment the flag still holds (default 3600)." },
+      completion: { type: "string[]", description: "What the moment will complete before Enter, as labels: `a pasted copy of the prompt removed`, `a single quote closed`, … (ironsilk 0.9.77). Absent when the line is complete." },
     },
   },
   unreadied: {
@@ -636,6 +637,18 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
       sent: { type: "boolean", required: true, description: "Enter was typed." },
       flagged_by: { type: "string", description: "The person whose ready flag this moment acts on (`--by`, ironsilk 0.9.62)." },
       send_at: { type: "string", description: "The moment the flag named, ISO UTC." },
+      completion: { type: "string[]", description: "What tide completed before Enter (ironsilk 0.9.77): the completed line is the draft's next version." },
+    },
+  },
+  run: {
+    summary: "A person or an agent ran the draft now: tide completed a line left incomplete and pressed Enter once, or held and says why. An agent runs only a draft flagged judged (R3).",
+    writtenBy: "tide drafts run <id> [--by] [--agent] (ironsilk 0.9.77): the /tide Run now button, permission `tide_drafts_run`; a scheduler seat with --agent",
+    payload: {
+      ...draftFields,
+      sent: { type: "boolean", required: true, description: "Enter was typed." },
+      scheduler: { type: "string", description: "`judged` when the draft was flagged for a scheduler seat." },
+      flagged_by: { type: "string", description: "The person whose ready flag it acts on, when it was flagged." },
+      completion: { type: "string[]", description: "What tide completed before Enter: the completed line is the draft's next version." },
     },
   },
   sent: {
