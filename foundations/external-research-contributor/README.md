@@ -26,6 +26,7 @@ Most of the seat exists already. What does not exist is any way to bound it: a t
 2. [`intent-understanding.md`](./intent-understanding.md): why this packet exists and what it strengthens.
 3. [`context-layer.md`](./context-layer.md): terms, fields, provenance, and what was changed in the downloads.
 4. [`sources/`](./sources/): the two versions of the brief, the conversation that produced them, and the search results the assistant was shown.
+5. [`vocabulary-and-assumptions.md`](./vocabulary-and-assumptions.md) (2026-11-12): what "participant", "seat", "audience" and "participation profile" already mean in Miadi and in research ethics, and the assumptions the build rests on.
 
 ## What this packet is not
 

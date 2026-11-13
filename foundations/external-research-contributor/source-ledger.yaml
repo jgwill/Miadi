@@ -120,6 +120,22 @@ sources:
     verified: false
     caution: the passage the speaker describes was not checked; see foundations/ritual-design-indigenous-research-paradigms for how this repository handles Wilson
 
+  - id: tcps2-2022-ch2
+    field: research-accountability
+    title: "TCPS 2 (2022), Chapter 2: Scope and Approach, Article 2.1"
+    url: https://ethics.gc.ca/eng/tcps2-eptc2_2022_chapter2-chapitre2.html
+    supports: V1 in vocabulary-and-assumptions.md; a participant is a person whose data or responses answer the research question and who bears its primary risks
+    verified: true
+    verified_on: 2026-11-12
+  - id: chatgpt-resource-report
+    field: delegated-authorization
+    title: "MCP OAuth authentication does not send resource indicator (from RFC 8707)"
+    url: https://community.openai.com/t/mcp-oauth-authentication-does-not-send-resource-indicator-from-rfc-8707/1361201
+    supports: H1 in vocabulary-and-assumptions.md; a major client was reported omitting resource on 2025-10-06
+    kind: practitioner report
+    verified: true
+    verified_on: 2026-11-12
+
   - id: local-connector-readme
     field: local
     title: packages/connector/README.md
