@@ -1,0 +1,434 @@
+{
+  "id": "422147fa-7cbc-4df2-b784-752a9405009a",
+  "timestamp": "2026-11-13T20:19:15.961Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Follow-up input: Guillaume, 2026-11-13 ~15:40 EST, routing a decomposition to teams\n\nParent: this folder's PDE 6adcba78. Verbatim:\n\n> I'm observing his session right now, and it created some producer notes ready. So I think there are two video explainer that we can actually review the actual outline. It's a new feature of DeepDiver, and I have no idea if we integrated and built a user interface inside of the factory that is actually capable of handling, the moment where we look at what we actually have to review. And I'm most certainly convinced that there's nothing that knows that this is Jerry who created it and actually is displaying it when he arrives on the wall of the factory, which basically is what we would desire to have, And you know what makes me see it? It brings me back to a very interesting discussion that I had with Jerry, which was an explanation of why we have all of these teams inside of the orchestration kit. And it was very simple, is at a certain moment, like right now, we would have to bring T8 to actually develop features and capabilities, work on a PR, on a work tree, because we don't want to disturb the production service. And it makes me see an important contribution to the potential application for episode 44, which is very simple. It's basically understanding that when we decompose at a certain moment in time, there need to be a routing and an evaluation with the decision engine to which of the teams we would actually delegate, one or many, a certain payload. And based on what we decompose and what we have in the action step, leading to a certain moment where the decision engine logic that we would encode inside of the application, whatever component that is or workflow that is, would have to go over what we decompose and try to propose a decision that would enable us to construct later on with another agent, like a form of interpretation of how we could compose what we would delegate to the actual team. So I feel like it's very important. You could ask myself for feedback through email as well. It's a very important thread. You could take the time to decompose it and try to do your best. And when it's time, you would send it to my agent could review it. It's going to be a very important one, I think.\n\n## Measured by the seat before this decomposition (2026-11-13 ~15:40)\n\n- Jerry's Deep Diver notebook ee40e1cb-28b9-46d5-8045-b11b7b38c8a7 is in Episode 575 (`captures/notebook-ee40e1cb-…/`). Its `manifest.json` holds two video-overview outlines, \"Producer notes v1\" (6 items) and \"v2\" (7 items), each \"read from the Studio review panel, before Proceed\". The manifest names no person who made it.\n- `@miadi/inquiry-weave` `media-plan.ts` puts each held plan on the wheel as `media-plan:<card uuid>` (jgwill/Miadi#940). No file under `app/`, `components/` or `lib/` of jgwill/Miadi names `media-plan`, `outline_of` or producer notes. A tmux session `mctgo-2611110542-t8-deepdiver-outline-approval` exists on gaia.\n- The kit's teams: `teams/README.md` and `teams/teams.json` in jgwill/miadi-orchestration-kit, T1 Session continuity, T2 Event path, T3 Witness, T4 Chart path, T5 Production context exploration, T6 Production, T7 Operator desk, T8 Software development (code several teams use, the jgwill/Miadi app and `@miadi/*` packages), T9 Story.\n- `claude/miadi-witness/scripts/team-fit.mjs` (skill `team-fit`) decides which team a session fits, after its work, by rules: declared, sessions, folders, name patterns. It calls no decision engine.\n- `claude/miadi-witness/scripts/choose-worker.mjs` asks Jev which worker should take a piece of work before a subagent or seat starts, pinned to `jev-1.14.0`, with a ledger `~/.miadi/decisions/worker-choice.jsonl` and `--ruling confirm|override` for calibration (Episode 564, `jev-study-261026.md`).\n- `miaco decompose run` writes an action stack with dependencies. `miaco executor prepare --pde <uuid>` writes an executor prompt.\n- The connector's missions (`propose_work`, `request_authorized_run`) answer with a `draft_review` against the mission standard, and declare capabilities (jgwill/Miadi#993). Nothing runs before a person decides.\n- The community wall with a person's shared work is mission A13 in Episode 575's plan, not built.\n",
+  "result": {
+    "primary": {
+      "action": "decompose and send for review",
+      "target": "the routing thread: after a decomposition, a decision engine (Jev) reads the action stack and proposes which of the kit's teams (T1 to T9, one or many) take which payload, so a later agent can compose each delegation; the result goes by email to Guillaume's agent Iggy for review [advances parent: the factory's work reaches Iggy by email]",
+      "urgency": "session",
+      "confidence": 0.8
+    },
+    "secondary": [
+      {
+        "action": "review",
+        "target": "[advances parent: identify and relate Jerry's notebook] the two video-overview outlines, 'Producer notes v1' (6 items) and 'v2' (7 items), in Deep Diver notebook ee40e1cb-28b9-46d5-8045-b11b7b38c8a7 in Episode 575 (miadi-chronicle://575)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "check",
+        "target": "[diverges from parent] whether any factory interface handles the moment a Deep Diver outline is reviewed before Proceed; the seat found no file under app/, components/ or lib/ that names media-plan, outline_of or producer notes",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.75
+      },
+      {
+        "action": "read",
+        "target": "[diverges from parent] the tmux session mctgo-2611110542-t8-deepdiver-outline-approval on gaia, without typing into it, to learn whether T8 already started outline approval work",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.6
+      },
+      {
+        "action": "attribute",
+        "target": "[advances parent: Episode 259 as portfolio evidence of a participant] the notebook and its outlines to Jerry, since its manifest.json names no person who made it",
+        "implicit": true,
+        "dependency": "review the two producer-notes outlines",
+        "confidence": 0.65
+      },
+      {
+        "action": "display",
+        "target": "[diverges from parent] Jerry's work on the factory wall when he arrives (mission A13 in Episode 575's plan, not built)",
+        "implicit": false,
+        "dependency": "attribute the notebook and its outlines to Jerry",
+        "confidence": 0.6
+      },
+      {
+        "action": "route",
+        "target": "[diverges from parent] the outline review interface and the wall to T8 Software development, on a worktree and a PR, so the production service on :3335 is not disturbed",
+        "implicit": true,
+        "dependency": "check whether any factory interface handles outline review",
+        "confidence": 0.6
+      },
+      {
+        "action": "design",
+        "target": "[advances parent: the decision model on Episode 564] a routing step between miaco decompose run and miaco executor prepare where Jev proposes teams and payloads, building on choose-worker.mjs (Jev before work, jev-1.14.0, worker-choice.jsonl ledger, --ruling confirm|override) and team-fit.mjs (rules after work, no decision engine)",
+        "implicit": false,
+        "dependency": "read teams.json, team-fit.mjs, choose-worker.mjs and the miaco decompose and executor output",
+        "confidence": 0.75
+      },
+      {
+        "action": "name",
+        "target": "[diverges from parent] the later agent that interprets the routing decision and composes the payload each team receives, and where that payload lands (a connector mission with draft_review, an executor prompt, or a kit handoff)",
+        "implicit": true,
+        "dependency": "design the routing step",
+        "confidence": 0.55
+      },
+      {
+        "action": "record",
+        "target": "[diverges from parent] routing and evaluation after decomposition as a contribution to the application of Episode 44 (miadi-chronicle://044), with Jerry's explanation of why the kit has teams as its rationale",
+        "implicit": false,
+        "dependency": "design the routing step",
+        "confidence": 0.7
+      },
+      {
+        "action": "ask",
+        "target": "[advances parent: report to Guillaume by email] Guillaume for feedback on the routing by email",
+        "implicit": false,
+        "dependency": "design the routing step",
+        "confidence": 0.75
+      },
+      {
+        "action": "send",
+        "target": "[advances parent: report written for Iggy] this decomposition to jeanguillaume@jgwill.com for Iggy to review, when it is ready",
+        "implicit": false,
+        "dependency": "ask Guillaume for feedback on the routing by email",
+        "confidence": 0.8
+      },
+      {
+        "action": "record",
+        "target": "[advances parent PDE practice] this decomposition's subtleties for Episode 565 (miadi-chronicle://565) and commit it in its PDE folder",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.75
+      }
+    ],
+    "context": {
+      "files_needed": [
+        ".pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/2611131511--6adcba78-b706-4fa4-a6d8-808824a38f4c/follow-up-input-261113-1540.md",
+        "Episode 575 captures/notebook-ee40e1cb-28b9-46d5-8045-b11b7b38c8a7/manifest.json",
+        "Episode 575 missions plan (mission A13, the community wall)",
+        "@miadi/inquiry-weave media-plan.ts (jgwill/Miadi#940)",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/teams/README.md",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/teams/teams.json",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-witness/scripts/team-fit.mjs",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-witness/scripts/choose-worker.mjs",
+        "~/.miadi/decisions/worker-choice.jsonl",
+        "Episode 564 jev-study-261026.md",
+        "miaco decompose run and miaco executor prepare source (path not given)",
+        "skills/miadi-factory-mail/scripts/reply_mail.py",
+        "Episode 44 (miadi-chronicle://044) academic foundations files"
+      ],
+      "tools_required": [
+        "Read",
+        "Bash",
+        "tmux capture-pane (read only) on mctgo-2611110542-t8-deepdiver-outline-approval",
+        "miadi-hooks-interpret digest for Jerry's session t8-jerry-on-gaia-2611131427",
+        "node choose-worker.mjs (Jev ruling)",
+        "miaco decompose run and miaco executor prepare",
+        "reply_mail.py through the factory SMTP account",
+        "Miadi Factory connector: get_session, mission_status, propose_work (held for a person's decision)",
+        "chronicle-episode skill",
+        "git with pathspec commits"
+      ],
+      "assumptions": [
+        "Jerry's session created producer notes ready for review",
+        "Two video explainers exist whose outlines can be reviewed",
+        "Outline review before Proceed is a new Deep Diver feature",
+        "No factory interface handles the outline review moment",
+        "Nothing in the factory knows Jerry made the notebook or shows it on the wall when he arrives",
+        "The kit has teams so that development (T8) happens on a worktree and a PR, away from the production service",
+        "Jev is the decision engine that would route a decomposition to teams",
+        "The routing logic would be encoded in the application, as a component or a workflow",
+        "Another agent can later interpret the routing decision and compose what each team receives",
+        "Guillaume's agent Iggy can review a decomposition sent by email",
+        "This thread is important enough to take time over"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "Follow-up decomposition of the 15:40 input in .pde/.../2611131511--6adcba78-b706-4fa4-a6d8-808824a38f4c/",
+        "Routing proposal: action stack item, team or teams, payload, Jev's ruling, person's confirm or override",
+        "Worked example: this decomposition's own action stack routed to T1 to T9"
+      ],
+      "updates": [
+        "Episode 44 notes: routing and evaluation after decomposition as an application",
+        "Episode 564 notes: team routing as a case for the Jev decision model",
+        "Episode 565 notes: this decomposition's subtleties"
+      ],
+      "communications": [
+        "Email to jeanguillaume@jgwill.com for Iggy: the routing decomposition and feedback questions",
+        "Draft T8 mission (propose_work, awaiting a person's decision) for the outline review interface and Jerry's attribution on the wall"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "After any decomposition, the factory proposes which teams take which part of the action stack, with a Jev ruling a person can confirm or override",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "When Jerry arrives on the factory wall, the work he made shows as his",
+          "confidence": 0.7,
+          "implicit": false
+        },
+        {
+          "text": "A factory interface shows a Deep Diver outline for review before Proceed",
+          "confidence": 0.6,
+          "implicit": true
+        },
+        {
+          "text": "Iggy reviews this decomposition by email and Guillaume answers feedback questions there",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "This follow-up advances the parent on Jerry's notebook, the email to Iggy, the Episode 259 portfolio and the decision model, and diverges into team routing, an outline review interface and the wall",
+          "confidence": 0.85,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read both producer-notes outlines and what a reviewer is asked before Proceed",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Read what the T8 outline-approval session already did",
+          "confidence": 0.6,
+          "implicit": true
+        },
+        {
+          "text": "Compare team-fit.mjs (rules, after work) and choose-worker.mjs (Jev, before work) to find where team routing belongs",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Find where a routing step sits between miaco decompose run and miaco executor prepare",
+          "confidence": 0.65,
+          "implicit": true
+        },
+        {
+          "text": "Name where a notebook's maker is recorded: the manifest, the media-plan record on the wheel, or the capture folder",
+          "confidence": 0.6,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Confirm whether any factory interface shows a media plan for review",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Route this decomposition's own action stack by hand and compare it with Jev's ruling",
+          "confidence": 0.6,
+          "implicit": true
+        },
+        {
+          "text": "Leave Proceed on Jerry's outlines to Jerry, since the outline awaits his decision",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Record this decomposition's subtleties for Episode 565 (miadi-chronicle://565)",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Write the routing proposal with a worked example",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Send the decomposition and feedback questions to jeanguillaume@jgwill.com for Iggy",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Record the routing contribution on Episode 44 (miadi-chronicle://044) and the case on Episode 564 (miadi-chronicle://564)",
+          "confidence": 0.65,
+          "implicit": true
+        },
+        {
+          "text": "Draft a T8 mission for the outline review interface and the wall, held for a decision",
+          "confidence": 0.55,
+          "implicit": true
+        },
+        {
+          "text": "Commit this follow-up decomposition in its PDE folder",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Save Guillaume's 15:40 input verbatim as a follow-up under PDE 6adcba78",
+        "direction": "east",
+        "dependency": null,
+        "completed": true
+      },
+      {
+        "text": "Name what this follow-up advances in the parent (Jerry's notebook, the email to Iggy, the Episode 259 portfolio, the decision model) and where it diverges (team routing, outline review interface, the wall)",
+        "direction": "east",
+        "dependency": "Save Guillaume's 15:40 input verbatim as a follow-up under PDE 6adcba78",
+        "completed": false
+      },
+      {
+        "text": "Read the two producer-notes outlines in notebook ee40e1cb-28b9-46d5-8045-b11b7b38c8a7 and note what a reviewer is asked before Proceed",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read the tmux session mctgo-2611110542-t8-deepdiver-outline-approval without typing into it",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Confirm whether any factory interface shows a media plan for review, in jgwill/Miadi and in the T8 outline-approval session",
+        "direction": "west",
+        "dependency": "Read the tmux session mctgo-2611110542-t8-deepdiver-outline-approval without typing into it",
+        "completed": false
+      },
+      {
+        "text": "Name where the notebook's maker should be recorded so the factory knows Jerry made it",
+        "direction": "south",
+        "dependency": "Read the two producer-notes outlines in notebook ee40e1cb-28b9-46d5-8045-b11b7b38c8a7 and note what a reviewer is asked before Proceed",
+        "completed": false
+      },
+      {
+        "text": "Read teams/teams.json, team-fit.mjs and choose-worker.mjs to see what routing exists before and after work",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read miaco decompose run and miaco executor prepare output for a PDE to see where a routing step would sit",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Write the routing step: after a decomposition, Jev reads the action stack and proposes which teams take which payload",
+        "direction": "north",
+        "dependency": "Read teams/teams.json, team-fit.mjs and choose-worker.mjs to see what routing exists before and after work",
+        "completed": false
+      },
+      {
+        "text": "Route this decomposition's own action stack to teams by hand as the first worked example",
+        "direction": "west",
+        "dependency": "Write the routing step: after a decomposition, Jev reads the action stack and proposes which teams take which payload",
+        "completed": false
+      },
+      {
+        "text": "Ask Jev through choose-worker.mjs for the routing of the worked example and record its ruling",
+        "direction": "west",
+        "dependency": "Route this decomposition's own action stack to teams by hand as the first worked example",
+        "completed": false
+      },
+      {
+        "text": "Name the interpreting agent that composes each team's payload from the decision, and where its output lands",
+        "direction": "south",
+        "dependency": "Write the routing step: after a decomposition, Jev reads the action stack and proposes which teams take which payload",
+        "completed": false
+      },
+      {
+        "text": "Record routing after decomposition as a contribution to Episode 44 (miadi-chronicle://044)",
+        "direction": "north",
+        "dependency": "Route this decomposition's own action stack to teams by hand as the first worked example",
+        "completed": false
+      },
+      {
+        "text": "Record the routing decision as a case for the Jev decision model on Episode 564 (miadi-chronicle://564)",
+        "direction": "north",
+        "dependency": "Ask Jev through choose-worker.mjs for the routing of the worked example and record its ruling",
+        "completed": false
+      },
+      {
+        "text": "Draft a T8 mission for the outline review interface and Jerry's attribution on the wall, on a worktree, held for a decision",
+        "direction": "north",
+        "dependency": "Confirm whether any factory interface shows a media plan for review, in jgwill/Miadi and in the T8 outline-approval session",
+        "completed": false
+      },
+      {
+        "text": "Write the questions Guillaume is asked for feedback on the routing",
+        "direction": "north",
+        "dependency": "Route this decomposition's own action stack to teams by hand as the first worked example",
+        "completed": false
+      },
+      {
+        "text": "Send the decomposition and the questions to jeanguillaume@jgwill.com for Iggy to review",
+        "direction": "north",
+        "dependency": "Write the questions Guillaume is asked for feedback on the routing",
+        "completed": false
+      },
+      {
+        "text": "Record this decomposition's subtleties for Episode 565 (miadi-chronicle://565)",
+        "direction": "west",
+        "dependency": "Name what this follow-up advances in the parent (Jerry's notebook, the email to Iggy, the Episode 259 portfolio, the decision model) and where it diverges (team routing, outline review interface, the wall)",
+        "completed": false
+      },
+      {
+        "text": "Commit this follow-up decomposition in its PDE folder",
+        "direction": "north",
+        "dependency": "Record this decomposition's subtleties for Episode 565 (miadi-chronicle://565)",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "two video explainer that we can actually review the actual outline",
+        "suggestion": "Name who reviews (Guillaume, Jerry or the factory) and leave Proceed to Jerry, whose notebook it is"
+      },
+      {
+        "text": "I have no idea if we integrated and built a user interface inside of the factory",
+        "suggestion": "Report the measured state: no app file names media-plan, and check the T8 outline-approval session before calling it unbuilt"
+      },
+      {
+        "text": "there's nothing that knows that this is Jerry who created it",
+        "suggestion": "Choose where the maker lives: a person field in manifest.json, the person on the media-plan record on the wheel, or both"
+      },
+      {
+        "text": "when he arrives on the wall of the factory",
+        "suggestion": "Name the surface: the community wall of mission A13 in Episode 575's plan, the home page, or /missions"
+      },
+      {
+        "text": "the decision engine logic that we would encode inside of the application, whatever component that is or workflow that is",
+        "suggestion": "Pick one home first: a kit script beside choose-worker.mjs, a miaco step between decompose and executor prepare, or a connector mission"
+      },
+      {
+        "text": "to which of the teams we would actually delegate, one or many, a certain payload",
+        "suggestion": "Define the payload per team: the action stack items it takes, their dependencies, and the delivery place"
+      },
+      {
+        "text": "with another agent, like a form of interpretation",
+        "suggestion": "Name the interpreting agent and its input: Jev's ruling plus the action stack, producing one mission per team"
+      },
+      {
+        "text": "You could ask myself for feedback through email as well",
+        "suggestion": "Send numbered questions in the same email to Iggy so each answer refers to one question"
+      },
+      {
+        "text": "when it's time, you would send it to my agent",
+        "suggestion": "Send once the routing proposal and its worked example exist"
+      },
+      {
+        "text": "we would have to bring T8 to actually develop features",
+        "suggestion": "Treat as a routing example and as a real need; draft the T8 mission and hold it for a person's decision"
+      },
+      {
+        "text": "an important contribution to the potential application for episode 44",
+        "suggestion": "State whether the contribution is a teaching passage, part of the planned video, or both"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611131519--422147fa-7cbc-4df2-b784-752a9405009a",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/2611131511--6adcba78-b706-4fa4-a6d8-808824a38f4c/2611131519--422147fa-7cbc-4df2-b784-752a9405009a",
+  "parent_pde_id": "6adcba78-b706-4fa4-a6d8-808824a38f4c",
+  "child_kind": "follow-up"
+}
