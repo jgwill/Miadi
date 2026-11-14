@@ -6,12 +6,16 @@
  *   llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]
  *   llmops domains [--check] [--init]                          where each domain's keys come from
  *   llmops env <domain> -- <command>...                        run a command as that domain's client
+ *   llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text]]
+ *                                                              the prompt that names an episode video
  */
 
 import { spawnSync } from "node:child_process"
+import { readFileSync } from "node:fs"
 import { parseAddress } from "./address.js"
 import { domainKeyStates, initUserTracingEnv, langfuseEnvFor, loadTracingEnv, tooOpen, tracingEnvFiles, userTracingEnvFile } from "./keys.js"
 import { resolveSessionRef } from "./rehydrate.js"
+import { DEFAULT_EPISODE_VIDEO_TEMPLATE, currentEpisodeVideoTemplate, renderEpisodeVideoPrompt, saveEpisodeVideoTemplate, type EpisodeVideoValues } from "./episode-video.js"
 import { DOMAINS, type Domain } from "./vocabulary.js"
 
 const USAGE = [
@@ -19,6 +23,7 @@ const USAGE = [
   "       llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]",
   "       llmops domains [--check] [--init]",
   "       llmops env <creative|ceremony|eng> -- <command>...",
+  "       llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text]]",
 ].join("\n")
 
 function flag(args: string[], name: string): string | undefined {
@@ -77,6 +82,27 @@ function runAs(args: string[]): number {
   return r.status ?? 1
 }
 
+async function episodeVideo(args: string[]): Promise<number> {
+  const env = loadTracingEnv()
+  if (args.includes("--save")) {
+    const by = flag(args, "--by")
+    if (!by) {
+      console.error("llmops: --save needs --by <who>")
+      return 2
+    }
+    const from = flag(args, "--from")
+    const text = from ? readFileSync(from, "utf8") : DEFAULT_EPISODE_VIDEO_TEMPLATE
+    const saved = await saveEpisodeVideoTemplate(text, by, flag(args, "--note"), { env })
+    console.log(JSON.stringify(saved))
+    return 0
+  }
+  const current = await currentEpisodeVideoTemplate({ env })
+  console.error(`llmops: ${current.name} ${current.version === null ? "built-in" : `v${current.version}`}${current.note ? ` (${current.note})` : ""}`)
+  const values = flag(args, "--render")
+  console.log(values ? renderEpisodeVideoPrompt(current.text, JSON.parse(readFileSync(values, "utf8")) as EpisodeVideoValues) : current.text)
+  return 0
+}
+
 async function main(argv: string[]): Promise<number> {
   const [command, ...args] = argv
   if (command === "address" && args.length > 0) {
@@ -98,6 +124,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (command === "domains") return domains(args)
   if (command === "env") return runAs(args)
+  if (command === "episode-video") return episodeVideo(args)
   console.error(USAGE)
   return 2
 }

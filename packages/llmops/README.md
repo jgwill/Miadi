@@ -108,6 +108,38 @@ promptLabelsOf({ labels: ["production", "creative-ready"] })  // ["production", 
 isCreativeReady({ label: "creative-ready" })                   // true, an episode's tracing entry
 ```
 
+## The episode video prompt (0.5.0)
+
+`@miadi/llmops/episode-video` holds the prompt that names and describes an episode video for YouTube:
+a screenwalk, a video overview, a podcast (jgwill/Miadi#1016). It is the versioned prompt
+`episode-video-describe` in the Ceremonial project, label `production`, on the pattern of the circles'
+memory prompt `circle-memory-ask` (jgwill/Miadi#884). Its address is
+`miadi-prompt:ceremony/episode-video-describe@<version>`.
+
+The template is also the documentation. It asks a model for seven parts, each with its rules: the safe
+title, the title, the description (Miadi addresses, no URL, what exists kept apart from what is
+proposed), the relations around the video, follow-up inquiries for what the source does not explain, a
+prompt to reuse elsewhere, and the checks.
+
+```js
+import { currentEpisodeVideoTemplate, renderEpisodeVideoPrompt } from "@miadi/llmops/episode-video"
+
+const t = await currentEpisodeVideoTemplate()   // the production version, or the built-in one with a note
+const prompt = renderEpisodeVideoPrompt(t.text, {
+  kind: "video overview", stamp: "2611131650", episode: 575, person: "Guillaume", language: "French",
+  origin: "notebook miadi-notebook://ee40e1cb-28b9-46d5-8045-b11b7b38c8a7, plan Producer notes v2",
+  source: "<the transcript or the outline>", relations: ["miadi-chronicle://550 the screenwalk format"],
+})
+```
+
+From a terminal, with the Ceremonial keys (see below):
+
+```bash
+npx @miadi/llmops episode-video                          # the template, and which version answered
+npx @miadi/llmops episode-video --render values.json     # the prompt, filled
+npx @miadi/llmops episode-video --save --by <who> --from template.md --note "why"   # a new version, labelled production
+```
+
 ## Access to the tracing domains on a host (0.4.0)
 
 Each domain is one Langfuse project, reached with three keys:
