@@ -103,6 +103,7 @@ surface (jgwill/Miadi#782). The root holds only this roadmap and `AGENTS.md`.
 | Folder | Spec(s) | Purpose | Status |
 |--------|---------|---------|--------|
 | [`capture/`](./capture/) | `capture-vocabulary.spec.md` (read first: the vocabulary law), `capture-service.spec.md` | The capture domain's words, and the deployable that wraps the capture core | ⚖️ Ruled · 🌱 Specified |
+| [`skill-provider-sync/`](./skill-provider-sync/) | Skill provider sync: a skill in its repository and in LangFuse stay one skill (proposed) |
 | [`storytelling/`](./storytelling/) | `Storytelling_Integration.spec.md`, `Storytelling_Lattice.spec.md` | Story generation pipeline; the lattice DAG view of `/lattices/` | ⚠️ Needs update |
 | [`memory-spiral/`](./memory-spiral/) | `Memory_Spiral_Architecture.spec.md` | Redis-backed spiral memory patterns | 📋 Specified |
 | [`coaia-narrative-integration/`](./coaia-narrative-integration/) | `coaia-narrative-integration.spec.md` + `.kin.md` | How Miadi consumes coaia-narrative's schema, tools and libraries | 📋 Specified |
