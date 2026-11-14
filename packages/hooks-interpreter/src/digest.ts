@@ -104,6 +104,11 @@ export type SessionDigest = {
   };
   last_reply: { text: string; chars: number; truncated: boolean } | null;
   /**
+   * The plans the session proposed, oldest first: a plan tool's call, or a Codex Plan Mode plan
+   * from the plans index with its file under the session dir. Since 0.12.0.
+   */
+  plans: { at: string | null; summary: string | null; path?: string }[];
+  /**
    * The last text turn typed into the session. A seat steering with tmux send-keys lands
    * here exactly as a person does, so `text` is kept to tell them apart; it is never
    * called "the human's" on the evidence of the transcript alone.
@@ -330,6 +335,31 @@ function readTail(path: string, bytes: number): string {
 }
 
 /**
+ * A message the person typed, in a Codex rollout line: an `item_completed` UserMessage item
+ * (Codex 0.16x) or a `user_message` event (earlier releases). The `role: "user"` response
+ * items are not read: Codex puts its AGENTS.md instructions there too. Since 0.12.0.
+ */
+function codexTyped(raw: string): { at: string | null; text: string } | null {
+  if (!raw.includes('"UserMessage"') && !raw.includes('"user_message"')) return null;
+  let record: Record<string, unknown>;
+  try {
+    record = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  if (record["type"] !== "event_msg") return null;
+  const payload = (record["payload"] ?? {}) as Record<string, unknown>;
+  let text: string | null = null;
+  if (payload["type"] === "user_message") text = str(payload["message"]);
+  else if (payload["type"] === "item_completed") {
+    const item = (payload["item"] ?? {}) as Record<string, unknown>;
+    if (item["type"] !== "UserMessage" || !Array.isArray(item["content"])) return null;
+    text = (item["content"] as unknown[]).map((part) => str((part as Record<string, unknown>)?.["text"]) ?? "").join(" ");
+  }
+  return text === null ? null : { at: str(record["timestamp"]), text };
+}
+
+/**
  * The last text typed into the session. Claude's hook records carry no time, so this
  * reads the tail of the transcript: the last main-thread user turn that is text, not a
  * tool result, not a meta record and not a message between sessions.
@@ -344,6 +374,11 @@ export function typedLast(transcriptPath: string | null, tailBytes: number = DIG
   }
   for (let i = lines.length - 1; i >= 0; i -= 1) {
     const raw = lines[i];
+    const codex = codexTyped(raw);
+    if (codex) {
+      if (!codex.text.trim() || MACHINE_PROMPT.test(codex.text)) continue;
+      return { at: codex.at, text: clip(codex.text, 160), how: `Codex rollout tail, last ${Math.round(tailBytes / 1048576)} MB` };
+    }
     if (!raw.includes('"type":"user"')) continue;
     let record: Record<string, unknown>;
     try {
@@ -471,6 +506,7 @@ export function buildDigest(
       : null,
     prompts: { human: human.length, machine, recent },
     last_reply,
+    plans: projection.plans_proposed.map((p) => ({ at: p.at, summary: p.summary, ...(p.path ? { path: p.path } : {}) })),
     typed_last: typedLast(transcript),
     commits: kept,
     pushes,
@@ -558,6 +594,10 @@ export function renderDigest(d: SessionDigest): string[] {
     out.push(`last reply (${d.last_reply.chars} chars${d.last_reply.truncated ? ", middle cut" : ""}):`);
     for (const l of d.last_reply.text.split("\n")) out.push(`  ${l}`);
   } else out.push("last reply (none captured)");
+  if (d.plans.length > 0) {
+    out.push(`plans     ${d.plans.length} proposed; the last ${Math.min(d.plans.length, 3)}:`);
+    for (const p of d.plans.slice(-3)) out.push(`  ${p.at ?? "?"} ${p.summary ?? "(untitled)"}${p.path ? ` · ${p.path}` : ""}`);
+  }
   out.push("");
   out.push(`commits   ${d.commits.length}`);
   for (const c of d.commits) {

@@ -130,6 +130,8 @@ export type PlanProposal = {
   at_inferred: boolean;
   summary: string | null;
   seq: number;
+  /** the plan's file under the session dir, from a plans index (Codex Plan Mode). Since 0.12.0. */
+  path?: string;
 };
 
 export type Prompt = {
@@ -381,6 +383,11 @@ export function projectSession(
   // every completed call as still running.
   for (const event of events) {
     if (event.canonical_event !== "tool.before") continue;
+    // One call recorded twice is one run. The legacy Codex hooks wrote each shell call to
+    // `_codex_bash_commands.jsonl` in a shape of their own, so content dedupe keeps both,
+    // and the second copy read as a call that never finished (Codex session 01a1db2b).
+    const id = str(event.payload["tool_use_id"]);
+    if (id && byToolUseId.has(id)) continue;
     const tool = toolName(event);
     toolCounts[tool] = (toolCounts[tool] ?? 0) + 1;
     const run: ToolRun = {
@@ -509,10 +516,11 @@ export function projectSession(
   }
 
   const plans: PlanProposal[] = derivePlanProposals(events).map((event) => ({
-    at: event.at,
-    at_inferred: event.at_inferred,
-    summary: toolTarget(event.payload) ?? str(event.payload["tool_name"]),
-    seq: event.seq
+    at: str(event.payload["planned_at"]) ?? event.at,
+    at_inferred: event.payload["planned_at"] ? false : event.at_inferred,
+    summary: str(event.payload["title"]) ?? toolTarget(event.payload) ?? str(event.payload["tool_name"]) ?? str(event.payload["path"]),
+    seq: event.seq,
+    ...(str(event.payload["path"]) ? { path: str(event.payload["path"]) as string } : {})
   }));
 
   // The window is the hook stream's. Side ledgers are stamped by the capture, and a

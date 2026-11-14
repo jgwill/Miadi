@@ -36,8 +36,8 @@
 //      filenames the file stem wins over the record.
 
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { closeSync, createReadStream, existsSync, openSync, readdirSync, readSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 
 import {
@@ -123,6 +123,10 @@ export const SYNTHETIC_LEDGER_STEMS: Record<string, CanonicalEvent> = {
  *   memory            `_claude_memory.jsonl`: one line per memory file Claude wrote under
  *                     <config>/projects/<key>/memory/, with its frontmatter fields
  *                     (jgwill/miadi-orchestration-kit#111, kit 0.1.25). Read since 0.9.0.
+ *   plans             `_codex_plans.jsonl`: one line per plan a Codex session proposed in Plan
+ *                     Mode, with its file under plans/ (kit codex 0.1.4, jgwill/miadi-orchestration-kit#98).
+ *                     Codex holds such a plan as its own rollout item and calls no plan tool,
+ *                     so this ledger is its only trace in the capture. Read since 0.12.0.
  *
  * Before 0.5.0 they were read as hook records nobody claimed and counted in
  * `unmapped_native_events`.
@@ -131,7 +135,8 @@ export const SIDE_LEDGER_STEMS: ReadonlySet<string> = new Set([
   "terminal_binding",
   "files_written",
   "publications",
-  "memory"
+  "memory",
+  "plans"
 ]);
 
 /** Tool names that mean "an intention was surfaced before it became code". */
@@ -545,6 +550,34 @@ export async function readSession(
     if (counters.truncated) report.truncated_files.push(name);
   }
 
+  // A Codex plan turn writes two stops: `_codex_Stop.jsonl` keeps the message Codex sent, which
+  // leaves the plan out, and `_codex_AssistantResponse.jsonl` carries the reply with its plan
+  // (`plan_restored_from`, kit codex 0.1.4). They are one reply, so the restored one stands.
+  if (dedupe) {
+    const restored = events.filter(
+      (e) => e.canonical_event === "assistant.stop" && str(e.payload["plan_restored_from"])
+    );
+    if (restored.length > 0) {
+      const replaced = new Set<InterpreterEvent>();
+      for (const r of restored) {
+        const turn = str(r.payload["turn_id"]);
+        const sent = str(r.payload["stop_last_assistant_message"]) ?? "";
+        for (const e of events) {
+          if (e === r || e.canonical_event !== "assistant.stop" || e.payload["plan_restored_from"]) continue;
+          if (str(e.payload["turn_id"]) !== turn || e.session_id !== r.session_id) continue;
+          if ((str(e.payload["last_assistant_message"]) ?? "") === sent) replaced.add(e);
+        }
+      }
+      if (replaced.size > 0) {
+        const kept = events.filter((e) => !replaced.has(e));
+        report.records_parsed -= replaced.size;
+        report.duplicates_collapsed += replaced.size;
+        events.length = 0;
+        events.push(...kept);
+      }
+    }
+  }
+
   report.agents = agentsSeen;
   const declared = events.find((e) => e.session_id && e.session_id !== fallbackSessionId);
   if (declared && !events.some((e) => e.session_id === fallbackSessionId)) {
@@ -593,6 +626,17 @@ export async function readSession(
 export function derivePlanProposals(events: InterpreterEvent[]): InterpreterEvent[] {
   const plans: InterpreterEvent[] = [];
   for (const event of events) {
+    // Codex Plan Mode calls no tool: its plans index (kit codex 0.1.4) is the record.
+    if (event.mapping_source === "side_ledger" && event.native_event === "plans") {
+      const path = str(event.payload["path"]);
+      plans.push({
+        ...event,
+        canonical_event: "plan_or_pde.proposed",
+        native_event: "plans",
+        payload: { ...event.payload, ...(path ? { title: planTitle(join(dirname(event.source_file), path)) } : {}) }
+      });
+      continue;
+    }
     if (event.canonical_event !== "tool.before") continue;
     const tool = str(event.payload["tool_name"]);
     if (!tool || !PLAN_TOOL_NAMES.includes(tool)) continue;
@@ -604,4 +648,23 @@ export function derivePlanProposals(events: InterpreterEvent[]): InterpreterEven
     });
   }
   return plans;
+}
+
+/** The first Markdown heading of a plan file, read from its first 4 KB; null when it has none. */
+export function planTitle(file: string): string | null {
+  let text: string;
+  try {
+    const fd = openSync(file, "r");
+    try {
+      const buffer = Buffer.alloc(4096);
+      text = buffer.subarray(0, readSync(fd, buffer, 0, 4096, 0)).toString("utf8");
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
+  const body = text.replace(/^---\n[\s\S]*?\n---\n/, "");
+  const heading = /^#{1,6}\s+(.+)$/m.exec(body);
+  return heading ? heading[1].trim() : null;
 }
