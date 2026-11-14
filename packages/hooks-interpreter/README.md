@@ -270,7 +270,22 @@ No join or observation carries `argv`, `cwd`, `transcript_path` or `pid`.
   as before: creations come from write tools' inputs alone, and the classification says so.
 - **Plans are derived.** `plan_or_pde.proposed` is derived from `ExitPlanMode`,
   `exit_plan_mode` and `update_plan` tool calls, and kept out of the main stream so a
-  derivation is never mistaken for a capture.
+  derivation is never mistaken for a capture. Codex Plan Mode calls no tool: its plan is a
+  rollout item the Stop hook leaves out of `last_assistant_message`. Since 0.12.0 the Codex
+  capture's plans index (`_codex_plans.jsonl`, one line per plan with its file under `plans/`)
+  is a side ledger, each line is a plan with the file's first heading as its summary, and the
+  digest lists the plans.
+- **A Codex plan turn is one reply.** The Codex capture writes the Stop event as Codex sent it
+  and an `AssistantResponse` record carrying the reply with its plan (`plan_restored_from`).
+  Since 0.12.0 the restored record stands for its turn and the Stop of the same turn and
+  message is collapsed, so the digest's last reply holds the plan.
+- **One call recorded twice is one run.** A second `tool.before` with a `tool_use_id` already
+  seen is skipped (0.12.0). The legacy Codex hooks wrote each shell call again in
+  `_codex_bash_commands.jsonl` in a shape of their own, and the copy read as a call that never
+  finished.
+- **The last typed turn reads a Codex rollout** (0.12.0): its `item_completed` UserMessage
+  items, or `user_message` events before Codex 0.16x. The `role: "user"` response items are
+  skipped, because Codex puts its AGENTS.md instructions there too.
 - **`watch` polls.** Producers replace their files by rename, which leaves a file watcher
   silent. `watch` checks every `--interval` (3 s by default), prints only what changed, and
   has no channel back to the observed agent. A new publication is printed even under

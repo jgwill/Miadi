@@ -32,6 +32,10 @@ jgwill/Miadi#685.
   `GET /api/session/search` and the connector's `search_sessions` call `searchSessions` for a
   seat on another host. The kit's session-lookup-guard names it in its refusal (Phase 4 of the
   parent mission), and the wheel's `mw_analyze_session` is to read through it (Phase 3).
+- jgwill/miadi-orchestration-kit#98: the kit's codex plugin 0.1.4 keeps a Plan Mode plan in
+  `plans/` with `_codex_plans.jsonl`, and the reply with its plan in `_codex_AssistantResponse`;
+  0.12.0 reads both. Before it, the digest of Codex session 01a1db2b showed its reply as "🧠:"
+  (5 chars) and no plan, and its legacy `_codex_bash_commands.jsonl` read as unfinished calls.
 - The deterministic aspects follow `lib/plan-insight/generatePerspective.ts` in this repo.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.
