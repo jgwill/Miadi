@@ -19,7 +19,7 @@ test("the prompt is named like the memory prompt, in the ceremony domain", () =>
 test("the built-in template names only known variables and asks for the seven parts", () => {
   assert.equal(episodeVideoTemplateProblem(DEFAULT_EPISODE_VIDEO_TEMPLATE), null)
   for (const v of episodeVideoTemplateVariables(DEFAULT_EPISODE_VIDEO_TEMPLATE)) assert.ok(v in EPISODE_VIDEO_VARIABLES, v)
-  for (const part of ["1. Safe title", "2. Title", "3. Description", "4. Relations", "5. Follow-up inquiries", "6. Reuse", "7. Checks"]) {
+  for (const part of ["1. Safe title", "2. Title", "3. Description", "4. Relations", "5. Follow-up inquiries", "6. Reuse", "7. Check record"]) {
     assert.ok(DEFAULT_EPISODE_VIDEO_TEMPLATE.includes(part), part)
   }
   assert.match(DEFAULT_EPISODE_VIDEO_TEMPLATE, /No URL at all/)
@@ -54,4 +54,12 @@ test("without keys, the built-in template answers and says why", async () => {
   assert.equal(t.source, "built-in")
   assert.equal(t.version, null)
   assert.match(t.note, /no keys/)
+})
+
+test("a mention is never held, and a person on the record is asked (rispecs/episode-video-consent-checks)", () => {
+  assert.match(DEFAULT_EPISODE_VIDEO_TEMPLATE, /A mention is never a reason to hold back/)
+  assert.match(DEFAULT_EPISODE_VIDEO_TEMPLATE, /jgwill\/Miadi#962/)
+  assert.match(DEFAULT_EPISODE_VIDEO_TEMPLATE, /unlisted until they agree/)
+  assert.match(DEFAULT_EPISODE_VIDEO_TEMPLATE, /checked with that person, starting from where they got it/)
+  assert.doesNotMatch(DEFAULT_EPISODE_VIDEO_TEMPLATE, /everyone on the record agreed or is named by role/)
 })

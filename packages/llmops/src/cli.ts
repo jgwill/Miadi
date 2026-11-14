@@ -6,7 +6,7 @@
  *   llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]
  *   llmops domains [--check] [--init]                          where each domain's keys come from
  *   llmops env <domain> -- <command>...                        run a command as that domain's client
- *   llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text]]
+ *   llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]
  *                                                              the prompt that names an episode video
  */
 
@@ -23,7 +23,7 @@ const USAGE = [
   "       llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]",
   "       llmops domains [--check] [--init]",
   "       llmops env <creative|ceremony|eng> -- <command>...",
-  "       llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text]]",
+  "       llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]",
 ].join("\n")
 
 function flag(args: string[], name: string): string | undefined {
@@ -92,7 +92,8 @@ async function episodeVideo(args: string[]): Promise<number> {
     }
     const from = flag(args, "--from")
     const text = from ? readFileSync(from, "utf8") : DEFAULT_EPISODE_VIDEO_TEMPLATE
-    const saved = await saveEpisodeVideoTemplate(text, by, flag(args, "--note"), { env })
+    const skill = flag(args, "--skill-version")
+    const saved = await saveEpisodeVideoTemplate(text, by, flag(args, "--note"), { env }, skill ? Number(skill) : undefined)
     console.log(JSON.stringify(saved))
     return 0
   }

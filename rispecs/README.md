@@ -84,6 +84,15 @@ The `.pde/` tree itself — how a decomposition is shaped on disk, read back, va
 - **The artifact**: `pde-filesystem-hierarchy`, `pde-meta-schema`, `pde-tree-reader`, `pde-consume-route`
 - **Neighbours** (do not conflate): `miadi-code/pde/` owns the decomposition *engine*; `pde-web-ui/` owns the dashboard; [`pde-orchestration-ceremony/`](./pde-orchestration-ceremony/) sits above all three
 
+### 🎬 [episode-video-consent-checks/](./episode-video-consent-checks/)
+**Episode video consent checks** — ✅ adopted 2026-11-14 into `episode-video-describe` (skill v2, prompt v3), jgwill/Miadi#1016
+
+When an episode video is named and described, the agent that prepares it runs every check itself: it tells a mention from a person on the record (a mention is never held, jgwill/Miadi#962), traces each claim to its source, checks the names, and brings Guillaume only what only he can decide. Written by Guillaume and Iggy, 2026-11-14.
+
+- **Master Spec**: `SPEC.md` → `03-mention-vs-record.spec.md`, `04-agent-preflight.spec.md`
+- **Status**: `STATUS.md`
+- **Kin**: `episode-video-consent-checks.kin.md`
+
 ---
 
 ## Specifications that sat at the root
@@ -237,6 +246,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`episode-128-plan-insight-live-contribution/`](./episode-128-plan-insight-live-contribution/) | Episode 128 — Plan Insight live contribution |
 | [`episode-141-telegram-mp3-delivery/`](./episode-141-telegram-mp3-delivery/) | Episode 141 — Telegram MP3 delivery invariant |
 | [`episode-addressing/`](./episode-addressing/) | Episode Addressing |
+| [`episode-video-consent-checks/`](./episode-video-consent-checks/) | Episode video consent checks: mention or record, and the agent's pre-flight |
 | [`events/`](./events/) | Miadi Event Spine |
 | [`github-app-installation/`](./github-app-installation/) | GitHub App installation webhook handler |
 | [`github-hooks/`](./github-hooks/) | GitHub hooks |

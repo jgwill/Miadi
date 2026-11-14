@@ -15,6 +15,8 @@ export const EPISODE_VIDEO_PROMPT_DOMAIN = "ceremony" as const
 export const EPISODE_VIDEO_PROMPT_LABEL = "production"
 export const EPISODE_VIDEO_PROMPT_ADDRESS = `miadi-prompt:${EPISODE_VIDEO_PROMPT_DOMAIN}/${EPISODE_VIDEO_PROMPT_NAME}`
 export const MAX_EPISODE_VIDEO_TEMPLATE = 16000
+/** The skill that carries these rules in the provider; each prompt version names the skill version it follows. */
+export const EPISODE_VIDEO_SKILL_NAME = "episode-video-describe"
 
 /** What a template may name, with what each stands for. */
 export const EPISODE_VIDEO_VARIABLES: Record<string, string> = {
@@ -46,7 +48,7 @@ What the video holds:
 What it is already known to relate to:
 {{relations}}
 
-Write these seven parts, in this order, each under its own heading.
+Write these seven parts, in this order, each under its own heading. Settle everything you can settle yourself, and record it in part 7.
 
 1. Safe title
 A file-safe name, used for the video file, for search and in the factory's records. ASCII letters, digits and hyphens only: no space, no colon, no accent.
@@ -64,7 +66,7 @@ What a viewer reads under the video, in three to five short paragraphs, in the l
 - Keep what exists apart from what is proposed. Never write as done, or as existing, what the video only proposes or wishes. Say "proposed" or "not built yet" where it is so.
 - Name things by their Miadi addresses: miadi-chronicle://<n> for an episode, miadi-review://<uuid>, miadi-circle://<id>, miadi-ceremony://<uuid>, miadi-notebook://<uuid>, miadi-foundation://<slug>, rise://<owner>/<repo>/<path> for a specification, owner/repo#n for an issue. No URL at all.
 - Name no host, no file path and no permission.
-- A person named in passing needs no consent. A person whose own voice, words or screen are in the video is on the record only with their agreement: when the source does not say they agreed, name them by role.
+- People: a person is on the record when their voice or image is in the video, or when the description names them as a speaker or participant. A person is mentioned when their name is only in a source behind the video (a transcript, a notebook, a mailbox, an episode page). A mention is never a reason to hold back (Guillaume's ruling of 2026-11-07, jgwill/Miadi#962): give a mentioned person by role, and never ask for their agreement, flag them or hold the upload for them. A person on the record needs their recorded agreement before a public share. Without it, say the video goes up unlisted until they agree.
 - Write plainly: no praise of the work, no metaphor, no exclamation.
 
 4. Relations
@@ -76,8 +78,14 @@ For each thing the description or the relations mention that the source does not
 6. Reuse
 One short prompt, under 120 words, that the person can paste into another session to continue with the most important aspect the video implies. It names the episode and the video by address and says what to do next.
 
-7. Checks
-One line per check, each ending with pass or fail: the safe title uses only ASCII letters, digits and hyphens; the title is 100 characters or fewer (give the count); the description holds no URL; no host, path or permission is named; nothing proposed is written as done; everyone on the record agreed or is named by role.`
+7. Check record
+Run these checks yourself, in this order, before the names reach anyone, and write each result:
+- Names: the safe title uses only ASCII letters, digits and hyphens; the title is 100 characters or fewer (give the count). Pass or fail.
+- Addresses: the title and description hold no URL, host, path or permission. Pass or fail.
+- Proposed or done: every scene, feature and relation is stated as existing or as proposed. Pass or fail.
+- People: one row per person named anywhere in the sources: name, on the record or mentioned, and the evidence that settles it (a timestamp, a transcript line, a description line). A mention is recorded and never flagged.
+- Claims: one row per claim in the description, and per claim the video itself states as fact: the claim, its source, checked or failed. A claim about what a person said is checked with that person, starting from where they got it, not verified against them. Name a failed claim plainly.
+Then write what only the person can decide, and nothing else: their own words where the description needs them, a ruling where no rule covers the case, and the agreement of a person on the record that only they can ask for. Write "Nothing" when there is none.`
 
 export interface EpisodeVideoValues {
   kind: string
@@ -149,7 +157,13 @@ export async function currentEpisodeVideoTemplate(options: LangfuseWriterOptions
 }
 
 /** Save a new version and label it production. Refuses a template that cannot be used. */
-export async function saveEpisodeVideoTemplate(text: string, by: string, note?: string, options: LangfuseWriterOptions = {}): Promise<{ name: string; version: number; address: string }> {
+export async function saveEpisodeVideoTemplate(
+  text: string,
+  by: string,
+  note?: string,
+  options: LangfuseWriterOptions = {},
+  skillVersion?: number,
+): Promise<{ name: string; version: number; address: string }> {
   const problem = episodeVideoTemplateProblem(text)
   if (problem) throw new Error(problem)
   const made = await new LangfuseWriter(options).createPrompt(EPISODE_VIDEO_PROMPT_DOMAIN, {
@@ -157,6 +171,9 @@ export async function saveEpisodeVideoTemplate(text: string, by: string, note?: 
     text,
     labels: [EPISODE_VIDEO_PROMPT_LABEL],
     tags: ["miadi", "episode-video"],
+    ...(skillVersion !== undefined
+      ? { config: { skill: { name: EPISODE_VIDEO_SKILL_NAME, version: skillVersion, label: EPISODE_VIDEO_PROMPT_LABEL, provider: EPISODE_VIDEO_PROMPT_DOMAIN } } }
+      : {}),
     commitMessage: note?.trim() ? `${note.trim()} (${by})` : `Saved by ${by}`,
   })
   return { name: made.name, version: made.version, address: `${EPISODE_VIDEO_PROMPT_ADDRESS}@${made.version}` }
