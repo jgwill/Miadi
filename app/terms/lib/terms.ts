@@ -1,0 +1,106 @@
+/**
+ * The shape of the terms draft (docs/terms/terms.json) and what the page reads from it.
+ * Pure and import-free, so the test compiles it alone. Ref: jgwill/Miadi#1026.
+ */
+
+export type Lang = "en" | "fr"
+export type Words = Record<Lang, string>
+
+export interface Passage {
+  id: string
+  date: string
+  how: Words
+  where: Words
+  /** His words, kept as he said them, in the language he said them in. */
+  quote: string
+  href?: string
+  note?: Words
+}
+
+export interface Clause {
+  id: string
+  /** `his_words`: the clause stands on excerpts of recorded passages. `proposed`: no words of his stand behind it. */
+  basis: "his_words" | "proposed"
+  quotes?: { passage: string; excerpt: string }[]
+  text: Words
+  /** What the platform does about this clause now, and whether that is built. */
+  today?: Words & { state: "built" | "not_built" }
+  /** What is not decided. */
+  open?: Words
+}
+
+export interface Section {
+  id: string
+  title: Words
+  clauses: Clause[]
+}
+
+export interface Terms {
+  status: string
+  in_force: boolean
+  version: string
+  date: string
+  issue: string
+  shown_to: string[]
+  title: Words
+  mark: Words
+  labels: Record<string, Words>
+  preamble: Record<Lang, string[]>
+  passages: Passage[]
+  sections: Section[]
+  left_out: { title: Words; items: Words[] }
+}
+
+/** The language a `?lang=` value asks for. English unless it says French. */
+export function languageOf(value: string | string[] | undefined): Lang {
+  const first = Array.isArray(value) ? value[0] : value
+  return typeof first === "string" && first.trim().toLowerCase().startsWith("fr") ? "fr" : "en"
+}
+
+export function otherLanguage(lang: Lang): Lang {
+  return lang === "fr" ? "en" : "fr"
+}
+
+/** The page's own address in one language. English is the plain address. */
+export function termsHref(lang: Lang): string {
+  return lang === "fr" ? "/terms?lang=fr" : "/terms"
+}
+
+export function countClauses(terms: Pick<Terms, "sections">): { clauses: number; his: number; proposed: number } {
+  const clauses = terms.sections.flatMap((section) => section.clauses)
+  const his = clauses.filter((clause) => clause.basis === "his_words").length
+  return { clauses: clauses.length, his, proposed: clauses.length - his }
+}
+
+/** The sentence that counts the clauses, in one language. */
+export function countSentence(terms: Pick<Terms, "sections" | "labels">, lang: Lang): string {
+  const count = countClauses(terms)
+  return terms.labels.count[lang].replace(/\{(clauses|his|proposed)\}/g, (_, key: "clauses" | "his" | "proposed") => String(count[key]))
+}
+
+/**
+ * How a source link is named: an issue on GitHub by its `owner/repo#n` reference, anything
+ * else by its host and path.
+ */
+export function sourceLabel(href: string): string {
+  let url: URL
+  try {
+    url = new URL(href)
+  } catch {
+    return href
+  }
+  const issue = url.hostname === "github.com" ? url.pathname.match(/^\/([^/]+)\/([^/]+)\/issues\/(\d+)\/?$/) : null
+  if (issue) return `${issue[1]}/${issue[2]}#${issue[3]}`
+  return `${url.hostname}${url.pathname}`
+}
+
+/** An issue reference in prose, `owner/repo#n`. */
+const ISSUE_REFERENCE = /([A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+#\d+)/
+
+/** A sentence cut where it names an issue, so the page can draw each reference as an address. */
+export function withAddresses(text: string): { text: string; address: boolean }[] {
+  return text
+    .split(ISSUE_REFERENCE)
+    .filter((part) => part !== "")
+    .map((part) => ({ text: part, address: new RegExp(`^${ISSUE_REFERENCE.source}$`).test(part) }))
+}

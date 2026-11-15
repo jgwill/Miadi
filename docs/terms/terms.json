@@ -1,0 +1,762 @@
+{
+  "status": "draft",
+  "in_force": false,
+  "version": "0.1",
+  "date": "2026-11-15",
+  "issue": "jgwill/Miadi#1026",
+  "shown_to": [
+    "node:human:1789710464906:v02y5m"
+  ],
+  "title": {
+    "en": "Terms of use",
+    "fr": "Conditions d'utilisation"
+  },
+  "mark": {
+    "en": "Draft, not in force",
+    "fr": "Ébauche, pas en vigueur"
+  },
+  "labels": {
+    "his_words": {
+      "en": "From Guillaume's words",
+      "fr": "D'après les mots de Guillaume"
+    },
+    "proposed": {
+      "en": "Proposed, not Guillaume's words",
+      "fr": "Proposé, pas les mots de Guillaume"
+    },
+    "today": {
+      "en": "Today",
+      "fr": "Aujourd'hui"
+    },
+    "open": {
+      "en": "Open",
+      "fr": "En suspens"
+    },
+    "count": {
+      "en": "{clauses} clauses: {his} from Guillaume's words, {proposed} proposed.",
+      "fr": "{clauses} clauses : {his} d'après les mots de Guillaume, {proposed} proposées."
+    },
+    "shown": {
+      "en": "shown to you alone",
+      "fr": "montrée à vous seul"
+    },
+    "version": {
+      "en": "version",
+      "fr": "version"
+    },
+    "passages": {
+      "en": "Guillaume's passages, and where each was said",
+      "fr": "Les passages de Guillaume, et où chacun a été dit"
+    },
+    "passages_note": {
+      "en": "Each passage is kept as he said it, in the language he said it in.",
+      "fr": "Chaque passage est gardé tel qu'il l'a dit, dans la langue où il l'a dit."
+    },
+    "source": {
+      "en": "Open where it is recorded",
+      "fr": "Ouvrir l'endroit où c'est consigné"
+    },
+    "other_language": {
+      "en": "Français",
+      "fr": "English"
+    },
+    "other_language_hint": {
+      "en": "Lire en français",
+      "fr": "Read in English"
+    },
+    "rendered": {
+      "en": "Rendered from `terms.json` by `render.mjs`. Edit the source, not this file.",
+      "fr": "Produit à partir de `terms.json` par `render.mjs`. Modifier la source, pas ce fichier."
+    },
+    "built": {
+      "en": "built",
+      "fr": "construit"
+    },
+    "not_built": {
+      "en": "not built",
+      "fr": "pas construit"
+    }
+  },
+  "preamble": {
+    "en": [
+      "This is a first draft. It is not in force, and nobody has been asked to agree to it.",
+      "An agent seat of the factory wrote it on 2026-11-15, because Guillaume asked for terms of use and none existed. Each clause says where it comes from: Guillaume's words, with the passage and where he said it, or a proposal that is not his words.",
+      "Guillaume corrects it clause by clause. Nothing here binds anyone until he decides."
+    ],
+    "fr": [
+      "Ceci est une première ébauche. Elle n'est pas en vigueur, et personne n'a été invité à l'accepter.",
+      "Un agent de la fabrique l'a écrite le 2026-11-15, parce que Guillaume a demandé des conditions d'utilisation et qu'il n'en existait aucune. Chaque clause dit d'où elle vient : des mots de Guillaume, avec le passage et l'endroit où il l'a dit, ou une proposition qui n'est pas de lui.",
+      "Guillaume la corrige clause par clause. Rien ici n'engage personne tant qu'il n'a pas décidé."
+    ]
+  },
+  "passages": [
+    {
+      "id": "P1",
+      "date": "2026-11-07",
+      "how": {
+        "en": "dictated, 14:36 EST",
+        "fr": "dicté, 14 h 36 HNE"
+      },
+      "where": {
+        "en": "To the witness seat. Recorded as a comment on jgwill/Miadi#962, and in the chronicle under _staging_for_new_episodes/consent-and-relational-accountability-in-production-261107/AGENTS.md.",
+        "fr": "Au siège témoin. Consigné en commentaire sur jgwill/Miadi#962, et dans la chronique sous _staging_for_new_episodes/consent-and-relational-accountability-in-production-261107/AGENTS.md."
+      },
+      "href": "https://github.com/jgwill/Miadi/issues/962#issuecomment-6712077485",
+      "quote": "It could be some terms and agreement inside of the platform that we create, basically. And with his account, there would be something in the platform where it says you need to agree to the terms and agreement, and it would contain you're going to be mentioned inside of what we produce. Do you agree, or whatever, things like that,"
+    },
+    {
+      "id": "P2",
+      "date": "2026-11-07",
+      "how": {
+        "en": "dictated, the same afternoon",
+        "fr": "dicté, le même après-midi"
+      },
+      "where": {
+        "en": "To the witness seat, about to approve two reviews. Recorded in jgwill/Miadi#962 and in the same chronicle file as P1.",
+        "fr": "Au siège témoin, au moment d'approuver deux revues. Consigné dans jgwill/Miadi#962 et dans le même fichier de la chronique que P1."
+      },
+      "href": "https://github.com/jgwill/Miadi/issues/962",
+      "quote": "it's not because we're mentioning the name of someone that we can't put the transcript online. Come on. If we use the person's, we film the person, we have the person in our screen walk, okay. But if we're mentioning the person, this is pretty fucking stupid."
+    },
+    {
+      "id": "P3",
+      "date": "2026-11-07",
+      "how": {
+        "en": "dictated, the same afternoon",
+        "fr": "dicté, le même après-midi"
+      },
+      "where": {
+        "en": "Same words as P2, a few sentences earlier. Recorded in jgwill/Miadi#962.",
+        "fr": "Mêmes paroles que P2, quelques phrases plus tôt. Consigné dans jgwill/Miadi#962."
+      },
+      "href": "https://github.com/jgwill/Miadi/issues/962",
+      "quote": "at the beginning of the production, we can assume that we have the consent from the person, not after or afterward"
+    },
+    {
+      "id": "P4",
+      "date": "2026-11-07",
+      "how": {
+        "en": "dictated, the same afternoon",
+        "fr": "dicté, le même après-midi"
+      },
+      "where": {
+        "en": "Same words as P2, about a contributor he had named. Recorded in jgwill/Miadi#962.",
+        "fr": "Mêmes paroles que P2, à propos d'un contributeur qu'il avait nommé. Consigné dans jgwill/Miadi#962."
+      },
+      "href": "https://github.com/jgwill/Miadi/issues/962",
+      "quote": "If I would put him on the record, we would have to have a contract that gives me the right to use what I filmed about him inside of what I document and produce online that is public."
+    },
+    {
+      "id": "P5",
+      "date": "2026-11-14",
+      "how": {
+        "en": "written, email of 10:27 EST",
+        "fr": "écrit, courriel de 10 h 27 HNE"
+      },
+      "where": {
+        "en": "Email to Gérico, copied to the factory (factory mail uid 68). Kept in the chronicle under _staging_for_new_episodes/who-reads-a-session-before-it-exists-261114/.mia/payload-question-261114.md.",
+        "fr": "Courriel à Gérico, en copie à la fabrique (courriel de la fabrique uid 68). Conservé dans la chronique sous _staging_for_new_episodes/who-reads-a-session-before-it-exists-261114/.mia/payload-question-261114.md."
+      },
+      "quote": "If I add a session to a ceremony — I don't know if we're capable of doing that yet, it would be one of the requirements of the platform — the session is automatically shared with who's in the circle and inside the ceremony. So my draft inside my agent would be made available to you through the envelope, because you're part of yesterday's ceremony. In our terms of agreement we have all the definitions for that; it's really obvious, we don't have to question it too much."
+    },
+    {
+      "id": "P6",
+      "date": "2026-11-14",
+      "how": {
+        "en": "dictated, comment of 21:53 EST",
+        "fr": "dicté, commentaire de 21 h 53 HNE"
+      },
+      "where": {
+        "en": "On the page \"Events both ways\", on the card \"Words read on another machine cannot be withdrawn\". Kept in the same chronicle folder as P5, .mia/guillaume-comments-261114.md (M5).",
+        "fr": "Sur la page « Events both ways », sur la carte « Words read on another machine cannot be withdrawn ». Conservé dans le même dossier de la chronique que P5, .mia/guillaume-comments-261114.md (M5)."
+      },
+      "quote": "You know, it's good to have aspiration of where we want to be in 1 year. And I don't find that this is a problem here. So basically, if there are no terms of use on the platform, I know I fucking asked for that. And I don't think it is actually done, but, you know, we would accept that such thing would happen."
+    },
+    {
+      "id": "P7",
+      "date": "2026-11-14",
+      "how": {
+        "en": "dictated, about 21:05 EST",
+        "fr": "dicté, vers 21 h 05 HNE"
+      },
+      "where": {
+        "en": "To the T1 seat that prepared the exchange with Gérico. Kept in the same chronicle folder as P5, .mia/guillaume-261114-evening.md.",
+        "fr": "Au siège T1 qui préparait l'échange avec Gérico. Conservé dans le même dossier de la chronique que P5, .mia/guillaume-261114-evening.md."
+      },
+      "quote": "And today you could refer to the actual discussion that we have at Starbucks when we were taking a coffee with the interpretation of my events inside of his own system is his responsibility."
+    },
+    {
+      "id": "P8",
+      "date": "2026-11-14",
+      "how": {
+        "en": "dictated, comment of 21:44 EST",
+        "fr": "dicté, commentaire de 21 h 44 HNE"
+      },
+      "where": {
+        "en": "On the page \"Events both ways\", on the question of which draft's words may go to a reader. Kept in .mia/guillaume-comments-261114.md (M1).",
+        "fr": "Sur la page « Events both ways », sur la question des mots d'ébauche qui peuvent aller à un lecteur. Conservé dans .mia/guillaume-comments-261114.md (M1)."
+      },
+      "quote": "it's not just the words that are there, but there a need for finding relations that this draft has. I know that we are actually capable of grabbing the different reference to a review, to an actual episode of the Chronicle, to path on the systems. So my feeling is that, you know, we need to offer on the other side when the user receive the payload some tools. And one of them would be to actually try to explore the implication of an actual draft. I'm not saying that they trigger a session, but they would have the choice to ask for implication. And on my side, it could be a simple event that I receive, and then I either it's approved automatically with the decision engine, or it comes to me if it needs to comes to me."
+    },
+    {
+      "id": "P9",
+      "date": "2026-11-14",
+      "how": {
+        "en": "dictated, comment of 21:56 EST",
+        "fr": "dicté, commentaire de 21 h 56 HNE"
+      },
+      "where": {
+        "en": "On the page \"Events both ways\", on whether a participant observes or contributes. Kept in .mia/guillaume-comments-261114.md (M6).",
+        "fr": "Sur la page « Events both ways », sur la question d'observer ou de contribuer. Conservé dans .mia/guillaume-comments-261114.md (M6)."
+      },
+      "quote": "he might just observe, like we look at a TV series, and jumping in for contributing, we need to supply the means for that."
+    },
+    {
+      "id": "P10",
+      "date": "2026-11-07",
+      "how": {
+        "en": "dictated, before P2",
+        "fr": "dicté, avant P2"
+      },
+      "where": {
+        "en": "To the witness seat, his first words on consent that day. Kept in the same chronicle file as P1.",
+        "fr": "Au siège témoin, ses premiers mots sur le consentement ce jour-là. Conservé dans le même fichier de la chronique que P1."
+      },
+      "note": {
+        "en": "No clause stands on it. The same afternoon he ruled that a mention holds nothing back (P2).",
+        "fr": "Aucune clause ne s'y appuie. Le même après-midi, il a tranché qu'une mention ne retient rien (P2)."
+      },
+      "quote": "on his wall there should be he consent to that his name is actually used in yesterday's screen walk or something"
+    }
+  ],
+  "sections": [
+    {
+      "id": "1",
+      "title": {
+        "en": "What these terms define",
+        "fr": "Ce que ces conditions définissent"
+      },
+      "clauses": [
+        {
+          "id": "1.1",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P5",
+              "excerpt": "In our terms of agreement we have all the definitions for that"
+            }
+          ],
+          "text": {
+            "en": "These terms hold the definitions that sharing on the platform relies on. When the platform shares something with you, what that means is written here.",
+            "fr": "Ces conditions contiennent les définitions sur lesquelles repose le partage dans la plateforme. Quand la plateforme partage quelque chose avec vous, ce que cela veut dire est écrit ici."
+          }
+        },
+        {
+          "id": "1.2",
+          "basis": "proposed",
+          "text": {
+            "en": "The platform is Miadi Factory: the application, its agents and the records they keep. A participant is a person who has an account on it. \"You\" means a participant.",
+            "fr": "La plateforme est Miadi Factory : l'application, ses agents et les registres qu'ils tiennent. Un participant est une personne qui y a un compte. « Vous » désigne un participant."
+          },
+          "open": {
+            "en": "Which legal name operates the platform is not decided.",
+            "fr": "Le nom légal de l'exploitant de la plateforme n'est pas décidé."
+          }
+        },
+        {
+          "id": "1.3",
+          "basis": "proposed",
+          "text": {
+            "en": "A session is an agent's working conversation in a terminal: what it was asked and what it did. A draft is what a person has written to start or steer a session and has not sent. A draft's relations are what it names, such as episodes, reviews, capabilities and packages. They are not its words.",
+            "fr": "Une session est la conversation de travail d'un agent dans un terminal : ce qu'on lui a demandé et ce qu'il a fait. Une ébauche est ce qu'une personne a écrit pour démarrer ou orienter une session et n'a pas envoyé. Les relations d'une ébauche sont ce qu'elle nomme, par exemple des épisodes, des revues, des capacités et des paquets. Ce ne sont pas ses mots."
+          }
+        },
+        {
+          "id": "1.4",
+          "basis": "proposed",
+          "text": {
+            "en": "A circle is the people seated in it. A ceremony is a gathering a circle holds and the platform records.",
+            "fr": "Un cercle, ce sont les personnes qui y siègent. Une cérémonie est une rencontre qu'un cercle tient et que la plateforme consigne."
+          }
+        },
+        {
+          "id": "1.5",
+          "basis": "proposed",
+          "text": {
+            "en": "An event is a record that something happened on the platform. The platform can send it to a person who asked to receive it.",
+            "fr": "Un événement est la trace qu'une chose s'est produite dans la plateforme. La plateforme peut l'envoyer à une personne qui a demandé à le recevoir."
+          }
+        },
+        {
+          "id": "1.6",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P4",
+              "excerpt": "what I document and produce online that is public"
+            }
+          ],
+          "text": {
+            "en": "Produced media is what the factory documents and produces online that is public.",
+            "fr": "Les médias produits sont ce que la fabrique documente et produit en ligne et qui est public."
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": {
+        "en": "Your account and these terms",
+        "fr": "Votre compte et ces conditions"
+      },
+      "clauses": [
+        {
+          "id": "2.1",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P1",
+              "excerpt": "with his account, there would be something in the platform where it says you need to agree to the terms and agreement"
+            }
+          ],
+          "text": {
+            "en": "You agree to these terms with your account. The platform shows them to you and asks whether you agree.",
+            "fr": "Vous acceptez ces conditions avec votre compte. La plateforme vous les montre et vous demande si vous les acceptez."
+          },
+          "today": {
+            "state": "not_built",
+            "en": "The platform has no place where a person agrees to anything (jgwill/Miadi#962).",
+            "fr": "La plateforme n'a aucun endroit où une personne accepte quoi que ce soit (jgwill/Miadi#962)."
+          }
+        },
+        {
+          "id": "2.2",
+          "basis": "proposed",
+          "text": {
+            "en": "The platform keeps which version you agreed to and when, and shows it to you on your profile.",
+            "fr": "La plateforme garde la version que vous avez acceptée et la date, et vous les montre dans votre profil."
+          }
+        },
+        {
+          "id": "2.3",
+          "basis": "proposed",
+          "text": {
+            "en": "If you had an account before these terms, you meet them at your next sign-in.",
+            "fr": "Si vous aviez un compte avant ces conditions, vous les rencontrez à votre prochaine connexion."
+          }
+        },
+        {
+          "id": "2.4",
+          "basis": "proposed",
+          "text": {
+            "en": "An invitation you have not accepted is not an agreement.",
+            "fr": "Une invitation que vous n'avez pas acceptée n'est pas un accord."
+          }
+        },
+        {
+          "id": "2.5",
+          "basis": "proposed",
+          "text": {
+            "en": "If you do not agree, you still read what is public. Nothing is shared with you through the platform.",
+            "fr": "Si vous n'acceptez pas, vous lisez toujours ce qui est public. Rien n'est partagé avec vous par la plateforme."
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": {
+        "en": "Being mentioned, being on the record",
+        "fr": "Être mentionné, être enregistré"
+      },
+      "clauses": [
+        {
+          "id": "3.1",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P1",
+              "excerpt": "it would contain you're going to be mentioned inside of what we produce"
+            }
+          ],
+          "text": {
+            "en": "You may be mentioned in what the factory produces. Agreeing to these terms includes this.",
+            "fr": "Vous pouvez être mentionné dans ce que la fabrique produit. Accepter ces conditions comprend cela."
+          }
+        },
+        {
+          "id": "3.2",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P2",
+              "excerpt": "it's not because we're mentioning the name of someone that we can't put the transcript online"
+            }
+          ],
+          "text": {
+            "en": "Being mentioned means being named. A mention holds nothing back: a transcript that names you can be put online.",
+            "fr": "Être mentionné veut dire être nommé. Une mention ne retient rien : une transcription qui vous nomme peut être mise en ligne."
+          }
+        },
+        {
+          "id": "3.3",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P2",
+              "excerpt": "we film the person, we have the person in our screen walk"
+            },
+            {
+              "passage": "P4",
+              "excerpt": "we would have to have a contract that gives me the right to use what I filmed about him"
+            }
+          ],
+          "text": {
+            "en": "Being on the record means you are filmed, or you are in a screenwalk. Before what was filmed of you appears in produced media, a contract with you gives the right to use it.",
+            "fr": "Être enregistré veut dire que vous êtes filmé, ou que vous êtes dans un screenwalk. Avant que ce qui a été filmé de vous paraisse dans des médias produits, un contrat avec vous donne le droit de l'utiliser."
+          },
+          "today": {
+            "state": "not_built",
+            "en": "No release exists as a record. Consent is asked per video, after the recording (jgwill/Miadi#962, jgwill/Miadi#925).",
+            "fr": "Aucune autorisation n'existe comme registre. Le consentement est demandé par vidéo, après l'enregistrement (jgwill/Miadi#962, jgwill/Miadi#925)."
+          }
+        },
+        {
+          "id": "3.4",
+          "basis": "proposed",
+          "text": {
+            "en": "These terms call that contract a release. Your own voice, your own written words and your own screens count as being on the record as well.",
+            "fr": "Ces conditions appellent ce contrat une autorisation. Votre propre voix, vos propres mots écrits et vos propres écrans comptent aussi comme être enregistré."
+          }
+        },
+        {
+          "id": "3.5",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P3",
+              "excerpt": "at the beginning of the production, we can assume that we have the consent from the person, not after or afterward"
+            }
+          ],
+          "text": {
+            "en": "Consent is settled at the beginning of a production, not afterward. Inside that production it is then taken as given.",
+            "fr": "Le consentement se règle au début d'une production, pas après. À l'intérieur de cette production, il est alors tenu pour acquis."
+          }
+        },
+        {
+          "id": "3.6",
+          "basis": "proposed",
+          "text": {
+            "en": "A release says what may be used, where it may be published, for how long, and how you withdraw it.",
+            "fr": "Une autorisation dit ce qui peut être utilisé, où cela peut être publié, pour combien de temps, et comment vous la retirez."
+          },
+          "open": {
+            "en": "The release is not designed. jgwill/Miadi#962 leaves it to the production team.",
+            "fr": "L'autorisation n'est pas conçue. jgwill/Miadi#962 la confie à l'équipe de production."
+          }
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": {
+        "en": "Sessions, drafts, and who sees them",
+        "fr": "Les sessions, les ébauches, et qui les voit"
+      },
+      "clauses": [
+        {
+          "id": "4.1",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P5",
+              "excerpt": "the session is automatically shared with who's in the circle and inside the ceremony"
+            }
+          ],
+          "text": {
+            "en": "A session added to a ceremony is shared with the people in that ceremony and its circle. If you are seated there, it is shared with you. If you add a session of yours, it is shared with them.",
+            "fr": "Une session ajoutée à une cérémonie est partagée avec les personnes de cette cérémonie et de son cercle. Si vous y siégez, elle est partagée avec vous. Si vous y ajoutez une de vos sessions, elle est partagée avec elles."
+          },
+          "today": {
+            "state": "not_built",
+            "en": "In the same passage he says he does not know whether the platform can do it yet.",
+            "fr": "Dans le même passage, il dit ne pas savoir si la plateforme en est déjà capable."
+          }
+        },
+        {
+          "id": "4.2",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P8",
+              "excerpt": "it's not just the words that are there, but there a need for finding relations that this draft has"
+            }
+          ],
+          "text": {
+            "en": "What a reader receives about a draft is first its relations: the episodes, reviews and other things it names.",
+            "fr": "Ce qu'un lecteur reçoit d'une ébauche, ce sont d'abord ses relations : les épisodes, les revues et les autres choses qu'elle nomme."
+          }
+        },
+        {
+          "id": "4.3",
+          "basis": "proposed",
+          "text": {
+            "en": "Only the people its author shows it to see a draft, one draft and one person at a time. The platform shows a draft to nobody by itself.",
+            "fr": "Seules les personnes à qui son auteur la montre voient une ébauche, une ébauche et une personne à la fois. La plateforme ne montre une ébauche à personne d'elle-même."
+          },
+          "today": {
+            "state": "built",
+            "en": "The Drafts tab of the cockpit (jgwill/Miadi#1023).",
+            "fr": "L'onglet Drafts du cockpit (jgwill/Miadi#1023)."
+          }
+        },
+        {
+          "id": "4.4",
+          "basis": "proposed",
+          "text": {
+            "en": "A reader shown a draft sees its state and its relations. Its words stay with its author.",
+            "fr": "Un lecteur à qui l'on montre une ébauche voit son état et ses relations. Ses mots restent avec son auteur."
+          },
+          "today": {
+            "state": "built",
+            "en": "The reader's page of a draft (jgwill/Miadi#1023).",
+            "fr": "La page du lecteur d'une ébauche (jgwill/Miadi#1023)."
+          }
+        },
+        {
+          "id": "4.5",
+          "basis": "proposed",
+          "text": {
+            "en": "A draft's words reach a reader only for a version its author released to that reader.",
+            "fr": "Les mots d'une ébauche ne parviennent à un lecteur que pour une version que son auteur a libérée pour ce lecteur."
+          },
+          "open": {
+            "en": "Nothing marks a version as released. Episode 548 proposed the mark and left its name to Guillaume.",
+            "fr": "Rien ne marque une version comme libérée. L'épisode 548 a proposé cette marque et a laissé son nom à Guillaume."
+          }
+        },
+        {
+          "id": "4.6",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P8",
+              "excerpt": "I'm not saying that they trigger a session, but they would have the choice to ask for implication"
+            },
+            {
+              "passage": "P8",
+              "excerpt": "it's approved automatically with the decision engine, or it comes to me if it needs to comes to me"
+            }
+          ],
+          "text": {
+            "en": "A reader may ask what a draft implies. Asking starts no session. The request arrives on the author's side, where the platform's decision engine approves it or it comes to the author.",
+            "fr": "Un lecteur peut demander ce qu'une ébauche implique. Demander ne démarre aucune session. La demande arrive du côté de l'auteur, où le moteur de décision de la plateforme l'approuve, ou bien elle parvient à l'auteur."
+          },
+          "today": {
+            "state": "built",
+            "en": "A reader can ask, and the gate that reads each request is run by hand (jgwill/Miadi#1023).",
+            "fr": "Un lecteur peut demander, et le filtre qui lit chaque demande est lancé à la main (jgwill/Miadi#1023)."
+          }
+        },
+        {
+          "id": "4.7",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P9",
+              "excerpt": "he might just observe, like we look at a TV series, and jumping in for contributing, we need to supply the means for that"
+            }
+          ],
+          "text": {
+            "en": "A participant may simply observe. Contributing needs means, and the platform supplies them.",
+            "fr": "Un participant peut simplement observer. Contribuer demande des moyens, et la plateforme les fournit."
+          }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": {
+        "en": "What you may do with what you receive",
+        "fr": "Ce que vous pouvez faire de ce que vous recevez"
+      },
+      "clauses": [
+        {
+          "id": "5.1",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P7",
+              "excerpt": "the interpretation of my events inside of his own system is his responsibility"
+            }
+          ],
+          "text": {
+            "en": "What you make of an event in your own system is your responsibility.",
+            "fr": "Ce que vous faites d'un événement dans votre propre système relève de votre responsabilité."
+          }
+        },
+        {
+          "id": "5.2",
+          "basis": "proposed",
+          "text": {
+            "en": "You may read what you receive, keep it, and have your own system or agent interpret it, for the work it belongs to.",
+            "fr": "Vous pouvez lire ce que vous recevez, le garder, et le faire interpréter par votre propre système ou agent, pour le travail auquel il appartient."
+          }
+        },
+        {
+          "id": "5.3",
+          "basis": "proposed",
+          "text": {
+            "en": "You do not pass on or publish another person's words, drafts or recordings beyond the people they were shared with, unless that person agrees.",
+            "fr": "Vous ne transmettez ni ne publiez les mots, les ébauches ou les enregistrements d'une autre personne au-delà des personnes avec qui ils ont été partagés, sauf si cette personne est d'accord."
+          }
+        },
+        {
+          "id": "5.4",
+          "basis": "proposed",
+          "text": {
+            "en": "What is presented outside the community is signed by the person whose work it is.",
+            "fr": "Ce qui est présenté à l'extérieur de la communauté est signé par la personne dont c'est le travail."
+          },
+          "open": {
+            "en": "A participant gave this rule for his own agent's drafts on 2026-11-14. Whether it holds for everyone is not decided.",
+            "fr": "Un participant a donné cette règle pour les ébauches de son propre agent le 2026-11-14. Qu'elle vaille pour tous n'est pas décidé."
+          }
+        },
+        {
+          "id": "5.5",
+          "basis": "proposed",
+          "text": {
+            "en": "An agent that acts for you is held to these terms as you are. You answer for what it does with what you received.",
+            "fr": "Un agent qui agit pour vous est tenu à ces conditions comme vous. Vous répondez de ce qu'il fait de ce que vous avez reçu."
+          }
+        },
+        {
+          "id": "5.6",
+          "basis": "proposed",
+          "text": {
+            "en": "What you send back, such as an answer, an analysis or feedback, is recorded with your name and the date. The people of the work it answers may read it.",
+            "fr": "Ce que vous renvoyez, par exemple une réponse, une analyse ou un retour, est consigné avec votre nom et la date. Les personnes du travail auquel cela répond peuvent le lire."
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": {
+        "en": "What cannot be taken back",
+        "fr": "Ce qui ne peut pas être repris"
+      },
+      "clauses": [
+        {
+          "id": "6.1",
+          "basis": "his_words",
+          "quotes": [
+            {
+              "passage": "P6",
+              "excerpt": "we would accept that such thing would happen"
+            }
+          ],
+          "text": {
+            "en": "Words that were read on another machine cannot be taken back. Guillaume accepts that this can happen on the platform.",
+            "fr": "Des mots qui ont été lus sur une autre machine ne peuvent pas être repris. Guillaume accepte que cela puisse arriver dans la plateforme."
+          }
+        },
+        {
+          "id": "6.2",
+          "basis": "proposed",
+          "text": {
+            "en": "When an author stops showing a draft, the link ends from that moment. The platform sends nothing more and takes nothing back from what was already read.",
+            "fr": "Quand un auteur cesse de montrer une ébauche, le lien prend fin à ce moment. La plateforme n'envoie plus rien et ne reprend rien de ce qui a déjà été lu."
+          },
+          "today": {
+            "state": "built",
+            "en": "For a draft shown to a reader (jgwill/Miadi#1023).",
+            "fr": "Pour une ébauche montrée à un lecteur (jgwill/Miadi#1023)."
+          }
+        },
+        {
+          "id": "6.3",
+          "basis": "proposed",
+          "text": {
+            "en": "You can ask at any time that a session of yours stop being shared. From that moment it is no longer opened to the others.",
+            "fr": "Vous pouvez demander en tout temps qu'une de vos sessions cesse d'être partagée. À partir de ce moment, elle n'est plus ouverte aux autres."
+          },
+          "open": {
+            "en": "How access to a shared session is withdrawn is the first question a participant asked, on 2026-11-12. Nothing of session sharing is built.",
+            "fr": "Comment l'accès à une session partagée se retire est la première question qu'un participant a posée, le 2026-11-12. Rien du partage de sessions n'est construit."
+          }
+        },
+        {
+          "id": "6.4",
+          "basis": "proposed",
+          "text": {
+            "en": "If you withdraw a release, nothing new of you is used from that moment. The platform removes what it published from the places it controls. Copies made by others cannot be recalled.",
+            "fr": "Si vous retirez une autorisation, rien de nouveau de vous n'est utilisé à partir de ce moment. La plateforme retire ce qu'elle a publié des endroits qu'elle contrôle. Les copies faites par d'autres ne peuvent pas être rappelées."
+          }
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": {
+        "en": "How these terms change",
+        "fr": "Comment ces conditions changent"
+      },
+      "clauses": [
+        {
+          "id": "7.1",
+          "basis": "proposed",
+          "text": {
+            "en": "Guillaume decides these terms and every change to them. An agent may propose a clause, marked as proposed. No agent writes terms in his name.",
+            "fr": "Guillaume décide de ces conditions et de chacun de leurs changements. Un agent peut proposer une clause, marquée comme proposée. Aucun agent n'écrit de conditions en son nom."
+          }
+        },
+        {
+          "id": "7.2",
+          "basis": "proposed",
+          "text": {
+            "en": "When the terms change, you are shown the new version at your next sign-in and asked again.",
+            "fr": "Quand les conditions changent, la nouvelle version vous est montrée à votre prochaine connexion et l'on vous redemande votre accord."
+          }
+        }
+      ]
+    }
+  ],
+  "left_out": {
+    "title": {
+      "en": "What this draft leaves out",
+      "fr": "Ce que cette ébauche laisse de côté"
+    },
+    "items": [
+      {
+        "en": "Whether a lawyer reads these terms, and under which law they stand.",
+        "fr": "Si un avocat lit ces conditions, et sous quel droit elles se tiennent."
+      },
+      {
+        "en": "Personal information: what the platform keeps about you, for how long, and how you obtain it or have it removed.",
+        "fr": "Les renseignements personnels : ce que la plateforme garde à votre sujet, pour combien de temps, et comment vous l'obtenez ou le faites retirer."
+      },
+      {
+        "en": "Who owns what a participant contributes, such as code, music or writing, and under which licence.",
+        "fr": "À qui appartient ce qu'un participant apporte, par exemple du code, de la musique ou des textes, et sous quelle licence."
+      },
+      {
+        "en": "Knowledge that belongs to a community or a ceremony, and the protocols that come with it.",
+        "fr": "Les savoirs qui appartiennent à une communauté ou à une cérémonie, et les protocoles qui les accompagnent."
+      },
+      {
+        "en": "Ending an account, by you or by the platform.",
+        "fr": "La fermeture d'un compte, par vous ou par la plateforme."
+      },
+      {
+        "en": "A minimum age.",
+        "fr": "Un âge minimum."
+      },
+      {
+        "en": "What the platform owes you when it fails, and what it does not.",
+        "fr": "Ce que la plateforme vous doit quand elle fait défaut, et ce qu'elle ne vous doit pas."
+      }
+    ]
+  }
+}
