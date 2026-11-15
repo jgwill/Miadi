@@ -61,8 +61,11 @@ def main():
         msg["Cc"] = args.cc
     msg["Subject"] = subject if subject.lower().startswith("re:") else f"Re: {subject}"
     if original.get("Message-ID"):
-        msg["In-Reply-To"] = original.get("Message-ID")
-        msg["References"] = f'{original.get("References") or ""} {original.get("Message-ID")}'.strip()
+        # A long thread folds References over several lines; a header set here holds one line.
+        message_id = " ".join(str(original.get("Message-ID")).split())
+        references = " ".join(str(original.get("References") or "").split())
+        msg["In-Reply-To"] = message_id
+        msg["References"] = f"{references} {message_id}".strip()
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=mail_from.split("@")[-1].rstrip(">"))
     msg.set_content(open(args.body, encoding="utf-8").read())
