@@ -12,3 +12,12 @@ export async function draftWords(id) {
   const text = globalThis.__readersTest.words[id]
   return text === undefined ? null : { id, version: 5, text }
 }
+
+// The host's teams and launchers, for the session an approval prepares (jgwill/Miadi#1022).
+export async function teamStartChoices() {
+  return {
+    file: "/kit/teams/teams.json",
+    teams: globalThis.__readersTest.teams ?? [{ id: "T8", name: "Software development", level: null, human_lead: null, agent_lead: null, sessions: [], folders: [], name_patterns: [], summary: null }],
+    launches: [{ launch: "miadia2", bypass: true }, { launch: "claude", bypass: false }],
+  }
+}

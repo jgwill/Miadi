@@ -116,10 +116,12 @@ const act = (who, request, body, id = ID) => call(one.POST, req(`/api/tide/draft
 const dir = () => process.env.MIADI_TIDE_DRAFT_READERS_DIR
 const ledger = () => fs.readFileSync(path.join(dir(), "ledger.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l))
 const kept = () => fs.readdirSync(dir()).map((name) => fs.readFileSync(path.join(dir(), name), "utf8")).join("\n")
+const prepared = (id) => JSON.parse(fs.readFileSync(path.join(process.env.MIADI_TIDE_PREPARED_DIR, `${id}.json`), "utf8"))
 
 before(async () => {
   base = fs.mkdtempSync(path.join(os.tmpdir(), "tide-draft-readers-"))
   process.env.MIADI_TIDE_DRAFT_READERS_DIR = path.join(base, "draft-readers")
+  process.env.MIADI_TIDE_PREPARED_DIR = path.join(base, "prepared")
   process.env.MIADI_VIEW_ROOTS = path.join(base, "served")
   process.env.MIADI_DRAFTS_AUTHOR = AUTHOR.id
   rules = await importRoute("lib/tide-draft-readers.ts")
@@ -276,6 +278,15 @@ test("a clear gate reading approves the request, and the answer is wording, neve
   const id = asked.body.request.id
   const clear = await act("writer", id, { act: "gate", band: "advance" })
   assert.deepEqual([clear.body.request.state, clear.body.request.decided.how, clear.body.request.decided.by.kind], ["approved", "gate", "writer token"])
+  // The approval sets down the session of the agent that answers, for the author alone. Nothing starts.
+  assert.match(clear.body.request.prepared, /^[0-9a-f]{32}$/)
+  const session = prepared(clear.body.request.prepared)
+  assert.deepEqual([session.state, session.team, session.session, session.launch, session.model, session.shown_to, session.prepared_by.kind],
+    ["waiting", "T8", "t8-draft-implication-67b35948", "miadia2", "claude-fable-5-2", [AUTHOR.id], "writer token"])
+  assert.match(session.prompt, new RegExp(`draft-implication\\.mjs answer ${ID} ${id} --wording-file`))
+  assert.match(session.prompt, /the line that would start t8-loomino-cockpit-2611130417/)
+  assert.equal(session.prompt.includes("unfold the loom"), false) // the prompt names the draft, and holds none of its words
+  assert.match(session.note, /A reader's question/)
   assert.equal((await act("writer", id, { act: "gate", band: "advance" })).status, 409)
 
   globalThis.__readersTest.wordsRead.length = 0
@@ -302,7 +313,11 @@ test("a clear gate reading approves the request, and the answer is wording, neve
 
 test("an answer needs the draft still open on its host", async () => {
   const asked = await ask(READER)
-  await act(AUTHOR, asked.body.request.id, { act: "approve" })
+  // On a host with no such team the approval stands, with no session prepared.
+  globalThis.__readersTest.teams = []
+  const approved = await act(AUTHOR, asked.body.request.id, { act: "approve" })
+  delete globalThis.__readersTest.teams
+  assert.deepEqual([approved.status, approved.body.request.state, approved.body.request.decided.by.id, "prepared" in approved.body.request], [200, "approved", AUTHOR.id, false])
   const words = globalThis.__readersTest.words
   globalThis.__readersTest.words = {}
   const late = await act("writer", asked.body.request.id, { act: "answer", wording: "It implies work on the episode pages." })

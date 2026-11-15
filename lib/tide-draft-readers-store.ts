@@ -171,3 +171,13 @@ export function changeRequest(
   })
   return result
 }
+
+/** The prepared session of the agent that answers, kept on its request. Null when the draft holds no such request. */
+export function attachPrepared(dir: string, draft: string, id: string, prepared: string, opts: ReadersStoreOptions = {}): ImplicationRequest | null {
+  const record = readReaders(dir, draft, opts)
+  const current = record.requests.find((r) => r.id === id)
+  if (!current) return null
+  const next: ImplicationRequest = { ...current, prepared }
+  write(dir, { ...record, requests: record.requests.map((r) => (r.id === id ? next : r)) })
+  return next
+}

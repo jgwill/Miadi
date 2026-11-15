@@ -66,6 +66,11 @@ export interface ImplicationRequest {
   /** What the advance gate read, when a seat ran it on this request. */
   gate?: { band: GateBand; decision_id: string | null; by: ReaderActor; at: string }
   decided?: { verdict: "approved" | "declined"; how: "gate" | "person"; by: ReaderActor; at: string }
+  /**
+   * The prepared session (jgwill/Miadi#1022) the approval set down for the agent that answers:
+   * the author starts it from the cockpit. Absent when none could be prepared.
+   */
+  prepared?: string
   answer?: { wording: string; by: ReaderActor; at: string; version: number | null }
 }
 
@@ -228,6 +233,26 @@ export function answerRequest(request: ImplicationRequest, wording: unknown, dra
   if (text.length > WORDING_MAX) return { error: `wording holds at most ${WORDING_MAX} characters.` }
   if (quotesDraft(text, draftText)) return { error: `The wording repeats ${QUOTE_RUN} of the draft's words in a row. Say what the draft implies in other words: its words stay with its author.` }
   return { request: { ...request, state: "answered", answer: { wording: text, by, at, version } } }
+}
+
+// ── The agent that answers ────────────────────────────────────────────────────
+
+/** The team and the name proposed for the session that answers. The author may change the name before the start. */
+export const ANSWERING_TEAM = "T8"
+export const answeringSession = (draft: string): string => `t8-draft-implication-${draft.slice(0, 8)}`
+
+/**
+ * The first prompt of the session that answers one approved request. It names the draft and the
+ * request by id and carries no word of the draft: the agent reads the draft where it is.
+ */
+export function answeringPrompt(request: Pick<ImplicationRequest, "id" | "draft" | "version">, targetSession: string | null): string {
+  return [
+    `A reader the author showed draft ${request.draft} to asked what it implies (request ${request.id}, about version ${request.version}, jgwill/Miadi#1023). Its author approved an answer. You write it.`,
+    `Read the header of scripts/tide/draft-implication.mjs. Read the draft where it is: \`tide drafts list --json --text\` gives the words of draft ${request.draft}${targetSession ? `, the line that would start ${targetSession}` : ""}. Read its labels, and open what they name (the episode, each capability's page) as far as you need.`,
+    "Write what the draft implies for someone who follows the factory's work without taking part in this session: the work it would start, what it touches, what it would change, what it leaves open. Plain sentences, at most 1,200 characters, in your own words. Do not quote the draft, and name nothing by a path.",
+    `Save the wording to a file in your scratchpad and send it: \`node scripts/tide/draft-implication.mjs answer ${request.draft} ${request.id} --wording-file <file>\`. If the door refuses it because it repeats the draft's words, rewrite it and send it again.`,
+    "Send nothing to anyone else and change no file. Do not send, change or withdraw the draft. Then say what you wrote, and stop.",
+  ].join("\n\n")
 }
 
 // ── What the author sees ──────────────────────────────────────────────────────
