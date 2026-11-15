@@ -187,6 +187,9 @@ const connectorPublicUrl = () => (process.env.MIADI_CONNECTOR_PUBLIC_URL || "htt
 /** The connector's approval page for a record: where its decision is read, and taken by a person who may. */
 export const approvalUrlOf = (id: string): string => `${connectorPublicUrl()}/approve/${encodeURIComponent(id)}`
 
+/** Where the connector shows any record, `<base>/<id>`, to its author, whom it is shared with and the read tier. */
+export const recordPageBase = (): string => `${connectorPublicUrl()}/records`
+
 export function readLedger(dir: string = connectorStateDir()): ConnectorRecord[] {
   const path = join(dir, "ledger.jsonl")
   if (!existsSync(path)) return []

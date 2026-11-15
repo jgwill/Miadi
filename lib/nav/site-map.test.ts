@@ -31,7 +31,7 @@ test("a visitor sees what is open to all, and no Factory or Admin menu", () => {
 })
 
 test("signing in adds what belongs to a person, and no operator page", () => {
-  assert.deepEqual(hrefs(person()), ["/circles", "/ceremony", "/forge", "/chronicle", "/docs", "/teachings", "/foundations", "/articles", "/research"])
+  assert.deepEqual(hrefs(person()), ["/circles", "/ceremony", "/forge", "/chronicle", "/docs", "/teachings", "/foundations", "/articles", "/research", "/inquiries"])
 })
 
 test("a permission given to one person opens its own destination and nothing else", () => {
