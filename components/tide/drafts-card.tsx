@@ -10,6 +10,9 @@
  * sends at the moment only when nobody has the pane in front of them (R2). A person
  * who holds tide_drafts_run runs one now: tide completes a line left incomplete and
  * presses Enter once (2026-11-13).
+ * Its author also chooses who a draft is shown to: the reader's page (/drafts/<id>)
+ * shows that person its relations, never its words, and the questions they ask about
+ * what it implies wait here for a decision (jgwill/Miadi#1023).
  * Addresses are drawn by @miadi/reference-ui, resolved as the reader through
  * /api/chronicle/resolve, as components/ceremony/turn-text.tsx does.
  */
@@ -27,8 +30,13 @@ import {
   ChevronUp,
   CircleCheck,
   CircleDashed,
+  CircleEllipsis,
+  Copy,
+  Eye,
+  EyeOff,
   Hourglass,
   LoaderCircle,
+  MessageCircleQuestion,
   Play,
   Quote,
   Scale,
@@ -37,16 +45,19 @@ import {
   ToggleRight,
   Trash2,
   TriangleAlert,
+  UserRoundPlus,
   X,
   type LucideIcon,
 } from "lucide-react"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { canFlagReady, canRunNow, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
+import type { DraftShowing, ImplicationRequest, ReadersSummary } from "@/lib/tide-draft-readers"
+import { copyText } from "@/components/tide/copy-chip"
 
 const AppLink = Link as unknown as LinkLike
 
-type Answer = DraftListing & { withdraw: boolean; ready?: boolean; run?: boolean; words?: boolean }
+type Answer = DraftListing & { withdraw: boolean; ready?: boolean; run?: boolean; words?: boolean; readers?: Record<string, ReadersSummary> }
 
 const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
 
@@ -96,6 +107,8 @@ export const DRAFTS_CARD_CSS = `
 .tide-draft__chip { font-family: monospace; font-size: 11px; color: #d0d0d0; border: 1px solid #2a2a2a; border-radius: 999px; padding: 1px 8px; overflow-wrap: anywhere; text-decoration: none; }
 a.tide-draft__chip { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 10px; color: #d4a843; border-color: #404040; }
 a.tide-draft__chip:hover { border-color: #d4a843; }
+/* An address that opens is a touch target: reference-ui draws its chip 22px tall. */
+.tide-draft__labels a.mr-ref { min-height: 34px; box-sizing: border-box; padding: 0 10px; max-width: 100%; }
 .tide-draft__words { border-radius: 8px; background: #151515; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .tide-draft__words-end { display: flex; justify-content: flex-end; }
 .tide-draft__words-facts { font-family: monospace; font-size: 11px; color: #959595; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -104,9 +117,23 @@ a.tide-draft__chip:hover { border-color: #d4a843; }
 .tide-draft__words-n { color: #959595; text-align: right; user-select: none; -webkit-user-select: none; }
 .tide-draft__words-line { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; min-height: 1.5em; }
 .tide-draft__words-error { font-family: monospace; font-size: 11px; color: #ff7b72; display: flex; align-items: center; gap: 6px; }
+.tide-draft__mark { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; font-family: monospace; font-size: 11px; color: #959595; }
+.tide-draft__mark[data-asks="true"] { color: #d4a843; }
+.tide-draft__readers { display: flex; flex-direction: column; gap: 6px; }
+.tide-draft__sub { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #959595; }
+.tide-draft__seat { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 3px 3px 3px 10px; border: 1px solid #383838; border-radius: 10px; }
+.tide-draft__seat[data-open="true"] { border-color: #d4a843; }
+.tide-draft__seat-kind { flex: 0 0 auto; font-size: 11.5px; color: #959595; }
+.tide-draft__seat-name { flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: #f9f9f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tide-draft__seat-link { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; min-height: 34px; font-family: monospace; font-size: 12px; color: #d4a843; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 6px; }
+.tide-draft__seat-when { flex: 0 0 auto; font-family: monospace; font-size: 11px; color: #959595; }
+.tide-draft__select { box-sizing: border-box; flex: 1 1 180px; min-width: 0; height: 34px; background: #151515; color: #f9f9f9; border: 1px solid #404040; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; color-scheme: dark; }
+.tide-draft__select:focus { outline: 0; border-color: #d4a843; }
+.tide-draft__wording { margin: 0; padding: 8px 10px; border-radius: 8px; background: #151515; font-size: 12.5px; line-height: 1.5; color: #d0d0d0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* 16px on a phone: anything smaller and Safari zooms the page on focus. */
 @media (max-width: 760px) {
-  .tide-draft__time, .tide-draft__reason { font-size: 16px; }
+  .tide-draft__time, .tide-draft__reason, .tide-draft__select { font-size: 16px; }
+  .tide-draft__seat-when { display: none; }
   /* Two drafts of one name: on a phone the id takes the age's place, and the age is in the unfold. */
   .tide-draft__id + .tide-draft__when { display: none; }
 }
@@ -135,14 +162,14 @@ function Chip({ text, href }: { text: string; href?: string }) {
 }
 
 function Labels({ card, views }: { card: DraftCard; views: ReadonlyMap<string, ReferenceView> }) {
-  const { addresses = [], issues = [], packages = [], repositories = [], paths = [] } = card.labels
+  const { addresses = [], capabilities = [], issues = [], packages = [], repositories = [], paths = [] } = card.labels
   // A repository an issue already names is not drawn twice.
   const issueRepos = new Set(issues.map((i) => i.split("#")[0]))
   const repos = repositories.filter((r) => !issueRepos.has(r))
-  if (!addresses.length && !issues.length && !packages.length && !repos.length && !paths.length) return null
+  if (!addresses.length && !capabilities.length && !issues.length && !packages.length && !repos.length && !paths.length) return null
   return (
     <div className="tide-draft__labels" data-theme="dark">
-      {addresses.map((a) => {
+      {[...addresses, ...capabilities].map((a) => {
         const view = views.get(referenceKey(a))
         return view ? (
           <Reference key={a} view={view} LinkComponent={AppLink} />
@@ -196,6 +223,7 @@ function Draft({
   canReady,
   canRun,
   canRead,
+  readers,
   onChanged,
 }: {
   card: DraftCard
@@ -206,6 +234,8 @@ function Draft({
   canReady: boolean
   canRun: boolean
   canRead: boolean
+  /** Its author's alone: how many people this draft is shown to and how many of their questions wait. */
+  readers?: ReadersSummary
   onChanged: (id: string, notice: string, gone: boolean) => void
 }) {
   const [mode, setMode] = useState<Mode>(null)
@@ -280,7 +310,7 @@ function Draft({
           className="tide-draft__open miadi-press"
           aria-expanded={open}
           aria-controls={open ? `draft-unfold-${card.id}` : undefined}
-          aria-label={`${card.state}, ${card.team ?? ""} ${name}: ${open ? "close its details" : "open its details"}`}
+          aria-label={`${card.state}, ${card.team ?? ""} ${name}${readers?.asks ? `, ${readers.asks} ${readers.asks === 1 ? "question waits" : "questions wait"} for you` : ""}: ${open ? "close its details" : "open its details"}`}
           title={name}
           onClick={() => setOpen((v) => !v)}
         >
@@ -288,6 +318,17 @@ function Draft({
           {card.team && <span className="tide-draft__team">{card.team}</span>}
           <span className="tide-draft__name">{name}</span>
           {twin && <span className="tide-draft__id" title={`Two drafts have this name. This one is ${card.id}.`}>{short}</span>}
+          {readers && readers.asks > 0 ? (
+            <span className="tide-draft__mark" data-asks="true" title={`${readers.asks} ${readers.asks === 1 ? "question waits" : "questions wait"} for your decision`}>
+              <MessageCircleQuestion size={14} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
+              {readers.asks}
+            </span>
+          ) : readers && readers.shown > 0 ? (
+            <span className="tide-draft__mark" title={`Shown to ${readers.shown} ${readers.shown === 1 ? "person" : "people"}`}>
+              <Eye size={14} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
+              {readers.shown}
+            </span>
+          ) : null}
           <span className="tide-draft__when" data-ready={isReady ? (card.send_at ?? card.scheduler ?? "") : undefined}>
             {isReady ? (card.send_at ? momentWords(card.send_at) : "judged") : ago}
           </span>
@@ -493,7 +534,325 @@ function Draft({
             {isReady && window && <span>window {window}</span>}
           </div>
           <Labels card={card} views={views} />
+          {canRead && card.kind === "mctgo" && <DraftReaders card={card} said={said} onChanged={(notice) => onChanged(card.id, notice, false)} />}
           {canRead && <DraftWords id={card.id} version={card.version} onClose={() => setOpen(false)} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+type ReadersAnswer = { shown_to: DraftShowing[]; requests: ImplicationRequest[]; path: string }
+type Person = { id: string; name: string; role_label?: string }
+
+const REQUEST_GLYPH: Record<ImplicationRequest["state"], { icon: LucideIcon; color: string; words: string }> = {
+  asked: { icon: CircleDashed, color: "#959595", words: "waits for you" },
+  approved: { icon: CircleEllipsis, color: "#d0d0d0", words: "approved, not answered yet" },
+  declined: { icon: Ban, color: "#959595", words: "declined" },
+  answered: { icon: CircleCheck, color: "#d0d0d0", words: "answered" },
+}
+const GATE_WORDS: Record<string, string> = {
+  advance: "the gate read it as clear",
+  hold_for_person: "the gate left it to you",
+  look_first: "the gate asks for a look first",
+  seat_reads: "the gate was not sure",
+}
+
+/**
+ * Who one draft is shown to, and what those readers asked, for its author (jgwill/Miadi#1023).
+ * Showing unfolds what the person will see before it happens and sends nothing: the author
+ * gives the link. A question that waits is approved or declined here; an approved one is
+ * answered by an agent that reads the draft on this host.
+ */
+function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string; onChanged: (notice: string) => void }) {
+  const [state, setState] = useState<ReadersAnswer | { error: string } | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [people, setPeople] = useState<Person[] | null>(null)
+  const [chosen, setChosen] = useState("")
+  const [deciding, setDeciding] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const base = `/api/tide/drafts/${encodeURIComponent(card.id)}`
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`${base}/readers`, { cache: "no-store" })
+      const body = await res.json().catch(() => null)
+      if (!res.ok || !body || !Array.isArray(body.shown_to)) setState({ error: body?.error || body?.message || `its readers answered ${res.status}` })
+      else setState(body as ReadersAnswer)
+    } catch (err) {
+      setState({ error: err instanceof Error ? err.message : "its readers could not be read" })
+    }
+  }, [base])
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // The people a draft can be shown to are read when the author opens the choice.
+  useEffect(() => {
+    if (!adding || people) return
+    let live = true
+    fetch("/api/identity/people?status=active&limit=1000", { cache: "no-store" })
+      .then(async (res) => {
+        const body = await res.json().catch(() => null)
+        if (!live) return
+        if (!res.ok || !Array.isArray(body?.people)) setError(body?.error || body?.message || `the people answered ${res.status}`)
+        else setPeople((body.people as Person[]).slice().sort((a, b) => a.name.localeCompare(b.name)))
+      })
+      .catch((err) => live && setError(err instanceof Error ? err.message : "the people could not be read"))
+    return () => {
+      live = false
+    }
+  }, [adding, people])
+
+  async function send(url: string, method: "POST" | "DELETE", body: unknown, done: (answer: Record<string, unknown>) => void) {
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+      const answer = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(answer?.error || answer?.message || `it answered ${res.status}`)
+        return
+      }
+      done(answer)
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "it could not be done")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (state === null) {
+    return (
+      <div className="tide-drafts__note" role="status">
+        <LoaderCircle {...ICON} className="tide-drafts__spin" />
+        Reading who it is shown to
+      </div>
+    )
+  }
+  if ("error" in state) {
+    return (
+      <div className="tide-drafts__error" role="alert">
+        <TriangleAlert {...ICON} />
+        {state.error}
+      </div>
+    )
+  }
+
+  const shownIds = new Set(state.shown_to.map((s) => s.person))
+  const choices = (people ?? []).filter((p) => !shownIds.has(p.id))
+  const pick = choices.find((p) => p.id === chosen) ?? null
+  const { addresses = [], capabilities = [], packages = [] } = card.labels
+  const requests = state.requests.slice().sort((a, b) => b.asked_at.localeCompare(a.asked_at))
+  const page = typeof window === "undefined" ? state.path : `${window.location.origin}${state.path}`
+
+  return (
+    <div className="tide-draft__readers" data-draft-readers={card.id}>
+      <div className="tide-draft__sub">Shown to</div>
+      {state.shown_to.length === 0 && (
+        <div className="tide-draft__fact">
+          <EyeOff {...ICON} />
+          <span>Nobody. Only you read this draft.</span>
+        </div>
+      )}
+      {state.shown_to.map((s) => (
+        <div key={s.person} className="tide-draft__seat miadi-row">
+          <Eye {...ICON} color="#959595" />
+          <span className="tide-draft__seat-name" title={s.name}>{s.name}</span>
+          <span className="tide-draft__seat-when">since {changedAgo(s.at)}</span>
+          <button
+            type="button"
+            className="tide-drafts__icon miadi-press"
+            disabled={busy}
+            aria-label={`Stop showing this draft to ${s.name}`}
+            title={`Stop showing it to ${s.name}: their link then opens nothing`}
+            onClick={() => void send(`${base}/readers`, "DELETE", { person: s.person }, () => onChanged(`${said} is no longer shown to ${s.name}.`))}
+          >
+            <EyeOff {...ICON} />
+          </button>
+        </div>
+      ))}
+      <div className="tide-draft__seat miadi-row" data-open={adding ? "true" : undefined}>
+        <Eye {...ICON} color="#959595" />
+        <span className="tide-draft__seat-kind">its page</span>
+        <a className="tide-draft__seat-link miadi-press" href={state.path} target="_blank" rel="noreferrer" title={`${page}: what a reader sees. Opens as a preview for you.`}>
+          {state.path}
+        </a>
+        <button
+          type="button"
+          className="tide-drafts__icon miadi-press"
+          aria-label={copied ? "The link is copied" : "Copy the link to give to a reader"}
+          title={copied ? "Copied" : "Copy the link: showing a draft sends nothing, you give the link"}
+          onClick={() => void copyText(page).then((ok) => { setCopied(ok); if (ok) setTimeout(() => setCopied(false), 2000) })}
+        >
+          {copied ? <Check {...ICON} /> : <Copy {...ICON} />}
+        </button>
+        <button
+          type="button"
+          className="tide-drafts__icon miadi-press"
+          aria-expanded={adding}
+          aria-label={adding ? "Close without showing it to anyone" : "Show this draft to a person: read what they will see first"}
+          title={adding ? "Close without showing it" : "Show it to a person: read what they will see first"}
+          onClick={() => {
+            setAdding((v) => !v)
+            setError(null)
+          }}
+        >
+          {adding ? <X {...ICON} /> : <UserRoundPlus {...ICON} />}
+        </button>
+      </div>
+
+      {adding && (
+        <div className="tide-draft__act" style={{ borderTop: 0, borderRadius: 8 }}>
+          <div className="tide-draft__choices">
+            <select className="tide-draft__select" value={chosen} aria-label="The person this draft is shown to" onChange={(e) => setChosen(e.target.value)}>
+              <option value="">{people ? "choose a person" : "reading the people"}</option>
+              {choices.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}{p.role_label ? ` (${p.role_label})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="tide-draft__fact">
+            <Eye {...ICON} />
+            <span>
+              {pick ? pick.name : "This person"} will see: its state, its team, the session it would start, and what it touches that they can open
+              ({addresses.length} {addresses.length === 1 ? "address" : "addresses"}, {capabilities.length} {capabilities.length === 1 ? "capability" : "capabilities"}, {packages.length} {packages.length === 1 ? "package" : "packages"} at most).
+            </span>
+          </div>
+          <div className="tide-draft__fact">
+            <EyeOff {...ICON} />
+            <span>Never its words, its pane, its paths, its repositories or its issues.</span>
+          </div>
+          <div className="tide-draft__fact">
+            <MessageCircleQuestion {...ICON} />
+            <span>They can ask what it implies. Their question comes here, and nothing is answered without the gate or you.</span>
+          </div>
+          <div className="tide-draft__fact" data-warn="true">
+            <TriangleAlert {...ICON} />
+            <span>Nothing is sent to them. Give them the link yourself.</span>
+          </div>
+          <div className="tide-draft__choices">
+            <button
+              type="button"
+              className="tide-draft__go miadi-press"
+              disabled={busy || !pick}
+              aria-label={pick ? `Show this draft to ${pick.name}` : "Choose a person first"}
+              onClick={() =>
+                pick &&
+                void send(`${base}/readers`, "POST", { person: pick.id }, () => {
+                  setAdding(false)
+                  setChosen("")
+                  onChanged(`${said} is shown to ${pick.name}. Give them its link.`)
+                })
+              }
+            >
+              {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Eye {...ICON} />}
+              Show
+            </button>
+            <button type="button" className="tide-drafts__icon miadi-press" disabled={busy} onClick={() => setAdding(false)} aria-label="Close without showing it to anyone" title="Close without showing it">
+              <X {...ICON} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {requests.length > 0 && <div className="tide-draft__sub">Asked what it implies</div>}
+      {requests.map((r) => {
+        const glyph = REQUEST_GLYPH[r.state]
+        const Glyph = glyph.icon
+        const open = deciding === r.id
+        return (
+          <Fragment key={r.id}>
+            <div className="tide-draft__seat miadi-row" data-open={open ? "true" : undefined} data-request={r.id} data-state={r.state}>
+              <Glyph {...ICON} color={glyph.color} />
+              <span className="tide-draft__seat-name" title={`${r.asked_by.name}: ${glyph.words}`}>
+                {r.asked_by.name} <span style={{ color: "#959595" }}>{glyph.words}</span>
+              </span>
+              <span className="tide-draft__seat-when">{changedAgo(r.asked_at)}</span>
+              {r.state === "asked" && (
+                <button
+                  type="button"
+                  className="tide-drafts__icon miadi-press"
+                  aria-expanded={open}
+                  aria-label={open ? `Leave ${r.asked_by.name}'s question waiting` : `Decide on ${r.asked_by.name}'s question: read what each choice does first`}
+                  title={open ? "Leave it waiting" : "Decide: read what each choice does first"}
+                  onClick={() => {
+                    setDeciding(open ? null : r.id)
+                    setError(null)
+                  }}
+                >
+                  {open ? <X {...ICON} /> : <Scale {...ICON} />}
+                </button>
+              )}
+            </div>
+            {r.state === "answered" && r.answer && <p className="tide-draft__wording">{r.answer.wording}</p>}
+            {r.state === "approved" && (
+              <div className="tide-draft__fact">
+                <ScrollText {...ICON} />
+                <span>An agent that reads the draft on this host writes the answer, as wording about it. None is started from here.</span>
+              </div>
+            )}
+            {open && r.state === "asked" && (
+              <div className="tide-draft__act" style={{ borderTop: 0, borderRadius: 8 }}>
+                <div className="tide-draft__fact">
+                  <MessageCircleQuestion {...ICON} />
+                  <span>
+                    {r.asked_by.name} asks what <span className="tide-draft__mono">{said}</span> implies, as it was at v{r.version}.
+                    {r.gate ? ` ${GATE_WORDS[r.gate.band] ?? r.gate.band}.` : " The gate has not read it."}
+                  </span>
+                </div>
+                <div className="tide-draft__fact">
+                  <ScrollText {...ICON} />
+                  <span>Approve: an agent on this host reads your words and writes what the draft implies, in its own words. {r.asked_by.name} reads that wording on the draft&apos;s page.</span>
+                </div>
+                <div className="tide-draft__fact" data-warn="true">
+                  <TriangleAlert {...ICON} />
+                  <span>A wording that repeats eight of your words in a row is refused. Shorter runs are not checked.</span>
+                </div>
+                <div className="tide-draft__fact">
+                  <Ban {...ICON} />
+                  <span>Decline: {r.asked_by.name} reads that the question was not taken, and may ask again.</span>
+                </div>
+                <div className="tide-draft__choices">
+                  <button
+                    type="button"
+                    className="tide-draft__go miadi-press"
+                    disabled={busy}
+                    aria-label={`Approve ${r.asked_by.name}'s question`}
+                    onClick={() => void send(`${base}/implication/${r.id}`, "POST", { act: "approve" }, () => { setDeciding(null); onChanged(`${r.asked_by.name}'s question about ${said} is approved. It waits for an agent's answer.`) })}
+                  >
+                    {busy ? <LoaderCircle {...ICON} className="tide-drafts__spin" /> : <Check {...ICON} />}
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="tide-draft__choice miadi-press"
+                    disabled={busy}
+                    aria-label={`Decline ${r.asked_by.name}'s question`}
+                    onClick={() => void send(`${base}/implication/${r.id}`, "POST", { act: "decline" }, () => { setDeciding(null); onChanged(`${r.asked_by.name}'s question about ${said} is declined.`) })}
+                  >
+                    <Ban {...ICON} />
+                    Decline
+                  </button>
+                  <button type="button" className="tide-drafts__icon miadi-press" disabled={busy} onClick={() => setDeciding(null)} aria-label="Leave it waiting" title="Leave it waiting">
+                    <X {...ICON} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </Fragment>
+        )
+      })}
+
+      {error && (
+        <div className="tide-drafts__error" role="alert">
+          <TriangleAlert {...ICON} />
+          {error}
         </div>
       )}
     </div>
@@ -627,7 +986,7 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
   }, [answer, count, armed, onCount])
 
   const addresses = useMemo(
-    () => [...new Set((answer?.drafts ?? []).flatMap((d) => d.labels.addresses ?? []))],
+    () => [...new Set((answer?.drafts ?? []).flatMap((d) => [...(d.labels.addresses ?? []), ...(d.labels.capabilities ?? [])]))],
     [answer],
   )
   // Asked only once the tab shows them.
@@ -700,6 +1059,7 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
           canReady={answer?.ready === true}
           canRun={answer?.run === true}
           canRead={answer?.words === true}
+          readers={answer?.readers?.[card.id]}
           onChanged={onChanged}
         />
       ))}
