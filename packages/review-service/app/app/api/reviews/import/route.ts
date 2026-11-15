@@ -1,3 +1,5 @@
+import { after } from "next/server"
+import { announceReviewCreated } from "@/lib/review-events"
 import { checkToken } from "@/lib/auth-token"
 import { extractMarkdownTitle, isNonEmptyMarkdown, MANUAL_IMPORT_MODEL } from "@/lib/manual-import"
 import { getOrigin, reviewPath } from "@/lib/public-url"
@@ -49,6 +51,9 @@ export async function POST(req: Request) {
       title,
     })
     const path = reviewPath(review.id)
+    if (version.version === 1) {
+      after(async () => { await announceReviewCreated(review, { by: "agent", kind: "agent" }) })
+    }
 
     return Response.json(
       {

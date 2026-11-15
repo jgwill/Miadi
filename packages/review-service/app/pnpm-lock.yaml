@@ -30,6 +30,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.5.0
         version: 1.5.0(@date-fns/tz@1.4.1)(@types/react@19.2.14)(date-fns@4.1.0)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@miadi/hooks-core':
+        specifier: ^0.6.0
+        version: 0.6.0
       '@miadi/reference-ui':
         specifier: ^0.2.4
         version: 0.2.4(react@19.2.4)
@@ -519,6 +522,10 @@ packages:
   '@miadi/episodic-memory-schema@0.16.0':
     resolution: {integrity: sha512-pGzxxY9B8WOlv7j2CmEEdI9khB5XdKkHx8UvT596IJ0wfLGVu3LoPAuXgM0g9XiYH6AGsU6XXTRe7RrFwYruNw==}
     engines: {node: '>=18.17'}
+
+  '@miadi/hooks-core@0.6.0':
+    resolution: {integrity: sha512-2gtZEgoZKb1+rqyuhhfWtzR8svWSjPWkPjzWk2Tl4UkBbNBWYhoK+Q2RT/ADj6MV2LG3b4hfOJmhJCHVVeNjuw==}
+    hasBin: true
 
   '@miadi/inquiry-weave@0.17.7':
     resolution: {integrity: sha512-oqTCfLDhV6grZzqyB4rAy6PjdfT8v79zycxQqpGn58mKdfv3KAitpb7IeF0fi9vgL5kkZZ73AX12cAhIYPAhvw==}
@@ -3198,6 +3205,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.5.5
 
   '@miadi/episodic-memory-schema@0.16.0': {}
+
+  '@miadi/hooks-core@0.6.0': {}
 
   '@miadi/inquiry-weave@0.17.7':
     dependencies:

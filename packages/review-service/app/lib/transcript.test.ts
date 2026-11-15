@@ -10,6 +10,7 @@ vi.mock("ai", () => ({ generateText: mocks.generateText }))
 vi.mock("./auth-token", () => ({ checkToken: mocks.checkToken }))
 vi.mock("./diver", () => ({ getDiverReview: mocks.getReview, serializeDiverFields: () => ({}) }))
 vi.mock("./workflow", () => ({ serializeWorkflowFields: () => ({}) }))
+vi.mock("./review-events", () => ({ ensureReviewEventsSchema: async () => {}, serializeCreatedEventFields: () => ({ created_event_status: null, created_event_at: null }) }))
 vi.mock("./public-url", () => ({ getOrigin: () => "https://example.test", reviewPath: (id: string) => `/review/${id}` }))
 
 import { storeTranscript, attachTranscript } from "./transcript"

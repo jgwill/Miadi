@@ -1,3 +1,5 @@
+import { after } from "next/server"
+import { announceReviewCreated } from "@/lib/review-events"
 import { parseReviewSource } from "@/lib/review-source"
 import { checkToken } from "@/lib/auth-token"
 import { getOrigin, reviewPath } from "@/lib/public-url"
@@ -100,6 +102,9 @@ export async function POST(req: Request) {
       )
     }
 
+    after(async () => {
+      await announceReviewCreated({ ...review, title: version.title ?? review.title }, { by: "agent", kind: "agent" })
+    })
     return Response.json(
       {
         id: review.id,

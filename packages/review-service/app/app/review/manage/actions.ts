@@ -1,5 +1,7 @@
 "use server"
 
+import { after } from "next/server"
+import { announceReviewCreated } from "@/lib/review-events"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import {
@@ -59,6 +61,9 @@ export async function createReview(formData: FormData) {
       redirect(`/review/manage?selected=${review.id}&error=generation-failed#editor`)
     }
 
+    after(async () => {
+      await announceReviewCreated({ ...review, title: version.title ?? review.title }, { by: "Guillaume", kind: "person" })
+    })
     revalidatePath("/review/manage")
     revalidatePath(`/review/${review.id}`)
     redirect(
@@ -88,6 +93,9 @@ export async function createReview(formData: FormData) {
     title,
   })
 
+  if (version.version === 1) {
+    after(async () => { await announceReviewCreated(review, { by: "Guillaume", kind: "person" }) })
+  }
   revalidatePath("/review/manage")
   revalidatePath(`/review/${review.id}`)
   redirect(`/review/manage?selected=${review.id}&saved=${version.version}#editor`)

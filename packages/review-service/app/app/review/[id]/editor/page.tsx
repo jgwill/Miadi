@@ -20,7 +20,7 @@ export default async function EditorPage({ params }: { params: Promise<{ id: str
   const catalog = await getReviewKinds()
   const latest = await getLatestVersion(id)
   const controls = <div className="flex flex-col gap-3">
-    {abilities.includes("kind") && <ReviewKindControl review={review} kinds={catalog.kinds} fallback={catalog.fallback} action={saveEditorKind} />}
+    {abilities.includes("kind") && <ReviewKindControl review={review} kinds={catalog.kinds} action={saveEditorKind} />}
     {abilities.includes("workflow") && <ReviewWorkflowControl review={review} action={sendEditorWorkflow} />}
   </div>
   return <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-5 bg-background px-4 py-8 text-foreground">

@@ -15,6 +15,8 @@ import { getReview, getVersions } from "@/lib/reviews-store"
 import { getDiverReview } from "@/lib/diver"
 import { isValidPortalSession, PORTAL_SESSION_COOKIE } from "@/lib/portal-auth"
 import { updateDiverFromPortal } from "./actions"
+import { ensureReviewEventsSchema } from "@/lib/review-events"
+import { ReviewCreatedStatus } from "@/components/review-created-status"
 import { ReviewOwnerControls } from "@/components/review-owner-controls"
 import { DiverReadyControl } from "@/components/diver-ready-control"
 import { CopyMarkdownButton } from "@/components/copy-markdown-button"
@@ -288,6 +290,7 @@ export default async function ReviewPage({
   const hasPortalSession = isValidPortalSession(
     cookieStore.get(PORTAL_SESSION_COOKIE)?.value,
   )
+  if (hasPortalSession) await ensureReviewEventsSchema()
   const review = hasPortalSession ? await getDiverReview(id) : await getReview(id)
   if (!review) notFound()
   const provenanceLine = review.transcript ? transcriptProvenanceLine(review.transcript_provenance) : null
@@ -328,6 +331,7 @@ export default async function ReviewPage({
             </div>
           ) : null}
           {provenanceLine ? <p className="miadi-meta">{provenanceLine}</p> : null}
+          {hasPortalSession ? <ReviewCreatedStatus review={review} /> : null}
         </div>
       </div>
     )
@@ -410,7 +414,8 @@ export default async function ReviewPage({
 
         {provenanceLine ? <p className="miadi-meta">{provenanceLine}</p> : null}
 
-          {hasPortalSession ? <ReviewOwnerControls review={review} /> : null}
+        {hasPortalSession ? <ReviewCreatedStatus review={review} /> : null}
+        {hasPortalSession ? <ReviewOwnerControls review={review} /> : null}
           {hasPortalSession ? (
             <DiverReadyControl
             id={review.id}

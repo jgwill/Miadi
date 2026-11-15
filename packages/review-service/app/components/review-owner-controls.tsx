@@ -8,7 +8,7 @@ export async function ReviewOwnerControls({ review, manage = false }: { review: 
   await ensureWorkflowSchema()
   const catalog = await getReviewKinds()
   return <div className="flex flex-col gap-3">
-    <ReviewKindControl review={review} kinds={catalog.kinds} fallback={catalog.fallback} action={saveKind} />
+    <ReviewKindControl review={review} kinds={catalog.kinds} action={saveKind} />
     <ReviewWorkflowControl review={review} action={sendWorkflow} />
     {manage && <ReviewEditorAccess id={review.id} editors={await listReviewEditors(review.id)} />}
   </div>

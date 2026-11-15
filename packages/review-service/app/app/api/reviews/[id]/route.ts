@@ -1,3 +1,4 @@
+import { ensureReviewEventsSchema, serializeCreatedEventFields } from "@/lib/review-events"
 import { transcriptMetadata } from "@/lib/transcript-metadata"
 import { checkToken } from "@/lib/auth-token"
 import { serializeWorkflowFields } from "@/lib/workflow"
@@ -21,6 +22,7 @@ export async function GET(
   if (authError) return Response.json({ error: authError }, { status: 401 })
 
   const { id } = await params
+  await ensureReviewEventsSchema()
   const review = await getDiverReview(id)
   if (!review) {
     return Response.json({ error: "Review not found." }, { status: 404 })
@@ -42,7 +44,8 @@ export async function GET(
       review_url: reviewPath(review.id),
       url: `${origin}${reviewPath(review.id)}`,
       ...serializeDiverFields(review),
-    ...serializeWorkflowFields(review),
+      ...serializeCreatedEventFields(review),
+      ...serializeWorkflowFields(review),
       has_transcript: !!review.transcript,
       ...transcriptMetadata(review),
       version: {
@@ -74,6 +77,7 @@ export async function GET(
     transcript_updated_at: review.transcript_updated_at ?? null,
     transcript_url: `${origin}/api/reviews/${review.id}/transcript`,
     ...serializeDiverFields(review),
+    ...serializeCreatedEventFields(review),
     ...serializeWorkflowFields(review),
     versions: versions.map((v) => ({
       version: v.version,

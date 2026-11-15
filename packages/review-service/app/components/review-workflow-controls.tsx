@@ -4,7 +4,7 @@ import type { ReviewRow } from "@/lib/db"
 import type { ReviewKind } from "@/lib/workflow"
 export type ReviewFormAction = (form: FormData) => Promise<void>
 const button = "min-h-11 rounded-md border border-border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
-export function ReviewKindControl({ review, kinds, fallback, action }: { review: ReviewRow; kinds: ReviewKind[]; fallback: boolean; action: ReviewFormAction }) {
+export function ReviewKindControl({ review, kinds, action }: { review: ReviewRow; kinds: ReviewKind[]; action: ReviewFormAction }) {
   const select = useRef<HTMLSelectElement>(null)
   const pending = review.workflow_version != null
   const suggestion = kinds.find((item) => item.kind === review.kind_suggestion)
@@ -19,8 +19,6 @@ export function ReviewKindControl({ review, kinds, fallback, action }: { review:
       <button className={button} disabled={pending}>Save</button>
     </div>
     {pending && <p className="text-sm text-muted-foreground">Withdraw first to change the kind</p>}
-    {kinds.map((kind) => <p key={kind.kind} className="text-xs text-muted-foreground"><strong>{kind.label}:</strong> {kind.description}</p>)}
-    {fallback && <p className="text-sm text-muted-foreground">the factory did not answer; these are the kinds of 2026-10-26</p>}
     {suggestion && <div className="text-sm">
       {review.kind === suggestion.kind ? <p>Saved as suggested by {review.kind_suggestion_by}</p> : <>
         <p>Suggested: {suggestion.label} · by {review.kind_suggestion_by}, {review.kind_suggestion_confidence?.toFixed(2)} · {review.kind_suggestion_at ? new Date(review.kind_suggestion_at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : ""}</p>

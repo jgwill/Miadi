@@ -55,6 +55,8 @@ export type ReviewRow = {
   diver_ready_by?: string | null
   diver_webhook_status?: string | null
   diver_webhook_at?: string | null
+  created_event_status?: string | null
+  created_event_at?: string | null
 }
 
 export type ReviewVersionRow = {
