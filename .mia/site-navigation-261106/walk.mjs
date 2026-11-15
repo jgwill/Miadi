@@ -1,7 +1,7 @@
 // Walks the site's navigation as a visitor, a person with grants and an admin, wide and on a phone,
 // dark and light, and checks that every destination a viewer is offered lets them in.
 //
-//   Admin: MIADI_PERSON_TOKEN (Guillaume, account mia). EH_TOKEN in /src/.env.miadi-260919 names nobody since 2026-11-13.
+//   Admin: MIADI_PERSON_TOKEN (Guillaume, account mia), else EH_TOKEN from /src/.env.miadi-260919. Both answered as Guillaume on 2026-11-14.
 //   set -a; . /src/.env.miadi-260919; set +a
 //   MIADI_BASE=http://127.0.0.1:3399 SHOTS=.mia/site-navigation-261106/shots node .mia/site-navigation-261106/walk.mjs [--doors]
 //
