@@ -57,6 +57,7 @@ test("lines shaped as tide 0.9.51 writes them conform", () => {
     line("tide.draft.due", { ...base, ...target, sent: false, send_at: "2026-10-31T15:00:00+00:00", flagged_by: "node:human:1789710466321:95nnhl", reason: "a focused terminal shows the pane: the person sends it themselves" }),
     line("tide.draft.restored", { ...base, ...target, restores: 2, ready: true }),
     line("tide.draft.unstarted", { ...base, ...target, reason: "no session started within 600 s of the send" }, { causation_id: "tdev:1793369990000:99aa88bb" }),
+    line("tide.draft.opened", { ...base, kind: "agent", agent_session_id: "8485453b-697e-4fbc-b108-8652c453f4b5" }),
     line("tide.draft.dismissed", { ...base, kind: "shell", reason: "a line tide typed itself, not a person's draft" }),
     line("tide.draft.reopened", { ...base, ...target, closed_as: "sent", closed_reason: "the pane runs npm", attached: true }),
     line("tide.draft.readied", { ...base, ...target, scheduler: "judged", window_seconds: 3600, completion: ["a pasted copy of the prompt removed"] }),

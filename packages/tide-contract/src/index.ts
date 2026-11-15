@@ -563,11 +563,12 @@ const draftFields = {
   chars: { type: "number", required: true, description: "Length of the draft." },
   lines: { type: "number", required: true, description: "Lines in the draft, continuation lines included." },
   digest: { type: "string", required: true, description: "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex." },
-  kind: { type: "string", required: true, description: "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host." },
+  kind: { type: "string", required: true, description: "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host." },
   in_view: { type: "boolean", required: true, description: "The pane is the active pane of the active window of an attached session." },
   reason: { type: "string", description: "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …" },
   target_team: { type: "string", description: "The team a `mctgo` draft names." },
   target_session: { type: "string", description: "The session a `mctgo` draft names." },
+  agent_session_id: { type: "string", description: "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter." },
   session_id: { type: "string", description: "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise." },
   labels: { type: "object", description: "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences." },
 } as const

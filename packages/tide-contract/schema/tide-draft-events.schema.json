@@ -148,7 +148,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -165,6 +165,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -223,7 +227,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -240,6 +244,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -298,7 +306,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -315,6 +323,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -375,7 +387,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -392,6 +404,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -469,7 +485,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -486,6 +502,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -552,7 +572,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -569,6 +589,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -646,7 +670,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -663,6 +687,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -722,7 +750,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -739,6 +767,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -817,7 +849,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -834,6 +866,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -911,7 +947,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -928,6 +964,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -988,7 +1028,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -1005,6 +1045,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -1085,7 +1129,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -1102,6 +1146,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -1162,7 +1210,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -1179,6 +1227,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -1249,7 +1301,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -1266,6 +1318,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -1324,7 +1380,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -1341,6 +1397,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -1399,7 +1459,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -1416,6 +1476,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -1474,7 +1538,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -1491,6 +1555,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
@@ -1549,7 +1617,7 @@
             },
             "kind": {
               "type": "string",
-              "description": "`mctgo` when the draft starts a session on a team, else `shell`. Only a `mctgo` draft leaves the host."
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
             },
             "in_view": {
               "type": "boolean",
@@ -1566,6 +1634,10 @@
             "target_session": {
               "type": "string",
               "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
             },
             "session_id": {
               "type": "string",
