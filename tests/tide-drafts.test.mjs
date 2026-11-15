@@ -137,6 +137,16 @@ test("observer: labels filtered by reach (F4)", () => {
   assert.deepEqual(seated.addresses, ["miadi-chronicle://548", "miadi-review://d04556fd-b698-447e-95d2-7db2d03a379d", CIRCLE])
 })
 
+test("capabilities: both reaches see them, and only when they are capability addresses (#1023)", () => {
+  const CAPABILITY = "miadi-capability://jgwill/Miadi/package/@miadi/episode-ui"
+  const SKILL = "miadi-capability://jgwill/Miadi/skill/miadi-review"
+  const row = mctgo({ labels: { ...mctgo().labels, capabilities: [CAPABILITY, SKILL, "https://example.com/x", "miadi-capability://one", 7] } })
+  for (const reach of ["author", "observer"]) {
+    assert.deepEqual(projectDraft(row, reach).labels.capabilities, [CAPABILITY, SKILL], reach)
+  }
+  assert.equal("capabilities" in projectDraft(mctgo(), "observer").labels, false)
+})
+
 test("shell drafts: behind the toggle, and for the author only", () => {
   const rows = [mctgo(), shell("930bd3871d71"), shell("8822f6dfb15a")]
   const plain = projectDrafts(rows, { reach: "author" })
