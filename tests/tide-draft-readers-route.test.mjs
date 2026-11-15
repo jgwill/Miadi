@@ -287,6 +287,14 @@ test("a clear gate reading approves the request, and the answer is wording, neve
   assert.match(session.prompt, /the line that would start t8-loomino-cockpit-2611130417/)
   assert.equal(session.prompt.includes("unfold the loom"), false) // the prompt names the draft, and holds none of its words
   assert.match(session.note, /A reader's question/)
+  // The author reads that session as its record stands: waiting, then started under the name it was given.
+  const agentOf = async () => (await call(readers.GET, req(`/api/tide/drafts/${ID}/readers`, { who: AUTHOR }), ctx(ID))).body.requests.find((r) => r.id === id).agent
+  assert.deepEqual(await agentOf(), { id: clear.body.request.prepared, state: "waiting", session: "t8-draft-implication-67b35948" })
+  const preparedStore = await importRoute("lib/tide-prepared-store.ts")
+  preparedStore.markPreparedStarted(process.env.MIADI_TIDE_PREPARED_DIR, clear.body.request.prepared, { by: { kind: "person", id: AUTHOR.id, name: AUTHOR.name }, session: "t8-renamed-by-its-author-2611150300", pane: "%7" })
+  assert.deepEqual(await agentOf(), { id: clear.body.request.prepared, state: "started", session: "t8-draft-implication-67b35948", started_as: "t8-renamed-by-its-author-2611150300" })
+  fs.rmSync(path.join(process.env.MIADI_TIDE_PREPARED_DIR, `${clear.body.request.prepared}.json`))
+  assert.equal(await agentOf(), null) // a record that is gone is said, never guessed
   assert.equal((await act("writer", id, { act: "gate", band: "advance" })).status, 409)
 
   globalThis.__readersTest.wordsRead.length = 0

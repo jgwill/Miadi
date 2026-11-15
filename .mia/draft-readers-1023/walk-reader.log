@@ -166,3 +166,177 @@ PASS every control is a touch target · []
 PASS the question's state is a glyph and words
 PASS an approved question does not say an answer is being written (U1)
 0 failed
+-- reader phone 400x844
+PASS signed out: the page asks for a sign-in and shows nothing of the draft
+PASS signed out: the row is one line · 42 px
+PASS the sign-in keeps the way back · http://127.0.0.1:3356/me?next=%2Fdrafts%2F67b359483b7d
+PASS after signing in the reader is back on the draft · http://127.0.0.1:3356/drafts/67b359483b7d
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question is one row to press, with gold on what is pressed (U4) · rgb(212, 168, 67) rgb(212, 168, 67)
+PASS the plan unfolds before anything is sent
+PASS the row and its plan share one border, gold while open (U7)
+PASS the plan has one close (U7)
+PASS no sideways scroll with the plan open
+PASS a draft not shown to them shows nothing of itself
+PASS its title does not say a session is being prepared (U17)
+0 failed
+-- reader wide 1280x800
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question is one row to press, with gold on what is pressed (U4) · rgb(212, 168, 67) rgb(212, 168, 67)
+PASS the plan unfolds before anything is sent
+PASS the row and its plan share one border, gold while open (U7)
+PASS the plan has one close (U7)
+PASS no sideways scroll with the plan open
+PASS Ask answered 200
+PASS after asking, no second question is offered
+PASS a draft not shown to them shows nothing of itself
+PASS its title does not say a session is being prepared (U17)
+0 failed
+-- reader phone 400x844
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question's state is a glyph and words
+0 failed
+-- reader wide 1280x800
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question is one row to press, with gold on what is pressed (U4) · rgb(212, 168, 67) rgb(212, 168, 67)
+PASS the question's state is a glyph and words
+PASS the answer is shown as wording about the draft
+PASS after an answer the reader may ask again
+PASS the question's row is named by the words on it (N4)
+PASS no fact breaks inside itself (N2) · 0 facts on two lines
+PASS an answer about this version offers a plain Ask again (U5)
+-- reader phone 400x844
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question is one row to press, with gold on what is pressed (U4) · rgb(212, 168, 67) rgb(212, 168, 67)
+PASS the question's state is a glyph and words
+PASS the answer is shown as wording about the draft
+PASS after an answer the reader may ask again
+PASS the question's row is named by the words on it (N4)
+PASS no fact breaks inside itself (N2) · 0 facts on two lines
+PASS an answer about this version offers a plain Ask again (U5)
+0 failed
+-- reader phone 400x844
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question is one row to press, with gold on what is pressed (U4) · rgb(212, 168, 67) rgb(212, 168, 67)
+PASS the question's state is a glyph and words
+PASS the answer is shown as wording about the draft
+PASS after an answer the reader may ask again
+PASS the question's row is named by the words on it (N4)
+PASS no fact breaks inside itself (N2) · 0 facts on two lines
+PASS an answer about an earlier version says so, with a glyph (U5)
+0 failed
+-- reader phone 400x844
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question is one row to press, with gold on what is pressed (U4) · rgb(212, 168, 67) rgb(212, 168, 67)
+PASS the question's state is a glyph and words
+PASS a declined question may be asked again
+0 failed
+-- reader phone 400x844
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question's state is a glyph and words
+PASS an approved question does not say an answer is being written (U1)
+0 failed

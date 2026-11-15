@@ -79,6 +79,8 @@ a.draft-reader__row { text-decoration: none; }
 .draft-reader__said { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.45; color: ${PALETTE.textDim}; padding: 6px 0; }
 .draft-reader__gold { flex: 1 1 auto; min-width: 0; font-size: 13px; color: ${PALETTE.accent}; }
 .draft-reader__facts { font-family: ${FONT_MONO}; font-size: 11.5px; color: ${PALETTE.faint}; overflow-wrap: anywhere; }
+/* A fact stays whole: a line breaks between facts, never inside one. */
+.draft-reader__facts > span { display: inline-block; }
 .draft-reader__chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .draft-reader__chip { display: inline-flex; align-items: center; min-height: 34px; box-sizing: border-box; font-family: ${FONT_MONO}; font-size: 11.5px; line-height: 1.3; color: ${PALETTE.textDim}; border: 1px solid ${PALETTE.border}; border-radius: 12px; padding: 5px 12px; overflow-wrap: anywhere; }
 /* An address that opens: a touch target (reference-ui draws its chip 22px tall), in the page's one
@@ -215,6 +217,8 @@ export default function DraftReaderPage() {
   const chips = draft ? linked.length + (draft.labels.packages?.length ?? 0) : 0
   // The answer was written about another version than the draft is at now.
   const stale = Boolean(draft?.preparing && request?.state === "answered" && typeof request.about_version === "number" && request.about_version !== draft.version)
+  // What the question's row says, and what its accessible name starts with.
+  const askWords = !request ? "Ask what this draft implies" : stale ? "Ask again, about the draft as it is now" : "Ask again"
 
   return (
     <main className="draft-reader">
@@ -355,14 +359,14 @@ export default function DraftReaderPage() {
                   className="draft-reader__row draft-reader__ask miadi-row miadi-press"
                   aria-expanded={asking}
                   aria-controls={asking ? "draft-reader-ask" : undefined}
-                  aria-label={asking ? "Close the question without sending it" : "Ask what this draft implies: read what happens first"}
+                  aria-label={`${askWords}: ${asking ? "close without sending it" : "read what happens first"}`}
                   onClick={() => {
                     setAsking((v) => !v)
                     setProblem(null)
                   }}
                 >
                   <MessageCircleQuestion {...ICON} color={PALETTE.accent} />
-                  <span className="draft-reader__act">{!request ? "Ask what this draft implies" : stale ? "Ask again, about the draft as it is now" : "Ask again"}</span>
+                  <span className="draft-reader__act">{askWords}</span>
                   <span className="draft-reader__go-mark">{asking ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}</span>
                 </button>
                 {asking && (

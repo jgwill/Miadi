@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { personFromNode } from "@medicine-wheel/community-identity"
-import { DRAFT_ID, READER_PERSON_ID, readerPath } from "@/lib/tide-draft-readers"
+import { DRAFT_ID, READER_PERSON_ID, readerPath, type AnsweringSession, type AuthorRequest, type ImplicationRequest } from "@/lib/tide-draft-readers"
+import { preparedDir, readPrepared } from "@/lib/tide-prepared-store"
 import { readReaders, readersDir, ReadersStoreError, showDraft, unshowDraft } from "@/lib/tide-draft-readers-store"
 import { fromAnotherSite, readersActor, readersCaller } from "@/lib/tide-drafts-access"
 import { wheel } from "@/lib/wheel"
@@ -16,6 +17,8 @@ export const runtime = "nodejs"
  * and shows nothing.
  *
  *   GET    /api/tide/drafts/<id>/readers             → { shown_to, requests, path }
+ *          each approved request carries `agent`: the session prepared for its answer as
+ *          its record stands now (waiting, started under a name, withdrawn), or null
  *   POST   /api/tide/drafts/<id>/readers { person }  → the draft is shown to that person
  *   DELETE /api/tide/drafts/<id>/readers { person }  → it no longer is; their requests are kept
  *
@@ -45,6 +48,19 @@ const failure = (err: unknown) => {
   return json({ error: err instanceof Error ? err.message : String(err) }, err instanceof TideError ? 502 : 500)
 }
 
+/** The session prepared for a request's answer, read from its record now. */
+function answering(request: ImplicationRequest): AuthorRequest {
+  if (!request.prepared) return request
+  let agent: AnsweringSession | null = null
+  try {
+    const record = readPrepared(preparedDir(), request.prepared)
+    if (record) agent = { id: record.id, state: record.state, session: record.session, ...(record.started ? { started_as: record.started.session } : {}) }
+  } catch (err) {
+    console.error("[tide/drafts/readers] the session prepared for an answer could not be read", err instanceof Error ? err.message : err)
+  }
+  return { ...request, agent }
+}
+
 export async function GET(req: NextRequest, context: RouteContext) {
   const gate = await author(req)
   if ("response" in gate) return gate.response
@@ -52,7 +68,7 @@ export async function GET(req: NextRequest, context: RouteContext) {
   if (!DRAFT_ID.test(id)) return json({ error: `"${id}" is not a draft id` }, 400)
   try {
     const record = readReaders(readersDir(), id)
-    return json({ shown_to: record.shown_to, requests: record.requests, path: readerPath(id) })
+    return json({ shown_to: record.shown_to, requests: record.requests.map(answering), path: readerPath(id) })
   } catch (err) {
     return failure(err)
   }

@@ -1,0 +1,72 @@
+-- reader phone 400x844
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question is one row to press, with gold on what is pressed (U4) · rgb(212, 168, 67) rgb(212, 168, 67)
+PASS the plan unfolds before anything is sent
+PASS the row and its plan share one border, gold while open (U7)
+PASS the plan has one close (U7)
+PASS no sideways scroll with the plan open
+PASS a draft not shown to them shows nothing of itself
+PASS its title does not say a session is being prepared (U17)
+0 failed
+-- reader phone 400x844
+PASS the session it would start is named
+PASS its state is a glyph and words
+PASS its relations are drawn as chips · 6 chips
+PASS chips this reader can open are links · 6 links
+PASS the chips that open are in the page's one accent (U6) · rgb(212, 168, 67)
+PASS the page carries no "/a/src/"
+PASS the page carries no "/workspace/"
+PASS the page carries no "mctgo-26"
+PASS the page carries no "out of view"
+PASS the page carries no "jgwill/Miadi#"
+PASS the page carries no "digest"
+PASS it says the words stay with the author
+PASS no sideways scroll · 0
+PASS every control is a touch target · []
+PASS the question is one row to press, with gold on what is pressed (U4) · rgb(212, 168, 67) rgb(212, 168, 67)
+PASS the question's state is a glyph and words
+PASS the answer is shown as wording about the draft
+PASS after an answer the reader may ask again
+PASS the question's row is named by the words on it (N4)
+PASS no fact breaks inside itself (N2) · 0 facts on two lines
+PASS an answer about this version offers a plain Ask again (U5)
+0 failed
+-- author phone 400x844
+PASS the row carries a mark for its readers · 1 question waits for your decision
+PASS the mark sits with the state, away from the schedule's word (U3) · 131 px apart
+PASS the words were not read in this walk
+PASS who it is shown to is listed
+PASS its page is a link, in gold, with the icon of a link that opens elsewhere (U8)
+PASS no sideways scroll with the draft open · 0
+PASS every control of the block is a touch target · []
+PASS each row keeps its age at this width (U14) · 6 ages shown
+PASS the row that opens the plan is named by the words on it (N4)
+PASS the plan names who will see it and what
+PASS the plan counts the chips the author sees above it (U2)
+PASS the plan says nothing is sent
+PASS the row and its plan share one border, gold while open (U7)
+PASS the plan has one close (U7)
+PASS nothing was written by opening the plan
+PASS no longer showing it unfolds what happens first (U10)
+PASS a session that is waiting says so from its record (N1) · its agent t8-draft-implication-67b35948 
+PASS a session that is started says so from its record (N1) · its agent t8-draft-implication-67b35948-2611150301 
+PASS the ages of the questions line up down the list (N3) · 331
+PASS a decision unfolds what each choice does, and says who starts the agent (U1)
+PASS no sideways scroll with the decision open · 0
+PASS a draft shown to nobody says so, and carries no mark
+PASS the author's preview says whose view it is, first
+PASS the preview offers no question
+0 failed

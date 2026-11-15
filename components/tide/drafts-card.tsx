@@ -58,7 +58,7 @@ import {
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { canFlagReady, canRunNow, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
-import { answeringSession, type DraftShowing, type ImplicationRequest, type ReadersSummary } from "@/lib/tide-draft-readers"
+import type { AuthorRequest, DraftShowing, ImplicationRequest, ReadersSummary } from "@/lib/tide-draft-readers"
 import { preparedHref } from "@/lib/tide-prepared"
 import { copyText } from "@/components/tide/copy-chip"
 
@@ -140,6 +140,10 @@ a.tide-draft__chip:hover { border-color: #d4a843; }
 .tide-draft__plan { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px 11px; border-top: 1px solid #404040; background: #151515; }
 .tide-draft__select { box-sizing: border-box; flex: 1 1 180px; min-width: 0; height: 34px; background: #151515; color: #f9f9f9; border: 1px solid #404040; border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; color-scheme: dark; }
 .tide-draft__select:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
+/* A fact stays whole: a line breaks between facts, never inside one. */
+.tide-draft__facts--whole > span { display: inline-block; }
+/* A row with no action keeps the action column's width, so ages line up down the list. */
+.tide-draft__seat-none { flex: 0 0 34px; }
 .tide-draft__wording { margin: 0; font-size: 12.5px; line-height: 1.5; color: #d0d0d0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* 16px on a phone: anything smaller and Safari zooms the page on focus. */
 @media (max-width: 760px) {
@@ -552,7 +556,7 @@ function Draft({
   )
 }
 
-type ReadersAnswer = { shown_to: DraftShowing[]; requests: ImplicationRequest[]; path: string }
+type ReadersAnswer = { shown_to: DraftShowing[]; requests: AuthorRequest[]; path: string }
 type Person = { id: string; name: string; role_label?: string }
 
 const REQUEST_GLYPH: Record<ImplicationRequest["state"], { icon: LucideIcon; color: string; words: string }> = {
@@ -755,7 +759,7 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
           type="button"
           className="tide-draft__seat miadi-row miadi-press"
           aria-expanded={adding}
-          aria-label={adding ? "Close without showing it to anyone" : "Show this draft to a person: read what they will see first"}
+          aria-label={adding ? "Show it to a person: close without showing it to anyone" : "Show it to a person: read what they will see first"}
           onClick={() => toggle("add")}
         >
           <UserRoundPlus {...ICON} color="#d4a843" />
@@ -841,39 +845,54 @@ function DraftReaders({ card, said, onChanged }: { card: DraftCard; said: string
                   <Gavel {...ICON} />
                 </button>
               )}
+              {r.state !== "asked" && <span className="tide-draft__seat-none" aria-hidden="true" />}
             </div>
             {under && (
               <div className="tide-draft__plan">
                 {r.state === "answered" && r.answer && (
                   <>
                     <p className="tide-draft__wording">{r.answer.wording}</p>
-                    <div className="tide-draft__facts miadi-facts">
+                    <div className="tide-draft__facts tide-draft__facts--whole miadi-facts">
                       <span>wording about the draft, not its words</span>
                       {typeof r.answer.version === "number" && <span>about v{r.answer.version}</span>}
                       <span>answered {changedAgo(r.answer.at)}</span>
                     </div>
                   </>
                 )}
-                {r.state === "approved" && r.prepared && (
+                {r.state === "approved" && r.agent && r.agent.state !== "withdrawn" && (
                   <>
-                    <a className="tide-draft__seat miadi-row miadi-press" href={preparedHref(r.prepared)} style={{ border: "1px solid #383838", borderRadius: 10 }} aria-label="Open the session prepared for the agent that answers, to start it" title="The New session tab opens with it filled in. Start is there.">
+                    <a
+                      className="tide-draft__seat miadi-row miadi-press"
+                      href={preparedHref(r.agent.id)}
+                      style={{ border: "1px solid #383838", borderRadius: 10 }}
+                      data-agent={r.agent.state}
+                      aria-label={r.agent.state === "started" ? `Open the session prepared for the answer: it was started as ${r.agent.started_as ?? r.agent.session}` : `Open the session prepared for the agent that answers, ${r.agent.session}, to start it`}
+                      title={r.agent.state === "started" ? "The New session tab says how it was started." : "The New session tab opens with it filled in. Start is there."}
+                    >
                       <AppWindow {...ICON} color="#959595" />
                       <span className="tide-draft__seat-kind">its agent</span>
-                      <span className="tide-draft__seat-link">{answeringSession(card.id)}</span>
+                      <span className="tide-draft__seat-link">{r.agent.state === "started" ? (r.agent.started_as ?? r.agent.session) : r.agent.session}</span>
                       <span className="tide-draft__seat-go">
                         <ArrowUpRight {...ICON} />
                       </span>
                     </a>
                     <div className="tide-draft__fact">
-                      <MessageSquareText {...ICON} />
-                      <span>Not started. Open it and press Start: the agent reads the draft on this host and writes the answer in its own words.</span>
+                      {r.agent.state === "started" ? <CircleCheck {...ICON} /> : <CircleDashed {...ICON} />}
+                      <span>
+                        {r.agent.state === "started"
+                          ? "Started. The agent reads the draft on this host, and its answer shows here when it sends one."
+                          : "Not started. Open it and press Start: the agent reads the draft on this host and writes the answer in its own words."}
+                      </span>
                     </div>
                   </>
                 )}
-                {r.state === "approved" && !r.prepared && (
+                {r.state === "approved" && (!r.agent || r.agent.state === "withdrawn") && (
                   <div className="tide-draft__fact" data-warn="true">
                     <TriangleAlert {...ICON} />
-                    <span>No session could be prepared for the answer on this host. A seat writes it with scripts/tide/draft-implication.mjs.</span>
+                    <span>
+                      {r.agent?.state === "withdrawn" ? "The session prepared for the answer was withdrawn." : "No session is prepared for the answer on this host."} A seat writes it with
+                      scripts/tide/draft-implication.mjs.
+                    </span>
                   </div>
                 )}
                 {deciding && r.state === "asked" && (

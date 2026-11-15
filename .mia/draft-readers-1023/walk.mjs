@@ -14,15 +14,17 @@
 // A draft's words are never read here: the walk answers the words route itself with a refusal.
 //
 // Run: TOKEN=<person token> DRAFT=<id> MODE=reader|author [ASK=1] [SHOW=1] [APPROVE=1] [OTHER=<id not shown>]
-//      [SIZE=wide|phone] [ONLY=<part of a shot's name>] node .mia/draft-readers-1023/walk.mjs <shots-dir> [base]
-import { chromium } from "@playwright/test"
+//      [SIZE=wide|phone] [ONLY=<part of a shot's name>] [ENGINE=webkit, under xvfb-run -a] node .mia/draft-readers-1023/walk.mjs <shots-dir> [base]
+import { chromium, webkit } from "@playwright/test"
 import { appendFileSync } from "node:fs"
 const [S, base = "http://127.0.0.1:3356"] = process.argv.slice(2)
 const mode = process.env.MODE ?? "reader"
 const ID = process.env.DRAFT
 const ONLY = process.env.ONLY
 const log = (...a) => { const line = a.join(" "); console.log(line); appendFileSync(`${S}/walk-${mode}.log`, line + "\n") }
-const browser = await chromium.launch()
+// ENGINE=webkit: the engine of every iPhone browser, headed under xvfb-run (headless WPE aborts on gaia).
+const engine = process.env.ENGINE ?? "chromium"
+const browser = engine === "webkit" ? await webkit.launch({ headless: false }) : await chromium.launch()
 let failures = 0
 const check = (name, ok, detail = "") => { if (!ok) failures++; log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` · ${detail}` : ""}`) }
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -30,7 +32,7 @@ const small = (p, scope) => p.evaluate((sel) => [...document.querySelectorAll(`$
 const wanted = (name) => !ONLY || name.includes(ONLY)
 
 async function context(viewport, signIn = true) {
-  const ctx = await browser.newContext({ viewport, ...(viewport.width < 700 ? { hasTouch: true, isMobile: true } : {}) })
+  const ctx = await browser.newContext({ viewport, ...(viewport.width < 700 ? { hasTouch: true, ...(engine === "webkit" ? {} : { isMobile: true }) } : {}) })
   // Never a draft's words: the walk answers for the route.
   await ctx.route("**/api/tide/drafts/*/words", (route) => route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "the words are not read in this walk" }) }))
   if (!signIn) return ctx
@@ -129,6 +131,9 @@ async function readerWalk(label, viewport) {
       check("the answer is shown as wording about the draft", /wording about the draft, not its words/.test(text))
       check("after an answer the reader may ask again", (await p.locator(ASK).count()) === 1)
       const stale = /The draft changed since this answer/.test(text)
+      check("the question's row is named by the words on it (N4)", (await p.locator(ASK).getAttribute("aria-label")).startsWith((await p.locator(`${ASK} .draft-reader__act`).innerText()).trim()))
+      const tall = await p.locator(".draft-reader__facts > span").evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1).length)
+      check("no fact breaks inside itself (N2)", tall === 0, `${tall} facts on two lines`)
       check(stale ? "an answer about an earlier version says so, with a glyph (U5)" : "an answer about this version offers a plain Ask again (U5)", stale ? /Ask again, about the draft as it is now/.test(text) : /Ask again\s*$/m.test(await p.locator(ASK).innerText()))
       await shot(stale ? "6-stale" : "5-answered")
     } else if (state === "declined") {
@@ -197,7 +202,8 @@ async function authorWalk(label, viewport) {
   await shot("2-readers")
 
   // The plan of showing it to a person.
-  await block.locator('button[aria-label^="Show this draft to a person"]').click()
+  check("the row that opens the plan is named by the words on it (N4)", (await block.locator('button[aria-label^="Show it to a person: read"]').count()) === 1)
+  await block.locator('button[aria-label^="Show it to a person: read"]').click()
   const select = block.locator(".tide-draft__select")
   await select.waitFor({ timeout: 10000 })
   await p.waitForFunction(() => document.querySelectorAll(".tide-draft__select option").length > 1, null, { timeout: 30000 })
@@ -232,8 +238,23 @@ async function authorWalk(label, viewport) {
   await shot("4b-stop-plan")
   await block.locator('button[aria-label="Close without doing it"]').click()
 
+  // The session prepared for an answer is read from its record: waiting, or started under its name (N1).
+  for (const [state, words] of [["waiting", /Not started\. Open it and press Start/], ["started", /Started\. The agent reads the draft on this host/]]) {
+    const agent = block.locator(`a[data-agent="${state}"]`)
+    if (await agent.count()) {
+      const group = agent.first().locator("xpath=ancestor::div[contains(@class,'tide-draft__group')]")
+      check(`a session that is ${state} says so from its record (N1)`, words.test(await group.innerText()), (await agent.first().innerText()).replace(/\n/g, " "))
+    }
+  }
+  const rights = await block.locator("[data-request] .tide-draft__seat-when").evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().right)))])
+  check("the ages of the questions line up down the list (N3)", rights.length <= 1, rights.join(" "))
+  if ((await block.locator("[data-request]").count()) > 1) {
+    await block.locator("[data-request]").first().scrollIntoViewIfNeeded()
+    await shot("6c-questions")
+  }
   const waiting = block.locator('[data-request][data-state="asked"]')
   if (await waiting.count()) {
+    const asked = await waiting.first().getAttribute("data-request")
     await waiting.first().locator('button[aria-label^="Decide on"]').click()
     await block.locator('button[aria-label^="Approve"]').waitFor({ timeout: 10000 })
     const decision = await block.innerText()
@@ -245,7 +266,7 @@ async function authorWalk(label, viewport) {
       const posted = p.waitForResponse((r) => r.url().includes("/implication/") && r.request().method() === "POST")
       await block.locator('button[aria-label^="Approve"]').click()
       check("Approve answered 200", (await posted).status() === 200)
-      const approved = block.locator('[data-request][data-state="approved"]')
+      const approved = block.locator(`[data-request="${asked}"][data-state="approved"]`)
       await approved.waitFor({ timeout: 20000 })
       const agent = approved.locator('a[href^="/tide?view=new&prepared="]')
       check("an approved question carries the session of the agent that answers, to start (U1)", (await agent.count()) === 1 && /Not started/.test(await approved.innerText()))

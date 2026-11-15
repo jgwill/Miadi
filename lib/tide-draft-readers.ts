@@ -237,6 +237,23 @@ export function answerRequest(request: ImplicationRequest, wording: unknown, dra
 
 // ── The agent that answers ────────────────────────────────────────────────────
 
+/**
+ * The session prepared for an approved request, as its record stands when the author reads it:
+ * whether it still waits, was started (and under which name) or was withdrawn. Null when the
+ * record cannot be read.
+ */
+export interface AnsweringSession {
+  id: string
+  state: "waiting" | "started" | "withdrawn"
+  /** The name proposed for the session, without its minute. */
+  session: string
+  /** The name it was started under, once started. */
+  started_as?: string
+}
+
+/** A request as the author's Drafts card receives it. */
+export type AuthorRequest = ImplicationRequest & { agent?: AnsweringSession | null }
+
 /** The team and the name proposed for the session that answers. The author may change the name before the start. */
 export const ANSWERING_TEAM = "T8"
 export const answeringSession = (draft: string): string => `t8-draft-implication-${draft.slice(0, 8)}`
