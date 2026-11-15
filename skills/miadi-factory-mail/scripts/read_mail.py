@@ -11,6 +11,7 @@ is parsed in memory and never printed.
   read_mail.py --full 53,56          full text of messages 53 and 56
   read_mail.py --save DIR --full 53  also save their attachments in DIR
   read_mail.py --uid --full 1234     a message by the UID watch_mail.py printed
+  read_mail.py --uid --full 1234 --body   only its text, for a reception that copies it
 """
 import argparse, datetime, email, imaplib, os, re
 from email.header import decode_header, make_header
@@ -78,6 +79,7 @@ def main():
     ap.add_argument("--save", help="directory for the attachments of --full messages")
     ap.add_argument("--uid", action="store_true", help="--full names UIDs, as watch_mail.py prints them")
     ap.add_argument("--chars", type=int, default=500, help="body length in a digest")
+    ap.add_argument("--body", action="store_true", help="with --full: print only the message's text, no headers")
     args = ap.parse_args()
 
     imap = login(args.env)
@@ -85,6 +87,9 @@ def main():
         if args.full:
             for num in args.full.split(","):
                 msg, labels = fetch(imap, num.strip(), args.uid)
+                if args.body:
+                    print(plain_text(msg).strip())
+                    continue
                 show(num.strip(), msg, labels, None)
                 if args.save:
                     os.makedirs(args.save, exist_ok=True)

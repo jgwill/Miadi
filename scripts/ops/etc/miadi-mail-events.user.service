@@ -1,0 +1,38 @@
+[Unit]
+# The factory mailbox as an event producer (jgwill/Miadi#1024). A service, not an
+# agent: it reads miadi@jgwill.com read-only and records each arriving email as
+# one `mail.received` fact in the event ledger (/srv/miadi/events/ledger), then
+# hands it to the inbox of each subscriber. The body of a message never passes
+# through it. Installed as ~/.config/systemd/user/miadi-mail-events.service:
+#
+#   install -m 0644 scripts/ops/etc/miadi-mail-events.user.service ~/.config/systemd/user/miadi-mail-events.service
+#   systemctl --user daemon-reload && systemctl --user enable --now miadi-mail-events
+#
+# To stop it:      systemctl --user stop miadi-mail-events
+# To keep it off:  systemctl --user disable --now miadi-mail-events
+# What it did:     journalctl --user -u miadi-mail-events -n 50
+#
+# It keeps the UID of the last message it handed over in
+# /srv/miadi/events/producers/factory-mail/state.json, so a restart resumes
+# after it. The mailbox login is MIADI_SMTP_URL in the repository's .env, read
+# by skills/miadi-factory-mail/scripts/watch_mail.py and never printed.
+Description=Miadi factory mail events (each arriving email becomes mail.received in the event ledger)
+Documentation=https://github.com/jgwill/Miadi/issues/1024
+After=network-online.target
+# The mailbox or the network being away is not a reason to give up: try again every minute.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/a/src/Miadi-18
+ExecStart=/usr/bin/node /a/src/Miadi-18/skills/miadi-factory-mail/scripts/mail_events.mjs
+Environment=MIADI_EVENTS_DIR=/srv/miadi/events
+# Who takes mail.received, comma-separated. `receptions` is scripts/ops/etc/miadi-receptions.user.service.
+Environment=MIADI_MAIL_EVENTS_SUBSCRIBERS=receptions
+Environment=MIADI_MAIL_EVENTS_EVERY=30
+Restart=on-failure
+RestartSec=60
+UMask=0027
+
+[Install]
+WantedBy=default.target
