@@ -248,7 +248,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`episode-141-telegram-mp3-delivery/`](./episode-141-telegram-mp3-delivery/) | Episode 141 — Telegram MP3 delivery invariant |
 | [`episode-addressing/`](./episode-addressing/) | Episode Addressing |
 | [`episode-video-consent-checks/`](./episode-video-consent-checks/) | Episode video consent checks: mention or record, and the agent's pre-flight |
-| [`events/`](./events/) | Miadi Event Spine |
+| [`events/`](./events/) | Miadi Event Spine; factory fact subscriptions (a person chooses facts and receives them at their own address, envisioned) |
 | [`github-app-installation/`](./github-app-installation/) | GitHub App installation webhook handler |
 | [`github-hooks/`](./github-hooks/) | GitHub hooks |
 | [`governance/`](./governance/) | NCP governance layers |
