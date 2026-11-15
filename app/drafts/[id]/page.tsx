@@ -20,18 +20,21 @@ import {
   AlarmClock,
   ArrowUpRight,
   Ban,
+  ChevronDown,
+  ChevronUp,
   CircleCheck,
   CircleDashed,
   CircleEllipsis,
   CircleSlash,
   Eye,
-  EyeOff,
+  Gavel,
   LoaderCircle,
+  Lock,
   LogIn,
   MessageCircleQuestion,
+  MessageSquareText,
   RefreshCw,
-  Scale,
-  ScrollText,
+  RotateCw,
   Send,
   TriangleAlert,
   UserRound,
@@ -41,6 +44,7 @@ import {
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { FONT_MONO, FONT_SANS, PALETTE } from "@/app/chronicle/lib/theme"
+import { signInHref } from "@/lib/community/return-path"
 import { changedAgo } from "@/lib/tide-drafts"
 import type { ReaderDraft, ReaderRequest } from "@/lib/tide-draft-readers"
 
@@ -60,19 +64,26 @@ const CSS = `
 .draft-reader__icon { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; color: ${PALETTE.textDim}; border: 1px solid ${PALETTE.border}; border-radius: 8px; }
 .draft-reader__icon[aria-expanded="true"] { color: ${PALETTE.accent}; border-color: ${PALETTE.accent}; }
 .draft-reader__card { background: ${PALETTE.card}; border: 1px solid ${PALETTE.border}; border-radius: 10px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
-.draft-reader__card[data-open="true"] { border-color: ${PALETTE.accent}; }
 .draft-reader__label { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: ${PALETTE.faint}; }
-.draft-reader__row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 3px 3px 3px 10px; border: 1px solid ${PALETTE.borderMid}; border-radius: 10px; }
+.draft-reader__row { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 3px 3px 3px 10px; border: 1px solid ${PALETTE.borderMid}; border-radius: 10px; color: inherit; font: inherit; text-align: left; }
 a.draft-reader__row { text-decoration: none; }
+/* The question and its plan, in one border that turns gold while the plan is open. */
+.draft-reader__group { border: 1px solid ${PALETTE.borderMid}; border-radius: 10px; overflow: hidden; }
+.draft-reader__group[data-open="true"] { border-color: ${PALETTE.accent}; }
+.draft-reader__group > .draft-reader__row { border: 0; border-radius: 0; }
+.draft-reader__plan { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 12px; border-top: 1px solid ${PALETTE.border}; background: ${PALETTE.bg}; }
+.draft-reader__act { flex: 1 1 auto; min-width: 0; font-size: 13.5px; color: ${PALETTE.text}; padding: 6px 0; }
+.draft-reader__go-mark { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; color: ${PALETTE.accent}; }
 .draft-reader__team { flex: 0 0 auto; font-family: ${FONT_MONO}; font-size: 12px; color: ${PALETTE.textDim}; }
 .draft-reader__session { flex: 1 1 auto; min-width: 0; font-family: ${FONT_MONO}; font-size: 13px; color: ${PALETTE.text}; overflow-wrap: anywhere; padding: 4px 0; }
 .draft-reader__said { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.45; color: ${PALETTE.textDim}; padding: 6px 0; }
 .draft-reader__gold { flex: 1 1 auto; min-width: 0; font-size: 13px; color: ${PALETTE.accent}; }
 .draft-reader__facts { font-family: ${FONT_MONO}; font-size: 11.5px; color: ${PALETTE.faint}; overflow-wrap: anywhere; }
 .draft-reader__chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.draft-reader__chip { display: inline-flex; align-items: center; min-height: 34px; box-sizing: border-box; font-family: ${FONT_MONO}; font-size: 11.5px; color: ${PALETTE.textDim}; border: 1px solid ${PALETTE.border}; border-radius: 999px; padding: 3px 12px; overflow-wrap: anywhere; }
-/* An address that opens is a touch target: reference-ui draws its chip 22px tall. */
-.draft-reader__chips a.mr-ref { min-height: 34px; box-sizing: border-box; padding: 0 12px; max-width: 100%; }
+.draft-reader__chip { display: inline-flex; align-items: center; min-height: 34px; box-sizing: border-box; font-family: ${FONT_MONO}; font-size: 11.5px; line-height: 1.3; color: ${PALETTE.textDim}; border: 1px solid ${PALETTE.border}; border-radius: 12px; padding: 5px 12px; overflow-wrap: anywhere; }
+/* An address that opens: a touch target (reference-ui draws its chip 22px tall), in the page's one
+   accent, with corners and padding that hold two lines at 400px. */
+.draft-reader__chips a.mr-ref { --mr-accent: ${PALETTE.accent}; min-height: 34px; box-sizing: border-box; padding: 5px 12px; max-width: 100%; border-radius: 12px; line-height: 1.3; }
 .draft-reader__kind { font-size: 11.5px; color: ${PALETTE.faint}; }
 .draft-reader__fact { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: start; font-size: 13px; line-height: 1.45; color: ${PALETTE.textDim}; }
 .draft-reader__fact > svg { margin-top: 2px; color: ${PALETTE.faint}; }
@@ -80,7 +91,7 @@ a.draft-reader__row { text-decoration: none; }
 .draft-reader__choices { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .draft-reader__go { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid ${PALETTE.accent}; border-radius: 9px; background: ${PALETTE.accent}; color: ${PALETTE.bg}; font-family: inherit; font-size: 13px; font-weight: 700; }
 .draft-reader__go:hover:not(:disabled) { background: ${PALETTE.accentHover}; }
-.draft-reader__wording { margin: 0; padding: 10px 12px; border-radius: 8px; background: ${PALETTE.bg}; font-size: 14px; line-height: 1.55; color: ${PALETTE.text}; white-space: pre-wrap; overflow-wrap: anywhere; }
+.draft-reader__wording { margin: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid ${PALETTE.borderSubtle}; background: ${PALETTE.bg}; font-size: 14px; line-height: 1.55; color: ${PALETTE.text}; white-space: pre-wrap; overflow-wrap: anywhere; }
 .draft-reader__spin { animation: draft-reader-spin 1s linear infinite; }
 @keyframes draft-reader-spin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .draft-reader__spin { animation: none } }
@@ -111,14 +122,14 @@ function momentWords(draft: ReaderDraft): string | null {
 const REQUEST_GLYPH: Record<ReaderRequest["state"], { icon: LucideIcon; color: string }> = {
   asked: { icon: CircleDashed, color: PALETTE.faint },
   approved: { icon: CircleEllipsis, color: PALETTE.textDim },
-  declined: { icon: Ban, color: PALETTE.faint },
+  declined: { icon: CircleSlash, color: PALETTE.faint },
   answered: { icon: CircleCheck, color: PALETTE.textDim },
 }
 
 function requestWords(request: ReaderRequest): string {
   const ago = changedAgo(request.asked_at)
   if (request.state === "asked") return `You asked ${ago}. Your question waits on the author's side.`
-  if (request.state === "approved") return `You asked ${ago}. Your question was taken, and an answer is being written.`
+  if (request.state === "approved") return `You asked ${ago}. Your question was taken. Its answer is not written yet.`
   if (request.state === "declined") return `You asked ${ago}. The author's side did not take this question.`
   return `You asked ${ago}. The answer, ${changedAgo(request.answered_at ?? null)}:`
 }
@@ -202,6 +213,8 @@ export default function DraftReaderPage() {
   const request = answer?.request ?? null
   const RequestGlyph = request ? REQUEST_GLYPH[request.state].icon : null
   const chips = draft ? linked.length + (draft.labels.packages?.length ?? 0) : 0
+  // The answer was written about another version than the draft is at now.
+  const stale = Boolean(draft?.preparing && request?.state === "answered" && typeof request.about_version === "number" && request.about_version !== draft.version)
 
   return (
     <main className="draft-reader">
@@ -209,11 +222,18 @@ export default function DraftReaderPage() {
       <div className="draft-reader__column">
         <div className="draft-reader__head">
           <Eye {...ICON} color={PALETTE.faint} />
-          <h1 className="draft-reader__title">A session being prepared</h1>
+          <h1 className="draft-reader__title">{draft ? (draft.preparing ? "A session being prepared" : "A draft that was being prepared") : "A draft"}</h1>
           <button type="button" className="draft-reader__icon miadi-press" disabled={reading} onClick={() => void load()} aria-label="Read the draft again" title="Read it again">
-            {reading ? <LoaderCircle {...ICON} className="draft-reader__spin" /> : <RefreshCw {...ICON} />}
+            {reading ? <LoaderCircle {...ICON} className="draft-reader__spin" /> : <RotateCw {...ICON} />}
           </button>
         </div>
+
+        {answer?.preview && (
+          <div className="draft-reader__row miadi-row" role="note">
+            <UserRound {...ICON} color={PALETTE.faint} />
+            <span className="draft-reader__said">You are its author. This is the page a person you show this draft to reads.</span>
+          </div>
+        )}
 
         {loaded === null && (
           <div className="draft-reader__row miadi-row" role="status">
@@ -223,12 +243,11 @@ export default function DraftReaderPage() {
         )}
 
         {loaded && "refused" in loaded && loaded.refused === "sign in" && (
-          <Link className="draft-reader__row miadi-row miadi-press" href="/me" aria-label="Sign in to read this draft">
+          <Link className="draft-reader__row miadi-row miadi-press" href={signInHref(`/drafts/${id}`)} aria-label="Sign in to read this draft: you come back here">
             <LogIn {...ICON} color={PALETTE.faint} />
-            <span className="draft-reader__kind">sign in</span>
-            <span className="draft-reader__gold">A draft is shown to a signed-in person</span>
-            <span className="draft-reader__icon" style={{ border: 0 }}>
-              <ArrowUpRight {...ICON} color={PALETTE.accent} />
+            <span className="draft-reader__gold">Sign in to read this draft</span>
+            <span className="draft-reader__go-mark">
+              <ArrowUpRight {...ICON} />
             </span>
           </Link>
         )}
@@ -261,12 +280,6 @@ export default function DraftReaderPage() {
               {changedAgo(draft.changed_at) && <span>changed {changedAgo(draft.changed_at)}</span>}
               {moment && <span>{moment}</span>}
             </div>
-            {answer?.preview && (
-              <div className="draft-reader__fact">
-                <UserRound {...ICON} />
-                <span>You are its author. This is what a person you show this draft to sees.</span>
-              </div>
-            )}
           </section>
         )}
 
@@ -294,7 +307,7 @@ export default function DraftReaderPage() {
               </div>
             )}
             <div className="draft-reader__fact">
-              <EyeOff {...ICON} />
+              <Lock {...ICON} />
               <span>Its words stay with its author. This page shows what the draft touches, and follows it as it changes.</span>
             </div>
           </section>
@@ -308,7 +321,7 @@ export default function DraftReaderPage() {
         )}
 
         {draft && (draft.preparing || request) && (
-          <section className="draft-reader__card" data-open={asking ? "true" : undefined} aria-label="What does it imply?">
+          <section className="draft-reader__card" aria-label="What does it imply?">
             <div className="draft-reader__label">What does it imply?</div>
 
             {request && RequestGlyph && (
@@ -324,55 +337,59 @@ export default function DraftReaderPage() {
                       <span>wording about the draft, not its words</span>
                       {typeof request.about_version === "number" && <span>about v{request.about_version}</span>}
                     </div>
+                    {stale && (
+                      <div className="draft-reader__fact" role="status">
+                        <RefreshCw {...ICON} />
+                        <span>The draft changed since this answer: it is at v{draft.version} now.</span>
+                      </div>
+                    )}
                   </>
                 )}
               </>
             )}
 
             {answer?.may_ask && (
-              <div className="draft-reader__row miadi-row">
-                <MessageCircleQuestion {...ICON} color={PALETTE.faint} />
-                <span className="draft-reader__said">{request ? "Ask again, about the draft as it is now" : "Ask what this draft implies"}</span>
+              <div className="draft-reader__group" data-open={asking ? "true" : undefined}>
                 <button
                   type="button"
-                  className="draft-reader__icon miadi-press"
+                  className="draft-reader__row draft-reader__ask miadi-row miadi-press"
                   aria-expanded={asking}
                   aria-controls={asking ? "draft-reader-ask" : undefined}
                   aria-label={asking ? "Close the question without sending it" : "Ask what this draft implies: read what happens first"}
-                  title={asking ? "Close without asking" : "Ask: read what happens first"}
                   onClick={() => {
                     setAsking((v) => !v)
                     setProblem(null)
                   }}
                 >
-                  {asking ? <X {...ICON} /> : <MessageCircleQuestion {...ICON} />}
+                  <MessageCircleQuestion {...ICON} color={PALETTE.accent} />
+                  <span className="draft-reader__act">{!request ? "Ask what this draft implies" : stale ? "Ask again, about the draft as it is now" : "Ask again"}</span>
+                  <span className="draft-reader__go-mark">{asking ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}</span>
                 </button>
-              </div>
-            )}
-
-            {asking && answer?.may_ask && (
-              <div id="draft-reader-ask" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div className="draft-reader__fact">
-                  <Send {...ICON} />
-                  <span>Your question goes to the author&apos;s side as a record: your name, this draft and the time. You write nothing.</span>
-                </div>
-                <div className="draft-reader__fact">
-                  <Scale {...ICON} />
-                  <span>It is decided there. A clear case is taken at once. Anything else waits for the author.</span>
-                </div>
-                <div className="draft-reader__fact">
-                  <ScrollText {...ICON} />
-                  <span>The answer is wording about the draft, written by an agent that reads it where it is. It appears on this page.</span>
-                </div>
-                <div className="draft-reader__choices">
-                  <button type="button" className="draft-reader__go miadi-press" disabled={busy} onClick={() => void ask()} aria-label="Ask what this draft implies">
-                    {busy ? <LoaderCircle {...ICON} className="draft-reader__spin" /> : <Send {...ICON} />}
-                    Ask
-                  </button>
-                  <button type="button" className="draft-reader__icon miadi-press" disabled={busy} onClick={() => setAsking(false)} aria-label="Close without asking" title="Close without asking">
-                    <X {...ICON} />
-                  </button>
-                </div>
+                {asking && (
+                  <div id="draft-reader-ask" className="draft-reader__plan">
+                    <div className="draft-reader__fact">
+                      <Send {...ICON} />
+                      <span>Your question goes to the author&apos;s side as a record: your name, this draft and the time. You write nothing.</span>
+                    </div>
+                    <div className="draft-reader__fact">
+                      <Gavel {...ICON} />
+                      <span>It is decided there. A clear case is taken at once. Anything else waits for the author.</span>
+                    </div>
+                    <div className="draft-reader__fact">
+                      <MessageSquareText {...ICON} />
+                      <span>The answer is wording about the draft, written by an agent that reads it where it is. It appears on this page, once the author has it written.</span>
+                    </div>
+                    <div className="draft-reader__choices">
+                      <button type="button" className="draft-reader__go miadi-press" disabled={busy} onClick={() => void ask()} aria-label="Ask what this draft implies">
+                        {busy ? <LoaderCircle {...ICON} className="draft-reader__spin" /> : <Send {...ICON} />}
+                        Ask
+                      </button>
+                      <button type="button" className="draft-reader__icon miadi-press" disabled={busy} onClick={() => setAsking(false)} aria-label="Close without asking" title="Close without asking">
+                        <X {...ICON} />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

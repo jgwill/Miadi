@@ -1,0 +1,92 @@
+-- author phone 400x844
+PASS the row carries a mark for its readers · 1 question waits for your decision
+PASS the mark sits with the state, away from the schedule's word (U3) · 131 px apart
+PASS the words were not read in this walk
+PASS who it is shown to is listed
+PASS its page is a link, in gold, with the icon of a link that opens elsewhere (U8)
+PASS no sideways scroll with the draft open · 0
+PASS every control of the block is a touch target · []
+PASS each row keeps its age at this width (U14) · 2 ages shown
+PASS the plan names who will see it and what
+PASS the plan counts the chips the author sees above it (U2)
+PASS the plan says nothing is sent
+PASS the row and its plan share one border, gold while open (U7)
+PASS the plan has one close (U7)
+PASS nothing was written by opening the plan
+PASS no longer showing it unfolds what happens first (U10)
+PASS a decision unfolds what each choice does, and says who starts the agent (U1)
+PASS no sideways scroll with the decision open · 0
+PASS a draft shown to nobody says so, and carries no mark
+PASS the author's preview says whose view it is, first
+PASS the preview offers no question
+0 failed
+-- author wide 1280x800
+PASS the row carries a mark for its readers · 1 question waits for your decision
+PASS the mark sits with the state, away from the schedule's word (U3) · 567 px apart
+PASS the words were not read in this walk
+PASS who it is shown to is listed
+PASS its page is a link, in gold, with the icon of a link that opens elsewhere (U8)
+PASS no sideways scroll with the draft open · 0
+PASS every control of the block is a touch target · []
+PASS each row keeps its age at this width (U14) · 2 ages shown
+PASS the plan names who will see it and what
+PASS the plan counts the chips the author sees above it (U2)
+PASS the plan says nothing is sent
+PASS the row and its plan share one border, gold while open (U7)
+PASS the plan has one close (U7)
+PASS nothing was written by opening the plan
+PASS Show answered 200
+PASS no longer showing it unfolds what happens first (U10)
+PASS a decision unfolds what each choice does, and says who starts the agent (U1)
+PASS no sideways scroll with the decision open · 0
+PASS Approve answered 200
+PASS an approved question carries the session of the agent that answers, to start (U1)
+FAIL the prepared session opens filled in, and nothing was started
+PASS a draft shown to nobody says so, and carries no mark
+PASS the author's preview says whose view it is, first
+PASS the preview offers no question
+1 FAILED
+-- author wide 1280x800
+PASS the row carries a mark for its readers · Shown to 2 people
+PASS the mark sits with the state, away from the schedule's word (U3) · 567 px apart
+PASS the words were not read in this walk
+PASS who it is shown to is listed
+PASS its page is a link, in gold, with the icon of a link that opens elsewhere (U8)
+PASS no sideways scroll with the draft open · 0
+PASS every control of the block is a touch target · []
+PASS each row keeps its age at this width (U14) · 3 ages shown
+PASS the plan names who will see it and what
+PASS the plan counts the chips the author sees above it (U2)
+PASS the plan says nothing is sent
+PASS the row and its plan share one border, gold while open (U7)
+PASS the plan has one close (U7)
+PASS nothing was written by opening the plan
+PASS no longer showing it unfolds what happens first (U10)
+PASS an answered question shows its wording, its version and when (U14)
+-- author phone 400x844
+PASS the row carries a mark for its readers · Shown to 2 people
+PASS the mark sits with the state, away from the schedule's word (U3) · 131 px apart
+PASS the words were not read in this walk
+PASS who it is shown to is listed
+PASS its page is a link, in gold, with the icon of a link that opens elsewhere (U8)
+PASS no sideways scroll with the draft open · 0
+PASS every control of the block is a touch target · []
+PASS each row keeps its age at this width (U14) · 3 ages shown
+PASS the plan names who will see it and what
+PASS the plan counts the chips the author sees above it (U2)
+PASS the plan says nothing is sent
+PASS the row and its plan share one border, gold while open (U7)
+PASS the plan has one close (U7)
+PASS nothing was written by opening the plan
+PASS no longer showing it unfolds what happens first (U10)
+PASS an answered question shows its wording, its version and when (U14)
+0 failed
+-- author wide 1280x800
+PASS the prepared session opens filled in, for the author to start · tide docs tide · cockpit 🧠 Panes 159 Drafts 26 2 New session transport: socket 
+PASS nothing was started
+PASS no sideways scroll on the prepared session · 0
+-- author phone 400x844
+PASS the prepared session opens filled in, for the author to start · tide docs tide · cockpit 🧠 Panes 159 Drafts 26 2 New session socket 2:43:37 AM 
+PASS nothing was started
+PASS no sideways scroll on the prepared session · 0
+0 failed
