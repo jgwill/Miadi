@@ -616,3 +616,31 @@ Recommendation:
 
 @stcgoal Complex work started in relation to `/a/src/Miadi-18/packages/review-service/prompts/261026-review-kind-and-workflow-v3.md` or `/a/src/Miadi-18/packages/review-service/prompts/261027-review-kind-v3-corrections.md` (why the fuck do I have 2 different naming and files... dont resolve that... anyways that is the miadi-review downloaded and will need care by 
 
+
+### Observation from GitHub Event (2026-11-08T15:41:21Z)
+
+- **Issue**: #0 - Add GRCA cross-attention narrative memory module with workbench, Raven &amp; Linka NCP story, and future architecture planning
+- **Event**: pull_request
+- **Author**: miadisabelle
+- **Context**: No comment body
+
+
+### Observation from GitHub Event (2026-11-09T09:16:01Z)
+
+- **Issue**: #0 - chore: update package overrides in pnpm-workspace.yaml
+- **Event**: push
+- **Author**: jgwill
+- **Context**: chore: update package overrides in pnpm-workspace.yaml
+
+- Added package version overrides for various dependencies in packages/review-service/app/pnpm-workspace.yaml:
+  - '@modelcontextprotocol/sdk' to version ^1.32.0
+  - '@vitest/mocker' to version ^4.1.12
+  - 'body-parser' to version ^2.4.0
+  - 'fast-uri' to version ^3.1.9
+  - 'hono' to version ^4.13.11
+  - 'ip-address' to version ^10.7.4
+  - 'minimatch' to version ^11.0.1
+  - 'proxy-addr' to version ^2.0.8
+  - 'qs' to version ^6.16.1
+  - 'sha
+

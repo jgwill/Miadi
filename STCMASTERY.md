@@ -70,3 +70,10 @@ Recommendation:
 - The push hook steers on a seat handle on
 
 - 2026-10-06 19:02, jgwill/Miadi#679: a self-steer. The seat's own comment quoted handles without backticks, and the `issue_comment` hook ignores the seat marker. The comment is edited.
+
+### Observation (2026-11-08T15:41:21Z)
+
+- **Source**: Issue #0 / PR #175
+- **Author**: miadisabelle
+- **Context**: Mastery observation recorded via @stcmastery bot.
+
