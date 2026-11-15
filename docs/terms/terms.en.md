@@ -318,7 +318,7 @@ Each passage is kept as he said it, in the language he said it in.
 
 > It could be some terms and agreement inside of the platform that we create, basically. And with his account, there would be something in the platform where it says you need to agree to the terms and agreement, and it would contain you're going to be mentioned inside of what we produce. Do you agree, or whatever, things like that,
 
-To the witness seat. Recorded as a comment on jgwill/Miadi#962, and in the chronicle under _staging_for_new_episodes/consent-and-relational-accountability-in-production-261107/AGENTS.md.
+To the witness seat. Recorded as a comment on the issue linked below, and in the chronicle under _staging_for_new_episodes/consent-and-relational-accountability-in-production-261107/AGENTS.md.
 
 <https://github.com/jgwill/Miadi/issues/962#issuecomment-6712077485>
 
@@ -326,7 +326,7 @@ To the witness seat. Recorded as a comment on jgwill/Miadi#962, and in the chron
 
 > it's not because we're mentioning the name of someone that we can't put the transcript online. Come on. If we use the person's, we film the person, we have the person in our screen walk, okay. But if we're mentioning the person, this is pretty fucking stupid.
 
-To the witness seat, about to approve two reviews. Recorded in jgwill/Miadi#962 and in the same chronicle file as P1.
+To the witness seat, about to approve two reviews. Recorded in the issue linked below and in the same chronicle file as P1.
 
 <https://github.com/jgwill/Miadi/issues/962>
 
@@ -334,17 +334,13 @@ To the witness seat, about to approve two reviews. Recorded in jgwill/Miadi#962 
 
 > at the beginning of the production, we can assume that we have the consent from the person, not after or afterward
 
-Same words as P2, a few sentences earlier. Recorded in jgwill/Miadi#962.
-
-<https://github.com/jgwill/Miadi/issues/962>
+Same words as P2, a few sentences earlier. Recorded in the same issue.
 
 ### P4. 2026-11-07, dictated, the same afternoon
 
 > If I would put him on the record, we would have to have a contract that gives me the right to use what I filmed about him inside of what I document and produce online that is public.
 
-Same words as P2, about a contributor he had named. Recorded in jgwill/Miadi#962.
-
-<https://github.com/jgwill/Miadi/issues/962>
+Same words as P2, about a contributor he had named. Recorded in the same issue.
 
 ### P5. 2026-11-14, written, email of 10:27 EST
 

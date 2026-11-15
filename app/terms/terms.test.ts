@@ -14,8 +14,7 @@ import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { seesTerms } from "./lib/access.ts"
-import { countClauses, countSentence, languageOf, otherLanguage, sourceLabel, termsHref, withAddresses, type Terms } from "./lib/terms.ts"
-// @ts-expect-error a plain module with no types of its own
+import { clausesOn, countClauses, countSentence, excerptsByPassage, languageOf, otherLanguage, sourceKind, sourceLabel, termsHref, withAddresses, type Terms } from "./lib/terms.ts"
 import * as render from "../../docs/terms/render.mjs"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
@@ -152,4 +151,38 @@ test("an issue named in a sentence is cut out as an address", () => {
   assert.deepEqual(withAddresses("jgwill/Miadi#962, jgwill/Miadi#925").filter((part) => part.address).map((part) => part.text), ["jgwill/Miadi#962", "jgwill/Miadi#925"])
   assert.deepEqual(withAddresses("No issue here."), [{ text: "No issue here.", address: false }])
   assert.equal(withAddresses("a b#c and x/y#12z").map((part) => part.text).join(""), "a b#c and x/y#12z")
+})
+
+test("a path, a passage code and a comment code are addresses too, and nothing else is", () => {
+  const named = (text: string) => withAddresses(text).filter((part) => part.address).map((part) => part.text)
+  assert.deepEqual(named("Kept in the same chronicle folder as P5, .mia/guillaume-comments-261114.md (M5)."), ["P5", ".mia/guillaume-comments-261114.md", "M5"])
+  assert.deepEqual(named("in the chronicle under _staging_for_new_episodes/consent-261107/AGENTS.md."), ["_staging_for_new_episodes/consent-261107/AGENTS.md"])
+  assert.deepEqual(named("Episode 548 left its name to Guillaume at 10:27 EST. PM and P are words."), [])
+  // Every sentence the page draws comes back whole.
+  for (const passage of terms.passages) for (const lang of LANGS) assert.equal(withAddresses(passage.where[lang]).map((part) => part.text).join(""), passage.where[lang])
+})
+
+test("a source row says whether it opens a comment or an issue", () => {
+  assert.equal(sourceKind("https://github.com/jgwill/Miadi/issues/962#issuecomment-6712077485"), "comment")
+  assert.equal(sourceKind("https://github.com/jgwill/Miadi/issues/962"), "issue")
+  assert.equal(sourceKind("https://example.org/a"), "link")
+  assert.equal(sourceKind("not a url"), "link")
+  for (const kind of ["comment", "issue", "link"]) for (const lang of LANGS) assert.ok(terms.labels[`kind_${kind}`]?.[lang], `kind ${kind}, ${lang}`)
+  // One row per thing: no two passages open the same address.
+  const hrefs = terms.passages.filter((passage) => passage.href).map((passage) => passage.href)
+  assert.equal(new Set(hrefs).size, hrefs.length)
+  assert.match(terms.issue_href ?? "", /^https:\/\/github\.com\/jgwill\/Miadi\/issues\/\d+$/)
+  assert.equal(sourceLabel(terms.issue_href ?? ""), terms.issue)
+})
+
+test("a clause's excerpts are grouped by passage, and a passage knows its clauses", () => {
+  assert.deepEqual(excerptsByPassage({ quotes: [{ passage: "P8", excerpt: "a" }, { passage: "P2", excerpt: "b" }, { passage: "P8", excerpt: "c" }] }), [
+    { passage: "P8", excerpts: ["a", "c"] },
+    { passage: "P2", excerpts: ["b"] },
+  ])
+  assert.deepEqual(excerptsByPassage({}), [])
+  for (const clause of clauses) assert.equal(excerptsByPassage(clause).reduce((n, group) => n + group.excerpts.length, 0), clause.quotes?.length ?? 0, clause.id)
+  const standing = terms.passages.flatMap((passage) => clausesOn(terms, passage.id))
+  assert.deepEqual([...new Set(standing)].sort(), clauses.filter((clause) => clause.basis === "his_words").map((clause) => clause.id).sort())
+  assert.deepEqual(clausesOn(terms, "P10"), [])
 })

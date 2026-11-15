@@ -318,7 +318,7 @@ Chaque passage est gardé tel qu'il l'a dit, dans la langue où il l'a dit.
 
 > It could be some terms and agreement inside of the platform that we create, basically. And with his account, there would be something in the platform where it says you need to agree to the terms and agreement, and it would contain you're going to be mentioned inside of what we produce. Do you agree, or whatever, things like that,
 
-Au siège témoin. Consigné en commentaire sur jgwill/Miadi#962, et dans la chronique sous _staging_for_new_episodes/consent-and-relational-accountability-in-production-261107/AGENTS.md.
+Au siège témoin. Consigné en commentaire sur l'issue liée ci-dessous, et dans la chronique sous _staging_for_new_episodes/consent-and-relational-accountability-in-production-261107/AGENTS.md.
 
 <https://github.com/jgwill/Miadi/issues/962#issuecomment-6712077485>
 
@@ -326,7 +326,7 @@ Au siège témoin. Consigné en commentaire sur jgwill/Miadi#962, et dans la chr
 
 > it's not because we're mentioning the name of someone that we can't put the transcript online. Come on. If we use the person's, we film the person, we have the person in our screen walk, okay. But if we're mentioning the person, this is pretty fucking stupid.
 
-Au siège témoin, au moment d'approuver deux revues. Consigné dans jgwill/Miadi#962 et dans le même fichier de la chronique que P1.
+Au siège témoin, au moment d'approuver deux revues. Consigné dans l'issue liée ci-dessous et dans le même fichier de la chronique que P1.
 
 <https://github.com/jgwill/Miadi/issues/962>
 
@@ -334,17 +334,13 @@ Au siège témoin, au moment d'approuver deux revues. Consigné dans jgwill/Miad
 
 > at the beginning of the production, we can assume that we have the consent from the person, not after or afterward
 
-Mêmes paroles que P2, quelques phrases plus tôt. Consigné dans jgwill/Miadi#962.
-
-<https://github.com/jgwill/Miadi/issues/962>
+Mêmes paroles que P2, quelques phrases plus tôt. Consigné dans la même issue.
 
 ### P4. 2026-11-07, dicté, le même après-midi
 
 > If I would put him on the record, we would have to have a contract that gives me the right to use what I filmed about him inside of what I document and produce online that is public.
 
-Mêmes paroles que P2, à propos d'un contributeur qu'il avait nommé. Consigné dans jgwill/Miadi#962.
-
-<https://github.com/jgwill/Miadi/issues/962>
+Mêmes paroles que P2, à propos d'un contributeur qu'il avait nommé. Consigné dans la même issue.
 
 ### P5. 2026-11-14, écrit, courriel de 10 h 27 HNE
 

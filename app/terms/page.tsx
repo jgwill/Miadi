@@ -10,17 +10,35 @@
  * A visitor is sent to sign in and comes back here. A signed-in person the record does not
  * name gets the site's not-found page, and no part of the draft reaches their browser. No
  * menu links here.
+ *
+ * Its controls: the language, a row under each excerpt that goes to the whole passage at the
+ * end of the page (the browser's back returns to the clause), and the rows that open an
+ * issue on GitHub. The page writes nothing.
  */
 
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { ArrowUpRight, CircleCheck, CircleDashed, CircleHelp, Github, Hammer, Info, Languages, PencilLine, Quote } from "lucide-react"
+import { ArrowDownToLine, ArrowUpRight, CircleCheck, CircleDashed, CircleHelp, Github, Info, Languages, PencilLine, Quote } from "lucide-react"
 import source from "@/docs/terms/terms.json"
 import { FONT_MONO, FONT_SANS, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { currentIdentity } from "@/lib/session"
 import { seesTerms } from "./lib/access"
-import { countSentence, languageOf, otherLanguage, sourceLabel, termsHref, withAddresses, type Clause, type Lang, type Passage, type Terms } from "./lib/terms"
+import {
+  clausesOn,
+  countSentence,
+  excerptsByPassage,
+  languageOf,
+  otherLanguage,
+  sourceKind,
+  sourceLabel,
+  termsHref,
+  withAddresses,
+  type Clause,
+  type Lang,
+  type Passage,
+  type Terms,
+} from "./lib/terms"
 
 export const dynamic = "force-dynamic"
 
@@ -50,23 +68,28 @@ const CSS = `
 .terms__basis[data-basis="proposed"] { color: ${PALETTE.faint}; }
 .terms__text { margin: 0; font-size: 15.5px; line-height: 1.6; color: ${PALETTE.text}; }
 .terms__quote { margin: 0; padding: 8px 12px; border-left: 2px solid ${PALETTE.border}; background: ${PALETTE.cardAlt}; border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.55; font-style: italic; color: ${PALETTE.textDim}; overflow-wrap: anywhere; }
+.terms__excerpts { display: flex; flex-direction: column; gap: 6px; }
 .terms__note { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: start; margin: 0; font-size: 13px; line-height: 1.5; color: ${PALETTE.textDim}; overflow-wrap: anywhere; }
 .terms__note > svg { margin-top: 2px; color: ${PALETTE.faint}; }
+/* Built is settled, so its glyph is dim. Not built and not decided stay faint. */
+.terms__note[data-state="built"] > svg { color: ${PALETTE.textDim}; }
 .terms__note b { font-weight: 800; color: ${PALETTE.text}; }
-/* An issue named in a sentence: an address, in the type of addresses. It opens nothing, so it is not gold. */
+/* An address or an id named in a sentence, in the type of addresses. It opens nothing, so it is not gold. */
 .terms__address { font-family: ${FONT_MONO}; font-size: 0.92em; }
 .terms__list { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .terms__passage { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid ${PALETTE.borderSubtle}; scroll-margin-top: 72px; }
-.terms__passage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 9px; margin: 0; font-size: 14px; font-weight: 700; color: ${PALETTE.text}; }
-.terms__passage-id { font-family: ${FONT_MONO}; font-size: 13px; }
+.terms__passage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 9px; margin: 0; font-family: ${FONT_MONO}; font-size: 13px; font-weight: 700; color: ${PALETTE.text}; }
+.terms__passage-date { font-size: 11.5px; font-weight: 400; color: ${PALETTE.faint}; }
 .terms__where { margin: 0; font-size: 13px; line-height: 1.5; color: ${PALETTE.textDim}; overflow-wrap: anywhere; }
-.terms__row { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 3px 3px 3px 10px; border: 1px solid ${PALETTE.borderMid}; border-radius: 10px; text-decoration: none; }
-.terms__kind { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; font-size: 11.5px; color: ${PALETTE.faint}; }
-.terms__gold { flex: 1 1 auto; min-width: 0; font-family: ${FONT_MONO}; font-size: 13px; color: ${PALETTE.accent}; overflow-wrap: anywhere; }
-.terms__go { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; color: ${PALETTE.accent}; }
+/* The one row shape. Its colour is gold, so the keyboard's outline is gold like the language control's. */
+.terms__row { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 3px 3px 3px 10px; border: 1px solid ${PALETTE.borderMid}; border-radius: 10px; color: ${PALETTE.accent}; text-decoration: none; }
+.terms__kind { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; font-family: ${FONT_MONO}; font-size: 11.5px; color: ${PALETTE.faint}; }
+.terms__gold { flex: 0 1 auto; min-width: 0; font-family: ${FONT_MONO}; font-size: 13px; color: ${PALETTE.accent}; overflow-wrap: anywhere; }
+.terms__when { flex: 1 1 auto; min-width: 0; font-family: ${FONT_MONO}; font-size: 11.5px; color: ${PALETTE.faint}; }
+.terms__go { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 34px; height: 34px; margin-left: auto; color: ${PALETTE.accent}; }
 `
 
-/** A sentence, with each issue it names drawn as an address. */
+/** A sentence, with each address or id it names drawn in the type of addresses. */
 function Prose({ text }: { text: string }) {
   return (
     <>
@@ -80,6 +103,25 @@ function Prose({ text }: { text: string }) {
         ),
       )}
     </>
+  )
+}
+
+/** A row that opens an issue or a comment on GitHub. */
+function OutboundRow({ href, hint, lang }: { href: string; hint: string; lang: Lang }) {
+  const label = sourceLabel(href)
+  const kind = terms.labels[`kind_${sourceKind(href)}`][lang]
+  const name = `${hint}: ${kind} ${label}`
+  return (
+    <a className="terms__row miadi-row miadi-press" href={href} target="_blank" rel="noreferrer" title={name} aria-label={name}>
+      <span className="terms__kind">
+        <Github {...ICON} />
+        <span>{kind}</span>
+      </span>
+      <span className="terms__gold">{label}</span>
+      <span className="terms__go">
+        <ArrowUpRight {...ICON} />
+      </span>
+    </a>
   )
 }
 
@@ -100,26 +142,36 @@ function ClauseBlock({ clause, lang, passages }: { clause: Clause; lang: Lang; p
     <article className="terms__clause" id={`clause-${clause.id}`} data-basis={clause.basis}>
       <Basis clause={clause} lang={lang} />
       <p className="terms__text">{clause.text[lang]}</p>
-      {(clause.quotes ?? []).map((quote, index) => {
-        const passage = passages.get(quote.passage)
+      {excerptsByPassage(clause).map((group) => {
+        const passage = passages.get(group.passage)
+        const name = terms.labels.to_passage[lang].replace("{id}", group.passage)
         return (
-          <div key={`${quote.passage}-${index}`} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            {/* His words stay in the language he said them in. */}
-            <blockquote className="terms__quote" lang="en">
-              {quote.excerpt}
-            </blockquote>
-            <p className="terms__facts miadi-facts">
-              <span>{quote.passage}</span>
-              {passage ? <span>{passage.date}</span> : null}
-              {passage ? <span>{passage.how[lang]}</span> : null}
-            </p>
+          <div key={group.passage} className="terms__excerpts">
+            {group.excerpts.map((excerpt) => (
+              // His words stay in the language he said them in.
+              <blockquote key={excerpt} className="terms__quote" lang="en">
+                {excerpt}
+              </blockquote>
+            ))}
+            {/* One row per passage: it goes to the whole passage, and the browser's back returns here. */}
+            <a className="terms__row miadi-row miadi-press" href={`#passage-${group.passage}`} title={name} aria-label={name}>
+              <span className="terms__kind">
+                <Quote {...ICON} />
+                <span>{terms.labels.passage[lang]}</span>
+              </span>
+              <span className="terms__gold">{group.passage}</span>
+              {passage ? <span className="terms__when">{passage.date}</span> : null}
+              <span className="terms__go">
+                <ArrowDownToLine {...ICON} />
+              </span>
+            </a>
           </div>
         )
       })}
       {clause.today ? (
         <p className="terms__note" data-state={clause.today.state}>
-          {/* Built is a completed state. Not built is work to do. */}
-          {clause.today.state === "built" ? <CircleCheck {...ICON} /> : <Hammer {...ICON} />}
+          {/* The state set: completed is CircleCheck, not there yet is CircleDashed. */}
+          {clause.today.state === "built" ? <CircleCheck {...ICON} /> : <CircleDashed {...ICON} />}
           <span>
             <b>
               {terms.labels.today[lang]}, {terms.labels[clause.today.state][lang]}
@@ -141,47 +193,38 @@ function ClauseBlock({ clause, lang, passages }: { clause: Clause; lang: Lang; p
 }
 
 function PassageBlock({ passage, lang }: { passage: Passage; lang: Lang }) {
-  const label = passage.href ? sourceLabel(passage.href) : null
+  const clauses = clausesOn(terms, passage.id)
   return (
     <article className="terms__passage" id={`passage-${passage.id}`}>
       <h3 className="terms__passage-head">
-        <span className="terms__passage-id">{passage.id}</span>
-        <span className="terms__facts miadi-facts" style={{ fontWeight: 400 }}>
-          <span>{passage.date}</span>
-          <span>{passage.how[lang]}</span>
-        </span>
+        <span>{passage.id}</span>
+        <span className="terms__passage-date">{passage.date}</span>
       </h3>
+      {/* One fact to a line, so no line begins with a separator. */}
+      <p className="terms__facts">{passage.how[lang]}</p>
       <blockquote className="terms__quote" lang="en">
         {passage.quote}
       </blockquote>
       <p className="terms__where">
         <Prose text={passage.where[lang]} />
       </p>
+      {clauses.length ? (
+        <p className="terms__facts miadi-facts">
+          <span>{terms.labels.clauses_on[lang]}</span>
+          {clauses.map((id) => (
+            <span key={id}>{id}</span>
+          ))}
+        </p>
+      ) : null}
       {passage.note ? (
         <p className="terms__note">
           <Info {...ICON} />
-          <span>{passage.note[lang]}</span>
+          <span>
+            <Prose text={passage.note[lang]} />
+          </span>
         </p>
       ) : null}
-      {passage.href && label ? (
-        <a
-          className="terms__row miadi-row miadi-press"
-          href={passage.href}
-          target="_blank"
-          rel="noreferrer"
-          title={`${terms.labels.source[lang]}: ${label}`}
-          aria-label={`${terms.labels.source[lang]}: ${label}`}
-        >
-          <span className="terms__kind">
-            <Github {...ICON} />
-            <span>issue</span>
-          </span>
-          <span className="terms__gold">{label}</span>
-          <span className="terms__go">
-            <ArrowUpRight {...ICON} />
-          </span>
-        </a>
-      ) : null}
+      {passage.href ? <OutboundRow href={passage.href} hint={terms.labels.source[lang]} lang={lang} /> : null}
     </article>
   )
 }
@@ -210,22 +253,27 @@ export default async function TermsPage({ searchParams }: { searchParams: Promis
 
         <section className="terms__card" aria-label={terms.mark[lang]}>
           <p className="terms__mark">
-            <CircleDashed {...ICON} size={18} />
+            <CircleDashed {...ICON} size={17} />
             <span>{terms.mark[lang]}</span>
           </p>
-          <p className="terms__facts miadi-facts">
-            <span>
-              {L.version[lang]} {terms.version}
-            </span>
-            <span>{terms.date}</span>
-            <span>{L.shown[lang]}</span>
-          </p>
+          {/* Two short lines: at 360 px one line of three facts wraps and begins with its separator. */}
+          <div>
+            <p className="terms__facts miadi-facts">
+              <span>
+                {L.version[lang]} {terms.version}
+              </span>
+              <span>{terms.date}</span>
+            </p>
+            <p className="terms__facts">{L.shown[lang]}</p>
+          </div>
           {terms.preamble[lang].map((paragraph) => (
             <p key={paragraph} className="terms__prose">
               {paragraph}
             </p>
           ))}
           <p className="terms__count">{countSentence(terms, lang)}</p>
+          {/* Where the draft is discussed, and where a correction to it goes. */}
+          {terms.issue_href ? <OutboundRow href={terms.issue_href} hint={L.issue_row[lang]} lang={lang} /> : null}
         </section>
 
         {terms.sections.map((section) => (
