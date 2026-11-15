@@ -491,3 +491,67 @@ test("#995 J13: with a shared lock folder, two processes never run one review's 
   assert.equal((await settleTranscriptJobs(after)).length, 1, "resumed at once, without waiting for the heartbeat");
   assert.equal(receiptOf(jobOf(after.ledger.all(), REVIEW)).state, "stored");
 });
+
+test("#995 J14: a video with no captions ends in a transcript from its audio, or in a failure that names who can change it", async () => {
+  const local = { ...found, text: "(Transcription made on this host)\n\n[00:01] words from the audio\n", track: "faster-whisper-base", method: "local_transcription", kind: "local" };
+  const none = { state: "none_yet", message: "The video lists no captions.", absent: true };
+  const mission = (w, o = {}) => w.ledger.append({ id: `run_request:${randomUUID()}`, kind: "run_request", created_at: new Date().toISOString(), actor, refs: [`miadi-review:${REVIEW}`], evidence_refs: [], approval_state: "approved", state: "in_progress", body: {}, completion_receipt: { decided_by: { name: "Ava" }, decided_at: "2026-11-15T17:52:47.806Z" }, ...o });
+
+  // Nobody released the source and no mission covers it: the audio is not downloaded, and the job says so, not "none needed".
+  const quiet = world({ captions: none, local });
+  await quiet.ensure().done;
+  let r = quiet.receipt();
+  assert.equal(r.state, "acquiring");
+  assert.equal(quiet.localCalls.length, 0);
+  assert.equal(quiet.svc.calls.filter((c) => c[0] === "store").length, 0);
+  assert.equal(r.failure.owner, "source_owner");
+  assert.match(r.failure.message, /nobody released this source/);
+  assert.match(r.failure.remedy, /released_for_review/);
+  assert.notEqual(r.failure.remedy, "None needed: the connector tries again by itself.");
+
+  // A host with local transcription off says that, and names the operator.
+  const off = world({ captions: none });
+  await off.ensure().done;
+  r = off.receipt();
+  assert.equal(r.failure.owner, "operator");
+  assert.match(r.failure.remedy, /MIADI_TRANSCRIPT_LOCAL=faster-whisper/);
+
+  // The job an event opened takes the approved mission that names its review: the audio is transcribed and stored.
+  const covered = world({ captions: none, local });
+  await covered.ensure("review.created").done;
+  assert.equal(covered.receipt().state, "acquiring");
+  const ok = mission(covered);
+  const authority = missionAuthority(covered.ledger.all(), ok.id, REVIEW);
+  assert.equal(authority.ok, true);
+  const job = await ensureTranscript(covered.io, { review_id: REVIEW, video_id: VIDEO, actor, trigger: "worker", authority: authority.authority }).done;
+  r = receiptOf(job);
+  assert.equal(r.state, "stored");
+  assert.equal(r.method, "local_transcription");
+  assert.equal(covered.localCalls.length, 1);
+  const stored = covered.svc.calls.find((c) => c[0] === "store");
+  assert.match(stored[2], /words from the audio/, "the stored words are the engine's, read back from the service");
+  assert.equal(r.readback.ok, true);
+  assert.equal(r.authority.mission, ok.id);
+
+  // The mission stays with the job, so a retry after a failed pass still transcribes without a second approval.
+  const retry = world({ captions: none, local: { state: "none_yet", message: "Local transcription failed: ffmpeg" } });
+  retry.io.local = async (v) => (retry.localCalls.push(v), { state: "none_yet", message: "Local transcription failed: ffmpeg" });
+  await retry.ensure("review.created").done;
+  const mine = mission(retry);
+  await ensureTranscript(retry.io, { review_id: REVIEW, video_id: VIDEO, actor, trigger: "worker", authority: missionAuthority(retry.ledger.all(), mine.id, REVIEW).authority }).done;
+  assert.equal(retry.localCalls.length, 1);
+  assert.equal(retry.receipt().state, "acquiring");
+  retry.io.local = async (v) => (retry.localCalls.push(v), local);
+  retry.clock.t += TRANSCRIPT_RETRY_MS + 1;
+  assert.equal((await settleTranscriptJobs(retry.io)).length, 1);
+  assert.equal(retry.receipt().state, "stored");
+  assert.equal(retry.localCalls.length, 2);
+
+  // A mission never lifts a withheld source.
+  const withheld = world({ readiness: "withheld", captions: none, local });
+  const m = mission(withheld);
+  await ensureTranscript(withheld.io, { review_id: REVIEW, video_id: VIDEO, actor, trigger: "worker", authority: missionAuthority(withheld.ledger.all(), m.id, REVIEW).authority }).done;
+  assert.equal(withheld.receipt().state, "held");
+  assert.equal(withheld.localCalls.length, 0);
+  assert.equal(withheld.svc.calls.filter((c) => c[0] === "store").length, 0);
+});

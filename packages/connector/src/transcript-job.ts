@@ -79,6 +79,8 @@ export interface TranscriptJobReceipt {
   stored_at?: string;
   readback?: Readback;
   failure?: JobFailure;
+  /** An approved mission that names this review (missionAuthority). It entitles a local transcription of the review's audio when the source owner registered nothing. */
+  authority?: Record<string, unknown>;
   stages: JobStage[];
 }
 
@@ -302,6 +304,17 @@ const failures = {
     owner: "operator",
     retry: "none scheduled; ensure_review_transcript starts a new three-day window",
   }),
+  // Captions are absent and the audio cannot be transcribed yet: the job still retries (captions can arrive late), and says
+  // who can change the answer instead of reporting that nothing is needed.
+  audio_not_released: (message: string, localOn: boolean): JobFailure => ({
+    code: "waiting_for_captions",
+    message: `${message} ${localOn ? "Local transcription is on for this host, but nobody released this source, so its audio is not downloaded." : "Local transcription is off on this host."}`,
+    remedy: localOn
+      ? "The source's owner releases it (register_source_intent with readiness released_for_review), or a person approves a run that names this review. The next pass then transcribes the audio on this host."
+      : "An operator enables local transcription on the host (MIADI_TRANSCRIPT_LOCAL=faster-whisper) and a person releases the source or approves a run that names this review.",
+    owner: localOn ? "source_owner" : "operator",
+    retry: "every 15 minutes, and at once when the source is released",
+  }),
   no_provider: (): JobFailure => ({
     code: "provider_unavailable",
     message: "This connector host has no way to read captions.",
@@ -340,10 +353,10 @@ async function attempt(io: TranscriptJobIo, startJob: ConnectorRecord): Promise<
     delete r.next_attempt_at;
     return save(note);
   };
-  const wait = (code: string, message: string, stage: StageName, usedLocal = false) => {
+  const wait = (code: string, message: string, stage: StageName, usedLocal = false, specific?: JobFailure) => {
     const expired = clock(io) - Date.parse(r.since) >= TRANSCRIPT_WINDOW_MS;
     if (expired) return fail(failures.no_captions(message, usedLocal), stage, "Three days passed without a transcript.");
-    mark(stage, "waiting", message);
+    mark(stage, "waiting", specific?.message ?? message);
     const next = clock(io) + TRANSCRIPT_RETRY_MS;
     r = {
       ...r,
@@ -351,7 +364,9 @@ async function attempt(io: TranscriptJobIo, startJob: ConnectorRecord): Promise<
       phase: code,
       next_attempt_at: iso(next),
       give_up_at: iso(Date.parse(r.since) + TRANSCRIPT_WINDOW_MS),
-      failure: { code, message, remedy: "None needed: the connector tries again by itself.", owner: "none", retry: `every 15 minutes until ${iso(Date.parse(r.since) + TRANSCRIPT_WINDOW_MS)}` },
+      failure: specific
+        ? { ...specific, retry: `every 15 minutes until ${iso(Date.parse(r.since) + TRANSCRIPT_WINDOW_MS)}, and at once when the source is released` }
+        : { code, message, remedy: "None needed: the connector tries again by itself.", owner: "none", retry: `every 15 minutes until ${iso(Date.parse(r.since) + TRANSCRIPT_WINDOW_MS)}` },
     };
     return save(`Tries again at ${r.next_attempt_at}.`);
   };
@@ -408,13 +423,21 @@ async function attempt(io: TranscriptJobIo, startJob: ConnectorRecord): Promise<
   // The audio is downloaded and transcribed only when the video has no usable caption track. A reader that failed or a
   // track not made yet waits and retries: a transient failure must not start sixteen minutes of work on this host.
   const captionsAbsent = !io.captions || (answer?.state === "none_yet" && answer.absent === true);
-  if ((!answer || answer.state !== "found") && io.local && source === "released" && captionsAbsent) {
-    mark("acquire", "waiting", `Captions: ${answer?.state === "none_yet" ? answer.message ?? "none yet" : "no reader"}. Trying local transcription.`);
+  // The audio is the owner's to release. An approved mission that names this review (a person with the write tier approved
+  // it) entitles the same transcription for that one review. A withheld source never reaches this point.
+  const localAllowed = source === "released" || r.authority?.basis === "approved_mission";
+  if ((!answer || answer.state !== "found") && io.local && localAllowed && captionsAbsent) {
+    mark("acquire", "waiting", `Captions: ${answer?.state === "none_yet" ? answer.message ?? "none yet" : "no reader"}. Trying local transcription${source === "released" ? "" : ` under ${String(r.authority?.mission)}`}.`);
     save();
     usedLocal = true;
     answer = await io.local(r.video_id);
   }
-  if (!answer || answer.state !== "found") return wait("waiting_for_captions", answer?.message ?? "YouTube has no captions for this video yet.", "acquire", usedLocal);
+  if (!answer || answer.state !== "found") {
+    const message = answer?.message ?? "YouTube has no captions for this video yet.";
+    // Captions are absent for good and the host would not transcribe the audio: say so, with who can change it.
+    const stuck = !usedLocal && captionsAbsent && (!localAllowed || !io.local);
+    return wait("waiting_for_captions", message, "acquire", usedLocal, stuck ? failures.audio_not_released(message, Boolean(io.local)) : undefined);
+  }
   const text = answer.text.trim();
   if (!text) return wait("waiting_for_captions", "The captions hold no words.", "acquire", usedLocal);
   mark("acquire", "completed", `${answer.words} words from ${sourceOf(answer)}, ${coverage(answer)}.`);
@@ -524,7 +547,7 @@ export function ensureTranscript(io: TranscriptJobIo, input: EnsureInput): Ensur
   let job = existing;
   let prior: TranscriptJobReceipt | undefined;
   if (!job) {
-    const receipt: TranscriptJobReceipt = { state: "acquiring", phase: "requested", review_id: input.review_id, video_id: input.video_id, trigger: input.trigger, since: iso(now), attempts: 0, stages: [requested(iso(now), input.trigger)] };
+    const receipt: TranscriptJobReceipt = { state: "acquiring", phase: "requested", review_id: input.review_id, video_id: input.video_id, trigger: input.trigger, since: iso(now), attempts: 0, ...(input.authority ? { authority: input.authority } : {}), stages: [requested(iso(now), input.trigger)] };
     job = io.ledger.appendDurable({
       id: newRecordId("transcript_job"),
       kind: "transcript_job",
@@ -540,6 +563,11 @@ export function ensureTranscript(io: TranscriptJobIo, input: EnsureInput): Ensur
     });
   } else {
     prior = receiptOf(job)!;
+    // A job an event opened takes the approved mission that now covers its review, so its retries may use it.
+    if (input.authority && prior.authority?.mission !== input.authority.mission) {
+      prior = { ...prior, authority: input.authority };
+      job = commit(io, job, prior);
+    }
     // A person asking again starts a new window when the job failed or was held, because the cause is usually repaired.
     if (prior.state === "failed" || prior.state === "held") {
       const next: TranscriptJobReceipt = { ...prior, state: "acquiring", phase: "requested", trigger: input.trigger, since: iso(now), stages: [...prior.stages, requested(iso(now), input.trigger)].slice(-MAX_STAGES) };
