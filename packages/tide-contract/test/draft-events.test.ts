@@ -70,6 +70,23 @@ test("lines shaped as tide 0.9.51 writes them conform", () => {
   for (const event of lines) assert.deepEqual(checkTideDraftEvent(event), [], event.event_type)
 })
 
+test("a judgment says what was decided, the score and the bar, and never what Jev read", () => {
+  const factory = { actor: { kind: "agent", id: "node:agent:1793203576790:qed8et" } }
+  const judged = { ...base, ...target, scheduler: "judged", flagged_by: "node:human:1789710464906:v02y5m", bar: 0.8, decision_id: "dj-20261115115500123-67b359" }
+  const lines = [
+    line("tide.draft.scheduled", { ...judged, decision: "run", asked: true, score: 0.86, reasons: { same_work_running: 0.05 }, model: "jev-1.14.0", questions_version: "0.2.0",
+      reason: "now 0.86 is at or above the bar 0.8 and no reason to wait read true" }, factory),
+    line("tide.draft.scheduled", { ...judged, decision: "wait", asked: true, score: 0.42, reasons: { same_work_running: 0.61 }, model: "jev-1.14.0", questions_version: "0.2.0", dry_run: true,
+      next_look_at: "2026-11-15T12:55:00+00:00", reason: "now 0.42 is under the bar 0.8; same_work_running 0.61 is a reason to wait" }, factory),
+    line("tide.draft.scheduled", { ...judged, decision: "wait", asked: false, reason: "a focused terminal shows the pane: the person sends it themselves" }, factory),
+  ]
+  for (const event of lines) assert.deepEqual(checkTideDraftEvent(event), [], String(event.payload.reason))
+  const { decision_id: _id, ...unnamed } = judged
+  assert.deepEqual(checkTideDraftEvent(line("tide.draft.scheduled", { ...unnamed, decision: "wait", asked: false }, factory)), ["payload.decision_id is required"])
+  const read = line("tide.draft.scheduled", { ...judged, decision: "wait", asked: true, state: { running: [] } }, factory)
+  assert.deepEqual(checkTideDraftEvent(read), ["payload.state is not in the catalog"])
+})
+
 test("a version carries the words and says so", () => {
   const versioned = line("tide.draft.versioned", { ...base, ...target, text: "mctgo T1 t1-x-2610300900 '…", version: 2,
     labels: { paths: ["app/tide/"], issues: ["jgwill/Miadi#691"], team: "T1" } },

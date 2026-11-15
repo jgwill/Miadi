@@ -774,13 +774,16 @@ def drafts() -> None:
 @click.option("--all", "show_all", is_flag=True, default=False, help="Closed drafts of the last 7 days too.")
 def drafts_list(as_json: bool, with_text: bool, show_all: bool) -> None:
     """Show each unsent draft: its state, pane, age, length, and the team and session a mctgo draft names."""
+    from tide_runtime.draft_judge import last_judgments
     from tide_runtime.pane_drafts import OPEN_STATES, DraftStore, describe, public
 
+    judgments = last_judgments() if as_json else {}  # the factory's last decision on a judged draft
     for draft in DraftStore(get_config_dir()).read():
         if not show_all and draft.state not in OPEN_STATES:
             continue
         if as_json:
-            click.echo(json.dumps({**public(draft), **({"text": draft.text} if with_text else {})}))
+            judgment = {"judgment": judgments[draft.id]} if draft.id in judgments and draft.scheduler == "judged" else {}
+            click.echo(json.dumps({**public(draft), **judgment, **({"text": draft.text} if with_text else {})}))
         else:
             click.echo(describe(draft))
 
@@ -884,6 +887,65 @@ def drafts_run(draft_id: str, by: str, agent: bool, seen: str) -> None:
     completion = "; ".join(payload.get("completion") or [])
     click.echo(f"{event['event_type']}  {event['subject']['id']}  {payload['pane']}  {done}"
                + (f"  completed: {completion}" if completion else ""))
+
+
+@drafts.command("judge")
+@click.argument("draft_id", required=False, default="")
+@click.option("--dry-run", is_flag=True, default=False, help="Judge and send nothing: the decision is recorded, Enter is never pressed.")
+@click.option("--by", "by", default="", help="The node id that judges, the actor of each decision and of the run. Default: MIADI_FACTORY_PERSON.")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per decision, as the ledger keeps it.")
+def drafts_judge(draft_id: str, dry_run: bool, by: str, as_json: bool) -> None:
+    """Judge the drafts flagged judged: tide.draft.scheduled. Jev is asked whether now is the moment.
+
+    At 0.8 or more, with no reason to wait, tide runs the draft as an agent (tide drafts run
+    --agent). Below, it writes why and when it looks again. A draft the act would refuse (its pane
+    is gone, a focused terminal shows it, its session already runs) is held without a call. Each
+    asked draft is one paid Jev call. No word of a draft leaves the host. Episode 548, R3."""
+    import os
+    import time as _time
+
+    from tide_runtime.draft_judge import FACTORY_ENV, describe, judge, load_timer
+    from tide_runtime.pane_drafts import DraftStore
+
+    store = DraftStore(get_config_dir())
+    timer = load_timer(store)
+    look = None
+    if timer.enabled:  # the timer's next look, or its next minute when one is already due
+        look = max(timer.last_tick_at + timer.every_minutes * 60, _time.time() + 60)
+    try:
+        records = judge(store, only=draft_id, dry_run=dry_run, by=by or os.environ.get(FACTORY_ENV, ""), next_look=look)
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    if not records and not as_json:
+        click.echo("no draft is flagged judged")
+    for record in records:
+        click.echo(json.dumps(record) if as_json else describe(record))
+
+
+@drafts.command("judge-timer")
+@click.argument("switch", required=False, type=click.Choice(["on", "off"]))
+@click.option("--every", default="1h", show_default=True, help="How often the daemon looks: 30m, 1h, 4h.")
+@click.option("--by", "by", default="", help="The node id that judges while the timer is on. Default: MIADI_FACTORY_PERSON.")
+def drafts_judge_timer(switch: str | None, every: str, by: str) -> None:
+    """The timer that runs `tide drafts judge` from the daemon. Off until turned on.
+
+    On, tide starts agents by itself: at each look it asks Jev once per judged draft and runs the
+    ones at the bar. Without SWITCH it says where the timer stands."""
+    from tide_runtime.draft_judge import load_timer, set_timer
+    from tide_runtime.pane_drafts import DraftStore, _now_iso
+
+    store = DraftStore(get_config_dir())
+    if switch:
+        try:
+            set_timer(store, switch == "on", every_minutes=_seconds(every) / 60, by=by)
+        except LookupError as error:
+            raise click.ClickException(str(error))
+    timer = load_timer(store)
+    if not timer.enabled:
+        click.echo("off: no draft is judged unless `tide drafts judge` is run")
+        return
+    last = _now_iso(timer.last_tick_at) if timer.last_tick_at else "not yet"
+    click.echo(f"on: every {timer.every_minutes:g} minutes, as {timer.by}, since {timer.turned_on_at}, last look {last}")
 
 
 @drafts.command("reopen")

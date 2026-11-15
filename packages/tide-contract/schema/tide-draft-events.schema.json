@@ -904,6 +904,137 @@
       }
     },
     {
+      "title": "tide.draft.scheduled",
+      "description": "The factory judged a draft flagged judged: Jev was asked whether now is the moment, and tide runs the draft at the bar or waits and says why. A draft the run would refuse is held without asking.",
+      "properties": {
+        "event_type": {
+          "const": "tide.draft.scheduled"
+        },
+        "privacy": {
+          "type": "object",
+          "properties": {
+            "content_included": {
+              "const": false
+            }
+          }
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "pane",
+            "chars",
+            "lines",
+            "digest",
+            "kind",
+            "in_view",
+            "decision",
+            "asked",
+            "bar",
+            "decision_id"
+          ],
+          "properties": {
+            "pane": {
+              "type": "string",
+              "description": "The pane's address, `<session>:<window>.<pane>`."
+            },
+            "chars": {
+              "type": "number",
+              "description": "Length of the draft."
+            },
+            "lines": {
+              "type": "number",
+              "description": "Lines in the draft, continuation lines included."
+            },
+            "digest": {
+              "type": "string",
+              "description": "HMAC-SHA256 of the text keyed with `<MIADI_HOME>/drafts/.key`, first 16 hex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "`mctgo` when the draft starts a session on a team, `agent` for words typed in an agent's input box (ironsilk 2a2e2009), else `shell`. Only a `mctgo` draft leaves the host."
+            },
+            "in_view": {
+              "type": "boolean",
+              "description": "The pane is the active pane of the active window of an attached session."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the state changed: `idle`, `out of view`, `its pane closed`, `never restored`, …"
+            },
+            "target_team": {
+              "type": "string",
+              "description": "The team a `mctgo` draft names."
+            },
+            "target_session": {
+              "type": "string",
+              "description": "The session a `mctgo` draft names."
+            },
+            "agent_session_id": {
+              "type": "string",
+              "description": "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter."
+            },
+            "session_id": {
+              "type": "string",
+              "description": "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise."
+            },
+            "labels": {
+              "type": "object",
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
+            },
+            "decision": {
+              "type": "string",
+              "description": "`run`: the draft is run now as an agent (a `tide.draft.run` follows, unless `dry_run`). `wait`: it stays flagged, and `reason` says why."
+            },
+            "asked": {
+              "type": "boolean",
+              "description": "Jev was asked. False when the draft was held without a call because the run would be refused: its pane is gone, a focused terminal shows it, its session already runs."
+            },
+            "bar": {
+              "type": "number",
+              "description": "The bar `score` is held to (0.8)."
+            },
+            "score": {
+              "type": "number",
+              "description": "Jev's reading of whether now is the moment, a probability of yes. Absent when Jev was not asked or gave no answer."
+            },
+            "reasons": {
+              "type": "object",
+              "description": "Each reason to wait Jev was asked about and its reading, a probability of yes (`same_work_running`). One at 0.5 or more, or between 0.4 and 0.6, holds the draft whatever `score` says."
+            },
+            "next_look_at": {
+              "type": "string",
+              "description": "When the timer looks again, ISO UTC. Absent on a decision to run and when the timer is off."
+            },
+            "dry_run": {
+              "type": "boolean",
+              "description": "Judged with --dry-run: nothing was sent whatever the decision."
+            },
+            "scheduler": {
+              "type": "string",
+              "description": "`judged`."
+            },
+            "flagged_by": {
+              "type": "string",
+              "description": "The person whose ready flag was judged."
+            },
+            "model": {
+              "type": "string",
+              "description": "The Jev model that answered."
+            },
+            "questions_version": {
+              "type": "string",
+              "description": "The version of the question set Jev was asked."
+            },
+            "decision_id": {
+              "type": "string",
+              "description": "The decision's line in the judge's ledger (`~/.miadi/decisions/draft-judge.jsonl`)."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
       "title": "tide.draft.sent",
       "description": "The line ran, as the screen shows it. A mctgo line naming its session is not complete: the draft is `launching`, kept for a restore, until its session starts or `unstarted` (Episode 548 D11, ironsilk 0.9.64). A line that starts no session closes here.",
       "properties": {

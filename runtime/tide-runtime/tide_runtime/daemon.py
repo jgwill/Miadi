@@ -40,6 +40,7 @@ from pathlib import Path
 
 from tide_runtime.audit import AuditLogger
 from tide_runtime import clock
+from tide_runtime import draft_judge
 from tide_runtime import pane_drafts
 from tide_runtime.config import NavigatorConfig, load_config, save_config
 from tide_runtime.context_engine import ContextEngine
@@ -366,6 +367,25 @@ class NavigatorDaemon:
                     pass
 
     # ------------------------------------------------------------------
+    # The drafts flagged for the factory's judgment (tide_runtime/draft_judge.py)
+    # ------------------------------------------------------------------
+
+    async def _run_judge(self, interval: float = 60.0) -> None:
+        """Judge the flagged drafts when the timer is on and a look is due. Off until
+        `tide drafts judge-timer on`; the switch is read again each minute; a failing look is logged, never fatal."""
+        store = pane_drafts.DraftStore(get_config_dir())
+        while True:
+            try:
+                records = await asyncio.to_thread(draft_judge.tick, store)
+                if records:
+                    self._audit.log_daemon_event("drafts.judged", decisions=[
+                        {key: record.get(key) for key in ("id", "draft", "decision", "now", "why", "sent", "unchanged")}
+                        for record in records])
+            except Exception as error:
+                self._audit.log_daemon_event("drafts.judge_error", error=f"{type(error).__name__}: {error}")
+            await asyncio.sleep(max(interval, 1.0))
+
+    # ------------------------------------------------------------------
     # Main run loop
     # ------------------------------------------------------------------
 
@@ -399,11 +419,12 @@ class NavigatorDaemon:
                 server_task = asyncio.create_task(server.serve_forever())
                 clock_task = asyncio.create_task(self._run_clock())
                 drafts_task = asyncio.create_task(self._run_drafts())
+                judge_task = asyncio.create_task(self._run_judge())
                 shutdown_task = asyncio.create_task(shutdown_event.wait())
 
                 try:
                     done, _ = await asyncio.wait(
-                        {engine_task, server_task, clock_task, drafts_task, shutdown_task},
+                        {engine_task, server_task, clock_task, drafts_task, judge_task, shutdown_task},
                         return_when=asyncio.FIRST_COMPLETED,
                     )
                     # Re-raise unexpected task failures (not triggered by shutdown)
@@ -411,7 +432,7 @@ class NavigatorDaemon:
                         for task in done:
                             task.result()
                 finally:
-                    for task in (engine_task, server_task, clock_task, drafts_task, shutdown_task):
+                    for task in (engine_task, server_task, clock_task, drafts_task, judge_task, shutdown_task):
                         if not task.done():
                             task.cancel()
                     await asyncio.gather(
@@ -419,6 +440,7 @@ class NavigatorDaemon:
                         server_task,
                         clock_task,
                         drafts_task,
+                        judge_task,
                         shutdown_task,
                         return_exceptions=True,
                     )
