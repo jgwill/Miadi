@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import { chooseCaptionTrack, makeYoutubeCaptions, scriptMismatch, TRANSCRIPT_RETRY_MS, TRANSCRIPT_WINDOW_MS } from "../dist/captions.js";
-import { ensureTranscript, jobOf, missionAuthority, receiptOf, settleTranscriptJobs, sourceStatus, STALE_MS, transcriptStatus } from "../dist/transcript-job.js";
+import { ensureTranscript, jobOf, MAX_LOCAL_ATTEMPTS, missionAuthority, receiptOf, settleTranscriptJobs, sourceStatus, STALE_MS, transcriptStatus } from "../dist/transcript-job.js";
 import { current } from "../dist/records.js";
 import { Ledger } from "../dist/store.js";
 
@@ -272,7 +272,7 @@ test("#995 J5: captions that are not there wait with a schedule, and a window th
   assert.equal(receiptOf(restarted).state, "stored");
 });
 
-test("#995 J6: local transcription is tried after missing captions, only where the source is released", async () => {
+test("#995 J6: local transcription is tried when the video has no captions, never for a failed reader", async () => {
   const local = { ...found, text: "(Transcription made on this host)\n\n[00:01] words\n", track: "faster-whisper-base", method: "local_transcription", kind: "local" };
   const none = { state: "none_yet", message: "no captions", absent: true };
   const released = world({ readiness: "released_for_review", captions: none, local });
@@ -287,10 +287,12 @@ test("#995 J6: local transcription is tried after missing captions, only where t
   assert.equal(receiptOf(await transient.ensure().done).state, "acquiring");
   assert.equal(transient.localCalls.length, 0, "a failed captions reader does not start a local transcription");
 
+  // A review exists, so its job has the authority to process it: nobody needs to release the source first.
   const unregistered = world({ captions: none, local });
   const u = receiptOf(await unregistered.ensure().done);
-  assert.equal(u.state, "acquiring", "the audio of a source nobody released is not downloaded");
-  assert.equal(unregistered.localCalls.length, 0);
+  assert.equal(u.state, "stored", "a source nobody registered is transcribed from its audio");
+  assert.equal(u.method, "local_transcription");
+  assert.equal(unregistered.localCalls.length, 1);
 });
 
 test("#995 J7: storage and authorization failures say what failed and who can repair it", async () => {
@@ -495,63 +497,74 @@ test("#995 J13: with a shared lock folder, two processes never run one review's 
 test("#995 J14: a video with no captions ends in a transcript from its audio, or in a failure that names who can change it", async () => {
   const local = { ...found, text: "(Transcription made on this host)\n\n[00:01] words from the audio\n", track: "faster-whisper-base", method: "local_transcription", kind: "local" };
   const none = { state: "none_yet", message: "The video lists no captions.", absent: true };
-  const mission = (w, o = {}) => w.ledger.append({ id: `run_request:${randomUUID()}`, kind: "run_request", created_at: new Date().toISOString(), actor, refs: [`miadi-review:${REVIEW}`], evidence_refs: [], approval_state: "approved", state: "in_progress", body: {}, completion_receipt: { decided_by: { name: "Ava" }, decided_at: "2026-11-15T17:52:47.806Z" }, ...o });
 
-  // Nobody released the source and no mission covers it: the audio is not downloaded, and the job says so, not "none needed".
-  const quiet = world({ captions: none, local });
-  await quiet.ensure().done;
-  let r = quiet.receipt();
-  assert.equal(r.state, "acquiring");
-  assert.equal(quiet.localCalls.length, 0);
-  assert.equal(quiet.svc.calls.filter((c) => c[0] === "store").length, 0);
-  assert.equal(r.failure.owner, "source_owner");
-  assert.match(r.failure.message, /nobody released this source/);
-  assert.match(r.failure.remedy, /released_for_review/);
-  assert.notEqual(r.failure.remedy, "None needed: the connector tries again by itself.");
+  // A review made anywhere, with no source registered and no mission: its audio is transcribed, stored and read back.
+  const made = world({ captions: none, local });
+  let r = receiptOf(await made.ensure("review.created").done);
+  assert.equal(r.state, "stored");
+  assert.equal(r.method, "local_transcription");
+  assert.equal(r.local_attempts, 1);
+  assert.equal(made.localCalls.length, 1);
+  assert.match(made.svc.calls.find((c) => c[0] === "store")[2], /words from the audio/, "the stored words are the engine's");
+  assert.equal(r.readback.ok, true);
+  assert.equal(r.failure, undefined);
 
-  // A host with local transcription off says that, and names the operator.
+  // A host with local transcription off keeps retrying, and says who can change it instead of "none needed".
   const off = world({ captions: none });
   await off.ensure().done;
   r = off.receipt();
+  assert.equal(r.state, "acquiring");
+  assert.equal(off.svc.calls.filter((c) => c[0] === "store").length, 0);
   assert.equal(r.failure.owner, "operator");
+  assert.match(r.failure.message, /Local transcription is off on this host/);
   assert.match(r.failure.remedy, /MIADI_TRANSCRIPT_LOCAL=faster-whisper/);
 
-  // The job an event opened takes the approved mission that names its review: the audio is transcribed and stored.
-  const covered = world({ captions: none, local });
-  await covered.ensure("review.created").done;
-  assert.equal(covered.receipt().state, "acquiring");
-  const ok = mission(covered);
-  const authority = missionAuthority(covered.ledger.all(), ok.id, REVIEW);
-  assert.equal(authority.ok, true);
-  const job = await ensureTranscript(covered.io, { review_id: REVIEW, video_id: VIDEO, actor, trigger: "worker", authority: authority.authority }).done;
-  r = receiptOf(job);
-  assert.equal(r.state, "stored");
-  assert.equal(r.method, "local_transcription");
-  assert.equal(covered.localCalls.length, 1);
-  const stored = covered.svc.calls.find((c) => c[0] === "store");
-  assert.match(stored[2], /words from the audio/, "the stored words are the engine's, read back from the service");
-  assert.equal(r.readback.ok, true);
-  assert.equal(r.authority.mission, ok.id);
-
-  // The mission stays with the job, so a retry after a failed pass still transcribes without a second approval.
-  const retry = world({ captions: none, local: { state: "none_yet", message: "Local transcription failed: ffmpeg" } });
-  retry.io.local = async (v) => (retry.localCalls.push(v), { state: "none_yet", message: "Local transcription failed: ffmpeg" });
-  await retry.ensure("review.created").done;
-  const mine = mission(retry);
-  await ensureTranscript(retry.io, { review_id: REVIEW, video_id: VIDEO, actor, trigger: "worker", authority: missionAuthority(retry.ledger.all(), mine.id, REVIEW).authority }).done;
-  assert.equal(retry.localCalls.length, 1);
-  assert.equal(retry.receipt().state, "acquiring");
-  retry.io.local = async (v) => (retry.localCalls.push(v), local);
-  retry.clock.t += TRANSCRIPT_RETRY_MS + 1;
-  assert.equal((await settleTranscriptJobs(retry.io)).length, 1);
-  assert.equal(retry.receipt().state, "stored");
-  assert.equal(retry.localCalls.length, 2);
-
-  // A mission never lifts a withheld source.
+  // A withheld source is never transcribed, whoever asks.
   const withheld = world({ readiness: "withheld", captions: none, local });
-  const m = mission(withheld);
+  const m = withheld.ledger.append({ id: `run_request:${randomUUID()}`, kind: "run_request", created_at: new Date().toISOString(), actor, refs: [`miadi-review:${REVIEW}`], evidence_refs: [], approval_state: "approved", state: "in_progress", body: {}, completion_receipt: { decided_by: { name: "Ava" }, decided_at: "2026-11-15T17:52:47.806Z" } });
   await ensureTranscript(withheld.io, { review_id: REVIEW, video_id: VIDEO, actor, trigger: "worker", authority: missionAuthority(withheld.ledger.all(), m.id, REVIEW).authority }).done;
   assert.equal(withheld.receipt().state, "held");
   assert.equal(withheld.localCalls.length, 0);
   assert.equal(withheld.svc.calls.filter((c) => c[0] === "store").length, 0);
+
+  // A transcription that fails is tried again on the next passes, and a later success is stored.
+  const flaky = world({ captions: none, local });
+  flaky.io.local = async (v) => (flaky.localCalls.push(v), { state: "none_yet", message: "Local transcription failed: ffmpeg" });
+  await flaky.ensure().done;
+  r = flaky.receipt();
+  assert.equal(r.state, "acquiring");
+  assert.match(r.failure.message, /Local transcription failed: ffmpeg/);
+  flaky.io.local = async (v) => (flaky.localCalls.push(v), local);
+  flaky.clock.t += TRANSCRIPT_RETRY_MS + 1;
+  assert.equal((await settleTranscriptJobs(flaky.io)).length, 1);
+  assert.equal(flaky.receipt().state, "stored");
+  assert.equal(flaky.localCalls.length, 2);
+
+  // Three transcriptions that produce nothing end the job as a failure a person reads; nothing empty is stored.
+  const broken = world({ captions: none, local });
+  broken.io.local = async (v) => (broken.localCalls.push(v), { state: "none_yet", message: "The video runs 140 minutes, past this host's local transcription limit of 90." });
+  await broken.ensure().done;
+  for (let i = 0; i < 4; i += 1) {
+    broken.clock.t += TRANSCRIPT_RETRY_MS + 1;
+    await settleTranscriptJobs(broken.io);
+  }
+  r = broken.receipt();
+  assert.equal(broken.localCalls.length, MAX_LOCAL_ATTEMPTS, "it stops after the third");
+  assert.equal(r.state, "failed");
+  assert.equal(r.failure.code, "local_transcription_failed");
+  assert.equal(r.failure.owner, "operator");
+  assert.match(r.failure.message, /past this host's local transcription limit of 90/);
+  assert.match(r.failure.remedy, /MIADI_TRANSCRIPT_LOCAL_MAX_MINUTES/);
+  assert.equal(broken.svc.calls.filter((c) => c[0] === "store").length, 0);
+  // Asking again starts a new window with its own three attempts.
+  broken.io.local = async (v) => (broken.localCalls.push(v), local);
+  assert.equal(receiptOf(await broken.ensure("ensure_review_transcript").done).state, "stored");
+
+  // A job the review.created fact opened records the approved mission a worker later runs it under.
+  const waiting = world({ captions: { state: "none_yet", message: "YouTube lists the en-orig track but has not produced it yet." }, local });
+  await waiting.ensure("review.created").done;
+  const ok = waiting.ledger.append({ id: `run_request:${randomUUID()}`, kind: "run_request", created_at: new Date().toISOString(), actor, refs: [`miadi-review:${REVIEW}`], evidence_refs: [], approval_state: "approved", state: "in_progress", body: {}, completion_receipt: { decided_by: { name: "Ava" }, decided_at: "2026-11-15T17:52:47.806Z" } });
+  await ensureTranscript(waiting.io, { review_id: REVIEW, video_id: VIDEO, actor, trigger: "worker", authority: missionAuthority(waiting.ledger.all(), ok.id, REVIEW).authority }).done;
+  assert.equal(waiting.receipt().authority.mission, ok.id);
+  assert.equal(waiting.localCalls.length, 0, "a track not made yet is waited for, not replaced by the audio");
 });

@@ -2,9 +2,9 @@
  * A transcription made on this host, for a video whose captions are missing (jgwill/Miadi#995).
  *
  * It is the second reader a transcript job tries, after YouTube's captions, and only where the host's
- * operator enabled it (`MIADI_TRANSCRIPT_LOCAL=faster-whisper`) and the source is released: it downloads the
- * video's audio, which a withheld or unregistered source does not allow. It calls no model service and costs
- * no money. The resources are bounded: one transcription at a time, a longest video
+ * operator enabled it (`MIADI_TRANSCRIPT_LOCAL=faster-whisper`). It downloads the video's audio, which a
+ * withheld source does not allow: the job holds such a source before it reaches this reader. It calls no
+ * model service and costs no money. The resources are bounded: one transcription at a time, a longest video
  * (`MIADI_TRANSCRIPT_LOCAL_MAX_MINUTES`, default 90) and a time limit.
  */
 import { execFile } from "node:child_process";

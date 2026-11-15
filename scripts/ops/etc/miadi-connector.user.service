@@ -38,9 +38,9 @@ Environment=MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM
 # The host's reading runtime (jgwill/Miadi#995): the module get_capabilities loads to report each stage, and
 # scripts/reading.mjs loads to run a reading. It declares caption acquisition only; generation stays unavailable.
 Environment=MIADI_READING_ADAPTER=/a/src/Miadi-18/packages/connector/scripts/host-reading-runtime.mjs
-# A transcription made on this host when a video has no captions: on since 2026-11-15 (jgwill/Miadi#995, Ava's approval of
-# run_request:18c806b5-c543-45bf-885e-f5262fa5a809). It runs for a source its owner released, or for a review that an approved
-# mission names. It never runs for a withheld source and calls no hosted model.
+# A transcription made on this host from a video's audio when the video has no captions: on since 2026-11-15
+# (jgwill/Miadi#995, run_request:18c806b5-c543-45bf-885e-f5262fa5a809). It runs for every review, at its creation,
+# never for a withheld source, and calls no hosted model.
 Environment=MIADI_TRANSCRIPT_LOCAL=faster-whisper
 # (MIADI_TRANSCRIPT_LOCAL_MODEL, default base; MIADI_TRANSCRIPT_LOCAL_MAX_MINUTES, default 90.)
 Restart=on-failure

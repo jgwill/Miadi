@@ -204,3 +204,39 @@ test("#995 I9: a review that names its video only by address is taken, as the ev
   await out.taken[0].done;
   assert.equal(receiptOf(jobOf(w.ledger.all(), REVIEW)).state, "stored");
 });
+
+test("#995 I10: a review created for a video with no captions gets its transcript from the audio, with nothing released and nobody asked", async () => {
+  const w = world();
+  const localCalls = [];
+  w.io.captions = async (v) => (w.captionCalls.push(v), { state: "none_yet", message: "The video lists no captions.", absent: true });
+  w.io.local = async (v) => (localCalls.push(v), { ...found, text: "(Transcription made on this host)\n\n[00:03] the words that were spoken\n", track: "faster-whisper-base", kind: "local", method: "local_transcription", words: 5 });
+  const fact = w.put();
+  const out = await w.run();
+  await out.taken[0].done;
+  await settle();
+  const job = jobOf(w.ledger.all(), REVIEW);
+  const r = receiptOf(job);
+  assert.equal(r.state, "stored", "the creation of the review is enough");
+  assert.equal(r.method, "local_transcription");
+  assert.equal(r.source, "local transcription (faster-whisper-base)");
+  assert.equal(r.readback.ok, true);
+  assert.deepEqual(localCalls, [VIDEO]);
+  assert.match(w.held.get(REVIEW), /the words that were spoken/);
+  assert.equal(w.ledger.all().filter((x) => x.kind === "source_intent").length, 0, "no source was registered or released");
+  const facts = await new JsonlLedger(join(w.events, "ledger")).list();
+  assert.equal(facts.length, 1);
+  assert.equal(facts[0].envelope.canonical_event, "review.transcript.stored");
+  assert.equal(facts[0].envelope.payload.method, "local_transcription");
+  assert.equal(facts[0].envelope.payload.caused_by, fact.idempotency_key);
+
+  // On a host where the audio is not transcribed, the job is not reported as done: it waits and names the operator.
+  const off = world();
+  off.io.captions = async () => ({ state: "none_yet", message: "The video lists no captions.", absent: true });
+  off.put();
+  await (await off.run()).taken[0].done;
+  await settle();
+  const waiting = receiptOf(jobOf(off.ledger.all(), REVIEW));
+  assert.equal(waiting.state, "acquiring");
+  assert.equal(waiting.failure.owner, "operator");
+  assert.equal((await new JsonlLedger(join(off.events, "ledger")).list()).length, 0, "nothing is announced as stored");
+});

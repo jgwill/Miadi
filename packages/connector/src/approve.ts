@@ -80,7 +80,7 @@ export interface ApprovalDeps {
   modelRouting?: ModelRoutingDeps;
   /** Reads a video's captions for an approved create; without it a create stores no transcript (tests, other embedders). */
   captions?: FetchCaptions;
-  /** A transcription made on this host from the video's audio, tried for a released source whose captions are missing (jgwill/Miadi#995). */
+  /** A transcription made on this host from the video's audio, tried when the video has no captions (jgwill/Miadi#995). */
   localTranscription?: FetchCaptions;
   /** The event folder (`MIADI_EVENTS_DIR`, default /srv/miadi/events): the ledger of facts and this connector's inbox. Absent, no fact is taken or announced. */
   eventsDir?: string;

@@ -556,7 +556,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           follow: "review_transcript_status",
           status_page: `${config.publicUrl}/transcripts/<review id>`,
           captions: ctx.approval?.captions ? "on (the video's spoken-language track)" : "off",
-          local_transcription: ctx.approval?.localTranscription ? "on (a released source whose captions are missing)" : "off (the operator enables it with MIADI_TRANSCRIPT_LOCAL=faster-whisper)",
+          local_transcription: ctx.approval?.localTranscription ? "on (a video with no captions is transcribed from its audio on this host, never a withheld source)" : "off (the operator enables it with MIADI_TRANSCRIPT_LOCAL=faster-whisper)",
           review_service_token: reviews.canSearch ? "present" : "absent",
           decision_required: false,
           independent_of_public_import: true,
@@ -1138,7 +1138,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Make sure a review holds its video's transcript",
       description:
-        "For an existing review made anywhere (the review service's own page, a manual edit, another client), acquire its video's transcript, store it on the review and read it back. It runs now under the authority that already covers processing a review: no transcript decision is asked, and nothing needs pasting. A transcript the review already holds is reused and kept. It takes the video's spoken-language YouTube captions, then a local transcription where the host enables it and the source is released, and calls no model. A source registered as withheld is held until released. It never overwrites, never creates a version and never publishes. It answers within about 20 seconds with the job's progress, a plain summary and links, and the job goes on if it needs longer: follow it with review_transcript_status or the status link. Asking again is safe; it joins the running attempt. Needs a person who may contribute and who holds the write tier or registered the video's source.",
+        "For an existing review made anywhere (the review service's own page, a manual edit, another client), acquire its video's transcript, store it on the review and read it back. It runs now under the authority that already covers processing a review: no transcript decision is asked, and nothing needs pasting. A transcript the review already holds is reused and kept. It takes the video's spoken-language YouTube captions and, when the video has none, transcribes its audio on the Miadi host where the operator enabled that. It calls no model service. A source registered as withheld is held until released. It never overwrites, never creates a version and never publishes. It answers within about 20 seconds with the job's progress, a plain summary and links, and the job goes on if it needs longer: follow it with review_transcript_status or the status link. Asking again is safe; it joins the running attempt. Needs a person who may contribute and who holds the write tier or registered the video's source.",
       inputSchema: { review: z.string().min(1).describe("Review id, miadi-review:<uuid>, review URL, or the video's YouTube URL or id (when exactly one review of it exists)."), intention: z.string().max(2000).optional().describe("Why the transcript is needed, recorded with the job.") },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
