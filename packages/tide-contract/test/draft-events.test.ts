@@ -88,6 +88,14 @@ test("labels hold the keys tide 0.9.53 writes, as lists, and the team", () => {
   assert.deepEqual(checkTideDraftEvent(odd), ["payload.labels.paths is not string[]", "payload.labels.topic is not a label"])
 })
 
+test("labels name the capabilities a draft touches, as a list of addresses", () => {
+  const capable = line("tide.draft.readied", { ...base, ...target, scheduler: "judged", window_seconds: 3600,
+    labels: { paths: ["/a/src/Miadi/packages/episode-ui"], capabilities: ["miadi-capability://jgwill/Miadi/package/@miadi/episode-ui"], team: "T8" } })
+  assert.deepEqual(checkTideDraftEvent(capable), [])
+  const sentence = line("tide.draft.opened", { ...base, ...target, labels: { capabilities: "the episode packages" } })
+  assert.deepEqual(checkTideDraftEvent(sentence), ["payload.labels.capabilities is not string[]"])
+})
+
 test("only versioned carries words", () => {
   const carrying = Object.entries(TIDE_DRAFT_EVENT_CATALOG).filter(([, def]) => "contentIncluded" in def).map(([name]) => name)
   assert.deepEqual(carrying, ["versioned"])

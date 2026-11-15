@@ -72,7 +72,8 @@ typed back exactly. Each change of state is one line in ``<state>/drafts/events.
 the MiadiEventEnvelope shape (``tide.draft.<state>``). These events carry no words: the pane,
 the length, a digest keyed with a secret of this host, and for a ``mctgo`` draft the team and
 session it names and its ``labels``, the paths, packages, repositories, Miadi addresses and
-issues it mentions.
+issues it mentions, and the capabilities those paths and packages name in the capability map
+(``.miadi/capabilities.jsonl``) of each repository it touches (jgwill/Miadi#1023).
 
 A ``mctgo`` draft's words travel in one event only, ``tide.draft.versioned``
 (``content_included``), written when its text differs from its last version and it parks
@@ -126,6 +127,8 @@ _MENTION = re.compile(r"(?<![\w@])@([\w.-]+(?:/[\w.-]*)*)")
 _ABSOLUTE_PATH = re.compile(r"(?<![\w:/.~-])((?:~|\$\w+)?/[\w.-]+(?:/[\w.-]*)+)")
 _ADDRESS = re.compile(r"\bmiadi-[a-z]+://[^\s'\"<>()\[\]{}]+")
 _REVIEW_URL = re.compile(r"https://miadi-review-service\.vercel\.app/review/([0-9a-f]{8}-[0-9a-f-]{27})")
+# A review as the connector writes it, ``miadi-review:<uuid>``; labels carry ``miadi-review://<uuid>``.
+_REVIEW_REF = re.compile(r"(?<![\w/:-])miadi-review:(?://)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
 # A ceremony or circle as people type it: ``ceremony:<uuid>``, ``miadi-ceremony:<uuid>``,
 # ``circle:<digits>:<id>``; labels carry the reference-ui form, ``miadi-ceremony://<uuid>``.
 _CEREMONY = re.compile(r"(?<![\w/:-])(?:miadi-)?ceremony:(?://)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})")
@@ -134,6 +137,12 @@ _ISSUE = re.compile(r"(?<![\w/.-])([\w.-]+/[\w.-]+)#(\d+)\b")
 _REPO_IN_PATH = re.compile(r"/repos/([\w.-]+)/([\w.-]+)")
 _GITHUB_REPO = re.compile(r"github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?=[/\s'\"]|$)")
 NPM_SCOPES = {"miadi", "medicine-wheel"}  # an @mention under one of these scopes is a package
+# A repository's capability map (medicine-wheel/repository-capabilities, written by mw-repomap).
+CAPABILITY_MAP = os.path.join(".miadi", "capabilities.jsonl")
+CAPABILITY_KINDS_BY_PATH = {"package", "skill"}  # a command is named by the package that ships it
+MAX_CAPABILITIES = 24  # labels, not an inventory
+_CAPABILITY_ADDRESS = re.compile(r"^miadi-capability://[\w.@-]+(?:/[\w.@-]+)+$")
+_capability_maps: dict[str, tuple[float, list[dict]]] = {}
 
 
 def prompt_pattern() -> re.Pattern[str]:
@@ -278,12 +287,125 @@ def team_target(text: str) -> dict | None:
     return {"command": words[0], "team": positional[0], "session": positional[1] if len(positional) > 1 else ""}
 
 
-def draft_labels(text: str, team: str = "") -> dict:
+def _capability_root(path: str) -> str:
+    """The nearest folder at or above ``path`` that holds a capability map, through symbolic
+    links (``/a/src/Miadi`` is ``/a/src/Miadi-18``), or "" when none does."""
+    try:
+        at = os.path.realpath(path)
+    except (OSError, ValueError):
+        return ""
+    for _ in range(24):
+        if os.path.isfile(os.path.join(at, CAPABILITY_MAP)):
+            return at
+        up = os.path.dirname(at)
+        if up == at:
+            break
+        at = up
+    return ""
+
+
+def _capability_map(root: str) -> list[dict]:
+    """The entries of ``root``'s capability map: kind, name, address, and the folders they are
+    grounded in, relative to the repository. Read again when the file changes. A line that is not
+    an entry, or whose address is not a capability address, is left out."""
+    file = os.path.join(root, CAPABILITY_MAP)
+    try:
+        stat = os.stat(file)
+        cached = _capability_maps.get(file)
+        if cached and cached[0] == stat.st_mtime:
+            return cached[1]
+        entries: list[dict] = []
+        if stat.st_size <= 4_000_000:
+            with open(file, encoding="utf-8") as handle:
+                for line in handle:
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    if not isinstance(row, dict):
+                        continue
+                    address, grounding = row.get("address"), row.get("grounding")
+                    if not isinstance(address, str) or len(address) > 240 or not _CAPABILITY_ADDRESS.match(address):
+                        continue
+                    homes = [os.path.dirname(item).strip("/") for item in grounding if isinstance(item, str)] if isinstance(grounding, list) else []
+                    entries.append({"kind": row.get("kind"), "name": row.get("name"), "address": address, "homes": homes})
+    except OSError:
+        return []
+    _capability_maps[file] = (stat.st_mtime, entries)
+    return entries
+
+
+def draft_capabilities(paths: list[str], packages: list[str], cwd: str = "") -> list[str]:
+    """The capabilities a draft's paths and packages name, as ``miadi-capability://`` addresses.
+
+    The repositories it touches are the one its pane is in (``cwd``) and the one each absolute path
+    is in, each known by its capability map. A path names a capability when it is the folder that
+    capability is grounded in, or lies in it; the deepest such folder wins, and the repository's
+    own folder names none. A path with no leading ``/`` (``@packages/tide``) is tried in every
+    repository the draft touches. A package names the capability of that name. Nothing is guessed:
+    a repository with no map gives no capability."""
+    roots: list[str] = []
+    found: list[str] = []
+
+    def touch(root: str) -> str:
+        if root and root not in roots:
+            roots.append(root)
+        return root
+
+    def add(address: str) -> None:
+        if address not in found:
+            found.append(address)
+
+    def by_path(root: str, inside: str) -> None:
+        inside = os.path.normpath(inside).strip("/")
+        if inside in ("", ".") or inside.startswith(".."):
+            return
+        depth, best = -1, []
+        for entry in _capability_map(root):
+            if entry["kind"] not in CAPABILITY_KINDS_BY_PATH:
+                continue
+            for home in entry["homes"]:
+                if home and (inside == home or inside.startswith(home + "/")):
+                    if len(home) > depth:
+                        depth, best = len(home), [entry["address"]]
+                    elif len(home) == depth:
+                        best.append(entry["address"])
+        for address in best:
+            add(address)
+
+    if cwd and os.path.isabs(cwd):
+        touch(_capability_root(cwd))
+    absolute: list[tuple[str, str]] = []
+    relative: list[str] = []
+    for path in paths:
+        expanded = os.path.expandvars(os.path.expanduser(path))
+        if not os.path.isabs(expanded):
+            if not path.startswith(("~", "$")):
+                relative.append(path)
+            continue
+        root = touch(_capability_root(expanded))
+        if root:
+            absolute.append((root, os.path.relpath(os.path.realpath(expanded), root)))
+    for root, inside in absolute:
+        by_path(root, inside)
+    for inside in relative:
+        for root in roots:
+            by_path(root, inside)
+    for package in packages:
+        for root in roots:
+            for entry in _capability_map(root):
+                if entry["kind"] == "package" and entry["name"] == package:
+                    add(entry["address"])
+    return found[:MAX_CAPABILITIES]
+
+
+def draft_labels(text: str, team: str = "", cwd: str = "") -> dict:
     """What a mctgo draft is about, as labels, never a sentence (D1): the paths it mentions
     (``@app/tide/``, an absolute path), the ``@miadi/…`` packages, the repositories, the Miadi
-    addresses (a review page reduced to ``miadi-review://<uuid>``, ``ceremony:<uuid>`` and
-    ``circle:<id>`` written as ``miadi-ceremony://`` and ``miadi-circle://``), the issues, and its
-    team."""
+    addresses (a review page or ``miadi-review:<uuid>`` reduced to ``miadi-review://<uuid>``,
+    ``ceremony:<uuid>`` and ``circle:<id>`` written as ``miadi-ceremony://`` and
+    ``miadi-circle://``), the issues, the capabilities its paths and packages name
+    (``draft_capabilities``; ``cwd`` is the folder its pane is in), and its team."""
     found: dict[str, list[str]] = {"paths": [], "packages": [], "repositories": [], "addresses": [], "issues": []}
 
     def add(kind: str, value: str) -> None:
@@ -303,6 +425,8 @@ def draft_labels(text: str, team: str = "") -> dict:
         add("addresses", f"miadi-review://{match.group(1)}")
     for match in _ADDRESS.finditer(text):
         add("addresses", match.group(0))
+    for match in _REVIEW_REF.finditer(text):
+        add("addresses", f"miadi-review://{match.group(1)}")
     for match in _CEREMONY.finditer(text):
         add("addresses", f"miadi-ceremony://{match.group(1)}")
     for match in _CIRCLE.finditer(text):
@@ -314,6 +438,9 @@ def draft_labels(text: str, team: str = "") -> dict:
         for match in pattern.finditer(text):
             add("repositories", f"{match.group(1)}/{match.group(2)}")
     labels: dict = {kind: values for kind, values in found.items() if values}
+    capabilities = draft_capabilities(found["paths"], found["packages"], cwd)
+    if capabilities:
+        labels["capabilities"] = capabilities
     if team:
         labels["team"] = team
     return labels
@@ -497,7 +624,7 @@ class DraftStore:
             payload["target_team"] = draft.target["team"]
             payload["target_session"] = draft.target["session"]
         if draft.kind == "mctgo":
-            payload["labels"] = draft_labels(draft.text, (draft.target or {}).get("team", ""))
+            payload["labels"] = draft_labels(draft.text, (draft.target or {}).get("team", ""), draft.cwd)
         if draft.session_id:
             payload["session_id"] = draft.session_id
         if draft.reason:
@@ -1462,7 +1589,7 @@ def public(draft: Draft) -> dict:
         "team": target.get("team") or None,
         "target_session": target.get("session") or None,
         "session_id": draft.session_id or None,
-        "labels": draft_labels(draft.text, target.get("team", "")) if draft.kind == "mctgo" else {},
+        "labels": draft_labels(draft.text, target.get("team", ""), draft.cwd) if draft.kind == "mctgo" else {},
         "completion": complete_line(draft.text)[1] if draft.kind == "mctgo" else [],
         "version": draft.version,
         "chars": len(draft.text),

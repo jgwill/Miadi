@@ -176,7 +176,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -255,7 +255,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -334,7 +334,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -415,7 +415,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             },
             "text": {
               "type": "string",
@@ -513,7 +513,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             },
             "restores": {
               "type": "number",
@@ -600,7 +600,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             },
             "send_at": {
               "type": "string",
@@ -698,7 +698,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -778,7 +778,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             },
             "sent": {
               "type": "boolean",
@@ -877,7 +877,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             },
             "sent": {
               "type": "boolean",
@@ -975,7 +975,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -1056,7 +1056,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             },
             "agent_kind": {
               "type": "string",
@@ -1157,7 +1157,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -1238,7 +1238,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             },
             "closed_as": {
               "type": "string",
@@ -1329,7 +1329,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -1408,7 +1408,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -1487,7 +1487,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -1566,7 +1566,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false
@@ -1645,7 +1645,7 @@
             },
             "labels": {
               "type": "object",
-              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences."
+              "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
             }
           },
           "additionalProperties": false

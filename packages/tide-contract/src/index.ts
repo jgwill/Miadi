@@ -570,7 +570,7 @@ const draftFields = {
   target_session: { type: "string", description: "The session a `mctgo` draft names." },
   agent_session_id: { type: "string", description: "For a `kind: agent` draft, the session of the agent whose input box holds the words: a restore types them back into it, never with Enter." },
   session_id: { type: "string", description: "The agent session id mctdraft gave the draft before it was sent (Episode 548, D7, ironsilk 0.9.58); `mct new` starts the agent with it. Absent on a draft opened otherwise." },
-  labels: { type: "object", description: "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues` (string arrays, each omitted when empty) and `team`. Labels, never sentences." },
+  labels: { type: "object", description: "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences." },
 } as const
 
 const promptFields = {
@@ -722,6 +722,11 @@ export interface TideDraftLabels {
   repositories?: string[]
   addresses?: string[]
   issues?: string[]
+  /**
+   * `miadi-capability://<owner>/<repo>/<kind>/<name>`: the capabilities the draft's paths and
+   * packages name in `.miadi/capabilities.jsonl` of each repository it touches (jgwill/Miadi#1023).
+   */
+  capabilities?: string[]
   team?: string
 }
 
@@ -760,7 +765,7 @@ export function tideDraftEventTravels(event: Pick<TideDraftEvent, "payload">): b
   return event.payload?.kind === "mctgo"
 }
 
-const LABEL_KEYS: readonly string[] = ["paths", "packages", "repositories", "addresses", "issues", "team"] satisfies (keyof TideDraftLabels)[]
+const LABEL_KEYS: readonly string[] = ["paths", "packages", "repositories", "addresses", "issues", "capabilities", "team"] satisfies (keyof TideDraftLabels)[]
 
 function fieldMatches(type: TideDraftPayloadField["type"], value: unknown): boolean {
   if (type === "string[]") return Array.isArray(value) && value.every(item => typeof item === "string")

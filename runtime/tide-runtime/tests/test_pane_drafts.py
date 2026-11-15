@@ -5,11 +5,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import stat
 
+import pytest
+
+from tide_runtime import pane_drafts
 from tide_runtime.agent_restore import PaneNow, execute, plan_drafts, shown
 from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, complete_line, dismiss, draft_from_screen,
-                                      draft_labels, in_view, machine_lines, run,
+                                      draft_capabilities, draft_labels, in_view, machine_lines, run,
                                       claim, due, mark_restored, observe, public, ready, release, reopen, unready,
                                       withdraw,
                                       prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
@@ -17,6 +21,17 @@ from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, comp
 
 PROMPT = prompt_pattern()
 P = "(base) mia@gaia:/a/src/Miadi-18$ "
+
+
+@pytest.fixture(autouse=True)
+def _no_capability_map_of_this_host(monkeypatch, tmp_path_factory) -> None:
+    """These tests name folders that exist on gaia (/a/src/Miadi-18). Only a capability map a
+    test wrote under its own temporary folder is read, so a result never depends on the host."""
+    base = os.path.realpath(str(tmp_path_factory.getbasetemp()))
+    real_root = pane_drafts._capability_root
+    monkeypatch.setattr(pane_drafts, "_capability_root",
+                        lambda path: real_root(path) if os.path.realpath(path).startswith(base + os.sep) else "")
+    pane_drafts._capability_maps.clear()
 MCTGO = " mctgo T5 t5-tide-multi-user-support-registration-in miadi-factory-$(tlid min) '@packages/tide @app/tide/"
 STARTED = 1793000000.0
 
@@ -212,6 +227,99 @@ def test_a_mctgo_draft_is_labelled_by_what_it_names_never_by_its_sentences() -> 
     }
     assert draft_labels("mctgo T1 t1-x '@app/tide/ … jgwill/Miadi#691'", "T1") == {
         "paths": ["app/tide/"], "repositories": ["jgwill/Miadi"], "issues": ["jgwill/Miadi#691"], "team": "T1"}
+
+
+def _capability_repo(root, repository: str = "jgwill/Example"):
+    """A repository with a capability map: two packages, a skill inside one, a command, the
+    repository's own package, and three lines that are not entries."""
+    address = f"miadi-capability://{repository}"
+    rows = [
+        {"schema": "medicine-wheel/repository-capabilities", "version": 1, "repository": repository},
+        {"kind": "package", "name": "@miadi/episode-ui", "address": f"{address}/package/@miadi/episode-ui", "grounding": ["packages/episode-ui/package.json"]},
+        {"kind": "package", "name": "@miadi/chronicle-tui", "address": f"{address}/package/@miadi/chronicle-tui", "grounding": ["packages/chronicle-tui/package.json"]},
+        {"kind": "cli", "name": "mct", "package": "@miadi/chronicle-tui", "address": f"{address}/cli/mct", "grounding": ["packages/chronicle-tui/package.json"]},
+        {"kind": "package", "name": "@miadi/review-service", "address": f"{address}/package/@miadi/review-service", "grounding": ["packages/review-service/package.json"]},
+        {"kind": "skill", "name": "miadi-review", "address": f"{address}/skill/miadi-review", "grounding": ["packages/review-service/skills/miadi-review/SKILL.md"]},
+        {"kind": "package", "name": "@miadi/app", "address": f"{address}/package/@miadi/app", "grounding": ["package.json"]},
+        {"kind": "package", "name": "@miadi/elsewhere", "address": "https://example.com/not-a-capability", "grounding": ["packages/elsewhere/package.json"]},
+        {"kind": "package", "name": "@miadi/spaced", "address": f"{address}/package/a b", "grounding": ["packages/spaced/package.json"]},
+    ]
+    (root / ".miadi").mkdir(parents=True)
+    (root / ".miadi" / "capabilities.jsonl").write_text("\n".join(json.dumps(row) for row in rows) + "\nnot json\n")
+    for folder in ("packages/episode-ui", "packages/chronicle-tui/src", "packages/review-service/skills/miadi-review", "app/chronicle"):
+        (root / folder).mkdir(parents=True)
+    return address
+
+
+def test_a_draft_names_the_capabilities_its_paths_and_packages_name(tmp_path) -> None:
+    repo = tmp_path / "repo"
+    address = _capability_repo(repo)
+    text = (f"mctgo T8 t8-x '{repo}/packages/episode-ui {repo}/packages/review-service/skills/miadi-review/SKILL.md"
+            f" {repo}/ {repo}/app/chronicle/ {repo}/packages/elsewhere {repo}/packages/spaced"
+            " @packages/chronicle-tui/src and @miadi/review-service")
+    labels = draft_labels(text, "T8", str(repo))
+    assert labels["capabilities"] == [
+        f"{address}/package/@miadi/episode-ui",  # the folder a package is grounded in
+        f"{address}/skill/miadi-review",  # the deepest folder wins: the skill, not the package that holds it
+        f"{address}/package/@miadi/chronicle-tui",  # a path with no leading slash, in the pane's repository; never its command
+        f"{address}/package/@miadi/review-service",  # by its package name
+    ]
+    # The repository's own folder and a folder with no capability name none, and an address that
+    # is not a capability address never becomes a label.
+    assert all("@miadi/app" not in c and "example.com" not in c and " " not in c for c in labels["capabilities"])
+    # Labels, never sentences: every one is an address.
+    assert all(c.startswith("miadi-capability://jgwill/Example/") for c in labels["capabilities"])
+
+
+def test_a_capability_is_found_through_a_link_and_from_another_repository(tmp_path) -> None:
+    repo, other = tmp_path / "repo", tmp_path / "other"
+    address = _capability_repo(repo)
+    other_address = _capability_repo(other, "jgwill/Other")
+    (tmp_path / "link").symlink_to(repo)  # /a/src/Miadi is /a/src/Miadi-18
+    # The pane is in no repository: each absolute path finds its own.
+    assert draft_capabilities([f"{tmp_path}/link/packages/episode-ui/", f"{other}/packages/chronicle-tui"], [], str(tmp_path)) == [
+        f"{address}/package/@miadi/episode-ui", f"{other_address}/package/@miadi/chronicle-tui"]
+    # A package is looked up in every repository the draft touches, and nowhere else.
+    assert draft_capabilities([f"{other}/app/chronicle"], ["@miadi/episode-ui"], str(repo)) == [
+        f"{address}/package/@miadi/episode-ui", f"{other_address}/package/@miadi/episode-ui"]
+    assert draft_capabilities([], ["@miadi/episode-ui"], str(tmp_path)) == []
+
+
+def test_a_draft_that_touches_no_mapped_repository_has_no_capability_label(tmp_path) -> None:
+    assert "capabilities" not in draft_labels("mctgo T1 t1-x '@packages/tide @miadi/tide /nowhere/packages/tide'", "T1", str(tmp_path))
+    assert "capabilities" not in draft_labels("mctgo T1 t1-x '@packages/tide'", "T1")
+    assert draft_capabilities(["../../etc", "$UNSET_HERE/packages/x", "~nobody-here/x"], [], "relative/cwd") == []
+
+
+def test_the_capability_map_is_read_again_when_it_changes(tmp_path) -> None:
+    repo = tmp_path / "repo"
+    address = _capability_repo(repo)
+    path = [f"{repo}/packages/new-one"]
+    assert draft_capabilities(path, [], "") == []
+    map_file = repo / ".miadi" / "capabilities.jsonl"
+    map_file.write_text(map_file.read_text() + json.dumps(
+        {"kind": "package", "name": "@miadi/new-one", "address": f"{address}/package/@miadi/new-one", "grounding": ["packages/new-one/package.json"]}) + "\n")
+    os.utime(map_file, (STARTED, STARTED))
+    assert draft_capabilities(path, [], "") == [f"{address}/package/@miadi/new-one"]
+
+
+def test_events_and_the_list_carry_the_capabilities_and_never_the_words(tmp_path) -> None:
+    repo = tmp_path / "repo"
+    address = _capability_repo(repo)
+    store = DraftStore(tmp_path / "state", instance="gaia")
+    view = PaneView("mctgo-2611130417", 0, 0, "%1", "bash", str(repo), False)
+    events = _observe(store, {"%1": f"{P}mctgo T8 t8-x 'look at @packages/episode-ui before anything\n"}, {"%1": view}, now=1000.0)
+    assert events and all(e["payload"]["labels"]["capabilities"] == [f"{address}/package/@miadi/episode-ui"] for e in events)
+    (draft,) = store.read()
+    assert public(draft)["labels"] == {"paths": ["packages/episode-ui"], "capabilities": [f"{address}/package/@miadi/episode-ui"], "team": "T8"}
+    labelled = [e for e in events if not e["privacy"]["content_included"]]
+    assert labelled and all("before anything" not in json.dumps(e) for e in labelled)
+
+
+def test_a_review_as_the_connector_writes_it_is_labelled_in_the_reference_form() -> None:
+    uuid = "d04556fd-b698-447e-95d2-7db2d03a379d"
+    assert draft_labels(f"mctgo T6 t6-x 'read miadi-review:{uuid} and miadi-review://{uuid}'", "T6")["addresses"] == [f"miadi-review://{uuid}"]
+    assert "addresses" not in draft_labels("mctgo T6 t6-x 'the miadi-review:skill and a-miadi-review:d04556fd'", "T6")
 
 
 def test_only_a_mctgo_draft_versions_its_words_and_only_when_they_changed(tmp_path) -> None:
