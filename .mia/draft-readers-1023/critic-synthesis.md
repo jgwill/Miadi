@@ -27,3 +27,30 @@ jgwill/Miadi#1023, lane C, 2026-11-15. My expectations are `critic-expectation.m
 ## What I take from it
 
 I had written "None is started from here" on the card myself and read it as a fact to state. The critic read the same line as the place where the feature stopped. Thirteen of its seventeen findings were on screens I had walked and believed done.
+
+## The re-check
+
+`critic-2.md`, on the sonnet class, as returned. It confirmed U1 and U2 resolved and left no finding rated `breaks`. Two stayed partly open and are left so: U13 (the reader's page for a withdrawn draft and the error lines are not walked) and U16 (after Show, the notice is far from the copy control).
+
+It found four more, none of which I had expected:
+
+| what | what was done |
+|---|---|
+| N1, the row "its agent" said "Not started" as fixed text | The author's read of a draft's readers carries the prepared session as its record stands (waiting, started under its name, withdrawn), and the row says that. A route test starts the record and reads the row's facts again. |
+| N2, a fact broke inside itself at 400 px | A line of facts breaks between facts. The walk counts facts on two lines: 0. |
+| N3, the age column moved between rows | A row with no action keeps the action column's width. The walk compares the right edge of every age. |
+| N4, a toggle's name did not carry the words on it | Both rows are named by their visible words, then by what a press does. |
+
+N1 is the same kind of defect as U1, one step further: a state I asserted in words instead of reading it. Both were found by the reader of the shots, not by their author.
+
+## The last re-check, and where I stopped
+
+`critic-3.md`, on the sonnet class, as returned: N1 to N4 resolved, no finding rated `breaks`, and three new ones. I stopped there, after three passes (397,182 tokens of critic in all), and left them named:
+
+| what | what it needs |
+|---|---|
+| M1 (`cheap`), the agent's session name is cut at its end at 400 px, so the minute that tells a started session from a prepared one is lost, and `title` holds a sentence, not the name | `components/tide/drafts-card.tsx`, the link in the block `r.state === "approved" && r.agent`: cut the name at its start (`direction: rtl` with left-to-right marks, as the signature's address rule) and put the whole name in `title`. |
+| M2 (`cheap`), `CircleCheck` beside "Started." while the same glyph means "answered" on the row below | The same block: another glyph for a session that was started and has not answered. |
+| M3 (`polish`), a wrapped line of facts starts with its middle dot | `.draft-reader__facts > span` and `.tide-draft__facts--whole > span`: the dot comes from `.miadi-facts > * + *::before` in `app/globals.css`, which is shared by other pages, so the fix is a local rule that puts the dot after a fact instead of before the next. |
+
+The UI gate passed on the files as they are (`ui-gate-20261115081446-e2d6e6`, 3 files with additions, 37 fresh shots). Jev's three looks (a state as words 0.56, an action without an icon 0.56 and 0.48) are answered by the three reports: none found a control without an icon or a state without a glyph on these surfaces.
