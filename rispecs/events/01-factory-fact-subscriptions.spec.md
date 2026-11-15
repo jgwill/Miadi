@@ -134,14 +134,14 @@ The person's page lists their deliveries: fact, time, attempts, the answer of th
 
 **Creative Advancement Scenario**: A person hears that their review holds its transcript
 
-**User Intent**: Guillaume adds a review of a screenwalk and knows when its transcript is there, without opening a page or asking an agent.
+**User Intent**: A person adds a review of a screenwalk and knows when its transcript is there, without opening a page or asking an agent.
 **Current Reality**: On 2026-11-15 the factory stored a transcript 37 minutes after the review was created, recorded the fact one second later, and told nobody.
 **Natural Progression Steps**:
-  1. His subscription names `review.created` and the three `review.transcript.*` facts, delivered to the address on his profile.
-  2. The review service announces the review. The ledger records it, and the delivery service posts it to his address, signed.
+  1. Their subscription names `review.created` and the three `review.transcript.*` facts, delivered to the address on their profile.
+  2. The review service announces the review. The ledger records it, and the delivery service posts it to their address, signed.
   3. The connector's job stores the transcript and announces the ending. The delivery service posts it with the same trace.
-  4. His own system joins the two by their trace and shows the review with its word count and digest.
-**Achieved Outcome**: He receives two signed facts for one review and reads both deliveries on his page.
+  4. Their own system joins the two by its trace and shows the review with its word count and digest.
+**Achieved Outcome**: They receive two signed facts for one review and read both deliveries on their page.
 **Supporting Features**: S1, S2, S4, S7.
 
 **Creative Advancement Scenario**: A person adds their address and checks it

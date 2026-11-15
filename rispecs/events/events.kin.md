@@ -6,7 +6,7 @@
 
 This folder holds how Miadi's activity becomes events others can rely on. The spine (2026-09-02) names one envelope and an inbox. The subscriptions spec (2026-11-15) says how a person chooses facts and receives them at their own address.
 
-The subscriptions spec came from one afternoon. A review of a video with no captions waited for its transcript, a person had to ask for it, and when the transcript was stored the factory recorded the fact and told nobody. Guillaume approved the repair with these words, and they are where the spec begins:
+The subscriptions spec came from one afternoon. A review of a video with no captions waited for its transcript, a person had to ask for it, and when the transcript was stored the factory recorded the fact and told nobody. The repair was approved with these words, recorded under Ava's sign-in, and they are where the spec begins:
 
 > For sure we will want to publish an event to what we subscribers as decision to prototype and create an episode relating to miadi-chronicle://548 that will advise users subscribe to receive notification from the factory on either their personal webhook they will have added to their profile or something t similar that enables sharing events on the platform.
 
@@ -14,7 +14,7 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 
 | Relative | How we are related | Where it lives | What it asks of us |
 |---|---|---|---|
-| Guillaume's approval of `run_request:18c806b5-c543-45bf-885e-f5262fa5a809`, 2026-11-15 | came from | the connector's ledger, in his words | Keep the order he gave: facts first, then subscribers, then an episode that carries the decision to prototype |
+| The approval of `run_request:18c806b5-c543-45bf-885e-f5262fa5a809`, decided under Ava's sign-in, 2026-11-15 | came from | the connector's ledger, in the approver's words | Keep the order they gave: facts first, then subscribers, then an episode that carries the decision to prototype |
 | Episode 548, `miadi-chronicle://548`, threads PT3 and PT4 | came from, holds us | the chronicle | It prepared the question without choosing a broker. Do not write a broker choice here |
 | jgwill/Miadi#420, #607, #637 | came from (the spine) | jgwill/Miadi | The spine's own tracking; read them before changing the spine |
 | `@miadi/hooks-core`, service events | we rely on | `packages/hooks-core` | A new fact gets its name and builder there first |
