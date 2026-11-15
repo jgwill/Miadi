@@ -252,13 +252,4 @@ FUTURE actions for Identity of Miadi Factory
 * * We would have to think about a sets of events that we compose from what is hapenning inside the factory, have a broker for potentially publishing inside of it as well as having them available in my Author's desk (expecting that by having them on my Author's Desk, I will relate to them for Fiction Writing which will give them values for being used for the Event Wall...
 
 
-----
-IMPORTANT (TODO cleanup this when session has started)
-----
-
-
-Jerry (gerico@jgwill.com) will start a session  for our meeting of today, collaborate with me, Guillaume, an miadi-tmux://mia@gaia/episode-575-mia-companion
-* He is basically testing the @app/tide ...
-* * potential session to relate: eury-mia-mentorship-preparer-jamai-261111 and gmusic-tunnel-preparer-jamai-261111
-
 
