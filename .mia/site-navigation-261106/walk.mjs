@@ -1,6 +1,7 @@
 // Walks the site's navigation as a visitor, a person with grants and an admin, wide and on a phone,
 // dark and light, and checks that every destination a viewer is offered lets them in.
 //
+//   Admin: MIADI_PERSON_TOKEN (Guillaume, account mia). EH_TOKEN in /src/.env.miadi-260919 names nobody since 2026-11-13.
 //   set -a; . /src/.env.miadi-260919; set +a
 //   MIADI_BASE=http://127.0.0.1:3399 SHOTS=.mia/site-navigation-261106/shots node .mia/site-navigation-261106/walk.mjs [--doors]
 //
@@ -15,7 +16,7 @@ const VIEWERS = [
   { name: "visitor", token: null },
   { name: "person", token: process.env.MIADI_ACCOUNT_TOKEN },
   { name: "reader", token: process.env.READER_TOKEN },
-  { name: "admin", token: process.env.EH_TOKEN },
+  { name: "admin", token: process.env.MIADI_PERSON_TOKEN ?? process.env.EH_TOKEN },
 ]
 const REFUSED = /For admins|is for the people who run|is for admins|Sign in to|needs a role|has no API access|Forbidden|reader token, or a person holding|My Research belongs to a person|is for people signed in/i
 

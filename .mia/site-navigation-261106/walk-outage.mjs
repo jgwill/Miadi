@@ -24,7 +24,7 @@ try {
     context.setDefaultTimeout(120000)
     await context.addInitScript(() => localStorage.setItem("theme", "dark"))
     // A cookie is not bound to a port, so signing in on the healthy server signs this browser in on both.
-    const login = await context.request.post(`${HEALTHY}/api/identity/login`, { data: { token: process.env.EH_TOKEN } })
+    const login = await context.request.post(`${HEALTHY}/api/identity/login`, { data: { token: process.env.MIADI_PERSON_TOKEN ?? process.env.EH_TOKEN } })
     if (!login.ok()) throw new Error(`could not sign in: ${login.status()}`)
 
     const page = await context.newPage()
