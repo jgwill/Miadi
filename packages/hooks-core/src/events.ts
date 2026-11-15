@@ -51,7 +51,8 @@ export const CANONICAL_EVENTS = [
   "review.created",
   "review.transcript.stored",
   "review.transcript.held",
-  "review.transcript.failed"
+  "review.transcript.failed",
+  "mail.received"
 ] as const;
 
 export type CanonicalEvent = (typeof CANONICAL_EVENTS)[number];

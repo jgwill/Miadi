@@ -219,3 +219,154 @@ export function buildReviewTranscriptEvent(input: {
     idempotency_key: deriveServiceIdempotencyKey({ service, event: input.event, subject: `${p.review.id.toLowerCase()}:${p.job}:${distinct}` }),
   };
 }
+
+// ── mail.received: an email arrived in a mailbox the factory reads (jgwill/Miadi#1024) ───────────────────
+//
+// The fact is the arrival. It carries who wrote, the subject, the ids that name the message and its thread,
+// and the names of the attachments. It never carries the body: the body stays in the mailbox, and a
+// subscriber that was prepared to copy it reads it there, by `uid`. Whether the sender is who the From line
+// says is not checked here (jgwill/Miadi#1015), so nothing may start an agent on this fact alone.
+//
+// The watcher that reads the mailbox is the producer. What it hands over is its native event, normalized
+// here like the review service's body: every field is bounded, and the key and the trace are derived.
+
+export const MAIL_SERVICE = "factory-mail";
+export const MAIL_RECEIVED_EVENT = "mail.received" as const;
+export const MAIL_EVENTS = [MAIL_RECEIVED_EVENT] as const;
+export type MailEvent = (typeof MAIL_EVENTS)[number];
+
+const ADDRESS = /^[^\s@<>"',;:\\()[\]]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$/;
+/** A Message-ID as a header holds it: one token in angle brackets. */
+const MESSAGE_ID = /^<[^\s<>]{1,900}>$/;
+const THREAD_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const MAX_REFERENCES = 60;
+const MAX_ATTACHMENTS = 50;
+
+export type MailReceivedPayload = {
+  /** The mailbox the message arrived in. */
+  mailbox: string;
+  /** The mailbox's own number for the message, which a reader fetches it by. */
+  uid: number;
+  message_id?: string;
+  thread: {
+    /** The mailbox's own id for the conversation, when it gives one. */
+    id?: string;
+    in_reply_to?: string;
+    /** The messages this one answers, oldest first, as its References header lists them. */
+    references: string[];
+  };
+  from: { address: string; name?: string };
+  subject: string;
+  /** The date the message says it was sent. */
+  sent_at?: string;
+  /** File names only. The files stay in the mailbox. */
+  attachments: string[];
+};
+
+/** One line of plain text: control characters removed, spaces collapsed, cut at `max`. */
+function oneLine(value: unknown, max: number): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function messageId(value: unknown): string | undefined {
+  return typeof value === "string" && MESSAGE_ID.test(value.trim()) ? value.trim() : undefined;
+}
+
+/** The trace every event about one conversation shares: the thread when the mailbox names it, else its first message. */
+export function mailTraceId(parts: { thread_id?: string; root?: string }): string {
+  if (parts.thread_id) return `mail-thread:${parts.thread_id}`;
+  return `mail-message:${createHash("sha256").update(parts.root ?? "").digest("hex").slice(0, 32)}`;
+}
+
+/**
+ * A watcher's native `mail.received`, normalized into the canonical envelope, or the reason it is refused.
+ * A body, if the watcher sent one, is dropped: the payload is built from the named fields only.
+ */
+export function normalizeMailEvent(
+  native: unknown,
+  ctx: { received_at: string; captured_by?: string },
+): { envelope: HookEventEnvelope } | { error: string } {
+  const r = native as Record<string, unknown> | null;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return { error: "the event must be a JSON object" };
+  if (r.event !== MAIL_RECEIVED_EVENT) return { error: `event must be ${MAIL_RECEIVED_EVENT}` };
+  const mailbox = typeof r.mailbox === "string" ? r.mailbox.trim().toLowerCase() : "";
+  if (!ADDRESS.test(mailbox)) return { error: "mailbox must be the address of the mailbox the message arrived in" };
+  if (typeof r.uid !== "number" || !Number.isSafeInteger(r.uid) || r.uid < 1) return { error: "uid must be the mailbox's number for the message, a positive integer" };
+  const from = (r.from ?? {}) as Record<string, unknown>;
+  const address = typeof from.address === "string" ? from.address.trim().toLowerCase() : "";
+  if (!ADDRESS.test(address)) return { error: "from.address must be the sender's address" };
+  const name = oneLine(from.name, 120);
+  const id = messageId(r.message_id);
+  const inReplyTo = messageId(r.in_reply_to);
+  const listed = (Array.isArray(r.references) ? r.references : []).flatMap((v) => messageId(v) ?? []);
+  // A long thread keeps its first message and its most recent ones.
+  const references = listed.length > MAX_REFERENCES ? [listed[0], ...listed.slice(-(MAX_REFERENCES - 1))] : listed;
+  const threadId = typeof r.thread_id === "string" && THREAD_ID.test(r.thread_id) ? r.thread_id : undefined;
+  const sent = isoDate(r.sent_at);
+  const attachments = [
+    ...new Set(
+      (Array.isArray(r.attachments) ? r.attachments : [])
+        .map((v) => oneLine(typeof v === "string" ? v.split(/[\\/]/).pop() : "", 200))
+        .filter((v) => v && v !== "." && v !== ".."),
+    ),
+  ].slice(0, MAX_ATTACHMENTS);
+  const payload: MailReceivedPayload = {
+    mailbox,
+    uid: r.uid,
+    ...(id ? { message_id: id } : {}),
+    thread: { ...(threadId ? { id: threadId } : {}), ...(inReplyTo ? { in_reply_to: inReplyTo } : {}), references },
+    from: { address, ...(name ? { name } : {}) },
+    subject: oneLine(r.subject, 300),
+    ...(sent ? { sent_at: sent } : {}),
+    attachments,
+  };
+  return {
+    envelope: {
+      id: randomUUID(),
+      schema_version: SCHEMA_VERSION,
+      source: { kind: "service", service: MAIL_SERVICE },
+      native_event: MAIL_RECEIVED_EVENT,
+      canonical_event: MAIL_RECEIVED_EVENT,
+      trace_id: mailTraceId({ thread_id: threadId, root: references[0] ?? inReplyTo ?? id ?? `${mailbox}:${r.uid}` }),
+      captured_at: ctx.received_at,
+      captured_by: ctx.captured_by ?? MAIL_SERVICE,
+      payload,
+      // The fact is one message in one mailbox: the mailbox's number for it, with the id the message gives itself.
+      idempotency_key: deriveServiceIdempotencyKey({ service: MAIL_SERVICE, event: MAIL_RECEIVED_EVENT, subject: `${mailbox}:${r.uid}:${id ?? ""}` }),
+    },
+  };
+}
+
+/** The `mail.received` envelope, built by the watcher. It throws with the reason instead of building an invalid one. */
+export function buildMailReceivedEvent(input: {
+  mailbox: string;
+  uid: number;
+  message_id?: string;
+  in_reply_to?: string;
+  references?: string[];
+  thread_id?: string;
+  from: { address: string; name?: string };
+  subject?: string;
+  sent_at?: string;
+  attachments?: string[];
+  captured_at?: string;
+  captured_by?: string;
+}): HookEventEnvelope {
+  const { captured_at, captured_by, ...native } = input;
+  const out = normalizeMailEvent({ event: MAIL_RECEIVED_EVENT, ...native }, { received_at: captured_at ?? new Date().toISOString(), captured_by });
+  if ("error" in out) throw new Error(`mail.received: ${out.error}`);
+  return out.envelope;
+}
+
+/** A `mail.received` envelope's payload, or null when the envelope is not one. */
+export function mailReceivedOf(envelope: HookEventEnvelope): MailReceivedPayload | null {
+  const source = envelope.source;
+  if (envelope.schema_version !== SCHEMA_VERSION || envelope.canonical_event !== MAIL_RECEIVED_EVENT) return null;
+  if (source.kind !== "service" || source.service !== MAIL_SERVICE) return null;
+  const p = envelope.payload as MailReceivedPayload | null;
+  if (!p || typeof p.mailbox !== "string" || typeof p.uid !== "number" || !Number.isSafeInteger(p.uid) || p.uid < 1) return null;
+  if (!p.from || typeof p.from.address !== "string" || !ADDRESS.test(p.from.address)) return null;
+  if (!p.thread || !Array.isArray(p.thread.references) || !Array.isArray(p.attachments)) return null;
+  return p;
+}

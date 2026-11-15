@@ -64,6 +64,9 @@ jgwill/Miadi#685.
 - The Hermes routing mirrors the upgraded Hermes `lib.sh` (platform extraction +
   `hermes_write_session_index`), so the TS normalizer and the shell hooks stay aligned for
   dual-run.
+- `mail.received` (0.6.1, jgwill/Miadi#1024): an arriving email as a service event, beside
+  `review.created` (jgwill/Miadi#995). The watcher is `skills/miadi-factory-mail/scripts/mail_events.mjs`;
+  the sender's authentication is jgwill/Miadi#1015.
 - The git safety veto is the TypeScript port of the Miadi git command validator.
 - Consumers: miadisabelle/gmtermux, `@miadi/plan-insight`, `@miadi/hermes-conductor`,
   `@miadi/hooks-interpreter`, `@miadi/hooks-gateway`.

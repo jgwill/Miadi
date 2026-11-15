@@ -49,7 +49,17 @@ export {
   type ReviewEvent,
   type ReviewTranscriptEvent,
   type ReviewCreatedPayload,
-  type ReviewTranscriptPayload
+  type ReviewTranscriptPayload,
+  // mail.received: an email arrived in a mailbox the factory reads (jgwill/Miadi#1024)
+  MAIL_SERVICE,
+  MAIL_RECEIVED_EVENT,
+  MAIL_EVENTS,
+  mailTraceId,
+  normalizeMailEvent,
+  buildMailReceivedEvent,
+  mailReceivedOf,
+  type MailEvent,
+  type MailReceivedPayload
 } from "./service-events";
 
 // Dependency wait contracts
