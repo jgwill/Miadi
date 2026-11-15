@@ -18,6 +18,10 @@ export async function requireApiAccess(request, options = {}) {
   return null
 }
 
+export async function mayWrite(request) {
+  return writer(request) || person(request)?.tier === "write"
+}
+
 export async function isWriterRequest(request) {
   return writer(request) || person(request)?.tier === "write"
 }

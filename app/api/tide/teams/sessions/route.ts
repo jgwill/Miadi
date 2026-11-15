@@ -1,6 +1,6 @@
 import { hostname } from "node:os"
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
-import { isWriterRequest, personAccess, requireApiAccess } from "@/lib/api-access"
+import { isWriterRequest, mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
 import { assignTeams, loadTeams, recordTeamChange, type TeamAssignment } from "@/lib/factory-teams"
 import { factoryDir } from "@/lib/factory-review-ready"
 import { identityOf, may } from "@/lib/identity"
@@ -8,7 +8,8 @@ import { notHeld } from "@/lib/tide-annotate-access"
 import { teamActorOf } from "@/lib/tide-team-actor"
 import { seesPrepared } from "@/lib/tide-prepared"
 import { markPreparedStarted, preparedDir, readPrepared } from "@/lib/tide-prepared-store"
-import { launchWithModel, parseTeamSessionBody, teamFolders } from "@/lib/tide-team-session"
+import { teamHistory, teamPlaces } from "@/lib/tide-start-places"
+import { launchWithModel, parseTeamSessionBody } from "@/lib/tide-team-session"
 import { sessionTeams, startTeamSession, teamStartChoices, TideError } from "@miadi/tide"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -18,9 +19,11 @@ export const runtime = "nodejs"
 /**
  * Start a session on a team from the cockpit (jgwill/Miadi#936).
  *
- * GET answers what a start is chosen from: each team with its own words and the folders it works
- * in (its list's, then those of its live sessions), what this host may launch, and the host.
- * Gate: the reader tier, as /api/tide/teams.
+ * GET answers what a start is chosen from: each team with its own words and the places it works
+ * in (lib/tide-start-places.ts: its own folders, then those of its live sessions, then, for a
+ * viewer who may write, those its sessions started in before), each named by its repository, what
+ * this host may launch, and the host. `folders` is the same list as paths, and its first is what
+ * the form is filled with. Gate: the reader tier, as /api/tide/teams.
  *
  * POST takes { team, session, cwd, launch, model, remote, prompt } as JSON and answers `mct new`'s plan: `ready`
  * with its `fingerprint`, or `refused` with its `reason`. The page shows the plan, and the same
@@ -62,12 +65,15 @@ export async function GET(req: NextRequest) {
     const catalog = loadTeams()
     const assigned = assignTeams(catalog, live)
     const liveOn = (id: string) => live.filter((s) => assigned[s.session]?.id === id)
+    // Where sessions started before stays on the host for a reader who may not write (jgwill/Miadi#769, A5).
+    const history = (await mayWrite(req)) ? teamHistory() : undefined
+    const placesOf = (t: { id: string; folders: string[] }) => teamPlaces(t, liveOn(t.id).flatMap((s) => (s.cwd ? [s.cwd] : [])), { history, checkout: process.cwd() })
     return json({
       file: choices.file,
       error: choices.error,
       host: hostname(),
       launches: choices.launches,
-      teams: choices.teams.map((t) => ({
+      teams: choices.teams.map((t) => ({ t, places: placesOf(t) })).map(({ t, places }) => ({
         id: t.id,
         name: t.name,
         level: t.level,
@@ -75,7 +81,8 @@ export async function GET(req: NextRequest) {
         agent_lead: t.agent_lead,
         summary: t.summary,
         live: liveOn(t.id).length,
-        folders: teamFolders(t.folders, liveOn(t.id).flatMap((s) => (s.cwd ? [s.cwd] : [])), process.cwd()),
+        folders: places.map((p) => p.folder),
+        places,
       })),
     })
   } catch (err) {
