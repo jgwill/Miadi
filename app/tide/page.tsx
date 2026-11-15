@@ -684,6 +684,8 @@ export default function TideLivePage() {
   // What the left column shows, in the URL beside the open pane (lib/tide-view-url.ts).
   const [tab, setTab] = useState<CockpitTab>("panes")
   const [newTeam, setNewTeam] = useState<string | null>(null)
+  // The prepared session the New session part is filled from (jgwill/Miadi#1022): its id, never its prompt.
+  const [newPrepared, setNewPrepared] = useState<string | null>(null)
   const [draftCount, setDraftCount] = useState<number | null>(null)
   // Drafts armed to send at a moment. With the card behind a tab, the tab has to say so.
   const [draftsArmed, setDraftsArmed] = useState(0)
@@ -709,6 +711,7 @@ export default function TideLivePage() {
     const linked = readCockpitTab(new URLSearchParams(window.location.search))
     setTab(linked.tab)
     setNewTeam(linked.team)
+    setNewPrepared(linked.prepared)
   }, [])
   useVisibleViewport(selected !== null)
   useDetailFit(selected !== null)
@@ -879,10 +882,10 @@ export default function TideLivePage() {
   // until the incoming link has been applied, or it would be stripped unread.
   // History.prototype is called directly: Next wraps history.replaceState with a
   // second native call, and WebKit throws past 100 calls in 10s.
-  const urlInputs = useRef({ selected, steerApplied, tab, newTeam })
-  urlInputs.current = { selected, steerApplied, tab, newTeam }
+  const urlInputs = useRef({ selected, steerApplied, tab, newTeam, newPrepared })
+  urlInputs.current = { selected, steerApplied, tab, newTeam, newPrepared }
   const writeUrl = useCallback(() => {
-    const { selected, steerApplied, tab, newTeam } = urlInputs.current
+    const { selected, steerApplied, tab, newTeam, newPrepared } = urlInputs.current
     if (!steerApplied) return
     const url = new URL(window.location.href)
     const q = url.searchParams
@@ -899,7 +902,7 @@ export default function TideLivePage() {
       if (selected.pane.label) q.set("label", selected.pane.label)
     }
     writeInspectorView(q, selected ? paneView.current : EMPTY_VIEW)
-    writeCockpitTab(q, tab, newTeam)
+    writeCockpitTab(q, tab, newTeam, newPrepared)
     // `from` names the voice message that linked here; it stops being true
     // once a different pane is open, or none.
     if (!selected || q.get("pane") !== linkedPane) q.delete("from")
@@ -907,7 +910,7 @@ export default function TideLivePage() {
     q.delete("fresh")
     if (q.toString() !== before) History.prototype.replaceState.call(window.history, window.history.state, "", url)
   }, [])
-  useEffect(() => { writeUrl() }, [selected, steerApplied, tab, newTeam, writeUrl])
+  useEffect(() => { writeUrl() }, [selected, steerApplied, tab, newTeam, newPrepared, writeUrl])
   const onPaneView = useCallback((view: InspectorView) => {
     paneView.current = view
     writeUrl()
@@ -1265,7 +1268,7 @@ export default function TideLivePage() {
           <DraftsCard active={tab === "drafts"} reload={draftsReload} onCount={onDraftCount} />
 
           {/* A session on a team, started from here (jgwill/Miadi#936). */}
-          <TeamStart active={tab === "new"} team={newTeam} onTeam={setNewTeam} />
+          <TeamStart active={tab === "new"} team={newTeam} onTeam={setNewTeam} prepared={newPrepared} onPrepared={setNewPrepared} />
 
           {/* Kept mounted when another tab shows: a few hundred panes are slow to draw again in WebKit. */}
           <div id="tide-panel-panes" role="tabpanel" aria-labelledby="tide-tab-panes" hidden={tab !== "panes"}>

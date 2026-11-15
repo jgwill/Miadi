@@ -6,19 +6,30 @@
  * POST /api/tide/teams/sessions, which never takes a command line. The plan is asked for as the
  * fields change, and Start sends the fingerprint of the plan on screen, so what was read is what
  * starts. A session name ends in the minute, as `mctdraft` leaves it.
+ *
+ * A prepared session (jgwill/Miadi#1022) fills the form: the ones that wait for the person
+ * looking are listed first, and /tide?view=new&prepared=<id> opens one. Every field stays the
+ * person's to change, and the start is the same start. On a phone the folder, the agent, the
+ * model and Remote Control fold into one row of facts, so the name, the prompt and the plan are
+ * read on one screen above Start.
  */
 
 import Link from "next/link"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
   AppWindow,
+  ArrowDownToLine,
   ArrowUpRight,
+  Ban,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   ChevronsUpDown,
+  CircleCheck,
   CircleDashed,
   CircleDot,
   CircleSlash,
+  Cpu,
   FolderOpen,
   LoaderCircle,
   MessageSquareText,
@@ -26,16 +37,20 @@ import {
   RefreshCw,
   RotateCw,
   ShieldAlert,
+  SlidersHorizontal,
   Smartphone,
   SquareTerminal,
   Terminal,
   ToggleLeft,
   ToggleRight,
+  Trash2,
   TriangleAlert,
+  X,
   type LucideIcon,
 } from "lucide-react"
 import type { TeamSessionAnswer } from "@miadi/tide"
-import { EMPTY_START, retargetStart, sessionMinute, startedHref, withMinute, type StartValues } from "@/lib/tide-team-session"
+import { actorName, startValuesOf, type PreparedRow, type PreparedSession } from "@/lib/tide-prepared"
+import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, retargetStart, sessionMinute, startedHref, withMinute, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
 import { useTideIdentity } from "./use-tide-identity"
 import { mountedPath } from "@/lib/public-mount"
@@ -59,7 +74,27 @@ interface StartChoices {
   launches: { launch: string; bypass: boolean }[]
 }
 
-const SHELL = "__shell__"
+const SHELL = SHELL_ALONE
+
+/** A prepared session as the list gives it, with whether the person looking may withdraw it. */
+type WaitingRow = PreparedRow & { may_withdraw?: boolean }
+
+/** What the link's prepared session turned out to be. */
+type Opened =
+  | null
+  | { kind: "reading"; id: string }
+  | { kind: "ready"; id: string; record: PreparedSession }
+  | { kind: "gone"; id: string; row: PreparedRow }
+  | { kind: "sign-in"; id: string }
+  | { kind: "not-shown"; id: string }
+  | { kind: "failed"; id: string; error: string }
+
+/** A day and a minute in the reader's clock: "Nov 14, 22:51". */
+function when(iso: string | undefined): string {
+  const at = iso ? new Date(iso) : null
+  if (!at || Number.isNaN(at.getTime())) return ""
+  return at.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+}
 const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true, style: { flex: "0 0 auto" } } as const
 
 export const TEAM_START_CSS = `
@@ -75,6 +110,7 @@ export const TEAM_START_CSS = `
 .tide-new__end { color: #959595; flex: 0 0 auto; }
 .tide-new__caret { margin-right: 8px; pointer-events: none; }
 .tide-new__fields { display: flex; flex-direction: column; gap: 10px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.tide-new__fields[hidden] { display: none; }
 .tide-new__retry { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 34px; padding: 0 10px; border: 1px solid #404040; border-radius: 8px; color: #d0d0d0; font: inherit; font-size: 12.5px; cursor: pointer; }
 /* The chosen team and what opens under it are one card, its border gold. */
 .tide-new__chosen { border: 1px solid #d4a843; border-radius: 10px; }
@@ -112,6 +148,28 @@ export const TEAM_START_CSS = `
 .tide-new__start:disabled { background: #2a2a2a; border-color: #404040; color: #959595; cursor: default; opacity: 1; }
 .tide-new__lines { display: flex; flex-direction: column; gap: 6px; }
 .tide-new__guide { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 34px; padding: 0 8px; border-radius: 8px; font-size: 12px; color: #d4a843; text-decoration: none; }
+/* Prepared sessions: one row each, the row that fills the form in gold. */
+.tide-new__waiting { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.tide-new__pcard { border: 1px solid #404040; border-radius: 10px; overflow: hidden; }
+.tide-new__pcard[data-open="true"] { border-color: #d4a843; }
+.tide-new__prow { display: flex; align-items: stretch; gap: 2px; min-height: 40px; padding: 3px; }
+.tide-new__pmain { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 3px 7px; border: 0; border-radius: 8px; color: #d0d0d0; font: inherit; text-align: left; cursor: pointer; }
+.tide-new__pstate { color: #959595; }
+.tide-new__pwho { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tide-new__pname { font-family: monospace; font-size: 12.5px; color: #f9f9f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tide-new__pfacts { font-family: monospace; font-size: 11px; color: #959595; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tide-new__pnote { font-size: 12px; color: #d0d0d0; line-height: 1.4; overflow-wrap: anywhere; }
+.tide-new__pgo { color: #d4a843; }
+.tide-new__icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 34px; min-height: 34px; border: 0; border-radius: 8px; color: #959595; cursor: pointer; }
+.tide-new__act { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px 11px; border-top: 1px solid #404040; background: #1c1c1c; }
+.tide-new__choices { display: flex; align-items: center; gap: 6px; }
+/* The record the form was filled from, above its fields. */
+.tide-new__from { display: grid; grid-template-columns: 18px minmax(0, 1fr) 34px; column-gap: 8px; align-items: start; padding-bottom: 10px; border-bottom: 1px solid #404040; color: #959595; }
+.tide-new__from > svg { margin-top: 2px; }
+.tide-new__from-who { font-size: 12px; color: #959595; }
+/* The fields a person seldom changes, folded into their facts. */
+.tide-new__more { display: grid; grid-template-columns: 18px minmax(0, 1fr) 18px; column-gap: 8px; align-items: center; width: 100%; min-height: 40px; padding: 4px 8px 4px 0; border: 0; border-radius: 8px; color: #959595; font: inherit; text-align: left; cursor: pointer; }
+.tide-new__more-facts { font-family: monospace; font-size: 12px; color: #d0d0d0; line-height: 1.45; overflow-wrap: anywhere; }
 .tide-new__spin { animation: tide-new-spin 1s linear infinite; }
 @keyframes tide-new-spin { to { transform: rotate(360deg) } }
 @media (prefers-reduced-motion: reduce) { .tide-new__spin { animation: none } }
@@ -119,6 +177,9 @@ export const TEAM_START_CSS = `
 @media (max-width: 760px) {
   .tide-new__input, .tide-new__select, .tide-new__area { font-size: 16px; }
   .tide-new__level { display: none; }
+  /* Start beside its warning: a bar half as tall leaves the plan in view. */
+  .tide-new__go { flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 10px; }
+  .tide-new__go .tide-new__line { font-size: 12px; line-height: 1.35; }
 }
 `
 
@@ -143,10 +204,28 @@ function Field({ icon: Icon, label, htmlFor, children }: { icon: LucideIcon; lab
   )
 }
 
-export function TeamStart({ active, team, onTeam }: { active: boolean; team: string | null; onTeam: (team: string | null) => void }) {
+export function TeamStart({
+  active,
+  team,
+  onTeam,
+  prepared = null,
+  onPrepared,
+}: {
+  active: boolean
+  team: string | null
+  onTeam: (team: string | null) => void
+  /** The id of the prepared session the link names, or null. */
+  prepared?: string | null
+  onPrepared?: (id: string | null) => void
+}) {
   const identity = useTideIdentity()
   const [choices, setChoices] = useState<StartChoices | null>(null)
   const [fault, setFault] = useState<string | null>(null)
+  const [waiting, setWaiting] = useState<WaitingRow[]>([])
+  const [listRead, setListRead] = useState(0)
+  const [opened, setOpened] = useState<Opened>(null)
+  // The record that last filled the form: read once, so a return to the tab keeps what was changed since.
+  const filled = useRef<string | null>(null)
 
   // Read when the tab first opens, and again each time it comes back, for the live counts.
   useEffect(() => {
@@ -168,10 +247,67 @@ export function TeamStart({ active, team, onTeam }: { active: boolean; team: str
     }
   }, [active])
 
+  // The prepared sessions that wait for the person looking. Nobody signed in is shown none.
+  useEffect(() => {
+    if (!active) return
+    let live = true
+    fetch("/api/tide/prepared", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (live && Array.isArray(body?.prepared)) setWaiting(body.prepared as WaitingRow[])
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [active, listRead])
+
   const chosen = choices?.teams.find((t) => t.id === team) ?? null
 
   // Held here, not in the form: looking at another team must not drop what was typed.
   const [values, setValues] = useState<StartValues>(EMPTY_START)
+
+  // The link's prepared session is read once per id, whether or not the teams could be read.
+  const fetched = useRef<string | null>(null)
+  useEffect(() => {
+    if (!prepared) {
+      fetched.current = null
+      filled.current = null
+      setOpened(null)
+      return
+    }
+    if (!active || fetched.current === prepared) return
+    let live = true
+    setOpened({ kind: "reading", id: prepared })
+    fetch(`/api/tide/prepared/${prepared}`, { cache: "no-store" })
+      .then(async (r) => {
+        const body = await r.json().catch(() => null)
+        if (!live) return
+        fetched.current = prepared
+        if (r.status === 401) return setOpened({ kind: "sign-in", id: prepared })
+        if (r.status === 404) return setOpened({ kind: "not-shown", id: prepared })
+        const record = body?.prepared as PreparedSession | undefined
+        if (!r.ok || !record) return setOpened({ kind: "failed", id: prepared, error: body?.error ?? body?.message ?? `the prepared session answered ${r.status}` })
+        if (record.state !== "waiting") return setOpened({ kind: "gone", id: prepared, row: record as unknown as PreparedRow })
+        setOpened({ kind: "ready", id: prepared, record })
+      })
+      .catch((e) => live && setOpened({ kind: "failed", id: prepared, error: e instanceof Error ? e.message : "the prepared session could not be read" }))
+    return () => {
+      live = false
+    }
+  }, [active, prepared])
+
+  // It fills the form once, when the host's launchers are known. What the person changes after stays.
+  useEffect(() => {
+    if (opened?.kind !== "ready" || !choices || filled.current === opened.id) return
+    filled.current = opened.id
+    setValues(startValuesOf(opened.record, choices.launches.map((l) => l.launch)))
+    onTeam(opened.record.team)
+    // `onTeam` is the page's setter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened, choices])
+
+  const from = opened?.kind === "ready" ? opened.record : null
   useEffect(() => {
     if (chosen) setValues((v) => (v.team === chosen.id ? v : retargetStart(v, chosen)))
     // The team, not the object: its live counts change on each read.
@@ -183,6 +319,53 @@ export function TeamStart({ active, team, onTeam }: { active: boolean; team: str
       {fault && <Line icon={TriangleAlert} warn>{fault}</Line>}
       {!choices && !fault && <Line icon={LoaderCircle} spin>Reading the teams…</Line>}
       {choices?.error && <Line icon={TriangleAlert} warn>This host has no teams list ({choices.error}).</Line>}
+
+      {waiting.length > 0 && (
+        <div className="tide-new__waiting" role="group" aria-label="Prepared sessions that wait for you">
+          <div className="tide-new__ask">Prepared for you</div>
+          {waiting.map((row) => (
+            <WaitingItem
+              key={row.id}
+              row={row}
+              open={from?.id === row.id}
+              onOpen={() => onPrepared?.(row.id)}
+              onWithdrawn={() => {
+                if (prepared === row.id) onPrepared?.(null)
+                setListRead((n) => n + 1)
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {opened?.kind === "reading" && <Line icon={LoaderCircle} spin>Reading the prepared session…</Line>}
+      {opened?.kind === "not-shown" && <Line icon={CircleSlash} warn>No prepared session with this link is shown to you.</Line>}
+      {opened?.kind === "failed" && <Line icon={TriangleAlert} warn>{opened.error}</Line>}
+      {opened?.kind === "sign-in" && (
+        <>
+          <Line icon={CircleSlash} warn>A prepared session is shown to a signed-in person.</Line>
+          <a className="tide-new__open miadi-press" href={mountedPath("/me")}>
+            <ArrowUpRight {...ICON} />
+            Sign in, then open this link again
+          </a>
+        </>
+      )}
+      {opened?.kind === "gone" && opened.row.state === "started" && opened.row.started && (
+        <>
+          <Line icon={CircleCheck}>
+            This prepared session was started as <span className="tide-new__mono">{opened.row.started.session}</span> by {actorName(opened.row.started.by)}, {when(opened.row.started.at)}.
+          </Line>
+          <a className="tide-new__open miadi-press" href={mountedPath(startedHref(opened.row.started.session, opened.row.started.pane))}>
+            <SquareTerminal {...ICON} />
+            Open {opened.row.started.session} in the cockpit
+          </a>
+        </>
+      )}
+      {opened?.kind === "gone" && opened.row.state === "withdrawn" && (
+        <Line icon={Ban}>
+          This prepared session was withdrawn{opened.row.withdrawn ? ` by ${actorName(opened.row.withdrawn.by)}, ${when(opened.row.withdrawn.at)}` : ""}.
+        </Line>
+      )}
 
       {choices && !chosen && (
         <>
@@ -218,7 +401,17 @@ export function TeamStart({ active, team, onTeam }: { active: boolean; team: str
             <ChevronsUpDown {...ICON} className="tide-new__end" />
           </button>
           {values.team === chosen.id && (
-            <StartForm key={chosen.id} team={chosen} choices={choices} mayStart={!identity.loaded || identity.may("tide_submit")} active={active} values={values} onValues={setValues} />
+            <StartForm
+              key={`${chosen.id}:${from?.id ?? ""}`}
+              team={chosen}
+              choices={choices}
+              mayStart={!identity.loaded || identity.may("tide_submit")}
+              active={active}
+              values={values}
+              onValues={setValues}
+              from={from}
+              onLeave={() => onPrepared?.(null)}
+            />
           )}
         </div>
       )}
@@ -233,7 +426,106 @@ export function TeamStart({ active, team, onTeam }: { active: boolean; team: str
 
 type Step = { kind: "idle" } | { kind: "planning"; plan?: TeamSessionAnswer } | { kind: "plan"; plan: TeamSessionAnswer; changed?: boolean } | { kind: "starting"; plan: TeamSessionAnswer } | { kind: "opening"; session: string } | { kind: "failed"; error: string; plan?: TeamSessionAnswer }
 
-function StartForm({ team, choices, mayStart, active, values, onValues }: { team: StartTeam; choices: StartChoices; mayStart: boolean; active: boolean; values: StartValues; onValues: (update: (v: StartValues) => StartValues) => void }) {
+/** One prepared session that waits: its row fills the form, and whoever may withdraws it after reading what that does. */
+function WaitingItem({ row, open, onOpen, onWithdrawn }: { row: WaitingRow; open: boolean; onOpen: () => void; onWithdrawn: () => void }) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function withdraw() {
+    setBusy(true)
+    setError(null)
+    try {
+      const r = await fetch(`/api/tide/prepared/${row.id}`, { method: "DELETE" })
+      const body = await r.json().catch(() => null)
+      if (!r.ok) return setError(body?.error ?? body?.message ?? `the withdrawal answered ${r.status}`)
+      onWithdrawn()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "could not reach the portal")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="tide-new__pcard" data-open={open || asking ? "true" : undefined}>
+      <div className="tide-new__prow miadi-row">
+        <button
+          type="button"
+          className="tide-new__pmain miadi-press"
+          aria-current={open ? "true" : undefined}
+          title={open ? "It fills the form below" : "Fill the form below with it. Nothing starts."}
+          aria-label={`${row.session} on ${row.team}, prepared by ${actorName(row.prepared_by)}: ${open ? "it fills the form below" : "fill the form below with it, nothing starts"}`}
+          onClick={() => {
+            if (!open) onOpen()
+          }}
+        >
+          <CircleDashed {...ICON} className="tide-new__pstate" />
+          <span className="tide-new__pwho">
+            <span className="tide-new__pname">{row.session}</span>
+            <span className="tide-new__pfacts miadi-facts">
+              <span>{row.team}</span>
+              <span>{actorName(row.prepared_by)}</span>
+              <span>{when(row.created_at)}</span>
+            </span>
+          </span>
+          <ArrowDownToLine {...ICON} className="tide-new__pgo" />
+        </button>
+        {row.may_withdraw && (
+          <button
+            type="button"
+            className="tide-new__icon miadi-press"
+            aria-expanded={asking}
+            aria-label={asking ? `Keep ${row.session}` : `Withdraw ${row.session}`}
+            title="Withdraw: choose this and read what it does"
+            onClick={() => setAsking((a) => !a)}
+          >
+            <Trash2 {...ICON} />
+          </button>
+        )}
+      </div>
+      {asking && (
+        <div className="tide-new__act">
+          <Line icon={Trash2}>
+            Withdraw <span className="tide-new__mono">{row.session}</span>: it leaves this list for everyone it is shown to.
+          </Line>
+          <Line icon={CircleCheck}>Its record is kept and says who withdrew it. Nothing is deleted.</Line>
+          {error && <Line icon={TriangleAlert} warn>{error}</Line>}
+          <div className="tide-new__choices">
+            <button type="button" className="tide-new__start miadi-press" disabled={busy} onClick={() => void withdraw()} aria-label={`Withdraw ${row.session}: it leaves the list`}>
+              {busy ? <LoaderCircle {...ICON} className="tide-new__spin" /> : <Trash2 {...ICON} />}
+              Withdraw
+            </button>
+            <button type="button" className="tide-new__icon miadi-press" disabled={busy} onClick={() => setAsking(false)} aria-label="Keep it" title="Keep it">
+              <X {...ICON} />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function StartForm({
+  team,
+  choices,
+  mayStart,
+  active,
+  values,
+  onValues,
+  from,
+  onLeave,
+}: {
+  team: StartTeam
+  choices: StartChoices
+  mayStart: boolean
+  active: boolean
+  values: StartValues
+  onValues: (update: (v: StartValues) => StartValues) => void
+  /** The prepared session the form was filled from, or null. */
+  from: PreparedSession | null
+  onLeave: () => void
+}) {
   const prefix = `${team.id.toLowerCase()}-`
   // Fixed when the form opens: a name that moved with the clock would change the plan on screen.
   const [minute] = useState(() => sessionMinute())
@@ -242,6 +534,9 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
   const set = (patch: Partial<StartValues>) => onValues((v) => ({ ...v, ...patch }))
   const [step, setStep] = useState<Step>({ kind: "idle" })
   const [readAgain, setReadAgain] = useState(0)
+  // The folder, the agent, the model and Remote Control: open on a wide screen for a session typed by hand,
+  // folded into their facts on a phone and for a prepared session, whose reader is there for the name, the prompt and the plan.
+  const [more, setMore] = useState(() => !from && typeof window !== "undefined" && !window.matchMedia("(max-width: 760px)").matches)
   const nameBox = useRef<HTMLInputElement>(null)
   const folderBox = useRef<HTMLInputElement>(null)
   const promptBox = useRef<HTMLTextAreaElement>(null)
@@ -250,7 +545,8 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
   const named = typed.trim().replace(/-+$/, "") !== prefix.replace(/-+$/, "") && typed.trim() !== ""
   const session = named ? withMinute(typed, minute) : ""
   const agent = launch === SHELL ? null : launch
-  const body = { team: team.id, session, cwd: folder.trim(), launch: agent, remote: agent !== null && remote, prompt: agent !== null && prompt.trim() ? prompt : null }
+  const model = agent !== null && SESSION_MODELS.some((m) => m.id === values.model) ? values.model : null
+  const body = { team: team.id, session, cwd: folder.trim(), launch: agent, model, remote: agent !== null && remote, prompt: agent !== null && prompt.trim() ? prompt : null }
   const key = JSON.stringify(body)
   const ready = Boolean(session && body.cwd)
 
@@ -289,7 +585,7 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
 
   async function start(plan: TeamSessionAnswer) {
     setStep({ kind: "starting", plan })
-    const next = await askPlan({ ...body, run: true, expect: plan.fingerprint })
+    const next = await askPlan({ ...body, run: true, expect: plan.fingerprint, ...(from ? { prepared: from.id } : {}) })
     if (!next) return
     // A failed start keeps the plan on screen, and Start presses again.
     if (next.kind === "failed") return setStep({ ...next, plan })
@@ -308,11 +604,30 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
   const inUse = refused && /already exists/.test(shown?.reason ?? "")
   const badName = inUse || (refused && /^A session.s name|^A session name/.test(shown?.reason ?? ""))
   const noFolder = refused && /^Not a folder/.test(shown?.reason ?? "")
+  // A refusal about a folded field opens the fold, so the field it names is on screen.
+  useEffect(() => {
+    if (noFolder || !folder.trim()) setMore(true)
+  }, [noFolder, folder])
+  const modelName = SESSION_MODELS.find((m) => m.id === model)?.name ?? null
 
   return (
     <div className="tide-new__form" data-tide-new-form="">
       {/* Locked while it starts: what was read is what starts, and a second press cannot start a second one. */}
       <fieldset className="tide-new__fields" disabled={step.kind === "starting" || step.kind === "opening"}>
+      {from && (
+        <div className="tide-new__from" data-tide-new-from="">
+          <CircleDashed {...ICON} />
+          <div>
+            <div className="tide-new__from-who">
+              Prepared by {actorName(from.prepared_by)}, {when(from.created_at)}. Change anything before you start it.
+            </div>
+            {from.note && <div className="tide-new__pnote">{from.note}</div>}
+          </div>
+          <button type="button" className="tide-new__icon miadi-press" onClick={onLeave} aria-label="Leave this prepared session. The form keeps what it holds." title="Leave this prepared session. The form keeps what it holds.">
+            <X {...ICON} />
+          </button>
+        </div>
+      )}
       <Field icon={AppWindow} label="Name" htmlFor="tide-new-name">
         <div className="tide-new__box" data-bad={badName ? "true" : undefined}>
           <input
@@ -330,6 +645,26 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
         </div>
       </Field>
 
+      <button
+        type="button"
+        className="tide-new__more miadi-press"
+        aria-expanded={more}
+        aria-controls="tide-new-more"
+        aria-label={more ? "Fold the folder, the agent and the model" : "Change the folder, the agent or the model"}
+        title={more ? "Fold the folder, the agent and the model" : "Change the folder, the agent or the model"}
+        onClick={() => setMore((m) => !m)}
+      >
+        <SlidersHorizontal {...ICON} />
+        <span className="tide-new__more-facts miadi-facts" data-tide-new-facts="">
+          <span>{folder.trim() || "no folder yet"}</span>
+          <span>{agent ?? "a shell alone"}</span>
+          {agent !== null && <span>{modelName ?? "the launcher's model"}</span>}
+          {agent !== null && <span>Remote Control {remote ? "on" : "off"}</span>}
+        </span>
+        {more ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}
+      </button>
+
+      <div id="tide-new-more" className="tide-new__fields" hidden={!more}>
       <Field icon={FolderOpen} label="Folder" htmlFor="tide-new-folder">
         <div className="tide-new__box" data-bad={noFolder ? "true" : undefined}>
           <input
@@ -385,6 +720,17 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
 
       {agent !== null && (
         <>
+          <Field icon={Cpu} label="Model" htmlFor="tide-new-model">
+            <div className="tide-new__box">
+              <select id="tide-new-model" className="tide-new__select" value={model ?? ""} onChange={(e) => set({ model: e.target.value })}>
+                <option value="">the launcher's own</option>
+                {SESSION_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>{m.name} ({m.id})</option>
+                ))}
+              </select>
+              <ChevronDown {...ICON} className="tide-new__end tide-new__caret" />
+            </div>
+          </Field>
           <button type="button" role="switch" aria-checked={remote} className="tide-new__switch miadi-press" onClick={() => set({ remote: !remote })}>
             <Smartphone {...ICON} />
             <span className="tide-new__switch-word">Remote Control: the Claude app on a phone can take it</span>
@@ -392,6 +738,12 @@ function StartForm({ team, choices, mayStart, active, values, onValues }: { team
               {remote ? <ToggleRight size={20} strokeWidth={1.9} aria-hidden /> : <ToggleLeft size={20} strokeWidth={1.9} aria-hidden />}
             </span>
           </button>
+        </>
+      )}
+      </div>
+
+      {agent !== null && (
+        <>
           <Field icon={MessageSquareText} label="First prompt, pasted once the agent is ready (optional)" htmlFor="tide-new-prompt">
             <div className="tide-new__box">
               <textarea id="tide-new-prompt" ref={promptBox} rows={2} className="tide-new__area" value={prompt} onChange={(e) => set({ prompt: e.target.value })} placeholder="Read the AGENTS.md here, then wait for me." />
