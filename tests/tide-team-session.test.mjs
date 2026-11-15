@@ -25,7 +25,7 @@ try {
   execSync(`npx tsc ${tscArgs}`, { cwd: repoRoot, stdio: "inherit" })
 }
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { EMPTY_START, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
+const { EMPTY_START, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX, SESSION_MODELS, isSessionModel, launchWithModel } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
 
 let passed = 0
 let failed = 0
@@ -46,7 +46,37 @@ const good = { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "m
 const parsed = (over) => parseTeamSessionBody({ ...good, ...over }, LAUNCHES)
 
 test("a plan's body is read as given", () => {
-  assert.deepEqual(parsed({}).body, { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "miadia2", remote: true, prompt: "Read this.", run: false, expect: undefined })
+  assert.deepEqual(parsed({}).body, { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "miadia2", model: null, remote: true, prompt: "Read this.", run: false, expect: undefined, prepared: null })
+})
+
+// jgwill/Miadi#1022
+test("a model is one of the fixed list or none, never text that would reach a shell", () => {
+  assert.equal(parsed({ model: "claude-fable-5-2" }).body.model, "claude-fable-5-2")
+  for (const none of [null, undefined, ""]) assert.equal(parsed({ model: none }).body.model, null)
+  for (const bad of ["claude-fable-5-2; rm -rf ~", "claude-fable-5-2 --dangerously-skip-permissions", "$(id)", "`id`", "fable", "Claude-Fable-5-2", " claude-fable-5-2", 7, {}, ["claude-fable-5-2"]]) {
+    assert.match(parsed({ model: bad }).error ?? "", /^A model is one of/, JSON.stringify(bad))
+  }
+  assert.match(parsed({ launch: null, model: "claude-fable-5-2" }).error, /A model needs an agent/)
+  for (const m of SESSION_MODELS) {
+    assert.match(m.id, /^claude-[a-z0-9-]+$/)
+    assert.equal(isSessionModel(m.id), true)
+  }
+})
+
+test("the launch mct takes is the launcher's name, then --model and an id of the list", () => {
+  assert.equal(launchWithModel("miadia2", "claude-fable-5-2"), "miadia2 --model claude-fable-5-2")
+  assert.equal(launchWithModel("miadia2", null), "miadia2")
+  assert.equal(launchWithModel(null, null), null)
+  assert.equal(launchWithModel(null, "claude-fable-5-2"), null)
+  assert.throws(() => launchWithModel("miadia2", "x; id"), /Not a model/)
+})
+
+test("a start may name the prepared session it comes from, by its id alone", () => {
+  const ID = "0123456789abcdef0123456789abcdef"
+  assert.equal(parsed({ prepared: ID }).body.prepared, ID)
+  assert.equal(parsed({}).body.prepared, null)
+  assert.equal(parsed({ prepared: null }).body.prepared, null)
+  for (const bad of ["../x", ID.toUpperCase(), `${ID}0`, "", 12, {}]) assert.match(parsed({ prepared: bad }).error ?? "", /prepared must be the id/, JSON.stringify(bad))
 })
 
 test("a launch is a name this host offers or null, never a command line", () => {

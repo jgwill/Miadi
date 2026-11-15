@@ -81,7 +81,12 @@ else {
 }
 const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
 const inside = (child, parent) => { const rel = path.relative(real(parent), real(child)); return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel)); };
-const privateStores = { identity: value("MIADI_IDENTITY_DIR") || "/srv/miadi/identity", ssh: path.join(os.homedir(), ".ssh") };
+const privateStores = {
+  identity: value("MIADI_IDENTITY_DIR") || "/srv/miadi/identity",
+  ssh: path.join(os.homedir(), ".ssh"),
+  // Prepared sessions hold a person's first prompt for an agent (lib/tide-prepared-store.ts, jgwill/Miadi#1022).
+  "prepared sessions": value("MIADI_TIDE_PREPARED_DIR") || path.join(value("MIADI_FACTORY_DIR") || "/srv/miadi/factory", "prepared-sessions"),
+};
 for (const [label, dir] of Object.entries(privateStores)) {
   const under = roots.filter((r) => inside(dir, r));
   report(under.length ? "FAIL" : "PASS", `${label} store outside view roots`, under.length ? `${dir} is under ${under.join(", ")}` : dir);

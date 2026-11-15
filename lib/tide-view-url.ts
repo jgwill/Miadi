@@ -52,18 +52,32 @@ export function sameView(a: InspectorView, b: InspectorView): boolean {
 /** The tab the cockpit's header shows: the panes, the drafts being prepared, or a new session. */
 export type CockpitTab = "panes" | "drafts" | "new"
 
-/** `view` and, on the new-session tab, `team`: /tide?view=drafts, /tide?view=new&team=T1. Panes writes neither. */
-export function readCockpitTab(q: URLSearchParams): { tab: CockpitTab; team: string | null } {
+/** The id of a prepared session, as lib/tide-team-session.ts has it. Kept here so this file imports nothing. */
+const PREPARED_ID = /^[0-9a-f]{32}$/
+
+/**
+ * `view` and, on the new-session tab, `team` and `prepared`: /tide?view=drafts,
+ * /tide?view=new&team=T1, /tide?view=new&prepared=<id>. Panes writes none of them. `prepared` is
+ * the id of a prepared session (jgwill/Miadi#1022): the page reads the record from
+ * /api/tide/prepared/<id>, so the link carries no name, no folder and no prompt.
+ */
+export function readCockpitTab(q: URLSearchParams): { tab: CockpitTab; team: string | null; prepared: string | null } {
   const view = q.get("view")
-  if (view === "drafts") return { tab: "drafts", team: null }
-  if (view === "new") return { tab: "new", team: q.get("team")?.trim() || null }
-  return { tab: "panes", team: null }
+  if (view === "drafts") return { tab: "drafts", team: null, prepared: null }
+  if (view === "new") {
+    const prepared = q.get("prepared")?.trim() ?? ""
+    return { tab: "new", team: q.get("team")?.trim() || null, prepared: PREPARED_ID.test(prepared) ? prepared : null }
+  }
+  return { tab: "panes", team: null, prepared: null }
 }
 
-export function writeCockpitTab(q: URLSearchParams, tab: CockpitTab, team: string | null): void {
+export function writeCockpitTab(q: URLSearchParams, tab: CockpitTab, team: string | null, prepared: string | null = null): void {
   q.delete("view")
   q.delete("team")
+  q.delete("prepared")
   if (tab === "panes") return
   q.set("view", tab)
-  if (tab === "new" && team) q.set("team", team)
+  if (tab !== "new") return
+  if (team) q.set("team", team)
+  if (prepared && PREPARED_ID.test(prepared)) q.set("prepared", prepared)
 }

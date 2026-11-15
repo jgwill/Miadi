@@ -6,7 +6,9 @@ import { factoryDir } from "@/lib/factory-review-ready"
 import { identityOf, may } from "@/lib/identity"
 import { notHeld } from "@/lib/tide-annotate-access"
 import { teamActorOf } from "@/lib/tide-team-actor"
-import { parseTeamSessionBody, teamFolders } from "@/lib/tide-team-session"
+import { seesPrepared } from "@/lib/tide-prepared"
+import { markPreparedStarted, preparedDir, readPrepared } from "@/lib/tide-prepared-store"
+import { launchWithModel, parseTeamSessionBody, teamFolders } from "@/lib/tide-team-session"
 import { sessionTeams, startTeamSession, teamStartChoices, TideError } from "@miadi/tide"
 import { NextRequest, NextResponse } from "next/server"
 
@@ -20,11 +22,16 @@ export const runtime = "nodejs"
  * in (its list's, then those of its live sessions), what this host may launch, and the host.
  * Gate: the reader tier, as /api/tide/teams.
  *
- * POST takes { team, session, cwd, launch, remote, prompt } as JSON and answers `mct new`'s plan: `ready`
+ * POST takes { team, session, cwd, launch, model, remote, prompt } as JSON and answers `mct new`'s plan: `ready`
  * with its `fingerprint`, or `refused` with its `reason`. The page shows the plan, and the same
  * body with `run` and `expect` starts it: `started` with the pane, or `changed` with the new plan
  * when it is no longer the one shown. `launch` is a name GET offered or null for a shell alone,
- * never a command line. Nothing is typed into a session that exists.
+ * never a command line, and `model` is one of a fixed list (lib/tide-team-session.ts) or absent.
+ * Nothing is typed into a session that exists.
+ *
+ * A start may name the prepared session it comes from, `prepared` (jgwill/Miadi#1022). The record
+ * changes nothing in what is admitted: it must wait and be shown to the person who starts, and
+ * once the session runs it says who started it and as which session.
  *
  * Gate: the write tier, as /api/tide/agents/open, which today admits the writer token or an admin
  * role. A plan also takes a person on the Tailscale service. Starting runs an agent, permissions
@@ -116,30 +123,66 @@ export async function POST(req: NextRequest) {
       )
     }
     if (!(await may(person, "tide_submit"))) return notHeld(person, "tide_submit")
+    if (body.prepared) {
+      // After the permission, so a person who may not start learns nothing about a record.
+      try {
+        const record = readPrepared(preparedDir(), body.prepared)
+        if (!record || !seesPrepared(record, { person: person.person.id })) {
+          const reason = "No prepared session with this id is shown to you."
+          return json({ state: "refused", reason, error: reason }, 404)
+        }
+        if (record.state !== "waiting") {
+          const reason = `This prepared session no longer waits: it was ${record.state}.`
+          return json({ state: "refused", reason, error: reason }, 409)
+        }
+      } catch (err) {
+        return failure(err)
+      }
+    }
   }
 
   let answer
   try {
-    answer = await startTeamSession(body)
+    answer = await startTeamSession({
+      team: body.team,
+      session: body.session,
+      cwd: body.cwd,
+      launch: launchWithModel(body.launch, body.model),
+      remote: body.remote,
+      prompt: body.prompt,
+      run: body.run,
+      expect: body.expect,
+    })
   } catch (err) {
     return failure(err)
   }
   if (answer.state === "refused" || answer.state === "changed") return json(answer, 409)
   if (answer.state === "started") {
+    // The session runs; what could not be written about it is said, not hidden.
+    const unwritten: { ledger?: string; prepared?: string } = {}
+    const by = await teamActorOf(req)
     const team: TeamAssignment = { id: answer.team?.id ?? body.team, name: answer.team?.name ?? null, source: "declared" }
     try {
       recordTeamChange(factoryDir(), {
         session: body.session,
         team,
         previous: null,
-        by: await teamActorOf(req),
+        by,
         started: { cwd: answer.cwd ?? body.cwd, launch: answer.launch ?? null, bypass: answer.bypass === true, remote: answer.remote === true, primer: answer.primer === true },
       })
     } catch (err) {
-      // The session runs; a ledger that cannot be written is said, not hidden.
       console.error("[tide/teams/sessions] started but the ledger line was not written", err)
-      return json({ ...answer, ledger: "not written" })
+      unwritten.ledger = "not written"
     }
+    if (body.prepared) {
+      try {
+        markPreparedStarted(preparedDir(), body.prepared, { by, session: answer.session ?? body.session, pane: answer.pane ?? null })
+      } catch (err) {
+        console.error("[tide/teams/sessions] started but the prepared record was not marked", err)
+        unwritten.prepared = "not marked"
+      }
+    }
+    return json({ ...answer, ...unwritten })
   }
   return json(answer)
 }

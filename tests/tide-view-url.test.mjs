@@ -84,15 +84,45 @@ test("the cockpit's tab: panes write nothing, drafts and a new session on a team
     writeCockpitTab(q, tab, team)
     return q.toString()
   }
-  assert.deepEqual(tabOf("mux=tmux&pane=%2512"), { tab: "panes", team: null })
-  assert.deepEqual(tabOf("view=nonsense&team=T1"), { tab: "panes", team: null })
-  assert.deepEqual(tabOf("view=drafts&team=T1"), { tab: "drafts", team: null })
-  assert.deepEqual(tabOf("view=new&team=T1"), { tab: "new", team: "T1" })
-  assert.deepEqual(tabOf("view=new"), { tab: "new", team: null })
+  assert.deepEqual(tabOf("mux=tmux&pane=%2512"), { tab: "panes", team: null, prepared: null })
+  assert.deepEqual(tabOf("view=nonsense&team=T1"), { tab: "panes", team: null, prepared: null })
+  assert.deepEqual(tabOf("view=drafts&team=T1"), { tab: "drafts", team: null, prepared: null })
+  assert.deepEqual(tabOf("view=new&team=T1"), { tab: "new", team: "T1", prepared: null })
+  assert.deepEqual(tabOf("view=new"), { tab: "new", team: null, prepared: null })
   assert.equal(writeTab("mux=tmux&view=new&team=T1", "panes", "T1"), "mux=tmux")
   assert.equal(writeTab("mux=tmux", "drafts", "T1"), "mux=tmux&view=drafts")
   assert.equal(writeTab("", "new", "T1"), "view=new&team=T1")
   assert.equal(writeTab("view=new&team=T1", "new", null), "view=new")
+})
+
+// jgwill/Miadi#1022
+test("a prepared session travels as its id on the new-session tab, and as nothing else", () => {
+  const ID = "0123456789abcdef0123456789abcdef"
+  const tabOf = (s) => readCockpitTab(new URLSearchParams(s))
+  const writeTab = (s, tab, team, prepared) => {
+    const q = new URLSearchParams(s)
+    writeCockpitTab(q, tab, team, prepared)
+    return q.toString()
+  }
+  assert.deepEqual(tabOf(`view=new&prepared=${ID}`), { tab: "new", team: null, prepared: ID })
+  assert.deepEqual(tabOf(`view=new&team=T2&prepared=${ID}`), { tab: "new", team: "T2", prepared: ID })
+  // Only on the new-session tab.
+  assert.deepEqual(tabOf(`view=drafts&prepared=${ID}`), { tab: "drafts", team: null, prepared: null })
+  assert.deepEqual(tabOf(`prepared=${ID}`), { tab: "panes", team: null, prepared: null })
+  // Anything that is not an id is dropped: a path, a longer string, upper case, a prompt.
+  for (const bad of ["../../etc/passwd", `${ID}0`, ID.toUpperCase(), ID.slice(1), "Read%20the%20brief", ""]) {
+    assert.equal(tabOf(`view=new&prepared=${bad}`).prepared, null, bad)
+  }
+  assert.equal(writeTab("", "new", "T2", ID), `view=new&team=T2&prepared=${ID}`)
+  assert.equal(writeTab("", "new", null, ID), `view=new&prepared=${ID}`)
+  // Leaving the tab, or the record, takes the id out of the URL.
+  assert.equal(writeTab(`mux=tmux&view=new&team=T2&prepared=${ID}`, "panes", "T2", ID), "mux=tmux")
+  assert.equal(writeTab(`view=new&team=T2&prepared=${ID}`, "drafts", "T2", ID), "view=drafts")
+  assert.equal(writeTab(`view=new&team=T2&prepared=${ID}`, "new", "T2", null), "view=new&team=T2")
+  // A value that is not an id is never written.
+  assert.equal(writeTab("", "new", "T2", "not-an-id"), "view=new&team=T2")
+  // The link holds three keys at most: no name, no folder, no prompt.
+  assert.deepEqual([...new URLSearchParams(writeTab("", "new", "T2", ID)).keys()], ["view", "team", "prepared"])
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)
