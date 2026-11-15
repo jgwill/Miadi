@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requireApiAccess } from "@/lib/api-access"
 import { projectDrafts, seatedAddresses } from "@/lib/tide-drafts"
+import { summarize, type ReadersSummary } from "@/lib/tide-draft-readers"
+import { listReaders, readersDir } from "@/lib/tide-draft-readers-store"
 import { draftReach, isDraftAuthor, mayRunDrafts, observerOf, openableFor, withdrawerOf } from "@/lib/tide-drafts-access"
 import { listDrafts, TideError } from "@miadi/tide"
 
@@ -20,6 +22,8 @@ export const runtime = "nodejs"
  * …/<id>/ready and …/<id>/unready, would be admitted (one gate, a named person).
  * `words` says whether this caller is the drafts' author, who alone reads a draft's
  * words through …/<id>/words (Episode 548 PT1). The listing never carries them.
+ * `readers`, for the author alone, says per draft how many people it is shown to and
+ * how many of their questions wait for a decision (jgwill/Miadi#1023).
  * Gate: the reader tier, as /api/tide/terminals, then a named person's draft
  * permissions (lib/tide-drafts-access.ts): 403 for a person who holds neither.
  *   502  tide could not be asked
@@ -47,5 +51,14 @@ export async function GET(req: NextRequest) {
   const openable = reach === "observer" ? await openableFor(await observerOf(req), seatedAddresses(raws)) : undefined
   const listing = projectDrafts(raws, { reach, shell: req.nextUrl.searchParams.get("shell") === "1", openable })
   const acts = reach === "author" && "person" in (await withdrawerOf(req))
-  return json({ ...listing, withdraw: acts, ready: acts, run: await mayRunDrafts(req), words: await isDraftAuthor(req) })
+  const words = await isDraftAuthor(req)
+  let readers: Record<string, ReadersSummary> | undefined
+  if (words) {
+    try {
+      readers = Object.fromEntries(listReaders(readersDir()).map((record) => [record.draft, summarize(record)]))
+    } catch (err) {
+      console.error("[tide/drafts] who the drafts are shown to could not be read", err instanceof Error ? err.message : err)
+    }
+  }
+  return json({ ...listing, withdraw: acts, ready: acts, run: await mayRunDrafts(req), words, ...(readers ? { readers } : {}) })
 }

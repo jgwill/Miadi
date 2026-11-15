@@ -3,7 +3,7 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 import { NextResponse } from "next/server"
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
-import { mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
+import { isWriterRequest, mayWrite, personAccess, requireApiAccess } from "@/lib/api-access"
 import { ceremonyReader } from "@/lib/ceremony-access"
 import type { Identity } from "@/lib/identity"
 import { DRAFTS_AUTHOR_ENV, DRAFTS_READ_PERMISSION, DRAFTS_RUN_PERMISSION, DRAFTS_WRITE_PERMISSION, draftAuthorOf, reachOf, seatedTarget, type DraftReach } from "@/lib/tide-drafts"
@@ -196,4 +196,36 @@ export async function openableFor(identity: Identity | null, addresses: readonly
     }),
   )
   return open
+}
+
+// ── A draft shown to one reader, and what they ask (jgwill/Miadi#1023) ────────
+
+/**
+ * The named person behind a request, whatever their role reads: a draft shown to a
+ * person is theirs to open by that record, not by an API tier.
+ */
+export async function readerOf(req: Request): Promise<Identity | null> {
+  return (await personAccess(req, "POST").catch(() => null))?.identity ?? null
+}
+
+/**
+ * Who a request about a draft's readers comes from: the drafts' author (a named
+ * person, `isDraftAuthor`), software holding the writer token and naming no person
+ * (a seat of the factory: it reads the gate and writes an answer), or neither.
+ */
+export async function readersCaller(req: Request): Promise<{ author: boolean; software: boolean; person: Identity | null }> {
+  const person = await readerOf(req)
+  if (person) return { author: person.person.id === draftAuthor(), software: false, person }
+  return { author: false, software: await isWriterRequest(req), person: null }
+}
+
+/** Who a record says did something: the named person, else the writer token. */
+export function readersActor(person: Identity | null): { kind: "person"; id: string; name: string } | { kind: "writer token" } {
+  return person ? { kind: "person", id: person.person.id, name: person.person.name } : { kind: "writer token" }
+}
+
+/** A POST, or DELETE, from another site is refused: the cookie would carry the person's name into it. */
+export function fromAnotherSite(req: Request): boolean {
+  const site = req.headers.get("sec-fetch-site")
+  return site === "cross-site" || site === "same-site"
 }

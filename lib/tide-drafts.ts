@@ -5,10 +5,10 @@
  * may see everything except the words: pane, full session id, the state's reason
  * and every label. An observer (W3) sees state, team, target session, a short
  * session id, the version and when it changed, and only the labels its reach
- * opens (F4): episodes, reviews, foundations and packages, and a ceremony or a
- * circle only when the observer is seated there. Paths, repositories and issues
- * stay with the author, because this app cannot tell a private repository from a
- * public one.
+ * opens (F4): episodes, reviews, foundations, packages and capabilities (a
+ * capability's page answers any reader, Episode 568), and a ceremony or a circle
+ * only when the observer is seated there. Paths, repositories and issues stay with
+ * the author, because this app cannot tell a private repository from a public one.
  *
  * A ready draft (ironsilk ≥ 0.9.61, Episode 548 R1) carries its moment and window
  * for both readers: when a session will start is what an observer is there to learn.
@@ -62,6 +62,8 @@ export interface DraftLabels {
   repositories?: string[]
   addresses?: string[]
   issues?: string[]
+  /** `miadi-capability://…`: what the draft's paths and packages name in each repository's capability map (jgwill/Miadi#1023). */
+  capabilities?: string[]
   team?: string
 }
 
@@ -99,6 +101,9 @@ const OPEN_SCHEMES = ["miadi-chronicle:", "miadi-review:", "miadi-foundation:"]
 /** Address schemes that need a seat: the observer keeps one only when it is in `openable`. */
 const SEATED_SCHEMES = ["miadi-ceremony:", "miadi-circle:"]
 
+/** A capability address, as tide labels it and /capabilities opens it. */
+const CAPABILITY = /^miadi-capability:\/\/[\w.@-]+(?:\/[\w.@-]+)+$/
+
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null)
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim().length > 0) : []
@@ -135,6 +140,8 @@ function labelsFor(raw: unknown, reach: DraftReach, openable: ReadonlySet<string
       (SEATED_SCHEMES.some((s) => a.startsWith(s)) && openable.has(a)),
   )
   if (addresses.length) out.addresses = addresses
+  const capabilities = strings(src.capabilities).filter((a) => CAPABILITY.test(a))
+  if (capabilities.length) out.capabilities = capabilities
   if (reach === "author") {
     for (const kind of ["issues", "repositories", "paths"] as const) {
       const values = strings(src[kind])
