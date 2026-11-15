@@ -250,3 +250,15 @@ FUTURE actions for Identity of Miadi Factory
 * Would also be a calendar within miadi@sanctuaireagentique.com when we will plan events relating to actions and what we'd do in the factory.
 * **status & Intent:** ahead, nothing started (2026-10-28); the Factory's seat on the wheel now carries miadi@sanctuaireagentique.com, the account this calendar would live in; intent to work with calendar events with the STC process that needs discussion and potential adjustments on how Delaying resolution will be applied with a planned calendar events that will be well designed in time.  Would sync with an Event that we would create in Facebook page to post activities as we resolve the narrative of what is happenning (the public facing of what we expesose would be on the Wall of The Event matching what we maintain in our calendar and invite our users who desires it. ; we would need to consider extending the user's / agent's profile to contains a potential relation to Google ACcount (or it might not be needed)...
 * * We would have to think about a sets of events that we compose from what is hapenning inside the factory, have a broker for potentially publishing inside of it as well as having them available in my Author's desk (expecting that by having them on my Author's Desk, I will relate to them for Fiction Writing which will give them values for being used for the Event Wall...
+
+
+----
+IMPORTANT (TODO cleanup this when session has started)
+----
+
+
+Jerry (gerico@jgwill.com) will start a session  for our meeting of today, collaborate with me, Guillaume, an miadi-tmux://mia@gaia/episode-575-mia-companion
+* He is basically testing the @app/tide ...
+* * potential session to relate: eury-mia-mentorship-preparer-jamai-261111 and gmusic-tunnel-preparer-jamai-261111
+
+
