@@ -1,0 +1,47 @@
+[Unit]
+# The receptions subscriber (packages/receptions, @miadi/receptions, jgwill/Miadi#1024).
+# A service, not an agent: it takes each event the gateway handed to
+# /srv/miadi/events/inbox/receptions/ and lets the receptions that expect it act:
+# write the arrival into the file the reception names and run its command
+# (record), make a prepared session (offer), tell the person who prepared it one
+# line. It never starts an agent. Installed as
+# ~/.config/systemd/user/miadi-receptions.service:
+#
+#   (cd packages/receptions && npm run build)
+#   install -m 0644 scripts/ops/etc/miadi-receptions.user.service ~/.config/systemd/user/miadi-receptions.service
+#   systemctl --user daemon-reload && systemctl --user enable --now miadi-receptions
+#
+# To stop it:      systemctl --user stop miadi-receptions
+# To keep it off:  systemctl --user disable --now miadi-receptions
+# What it did:     journalctl --user -u miadi-receptions -n 50
+#                  node packages/receptions/dist/cli.js ledger --last 20
+# What waits:      node packages/receptions/dist/cli.js list
+#
+# Stopped, nothing is lost: events stay in the inbox until it runs again.
+Description=Miadi receptions (what was prepared happens when its event arrives)
+Documentation=https://github.com/jgwill/Miadi/issues/1024
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/a/src/Miadi-18
+ExecStart=/usr/bin/node /a/src/Miadi-18/packages/receptions/dist/cli.js run --watch --every 10
+Environment=MIADI_RECEPTIONS_DIR=/srv/miadi/factory/receptions
+Environment=MIADI_EVENTS_DIR=/srv/miadi/events
+Environment=MIADI_RECEPTIONS_SUBSCRIBER=receptions
+# read_mail.py (the words of an email, for record.copy mail_body) and tell_mail.py (the one line).
+Environment=MIADI_FACTORY_MAIL_SCRIPTS=/a/src/Miadi-18/skills/miadi-factory-mail/scripts
+# The one person a reception tells tonight. tell_mail.py refuses every other recipient.
+Environment=MIADI_FACTORY_MAIL_TELL=jeanguillaume@jgwill.com
+# offer: the site that keeps prepared sessions, and the env file whose MIADI_API_TOKEN_WRITER it sends
+# (one literal key, never sourced).
+Environment=MIADI_URL=http://127.0.0.1:3335
+Environment=MIADI_PUBLIC_URL=https://miadi.sanctuaireagentique.com
+Environment=MIADI_ENV_FILE=/a/src/Miadi-18/.env
+Restart=on-failure
+RestartSec=30
+UMask=0077
+
+[Install]
+WantedBy=default.target
