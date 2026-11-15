@@ -7,7 +7,7 @@
 //   states a record has after it waited, and starts one shell-alone session named t8-walk1022-…,
 //   which it kills itself by its exact name.
 //
-// Run: TOKEN=<person token> PREPARED=<id> [MODE=write WITHDRAW=<id> STARTED=<id> START=<id>] [ENGINE=webkit]
+// Run: TOKEN=<person token> PREPARED=<id> [MODE=write WITHDRAW=<id> STARTED=<id> START=<id>] [ENGINE=webkit] [SIZE=wide|phone]
 //      node .mia/prepared-sessions-1022/walk.mjs <shots-dir> [base]
 import { chromium, webkit } from "@playwright/test"
 import { execFileSync } from "node:child_process"
@@ -36,7 +36,7 @@ async function context(viewport, signIn = true) {
   return ctx
 }
 
-const SIZES = [["wide", { width: 1280, height: 800 }], ["phone", { width: 400, height: 844 }]]
+const SIZES = [["wide", { width: 1280, height: 800 }], ["phone", { width: 400, height: 844 }]].filter(([label]) => !process.env.SIZE || process.env.SIZE === label)
 
 async function readWalk(label, viewport) {
   log(`-- ${label} ${viewport.width}x${viewport.height} (${engine})`)
@@ -59,6 +59,9 @@ async function readWalk(label, viewport) {
   const main = await row.locator(".tide-new__pmain").boundingBox()
   check("its row is a touch target", main.height >= 34 && main.width >= 200, `${Math.round(main.width)}x${Math.round(main.height)}`)
   check("the list does not show the prompt", !(await p.locator(".tide-new__waiting").innerText()).includes("Read /srv"))
+  check("the row carries the record's note (U2)", /T2 handle for Gérico/.test(await row.locator(".tide-new__prow-note").innerText()))
+  const factsInk = await row.locator(".tide-new__pfacts").evaluate((e) => getComputedStyle(e).color)
+  check("the row's facts are in the dim ink, not the faint (U10)", factsInk === "rgb(208, 208, 208)", factsInk)
   check("no sideways scroll on the list", (await overflow(p)) <= 0, String(await overflow(p)))
   await shot("1-prepared-list")
 
@@ -67,7 +70,10 @@ async function readWalk(label, viewport) {
   check("a person who may withdraw has the control", await bin.count() === 1)
   await bin.click()
   await row.locator(".tide-new__act").waitFor({ timeout: 10000 })
-  check("the withdraw control says it is open", (await bin.getAttribute("aria-expanded")) === "true" && /^Keep /.test(await bin.getAttribute("aria-label")))
+  check("the withdraw control says it is open, in its label and its title (U6)", (await bin.getAttribute("aria-expanded")) === "true" && /^Keep /.test(await bin.getAttribute("aria-label")) && (await bin.getAttribute("title")) === (await bin.getAttribute("aria-label")))
+  const unfold = await row.locator(".tide-new__act").innerText()
+  check("the unfold does not repeat the name or the verb (U5)", !/t2-jerry-handle-events/.test(unfold.replace(/Withdraw\s*$/, "")) && (unfold.match(/[Ww]ithdr/g) ?? []).length <= 2, unfold.replace(/\s+/g, " "))
+  check("two bins in the card, not three (U5)", await row.locator("svg.lucide-trash-2").count() === 2, String(await row.locator("svg.lucide-trash-2").count()))
   const confirm = await row.locator(".tide-new__act .tide-new__start").boundingBox()
   check("the confirm is a touch target", confirm.height >= 34, `${Math.round(confirm.height)} px`)
   await shot("6-withdraw-unfold")
@@ -111,11 +117,20 @@ async function readWalk(label, viewport) {
   const visible = lines.filter((b) => b <= go.y + 1).length
   log(`   at first paint: Start y=${Math.round(start.y)} of ${viewport.height}, bar ${Math.round(go.height)} px tall, ${visible} of ${lines.length} plan lines above the bar, page ${await link.evaluate(() => document.documentElement.scrollHeight)} px`)
   if (label === "wide") check("Start is on the first screen", start.y + start.height <= viewport.height, `y=${Math.round(start.y)}`)
+  const planNow = (await link.locator("[data-tide-new-plan]").innerText()).replace(/\s+/g, " ")
+  check("the plan has a line for the model (U7)", /on Fable 5\.2 claude-fable-5-2/.test(planNow), planNow.slice(0, 260))
+  const banner = await link.locator("[data-tide-new-from]").evaluate((e) => { const n = e.querySelector(".tide-new__pnote"), w = e.querySelector(".tide-new__from-who"); return { noteFirst: n.getBoundingClientRect().top < w.getBoundingClientRect().top, gap: Math.round(w.getBoundingClientRect().top - n.getBoundingClientRect().bottom), note: getComputedStyle(n).color } })
+  check("the banner reads the note first, apart from who prepared it (U11)", banner.noteFirst && banner.gap >= 4 && banner.note === "rgb(249, 249, 249)", JSON.stringify(banner))
+  const fold = await link.locator(".tide-new__more").evaluate((e) => { const c = getComputedStyle(e), r = e.querySelector(".tide-new__more-rest"); return { border: c.borderTopWidth, fill: c.backgroundColor, kind: e.querySelector(".tide-new__kind")?.textContent, restFits: r.scrollWidth <= r.clientWidth, rest: r.textContent, label: e.getAttribute("aria-label") } })
+  check("the closed fold is a row with an edge, and its folder has its kind (U8)", fold.border === "1px" && fold.kind === "folder", JSON.stringify(fold))
+  check("every fact of the closed fold is whole (U4)", fold.restFits && /Remote Control on/.test(fold.rest), fold.rest)
+  check("the fold's label says its facts (U9)", /miadia2/.test(fold.label) && /Fable 5\.2/.test(fold.label) && /Remote Control on/.test(fold.label), fold.label)
   if (label === "phone") {
     const last = Math.max(...lines)
+    const warn = await link.locator(".tide-new__go .tide-new__line").boundingBox()
+    check("on a phone the warning is read before Start", warn.y + warn.height <= start.y + 1, `warning y=${Math.round(warn.y)} Start y=${Math.round(start.y)}`)
     check("on a phone Start comes after the whole plan and never covers it", (await link.locator(".tide-new__go").evaluate((e) => getComputedStyle(e).position)) === "static" && go.y >= last - 1, `plan ends y=${last}, bar y=${Math.round(go.y)}`)
     log(`   Start is ${Math.max(0, Math.round(start.y + start.height - viewport.height))} px below the first screen`)
-    check("the Start bar is one row", go.height <= 72, `${Math.round(go.height)} px`)
     check("the folder, agent and model are folded into their facts", await link.locator("#tide-new-more").isHidden())
     const facts = await link.locator("[data-tide-new-facts]").innerText()
     check("the facts name the folder, the launcher, the model and Remote Control", /261114/.test(facts) && /miadia2/.test(facts) && /Fable 5\.2/.test(facts) && /Remote Control on/.test(facts), facts.replace(/\s+/g, " "))
@@ -128,6 +143,7 @@ async function readWalk(label, viewport) {
   // 4. Every field stays the person's: the fold opens, the model is one of a list.
   if (await link.locator("#tide-new-more").isHidden()) await link.locator(".tide-new__more").click()
   await link.locator("#tide-new-model").waitFor({ timeout: 10000 })
+  check("the open fold says what it holds and does not repeat the facts (U3)", await link.locator("[data-tide-new-facts]").count() === 0 && /The folder, the agent, the model and Remote Control/.test(await link.locator(".tide-new__more").innerText()))
   check("the model chosen is the record's", (await link.locator("#tide-new-model").inputValue()) === "claude-fable-5-2")
   const options = await link.locator("#tide-new-model option").evaluateAll((os) => os.map((o) => o.value))
   check("the model is chosen from a list", options.length === 5 && options[0] === "" && options.every((o) => o === "" || /^claude-[a-z0-9-]+$/.test(o)), options.join(","))
@@ -146,6 +162,7 @@ async function readWalk(label, viewport) {
   await link.locator("#tide-new-model").selectOption("")
   await link.waitForFunction(() => !/--model/.test(document.querySelector("[data-tide-new-plan]")?.textContent ?? "x --model"), null, { timeout: 60000 })
   check("the launcher's own model takes --model off the plan", true)
+  check("the plan then says the launcher's own model, in the words of the field (U7, U9)", /on the launcher's own model/.test(await link.locator("[data-tide-new-plan]").innerText()) && (await link.locator("#tide-new-model option").first().innerText()) === "the launcher's own model")
   await link.screenshot({ path: `${S}/${engine}-${label}-5-renamed.png` })
 
   // 6. Leaving the record keeps the form and takes the id off the URL.
@@ -155,13 +172,43 @@ async function readWalk(label, viewport) {
   check("leaving takes the record off the URL", params(link).prepared === undefined && params(link).team === "T2", JSON.stringify(params(link)))
   check("leaving keeps what the form holds", (await link.locator("#tide-new-name").inputValue()) === "t2-gerico-handle")
   check("the banner is gone", await link.locator("[data-tide-new-from]").count() === 0)
+
+  // 6b. The row is back in the list. The form holds a changed name, so the row says what it would replace first.
+  const back = link.locator(".tide-new__pcard", { hasText: "t2-jerry-handle-events" }).first()
+  await back.waitFor({ timeout: 30000 })
+  await back.locator(".tide-new__pmain").click()
+  await back.locator(".tide-new__act").waitFor({ timeout: 10000 })
+  check("a form that holds something is not replaced on one tap (U2)", /The form holds\s*t2-gerico-handle/.test((await back.locator(".tide-new__act").innerText()).replace(/\s+/g, " ")) && (await link.locator("#tide-new-name").inputValue()) === "t2-gerico-handle")
+  await back.scrollIntoViewIfNeeded()
+  await link.screenshot({ path: `${S}/${engine}-${label}-12-replace-unfold.png` })
+  await back.locator(".tide-new__act .tide-new__icon").click()
+  check("keeping the form closes the unfold and changes nothing", await back.locator(".tide-new__act").count() === 0 && (await link.locator("#tide-new-name").inputValue()) === "t2-gerico-handle")
+  await back.locator(".tide-new__pmain").click()
+  await back.locator(".tide-new__act .tide-new__start").click()
+  await link.locator("[data-tide-new-from]").waitFor({ timeout: 30000 })
+  check("confirmed, the record fills the form again", (await link.locator("#tide-new-name").inputValue()) === "t2-jerry-handle-events")
+  // The plan and Start, which no first-screen shot reaches on a phone.
+  await link.locator("[data-tide-new-plan] .tide-new__mono").first().waitFor({ timeout: 90000 })
+  await link.locator("[data-tide-new-form] .tide-new__start").scrollIntoViewIfNeeded()
+  await link.waitForTimeout(500)
+  await link.screenshot({ path: `${S}/${engine}-${label}-13-plan-and-start.png` })
   await link.close()
 
   // 8. A link to a record that is not shown to this person, or does not exist.
-  await p.goto(`${base}/tide?view=new&prepared=${"f".repeat(32)}`, { waitUntil: "domcontentloaded", timeout: 180000 })
-  await p.getByText("No prepared session with this link is shown to you.").waitFor({ timeout: 120000 })
-  check("an unknown link says so and fills nothing", await p.locator("[data-tide-new-from]").count() === 0)
-  await shot("7-not-shown")
+  // A page of its own: in dev, Next puts its own URL back on the first page while another navigation starts.
+  const unknown = await ctx.newPage()
+  await unknown.goto(`${base}/tide?view=new&prepared=${"f".repeat(32)}`, { waitUntil: "domcontentloaded", timeout: 180000 })
+  await unknown.getByText("No prepared session with this link is shown to you.").waitFor({ timeout: 120000 }).catch(async (err) => {
+    log(`   the unknown link did not answer: ${JSON.stringify(await unknown.evaluate(() => ({ search: location.search, tab: document.querySelector("[role=tab][aria-selected=true]")?.id ?? null, panel: document.querySelector("#tide-panel-new")?.innerText.slice(0, 200) ?? null, body: document.body.innerText.slice(0, 200) })))}`)
+    await unknown.screenshot({ path: `${S}/${engine}-${label}-7-not-shown-FAILED.png` })
+    throw err
+  })
+  check("an unknown link says so and fills nothing", await unknown.locator("[data-tide-new-from]").count() === 0)
+  await unknown.locator(".tide-new__waiting").waitFor({ timeout: 60000 })
+  const tops = await unknown.evaluate(() => [document.querySelector("[data-tide-new-outcome]").getBoundingClientRect().bottom, document.querySelector(".tide-new__waiting").getBoundingClientRect().top])
+  check("the link's outcome is its own block above the records that wait (U1)", tops[0] <= tops[1], tops.map(Math.round).join(" < "))
+  await unknown.screenshot({ path: `${S}/${engine}-${label}-7-not-shown.png` })
+  await unknown.close()
 
   check("nothing was written", writes.length === 0, writes.join(" | "))
   await ctx.close()
@@ -191,17 +238,21 @@ async function writeWalk(label, viewport) {
     await p.goto(`${base}/tide?view=new`, { waitUntil: "domcontentloaded", timeout: 180000 })
     const row = p.locator(".tide-new__pcard", { hasText: "t8-walk1022-to-withdraw" }).first()
     await row.waitFor({ timeout: 120000 })
-    await row.locator(".tide-new__icon").click()
+    await row.locator(".tide-new__prow .tide-new__icon").click()
     await row.locator(".tide-new__act .tide-new__start").click()
     await row.waitFor({ state: "detached", timeout: 30000 })
     check("a withdrawn record leaves the list", true)
     await p.goto(`${base}/tide?view=new&prepared=${WITHDRAW}`, { waitUntil: "domcontentloaded", timeout: 180000 })
-    await p.getByText(/This prepared session was withdrawn by/).waitFor({ timeout: 120000 })
-    check("its link says who withdrew it", true)
+    await p.locator('[data-tide-new-outcome="gone"]').waitFor({ timeout: 120000 })
+    const gone = (await p.locator("[data-tide-new-outcome]").innerText()).replace(/\s+/g, " ")
+    check("its link names the session and who withdrew it (U1)", /The prepared session of this link, t8-walk1022-to-withdraw\S*, was withdrawn by Guillaume/.test(gone), gone)
     await shot("9-withdrawn")
     await p.goto(`${base}/tide?view=new&prepared=${STARTED}`, { waitUntil: "domcontentloaded", timeout: 180000 })
-    await p.getByText(/This prepared session was started as/).waitFor({ timeout: 120000 })
-    check("a started record's link opens its session", await p.locator(".tide-new__open").count() === 1)
+    await p.locator('[data-tide-new-outcome="gone"]').waitFor({ timeout: 120000 })
+    const was = (await p.locator("[data-tide-new-outcome]").innerText()).replace(/\s+/g, " ")
+    check("a started record's link names it and opens its pane (U1)", /The prepared session of this link, t8-walk1022-was-started, was started as t8-walk1022-was-started-2611142230 by Guillaume/.test(was) && await p.locator("[data-tide-new-outcome] .tide-new__open").count() === 1, was)
+    const open = await p.locator("[data-tide-new-outcome] .tide-new__open").boundingBox()
+    check("its link is one line at 400 px", open.height <= 36, `${Math.round(open.height)} px`)
     await shot("10-started")
   }
 

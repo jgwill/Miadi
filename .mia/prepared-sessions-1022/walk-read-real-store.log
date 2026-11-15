@@ -1,0 +1,94 @@
+-- wide 1280x800 (chromium)
+PASS the prepared session is listed by its name
+PASS the prepared list is above the teams · list y=77 teams y=206
+PASS its row is a touch target · 768x42
+PASS the list does not show the prompt
+PASS no sideways scroll on the list · 0
+PASS a person who may withdraw has the control
+PASS the withdraw control says it is open
+PASS the confirm is a touch target · 34 px
+PASS keeping it closes the unfold
+PASS the URL names the record and its team · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the URL holds no prompt, name or folder · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the record that fills the form leaves the list
+PASS the name is the one prepared
+PASS the prompt is the one prepared
+PASS the plan names the session with its minute
+PASS the plan runs the launcher on the chosen model · a new tmux session t2-jerry-handle-events-2611142320 on gaia /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2--modelclaude-fable-5-2-nt
+PASS the plan's folder is the record's
+PASS the banner says who prepared it and its note
+PASS Start can be pressed
+PASS no sideways scroll on the filled form · 0
+PASS the link fills the name
+PASS the link keeps the record in the URL · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS opened by its link, the record is not listed a second time
+   at first paint: Start y=637 of 800, bar 84 px tall, 5 of 5 plan lines above the bar, page 800 px
+PASS Start is on the first screen · y=637
+PASS a prepared session's fields are folded on a wide screen too
+PASS the whole plan is above the bar at first paint · 5/5
+PASS the model chosen is the record's
+PASS the model is chosen from a list · ,claude-fable-5-2,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5
+PASS the folder is the record's
+PASS #tide-new-folder is a touch target · 36 px
+PASS #tide-new-agent is a touch target · 36 px
+PASS #tide-new-model is a touch target · 36 px
+PASS .tide-new__switch is a touch target · 34 px
+PASS .tide-new__more is a touch target · 45 px
+PASS no sideways scroll with the fold open · 0
+PASS a changed name is the plan's name
+PASS the launcher's own model takes --model off the plan
+PASS leaving takes the record off the URL · {"view":"new","team":"T2"}
+PASS leaving keeps what the form holds
+PASS the banner is gone
+PASS an unknown link says so and fills nothing
+PASS nothing was written
+-- phone 400x844 (chromium)
+PASS the prepared session is listed by its name
+PASS the prepared list is above the teams · list y=237 teams y=366
+PASS its row is a touch target · 332x42
+PASS the list does not show the prompt
+PASS no sideways scroll on the list · 0
+PASS a person who may withdraw has the control
+PASS the withdraw control says it is open
+PASS the confirm is a touch target · 34 px
+PASS keeping it closes the unfold
+PASS the URL names the record and its team · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the URL holds no prompt, name or folder · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the record that fills the form leaves the list
+PASS the name is the one prepared
+PASS the prompt is the one prepared
+PASS the plan names the session with its minute
+PASS the plan runs the launcher on the chosen model · a new tmux session t2-jerry-handle-events-2611142321 on gaia /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2--modelclaude-fable-5-2-nt
+PASS the plan's folder is the record's
+PASS the banner says who prepared it and its note
+PASS Start can be pressed
+PASS no sideways scroll on the filled form · 0
+PASS the link fills the name
+PASS the link keeps the record in the URL · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS opened by its link, the record is not listed a second time
+   at first paint: Start y=1037 of 844, bar 57 px tall, 5 of 5 plan lines above the bar, page 1138 px
+PASS on a phone Start comes after the whole plan and never covers it · plan ends y=1016, bar y=1026
+   Start is 227 px below the first screen
+PASS the Start bar is one row · 57 px
+PASS the folder, agent and model are folded into their facts
+PASS the facts name the folder, the launcher, the model and Remote Control · /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2Fable 5.2Remote Control on
+PASS the model chosen is the record's
+PASS the model is chosen from a list · ,claude-fable-5-2,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5
+PASS the folder is the record's
+PASS #tide-new-folder is a touch target · 40 px
+PASS #tide-new-agent is a touch target · 40 px
+PASS #tide-new-model is a touch target · 40 px
+PASS .tide-new__switch is a touch target · 39 px
+PASS .tide-new__more is a touch target · 45 px
+PASS no sideways scroll with the fold open · 0
+PASS a changed name is the plan's name
+PASS the launcher's own model takes --model off the plan
+PASS leaving takes the record off the URL · {"view":"new","team":"T2"}
+PASS leaving keeps what the form holds
+PASS the banner is gone
+PASS an unknown link says so and fills nothing
+PASS nothing was written
+   signed out, the page says: Sign in first The tide cockpit is for the people who run this host. Sign in
+PASS signed out, nothing of the record is on the page
+0 failed
+exit=0
