@@ -19,8 +19,10 @@ import path from "node:path"
 
 export interface StartPlace {
   folder: string
-  /** `owner/name` of the checkout the folder is in, or null when it is in none. */
+  /** `owner/name` of the checkout the folder is in, or null when it is in none or its checkout names no origin. */
   repository: string | null
+  /** Where the folder is inside its checkout: "" at its root, a path below it, null when it is in none. */
+  within: string | null
   /** The team names it in its own list. */
   own: boolean
   /** Sessions of the team that work there now. */
@@ -53,7 +55,7 @@ export function rankPlaces(input: {
   live: readonly string[]
   history: ReadonlyMap<string, PlaceHistory> | Record<string, PlaceHistory>
   checkout?: string | null
-  repositoryOf?: (folder: string) => string | null
+  checkoutOf?: (folder: string) => { repository: string | null; within: string } | null
   max?: number
 }): StartPlace[] {
   const history = input.history instanceof Map ? input.history : new Map(Object.entries(input.history))
@@ -62,9 +64,11 @@ export function rankPlaces(input: {
   const seen = new Set<string>()
   const place = (folder: string): StartPlace => {
     const was = history.get(folder)
+    const inside = input.checkoutOf?.(folder) ?? null
     return {
       folder,
-      repository: input.repositoryOf?.(folder) ?? null,
+      repository: inside?.repository ?? null,
+      within: inside ? inside.within : null,
       own: input.own.includes(folder),
       live: liveCount.get(folder) ?? 0,
       started: was?.started ?? 0,
@@ -86,16 +90,6 @@ export function rankPlaces(input: {
   for (const [folder] of before) add(folder)
   if (input.checkout) add(input.checkout)
   return out.slice(0, input.max ?? PLACES_MAX)
-}
-
-/** What a row says about a place, as short facts: "this team's folder", "2 live", "19 started, last 2026-11-14". */
-export function placeFacts(place: StartPlace): string[] {
-  const facts: string[] = []
-  if (place.own) facts.push("this team's folder")
-  if (place.live > 0) facts.push(`${place.live} live`)
-  if (place.started > 0) facts.push(`${place.started} started${place.last ? `, last ${place.last}` : ""}`)
-  if (place.checkout && !place.own) facts.push("this app's checkout")
-  return facts
 }
 
 // ── What reads the disk ──────────────────────────────────────────────────────
@@ -179,7 +173,7 @@ export function teamHistory(file: string = bindingsFile(), home: string = os.hom
   return byTeam
 }
 
-const repositoryCache = new Map<string, { at: number; repository: string | null }>()
+const checkoutCache = new Map<string, { at: number; found: { repository: string | null; within: string } | null }>()
 
 /** `owner/name` from a remote's URL: git@host:owner/name.git, https://host/owner/name, ssh://user@host:/srv/git/owner/name.git. */
 export function repositoryOfUrl(url: string): string | null {
@@ -188,14 +182,14 @@ export function repositoryOfUrl(url: string): string | null {
 }
 
 /**
- * The repository a folder is a checkout of: the `origin` remote in the git config of the nearest
- * folder that has one, read from the file, so no process is started per folder. Null when the
- * folder is in no checkout or its checkout names no origin. Kept for a minute.
+ * The checkout a folder is in: the repository its `origin` remote names, and where the folder is
+ * inside it ("" at its root). Read from the git config of the nearest folder that has one, so no
+ * process is started per folder. Null when the folder is in no checkout. Kept for a minute.
  */
-export function repositoryOf(folder: string, now: number = Date.now()): string | null {
-  const cached = repositoryCache.get(folder)
-  if (cached && now - cached.at < 60_000) return cached.repository
-  let repository: string | null = null
+export function checkoutOf(folder: string, now: number = Date.now()): { repository: string | null; within: string } | null {
+  const cached = checkoutCache.get(folder)
+  if (cached && now - cached.at < 60_000) return cached.found
+  let found: { repository: string | null; within: string } | null = null
   try {
     let at = folder
     for (let depth = 0; depth < 40; depth++) {
@@ -218,9 +212,8 @@ export function repositoryOf(folder: string, now: number = Date.now()): string |
         }
       } catch {}
       if (config) {
-        const text = fs.readFileSync(config, "utf8")
-        const origin = /\[remote "origin"\][^[]*?^\s*url\s*=\s*(.+)$/m.exec(text)?.[1]
-        repository = origin ? repositoryOfUrl(origin) : null
+        const origin = /\[remote "origin"\][^[]*?^\s*url\s*=\s*(.+)$/m.exec(fs.readFileSync(config, "utf8"))?.[1]
+        found = { repository: origin ? repositoryOfUrl(origin) : null, within: path.relative(at, folder) }
         break
       }
       const up = path.dirname(at)
@@ -228,10 +221,15 @@ export function repositoryOf(folder: string, now: number = Date.now()): string |
       at = up
     }
   } catch {
-    repository = null
+    found = null
   }
-  repositoryCache.set(folder, { at: now, repository })
-  return repository
+  checkoutCache.set(folder, { at: now, found })
+  return found
+}
+
+/** The repository a folder is a checkout of, or null. */
+export function repositoryOf(folder: string, now: number = Date.now()): string | null {
+  return checkoutOf(folder, now)?.repository ?? null
 }
 
 /**
@@ -245,6 +243,6 @@ export function teamPlaces(team: { id: string; folders: readonly string[] }, liv
     live: real(live),
     history: opts.history?.get(team.id) ?? new Map(),
     checkout: opts.checkout ? realFolder(opts.checkout) : null,
-    repositoryOf,
+    checkoutOf,
   })
 }

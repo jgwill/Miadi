@@ -36,6 +36,30 @@ async function context(viewport, signIn = true) {
   return ctx
 }
 
+// The side dev server answers 500 now and then while it compiles (Next's manifest loader, see done/A.md, ND2),
+// and a page loaded then never comes up. Load it again, three times at most, and say so.
+async function open(page, url, ready, what) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 180000 })
+    if (await ready.waitFor({ timeout: attempt === 3 ? 120000 : 50000 }).then(() => true).catch(() => false)) return
+    log(`   ${what}: the page did not come up on load ${attempt}, loading it again`)
+  }
+  throw new Error(`${what}: the page did not come up in three loads`)
+}
+
+// The plan follows the form. When the side dev server answers 500 to a plan request, the form says so and
+// offers to read the plan again: press it, three times at most.
+async function planSays(page, test, arg, what) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const ok = await page.waitForFunction(test, arg, { timeout: 45000 }).then(() => true).catch(() => false)
+    if (ok) return
+    const retry = page.locator("[data-tide-new-plan] .tide-new__retry")
+    log(`   ${what}: the plan did not follow on try ${attempt}${(await retry.count()) ? ", pressing Read the plan again" : ""}`)
+    if (await retry.count()) await retry.click()
+  }
+  throw new Error(`${what}: the plan did not follow in three tries`)
+}
+
 const SIZES = [["wide", { width: 1280, height: 800 }], ["phone", { width: 400, height: 844 }]].filter(([label]) => !process.env.SIZE || process.env.SIZE === label)
 
 async function readWalk(label, viewport) {
@@ -47,8 +71,7 @@ async function readWalk(label, viewport) {
   const shot = (name) => p.screenshot({ path: `${S}/${engine}-${label}-${name}.png` })
 
   // 1. The New session tab: what waits for the person is first.
-  await p.goto(`${base}/tide?view=new`, { waitUntil: "domcontentloaded", timeout: 180000 })
-  await p.locator(".tide-new__pcard").first().waitFor({ timeout: 120000 })
+  await open(p, `${base}/tide?view=new`, p.locator(".tide-new__pcard").first(), "the New session tab")
   await p.locator(".tide-new__team").first().waitFor({ timeout: 60000 })
   await p.waitForTimeout(600)
   const row = p.locator(`.tide-new__pcard`, { hasText: "t2-jerry-handle-events" }).first()
@@ -73,7 +96,7 @@ async function readWalk(label, viewport) {
   check("the withdraw control says it is open, in its label and its title (U6)", (await bin.getAttribute("aria-expanded")) === "true" && /^Keep /.test(await bin.getAttribute("aria-label")) && (await bin.getAttribute("title")) === (await bin.getAttribute("aria-label")))
   const unfold = await row.locator(".tide-new__act").innerText()
   check("the unfold does not repeat the name or the verb (U5)", !/t2-jerry-handle-events/.test(unfold.replace(/Withdraw\s*$/, "")) && (unfold.match(/[Ww]ithdr/g) ?? []).length <= 2, unfold.replace(/\s+/g, " "))
-  check("two bins in the card, not three (U5)", await row.locator("svg.lucide-trash-2").count() === 2, String(await row.locator("svg.lucide-trash-2").count()))
+  check("two bins in the card, not three (U5)", await row.locator("svg.lucide-trash2").count() === 2, String(await row.locator("svg.lucide-trash2").count()))
   const confirm = await row.locator(".tide-new__act .tide-new__start").boundingBox()
   check("the confirm is a touch target", confirm.height >= 34, `${Math.round(confirm.height)} px`)
   await shot("6-withdraw-unfold")
@@ -82,6 +105,16 @@ async function readWalk(label, viewport) {
 
   // 2. One tap fills the form. Nothing starts.
   await row.locator(".tide-new__pmain").click()
+  // The side dev server may answer 500 while it compiles: the page then offers to read the record again.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const state = await Promise.race([
+      p.locator("[data-tide-new-from]").waitFor({ timeout: 60000 }).then(() => "filled"),
+      p.locator('[data-tide-new-outcome="failed"] .tide-new__retry').waitFor({ timeout: 60000 }).then(() => "failed"),
+    ]).catch(() => "nothing")
+    if (state === "filled") break
+    log(`   the record's read ${state === "failed" ? "failed" : "did not answer"} on try ${attempt}${state === "failed" ? ", pressing Read it again" : ""}`)
+    if (state === "failed") await p.locator('[data-tide-new-outcome="failed"] .tide-new__retry').click()
+  }
   await p.locator("[data-tide-new-from]").waitFor({ timeout: 60000 })
   // Read at once: in dev, a route compiled later makes Next put its own URL back.
   const q = await p.waitForFunction(() => { const u = new URL(location.href).searchParams; return u.has("prepared") && u.has("team") ? Object.fromEntries(u) : null }, null, { timeout: 60000 }).then((h) => h.jsonValue()).catch(() => params(p))
@@ -103,8 +136,7 @@ async function readWalk(label, viewport) {
 
   // 3. The link alone does the same, on a fresh page.
   const link = await ctx.newPage()
-  await link.goto(`${base}/tide?view=new&prepared=${ID}`, { waitUntil: "domcontentloaded", timeout: 180000 })
-  await link.locator("[data-tide-new-from]").waitFor({ timeout: 120000 })
+  await open(link, `${base}/tide?view=new&prepared=${ID}`, link.locator("[data-tide-new-from]"), "the record's link")
   await link.locator("[data-tide-new-plan] .tide-new__mono").first().waitFor({ timeout: 90000 })
   await link.waitForTimeout(900)
   check("the link fills the name", (await link.locator("#tide-new-name").inputValue()) === "t2-jerry-handle-events")
@@ -155,12 +187,88 @@ async function readWalk(label, viewport) {
   check("no sideways scroll with the fold open", (await overflow(link)) <= 0, String(await overflow(link)))
   await link.screenshot({ path: `${S}/${engine}-${label}-4-fold-open.png` })
 
+  // 4b. The folder is chosen from where the team works: its own folders, its live sessions, where it started before.
+  const pick = link.locator(".tide-new__pick")
+  await pick.click()
+  await link.locator("#tide-new-places .tide-new__place").first().waitFor({ timeout: 15000 })
+  const places = await link.locator(".tide-new__place").evaluateAll((els) => els.map((e) => ({
+    name: e.querySelector(".tide-new__pname").textContent,
+    folder: e.getAttribute("title"),
+    facts: [...(e.querySelector(".tide-new__pfacts")?.children ?? [])].map((f) => f.textContent.trim()),
+    broken: [...(e.querySelector(".tide-new__pfacts")?.children ?? [])].filter((f) => f.getClientRects().length > 1).length,
+    h: Math.round(e.getBoundingClientRect().height),
+    role: e.getAttribute("role"),
+    checked: e.getAttribute("aria-current"),
+    label: e.getAttribute("aria-label"),
+    icons: [...e.querySelectorAll("svg")].map((v) => v.getAttribute("class")).join(" "),
+  })))
+  log(`   ${places.length} places for T2: ${places.map((r) => `${r.name} [${r.facts.join("; ")}]`).join(" | ")}`)
+  check("the prepared session's folder is in the list, first and chosen (F8)", places[0].facts.includes("the prepared session's folder") && places[0].checked === "true", JSON.stringify(places[0].facts))
+  check("then the team's own folder", places[1].facts.includes("this team's folder"), `${places.length}`)
+  const miadi = places.find((r) => r.folder === "/a/src/Miadi-18")
+  check("a folder its sessions started in is named by its repository and says so, with a noun (F7)", Boolean(miadi) && miadi.name === "jgwill/Miadi" && miadi.facts.some((f) => /^\d+ sessions? started$/.test(f)) && miadi.facts.some((f) => /^last \d{4}-\d{2}-\d{2}$/.test(f)), JSON.stringify(miadi?.facts))
+  check("no two places carry the same name (F3)", new Set(places.map((r) => r.name)).size === places.length, places.map((r) => r.name).join(" | "))
+  check("no fact breaks inside itself (F1)", places.every((r) => r.broken === 0), places.map((r) => r.broken).join(","))
+  const live = await link.locator(".tide-new__place-live").first().evaluate((e) => ({ ink: getComputedStyle(e).color, dot: Boolean(e.querySelector("svg.lucide-circle-dot")), words: e.textContent.trim() }))
+  check("a live session is the live glyph in its green, with its noun (F2, F7)", live.ink === "rgb(108, 194, 138)" && live.dot && /^\d+ sessions? live$/.test(live.words), JSON.stringify(live))
+  check("every place is a folder icon, and the same one (F10)", places.every((r) => /lucide-folder-open/.test(r.icons) && !/folder-git/.test(r.icons)))
+  check("a place is a button of a group, the chosen one is the current one, and its label says it sets the folder (F4, G3)", (await link.locator("#tide-new-places").getAttribute("role")) === "group" && places.every((r) => r.role === null && /^Use \//.test(r.label) && !/^Start/.test(r.label)) && places.filter((r) => r.checked === "true").length === 1, places[0].label)
+  check("every place is a touch target", places.every((r) => r.h >= 40), places.map((r) => r.h).join(","))
+  const fit = await link.locator(".tide-new__place").evaluateAll((els) => els.map((e, i) => {
+    const box = e.getBoundingClientRect(), next = els[i + 1]?.getBoundingClientRect()
+    const inner = [...e.querySelectorAll(".tide-new__pname, .tide-new__place-path, .tide-new__pfacts")].map((c) => c.getBoundingClientRect())
+    const stacked = inner.every((c, k) => k === 0 || c.top >= inner[k - 1].bottom - 1)
+    const live = e.querySelector(".tide-new__place-live")
+    return { holds: inner.every((c) => c.top >= box.top - 1 && c.bottom <= box.bottom + 1), stacked, clear: !next || next.top >= box.bottom - 1, liveOneLine: !live || live.getBoundingClientRect().height <= 20 }
+  }))
+  check("each place holds its three lines, one under the other, and no place overlaps the next", fit.every((f) => f.holds && f.stacked && f.clear), JSON.stringify(fit.filter((f) => !(f.holds && f.stacked && f.clear)).length))
+  check("the live dot is on the line of its words", fit.every((f) => f.liveOneLine))
+  const dots = await link.locator(".tide-new__place .tide-new__pfacts > *").evaluateAll((els) => els.map((e) => ({ before: getComputedStyle(e, "::before").content, after: getComputedStyle(e, "::after").content, last: !e.nextElementSibling })))
+  check("the dot between two facts ends a line and never starts one", dots.every((d) => (d.before === "none" || d.before === "normal") && (d.last ? d.after === "none" || d.after === "normal" : d.after === '"·"')), JSON.stringify(dots.slice(0, 3)))
+  check("the control says the list is open", (await pick.getAttribute("aria-expanded")) === "true" && /^Fold /.test(await pick.getAttribute("aria-label")))
+  const box = await link.locator("#tide-new-folder").evaluate((e) => getComputedStyle(e.parentElement).borderTopColor)
+  check("the folder's box is not gold while the list is open (F9)", box === "rgb(64, 64, 64)", box)
+  check("the fold row is not gold while it is open (F9)", (await link.locator(".tide-new__more").evaluate((e) => getComputedStyle(e).borderTopColor)) === "rgb(64, 64, 64)")
+  const more = link.locator("#tide-new-places .tide-new__retry")
+  const scroll = await link.locator("#tide-new-places").evaluate((e) => { const c = getComputedStyle(e); return `${c.overflowY} ${c.maxHeight} ${c.overscrollBehaviorY}` })
+  check("five places show first, the rest are one tap away, and the list does not scroll in itself (F11, G1)", places.length === 5 && /^3 more$/.test((await more.innerText()).trim()) && scroll === "visible none auto", `${places.length} shown, ${scroll}`)
+  const gaps = await link.locator(".tide-new__place").evaluateAll((els) => els.flatMap((e) => [...(e.querySelector(".tide-new__pfacts")?.children ?? [])].slice(0, -1).map((f) => { const next = f.nextElementSibling.getBoundingClientRect(), own = f.getBoundingClientRect(); return next.top < own.bottom - 2 ? { live: f.classList.contains("tide-new__place-live"), gap: Math.round((next.left - own.right) * 10) / 10 } : null }).filter(Boolean)))
+  const liveGaps = gaps.filter((g) => g.live).map((g) => g.gap), otherGaps = gaps.filter((g) => !g.live).map((g) => g.gap)
+  check("the dot after a live fact keeps the gap of the other dots (G2)", liveGaps.length > 0 && otherGaps.length > 0 && liveGaps.every((g) => Math.abs(g - otherGaps[0]) <= 1), `live ${liveGaps.join(",")} others ${otherGaps.join(",")}`)
+  check("no sideways scroll with the places open", (await overflow(link)) <= 0, String(await overflow(link)))
+  await link.locator("#tide-new-places").scrollIntoViewIfNeeded()
+  await link.screenshot({ path: `${S}/${engine}-${label}-14-folder-places.png` })
+  await link.locator('.tide-new__place[title="/a/src/Miadi-18"]').click()
+  check("one tap on a place is the folder, and the list folds", (await link.locator("#tide-new-folder").inputValue()) === "/a/src/Miadi-18" && await link.locator("#tide-new-places").count() === 0)
+  check("the focus goes to the control that opened the list, whose label says the folder (F5)", await link.evaluate(() => document.activeElement?.classList.contains("tide-new__pick")) && /The folder is \/a\/src\/Miadi-18\./.test(await pick.getAttribute("aria-label")), await pick.getAttribute("aria-label"))
+  await planSays(link, () => [...document.querySelectorAll("[data-tide-new-plan] .tide-new__mono")].some((e) => e.textContent.trim() === "/a/src/Miadi-18"), null, "the chosen folder")
+  check("the plan's folder follows", true)
+  await pick.click()
+  const chosen = link.locator('.tide-new__place[title="/a/src/Miadi-18"]')
+  check("the chosen place is marked", (await chosen.getAttribute("aria-current")) === "true" && await chosen.locator("svg.lucide-check").count() === 1 && (await chosen.evaluate((e) => getComputedStyle(e).borderTopColor)) === "rgb(212, 168, 67)")
+  await chosen.scrollIntoViewIfNeeded()
+  await link.screenshot({ path: `${S}/${engine}-${label}-15-folder-chosen.png` })
+  await more.click()
+  check("the rest of the places open on one tap", await link.locator(".tide-new__place").count() === 8 && await more.count() === 0)
+  await link.screenshot({ path: `${S}/${engine}-${label}-16-folder-all.png` })
+  await pick.focus()
+  await link.keyboard.press("Escape")
+  check("Escape folds the list from the control that opened it (F5)", await link.locator("#tide-new-places").count() === 0)
+  await pick.click()
+  await chosen.focus()
+  await link.keyboard.press("Escape")
+  check("Escape folds the list from a place and keeps the folder (F5)", await link.locator("#tide-new-places").count() === 0 && (await link.locator("#tide-new-folder").inputValue()) === "/a/src/Miadi-18" && await link.evaluate(() => document.activeElement?.classList.contains("tide-new__pick")))
+  // The way back: the prepared session's folder is still a place.
+  await pick.click()
+  await link.locator(".tide-new__place", { hasText: "the prepared session's folder" }).click()
+  check("the prepared session's folder is one tap back (F8)", (await link.locator("#tide-new-folder").inputValue()).endsWith("who-reads-a-session-before-it-exists-261114"))
+
   // 5. The name is changed before the start, and the plan follows.
   await link.locator("#tide-new-name").fill("t2-gerico-handle")
-  await link.locator("[data-tide-new-plan] .tide-new__mono", { hasText: /t2-gerico-handle-\d{10}/ }).first().waitFor({ timeout: 60000 })
+  await planSays(link, () => [...document.querySelectorAll("[data-tide-new-plan] .tide-new__mono")].some((e) => /t2-gerico-handle-\d{10}/.test(e.textContent)), null, "the changed name")
   check("a changed name is the plan's name", true)
   await link.locator("#tide-new-model").selectOption("")
-  await link.waitForFunction(() => !/--model/.test(document.querySelector("[data-tide-new-plan]")?.textContent ?? "x --model"), null, { timeout: 60000 })
+  await planSays(link, () => { const t = document.querySelector("[data-tide-new-plan]")?.textContent ?? ""; return /a new tmux session/.test(t) && !/--model/.test(t) }, null, "the launcher's own model")
   check("the launcher's own model takes --model off the plan", true)
   check("the plan then says the launcher's own model, in the words of the field (U7, U9)", /on the launcher's own model/.test(await link.locator("[data-tide-new-plan]").innerText()) && (await link.locator("#tide-new-model option").first().innerText()) === "the launcher's own model")
   await link.screenshot({ path: `${S}/${engine}-${label}-5-renamed.png` })
@@ -197,12 +305,8 @@ async function readWalk(label, viewport) {
   // 8. A link to a record that is not shown to this person, or does not exist.
   // A page of its own: in dev, Next puts its own URL back on the first page while another navigation starts.
   const unknown = await ctx.newPage()
-  await unknown.goto(`${base}/tide?view=new&prepared=${"f".repeat(32)}`, { waitUntil: "domcontentloaded", timeout: 180000 })
-  await unknown.getByText("No prepared session with this link is shown to you.").waitFor({ timeout: 120000 }).catch(async (err) => {
-    log(`   the unknown link did not answer: ${JSON.stringify(await unknown.evaluate(() => ({ search: location.search, tab: document.querySelector("[role=tab][aria-selected=true]")?.id ?? null, panel: document.querySelector("#tide-panel-new")?.innerText.slice(0, 200) ?? null, body: document.body.innerText.slice(0, 200) })))}`)
-    await unknown.screenshot({ path: `${S}/${engine}-${label}-7-not-shown-FAILED.png` })
-    throw err
-  })
+  await open(unknown, `${base}/tide?view=new&prepared=${"f".repeat(32)}`, unknown.locator('[data-tide-new-outcome="not-shown"]'), "an unknown link")
+  check("the line names the link by the start of its id", /No prepared session with this link, ffffffff, is shown to you\./.test((await unknown.locator("[data-tide-new-outcome]").innerText()).replace(/\s+/g, " ")))
   check("an unknown link says so and fills nothing", await unknown.locator("[data-tide-new-from]").count() === 0)
   await unknown.locator(".tide-new__waiting").waitFor({ timeout: 60000 })
   const tops = await unknown.evaluate(() => [document.querySelector("[data-tide-new-outcome]").getBoundingClientRect().bottom, document.querySelector(".tide-new__waiting").getBoundingClientRect().top])

@@ -26,6 +26,7 @@ import {
   ChevronRight,
   ChevronUp,
   ChevronsUpDown,
+  Check,
   CircleCheck,
   CircleDashed,
   CircleDot,
@@ -52,6 +53,7 @@ import {
 } from "lucide-react"
 import type { TeamSessionAnswer } from "@miadi/tide"
 import { actorName, startValuesOf, type PreparedRow, type PreparedSession } from "@/lib/tide-prepared"
+import type { StartPlace } from "@/lib/tide-start-places"
 import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, retargetStart, sessionMinute, startedHref, withMinute, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
 import { useTideIdentity } from "./use-tide-identity"
@@ -67,6 +69,24 @@ interface StartTeam {
   summary: string | null
   live: number
   folders: string[]
+  /** The same folders with what makes each a likely one, and the repository it is a checkout of. */
+  places?: StartPlace[]
+}
+
+/** A place in the list: one the host answered, or the folder of the prepared session that fills the form. */
+type ListedPlace = StartPlace & { prepared?: boolean }
+
+const sessions = (n: number) => `${n} ${n === 1 ? "session" : "sessions"}`
+
+/** Why a place is offered, as words for its label. The row draws the same facts, each whole on its line. */
+function placeWords(place: ListedPlace): string[] {
+  const facts: string[] = []
+  if (place.prepared) facts.push("the prepared session's folder")
+  if (place.own) facts.push("this team's folder")
+  if (place.live > 0) facts.push(`${sessions(place.live)} live`)
+  if (place.started > 0) facts.push(`${sessions(place.started)} started${place.last ? `, the last on ${place.last}` : ""}`)
+  if (place.checkout && !place.own) facts.push("this app's checkout")
+  return facts
 }
 
 interface StartChoices {
@@ -77,6 +97,8 @@ interface StartChoices {
 }
 
 const SHELL = SHELL_ALONE
+/** How many places the folder's list shows before the rest are asked for. */
+const PLACES_FIRST = 5
 /** No model chosen: the launcher starts the one it is set to. One wording, in the field, the fold and the plan. */
 const OWN_MODEL = "the launcher's own model"
 
@@ -131,6 +153,23 @@ export const TEAM_START_CSS = `
 .tide-new__input::-webkit-calendar-picker-indicator { display: none !important; }
 .tide-new__pick { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-right: 2px; border: 0; border-radius: 7px; color: #959595; cursor: pointer; }
 .tide-new__select option { background: #1c1c1c; color: #f9f9f9; }
+/* The places a team works in, under the folder: one row each, the chosen one in gold. */
+.tide-new__places { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.tide-new__place { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 5px 10px; border: 1px solid #404040; border-radius: 10px; color: #959595; font: inherit; text-align: left; cursor: pointer; }
+.tide-new__place[data-chosen="true"] { border-color: #d4a843; }
+.tide-new__place-path { font-family: monospace; font-size: 11px; color: #d0d0d0; }
+.tide-new__place-within { color: #d0d0d0; }
+/* A place's facts wrap between facts, never inside one, and read apart from the path above them. */
+.tide-new__place .tide-new__pfacts { white-space: normal; overflow: visible; margin-top: 3px; font-family: system-ui, sans-serif; font-size: 11.5px; line-height: 1.5; }
+.tide-new__place .tide-new__pfacts > span, .tide-new__more-rest > span { display: inline-block; }
+/* Where facts wrap, the dot between two of them ends a line and never starts one. */
+.tide-new__place .tide-new__pfacts > * + *::before, .tide-new__more-rest > * + *::before { content: none; }
+.tide-new__place .tide-new__pfacts > *:not(:last-child)::after, .tide-new__more-rest > *:not(:last-child)::after { content: "·"; margin: 0 0.55em; color: #5f5f5f; }
+.tide-new__place-live { color: #6cc28a; }
+/* The glyph sits in the words' line, so the dot after the fact keeps the gap of every other dot. */
+.tide-new__place-live > svg { display: inline-block; margin-right: 4px; vertical-align: -1px; }
+/* The folder's box is gold while its text is edited, not while the control that lists the places holds the focus. */
+.tide-new__box:has(.tide-new__pick:focus) { border-color: #404040; }
 .tide-new__area { font-family: system-ui, sans-serif; resize: none; line-height: 1.45; max-height: 40vh; }
 .tide-new__suffix { flex: 0 0 auto; font-family: monospace; font-size: 12px; color: #959595; padding-right: 10px; }
 .tide-new__input::placeholder, .tide-new__area::placeholder { color: #959595; }
@@ -177,7 +216,6 @@ export const TEAM_START_CSS = `
 .tide-new__pnote + .tide-new__from-who { margin-top: 5px; }
 /* The fields a person seldom changes, folded into their facts. */
 .tide-new__more { display: grid; grid-template-columns: 18px minmax(0, 1fr) 18px; column-gap: 8px; align-items: center; width: 100%; min-height: 40px; padding: 5px 10px 5px 8px; border: 1px solid #404040; border-radius: 10px; background-color: #202020; color: #959595; font: inherit; text-align: left; cursor: pointer; }
-.tide-new__more[data-open="true"] { border-color: #d4a843; }
 /* Its facts keep their contrast while a start locks the form. */
 .tide-new__more:disabled { opacity: 1; }
 .tide-new__more-word { font-size: 12.5px; color: #d0d0d0; }
@@ -288,6 +326,8 @@ export function TeamStart({
 
   // The link's prepared session is read once per id, whether or not the teams could be read.
   const fetched = useRef<string | null>(null)
+  // A read that failed is asked again by the person.
+  const [recordRead, setRecordRead] = useState(0)
   useEffect(() => {
     if (!prepared) {
       fetched.current = null
@@ -314,7 +354,7 @@ export function TeamStart({
     return () => {
       live = false
     }
-  }, [active, prepared])
+  }, [active, prepared, recordRead])
 
   // It fills the form once, when the host's launchers are known. What the person changes after stays.
   useEffect(() => {
@@ -348,8 +388,27 @@ export function TeamStart({
       {opened && opened.kind !== "ready" && (
         <div className="tide-new__outcome" data-tide-new-outcome={opened.kind}>
           {opened.kind === "reading" && <Line icon={LoaderCircle} spin>Reading the prepared session of this link…</Line>}
-          {opened.kind === "not-shown" && <Line icon={CircleSlash} warn>No prepared session with this link is shown to you.</Line>}
-          {opened.kind === "failed" && <Line icon={TriangleAlert} warn>{opened.error}</Line>}
+          {opened.kind === "not-shown" && (
+            <Line icon={CircleSlash} warn>
+              No prepared session with this link, <span className="tide-new__mono" title={opened.id}>{opened.id.slice(0, 8)}</span>, is shown to you.
+            </Line>
+          )}
+          {opened.kind === "failed" && (
+            <>
+              <Line icon={TriangleAlert} warn>The prepared session of this link could not be read: {opened.error}</Line>
+              <button
+                type="button"
+                className="tide-new__retry miadi-press"
+                onClick={() => {
+                  fetched.current = null
+                  setRecordRead((n) => n + 1)
+                }}
+              >
+                <RotateCw {...ICON} />
+                Read it again
+              </button>
+            </>
+          )}
           {opened.kind === "sign-in" && (
             <>
               <Line icon={CircleSlash} warn>The prepared session of this link is shown to a signed-in person.</Line>
@@ -579,6 +638,22 @@ function StartForm({
   // The folder, the agent, the model and Remote Control: open on a wide screen for a session typed by hand,
   // folded into their facts on a phone and for a prepared session, whose reader is there for the name, the prompt and the plan.
   const [more, setMore] = useState(() => !from && typeof window !== "undefined" && !window.matchMedia("(max-width: 760px)").matches)
+  // The places this team works in, unfolded under the folder to choose one.
+  const [choosing, setChoosing] = useState(false)
+  const known: ListedPlace[] = team.places ?? team.folders.map((f) => ({ folder: f, repository: null, within: null, own: false, live: 0, started: 0, last: null, checkout: false }))
+  // The prepared session's own folder stays in the list, so choosing another place can be undone.
+  const places: ListedPlace[] =
+    from && !known.some((p) => p.folder === from.folder) ? [{ folder: from.folder, repository: null, within: null, own: false, live: 0, started: 0, last: null, checkout: false, prepared: true }, ...known] : known
+  // The likeliest five show first, and the place that is the folder with them. The rest open on a tap: a list that
+  // scrolled in its own height held the swipe that moves the page.
+  const [allPlaces, setAllPlaces] = useState(false)
+  const shownPlaces = allPlaces ? places : places.filter((p, i) => i < PLACES_FIRST || p.folder === folder.trim())
+  const pickBox = useRef<HTMLButtonElement>(null)
+  const foldPlaces = () => {
+    setChoosing(false)
+    // The row that was pressed is gone: the focus goes to the control that opened the list, whose label says the folder.
+    pickBox.current?.focus()
+  }
   const nameBox = useRef<HTMLInputElement>(null)
   const folderBox = useRef<HTMLInputElement>(null)
   const promptBox = useRef<HTMLTextAreaElement>(null)
@@ -696,7 +771,6 @@ function StartForm({
         className="tide-new__more miadi-press"
         aria-expanded={more}
         aria-controls="tide-new-more"
-        data-open={more ? "true" : undefined}
         aria-label={more ? "Fold the folder, the agent, the model and Remote Control" : `${facts.join(", ")}. Change the folder, the agent, the model or Remote Control.`}
         title={more ? "Fold the folder, the agent, the model and Remote Control" : "Change the folder, the agent, the model or Remote Control"}
         onClick={() => setMore((m) => !m)}
@@ -730,7 +804,6 @@ function StartForm({
             ref={folderBox}
             className="tide-new__input"
             value={folder}
-            list="tide-new-folders"
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -738,30 +811,88 @@ function StartForm({
             aria-invalid={noFolder || undefined}
             onChange={(e) => set({ folder: e.target.value, folderTouched: true })}
           />
-          <datalist id="tide-new-folders">
-            {team.folders.map((f) => (
-              <option key={f} value={f} />
-            ))}
-          </datalist>
-          {team.folders.length > 1 && (
+          {places.length > 0 && (
             <button
+              ref={pickBox}
               type="button"
               className="tide-new__pick miadi-press"
-              title="This team's folders"
-              aria-label="Show this team's folders"
-              onClick={() => {
-                const box = folderBox.current
-                box?.focus()
-                // showPicker lists the suggestions where the browser allows it; elsewhere the field has focus and typing lists them.
-                try {
-                  box?.showPicker?.()
-                } catch {}
+              aria-expanded={choosing}
+              aria-controls="tide-new-places"
+              title={choosing ? "Fold the folders this team works in" : "Choose a folder this team works in"}
+              aria-label={choosing ? "Fold the folders this team works in" : `Choose a folder this team works in. The folder is ${folder.trim() || "not set"}.`}
+              onClick={() => setChoosing((c) => !c)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && choosing) foldPlaces()
               }}
             >
-              <ChevronDown {...ICON} />
+              {choosing ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}
             </button>
           )}
         </div>
+        {choosing && (
+          <div
+            id="tide-new-places"
+            className="tide-new__places"
+            role="group"
+            aria-label={`The folders ${team.id} works in. Choosing one sets the folder and starts nothing.`}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") foldPlaces()
+            }}
+          >
+            {shownPlaces.map((place) => {
+              const chosen = place.folder === folder.trim()
+              const words = placeWords(place)
+              return (
+                <button
+                  key={place.folder}
+                  type="button"
+                  aria-current={chosen ? "true" : undefined}
+                  className="tide-new__place miadi-row miadi-press"
+                  data-chosen={chosen ? "true" : undefined}
+                  title={place.folder}
+                  aria-label={`Use ${place.folder} as the folder${place.repository ? `, in the checkout of ${place.repository}` : ""}${words.length ? `: ${words.join(", ")}` : ""}`}
+                  onClick={() => {
+                    set({ folder: place.folder, folderTouched: true })
+                    foldPlaces()
+                  }}
+                >
+                  <FolderOpen {...ICON} />
+                  <span className="tide-new__pwho">
+                    <span className="tide-new__pname">
+                      {place.repository ?? place.folder.split("/").filter(Boolean).pop() ?? place.folder}
+                      {place.repository && place.within ? <span className="tide-new__place-within">/{place.within}</span> : null}
+                    </span>
+                    <span className="tide-new__cut tide-new__place-path">
+                      <bdi dir="ltr">{place.folder}</bdi>
+                    </span>
+                    {words.length > 0 && (
+                      <span className="tide-new__pfacts miadi-facts">
+                        {place.prepared && <span>the prepared session's folder</span>}
+                        {place.own && <span>this team's folder</span>}
+                        {place.live > 0 && (
+                          <span className="tide-new__place-live">
+                            <CircleDot size={11} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                            {sessions(place.live)} live
+                          </span>
+                        )}
+                        {place.started > 0 && <span>{sessions(place.started)} started</span>}
+                        {place.started > 0 && place.last && <span>last {place.last}</span>}
+                        {place.checkout && !place.own && <span>this app's checkout</span>}
+                      </span>
+                    )}
+                  </span>
+                  {chosen && <Check {...ICON} className="tide-new__pgo" />}
+                </button>
+              )
+            })}
+            {shownPlaces.length < places.length && (
+              <button type="button" className="tide-new__retry miadi-press" onClick={() => setAllPlaces(true)} aria-label={`Show the ${places.length - shownPlaces.length} other folders ${team.id} works in`}>
+                <ChevronDown {...ICON} />
+                {places.length - shownPlaces.length} more
+              </button>
+            )}
+          </div>
+        )}
       </Field>
 
       <Field icon={Terminal} label="Agent" htmlFor="tide-new-agent">

@@ -1,0 +1,287 @@
+# Read walks on the final layout, side dev server (fresh build folder), temporary store holding a copy of the first record, 2026-11-15
+
+The lines 'the page did not come up on load N' are the side dev server answering 500 while it compiles (done/A.md, ND2).
+
+## Chromium, 400 px, 03:25 EST
+-- phone 400x844 (chromium)
+   the New session tab: the page did not come up on load 1, loading it again
+PASS the prepared session is listed by its name
+PASS the prepared list is above the teams · list y=153 teams y=317
+PASS its row is a touch target · 332x77
+PASS the list does not show the prompt
+PASS the row carries the record's note (U2)
+PASS the row's facts are in the dim ink, not the faint (U10) · rgb(208, 208, 208)
+PASS no sideways scroll on the list · 0
+PASS a person who may withdraw has the control
+PASS the withdraw control says it is open, in its label and its title (U6)
+PASS the unfold does not repeat the name or the verb (U5) · It leaves this list for everyone it is shown to. Its record is kept and says who withdrew it. Nothing is deleted. Withdraw
+PASS two bins in the card, not three (U5) · 2
+PASS the confirm is a touch target · 34 px
+PASS keeping it closes the unfold
+PASS the URL names the record and its team · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the URL holds no prompt, name or folder · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the record that fills the form leaves the list
+PASS the name is the one prepared
+PASS the prompt is the one prepared
+PASS the plan names the session with its minute
+PASS the plan runs the launcher on the chosen model · a new tmux session t2-jerry-handle-events-2611150325 on gaia /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2--modelclaude-fable-5-2-nt
+PASS the plan's folder is the record's
+PASS the banner says who prepared it and its note
+PASS Start can be pressed
+PASS no sideways scroll on the filled form · 0
+PASS the link fills the name
+PASS the link keeps the record in the URL · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS opened by its link, the record is not listed a second time
+   at first paint: Start y=1053 of 844, bar 103 px tall, 6 of 6 plan lines above the bar, page 1154 px
+PASS the plan has a line for the model (U7) · a new tmux session t2-jerry-handle-events-2611150326 on gaia /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2--modelclaude-fable-5-2-nt2-jerry-handle-events-2611150326--remote-controlt2-jerry-han
+PASS the banner reads the note first, apart from who prepared it (U11) · {"noteFirst":true,"gap":5,"note":"rgb(249, 249, 249)"}
+PASS the closed fold is a row with an edge, and its folder has its kind (U8) · {"border":"1px","fill":"rgb(32, 32, 32)","kind":"folder","restFits":true,"rest":"miadia2Fable 5.2Remote Control on","label":"folder /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114, miadia2, Fable 5.2, Remote Control on. Change the folder, the agent, the model or Remote Control."}
+PASS every fact of the closed fold is whole (U4) · miadia2Fable 5.2Remote Control on
+PASS the fold's label says its facts (U9) · folder /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114, miadia2, Fable 5.2, Remote Control on. Change the folder, the agent, the model or Remote Control.
+PASS on a phone the warning is read before Start · warning y=1007 Start y=1053
+PASS on a phone Start comes after the whole plan and never covers it · plan ends y=986, bar y=996
+   Start is 243 px below the first screen
+PASS the folder, agent and model are folded into their facts
+PASS the facts name the folder, the launcher, the model and Remote Control · folder /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2Fable 5.2Remote Control on
+PASS the open fold says what it holds and does not repeat the facts (U3)
+PASS the model chosen is the record's
+PASS the model is chosen from a list · ,claude-fable-5-2,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5
+PASS the folder is the record's
+PASS #tide-new-folder is a touch target · 40 px
+PASS #tide-new-agent is a touch target · 40 px
+PASS #tide-new-model is a touch target · 40 px
+PASS .tide-new__switch is a touch target · 39 px
+PASS .tide-new__more is a touch target · 50 px
+PASS no sideways scroll with the fold open · 0
+   5 places for T2: who-reads-a-session-before-it-exists-261114 [the prepared session's folder] | jgwill/jgtsrc/pto/kafka [this team's folder] | jgwill/episodes/miadi-chronicle/2026-09-27-episode-548-before-choosing-a-broker-preparing-the-question-together [this team's folder; 1 session live; 31 sessions started; last 2026-10-31] | jgwill/miadi-orchestration-kit [1 session live; 11 sessions started; last 2026-10-31] | jgwill/Miadi [1 session live; 19 sessions started; last 2026-11-14; this app's checkout]
+PASS the prepared session's folder is in the list, first and chosen (F8) · ["the prepared session's folder"]
+PASS then the team's own folder · 5
+PASS a folder its sessions started in is named by its repository and says so, with a noun (F7) · ["1 session live","19 sessions started","last 2026-11-14","this app's checkout"]
+PASS no two places carry the same name (F3) · who-reads-a-session-before-it-exists-261114 | jgwill/jgtsrc/pto/kafka | jgwill/episodes/miadi-chronicle/2026-09-27-episode-548-before-choosing-a-broker-preparing-the-question-together | jgwill/miadi-orchestration-kit | jgwill/Miadi
+PASS no fact breaks inside itself (F1) · 0,0,0,0,0
+PASS a live session is the live glyph in its green, with its noun (F2, F7) · {"ink":"rgb(108, 194, 138)","dot":true,"words":"1 session live"}
+PASS every place is a folder icon, and the same one (F10)
+PASS a place is a button of a group, the chosen one is the current one, and its label says it sets the folder (F4, G3) · Use /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 as the folder: the prepared session's folder
+PASS every place is a touch target · 70,70,87,87,87
+PASS each place holds its three lines, one under the other, and no place overlaps the next · 0
+PASS the live dot is on the line of its words
+PASS the dot between two facts ends a line and never starts one · [{"before":"none","after":"none","last":true},{"before":"none","after":"none","last":true},{"before":"none","after":"\"·\"","last":false}]
+PASS the control says the list is open
+PASS the folder's box is not gold while the list is open (F9) · rgb(64, 64, 64)
+PASS the fold row is not gold while it is open (F9)
+PASS five places show first, the rest are one tap away, and the list does not scroll in itself (F11, G1) · 5 shown, visible none auto
+PASS the dot after a live fact keeps the gap of the other dots (G2) · live 0,0 others 0,0,0
+PASS no sideways scroll with the places open · 0
+PASS one tap on a place is the folder, and the list folds
+PASS the focus goes to the control that opened the list, whose label says the folder (F5) · Choose a folder this team works in. The folder is /a/src/Miadi-18.
+PASS the plan's folder follows
+PASS the chosen place is marked
+PASS the rest of the places open on one tap
+PASS Escape folds the list from the control that opened it (F5)
+PASS Escape folds the list from a place and keeps the folder (F5)
+PASS the prepared session's folder is one tap back (F8)
+PASS a changed name is the plan's name
+PASS the launcher's own model takes --model off the plan
+PASS the plan then says the launcher's own model, in the words of the field (U7, U9)
+PASS leaving takes the record off the URL · {"view":"new","team":"T2"}
+PASS leaving keeps what the form holds
+PASS the banner is gone
+PASS a form that holds something is not replaced on one tap (U2)
+PASS keeping the form closes the unfold and changes nothing
+PASS confirmed, the record fills the form again
+   an unknown link: the page did not come up on load 1, loading it again
+   an unknown link: the page did not come up on load 2, loading it again
+PASS the line names the link by the start of its id
+PASS an unknown link says so and fills nothing
+PASS the link's outcome is its own block above the records that wait (U1) · 297 < 311
+PASS nothing was written
+   signed out, the page says: Sign in first The tide cockpit is for the people who run this host. Sign in
+PASS signed out, nothing of the record is on the page
+0 failed
+exit=0
+
+## Chromium, 1280 px, 03:29 EST
+-- wide 1280x800 (chromium)
+PASS the prepared session is listed by its name
+PASS the prepared list is above the teams · list y=77 teams y=241
+PASS its row is a touch target · 768x77
+PASS the list does not show the prompt
+PASS the row carries the record's note (U2)
+PASS the row's facts are in the dim ink, not the faint (U10) · rgb(208, 208, 208)
+PASS no sideways scroll on the list · 0
+PASS a person who may withdraw has the control
+PASS the withdraw control says it is open, in its label and its title (U6)
+PASS the unfold does not repeat the name or the verb (U5) · It leaves this list for everyone it is shown to. Its record is kept and says who withdrew it. Nothing is deleted. Withdraw
+PASS two bins in the card, not three (U5) · 2
+PASS the confirm is a touch target · 34 px
+PASS keeping it closes the unfold
+PASS the URL names the record and its team · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the URL holds no prompt, name or folder · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the record that fills the form leaves the list
+PASS the name is the one prepared
+PASS the prompt is the one prepared
+PASS the plan names the session with its minute
+PASS the plan runs the launcher on the chosen model · a new tmux session t2-jerry-handle-events-2611150329 on gaia /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2--modelclaude-fable-5-2-nt
+PASS the plan's folder is the record's
+PASS the banner says who prepared it and its note
+PASS Start can be pressed
+PASS no sideways scroll on the filled form · 0
+PASS the link fills the name
+PASS the link keeps the record in the URL · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS opened by its link, the record is not listed a second time
+   at first paint: Start y=672 of 800, bar 84 px tall, 6 of 6 plan lines above the bar, page 800 px
+PASS Start is on the first screen · y=672
+PASS the plan has a line for the model (U7) · a new tmux session t2-jerry-handle-events-2611150329 on gaia /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2--modelclaude-fable-5-2-nt2-jerry-handle-events-2611150329--remote-controlt2-jerry-han
+PASS the banner reads the note first, apart from who prepared it (U11) · {"noteFirst":true,"gap":5,"note":"rgb(249, 249, 249)"}
+PASS the closed fold is a row with an edge, and its folder has its kind (U8) · {"border":"1px","fill":"rgb(32, 32, 32)","kind":"folder","restFits":true,"rest":"miadia2Fable 5.2Remote Control on","label":"folder /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114, miadia2, Fable 5.2, Remote Control on. Change the folder, the agent, the model or Remote Control."}
+PASS every fact of the closed fold is whole (U4) · miadia2Fable 5.2Remote Control on
+PASS the fold's label says its facts (U9) · folder /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114, miadia2, Fable 5.2, Remote Control on. Change the folder, the agent, the model or Remote Control.
+PASS a prepared session's fields are folded on a wide screen too
+PASS the whole plan is above the bar at first paint · 6/6
+PASS the open fold says what it holds and does not repeat the facts (U3)
+PASS the model chosen is the record's
+PASS the model is chosen from a list · ,claude-fable-5-2,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5
+PASS the folder is the record's
+PASS #tide-new-folder is a touch target · 36 px
+PASS #tide-new-agent is a touch target · 36 px
+PASS #tide-new-model is a touch target · 36 px
+PASS .tide-new__switch is a touch target · 34 px
+PASS .tide-new__more is a touch target · 40 px
+PASS no sideways scroll with the fold open · 0
+   5 places for T2: who-reads-a-session-before-it-exists-261114 [the prepared session's folder] | jgwill/jgtsrc/pto/kafka [this team's folder] | jgwill/episodes/miadi-chronicle/2026-09-27-episode-548-before-choosing-a-broker-preparing-the-question-together [this team's folder; 1 session live; 31 sessions started; last 2026-10-31] | jgwill/miadi-orchestration-kit [1 session live; 11 sessions started; last 2026-10-31] | jgwill/Miadi [1 session live; 19 sessions started; last 2026-11-14; this app's checkout]
+PASS the prepared session's folder is in the list, first and chosen (F8) · ["the prepared session's folder"]
+PASS then the team's own folder · 5
+PASS a folder its sessions started in is named by its repository and says so, with a noun (F7) · ["1 session live","19 sessions started","last 2026-11-14","this app's checkout"]
+PASS no two places carry the same name (F3) · who-reads-a-session-before-it-exists-261114 | jgwill/jgtsrc/pto/kafka | jgwill/episodes/miadi-chronicle/2026-09-27-episode-548-before-choosing-a-broker-preparing-the-question-together | jgwill/miadi-orchestration-kit | jgwill/Miadi
+PASS no fact breaks inside itself (F1) · 0,0,0,0,0
+PASS a live session is the live glyph in its green, with its noun (F2, F7) · {"ink":"rgb(108, 194, 138)","dot":true,"words":"1 session live"}
+PASS every place is a folder icon, and the same one (F10)
+PASS a place is a button of a group, the chosen one is the current one, and its label says it sets the folder (F4, G3) · Use /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 as the folder: the prepared session's folder
+PASS every place is a touch target · 70,70,70,70,70
+PASS each place holds its three lines, one under the other, and no place overlaps the next · 0
+PASS the live dot is on the line of its words
+PASS the dot between two facts ends a line and never starts one · [{"before":"none","after":"none","last":true},{"before":"none","after":"none","last":true},{"before":"none","after":"\"·\"","last":false}]
+PASS the control says the list is open
+PASS the folder's box is not gold while the list is open (F9) · rgb(64, 64, 64)
+PASS the fold row is not gold while it is open (F9)
+PASS five places show first, the rest are one tap away, and the list does not scroll in itself (F11, G1) · 5 shown, visible none auto
+PASS the dot after a live fact keeps the gap of the other dots (G2) · live 0,0,0 others 0,0,0,0,0
+PASS no sideways scroll with the places open · 0
+PASS one tap on a place is the folder, and the list folds
+PASS the focus goes to the control that opened the list, whose label says the folder (F5) · Choose a folder this team works in. The folder is /a/src/Miadi-18.
+PASS the plan's folder follows
+PASS the chosen place is marked
+PASS the rest of the places open on one tap
+PASS Escape folds the list from the control that opened it (F5)
+PASS Escape folds the list from a place and keeps the folder (F5)
+PASS the prepared session's folder is one tap back (F8)
+PASS a changed name is the plan's name
+PASS the launcher's own model takes --model off the plan
+PASS the plan then says the launcher's own model, in the words of the field (U7, U9)
+PASS leaving takes the record off the URL · {"view":"new","team":"T2"}
+PASS leaving keeps what the form holds
+PASS the banner is gone
+PASS a form that holds something is not replaced on one tap (U2)
+PASS keeping the form closes the unfold and changes nothing
+PASS confirmed, the record fills the form again
+PASS the line names the link by the start of its id
+PASS an unknown link says so and fills nothing
+PASS the link's outcome is its own block above the records that wait (U1) · 170 < 184
+PASS nothing was written
+   signed out, the page says: Sign in first The tide cockpit is for the people who run this host. Sign in
+PASS signed out, nothing of the record is on the page
+0 failed
+exit=0
+
+## WebKit, 400 px, 03:17 EST (before the last round on the folder chooser: five places first, Escape on the chevron)
+-- phone 400x844 (webkit)
+PASS the prepared session is listed by its name
+PASS the prepared list is above the teams · list y=153 teams y=313
+PASS its row is a touch target · 332x74
+PASS the list does not show the prompt
+PASS the row carries the record's note (U2)
+PASS the row's facts are in the dim ink, not the faint (U10) · rgb(208, 208, 208)
+PASS no sideways scroll on the list · 0
+PASS a person who may withdraw has the control
+PASS the withdraw control says it is open, in its label and its title (U6)
+PASS the unfold does not repeat the name or the verb (U5) · It leaves this list for everyone it is shown to. Its record is kept and says who withdrew it. Nothing is deleted. Withdraw 
+PASS two bins in the card, not three (U5) · 2
+PASS the confirm is a touch target · 34 px
+PASS keeping it closes the unfold
+PASS the URL names the record and its team · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the URL holds no prompt, name or folder · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS the record that fills the form leaves the list
+PASS the name is the one prepared
+PASS the prompt is the one prepared
+PASS the plan names the session with its minute
+PASS the plan runs the launcher on the chosen model · a new tmux session t2-jerry-handle-events-2611150316 on gaia /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2--modelclaude-fable-5-2-nt
+PASS the plan's folder is the record's
+PASS the banner says who prepared it and its note
+PASS Start can be pressed
+PASS no sideways scroll on the filled form · 0
+PASS the link fills the name
+PASS the link keeps the record in the URL · {"view":"new","team":"T2","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS opened by its link, the record is not listed a second time
+   at first paint: Start y=1039 of 844, bar 101 px tall, 6 of 6 plan lines above the bar, page 1140 px
+PASS the plan has a line for the model (U7) · a new tmux session t2-jerry-handle-events-2611150316 on gaia /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2--modelclaude-fable-5-2-nt2-jerry-handle-events-2611150316--remote-controlt2-jerry-han
+PASS the banner reads the note first, apart from who prepared it (U11) · {"noteFirst":true,"gap":5,"note":"rgb(249, 249, 249)"}
+PASS the closed fold is a row with an edge, and its folder has its kind (U8) · {"border":"1px","fill":"rgb(32, 32, 32)","kind":"folder","restFits":true,"rest":"miadia2Fable 5.2Remote Control on","label":"folder /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114, miadia2, Fable 5.2, Remote Control on. Change the folder, the agent, the model or Remote Control."}
+PASS every fact of the closed fold is whole (U4) · miadia2Fable 5.2Remote Control on
+PASS the fold's label says its facts (U9) · folder /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114, miadia2, Fable 5.2, Remote Control on. Change the folder, the agent, the model or Remote Control.
+PASS on a phone the warning is read before Start · warning y=995 Start y=1039
+PASS on a phone Start comes after the whole plan and never covers it · plan ends y=974, bar y=984
+   Start is 229 px below the first screen
+PASS the folder, agent and model are folded into their facts
+PASS the facts name the folder, the launcher, the model and Remote Control · folder /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 miadia2Fable 5.2Remote Control on 
+PASS the open fold says what it holds and does not repeat the facts (U3)
+PASS the model chosen is the record's
+PASS the model is chosen from a list · ,claude-fable-5-2,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5
+PASS the folder is the record's
+PASS #tide-new-folder is a touch target · 40 px
+PASS #tide-new-agent is a touch target · 40 px
+PASS #tide-new-model is a touch target · 40 px
+PASS .tide-new__switch is a touch target · 38 px
+PASS .tide-new__more is a touch target · 48 px
+PASS no sideways scroll with the fold open · 0
+   8 places for T2: who-reads-a-session-before-it-exists-261114 [the prepared session's folder] | jgwill/jgtsrc/pto/kafka [this team's folder] | jgwill/episodes/miadi-chronicle/2026-09-27-episode-548-before-choosing-a-broker-preparing-the-question-together [this team's folder; 1 session live; 31 sessions started; last 2026-10-31] | jgwill/miadi-orchestration-kit [1 session live; 11 sessions started; last 2026-10-31] | jgwill/Miadi [1 session live; 19 sessions started; last 2026-11-14; this app's checkout] | miadisabelle/kherix-hermeneia/runtime/github-participation/playground [2 sessions started; last 2026-10-27] | jgwill/miadi-orchestration-kit/claude [1 session started; last 2026-10-21] | jgwill/episodes/miadi-chronicle [9 sessions started; last 2026-10-01]
+PASS the prepared session's folder is in the list, first and chosen (F8) · ["the prepared session's folder"]
+PASS then the team's own folder · 8
+PASS a folder its sessions started in is named by its repository and says so, with a noun (F7) · ["1 session live","19 sessions started","last 2026-11-14","this app's checkout"]
+PASS no two places carry the same name (F3) · who-reads-a-session-before-it-exists-261114 | jgwill/jgtsrc/pto/kafka | jgwill/episodes/miadi-chronicle/2026-09-27-episode-548-before-choosing-a-broker-preparing-the-question-together | jgwill/miadi-orchestration-kit | jgwill/Miadi | miadisabelle/kherix-hermeneia/runtime/github-participation/playground | jgwill/miadi-orchestration-kit/claude | jgwill/episodes/miadi-chronicle
+PASS no fact breaks inside itself (F1) · 0,0,0,0,0,0,0,0
+PASS a live session is the live glyph in its green, with its noun (F2, F7) · {"ink":"rgb(108, 194, 138)","dot":true,"words":"1 session live"}
+PASS every place is a folder icon, and the same one (F10)
+PASS a place is one of a group, and its label says it sets the folder (F4) · Use /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/who-reads-a-session-before-it-exists-261114 as the folder: the prepared session's folder
+PASS every place is a touch target · 68,68,85,85,85,68,68,68
+PASS each place holds its three lines, one under the other, and no place overlaps the next · 0
+PASS the live dot is on the line of its words
+PASS the dot between two facts ends a line and never starts one · [{"before":"none","after":"none","last":true},{"before":"none","after":"none","last":true},{"before":"none","after":"\"·\"","last":false}]
+PASS the control says the list is open
+PASS the folder's box is not gold while the list is open (F9) · rgb(64, 64, 64)
+PASS the fold row is not gold while it is open (F9)
+PASS on a phone the list keeps to half the screen and scrolls (F11) · 439 px of 844
+PASS no sideways scroll with the places open · 0
+PASS one tap on a place is the folder, and the list folds
+PASS the focus goes to the control that opened the list, whose label says the folder (F5) · Choose a folder this team works in. The folder is /a/src/Miadi-18.
+PASS the plan's folder follows
+PASS the chosen place is marked
+PASS Escape folds the list and keeps the folder (F5)
+PASS the prepared session's folder is one tap back (F8)
+PASS a changed name is the plan's name
+PASS the launcher's own model takes --model off the plan
+PASS the plan then says the launcher's own model, in the words of the field (U7, U9)
+FAIL leaving takes the record off the URL · {"view":"new","prepared":"fe5ccbfa1983d531ed0ffac2479a6057"}
+PASS leaving keeps what the form holds
+PASS the banner is gone
+PASS a form that holds something is not replaced on one tap (U2)
+PASS keeping the form closes the unfold and changes nothing
+PASS confirmed, the record fills the form again
+   an unknown link: the page did not come up on load 1, loading it again
+PASS the line names the link by the start of its id
+PASS an unknown link says so and fills nothing
+PASS the link's outcome is its own block above the records that wait (U1) · 211 < 225
+PASS nothing was written
+   signed out, the page says: Sign in first The tide cockpit is for the people who run this host. Sign in 
+PASS signed out, nothing of the record is on the page
+1 failed
+exit=1

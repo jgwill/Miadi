@@ -40,8 +40,8 @@ test("a team's own folders come first, then where it works now, then where it st
     checkout: "/checkout",
   })
   assert.deepEqual(ranked.map((p) => p.folder), ["/own/a", "/own/b", "/live/y", "/live/x", "/past/new", "/past/old", "/checkout"])
-  assert.deepEqual(ranked[1], { folder: "/own/b", repository: null, own: true, live: 1, started: 0, last: null, checkout: false })
-  assert.deepEqual(ranked[3], { folder: "/live/x", repository: null, own: false, live: 1, started: 4, last: "2026-11-13", checkout: false })
+  assert.deepEqual(ranked[1], { folder: "/own/b", repository: null, within: null, own: true, live: 1, started: 0, last: null, checkout: false })
+  assert.deepEqual(ranked[3], { folder: "/live/x", repository: null, within: null, own: false, live: 1, started: 4, last: "2026-11-13", checkout: false })
   assert.equal(ranked.at(-1).checkout, true)
 })
 
@@ -62,10 +62,10 @@ test("a folder appears once, and the list stops at its limit", () => {
   assert.equal(ranked[1].folder, "/past/29")
 })
 
-test("a place says why it is offered", () => {
-  assert.deepEqual(places.placeFacts({ folder: "/a", repository: null, own: true, live: 2, started: 19, last: "2026-11-14", checkout: true }), ["this team's folder", "2 live", "19 started, last 2026-11-14"])
-  assert.deepEqual(places.placeFacts({ folder: "/a", repository: null, own: false, live: 0, started: 0, last: null, checkout: true }), ["this app's checkout"])
-  assert.deepEqual(places.placeFacts({ folder: "/a", repository: null, own: false, live: 0, started: 0, last: null, checkout: false }), [])
+test("a place carries its repository and where it is inside its checkout, so two folders of one repository read apart", () => {
+  const inside = { "/co": { repository: "o/n", within: "" }, "/co/sub/dir": { repository: "o/n", within: "sub/dir" }, "/local": { repository: null, within: "" } }
+  const ranked = places.rankPlaces({ own: ["/co", "/co/sub/dir", "/local", "/plain"], live: [], history: {}, checkoutOf: (f) => inside[f] ?? null })
+  assert.deepEqual(ranked.map((p) => [p.repository, p.within]), [["o/n", ""], ["o/n", "sub/dir"], [null, ""], [null, null]])
 })
 
 test("the history is read from the binding line: per team, per folder that still exists, through its links", () => {
@@ -105,6 +105,9 @@ test("a folder is named by the origin of the checkout it is in, read from its gi
   const deep = dir("checkouts", "miadi", "runtime", "tide-runtime")
   assert.equal(places.repositoryOf(repo, 1), "jgwill/Miadi")
   assert.equal(places.repositoryOf(deep, 1), "jgwill/Miadi")
+  assert.deepEqual(places.checkoutOf(repo, 1), { repository: "jgwill/Miadi", within: "" })
+  assert.deepEqual(places.checkoutOf(deep, 1), { repository: "jgwill/Miadi", within: "runtime/tide-runtime" })
+  assert.equal(places.checkoutOf(dir("plain", "other"), 1), null)
   assert.equal(places.repositoryOf(dir("plain", "folder"), 1), null)
   // A worktree: `.git` is a file naming its git folder, whose commondir names the shared one.
   const tree = dir("worktrees", "feature")
@@ -117,6 +120,7 @@ test("a folder is named by the origin of the checkout it is in, read from its gi
   fs.mkdirSync(path.join(bare, ".git"))
   fs.writeFileSync(path.join(bare, ".git", "config"), "[core]\n\tbare = false\n")
   assert.equal(places.repositoryOf(bare, 1), null)
+  assert.deepEqual(places.checkoutOf(bare, 1), { repository: null, within: "" })
   assert.equal(places.repositoryOf(path.join(base, "does-not-exist"), 1), null)
 })
 
@@ -139,6 +143,8 @@ test("a team's places on a host: folders that do not exist are left out, and his
   const withHistory = places.teamPlaces(team, [live, path.join(base, "gone")], { history, checkout })
   assert.deepEqual(withHistory.map((p) => p.folder), [own, live, past, checkout])
   assert.equal(withHistory[3].repository, "jgwill/Miadi")
+  assert.equal(withHistory[3].within, "")
+  assert.equal(withHistory[0].within, null)
   assert.equal(withHistory[3].checkout, true)
   // A reader who may not write is given no history.
   assert.deepEqual(places.teamPlaces(team, [live], { checkout }).map((p) => p.folder), [own, live, checkout])
