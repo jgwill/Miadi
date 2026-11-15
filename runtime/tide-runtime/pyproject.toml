@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ironsilk"
-version = "0.9.79"
+version = "0.9.80"
 description = "Tide runtime for domain/workspace context management (published under the ironsilk codename)"
 readme = "README.md"
 requires-python = ">=3.11"
