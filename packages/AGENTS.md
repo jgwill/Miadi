@@ -65,6 +65,7 @@ listed, read them from the manifest. Folders with no `package.json` at their roo
 | `@miadi/osc` | Open Sound Control 1.0 over UDP, both directions — strict encoding, total decoding (a malformed packet keeps its metadata and names its parse error), and sender/listener that never confuse a destination port with an observed source port. |
 | `passages` | Miadi Passages - Narrative Formulations for the Miadi Chronicle |
 | `@miadi/plan-insight` | Capability-injected plan interpretation and relational carriage for existing Miette perspective files. |
+| `@miadi/receptions` | Prepared receptions for Miadi events: a record names the event it expects and what was prepared for it, and a subscriber of the event gateway records or offers when that event arrives. |
 | `@miadi/reference-ui` | Render Miadi references — miadi-chronicle:<episode>, miadi-foundation:<slug>, miadi-ceremony:<id>, miadi-circle:<id> — as chips and cards in any host. |
 | `@miadi/rispecs-builder` | Compile a repository's RISE specifications into deterministic Markdown context for humans and agents. |
 | `@miadi/squares-ui` | Move through an episode's record non-linearly: squares side by side, one per thread or per session, that open onto their beats in date order, lights that brighten every square a thread, a state, a day or a citation touches, the parallel perspectives on one beat, and someone's proposed grouping of the beats for the author to accept or rearrange. |

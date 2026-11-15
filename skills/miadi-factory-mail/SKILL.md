@@ -41,6 +41,29 @@ To reply in the message's thread, from the factory, dry run first:
 /usr/bin/python3 -I skills/miadi-factory-mail/scripts/reply_mail.py --uid <uid> --body reply.txt --cc "<copies>"
 ```
 
+## The mailbox as a service: `mail.received` (jgwill/Miadi#1024)
+
+No seat has to watch the mailbox. The user service `miadi-mail-events` runs `scripts/mail_events.mjs`, which runs `watch_mail.py --json --self-inbox` and records each arriving email as one `mail.received` fact in the event ledger (`/srv/miadi/events/ledger/ledger.jsonl`), then hands it to the inbox of each subscriber. The fact holds the sender, the subject, the Message-ID, In-Reply-To, References, the mailbox's thread id and the attachment names. It never holds the body. The service keeps the last UID it handed over, so a restart misses nothing.
+
+```bash
+systemctl --user status miadi-mail-events          # is it running
+journalctl --user -u miadi-mail-events -n 20       # what arrived: one line per UID
+grep '"mail.received"' /srv/miadi/events/ledger/ledger.jsonl | tail -3
+systemctl --user stop miadi-mail-events            # stop it. Unit: scripts/ops/etc/miadi-mail-events.user.service
+```
+
+What happens when a given email arrives is a reception (`packages/receptions`, service `miadi-receptions`): a record a person prepares once, naming the sender and the thread it expects, the file the words are written into, and a command to run. A seat that waits for an answer prepares a reception instead of arming a watcher:
+
+```bash
+node packages/receptions/dist/cli.js list                    # the receptions and their state
+node packages/receptions/dist/cli.js add reception.json      # format: packages/receptions/README.md
+node packages/receptions/dist/cli.js ledger --last 20        # what they did
+```
+
+`scripts/tell_mail.py` sends the one line a reception owes the person who prepared it. It writes only to the factory's own addresses and to the addresses in `MIADI_FACTORY_MAIL_TELL`. It is not a way to write to other people: that stays `reply_mail.py`, on a person's word.
+
+An email never starts an agent. A reception records and offers. The sender of a message is not authenticated until jgwill/Miadi#1015 is built.
+
 ## Who the factory replies to today
 
 Until the gate of jgwill/Miadi#1015 exists (a permission to write to the factory, an authenticated sender, Jev's score before each reply), a reply goes out only on a person's word. Standing word, Guillaume, 2026-11-13: "Keep replying to Jerry, whatever he asked." Jerry is gerico@jgwill.com. Copy jeanguillaume@jgwill.com and stcgoal@jgwill.com, and sign "Mia, pour la Miadi Factory".
@@ -53,5 +76,5 @@ Until the gate of jgwill/Miadi#1015 exists (a permission to write to the factory
 
 ## What it does not do yet
 
-- It does not send, reply, label or archive.
-- The watcher reports arrivals to the seat that armed it. It does not reply. A scheduled reader that acts by itself is a later phase: before it acts on anything, its prompts and decision model come from Episode 564 (miadi-chronicle://564), and the Tide Share request (Section 5) requires that an emailed instruction count only from an authenticated participant naming a session offered to them. Until then a reader records what arrived and acts on none of it.
+- It does not label or archive, and `read_mail.py` and `watch_mail.py` send nothing.
+- The watcher and the mail service report arrivals. They do not reply. A reader that replies by itself is a later phase: before it acts on anything, its prompts and decision model come from Episode 564 (miadi-chronicle://564), and the Tide Share request (Section 5) requires that an emailed instruction count only from an authenticated participant naming a session offered to them. Until then a reader records what arrived and acts on none of it.
