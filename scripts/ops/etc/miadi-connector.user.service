@@ -7,9 +7,10 @@
 #   install -m 0644 scripts/ops/etc/miadi-connector.user.service ~/.config/systemd/user/miadi-connector.service
 #   systemctl --user daemon-reload && systemctl --user enable --now miadi-connector
 #
-# It listens on loopback only. The Cloudflare tunnel `gaia`
-# (cloudflared-sanctuaireagentique.service) routes mcp.sanctuaireagentique.com
-# to it; nothing else reaches it.
+# It listens on loopback only. Its public address is MIADI_CONNECTOR_PUBLIC_URL
+# in the host's /etc/miadi/miadi.env (sudo miadi-config set MIADI_CONNECTOR_PUBLIC_URL <url>),
+# and the Cloudflare tunnel `gaia` (cloudflared-sanctuaireagentique.service) routes
+# that address to it; nothing else reaches it.
 Description=Miadi connector (remote MCP, OAuth by Miadi person token)
 Documentation=https://github.com/jgwill/Miadi/tree/main/packages/connector
 After=network-online.target
@@ -22,15 +23,16 @@ WorkingDirectory=/a/src/Miadi-18
 # The workspace build, so a commit reaches the service with a build and a
 # restart: pnpm --filter @miadi/connector build && systemctl --user restart miadi-connector
 ExecStart=/usr/bin/node /a/src/Miadi-18/packages/connector/dist/bin.js
+# The host's values (miadi-config): MIADI_CONNECTOR_PUBLIC_URL, and MIADI_URL_BASE for the links
+# people open from an answer. A file's value wins over an Environment= line below; the later file wins.
+EnvironmentFile=-/etc/miadi/miadi.env
 # Jev and prompt store keys for the mission standard (jgwill/Miadi#939), in a file only this user reads.
 # The leading dash: a host without it runs on the built-in standard, and each report says so.
 EnvironmentFile=-%h/.config/miadi/connector.env
-Environment=MIADI_CONNECTOR_PUBLIC_URL=https://mcp.sanctuaireagentique.com
 Environment=MIADI_CONNECTOR_HOST=127.0.0.1
 Environment=MIADI_CONNECTOR_PORT=3337
 Environment=MIADI_CONNECTOR_MIADI_URL=http://127.0.0.1:3335
 Environment=MIADI_CONNECTOR_STATE_DIR=/srv/miadi/connector
-Environment=MIADI_PUBLIC_URL=https://miadi.sanctuaireagentique.com
 Environment=MIADI_INQUIRY_DIR=/a/src/IAIP/prototypes/artefacts
 Environment=MIADI_INQUIRY_GITHUB_REPO=miadisabelle/Etuaptmumk-RSM
 # MIADI_REVIEW_TOKEN is read from ~/.env by the connector itself (one literal

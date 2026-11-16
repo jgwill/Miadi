@@ -2588,6 +2588,16 @@ test("#924 R4: a card's token lasts 7 days by default, its lifetime is set from 
   assert.equal(configFromEnv({ MIADI_CONNECTOR_DECISION_WAIT_MS: "90000" }).decisionWaitMs, 50_000, "below a host's minute");
 });
 
+test("#685: with nothing set, the connector names only its own host; its public addresses come from the host's settings", () => {
+  const bare = configFromEnv({});
+  assert.equal(bare.publicUrl, "http://127.0.0.1:3337");
+  assert.equal(bare.miadiPublicUrl, "http://127.0.0.1:3335", "no other host's front as a default");
+  assert.equal(configFromEnv({ MIADI_CONNECTOR_PUBLIC_URL: "https://connector.example.org/" }).publicUrl, "https://connector.example.org");
+  assert.equal(configFromEnv({ MIADI_URL_BASE: "https://miadi.example.org/" }).miadiPublicUrl, "https://miadi.example.org", "miadi-config's MIADI_URL_BASE");
+  assert.equal(configFromEnv({ MIADI_URL_BASE: "https://miadi.example.org", MIADI_PUBLIC_URL: "https://front.example.org" }).miadiPublicUrl, "https://front.example.org", "MIADI_PUBLIC_URL wins");
+  assert.equal(configFromEnv({ MIADI_CONNECTOR_MIADI_URL: "http://127.0.0.1:4000" }).miadiPublicUrl, "http://127.0.0.1:4000", "else the app it calls");
+});
+
 test("#924 R5: an expired card token leaves the request open, says the request did not expire, and names its approval page", async () => {
   const req = await awaitingReview(REVIEW_OK);
   const { admin } = await cardFor(req.data.id);

@@ -9,7 +9,7 @@
  *   miadi-chronicle --filter review         open with a title filter
  *   miadi-chronicle --env ~/.env.miadi      load the tokens, the root and the app's address first
  *   miadi-chronicle --attention             open on the chronicle's attention board
- *   miadi-chronicle --url https://miadi.tail3b11eb.ts.net   act through this app
+ *   miadi-chronicle --url "$MIADI_URL_BASE"  act through this app (here, the host's public front)
  *   miadi-chronicle teams …                 the factory's teams, and a tmux session on one (also `mct`)
  *
  * Exit codes: 0 ok, 2 usage (no root, no terminal).

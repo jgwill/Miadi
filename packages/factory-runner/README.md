@@ -8,7 +8,6 @@ session-start steps (Remote Control for Claude Code), and hands the brief over.
 
 It is one installed package: no checkout, no path that names a host, a user or a personal
 workspace. The logic is here. The data it runs on lives in the factory's data folder.
-jgwill/Miadi#911.
 
 ```bash
 npm install -g @miadi/factory-runner
@@ -41,7 +40,7 @@ the text the session reads
 | `launcher` | the exact command a new session starts; wins over `provider` |
 | `model` | the Claude Code model a new session starts on, passed as `--model`; one plain word. A brief naming one for another provider or for an existing session is refused and moved to `queue/refused/` |
 | `model_source` | who chose it: `request`, `jev`, `configured_fallback` or `cli_default`, kept in the receipt |
-| `provider_authorization`, `provider_choice`, `provider_policy` | written by the connector for a provider that needs its requester's own choice: a `type="connector-run"` brief starts Codex only with `person_choice` and a `provider_choice:<id>`, or `policy_selectable` and a `provider_policy:<id>`. Codex reached any other way for such a brief (default provider, alias, `launcher=`) opens nothing (jgwill/Miadi#926) |
+| `provider_authorization`, `provider_choice`, `provider_policy` | written by the connector for a provider that needs its requester's own choice: a `type="connector-run"` brief starts Codex only with `person_choice` and a `provider_choice:<id>`, or `policy_selectable` and a `provider_policy:<id>`. Codex reached any other way for such a brief (default provider, alias, `launcher=`) opens nothing |
 | `remote_control` | `0` (or `false`, `off`, `no`) starts a new Claude Code session without `--remote-control <name>` |
 
 Writers build briefs with `formatBrief`, and pass anything a requester wrote through `text()`
@@ -132,13 +131,13 @@ keeps Claude Code's Remote Control step. The step appends `--remote-control <nam
 command, so a Claude Code launcher must pass its arguments on to `claude` (the `claudeyolo*`
 aliases do). A new name adds a provider.
 
-### Example: gaia
+### Example
 
 `/srv/miadi/factory/factory.json`:
 
 ```json
 {
-  "defaultCwd": "/a/src/Miadi-18",
+  "defaultCwd": "/src/Miadi",
   "launchers": {
     "claude": { "command": "claudeyolochronicle" }
   },
@@ -219,3 +218,7 @@ npm test
 ```
 
 They run with a fake tmux and a fake Claude Code session record, so they need neither.
+
+## Related
+
+`jgwill/Miadi` is a private repository. jgwill/Miadi#911 made the runner one installed package with no host path in it. jgwill/Miadi#926 is why a connector brief starts Codex only on its requester's own choice. jgwill/Miadi#685 is what a published README holds.

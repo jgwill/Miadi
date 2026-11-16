@@ -2,13 +2,13 @@ import { resolveEnv } from "@miadi/inquiry-weave";
 import { reviewToken } from "./reviews.js";
 
 export interface ConnectorConfig {
-  /** The address people and ChatGPT use, e.g. https://connector.sanctuaireagentique.com */
+  /** The address people and ChatGPT use, without /mcp (MIADI_CONNECTOR_PUBLIC_URL), e.g. https://connector.example.org */
   publicUrl: string;
   host: string;
   port: number;
   /** The Miadi app the connector reads and writes through. */
   miadiUrl: string;
-  /** The address of Miadi that people open in a browser (links in answers). */
+  /** The address of Miadi that people open in a browser (links in answers): MIADI_PUBLIC_URL, else MIADI_URL_BASE, else miadiUrl. */
   miadiPublicUrl: string;
   reviewUrl: string;
   reviewToken?: string;
@@ -42,12 +42,14 @@ function bounded(raw: string | undefined, fallback: number, min: number, max: nu
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ConnectorConfig {
   const port = Number(env.MIADI_CONNECTOR_PORT || 3337);
   const shelf = resolveEnv({}, env);
+  const miadiUrl = (env.MIADI_CONNECTOR_MIADI_URL || "http://127.0.0.1:3335").replace(/\/$/, "");
   return {
     publicUrl: (env.MIADI_CONNECTOR_PUBLIC_URL || `http://127.0.0.1:${port}`).replace(/\/$/, ""),
     host: env.MIADI_CONNECTOR_HOST || "127.0.0.1",
     port,
-    miadiUrl: (env.MIADI_CONNECTOR_MIADI_URL || "http://127.0.0.1:3335").replace(/\/$/, ""),
-    miadiPublicUrl: (env.MIADI_PUBLIC_URL || "https://miadi.sanctuaireagentique.com").replace(/\/$/, ""),
+    miadiUrl,
+    // A host's own front, from /etc/miadi/miadi.env (miadi-config); never another host's address.
+    miadiPublicUrl: (env.MIADI_PUBLIC_URL || env.MIADI_URL_BASE || miadiUrl).replace(/\/$/, ""),
     reviewUrl: (env.MIADI_REVIEW_BASE_URL || "https://miadi-review-service.vercel.app").replace(/\/$/, ""),
     reviewToken: reviewToken(env),
     stateDir: env.MIADI_CONNECTOR_STATE_DIR || "/srv/miadi/connector",

@@ -135,7 +135,7 @@ write, goes through the Miadi app's own routes, with its own gate.
 
 ```bash
 miadi-chronicle --env ~/.env.miadi-writer        # a file holding MIADI_API_TOKEN_WRITER
-miadi-chronicle --url https://miadi.tail3b11eb.ts.net
+miadi-chronicle --url "$MIADI_URL_BASE"          # this host's public front, from miadi-config
 ```
 
 - **Two tokens, each for what it is.** `MIADI_PERSON_TOKEN` is you: it is the

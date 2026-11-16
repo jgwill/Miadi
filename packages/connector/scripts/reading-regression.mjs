@@ -19,7 +19,8 @@ for (const { version } of review.versions) {
   versions.push({ version, model: parsed.version.model, sha256: hash(raw.text), bytes: Buffer.byteLength(raw.text), markdown_json_parity: true });
 }
 const transcript = await get(`${base}/review/${id}/transcript?format=json`);
-const catalog = await get("https://miadi.sanctuaireagentique.com/api/factory/review-workflow");
+const miadi = (process.env.MIADI_PUBLIC_URL || process.env.MIADI_URL_BASE || process.env.MIADI_API_URL || "http://127.0.0.1:3335").replace(/\/$/, "");
+const catalog = await get(`${miadi}/api/factory/review-workflow`);
 const capabilities = await get(`${base}/api/reviews/capabilities`);
 const after = JSON.parse((await get(`${base}/review/${id}/json`)).text);
 const report = { checked_at: new Date().toISOString(), methods: ["GET"], writes: 0, provider_calls: 0, review_id: id, video_id: review.video_id, latest_version: review.latest_version, updated_at: review.updated_at, versions, transcript: { status: transcript.status, present: Boolean(review.transcript), ...(transcript.status === 200 ? { sha256: hash(JSON.parse(transcript.text).transcript), bytes: Buffer.byteLength(JSON.parse(transcript.text).transcript), source: JSON.parse(transcript.text).transcript_source } : { next_action: "Existing review has no retrievable transcript. Engineering mission does not authorize acquisition, regeneration or attachment." }) }, catalog: { status: catalog.status, ...(catalog.status === 200 ? { body: JSON.parse(catalog.text) } : {}) }, atomic_import_capability: { status: capabilities.status, implemented: capabilities.status === 200 && capabilities.text.includes("sha256-cas-v1") }, unchanged_during_read: after.latest_version === review.latest_version && after.updated_at === review.updated_at };

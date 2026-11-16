@@ -1,6 +1,6 @@
 # The steering contract: `miadi.steering/1`
 
-A person controlling a mission sends one correction. It reaches that mission's running agent at the earliest continuation that agent supports, and what the model received and did is read from the agent's own record. jgwill/Miadi#942 holds the evidence. #930 holds the correction this was built from: the runtime owns delivery to the model.
+A person controlling a mission sends one correction. It reaches that mission's running agent at the earliest continuation that agent supports, and what the model received and did is read from the agent's own record. The runtime owns delivery to the model.
 
 ## Who owns what
 
@@ -26,7 +26,7 @@ A person controlling a mission sends one correction. It reaches that mission's r
 
 A pane echo, a spinner, an inbox file and a hook's stdout prove none of the middle three. Without `expect_next_action`, whether the next actions follow the correction is a person's judgment, and the state stays at `acknowledged` with `behavior: not_judged`.
 
-`acknowledged` can be skipped. A Claude Code transcript does not always hold text written just before a tool call, as on the production baseline in jgwill/Miadi#942, where the model's "received" never reached the file and `behavior_adjusted` still did. Its absence shows nothing either way.
+`acknowledged` can be skipped. A Claude Code transcript does not always hold text written just before a tool call, as on the production baseline (see Related), where the model's "received" never reached the file and `behavior_adjusted` still did. Its absence shows nothing either way.
 
 ## The inbox
 
@@ -80,8 +80,12 @@ What this keeps:
 
 ## Which provider a request runs on
 
-A named provider is used, or the request is left unstarted. With none named, a person's own default from `/providers` applies, then one the operator set for them in `factory.json` (`person_default_provider`), then Claude Code. A default that is not installed or shows no sign-in leaves the mission unstarted and is never replaced. Codex is never a default (#926). The answer to `request_authorized_run`, the decision card and `mission_status` say whether a session of that provider could be corrected before anyone depends on it.
+A named provider is used, or the request is left unstarted. With none named, a person's own default from `/providers` applies, then one the operator set for them in `factory.json` (`person_default_provider`), then Claude Code. A default that is not installed or shows no sign-in leaves the mission unstarted and is never replaced. Codex is never a default. The answer to `request_authorized_run`, the decision card and `mission_status` say whether a session of that provider could be corrected before anyone depends on it.
 
 ## Rollback
 
 Run the connector version before this one, and restart `miadi-connector`. A steer to a non-Claude session then answers `unsupported` again and nothing else changes. To stop an adapter: `pi/miadi-session-observability/package.json` without `steering-inbox.ts`, `copilot/miadi-steering/install.sh --remove`, `node codex/miadi-steering/install.mjs --remove`. A new session then answers `unsupported`. Envelopes already queued stay on disk, unread.
+
+## Related
+
+`jgwill/Miadi` is a private repository. jgwill/Miadi#942 holds the evidence for this contract, its production baseline included. jgwill/Miadi#930 holds the correction it was built from: the runtime owns delivery to the model. jgwill/Miadi#926 is why Codex is never a default.
