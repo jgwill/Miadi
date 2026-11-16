@@ -59,7 +59,11 @@ export {
   buildMailReceivedEvent,
   mailReceivedOf,
   type MailEvent,
-  type MailReceivedPayload
+  type MailReceivedPayload,
+  // the sender check a mail fact carries (jgwill/Miadi#1015)
+  MAIL_AUTHENTICATED_BY,
+  type MailAuthenticatedBy,
+  type MailAuthentication
 } from "./service-events";
 
 // Dependency wait contracts

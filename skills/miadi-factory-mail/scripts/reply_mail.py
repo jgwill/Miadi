@@ -10,14 +10,24 @@ MIADI_SMTP_URL in the env file and never printed.
 
 Sending reaches a person. A seat sends only on a person's word, or under the
 gate that the issue jgwill/Miadi#1015 specifies.
+
+The first part of that gate is here: the reply is refused, dry run included,
+when the original's sender is not authenticated (sender_auth.py reads what Gmail
+verified on arrival) or when its Reply-To names another address than its From.
+A forged message would otherwise turn the factory's answer to its author.
 """
-import argparse, email, imaplib, os, re, smtplib, sys
+import argparse, email, imaplib, importlib.util, os, re, smtplib, sys
 from email.header import decode_header, make_header
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid, parseaddr
 from urllib.parse import unquote, urlparse
 
 BOX = '"[Gmail]/All Mail"'
+
+# python -I leaves this folder out of sys.path: the sender check is loaded by its path.
+_spec = importlib.util.spec_from_file_location("sender_auth", os.path.join(os.path.dirname(os.path.abspath(__file__)), "sender_auth.py"))
+sender_auth = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sender_auth)
 
 
 def env_value(text, name):
@@ -52,6 +62,10 @@ def main():
     if not head:
         raise SystemExit(f"no message with UID {args.uid}")
     original = email.message_from_bytes(head[1])
+    verdict = sender_auth.check(original)
+    if not verdict["authenticated"] or verdict.get("reply_to"):
+        raise SystemExit(f"refused: the sender of UID {args.uid} is {sender_auth.line(verdict)}. "
+                         "The factory answers an authenticated sender at the address it wrote from (jgwill/Miadi#1015).")
 
     subject = str(make_header(decode_header(original.get("Subject") or "")))
     msg = EmailMessage()
@@ -75,6 +89,7 @@ def main():
     if args.dry_run:
         for key in ("From", "To", "Cc", "Subject", "In-Reply-To"):
             print(f"{key}: {msg[key]}")
+        print(f"Sender check: {sender_auth.line(verdict)}")
         print()
         print(msg.get_body().get_content())
         return

@@ -13,11 +13,16 @@ is parsed in memory and never printed.
   read_mail.py --uid --full 1234     a message by the UID watch_mail.py printed
   read_mail.py --uid --full 1234 --body   only its text, for a reception that copies it
 """
-import argparse, datetime, email, imaplib, os, re
+import argparse, datetime, email, imaplib, os, re, importlib.util
 from email.header import decode_header, make_header
 from urllib.parse import unquote, urlparse
 
 BOX = '"[Gmail]/All Mail"'
+
+# python -I leaves this folder out of sys.path: the sender check (jgwill/Miadi#1015) is loaded by its path.
+_spec = importlib.util.spec_from_file_location("sender_auth", os.path.join(os.path.dirname(os.path.abspath(__file__)), "sender_auth.py"))
+sender_auth = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sender_auth)
 
 
 def header(value):
@@ -60,6 +65,7 @@ def fetch(imap, num, by_uid=False):
 def show(num, msg, labels, limit):
     print(f"\n--- {num} | {msg.get('Date')} | {labels}")
     print("From:", header(msg.get("From")))
+    print("Sender:", sender_auth.line(sender_auth.check(msg)))
     print("To:", header(msg.get("To")), "| Cc:", header(msg.get("Cc")))
     print("Subject:", header(msg.get("Subject")))
     for part in msg.walk():

@@ -34,7 +34,9 @@ A Monitor lasts 30 minutes at most. Re-arm it with `--since-uid` set to the last
 
 `--env` or `MIADI_ENV_FILE` points at another env file. Stdlib only; `/usr/bin/python3` per `skills/miadi-python-env`.
 
-To reply in the message's thread, from the factory, dry run first:
+Every line the watcher prints, every message the reader shows and every reply carries the sender check (`scripts/sender_auth.py`, jgwill/Miadi#1015). It reads the Authentication-Results header Gmail wrote on arrival, the first one only, and says `authenticated by dmarc|dkim|spf` or `NOT authenticated`, and when Reply-To names another address than From. On 2026-11-15 mail from jgwill.com is authenticated by SPF alone: Google signs it with DKIM as `jgwill-com.20260707.gappssmtp.com`, not as jgwill.com, and jgwill.com publishes no DMARC record.
+
+To reply in the message's thread, from the factory, dry run first. The reply is refused, dry run included, when the sender is not authenticated or when Reply-To names another address:
 
 ```bash
 /usr/bin/python3 -I skills/miadi-factory-mail/scripts/reply_mail.py --uid <uid> --body reply.txt --cc "<copies>" --dry-run
@@ -43,7 +45,7 @@ To reply in the message's thread, from the factory, dry run first:
 
 ## The mailbox as a service: `mail.received` (jgwill/Miadi#1024)
 
-No seat has to watch the mailbox. The user service `miadi-mail-events` runs `scripts/mail_events.mjs`, which runs `watch_mail.py --json --self-inbox` and records each arriving email as one `mail.received` fact in the event ledger (`/srv/miadi/events/ledger/ledger.jsonl`), then hands it to the inbox of each subscriber. The fact holds the sender, the subject, the Message-ID, In-Reply-To, References, the mailbox's thread id and the attachment names. It never holds the body. The service keeps the last UID it handed over, so a restart misses nothing.
+No seat has to watch the mailbox. The user service `miadi-mail-events` runs `scripts/mail_events.mjs`, which runs `watch_mail.py --json --self-inbox` and records each arriving email as one `mail.received` fact in the event ledger (`/srv/miadi/events/ledger/ledger.jsonl`), then hands it to the inbox of each subscriber. The fact holds the sender, the subject, the Message-ID, In-Reply-To, References, the mailbox's thread id, the attachment names and the sender check (`authentication`, since `@miadi/hooks-core` 0.6.2). It never holds the body. A reception that should act only for a verified sender adds `{ "path": "authentication.authenticated", "equals": true }` to its `where`. The service keeps the last UID it handed over, so a restart misses nothing.
 
 ```bash
 systemctl --user status miadi-mail-events          # is it running
@@ -62,11 +64,11 @@ node packages/receptions/dist/cli.js ledger --last 20        # what they did
 
 `scripts/tell_mail.py` sends the one line a reception owes the person who prepared it. It writes only to the factory's own addresses and to the addresses in `MIADI_FACTORY_MAIL_TELL`. It is not a way to write to other people: that stays `reply_mail.py`, on a person's word.
 
-An email never starts an agent. A reception records and offers. The sender of a message is not authenticated until jgwill/Miadi#1015 is built.
+An email never starts an agent. A reception records and offers. An authenticated sender is still information, not an instruction: the rest of the jgwill/Miadi#1015 gate (a permission to write to the factory, Jev's score before each reply) is not built.
 
 ## Who the factory replies to today
 
-Until the gate of jgwill/Miadi#1015 exists (a permission to write to the factory, an authenticated sender, Jev's score before each reply), a reply goes out only on a person's word. Standing word, Guillaume, 2026-11-13: "Keep replying to Jerry, whatever he asked." Jerry is gerico@jgwill.com. Copy jeanguillaume@jgwill.com and stcgoal@jgwill.com, and sign "Mia, pour la Miadi Factory".
+Until the gate of jgwill/Miadi#1015 exists (a permission to write to the factory, an authenticated sender, Jev's score before each reply), a reply goes out only on a person's word. The authenticated sender is built: `reply_mail.py` checks it. Standing word, Guillaume, 2026-11-13: "Keep replying to Jerry, whatever he asked." Jerry is gerico@jgwill.com. Copy jeanguillaume@jgwill.com and stcgoal@jgwill.com, and sign "Mia, pour la Miadi Factory".
 
 ## How to answer from it
 

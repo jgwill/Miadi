@@ -5,7 +5,11 @@ Read-only, like read_mail.py: it remembers the highest UID in [Gmail]/All Mail
 when it starts and prints each newer message the factory did not send itself.
 One line per message, so a Monitor turns each arrival into one event:
 
-  MAIL <uid> | <date> | <from> | <subject> | attachments: <names>
+  MAIL <uid> | <date> | <from> | <subject> | attachments: <names> | sender: <check>
+
+The sender check (sender_auth.py, jgwill/Miadi#1015) reads what Gmail verified
+on arrival: "authenticated by dmarc|dkim|spf (...)" or "NOT authenticated (...)",
+and says when Reply-To names another address than From.
 
 Then read it whole with read_mail.py --full <uid>. A failed poll prints one
 "MAIL-WATCH error" line and the watch goes on.
@@ -18,20 +22,25 @@ Then read it whole with read_mail.py --full <uid>. A failed poll prints one
 
 --json is what the mail service reads (jgwill/Miadi#1024). Each arrival is one
 native "mail.received": the mailbox, the UID, the sender, the subject, the
-Message-ID, In-Reply-To, References, the mailbox's thread id and the attachment
-names. Never the body. The first line says the UID the watch is armed after,
+Message-ID, In-Reply-To, References, the mailbox's thread id, the attachment
+names and the sender check ("authentication"). Never the body. The first line says the UID the watch is armed after,
 and a failed poll is one "mail.watch.error" line.
 
 --self-inbox also reports what the factory sent to itself (a message that is
 both sent and in the Inbox), so the service can be tested with a message from
 the factory to the factory. What the factory sent to other people stays out.
 """
-import argparse, datetime, email, imaplib, json, os, re, sys, time
+import argparse, datetime, email, imaplib, importlib.util, json, os, re, sys, time
 from email.header import decode_header, make_header
 from email.utils import parseaddr, parsedate_to_datetime
 from urllib.parse import unquote, urlparse
 
 BOX = '"[Gmail]/All Mail"'
+
+# python -I leaves this folder out of sys.path: the sender check is loaded by its path.
+_spec = importlib.util.spec_from_file_location("sender_auth", os.path.join(os.path.dirname(os.path.abspath(__file__)), "sender_auth.py"))
+sender_auth = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sender_auth)
 
 
 def header(value):
@@ -100,6 +109,7 @@ def describe(imap, uid, own, self_inbox=False):
         "thread_id": thread.group(1) if thread else None,
         "sent_at": sent_at,
         "attachments": names,
+        "authentication": sender_auth.check(msg),
     }
 
 
@@ -109,10 +119,10 @@ def report(imap, uid, own, as_json=False, self_inbox=False):
         return False
     if as_json:
         native = {"event": "mail.received", "mailbox": own}
-        native.update({key: found[key] for key in ("uid", "message_id", "in_reply_to", "references", "thread_id", "from", "subject", "sent_at", "attachments")})
+        native.update({key: found[key] for key in ("uid", "message_id", "in_reply_to", "references", "thread_id", "from", "subject", "sent_at", "attachments", "authentication")})
         print(json.dumps(native, ensure_ascii=False), flush=True)
     else:
-        print(f"MAIL {uid} | {found['date']} | {found['sender']} | {found['subject']} | attachments: {', '.join(found['attachments']) or 'none'}", flush=True)
+        print(f"MAIL {uid} | {found['date']} | {found['sender']} | {found['subject']} | attachments: {', '.join(found['attachments']) or 'none'} | sender: {sender_auth.line(found['authentication'])}", flush=True)
     return True
 
 

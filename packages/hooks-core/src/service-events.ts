@@ -224,8 +224,13 @@ export function buildReviewTranscriptEvent(input: {
 //
 // The fact is the arrival. It carries who wrote, the subject, the ids that name the message and its thread,
 // and the names of the attachments. It never carries the body: the body stays in the mailbox, and a
-// subscriber that was prepared to copy it reads it there, by `uid`. Whether the sender is who the From line
-// says is not checked here (jgwill/Miadi#1015), so nothing may start an agent on this fact alone.
+// subscriber that was prepared to copy it reads it there, by `uid`.
+//
+// Whether the sender is who the From line says is what the mailbox provider checked on arrival. The watcher
+// reads it (Gmail's Authentication-Results, `skills/miadi-factory-mail/scripts/sender_auth.py`) and hands it
+// over as `authentication` (jgwill/Miadi#1015). A fact without it comes from a watcher that did not check, and
+// reads as not authenticated. An authenticated sender is still not an instruction: nothing may start an agent
+// on this fact alone.
 //
 // The watcher that reads the mailbox is the producer. What it hands over is its native event, normalized
 // here like the review service's body: every field is bounded, and the key and the trace are derived.
@@ -241,6 +246,22 @@ const MESSAGE_ID = /^<[^\s<>]{1,900}>$/;
 const THREAD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_REFERENCES = 60;
 const MAX_ATTACHMENTS = 50;
+
+/** The checks that tie a message to its From domain, strongest first. */
+export const MAIL_AUTHENTICATED_BY = ["dmarc", "dkim", "spf"] as const;
+export type MailAuthenticatedBy = (typeof MAIL_AUTHENTICATED_BY)[number];
+
+/** What the mailbox provider verified about the sender when the message arrived. */
+export type MailAuthentication = {
+  /** True only when one of the checks in `by` passed for the From domain. */
+  authenticated: boolean;
+  /** The strongest check that passed: DMARC, a DKIM signature of the From domain, or SPF for the From domain. */
+  by?: MailAuthenticatedBy;
+  /** What the provider recorded, in one line. */
+  detail?: string;
+  /** Reply-To, when it names another address than From. An answer goes there, so a reply is refused. */
+  reply_to?: string;
+};
 
 export type MailReceivedPayload = {
   /** The mailbox the message arrived in. */
@@ -261,6 +282,8 @@ export type MailReceivedPayload = {
   sent_at?: string;
   /** File names only. The files stay in the mailbox. */
   attachments: string[];
+  /** The sender check, when the watcher made it. Absent reads as not authenticated. */
+  authentication?: MailAuthentication;
 };
 
 /** One line of plain text: control characters removed, spaces collapsed, cut at `max`. */
@@ -277,6 +300,22 @@ function messageId(value: unknown): string | undefined {
 export function mailTraceId(parts: { thread_id?: string; root?: string }): string {
   if (parts.thread_id) return `mail-thread:${parts.thread_id}`;
   return `mail-message:${createHash("sha256").update(parts.root ?? "").digest("hex").slice(0, 32)}`;
+}
+
+/** The watcher's sender check, bounded. A pass that names no known check reads as not authenticated. */
+function mailAuthentication(value: unknown, from: string): MailAuthentication | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const v = value as Record<string, unknown>;
+  const by = MAIL_AUTHENTICATED_BY.find((check) => check === v.by);
+  const authenticated = v.authenticated === true && by !== undefined;
+  const detail = oneLine(v.detail, 300);
+  const replyTo = typeof v.reply_to === "string" ? v.reply_to.trim().toLowerCase() : "";
+  return {
+    authenticated,
+    ...(authenticated ? { by } : {}),
+    ...(detail ? { detail } : {}),
+    ...(ADDRESS.test(replyTo) && replyTo !== from ? { reply_to: replyTo } : {}),
+  };
 }
 
 /**
@@ -311,6 +350,7 @@ export function normalizeMailEvent(
         .filter((v) => v && v !== "." && v !== ".."),
     ),
   ].slice(0, MAX_ATTACHMENTS);
+  const authentication = mailAuthentication(r.authentication, address);
   const payload: MailReceivedPayload = {
     mailbox,
     uid: r.uid,
@@ -320,6 +360,7 @@ export function normalizeMailEvent(
     subject: oneLine(r.subject, 300),
     ...(sent ? { sent_at: sent } : {}),
     attachments,
+    ...(authentication ? { authentication } : {}),
   };
   return {
     envelope: {
@@ -350,6 +391,7 @@ export function buildMailReceivedEvent(input: {
   subject?: string;
   sent_at?: string;
   attachments?: string[];
+  authentication?: MailAuthentication;
   captured_at?: string;
   captured_by?: string;
 }): HookEventEnvelope {

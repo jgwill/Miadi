@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   buildMailReceivedEvent,
   CANONICAL_EVENTS,
+  MAIL_AUTHENTICATED_BY,
   MAIL_EVENTS,
   mailReceivedOf,
   mailTraceId,
@@ -129,4 +130,32 @@ test("the watcher builds the envelope with the package, and only a mail fact rea
   assert.equal(mailReceivedOf({ ...built, canonical_event: "review.created" }), null);
   assert.equal(mailReceivedOf({ ...built, payload: { mailbox: "factory@example.org", uid: 3 } }), null);
   for (const event of MAIL_EVENTS) assert.ok((CANONICAL_EVENTS as readonly string[]).includes(event));
+});
+
+test("the sender check travels bounded, and a pass that names no known check reads as not authenticated", () => {
+  const detail = "from jgwill.com, no dmarc result, dkim pass for jgwill-com.20260707.gappssmtp.com, spf pass for jgwill.com";
+  const passed = normalizeMailEvent(native({ authentication: { authenticated: true, by: "spf", detail } }), { received_at: "2026-11-16T03:43:27.641Z" });
+  assert.ok("envelope" in passed);
+  assert.deepEqual(mailReceivedOf(passed.envelope)?.authentication, { authenticated: true, by: "spf", detail });
+  assert.deepEqual([...MAIL_AUTHENTICATED_BY], ["dmarc", "dkim", "spf"]);
+
+  const claimed = normalizeMailEvent(native({ authentication: { authenticated: true, by: "trust-me", detail: "x".repeat(400), reply_to: "Elsewhere@Evil.test" } }), { received_at: "2026-11-16T03:43:27.641Z" });
+  assert.ok("envelope" in claimed);
+  const a = mailReceivedOf(claimed.envelope)?.authentication;
+  assert.ok(a);
+  assert.equal(a.authenticated, false);
+  assert.equal(a.by, undefined);
+  assert.equal(a.detail?.length, 300);
+  assert.equal(a.reply_to, "elsewhere@evil.test");
+
+  const same = normalizeMailEvent(native({ authentication: { authenticated: false, reply_to: "participant@example.org" } }), { received_at: "2026-11-16T03:43:27.641Z" });
+  assert.ok("envelope" in same);
+  assert.deepEqual(mailReceivedOf(same.envelope)?.authentication, { authenticated: false }, "a Reply-To equal to From is not reported");
+
+  const unchecked = normalizeMailEvent(native(), { received_at: "2026-11-16T03:43:27.641Z" });
+  assert.ok("envelope" in unchecked);
+  assert.equal("authentication" in (mailReceivedOf(unchecked.envelope) ?? {}), false, "a watcher that did not check hands over no verdict");
+
+  const built = buildMailReceivedEvent({ mailbox: "factory@example.org", uid: 102, from: { address: "a@jgwill.com" }, authentication: { authenticated: true, by: "dkim" } });
+  assert.deepEqual(mailReceivedOf(built)?.authentication, { authenticated: true, by: "dkim" });
 });
