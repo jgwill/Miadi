@@ -1,0 +1,347 @@
+meta:
+  packet: production-script-and-take-records
+  address: miadi-foundation:production-script-and-take-records
+  generated: 2026-11-16
+  method: deep-research-foundations, one Claude Opus 5.5 lane dispatched from Mia's companion seat on Episode 44; web sources read with live fetches on 2026-11-16, Miadi files and issues read on disk and with gh the same day
+  verification_status: mixed   # "verified" means the source was opened and the claim found in it; "via" names weaker evidence
+  grounds: take 261116141622 (Episode 44, miadi-chronicle://44), Episode 120 (miadi-chronicle://120), jgwill/Miadi#1033, jgwill/Miadi#1036, jgwill/Miadi#1034
+  accessed: 2026-11-16
+
+fields:
+  - id: screenplay-and-shooting-script
+    name: Screenplay and shooting-script formats
+  - id: script-supervision-and-take-records
+    name: Script supervision and take records
+  - id: shot-instructions-and-clip-prompts
+    name: Shot instructions and clip prompts
+  - id: edit-interchange-and-take-selection
+    name: Edit interchange and take selection
+  - id: provenance-of-generated-media
+    name: Provenance of generated media
+  - id: miadi-local
+    name: Miadi material this packet builds on
+
+sources:
+  # ── field 1: screenplay and shooting-script formats ──
+  - id: fountain-syntax-1.1
+    field: screenplay-and-shooting-script
+    title: "Fountain: Syntax"
+    venue: "fountain.io, spec 1.1 (changelog 2014-03-14)"
+    url: https://fountain.io/syntax
+    supports: "scene headings; scene numbers as alphanumerics plus dashes and periods wrapped in # (INT. HOUSE - DAY #1A#); sections and synopses left out of output; [[notes]]; title page key: value, unknown keys kept as metadata"
+    verified: true
+  - id: final-draft-13-user-guide
+    field: screenplay-and-shooting-script
+    title: "Final Draft 13 User Guide (Windows)"
+    venue: "Final Draft, Inc., user manual PDF, sections 1.12.1 Scene Numbers, 1.12.3 Omit Scene, 1.12.9 Lock Pages (pp. 246-253, 268)"
+    url: https://www.finaldraft.com/downloads/manuals/fd13-user-guide-win-exported.pdf
+    supports: "scenes traditionally numbered at the start of pre-production; any element can be numbered for interactive and multimedia scripts; Keep Existing Numbers gives inserted scenes A and B numbers (28A); Omit Scene keeps the number and shows OMITTED in the revision colour; Lock Pages because every issued page and scene must be accounted for"
+    verified: true
+    via: "PDF downloaded and converted to text; quoted passages located by section"
+  - id: fdx-third-party-fixture
+    field: screenplay-and-shooting-script
+    title: "last-train.fdx (test fixture in inkadra/inkadra)"
+    venue: "GitHub, commit 604469e0"
+    url: https://github.com/inkadra/inkadra/blob/604469e0a4522b1adcb0c4849133ef3605efab9e/packages/canvas-core/src/screenplay/fixtures/last-train.fdx
+    supports: "FDX as XML: <FinalDraft DocumentType=\"Script\">, <Paragraph Type=\"Scene Heading\" Number=\"1\">"
+    verified: false
+    via: "file read, but it is a third-party fixture; no FDX schema published by Final Draft was found, so the markup is unverified as a format rule"
+
+  # ── field 2: script supervision and take records ──
+  - id: wikipedia-script-supervisor
+    field: script-supervision-and-take-records
+    title: "Script supervisor"
+    venue: "Wikipedia, read 2026-11-16"
+    url: https://en.wikipedia.org/wiki/Script_supervisor
+    supports: "lined script with a line per setup; takes timed and logged for the editor; no good, hold and print takes; circled takes; daily reports; continuity logs and lined pages sent to editorial"
+    verified: true
+    via: "encyclopedia article; it cites Miller 1999 and Ulmer & Sevilla 1987"
+  - id: miller-1999
+    field: script-supervision-and-take-records
+    title: "Script Supervising and Film Continuity, 3rd edition"
+    venue: "Pat P. Miller, Focal Press, 1999"
+    isbn: "9780240802947"
+    url: https://ca.biblio.com/9780240802947
+    supports: "the professional reference behind the script supervisor's practice described in Field 2"
+    verified: true
+    via: "catalog and bookseller records only; content not read"
+  - id: wikipedia-clapperboard
+    field: script-supervision-and-take-records
+    title: "Clapperboard"
+    venue: "Wikipedia, read 2026-11-16"
+    url: https://en.wikipedia.org/wiki/Clapperboard
+    supports: "American system scene, camera angle, take (scene 24, C, take 3); European system slate number and take with a continuity sheet; the script supervisor chooses the system; tail slates; MOS"
+    verified: true
+    via: "encyclopedia article; the numbering passages carry no inline citation"
+  - id: ixml-object-details
+    field: script-supervision-and-take-records
+    title: "iXML Specification: object details"
+    venue: "Gallery UK, iXML (revision 3.01 per Episode 120's ledger)"
+    url: https://www.gallery.co.uk/ixml/object_Details.html
+    supports: "SCENE values 32, 32A, A32B in the US system and incrementing numbers in the UK system; TAKE as a simple number or WT1; CIRCLED marks a circle-take; TAKE_TYPE (iXML 2.0) replaces NO_GOOD, FALSE_START and WILD_TRACK and holds several values"
+    verified: true
+    via: "read with curl -k because the site's certificate is self-signed; revision number carried from Episode 120"
+  - id: sound-devices-722-manual
+    field: script-supervision-and-take-records
+    title: "Sound Devices 722 User Manual, take list and take status"
+    venue: "Sound Devices, user manual p. 45 (mirror)"
+    url: https://www.manualsdir.com/manuals/594212/sound-devices-722.html?page=45
+    supports: "circled take = best or print take; circled files renamed with a leading @; tagged in iXML (the manual writes <CIRCLE>); a take is no good or circled, not both"
+    verified: true
+    via: "manual mirror site, not Sound Devices' own host"
+  - id: fcp-cafe-ixml
+    field: script-supervision-and-take-records
+    title: "iXML (FCP Cafe developer notes)"
+    venue: "FCP Cafe, LateNite Films"
+    url: https://fcp.cafe/developers/ixml/
+    supports: "Final Cut Pro maps CIRCLED to Good, SCENE to Scene, TAKE to Take, TAPE to Reel, NOTE to Notes; copies at import and does not re-read"
+    verified: true
+    via: "practitioner developer site, not Apple's documentation"
+  - id: kodak-camera-report
+    field: script-supervision-and-take-records
+    title: "Camera Report"
+    venue: "Kodak motion picture film, web page"
+    url: https://www.kodak.com/en/motion/page/camera-report/
+    supports: "a camera report records rolls, takes, filters and scene numbers and often carries instructions to the lab about processing and printing"
+    verified: true
+  - id: wikipedia-sound-report
+    field: script-supervision-and-take-records
+    title: "Sound report"
+    venue: "Wikipedia, read 2026-11-16"
+    url: https://en.wikipedia.org/wiki/Sound_report
+    supports: "one row per recorded file with scene, slate or shot, take and remarks; filled by the mixer; sent to post-production"
+    verified: true
+    via: "encyclopedia article resting on one source (Jones 2003)"
+  - id: kennedy-2011-scriptsync
+    field: script-supervision-and-take-records
+    title: "Part 2: Editing Using ScriptSync in Avid Media Composer"
+    venue: "Ashley Kennedy, PremiumBeat, 2011-09-16"
+    url: https://www.premiumbeat.com/blog/part-2-editing-using-scriptsync-in-avid-media-composer
+    supports: "takes linked to the script lines they cover; a line runs down the covered lines; playing a line plays every take of it one after another"
+    verified: true
+    via: "practitioner tutorial; Avid's own pages returned 403"
+
+  # ── field 3: shot instructions and clip prompts ──
+  - id: vimeo-shot-list-2024
+    field: shot-instructions-and-clip-prompts
+    title: "Shot list template: How to plan every shot"
+    venue: "Mark Cersosimo, Vimeo blog, 2024-10-01, updated 2026-10-12"
+    url: https://vimeo.com/blog/post/making-a-shot-list
+    supports: "shot list as a pre-production document of intended shots; columns shot, scene, subject/action, shot size, camera angle, motion, lens, timing, audio notes, production notes, status; storyboards preview, shot lists instruct the crew"
+    verified: true
+    via: "practitioner source"
+  - id: wikipedia-storyboard
+    field: shot-instructions-and-clip-prompts
+    title: "Storyboard"
+    venue: "Wikipedia, read 2026-11-16"
+    url: https://en.wikipedia.org/wiki/Storyboard
+    supports: "frames showing events as seen through the lens, arrows for movement, notes in margins; Walt Disney Productions early 1930s; animatics"
+    verified: true
+    via: "encyclopedia article tagged as needing more citations"
+  - id: katz-1991
+    field: shot-instructions-and-clip-prompts
+    title: "Film Directing Shot by Shot: Visualizing from Concept to Screen"
+    venue: "Steven D. Katz, Michael Wiese Productions with Focal Press, 1991"
+    isbn: "9780941188104"
+    url: https://www.abebooks.com/9780941188104/Film-Directing-Shot-Visualizing-Concept-0941188108/plp
+    supports: "standard reference on storyboards and shot design, cited by the storyboard article"
+    verified: true
+    via: "catalog and bookseller records only; content not read"
+  - id: openai-sora2-prompting-guide
+    field: shot-instructions-and-clip-prompts
+    title: "Sora 2: Prompting Guide"
+    venue: "OpenAI Cookbook, updated March 2026, marked archived"
+    url: https://developers.openai.com/cookbook/examples/sora/sora2_prompting_guide
+    supports: "prompting as briefing a cinematographer who has not seen the storyboard; framing, depth of field, action in beats, lighting and palette; dialogue in its own block; model, size and seconds set in the API call; same prompt gives different results; pin a close result and describe only the tweak"
+    verified: true
+  - id: google-veo-prompt-guide
+    field: shot-instructions-and-clip-prompts
+    title: "Video generation prompt guide (Veo)"
+    venue: "Google Cloud Vertex AI documentation"
+    url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/video/video-gen-prompt-guide
+    supports: "prompt elements subject, action, scene, camera angles and movements, lens, visual style, temporal elements, audio including dialogue, cinematic terms; negative prompts name what to exclude"
+    verified: true
+  - id: elevenlabs-avatars-doc
+    field: shot-instructions-and-clip-prompts
+    title: "Avatars (Image & Video capabilities)"
+    venue: "ElevenLabs documentation, no date shown, read 2026-11-16"
+    url: https://elevenlabs.io/docs/overview/capabilities/image-video/avatars
+    supports: "avatar video pairs an avatar with a voice and a script, with an optional prompt for the visuals of the lip sync; model selected by the platform and changeable; priced by lip-sync model, resolution and duration; API access not available at launch, planned"
+    verified: true
+  - id: elevenlabs-image-video-api-2026
+    field: shot-instructions-and-clip-prompts
+    title: "Introducing the Image, Video and Templates APIs"
+    venue: "ElevenLabs blog, 2026-09-26, updated 2026-10-28"
+    url: https://elevenlabs.io/blog/introducing-the-image-video-and-templates-apis
+    supports: "programmatic access to image and video models from Google, OpenAI, ByteDance and Creatify; webhooks advised for production pipelines; avatar video not mentioned"
+    verified: true
+  - id: lin-2024-videodirectorgpt
+    field: shot-instructions-and-clip-prompts
+    title: "VideoDirectorGPT: Consistent Multi-scene Video Generation via LLM-Guided Planning"
+    venue: "Han Lin, Abhay Zala, Jaemin Cho, Mohit Bansal; COLM 2024; arXiv 2309.15091"
+    url: https://arxiv.org/abs/2309.15091
+    doi: 10.48550/arXiv.2309.15091
+    supports: "an LLM expands one prompt into a video plan of scene descriptions, entities with layouts, backgrounds and consistency groupings"
+    verified: true
+    via: "arXiv abstract page"
+  - id: wu-2025-movieagent
+    field: shot-instructions-and-clip-prompts
+    title: "Automated Movie Generation via Multi-Agent CoT Planning"
+    venue: "Weijia Wu, Zeyu Zhu, Mike Zheng Shou; arXiv 2503.07314, 2025"
+    url: https://arxiv.org/abs/2503.07314
+    doi: 10.48550/arXiv.2503.07314
+    supports: "agents in the roles of director, screenwriter, storyboard artist and location manager; hierarchical planning of scenes and shots; script faithfulness and character consistency measured"
+    verified: true
+    via: "arXiv abstract page"
+  - id: veo-seed-parameter
+    field: shot-instructions-and-clip-prompts
+    title: "Veo on Vertex AI video generation API (seed parameter)"
+    venue: "Google Cloud Vertex AI reference, page last updated 2026-10-22"
+    url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/model-reference/veo-video-generation
+    supports: "a seed that makes the same request return the same videos"
+    verified: false
+    via: "seen only in a search-index snippet; the page fetched on 2026-11-16 no longer contains the parameter"
+
+  # ── field 4: edit interchange and take selection ──
+  - id: apple-fcp7-manual-edl
+    field: edit-interchange-and-take-selection
+    title: "Final Cut Pro 7 User Manual, ch. 96 Importing and Exporting EDLs, Learning to Read an EDL"
+    venue: "Apple, p. 1606 (mirror)"
+    url: https://www.manualsdir.com/manuals/547347/apple-final-cut-pro-7.html?page=1606
+    supports: "CMX 3600 EDL: one event per clip with a unique number, a source reel name, source in/out and record in/out; originated in tape-to-tape editing"
+    verified: true
+    via: "manual mirror site; the original CMX 3600 specification was not found"
+  - id: otio-timeline-structure
+    field: edit-interchange-and-take-selection
+    title: "Timeline Structure"
+    venue: "OpenTimelineIO documentation (latest)"
+    url: https://opentimelineio.readthedocs.io/en/latest/tutorials/otio-timeline-structure.html
+    supports: "Clip source_range trims media; media reference target_url and available_range; Timeline, Stack, Track"
+    verified: true
+  - id: otio-serialized-schema
+    field: edit-interchange-and-take-selection
+    title: "Serialized Data Documentation"
+    venue: "OpenTimelineIO documentation (latest)"
+    url: https://opentimelineio.readthedocs.io/en/latest/tutorials/otio-serialized-schema.html
+    supports: "Clip.2 with media_references and active_media_reference_key; Marker.3 with marked_range, color, comment, metadata; metadata on every object"
+    verified: true
+  - id: fcpxml-dtd-1.0
+    field: edit-interchange-and-take-selection
+    title: "Legacy DTDs for Final Cut Pro X XML: FCPXML 1.0"
+    venue: "Apple Developer documentation archive, retired document"
+    url: https://developer.apple.com/library/archive/documentation/Miscellaneous/Conceptual/LegacyDTDsFinalCutPro/FCPXMLDTDv1.0/FCPXMLDTDv1.0.html
+    supports: "audition = one active story element followed by alternatives; rating favorite or reject; asset references original media with an FCP-assigned uid; marker, keyword"
+    verified: true
+    via: "retired 1.0 DTD; the current FCPXML reference was not read"
+  - id: apple-fcp-auditions
+    field: edit-interchange-and-take-selection
+    title: "Intro to auditions in Final Cut Pro for Mac"
+    venue: "Apple Final Cut Pro User Guide"
+    url: https://support.apple.com/guide/final-cut-pro/verbbd3587d/mac
+    supports: "auditions to try out multiple takes; the selected clip is the pick, the others alternates; finalizing keeps the pick in place"
+    verified: true
+  - id: aaf-object-spec-1.1
+    field: edit-interchange-and-take-selection
+    title: "Advanced Authoring Format (AAF) Object Specification v1.1"
+    venue: "AAF Association (AMWA), 2005-04-08, sections 4.3, 4.3.1, 4.6"
+    url: https://static.amwa.tv/ms-01-aaf-object-spec.pdf
+    supports: "CompositionMob for creative decisions, MasterMob for indirection and versions of the same essence, file SourceMob immutable, physical SourceMob for tape or film; SourceClip chain to previous generations, ending at SourceID 0; alternate SourceMobs only for the same physical media"
+    verified: true
+    via: "PDF downloaded and converted to text"
+  - id: ep120-film-toolchain-file-formats
+    field: edit-interchange-and-take-selection
+    title: "Film toolchain file formats (foundation, Episode 120)"
+    venue: "Miadi Chronicle, Episode 120, 2026-11-04"
+    path: /srv/miadi/episodes/miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor/foundations/film-toolchain-file-formats/README.md
+    supports: "OpenTimelineIO CMX adapter cuts reel names to 8 characters and carries clip names in comments; metadata.miadi.take_id; Kdenlive and Ardour formats; take record fields for camera files; iXML revision 3.01"
+    verified: true
+    via: "local file and its research/otio-and-take-metadata.md, read on disk"
+
+  # ── field 5: provenance of generated media ──
+  - id: w3c-prov-o-2013
+    field: provenance-of-generated-media
+    title: "PROV-O: The PROV Ontology"
+    venue: "W3C Recommendation, 2013-04-30"
+    url: https://www.w3.org/TR/prov-o/
+    supports: "generation, usage, association with an optional plan, plan, revision, bundle"
+    verified: true
+  - id: c2pa-spec-2.3
+    field: provenance-of-generated-media
+    title: "Content Credentials: C2PA Technical Specification 2.3"
+    venue: "Coalition for Content Provenance and Authenticity, sections 18.15, 18.15.2, 18.16.3, 18.16.8.1"
+    url: https://spec.c2pa.org/specifications/specifications/2.3/specs/C2PA_Specification.html
+    supports: "a generative model making a video from a text prompt is recorded as c2pa.created with digitalSourceType trainedAlgorithmicMedia; actions carry softwareAgent, description, when and parameters; ingredient relationships parentOf, componentOf, inputTo; prompt and model recorded as inputTo ingredients (c2pa.types.generator.prompt)"
+    verified: true
+    via: "HTML downloaded and converted to text; the site lists versions up to 2.5, this pass read 2.3"
+  - id: iptc-digital-source-type
+    field: provenance-of-generated-media
+    title: "IPTC NewsCodes: Digital Source Type"
+    venue: "IPTC controlled vocabulary, concepts modified 2024-09 to 2024-10"
+    url: https://cv.iptc.org/newscodes/digitalsourcetype/
+    supports: "trainedAlgorithmicMedia, compositeWithTrainedAlgorithmicMedia, digitalCapture, humanEdits, algorithmicallyEnhanced"
+    verified: true
+  - id: iptc-photo-metadata-2025.1
+    field: provenance-of-generated-media
+    title: "IPTC Photo Metadata Standard 2025.1"
+    venue: "IPTC Photo Metadata Working Group, version 2025.1 rev 1, 2025-11-26"
+    url: https://www.iptc.org/std/photometadata/specification/IPTC-PhotoMetadata
+    supports: "AI System Used, AI System Version Used, AI Prompt Information (may include negative and positive statements), AI Prompt Writer Name (not to be considered the creator)"
+    verified: true
+  - id: iptc-video-metadata-hub-1.7
+    field: provenance-of-generated-media
+    title: "Video Metadata Hub v1.7 released"
+    venue: "IPTC news, 2025-11-10"
+    url: https://iptc.org/news/video-metadata-hub-v1-7-released/
+    supports: "the same four AI properties for video; the prompt should not be expected to generate the same video, since generated files differ for the same input"
+    verified: true
+    via: "announcement page; the 1.7 properties table itself was not opened"
+  - id: tracing-provider-vocabulary
+    field: provenance-of-generated-media
+    title: "Tracing provider vocabulary (foundations packet)"
+    venue: "jgwill/Miadi foundations, 2026-10-13 and 2026-10-19"
+    path: foundations/tracing-provider-vocabulary/synthesis.md
+    supports: "prompt maps to prov:Plan, version to prov:wasRevisionOf; F5: a prompt reference without a version cannot be revisited"
+    verified: true
+    via: "local packet read in this worktree"
+
+  # ── Miadi material this packet builds on ──
+  - id: ep120-film-production-model
+    field: miadi-local
+    title: "film-production.erdf.json and its specifications (SPEC.md, take-ingest.spec.md, editor-handoff.spec.md, film-log.spec.md, project-labels.spec.md)"
+    venue: "Miadi Chronicle, Episode 120, rispecs/film-toolchain/, 2026-11-04 to 2026-11-07"
+    path: /srv/miadi/episodes/miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor/rispecs/film-toolchain/
+    supports: "entities Episode, Take, MediaFile, Transcript, Segment, Marker, EditProject, SoundSession, ScoreCue, Passage, Consent; take named by shooting time; a record never guesses; take address miadi-chronicle:<episode>/captures/<tlid>; take address written into Kdenlive and Ardour; people decide, agents prepare"
+    verified: true
+    via: "local files read on disk"
+  - id: ep44-mietta-avatar-timeline
+    field: miadi-local
+    title: "Mietta avatar clips: the timeline and the rest of the script"
+    venue: "Miadi Chronicle, Episode 44, mietta-avatar-timeline-261116.md, 2026-11-16"
+    path: /srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco/mietta-avatar-timeline-261116.md
+    supports: "seven segments and music cue M1 in film order; clip prompt = does, why, says; segment 3's first prompt replaced and why; two ElevenLabs clips outside the episode"
+    verified: true
+    via: "local file read on disk"
+  - id: media-generation-rispecs
+    field: miadi-local
+    title: "Media Generation specifications (00 master, 01 provider contract, 02 ElevenLabs provider, kin)"
+    venue: "jgwill/Miadi rispecs/media-generation/, merged at b424373c (#1038)"
+    path: rispecs/media-generation/
+    supports: "provider-neutral job, state, completion, result, take and prompt version; references never name the provider; open decision on the take record's fields"
+    verified: true
+    via: "local files read in this worktree"
+  - id: episodic-memory-schema-episode-media
+    field: miadi-local
+    title: "episode-media.ts"
+    venue: "jgwill/Miadi packages/episodic-memory-schema/src/episode-media.ts"
+    path: packages/episodic-memory-schema/src/episode-media.ts
+    supports: "a media record's origin (kind generated, tool, prompt, reference), made_by, chosen_by, sha256"
+    verified: true
+    via: "local file read in this worktree"
+  - id: miadi-issues-1033-1034-1036
+    field: miadi-local
+    title: "jgwill/Miadi#1033, jgwill/Miadi#1034, jgwill/Miadi#1036"
+    venue: "GitHub issues, open on 2026-11-16"
+    url: https://github.com/jgwill/Miadi/issues/1033
+    supports: "the episode workspace with ScriptSegment, ClipPrompt, generated Take and states; shooting through the ElevenLabs API with prompt version, generator, model, duration and sha256 on each take; media generation above any provider with ElevenLabs as first provider"
+    verified: true
+    via: "gh issue view -R jgwill/Miadi for each number"
