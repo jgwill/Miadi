@@ -923,3 +923,50 @@ test("a commit that changed the file a decision is read from changed that decisi
     [[DECISION, "decision", ["packages/connector/src/claude-models.ts"], undefined]],
   );
 });
+
+// ── What a capability achieves, where it stands, its specifications and issues (take 261116142729, Episode 568) ─
+
+import { stageOf } from "../src/index";
+
+test("a host's row carries what it achieves, its stage, its specifications and issues; --stage specified lists what is not built yet", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mapper-stage-"));
+  try {
+    const file = join(dir, "capabilities.jsonl");
+    const base = { status: "clear", providedBy: ["repository:acme/tool"], statedBy: "Guillaume", statedAt: "2026-11-16T14:27:29-05:00", revision: "pending" };
+    const specified = {
+      ...base,
+      nodeId: "capability:package-acme-farewell",
+      name: "@acme/farewell",
+      statement: "Says goodbye by name.",
+      grounding: ["acme/tool@abc:rispecs/farewell.spec.md"],
+      achieves: { statement: "A person leaving is named, so nobody leaves unseen.", statedBy: "Guillaume", statedAt: "2026-11-16T14:27:29-05:00" },
+      stage: { stage: "specified", statedBy: "Guillaume", statedAt: "2026-11-16T14:27:29-05:00", grounding: ["rispecs/farewell.spec.md"] },
+      specifications: ["rise://acme/tool/rispecs/farewell.spec.md"],
+      issues: ["acme/tool#7"],
+    };
+    const built = { ...base, nodeId: "capability:package-acme-tool", name: "@acme/tool", statement: "A tool.", grounding: ["acme/tool@abc:package.json"] };
+    writeFileSync(file, [specified, built].map((r) => JSON.stringify(r)).join("\n") + "\n");
+    const all = repositoryCapabilities("acme/tool", { capabilities: file });
+    assert.deepEqual(all.issues.filter((i) => i.file === file), [], "the four fields parse");
+    assert.equal(all.stages.specified, 1);
+    assert.equal(all.stages.unstated, 1);
+    const farewell = all.capabilities.find((c) => c.name === "@acme/farewell");
+    assert.equal(farewell?.achieves?.statement, "A person leaving is named, so nobody leaves unseen.");
+    assert.deepEqual(farewell?.specifications, ["rise://acme/tool/rispecs/farewell.spec.md"]);
+    assert.deepEqual(farewell?.issues, ["acme/tool#7"]);
+    assert.equal(farewell && stageOf(farewell), "specified");
+    const onlySpecified = repositoryCapabilities("acme/tool", { capabilities: file, stage: "specified" });
+    assert.deepEqual(onlySpecified.capabilities.map((c) => c.name), ["@acme/farewell"]);
+    assert.equal(onlySpecified.stage, "specified");
+    assert.equal(onlySpecified.stages.unstated, 1, "the counts are of everything the repository provides");
+    const record = findCapability({ owner: "acme", repo: "tool", kind: "package", name: "@acme/farewell" }, { capabilities: file });
+    assert.equal(record?.capability.stage?.stage, "specified");
+    // A row that says a stage it does not know is refused, and the others are still read.
+    writeFileSync(file, [{ ...specified, stage: { ...specified.stage, stage: "envisioned" } }, built].map((r) => JSON.stringify(r)).join("\n") + "\n");
+    const refused = repositoryCapabilities("acme/tool", { capabilities: file });
+    assert.deepEqual(refused.capabilities.map((c) => c.name), ["@acme/tool"]);
+    assert.equal(refused.issues.filter((i) => i.file === file && i.severity === "error").length, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

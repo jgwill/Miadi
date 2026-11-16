@@ -8,7 +8,7 @@ import { SHIPPED_CAPABILITIES, SHIPPED_CAPABILITIES_SCANS, SHIPPED_CAPABILITIES_
 import { SHIPPED_HOSTS, SHIPPED_HOSTS_SOURCE } from "./shipped-hosts";
 import { PackageReadingSchema, impactOf, type BumpLevel, type ImpactAnswer, type PackageReading } from "./impact";
 import { parseWhere, type RepositoryWhere } from "./hosts";
-import { CapabilityFacetSchema, type CapabilityFacet } from "@medicine-wheel/capabilities";
+import { CAPABILITY_STAGES, CapabilityFacetSchema, type CapabilityFacet, type CapabilityStage } from "@medicine-wheel/capabilities";
 import { CAPABILITY_KINDS, capabilitiesOf, capabilityAddress, kindOf, providesEdges, type CapabilityKind, type ProvidesEdge } from "./capabilities";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -166,16 +166,29 @@ export interface CapabilitiesAnswer {
   repository?: string;
   /** how many of each kind */
   counts: Record<CapabilityKind | "other", number>;
+  /** how many at each stage; `unstated` when nobody has said where a capability stands */
+  stages: Record<CapabilityStage | "unstated", number>;
+  /** with a stage: the one asked about, and only its capabilities are listed */
+  stage?: CapabilityStage | "unstated";
   /** each with its kind and the address a person cites it by, for the repository asked about or its first provider */
   capabilities: (CapabilityFacet & { kind?: CapabilityKind; address?: string })[];
   provides: ProvidesEdge[];
 }
 
-/** "What does this repository provide?", or with no repository, every capability. Reads no hub and no inventory. */
-export function repositoryCapabilities(repository?: string, options: Pick<ReadOptions, "capabilities"> = {}): CapabilitiesAnswer {
+/** Where a capability stands, `unstated` when nobody has said. */
+export const stageOf = (c: CapabilityFacet): CapabilityStage | "unstated" => c.stage?.stage ?? "unstated";
+
+/**
+ * "What does this repository provide?", or with no repository, every capability. Reads no hub and no inventory.
+ * With `stage`, only the capabilities at that stage: `specified` lists what is written down and not yet built.
+ */
+export function repositoryCapabilities(repository?: string, options: Pick<ReadOptions, "capabilities"> & { stage?: CapabilityStage | "unstated" } = {}): CapabilitiesAnswer {
   const read = readCapabilities(options.capabilities);
   const id = repository ? (repository.startsWith("repository:") ? repository : `repository:${repository}`) : undefined;
-  const rows = id ? capabilitiesOf(id, read.capabilities) : read.capabilities;
+  const provided = id ? capabilitiesOf(id, read.capabilities) : read.capabilities;
+  const stages = Object.fromEntries([...CAPABILITY_STAGES, "unstated"].map((k) => [k, 0])) as Record<CapabilityStage | "unstated", number>;
+  for (const c of provided) stages[stageOf(c)] += 1;
+  const rows = options.stage ? provided.filter((c) => stageOf(c) === options.stage) : provided;
   const counts = Object.fromEntries([...CAPABILITY_KINDS, "other"].map((k) => [k, 0])) as Record<CapabilityKind | "other", number>;
   const capabilities = rows.map((c) => {
     const kind = kindOf(c.nodeId);
@@ -184,7 +197,7 @@ export function repositoryCapabilities(repository?: string, options: Pick<ReadOp
     return kind ? { ...c, kind, ...(provider ? { address: capabilityAddress(provider, kind, c.name) } : {}) } : { ...c };
   });
   const provides = providesEdges(rows).filter((e) => !id || e.from.toLowerCase() === id.toLowerCase());
-  return { from: read.from, scans: read.scans, issues: read.issues, ...(id ? { repository: id } : {}), counts, capabilities, provides };
+  return { from: read.from, scans: read.scans, issues: read.issues, ...(id ? { repository: id } : {}), counts, stages, ...(options.stage ? { stage: options.stage } : {}), capabilities, provides };
 }
 
 /** A capability beside another one, with the address that opens it. */

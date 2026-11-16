@@ -110,6 +110,7 @@ export {
   repositoryLineage,
   readCapabilities,
   repositoryCapabilities,
+  stageOf,
   readWhere,
   readPackages,
   repositoryImpact,

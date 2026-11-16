@@ -81,8 +81,20 @@ Each repository's packages, CLIs and skills are `capability` nodes of
 ```bash
 miadi-repomap capabilities jgwill/medicine-wheel   # what does the medicine wheel provide?
 miadi-repomap capabilities                          # every capability, and who provides it
+miadi-repomap capabilities --stage specified        # what is written down and not built yet
 miadi-repomap scan <clone>... --by "<who>"          # read a clone's default branch, print JSONL rows
 ```
+
+A capability says what it is (its `statement`, read from its files). Since
+`@medicine-wheel/capabilities` 0.27.15 it can also say what it achieves for someone
+(`achieves`, at most 55 words, signed), where it stands (`stage`: `specified`, `prototype`,
+`implementation`, `released` or `retired`, signed and grounded), where its specifications are
+(`specifications`, `rise://` addresses) and which issues track it (`issues`, `owner/repo#n`).
+A person or an agent states them in the repository's own file with
+`mw-repomap capabilities state <kind>/<name> --achieves … --stage … --specification … --issue … --by <who>`;
+the scan carries them, `capabilities` and `show` print them, and `--stage <stage>` (or
+`unstated`) lists the capabilities at one stage. A capability at stage `specified` is read
+even before any code provides it.
 
 `scan` takes a repository's own `.miadi/capabilities.jsonl` first when the commit holds one,
 merged with what the commit's files say. Anyone writes that file with
@@ -182,7 +194,7 @@ name them (`miadi-chronicle://<number>`), linked to the chronicle page.
 miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
-miadi-repomap capabilities [<owner/name>] [--capabilities <file>] [--json]
+miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--json]
 miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>] [--packages <file>]
 miadi-repomap where [<owner/name>...] [--write <file>] [--json]
 miadi-repomap impact <package> [--bump major|minor|patch] [--json]

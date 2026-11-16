@@ -12,7 +12,7 @@ export const SHIPPED_CAPABILITIES_SCANS: readonly { repository: string; commit: 
   },
   {
     "repository": "repository:jgwill/medicine-wheel",
-    "commit": "8aebaa883a0f",
+    "commit": "16f911a78c51",
     "observedAt": "2026-11-08T18:00:48.116Z"
   },
   {
@@ -219,7 +219,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:mcp/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:mcp/package.json"
   ],
   "revision": "pending"
  },
@@ -504,7 +504,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:package.json"
+   "jgwill/medicine-wheel@16f911a78c51:package.json"
   ],
   "revision": "pending"
  },
@@ -519,7 +519,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/events/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/events/package.json"
   ],
   "revision": "pending"
  },
@@ -534,7 +534,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/developer-repository-mapping/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/developer-repository-mapping/package.json"
   ],
   "revision": "pending"
  },
@@ -549,7 +549,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:package.json"
+   "jgwill/medicine-wheel@16f911a78c51:package.json"
   ],
   "revision": "pending"
  },
@@ -639,7 +639,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:package.json"
+   "jgwill/medicine-wheel@16f911a78c51:package.json"
   ],
   "revision": "pending"
  },
@@ -654,7 +654,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/brainstorming/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/brainstorming/package.json"
   ],
   "revision": "pending"
  },
@@ -669,9 +669,25 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/capabilities/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/capabilities/package.json"
   ],
-  "revision": "pending"
+  "revision": "pending",
+  "achieves": {
+   "statement": "A person or an agent reads in one row what a capability is, what it achieves, where it stands, where it is specified, and who said each, so a model's reading is never taken for a person's.",
+   "statedBy": "claude-opus-5-5",
+   "statedAt": "2026-11-16T19:47:40.524Z"
+  },
+  "stage": {
+   "stage": "released",
+   "statedBy": "claude-opus-5-5",
+   "statedAt": "2026-11-16T19:47:40.524Z",
+   "grounding": [
+    "npm:@medicine-wheel/capabilities@0.27.14"
+   ]
+  },
+  "specifications": [
+   "rise://jgwill/medicine-wheel/rispecs/developer-suite/repository-mapping/capabilities.spec.md"
+  ]
  },
  {
   "nodeId": "capability:package-medicine-wheel-ceremonial-diary",
@@ -684,7 +700,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/ceremonial-diary/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/ceremonial-diary/package.json"
   ],
   "revision": "pending"
  },
@@ -699,7 +715,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/ceremony-protocol/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/ceremony-protocol/package.json"
   ],
   "revision": "pending"
  },
@@ -714,7 +730,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/client/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/client/package.json"
   ],
   "revision": "pending"
  },
@@ -729,7 +745,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/community-identity/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/community-identity/package.json"
   ],
   "revision": "pending"
  },
@@ -744,7 +760,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/community-review/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/community-review/package.json"
   ],
   "revision": "pending"
  },
@@ -759,7 +775,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/consent-lifecycle/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/consent-lifecycle/package.json"
   ],
   "revision": "pending"
  },
@@ -773,7 +789,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/creative-orientation/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/creative-orientation/package.json"
   ],
   "revision": "pending"
  },
@@ -788,7 +804,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/creative-problem-solving/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/creative-problem-solving/package.json"
   ],
   "revision": "pending"
  },
@@ -803,7 +819,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/data-store/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/data-store/package.json"
   ],
   "revision": "pending"
  },
@@ -818,7 +834,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/data-store-postgres/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/data-store-postgres/package.json"
   ],
   "revision": "pending"
  },
@@ -833,9 +849,26 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/developer-repository-mapping/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/developer-repository-mapping/package.json"
   ],
-  "revision": "pending"
+  "revision": "pending",
+  "achieves": {
+   "statement": "A repository says in its own file what it provides, what each capability achieves and where it stands, so anyone who clones it knows what it offers without a registry.",
+   "statedBy": "claude-opus-5-5",
+   "statedAt": "2026-11-16T19:47:40.837Z"
+  },
+  "stage": {
+   "stage": "released",
+   "statedBy": "claude-opus-5-5",
+   "statedAt": "2026-11-16T19:47:40.837Z",
+   "grounding": [
+    "npm:@medicine-wheel/developer-repository-mapping@0.27.14"
+   ]
+  },
+  "specifications": [
+   "rise://jgwill/medicine-wheel/rispecs/developer-suite/repository-mapping/capabilities.spec.md",
+   "rise://jgwill/medicine-wheel/rispecs/developer-suite/repository-mapping/repository-mapping.spec.md"
+  ]
  },
  {
   "nodeId": "capability:package-medicine-wheel-episode-ui",
@@ -847,7 +880,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/episode-ui/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/episode-ui/package.json"
   ],
   "revision": "pending"
  },
@@ -862,7 +895,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/episode-vessel/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/episode-vessel/package.json"
   ],
   "revision": "pending"
  },
@@ -877,7 +910,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/events/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/events/package.json"
   ],
   "revision": "pending"
  },
@@ -892,7 +925,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/fire-keeper/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/fire-keeper/package.json"
   ],
   "revision": "pending"
  },
@@ -906,7 +939,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/gap-analysis/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/gap-analysis/package.json"
   ],
   "revision": "pending"
  },
@@ -921,7 +954,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/github-ceremony/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/github-ceremony/package.json"
   ],
   "revision": "pending"
  },
@@ -936,7 +969,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/graph-viz/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/graph-viz/package.json"
   ],
   "revision": "pending"
  },
@@ -951,7 +984,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/honcho/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/honcho/package.json"
   ],
   "revision": "pending"
  },
@@ -966,7 +999,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/importance-unit/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/importance-unit/package.json"
   ],
   "revision": "pending"
  },
@@ -981,7 +1014,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/infra/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/infra/package.json"
   ],
   "revision": "pending"
  },
@@ -996,7 +1029,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:mcp/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:mcp/package.json"
   ],
   "revision": "pending"
  },
@@ -1011,7 +1044,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/memory/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/memory/package.json"
   ],
   "revision": "pending"
  },
@@ -1026,7 +1059,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/narrative-cluster/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/narrative-cluster/package.json"
   ],
   "revision": "pending"
  },
@@ -1041,7 +1074,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/narrative-engine/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/narrative-engine/package.json"
   ],
   "revision": "pending"
  },
@@ -1056,7 +1089,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/ontology-core/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/ontology-core/package.json"
   ],
   "revision": "pending"
  },
@@ -1071,7 +1104,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/perception-layer/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/perception-layer/package.json"
   ],
   "revision": "pending"
  },
@@ -1086,7 +1119,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/prompt-decomposition/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/prompt-decomposition/package.json"
   ],
   "revision": "pending"
  },
@@ -1101,7 +1134,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/relational-index/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/relational-index/package.json"
   ],
   "revision": "pending"
  },
@@ -1116,7 +1149,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/relational-query/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/relational-query/package.json"
   ],
   "revision": "pending"
  },
@@ -1131,7 +1164,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/session-reader/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/session-reader/package.json"
   ],
   "revision": "pending"
  },
@@ -1145,7 +1178,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/storage-provider/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/storage-provider/package.json"
   ],
   "revision": "pending"
  },
@@ -1160,7 +1193,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/transformation-tracker/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/transformation-tracker/package.json"
   ],
   "revision": "pending"
  },
@@ -1175,7 +1208,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:src/ui-components/package.json"
+   "jgwill/medicine-wheel@16f911a78c51:src/ui-components/package.json"
   ],
   "revision": "pending"
  },
@@ -2135,7 +2168,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2150,7 +2183,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2253,7 +2286,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2282,7 +2315,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2297,7 +2330,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2312,7 +2345,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2358,7 +2391,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2373,7 +2406,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2589,7 +2622,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2604,7 +2637,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2619,7 +2652,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2634,7 +2667,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  },
@@ -2664,7 +2697,7 @@ export const SHIPPED_CAPABILITIES: readonly unknown[] = [
   "statedBy": "mw-repomap scan",
   "statedAt": "2026-11-08T17:56:34.838Z",
   "grounding": [
-   "jgwill/medicine-wheel@8aebaa883a0f:cli/skills.ts"
+   "jgwill/medicine-wheel@16f911a78c51:cli/skills.ts"
   ],
   "revision": "pending"
  }
@@ -2675,40 +2708,40 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-medicine-wheel-app",
   "name": "@medicine-wheel/app",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ceremonial-diary": "^0.27.14",
-   "@medicine-wheel/ceremony-protocol": "^0.27.14",
-   "@medicine-wheel/community-identity": "^0.27.14",
-   "@medicine-wheel/community-review": "^0.27.14",
-   "@medicine-wheel/consent-lifecycle": "^0.27.14",
-   "@medicine-wheel/creative-orientation": "^0.27.14",
-   "@medicine-wheel/data-store": "^0.27.14",
-   "@medicine-wheel/data-store-postgres": "^0.27.14",
-   "@medicine-wheel/episode-ui": "^0.27.14",
-   "@medicine-wheel/episode-vessel": "^0.27.14",
-   "@medicine-wheel/events": "^0.27.14",
-   "@medicine-wheel/fire-keeper": "^0.27.14",
-   "@medicine-wheel/github-ceremony": "^0.27.14",
-   "@medicine-wheel/graph-viz": "^0.27.14",
-   "@medicine-wheel/honcho": "^0.27.14",
-   "@medicine-wheel/importance-unit": "^0.27.14",
-   "@medicine-wheel/mcp": "^4.27.14",
-   "@medicine-wheel/memory": "^0.27.14",
-   "@medicine-wheel/narrative-cluster": "^0.27.14",
-   "@medicine-wheel/narrative-engine": "^0.27.14",
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/perception-layer": "^0.27.14",
-   "@medicine-wheel/prompt-decomposition": "^0.27.14",
-   "@medicine-wheel/relational-index": "^0.27.14",
-   "@medicine-wheel/relational-query": "^0.27.14",
-   "@medicine-wheel/session-reader": "^0.27.14",
-   "@medicine-wheel/storage-provider": "^0.27.14",
-   "@medicine-wheel/transformation-tracker": "^0.27.14",
-   "@medicine-wheel/ui-components": "^0.27.14"
+   "@medicine-wheel/ceremonial-diary": "^0.27.15",
+   "@medicine-wheel/ceremony-protocol": "^0.27.15",
+   "@medicine-wheel/community-identity": "^0.27.15",
+   "@medicine-wheel/community-review": "^0.27.15",
+   "@medicine-wheel/consent-lifecycle": "^0.27.15",
+   "@medicine-wheel/creative-orientation": "^0.27.15",
+   "@medicine-wheel/data-store": "^0.27.15",
+   "@medicine-wheel/data-store-postgres": "^0.27.15",
+   "@medicine-wheel/episode-ui": "^0.27.15",
+   "@medicine-wheel/episode-vessel": "^0.27.15",
+   "@medicine-wheel/events": "^0.27.15",
+   "@medicine-wheel/fire-keeper": "^0.27.15",
+   "@medicine-wheel/github-ceremony": "^0.27.15",
+   "@medicine-wheel/graph-viz": "^0.27.15",
+   "@medicine-wheel/honcho": "^0.27.15",
+   "@medicine-wheel/importance-unit": "^0.27.15",
+   "@medicine-wheel/mcp": "^4.27.15",
+   "@medicine-wheel/memory": "^0.27.15",
+   "@medicine-wheel/narrative-cluster": "^0.27.15",
+   "@medicine-wheel/narrative-engine": "^0.27.15",
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/perception-layer": "^0.27.15",
+   "@medicine-wheel/prompt-decomposition": "^0.27.15",
+   "@medicine-wheel/relational-index": "^0.27.15",
+   "@medicine-wheel/relational-query": "^0.27.15",
+   "@medicine-wheel/session-reader": "^0.27.15",
+   "@medicine-wheel/storage-provider": "^0.27.15",
+   "@medicine-wheel/transformation-tracker": "^0.27.15",
+   "@medicine-wheel/ui-components": "^0.27.15"
   },
   "bins": [
    "mw",
@@ -2718,149 +2751,149 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-medicine-wheel-brainstorming",
   "name": "@medicine-wheel/brainstorming",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/brainstorming/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/creative-orientation": "^0.27.14"
+   "@medicine-wheel/creative-orientation": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-capabilities",
   "name": "@medicine-wheel/capabilities",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/capabilities/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/infra": "^0.27.14",
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/infra": "^0.27.15",
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-ceremonial-diary",
   "name": "@medicine-wheel/ceremonial-diary",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/ceremonial-diary/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/storage-provider": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/storage-provider": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-ceremony-protocol",
   "name": "@medicine-wheel/ceremony-protocol",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/ceremony-protocol/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-client",
   "name": "@medicine-wheel/client",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/client/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/memory": "^0.27.14",
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/storage-provider": "^0.27.14"
+   "@medicine-wheel/memory": "^0.27.15",
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/storage-provider": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-community-identity",
   "name": "@medicine-wheel/community-identity",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/community-identity/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-community-review",
   "name": "@medicine-wheel/community-review",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/community-review/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/ceremony-protocol": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/ceremony-protocol": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-consent-lifecycle",
   "name": "@medicine-wheel/consent-lifecycle",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/consent-lifecycle/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/ceremony-protocol": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/ceremony-protocol": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-creative-orientation",
   "name": "@medicine-wheel/creative-orientation",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/creative-orientation/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-creative-problem-solving",
   "name": "@medicine-wheel/creative-problem-solving",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/creative-problem-solving/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/creative-orientation": "^0.27.14"
+   "@medicine-wheel/creative-orientation": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-data-store",
   "name": "@medicine-wheel/data-store",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/data-store/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-data-store-postgres",
   "name": "@medicine-wheel/data-store-postgres",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/data-store-postgres/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-developer-repository-mapping",
   "name": "@medicine-wheel/developer-repository-mapping",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/developer-repository-mapping/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/capabilities": "^0.27.14",
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/capabilities": "^0.27.15",
+   "@medicine-wheel/ontology-core": "^0.27.15"
   },
   "bins": [
    "mw-repomap"
@@ -2869,28 +2902,28 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-medicine-wheel-episode-ui",
   "name": "@medicine-wheel/episode-ui",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/episode-ui/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-episode-vessel",
   "name": "@medicine-wheel/episode-vessel",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/episode-vessel/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-events",
   "name": "@medicine-wheel/events",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/events/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {},
   "bins": [
    "mw-events"
@@ -2899,111 +2932,111 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-medicine-wheel-fire-keeper",
   "name": "@medicine-wheel/fire-keeper",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/fire-keeper/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/ceremony-protocol": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/ceremony-protocol": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-gap-analysis",
   "name": "@medicine-wheel/gap-analysis",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/gap-analysis/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/creative-orientation": "^0.27.14"
+   "@medicine-wheel/creative-orientation": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-github-ceremony",
   "name": "@medicine-wheel/github-ceremony",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/github-ceremony/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/storage-provider": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/storage-provider": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-graph-viz",
   "name": "@medicine-wheel/graph-viz",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/graph-viz/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-honcho",
   "name": "@medicine-wheel/honcho",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/honcho/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/memory": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/memory": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-importance-unit",
   "name": "@medicine-wheel/importance-unit",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/importance-unit/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-infra",
   "name": "@medicine-wheel/infra",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/infra/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-mcp",
   "name": "@medicine-wheel/mcp",
-  "version": "4.27.14",
+  "version": "4.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "mcp/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ceremony-protocol": "^0.27.14",
-   "@medicine-wheel/community-review": "^0.27.14",
-   "@medicine-wheel/consent-lifecycle": "^0.27.14",
-   "@medicine-wheel/creative-orientation": "^0.27.14",
-   "@medicine-wheel/events": "^0.27.14",
-   "@medicine-wheel/fire-keeper": "^0.27.14",
-   "@medicine-wheel/gap-analysis": "^0.27.14",
-   "@medicine-wheel/graph-viz": "^0.27.14",
-   "@medicine-wheel/honcho": "^0.27.14",
-   "@medicine-wheel/importance-unit": "^0.27.14",
-   "@medicine-wheel/infra": "^0.27.14",
-   "@medicine-wheel/memory": "^0.27.14",
-   "@medicine-wheel/narrative-engine": "^0.27.14",
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/prompt-decomposition": "^0.27.14",
-   "@medicine-wheel/relational-index": "^0.27.14",
-   "@medicine-wheel/relational-query": "^0.27.14",
-   "@medicine-wheel/session-reader": "^0.27.14",
-   "@medicine-wheel/transformation-tracker": "^0.27.14",
-   "@medicine-wheel/ui-components": "^0.27.14"
+   "@medicine-wheel/ceremony-protocol": "^0.27.15",
+   "@medicine-wheel/community-review": "^0.27.15",
+   "@medicine-wheel/consent-lifecycle": "^0.27.15",
+   "@medicine-wheel/creative-orientation": "^0.27.15",
+   "@medicine-wheel/events": "^0.27.15",
+   "@medicine-wheel/fire-keeper": "^0.27.15",
+   "@medicine-wheel/gap-analysis": "^0.27.15",
+   "@medicine-wheel/graph-viz": "^0.27.15",
+   "@medicine-wheel/honcho": "^0.27.15",
+   "@medicine-wheel/importance-unit": "^0.27.15",
+   "@medicine-wheel/infra": "^0.27.15",
+   "@medicine-wheel/memory": "^0.27.15",
+   "@medicine-wheel/narrative-engine": "^0.27.15",
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/prompt-decomposition": "^0.27.15",
+   "@medicine-wheel/relational-index": "^0.27.15",
+   "@medicine-wheel/relational-query": "^0.27.15",
+   "@medicine-wheel/session-reader": "^0.27.15",
+   "@medicine-wheel/transformation-tracker": "^0.27.15",
+   "@medicine-wheel/ui-components": "^0.27.15"
   },
   "bins": [
    "medicine-wheel-mcp"
@@ -3012,130 +3045,130 @@ export const SHIPPED_PACKAGES: readonly unknown[] = [
  {
   "capability": "capability:package-medicine-wheel-memory",
   "name": "@medicine-wheel/memory",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/memory/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-narrative-cluster",
   "name": "@medicine-wheel/narrative-cluster",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/narrative-cluster/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-narrative-engine",
   "name": "@medicine-wheel/narrative-engine",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/narrative-engine/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-ontology-core",
   "name": "@medicine-wheel/ontology-core",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/ontology-core/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-perception-layer",
   "name": "@medicine-wheel/perception-layer",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/perception-layer/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-prompt-decomposition",
   "name": "@medicine-wheel/prompt-decomposition",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/prompt-decomposition/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-relational-index",
   "name": "@medicine-wheel/relational-index",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/relational-index/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-relational-query",
   "name": "@medicine-wheel/relational-query",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/relational-query/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-session-reader",
   "name": "@medicine-wheel/session-reader",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/session-reader/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {}
  },
  {
   "capability": "capability:package-medicine-wheel-storage-provider",
   "name": "@medicine-wheel/storage-provider",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/storage-provider/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/memory": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/memory": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-transformation-tracker",
   "name": "@medicine-wheel/transformation-tracker",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/transformation-tracker/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/ceremony-protocol": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/ceremony-protocol": "^0.27.15"
   }
  },
  {
   "capability": "capability:package-medicine-wheel-ui-components",
   "name": "@medicine-wheel/ui-components",
-  "version": "0.27.14",
+  "version": "0.27.15",
   "repository": "repository:jgwill/medicine-wheel",
   "path": "src/ui-components/package.json",
-  "commit": "8aebaa883a0f",
+  "commit": "16f911a78c51",
   "dependsOn": {
-   "@medicine-wheel/ontology-core": "^0.27.14",
-   "@medicine-wheel/memory": "^0.27.14"
+   "@medicine-wheel/ontology-core": "^0.27.15",
+   "@medicine-wheel/memory": "^0.27.15"
   }
  },
  {
