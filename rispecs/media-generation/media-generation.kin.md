@@ -20,7 +20,7 @@ calls its job or take.
 | Precedent | `packages/tracing/`, `packages/tracing-langfuse/` | Service contract and selected provider remain separate |
 | Existing record | `packages/episodic-memory-schema/src/episode-media.ts` | Generic asset provenance exists; job and segment relations do not |
 | Adjacent vocabulary | `foundations/tracing-provider-vocabulary/` | Model for the proposed media-generation provider vocabulary packet |
-| Future data-model relation | Episode 120 film-production model cited by #1033/#1034 | Candidate home for Take and segment relations; absent from this checkout, so no schema change is assumed |
+| Future data-model relation | Episode 120 film-production model cited by jgwill/Miadi#1033 and jgwill/Miadi#1034 | Candidate home for Take and segment relations; kept in the Miadi Chronicle at `2026-07-10-episode-120-relational-film-production-media-editor/rispecs/film-toolchain/film-production.erdf.json`, so no schema change is assumed here |
 
 ## Propagation Needs
 

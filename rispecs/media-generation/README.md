@@ -10,7 +10,7 @@ Read in this order:
 2. [`01-provider-contract.spec.md`](./01-provider-contract.spec.md) — the
    provider-neutral job and result vocabulary.
 3. [`02-elevenlabs-avatar-video-provider.spec.md`](./02-elevenlabs-avatar-video-provider.spec.md) —
-   the first provider stub for #1034.
+   the first provider stub for jgwill/Miadi#1034.
 4. [`media-generation.kin.md`](./media-generation.kin.md) — relations,
    boundaries, and propagation needs.
 

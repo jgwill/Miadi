@@ -20,8 +20,8 @@ provider supports one, or through polling otherwise.
 
 Episode and take references describe the work, never the vendor. A host keeps
 provider credentials outside repositories. The first application is a clip
-generated from a script segment in Episode 44's workspace (#1033); the first
-provider candidate is ElevenLabs (#1034). Music composition (#1035) remains a
+generated from a script segment in Episode 44's workspace (jgwill/Miadi#1033); the first
+provider candidate is ElevenLabs (jgwill/Miadi#1034). Music composition (jgwill/Miadi#1035) remains a
 neighboring capability, not a media-generation provider.
 
 ## Current Reality
@@ -53,7 +53,7 @@ Keep the factory-owned capability and provider adapter separate:
 | Provider-neutral submit, status, completion, result, and job reference | `packages/media-generation` (name proposed) | Capability contract; no vendor SDK or credentials |
 | Vendor API invocation and capability declaration | `packages/media-generation-elevenlabs` (name proposed) | First provider adapter; depends on the contract |
 | Callback ingress, signature verification, workspace/take binding | Miadi host integration, location undecided | Host owns routing and episode persistence |
-| Segment prompts, workspace state, and musical desires | Episode workspace specification from #1033 | This capability consumes a segment prompt; it does not own the workspace |
+| Segment prompts, workspace state, and musical desires | Episode workspace specification from jgwill/Miadi#1033 | This capability consumes a segment prompt; it does not own the workspace |
 
 These are proposed package boundaries, not instructions to create packages in
 this issue. A RISE vocabulary packet should sit beside
@@ -82,8 +82,10 @@ terms remain to be established.
 - Which completion mechanisms each provider supports and how callback
   authenticity is checked.
 - The take record's required fields and its exact relation to Episode 120's
-  film-production model, which is cited by #1033/#1034 but is not present in
-  this checkout.
+  film-production model, which is cited by jgwill/Miadi#1033 and jgwill/Miadi#1034 and lives in the Miadi Chronicle, not in
+  this repository: `miadi-chronicle/2026-07-10-episode-120-relational-film-production-media-editor/rispecs/film-toolchain/film-production.erdf.json`
+  (Episode 120, miadi-chronicle://120). Its Take has kind, sha256, start timecode and device,
+  and no generator, model or prompt version.
 
 ## Boundaries
 

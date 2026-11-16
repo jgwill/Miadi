@@ -1,5 +1,5 @@
 # Session Diary — media-generation RISE specs
-**Date:** 2026-11-16 · **Issue:** jgwill/Miadi#1037 · **Parent:** #1036
+**Date:** 2026-11-16 · **Issue:** jgwill/Miadi#1037 · **Parent:** jgwill/Miadi#1036
 
 The useful move was to read the parent and sibling issues before naming a
 folder. That separated the vendor-neutral factory capability from the

@@ -18,11 +18,11 @@ prompt version, provider, model, duration, and content digest, while the
 episode's take reference remains provider-neutral.
 
 The first pilot is Episode 44, segment 3, “Words that commit,” compared with a
-take made by hand in the web app (#1034).
+take made by hand in the web app (jgwill/Miadi#1034).
 
 ## Current Reality
 
-#1034 says the avatar-video API, accepted inputs, job lifecycle, webhook
+jgwill/Miadi#1034 says the avatar-video API, accepted inputs, job lifecycle, webhook
 events, and per-clip cost are unverified; no API token or prototype exists.
 The host secret name proposed by that issue is `MIADI_ELEVENLABS_API_KEY`.
 No provider behavior is assumed by this stub.
