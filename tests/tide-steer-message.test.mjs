@@ -86,5 +86,14 @@ test("text that was only breaks and controls normalises to empty", () => {
   assert.equal(normalizeSteerMessage("\n\r\n\t\u001B"), "")
 })
 
+// jgwill/Miadi#1031: the cap is per multiplexer, tmux typing long text in parts.
+const { steerMax, STEER_MAX_TMUX, STEER_MAX_HERDR } = await import(pathToFileURL(join(outDir, "tide-steer-message.js")).href)
+test("the cap is 32,000 characters on tmux and 2,000 on herdr", () => {
+  assert.equal(steerMax(), STEER_MAX_TMUX)
+  assert.equal(steerMax("tmux"), 32_000)
+  assert.equal(steerMax("herdr"), STEER_MAX_HERDR)
+  assert.equal(STEER_MAX_HERDR, 2_000)
+})
+
 console.log(`\n${passed} passed, ${failed} failed\n`)
 process.exit(failed === 0 ? 0 : 1)

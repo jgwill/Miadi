@@ -390,13 +390,26 @@ export interface TideDialogueEntry {
   kind: "prompt" | "queued" | "command" | "text" | "tools" | "compact"
   text: string
   at: string
-  tools?: { name: string; brief: string }[]
+  tools?: TideDialogueTool[]
+}
+
+/** One tool call of a dialogue entry (jgwill/Miadi#726, verbatim fields jgwill/Miadi#1031). */
+export interface TideDialogueTool {
+  name: string
+  brief: string
+  /** The call has no result yet: it runs, or waits for the person (ironsilk ≥ 0.9.81). */
+  pending?: boolean
+  /** Verbatim reading only: the whole input, as JSON text. */
+  input?: string
+  /** Verbatim reading only: the whole result. */
+  result?: string
+  is_error?: boolean
 }
 
 export interface TideTranscriptResult {
   target: string
   pane_id: string | null
-  agent: { kind?: string; state?: string; session_id?: string; name?: string; cwd?: string } | null
+  agent: { kind?: string; state?: string; status?: string; updated_at?: number | null; session_id?: string; name?: string; cwd?: string } | null
   transcript: string | null
   /** Entries in the whole dialogue; `entries` holds the newest `limit` of them. */
   total: number
@@ -411,10 +424,15 @@ export interface TideTranscriptResult {
  * screenful; this is the conversation. `pane` is the numeric index (no `%`).
  * `limit` 0 returns every entry.
  */
-export async function transcript(pane: string, limit = 0, opts?: TideRunOptions): Promise<TideTranscriptResult> {
+export async function transcript(
+  pane: string,
+  limit = 0,
+  opts?: TideRunOptions & { verbatim?: boolean },
+): Promise<TideTranscriptResult> {
+  const { verbatim, ...runOpts } = opts ?? {}
   const result = await runTideJson<TideTranscriptResult>(
-    ["operator", "transcript", `%${pane}`, "--limit", String(limit), "--format", "json"],
-    { timeoutMs: 20_000, ...opts },
+    ["operator", "transcript", `%${pane}`, "--limit", String(limit), "--format", "json", ...(verbatim ? ["--verbatim"] : [])],
+    { timeoutMs: 20_000, ...runOpts },
   )
   // Redacted here as in peek(), for an ironsilk older than 0.9.41 (jgwill/Miadi#745).
   if (!Array.isArray(result.entries)) return result
@@ -423,7 +441,12 @@ export async function transcript(pane: string, limit = 0, opts?: TideRunOptions)
     entries: result.entries.map(entry => ({
       ...entry,
       text: sanitizeSecrets(entry.text ?? ""),
-      ...(entry.tools ? { tools: entry.tools.map(tool => ({ ...tool, brief: sanitizeSecrets(tool.brief ?? "") })) } : {}),
+      ...(entry.tools ? { tools: entry.tools.map(tool => ({
+        ...tool,
+        brief: sanitizeSecrets(tool.brief ?? ""),
+        ...(typeof tool.input === "string" ? { input: sanitizeSecrets(tool.input) } : {}),
+        ...(typeof tool.result === "string" ? { result: sanitizeSecrets(tool.result) } : {}),
+      })) } : {}),
     })),
   }
 }
@@ -692,6 +715,41 @@ async function tmuxTargetResolved(
 }
 
 /**
+ * tmux refuses one command of about 16 KB ("command too long", tmux 3.7c, measured
+ * 2026-11-16 on gaia: 15,752 bytes typed intact, 16 KB refused). A longer message is
+ * typed as several `send-keys -l` calls of at most this many UTF-8 bytes each
+ * (jgwill/Miadi#1031).
+ */
+export const LITERAL_PART_BYTES = 8000
+
+/** UTF-8 length of one code point, without Buffer or TextEncoder. */
+function utf8Bytes(codePoint: number): number {
+  return codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : codePoint < 0x10000 ? 3 : 4
+}
+
+/**
+ * A message cut into parts of at most `maxBytes` UTF-8 bytes, never inside a
+ * character. Joined, the parts are the message. An empty message is one empty part.
+ */
+export function splitLiteral(message: string, maxBytes = LITERAL_PART_BYTES): string[] {
+  const parts: string[] = []
+  let current = ""
+  let bytes = 0
+  for (const ch of message) {
+    const size = utf8Bytes(ch.codePointAt(0) ?? 0)
+    if (current && bytes + size > maxBytes) {
+      parts.push(current)
+      current = ""
+      bytes = 0
+    }
+    current += ch
+    bytes += size
+  }
+  parts.push(current)
+  return parts
+}
+
+/**
  * Build the exact `tmux send-keys` argv pair for a steer WITHOUT executing it.
  * Pure — safe for client-side previews and dry-run plans. `submit_command` is
  * null when `submit` is false (nothing is submitted).
@@ -816,11 +874,18 @@ export async function sendKeys(
     target: plan.target,
     resolveTarget: gate.resolveTarget ?? (() => tmuxTargetResolved(plan.target, bin, runOpts)),
   })
-  try {
-    await pExecFile(bin, plan.literal_command, runOpts)
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    throw new TideError(`tmux send-keys to ${plan.target} failed (typing literal text): ${msg}`, err)
+  // `literal_command` is the whole message; a message over LITERAL_PART_BYTES is typed
+  // as that command once per part, in order (jgwill/Miadi#1031).
+  const parts = splitLiteral(message)
+  for (const [index, part] of parts.entries()) {
+    try {
+      await pExecFile(bin, [...plan.literal_command.slice(0, -1), part], runOpts)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      const where = parts.length > 1 ? `, part ${index + 1} of ${parts.length}` : ""
+      throw new TideError(`tmux send-keys to ${plan.target} failed (typing literal text${where}): ${msg}`, err)
+    }
+    if (index < parts.length - 1) await new Promise((resolve) => setTimeout(resolve, 40))
   }
   if (plan.submit_command) {
     // A TUI (claude, ptpython) brackets a fast literal burst as a paste, and the

@@ -12,7 +12,7 @@ import { mkdtempSync, writeFileSync, chmodSync, readFileSync, rmSync, existsSync
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { sendKeys, buildSendKeysPlan, normalizePaneTarget } from "../src/client"
+import { sendKeys, buildSendKeysPlan, normalizePaneTarget, splitLiteral, LITERAL_PART_BYTES } from "../src/client"
 import { TideError } from "../src/errors"
 import { trustSteerGateProbes } from "../src/steer-gate"
 
@@ -239,6 +239,43 @@ test("unbranded gate overrides are refused on the tmux path before tmux is spawn
         err instanceof TideError && /not branded by trustSteerGateProbes/.test(err.message),
     )
     assert.deepEqual(readCalls(logPath), [], "no forged steer ever spawned tmux")
+  } finally {
+    if (prev === undefined) delete process.env.TIDE_TMUX_BIN
+    else process.env.TIDE_TMUX_BIN = prev
+    delete process.env.TIDE_TEST_LOG
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// jgwill/Miadi#1031: tmux refuses one command of about 16 KB, so a long message is typed in parts.
+test("splitLiteral keeps every part under the byte cap, never splits a character, and joins back to the message", () => {
+  const message = "é—a".repeat(5000) + "🌸".repeat(3000)
+  const parts = splitLiteral(message, 8000)
+  assert.ok(parts.length > 1)
+  for (const part of parts) assert.ok(Buffer.byteLength(part) <= 8000, `part of ${Buffer.byteLength(part)} bytes`)
+  assert.equal(parts.join(""), message)
+  assert.ok(!parts.some((part) => part.includes("�")))
+  assert.deepEqual(splitLiteral("short"), ["short"])
+  assert.deepEqual(splitLiteral(""), [""])
+})
+
+test("sendKeys types a message over LITERAL_PART_BYTES as several literal calls in order, then Enter", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "miadi-tide-sk-"))
+  const logPath = join(dir, "calls.log")
+  const prev = process.env.TIDE_TMUX_BIN
+  try {
+    process.env.TIDE_TEST_LOG = logPath
+    process.env.TIDE_TMUX_BIN = writeFakeTmux(dir)
+    const message = "word ".repeat(4000)
+    await sendKeys("56", message, { submit: true, gate: openGate })
+
+    const calls = readCalls(logPath)
+    const literal = calls.filter((call) => call[1] === "-l")
+    assert.equal(literal.length, Math.ceil(Buffer.byteLength(message) / LITERAL_PART_BYTES))
+    for (const call of literal) assert.deepEqual(call.slice(0, 4), ["send-keys", "-l", "-t", "%56"])
+    // The fake joins argv with tabs and drops empty fields, so the spaces inside each part survive.
+    assert.equal(literal.map((call) => call[4]).join(""), message)
+    assert.deepEqual(calls.slice(literal.length), [["send-keys", "-t", "%56", "Enter"], ["send-keys", "-t", "%56", "Enter"]])
   } finally {
     if (prev === undefined) delete process.env.TIDE_TMUX_BIN
     else process.env.TIDE_TMUX_BIN = prev

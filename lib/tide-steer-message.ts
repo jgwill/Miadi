@@ -36,3 +36,18 @@ export function normalizeSteerMessage(raw: string): string {
     .replace(CONTROL_CHARS, "")
     .trim()
 }
+
+/**
+ * The longest message the steer route types into a pane, after normalisation
+ * (jgwill/Miadi#1031). On tmux a long message is typed in parts of at most 8,000
+ * bytes (@miadi/tide `splitLiteral`): one `send-keys` of about 16 KB is refused by
+ * tmux 3.7c, so the cap was 2,000 for every pane until 2026-11-16. herdr's
+ * `send-text` has not been measured, so it keeps 2,000.
+ */
+export const STEER_MAX_TMUX = 32_000
+export const STEER_MAX_HERDR = 2_000
+
+/** The cap for a multiplexer: absent means tmux. */
+export function steerMax(multiplexer?: string | null): number {
+  return multiplexer === "herdr" ? STEER_MAX_HERDR : STEER_MAX_TMUX
+}

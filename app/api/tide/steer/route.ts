@@ -2,7 +2,7 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { requireApiAccess, isWriterRequest, personAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { sendKeys, buildSendKeysPlan, buildHerdrSendKeysPlan, HERDR_PANE_ID_PATTERN, humanConsentSteerGate, sendPaneKey, buildPaneKeyPlan, isPaneKey, PANE_KEYS } from "@miadi/tide"
-import { normalizeSteerMessage } from "@/lib/tide-steer-message"
+import { normalizeSteerMessage, STEER_MAX_HERDR, STEER_MAX_TMUX } from "@/lib/tide-steer-message"
 import { identityOf, may } from "@/lib/identity"
 import { notHeld } from "@/lib/tide-annotate-access"
 
@@ -62,7 +62,9 @@ function humanConsentGate() {
  * Body:
  *   pane         tmux: numeric pane index (without `%`)   required (tmux)
  *                herdr: session-scoped pane id ("w1:p2")  required unless paneLabel
- *   message      literal text to type into the pane       required, ≤2000 chars
+ *   message      literal text to type into the pane       required, ≤32,000 chars on
+ *                                                         tmux, ≤2,000 on herdr
+ *                                                         (steerMax, jgwill/Miadi#1031)
  *   submit       send Enter after the text  optional, default true
  *   preview      build the command plan but DO NOT send   optional, default false
  *   multiplexer  "tmux" (default when absent) | "herdr"   optional
@@ -217,8 +219,8 @@ export async function POST(req: NextRequest) {
     if (text.length === 0) {
       return NextResponse.json({ error: "message required" }, { status: 400 })
     }
-    if (text.length > 2000) {
-      return NextResponse.json({ error: "message too long (max 2000 chars)" }, { status: 400 })
+    if (text.length > STEER_MAX_HERDR) {
+      return NextResponse.json({ error: `message too long (max ${STEER_MAX_HERDR.toLocaleString("en-US")} characters on a herdr pane)` }, { status: 400 })
     }
     const withEnter = submit !== false
 
@@ -266,8 +268,8 @@ export async function POST(req: NextRequest) {
   if (text.length === 0) {
     return NextResponse.json({ error: "message required" }, { status: 400 })
   }
-  if (text.length > 2000) {
-    return NextResponse.json({ error: "message too long (max 2000 chars)" }, { status: 400 })
+  if (text.length > STEER_MAX_TMUX) {
+    return NextResponse.json({ error: `message too long (max ${STEER_MAX_TMUX.toLocaleString("en-US")} characters)` }, { status: 400 })
   }
   // Default to submitting Enter; only an explicit `false` keeps the text unsent.
   const withEnter = submit !== false

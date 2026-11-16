@@ -1,0 +1,61 @@
+/* The text door of a pane's dialogue: `/api/tide/transcript?pane=<n>&format=text`
+ * (jgwill/Miadi#1031). An agent reading a session (Iggy, a witness seat, a curl with
+ * a person token) gets the frame first, then every entry in transcript order, and
+ * with `verbatim=1` each tool call's whole input and result.
+ *
+ * React-free; tested in tests/tide-session-frame.test.mjs.
+ */
+
+import { sessionFrame, type FrameAgent, type FrameEntry } from "./tide-session-frame"
+
+export interface TranscriptForText {
+  target?: string
+  pane_id?: string | null
+  agent: FrameAgent | null
+  transcript?: string | null
+  total: number
+  entries: FrameEntry[]
+  error: string | null
+}
+
+const WHO: Record<string, string> = { prompt: "person", queued: "person, typed while it worked", command: "command" }
+
+function stamp(ms: number | null): string {
+  return ms === null ? "" : new Date(ms).toISOString()
+}
+
+/** The whole reading as plain text. Nothing is shortened: what the runtime returned is printed. */
+export function dialogueText(data: TranscriptForText, opts: { verbatim?: boolean } = {}): string {
+  const frame = sessionFrame({ agent: data.agent, entries: data.entries, error: data.error })
+  const head: string[] = [
+    `pane: ${data.pane_id ?? data.target ?? "?"}`,
+    `session: ${data.agent?.name || "?"}${data.agent?.session_id ? ` (${data.agent.session_id})` : ""}`,
+    `state: ${frame.headline}${frame.since !== null ? ` · since ${stamp(frame.since)}` : ""}`,
+  ]
+  if (frame.doing) head.push(`doing: ${frame.doing}`)
+  if (frame.waitsOn) head.push(`waits on: ${frame.waitsOn}`)
+  if (frame.question) head.push(`last question: ${frame.question}`)
+  if (data.transcript) head.push(`transcript: ${data.transcript}`)
+  head.push(
+    `entries: ${data.entries.length < data.total ? `newest ${data.entries.length} of ${data.total}` : data.total}` +
+      ` · ${opts.verbatim ? "verbatim: every tool input and result in full" : "tool calls briefed; add verbatim=1 for their inputs and results"}`,
+  )
+  if (data.error) head.push(`error: ${data.error}`)
+
+  const blocks = data.entries.map((entry) => {
+    const at = entry.at ? ` [${entry.at}]` : ""
+    if (entry.role === "human") return `› ${WHO[entry.kind] ?? "person"}${at}\n${entry.text}`
+    if (entry.role === "note") return `· summary of the conversation before a compaction${at}\n${entry.text}`
+    if (entry.role === "agent") return `⏺ agent${at}\n${entry.text}`
+    return (entry.tools ?? [])
+      .map((tool) => {
+        const state = tool.pending ? " (no result yet)" : tool.is_error ? " (error)" : ""
+        const lines = [`⎿ ${tool.name}${tool.brief ? `: ${tool.brief}` : ""}${state}${at}`]
+        if (opts.verbatim && tool.input) lines.push(tool.input)
+        if (opts.verbatim && typeof tool.result === "string") lines.push("── result ──", tool.result)
+        return lines.join("\n")
+      })
+      .join("\n\n")
+  })
+  return `${head.join("\n")}\n\n${blocks.join("\n\n")}\n`
+}
