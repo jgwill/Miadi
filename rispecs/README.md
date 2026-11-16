@@ -256,6 +256,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`langfuse-events/`](./langfuse-events/) | Langfuse producer adapter |
 | [`live-story-monitor/`](./live-story-monitor/) | Live Story Monitor |
 | [`mcp-server/`](./mcp-server/) | Miadi MCP Server |
+| [`media-generation/`](./media-generation/) | Provider-neutral media-generation capability and first-provider RISE stubs (#1036, #1034) |
 | [`medicine-wheel/`](./medicine-wheel/) | Medicine Wheel ceremony specs (most moved to jgwill/medicine-wheel, see STATUS.md) |
 | [`memories/`](./memories/) | RAG vector store integration |
 | [`memory-spiral/`](./memory-spiral/) | Memory Spiral Architecture |
@@ -310,5 +311,5 @@ names did not change. A citation of an old path resolves here:
 
 ---
 
-**Last Updated**: 2026-10-14
+**Last Updated**: 2026-11-16
 **Maintainer**: RISE Framework Process
