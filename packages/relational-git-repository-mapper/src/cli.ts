@@ -195,7 +195,7 @@ async function main(): Promise<number> {
       return 0;
     }
     const subject = answer.repository ? short(answer.repository) : "every repository";
-    console.log(`${subject} provides ${answer.capabilities.length}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills`);
+    console.log(`${subject} provides ${answer.capabilities.length}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills, ${answer.counts.decision} decisions`);
     for (const c of answer.capabilities) {
       const by = answer.repository ? "" : `  (${c.providedBy.map(short).join(", ")})`;
       console.log(`    ${(c.kind ?? "other").padEnd(8)} ${c.name}${by}${c.statement ? ` — ${c.statement}` : ` [${c.status}]`}`);

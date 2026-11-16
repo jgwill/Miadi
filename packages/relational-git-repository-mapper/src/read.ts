@@ -9,7 +9,7 @@ import { SHIPPED_HOSTS, SHIPPED_HOSTS_SOURCE } from "./shipped-hosts";
 import { PackageReadingSchema, impactOf, type BumpLevel, type ImpactAnswer, type PackageReading } from "./impact";
 import { parseWhere, type RepositoryWhere } from "./hosts";
 import { CapabilityFacetSchema, type CapabilityFacet } from "@medicine-wheel/capabilities";
-import { capabilitiesOf, capabilityAddress, kindOf, providesEdges, type CapabilityKind, type ProvidesEdge } from "./capabilities";
+import { CAPABILITY_KINDS, capabilitiesOf, capabilityAddress, kindOf, providesEdges, type CapabilityKind, type ProvidesEdge } from "./capabilities";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { findMappingDir, readHub } from "@medicine-wheel/developer-repository-mapping/node";
@@ -176,7 +176,7 @@ export function repositoryCapabilities(repository?: string, options: Pick<ReadOp
   const read = readCapabilities(options.capabilities);
   const id = repository ? (repository.startsWith("repository:") ? repository : `repository:${repository}`) : undefined;
   const rows = id ? capabilitiesOf(id, read.capabilities) : read.capabilities;
-  const counts: Record<CapabilityKind | "other", number> = { package: 0, cli: 0, skill: 0, other: 0 };
+  const counts = Object.fromEntries([...CAPABILITY_KINDS, "other"].map((k) => [k, 0])) as Record<CapabilityKind | "other", number>;
   const capabilities = rows.map((c) => {
     const kind = kindOf(c.nodeId);
     counts[kind ?? "other"] += 1;

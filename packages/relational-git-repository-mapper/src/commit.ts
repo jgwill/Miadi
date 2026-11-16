@@ -183,7 +183,8 @@ export function changedCapabilities(input: ChangedCapabilitiesInput): Pick<Commi
     const kind = kindOf(row.nodeId);
     const path = groundedPath(row);
     if (!path) continue;
-    if (kind === "skill" && defining.includes(path)) add(row, "skill", path);
+    // A skill and a decision are read from one file each: the commit changed them when it changed that file.
+    if ((kind === "skill" || kind === "decision") && defining.includes(path)) add(row, kind, path);
     // A CLI's entry point lives in its package's folder: a commit that changed nothing there reads no manifest for it.
     if (kind === "cli" && posix.basename(path) === "package.json" && defining.some((f) => inFolder(f, posix.dirname(path)))) {
       const entry = binEntry(input.read(path, "after") ?? input.read(path, "before"), row.name);
@@ -197,7 +198,7 @@ export function changedCapabilities(input: ChangedCapabilitiesInput): Pick<Commi
   const capabilities = [...changed.values()]
     .map(({ row, kind, files }) => {
       // A package and a CLI are versioned by the manifest their row is grounded in, as it reads at the commit.
-      const manifest = kind === "skill" ? undefined : groundedPath(row);
+      const manifest = kind === "skill" || kind === "decision" ? undefined : groundedPath(row);
       const isManifest = manifest !== undefined && posix.basename(manifest) === "package.json";
       const version = isManifest ? manifestVersion(input.read(manifest, "after")) : undefined;
       const versionChanged = isManifest && version !== undefined && manifestVersion(input.read(manifest, "before")) !== version;

@@ -891,3 +891,35 @@ test("a host's rows for a fork do not hide the upstream's, and each page reads i
   }
 });
 
+
+// ── A decision the Factory makes (jgwill/Miadi#1030, jgwill/medicine-wheel#176) ─
+
+import { capabilityKey } from "../src/index";
+
+const DECISION = "miadi-capability://jgwill/Miadi/decision/miadi.claude_model_routing";
+
+test("a decision has an address the registry reads, and the shipped scan holds which model runs a mission", () => {
+  assert.equal(capabilityKey(DECISION), "jgwill/miadi/decision/miadi.claude_model_routing");
+  const miadi = repositoryCapabilities("jgwill/Miadi");
+  assert.equal(miadi.counts.decision, 1);
+  const routing = miadi.capabilities.find((c) => c.kind === "decision");
+  assert.equal(routing?.address, DECISION);
+  assert.equal(routing?.statement, "Which Claude Code model a new mission launches on (jgwill/Miadi#943).");
+  assert.match(routing?.grounding[0] ?? "", /^jgwill\/Miadi@[0-9a-f]{12}:packages\/connector\/src\/claude-models\.ts$/);
+  assert.equal(findCapability({ owner: "jgwill", repo: "Miadi", kind: "decision", name: "miadi.claude_model_routing" })?.capability.address, DECISION);
+});
+
+test("a commit that changed the file a decision is read from changed that decision", () => {
+  const rows = [row("capability:decision-miadi-claude-model-routing", "miadi.claude_model_routing", "packages/connector/src/claude-models.ts")];
+  const answer = changedCapabilities({
+    repository: "repository:jgwill/Miadi",
+    commit: "jgwill/Miadi@20d878b6",
+    files: ["packages/connector/src/claude-models.ts", "packages/connector/src/approve.ts"],
+    read: () => undefined,
+    rows,
+  });
+  assert.deepEqual(
+    answer.capabilities.map((c) => [c.address, c.kind, c.files, c.version]),
+    [[DECISION, "decision", ["packages/connector/src/claude-models.ts"], undefined]],
+  );
+});

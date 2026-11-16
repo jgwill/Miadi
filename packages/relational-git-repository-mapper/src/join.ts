@@ -12,7 +12,7 @@ import {
 } from "@medicine-wheel/developer-repository-mapping";
 import type { InventorySnapshot } from "@miadi/hooks-interpreter";
 import type { CapabilityFacet } from "@medicine-wheel/capabilities";
-import { capabilitiesOf, kindOf } from "./capabilities";
+import { CAPABILITY_KINDS, capabilitiesOf, kindOf } from "./capabilities";
 import { lineageOf, type LineageEdge } from "./lineage";
 import { webUrlOf, whereOf, type RepositoryWhere } from "./hosts";
 import type { RepositorySession, RepositorySummary, RepositoryView } from "./types";
@@ -127,9 +127,11 @@ export function sessionsByRepository(records: ReadonlyMap<string, InventorySnaps
   return { sessions, spelled, records: records.size, withoutRepo };
 }
 
+const CAPABILITY_ADDRESS = new RegExp(`^miadi-capability:(?:\\/\\/)?([^/\\s]+)\\/([^/\\s]+)\\/(${CAPABILITY_KINDS.join("|")})\\/(.+)$`);
+
 /** A capability address without its scheme, owner and repository case-folded: `miadi-capability:` and `miadi-capability://` read the same. */
 export function capabilityKey(address: string): string | undefined {
-  const m = /^miadi-capability:(?:\/\/)?([^/\s]+)\/([^/\s]+)\/(package|cli|skill)\/(.+)$/.exec(address.trim());
+  const m = CAPABILITY_ADDRESS.exec(address.trim());
   return m ? `${m[1].toLowerCase()}/${m[2].toLowerCase()}/${m[3]}/${m[4]}` : undefined;
 }
 

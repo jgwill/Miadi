@@ -91,7 +91,11 @@ scan now lives, so it runs without the Factory. `scan` reads a repository's defa
 (`origin/HEAD`) from git objects, never its
 working tree, so a clone on another branch or with edits of its own reads the same. It reads
 the packages the repository declares (`workspaces`, or `pnpm-workspace.yaml`), each
-package's `bin`, and every `SKILL.md` outside `node_modules` and archives. A statement is the
+package's `bin`, every `SKILL.md` outside `node_modules` and archives, and what a file is
+read for by a reader written for it: the medicine wheel's skills in `cli/skills.ts`, and the
+decision of which model a mission runs on in Miadi's `packages/connector/src/claude-models.ts`
+(`miadi-capability://jgwill/Miadi/decision/miadi.claude_model_routing`, kind `decision`,
+jgwill/Miadi#1030). A statement is the
 file's own description, kept only within 55 words; longer, the row is `needs-resolution`
 without one. Every row names the commit it was read at and stays `pending` until a person
 reads it.
