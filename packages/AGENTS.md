@@ -54,6 +54,8 @@ listed, read them from the manifest. Folders with no `package.json` at their roo
 | `@miadi/hooks-interpreter` | Interpreter/Observer role over Miadi hook streams: reads another agent's raw sessiondata JSONL, normalizes it into canonical events, projects the session, and emits RISE aspects plus a ceremony entry. |
 | `@miadi/inquiry-weave` | Relate and sync IAIP inquiry artefacts, their GitHub issues, and miadi-chronicle episodes. |
 | `@miadi/jeremyai` | The melodic resonator layer — publish a melody from ABC and keep its catalog, lineage and consent, and drive the audio toolchain Miadi does not carry: MIDI→audio through fluidsynth, encoding through ffmpeg, engraving through abcm2ps. |
+| `@miadi/media-generation` | The media generation layer of the Miadi Factory: a prompt version, a generation job and its provider-neutral states, completion by webhook, polling or the response itself, the result kept as a generated take, a manual job for a clip made by hand, references that never name the provider, and the provider contract an app consumes without knowing which provider is behind it. |
+| `@miadi/media-generation-elevenlabs` | ElevenLabs as a Miadi media generation provider: video and image through its Image & Video API (other vendors' models, completion by webhook or polling) and music through its Music API (the audio in the response), read with MIADI_ELEVENLABS_API_KEY, with webhooks verified by MIADI_ELEVENLABS_WEBHOOK_SECRET, answering the @miadi/media-generation provider contract. |
 | `miadi` | A software factory for producing relational movies |
 | `@miadi/miette-echo` | Capture and persist Miette glyph echoes from agent output. |
 | `@miadi/movement-conductor` | Movement conducted into musical expression — one source, many listeners. |
