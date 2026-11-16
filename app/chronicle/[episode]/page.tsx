@@ -14,6 +14,7 @@ import { AudienceToggle } from "../components/AudienceToggle"
 import { chronicleRoot } from "../lib/getManifest"
 import { enrichManifest, enrichEntry } from "../lib/inference"
 import { episodeNumberRoute } from "../lib/resolveRef"
+import { reviewToLink } from "../lib/linkReview"
 import { toLineageWeb } from "../lib/lineageWeb"
 import { getEpisodeRoom, getVoicedEpisodes, resolveWithinRoot, type EpisodeRoom } from "../lib/episodeRoom"
 import { hasReferences, prepareReferences } from "../lib/references"
@@ -154,6 +155,9 @@ export default async function EpisodeRoomPage({
   // on it instead of on the list holding it.
   const focusParam = (await searchParams)?.attention
   const focusAttentionId = Array.isArray(focusParam) ? focusParam[0] : focusParam
+  // A link that brings a review (`?review=<review>`) opens the Reviews card with
+  // the add-review form open and the review filled in (app/chronicle/lib/linkReview.ts).
+  const linkReview = reviewToLink((await searchParams)?.review)
 
   // An episode marked for the community asks a visitor to sign in (jgwill/Miadi#712).
   if (await episodeHiddenFromReader(episode)) {
@@ -268,6 +272,7 @@ export default async function EpisodeRoomPage({
         attention={attention?.items}
         attentionError={attention?.parseError}
         focusAttentionId={focusAttentionId}
+        linkReview={linkReview}
         compositions={compositions}
         documents={documents}
         catalog={enriched.map((e) => ({ name: e.name, number: e.number, title: e.title, date: e.date }))}

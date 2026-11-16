@@ -1,0 +1,11 @@
+import { chromium } from "@playwright/test"
+const browser = await chromium.launch({ channel: "chrome" })
+const ctx = await browser.newContext({ viewport: { width: 400, height: 860 } })
+await ctx.routeWebSocket(/hmr/, (ws) => { const s = ws.connectToServer(); s.onMessage((m) => { if (!/"type":"restart"/.test(String(m))) ws.send(m) }); ws.onMessage((m) => s.send(m)) })
+const page = await ctx.newPage()
+await page.goto("http://127.0.0.1:3392/chronicle/2026-05-04-episode-001-the-portal-and-the-tree?review=575d122d-ccd9-4f28-b42c-3646ec2e9e04", { waitUntil: "domcontentloaded", timeout: 240000 })
+await page.locator("#reviews [role=status]").first().waitFor({ timeout: 240000 })
+await page.waitForTimeout(4000)
+console.log(await page.locator("#reviews [role=status]").first().innerText(), "| forms:", await page.locator("#reviews form").count())
+await page.screenshot({ path: new URL("./shots/400-visitor-public.png", import.meta.url).pathname })
+await browser.close()

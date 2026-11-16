@@ -7,13 +7,15 @@
  * requests), can be asked of your circles' memory, and can be followed as a
  * cluster, RedStone or Lattice key, the lookups that used to sit in the top
  * bar. Phase 1 of jgwill/Miadi#884: each source is a section a later phase
- * can rank.
+ * can rank. Reviews are a source of their own, found by title or id whether
+ * or not an episode holds them (jgwill/Miadi#1032).
  */
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, BrainCircuit, CircleX, KeyRound, Link2, MessagesSquare, Search, Telescope } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, BrainCircuit, CircleDashed, Clapperboard, CircleX, KeyRound, Link2, LoaderCircle, MessagesSquare, Search, SearchX, Telescope } from "lucide-react";
+import { ReturnLink } from "@/components/community/return-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -77,12 +79,13 @@ export function SearchCenter() {
           </span>
           <Button type="submit" className="h-11">Search</Button>
         </div>
-        <p className="text-xs text-muted-foreground">Looks in your research, can ask your circles&apos; memory, opens Miadi addresses, and follows cluster, RedStone and Lattice keys.</p>
+        <p className="text-xs text-muted-foreground">Looks in reviews and your research, can ask your circles&apos; memory, opens Miadi addresses, and follows cluster, RedStone and Lattice keys.</p>
       </form>
 
       {submitted && isAddress && <AddressResult uri={submitted} />}
       {submitted && !isAddress && (
         <div className="grid gap-4 lg:grid-cols-2">
+          <ReviewResults query={submitted} className="lg:col-span-2" />
           <ResearchResults query={submitted} />
           <MemoryResult key={submitted} query={submitted} />
           <KeyResults query={submitted} className="lg:col-span-2" />
@@ -97,6 +100,7 @@ export function SearchCenter() {
           <Card>
             <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Telescope className="size-4" aria-hidden="true" />Where it looks</CardTitle></CardHeader>
             <CardContent className="space-y-1.5 text-sm text-muted-foreground">
+              <p>Reviews, by title or id, and the episodes that hold them.</p>
               <p><Link href="/research" className="underline">My Research</Link>: inquiries, delivered reports and requests.</p>
               <p>Your circles&apos; memory: every ceremony of every circle you sit in.</p>
               <p>Miadi addresses: episodes, circles, ceremonies, reviews, foundations.</p>
@@ -132,6 +136,84 @@ function AddressResult({ uri }: { uri: string }) {
         {!r && <p className="text-muted-foreground">Resolving…</p>}
         {r && route && r.ok !== false && <Button asChild className="h-11"><Link href={route}>Open {label ?? "it"}</Link></Button>}
         {r && (!route || r.ok === false) && <p className="text-destructive">{r.error ?? "That address resolves to nothing you can open here."}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+interface ReviewHolder { episode: string; number?: number; relation?: string; version?: number }
+interface ReviewHit { id: string; url: string; title: string | null; holders: ReviewHolder[] }
+interface ReviewReading { reviews: ReviewHit[]; service: "id" | "searched" | "signed_out" | "unavailable" | "failed" }
+
+/**
+ * A result row on this page's own ground, light or dark. Its inks are measured on the card and on the
+ * press wash (.miadi-press:hover): link gold #7a5c12 light (6.2:1, 5.7:1) and #d4a843 dark (7.4:1, 6.0:1),
+ * faint #5f5f5f light (6.4:1, 5.9:1) and #a3a3a3 dark (6.5:1, 5.2:1).
+ */
+const ROW = "miadi-press flex min-h-10 items-center gap-2 rounded-[10px] border bg-card py-[3px] pl-2.5 pr-[3px] text-sm text-foreground";
+const FAINT = "text-[#5f5f5f] dark:text-[#a3a3a3]";
+const GOLD = "text-[#7a5c12] dark:text-[#d4a843]";
+const GLYPH = "size-4 shrink-0";
+
+/** What the review service's search did, when it did not search: said once under the results. */
+function ServiceNote({ service }: { service: ReviewReading["service"] }) {
+  if (service === "signed_out") return <p className="text-xs text-muted-foreground">Only reviews held by episodes you may read are searched. <ReturnLink className="underline">Sign in</ReturnLink> to search every review.</p>;
+  if (service === "unavailable") return <p className="text-xs text-muted-foreground">The review service cannot be searched from this host, so only the reviews the episodes hold are shown.</p>;
+  if (service === "failed") return <p className="text-xs text-muted-foreground">The review service did not answer, so only the reviews the episodes hold are shown.</p>;
+  return null;
+}
+
+function ReviewResults({ query, className }: { query: string; className?: string }) {
+  const [reading, setReading] = useState<ReviewReading | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setReading(null);
+    setError(null);
+    void api<ReviewReading & { message?: string }>(`/api/reviews/search?q=${encodeURIComponent(query)}`).then((r) => {
+      if (!r.ok) return setError(r.data.message ?? r.data.error ?? `HTTP ${r.status}`);
+      setReading(r.data);
+    });
+  }, [query]);
+  return (
+    // min-w-0: a grid item is as wide as its longest line unless told otherwise, and a long title would widen every card.
+    <Card className={`min-w-0 ${className ?? ""}`}>
+      <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Clapperboard className="size-4" aria-hidden="true" />Reviews</CardTitle></CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        {!reading && !error && <p className="flex items-center gap-1.5 text-muted-foreground"><LoaderCircle className={`${GLYPH} animate-spin motion-reduce:animate-none`} strokeWidth={1.9} aria-hidden="true" />Looking in the reviews…</p>}
+        {error && <p className="flex items-center gap-1.5 text-red-700 dark:text-[#ff7b72]" role="alert"><CircleX className="size-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />{error}</p>}
+        {reading && reading.reviews.length === 0 && <p className="flex items-center gap-1.5 text-muted-foreground"><SearchX className={GLYPH} strokeWidth={1.9} aria-hidden="true" />No review answers to that.</p>}
+        {reading && reading.reviews.length > 0 && (
+          <ul className="space-y-3" aria-label="Reviews found">
+            {reading.reviews.map((r) => (
+              <li key={r.id} className="space-y-1.5" data-review-id={r.id}>
+                <a href={r.url} target="_blank" rel="noreferrer" className={ROW} title={r.url}>
+                  <Clapperboard className={`${GLYPH} ${FAINT}`} strokeWidth={1.9} aria-hidden="true" />
+                  <span className={`shrink-0 font-mono text-xs ${FAINT}`}>review</span>
+                  <span className={`line-clamp-2 min-w-0 flex-1 py-1 ${GOLD}`}>{r.title ?? r.id.slice(0, 8)}</span>
+                  <span className="sr-only"> (opens the review service in a new tab)</span>
+                  <span className="inline-flex size-[34px] shrink-0 items-center justify-center"><ArrowUpRight className="size-4" strokeWidth={1.9} aria-hidden="true" /></span>
+                </a>
+                {r.holders.length === 0 && <p className="flex items-center gap-1.5 pl-2.5 text-xs text-muted-foreground"><CircleDashed className="size-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />No episode you may read holds it yet.</p>}
+                {r.holders.map((h) => {
+                  const name = h.number !== undefined ? `Episode ${h.number}` : h.episode;
+                  return (
+                    <Link key={h.episode} href={`/chronicle/${encodeURIComponent(h.episode)}#reviews`} className={`${ROW} ml-4`} title={h.episode}>
+                      <BookOpen className={`${GLYPH} ${FAINT}`} strokeWidth={1.9} aria-hidden="true" />
+                      <span className={`shrink-0 font-mono text-xs ${FAINT}`}>held by</span>
+                      <span className={`shrink-0 ${GOLD}`}>{name}</span>
+                      <span className={`miadi-facts min-w-0 flex-1 truncate font-mono text-xs ${FAINT}`}>
+                        {h.relation && <span>{h.relation}</span>}
+                        {h.version !== undefined && <span>v{h.version}</span>}
+                      </span>
+                      <span className="inline-flex size-[34px] shrink-0 items-center justify-center"><ArrowRight className="size-4" strokeWidth={1.9} aria-hidden="true" /></span>
+                    </Link>
+                  );
+                })}
+              </li>
+            ))}
+          </ul>
+        )}
+        {reading && <ServiceNote service={reading.service} />}
       </CardContent>
     </Card>
   );

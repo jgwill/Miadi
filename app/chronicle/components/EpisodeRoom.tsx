@@ -55,6 +55,7 @@ export function EpisodeRoomView({
   attention = [],
   attentionError,
   focusAttentionId,
+  linkReview,
   compositions,
   documents = {},
   catalog = [],
@@ -72,6 +73,8 @@ export function EpisodeRoomView({
   attention?: AttentionItem[]
   attentionError?: string
   focusAttentionId?: string
+  /** The review a `?review=` link brings: the Reviews card opens its form with it filled in. */
+  linkReview?: string
   compositions?: EpisodeCompositions | null
   /** Documents the server rendered because they hold references, keyed `<panel>:<part>`. */
   documents?: Record<string, ReactNode>
@@ -441,8 +444,8 @@ export function EpisodeRoomView({
 
           {/* The reviews this episode holds and the talking circle each opened.
               jgwill/Miadi#682. */}
-          <Card title="Reviews">
-            <EpisodeReviews episode={room.name} />
+          <Card title="Reviews" id="reviews">
+            <EpisodeReviews episode={room.name} link={linkReview} />
           </Card>
 
           {/* The inquiries this episode holds, and for a writer the shelf of

@@ -1,0 +1,15 @@
+import { chromium } from "@playwright/test"
+const browser = await chromium.launch({ channel: "chrome" })
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+await ctx.request.post("http://127.0.0.1:3392/api/identity/login", { data: { token: process.env.MIADI_PERSON_TOKEN } })
+await ctx.routeWebSocket(/hmr/, (ws) => ws.close())
+const page = await ctx.newPage()
+const seen = []
+page.on("console", (m) => seen.push(`${m.type()}: ${m.text().slice(0, 200)}`))
+page.on("framenavigated", (f) => { if (f === page.mainFrame()) seen.push(`NAV ${f.url()}`) })
+await page.goto(`http://127.0.0.1:${process.argv[2] || 3392}${process.argv[3] || "/search?q=Babysitting"}`, { waitUntil: "domcontentloaded", timeout: 120000 })
+await page.waitForTimeout(15000)
+await page.screenshot({ path: new URL("./shots/debug-search.png", import.meta.url).pathname })
+console.log((await page.locator("main").innerText()).slice(0, 1200))
+console.log(seen.slice(0, 30).join("\n"))
+await browser.close()

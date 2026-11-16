@@ -1,0 +1,484 @@
+{
+  "id": "100719bd-d197-42af-b364-c194bef20dc4",
+  "timestamp": "2026-11-16T13:46:26.246Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# T8 session prompt — link a review to an episode\n\n**Session:** t8-link-review-to-episode-261116\n**Team:** T8, folder /a/src/Miadi-18, agent miadia2, remote control on, permissions bypassed.\n**Started:** 2026-11-16, at Guillaume's direction (\"open your session with the factory and fix it\").\n**Context:** Iggy explored Episode 120 in the factory this morning, read-only, and found how adding a review works. Guillaume wants the gaps it showed implemented right away, in phases.\n\n## What was observed (08:20–08:23 EST, Episode 120)\n\nEpisode 120 — \"Relational Film Production Media Editor\", 2026-07-10:\nhttps://miadi.sanctuaireagentique.com/chronicle/2026-07-10-episode-120-relational-film-production-media-editor\n\n- The episode page has a REVIEWS section (between MISSIONS and INQUIRIES). At the bottom, a button \"+ Add a review\" opens an inline form. It asks for \"Review URL\" (required), \"What this episode uses it for (optional)\", a checkbox ticked by default \"Open a talking circle about it\", \"What the talking circle holds (optional)\", buttons \"Add and open a talking circle\" and \"Cancel\".\n- An attached review shows as one compact line: title link, relation word, source label, version used / published, and \"Talking circle →\" or \"No talking circle yet\".\n- Episode 120 lists 9 reviews. The ninth (review 4c59843a-6d11-4f79-9d84-e31aacac4fc8) has a talking circle (ceremony 58c5e559-b5c0-408b-ba61-d7dd2fa85d93). \"Each review has its own talking circle.\"\n- The two development-diary reviews are attached to no episode found: 575d122d-ccd9-4f28-b42c-3646ec2e9e04 (Babysitting an Overly Agreeable AI | Development Diary 001) and 825eda03-90ee-4f80-ad0e-6894fb3c30c6 (Defining the Development Screenwalk | Factory Development Diary 002).\n- The factory's Search Center, searched by the Diary 001 review ID and by its title, returned only research-key matches, not the review and not an episode.\n\n## The work, in phases — verify each phase before the next\n\n### Phase 1 — A direct route to link a review to an episode\nA link carrying an episode and a review URL lands on the add-review form with the episode set and the review address filled in. Keep the relation field and the talking-circle checkbox ticked by default. One way to attach reviews, not two. Verify landing and prefill in the browser; never submit a real attachment to a real episode as a test.\n\n### Phase 2 — The Search Center finds reviews on their own\nReviews are searchable by title and by review ID, whether or not any episode holds them. A review result opens the review, and when an episode holds it, goes to that episode.\n\n### Phase 3 — The two faults found in the same exploration\n(a) The review service says \"No episode holds this review yet\" on the Episode 120 review's page, while Episode 120 lists it. Find the source of truth and fix it; if it lives in the review service, say where and open a precise issue.\n(b) A \"Cockpit review\" link on Episode 120 returned a 404 on the review service, and on reloading the same link showed a different ID suffix (same a425d070- prefix). Investigate and fix the generation so a listed link stays stable and resolves.\n\n## How to work\nTests first. Stop on points needing Guillaume's ruling (a name, a behaviour change beyond the brief). Report per phase. Open an issue if the workflow needs one. Do not touch the Gérico draft email, the review-service token, or any other session's work.\n",
+  "result": {
+    "primary": {
+      "action": "implement",
+      "target": "a direct link that opens an episode's existing add-review form with the episode set and the review URL filled in (Phase 1), then review search in the Search Center (Phase 2), then the two review faults seen on Episode 120 (Phase 3)",
+      "urgency": "immediate",
+      "confidence": 0.9
+    },
+    "secondary": [
+      {
+        "action": "implement",
+        "target": "a link carrying an episode and a review URL that lands on the add-review form with the episode set and the review address prefilled",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "preserve",
+        "target": "the relation field and the 'Open a talking circle about it' checkbox, ticked by default, on the prefilled form",
+        "implicit": false,
+        "dependency": "a link carrying an episode and a review URL that lands on the add-review form with the episode set and the review address prefilled",
+        "confidence": 0.9
+      },
+      {
+        "action": "reuse",
+        "target": "the existing inline add-review form as the only way to attach a review, with no second attachment path",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "verify",
+        "target": "landing and prefill in the browser, without submitting a real attachment to a real episode",
+        "implicit": false,
+        "dependency": "a link carrying an episode and a review URL that lands on the add-review form with the episode set and the review address prefilled",
+        "confidence": 0.9
+      },
+      {
+        "action": "implement",
+        "target": "Search Center results for reviews by title and by review ID, whether or not an episode holds them",
+        "implicit": false,
+        "dependency": "landing and prefill in the browser, without submitting a real attachment to a real episode",
+        "confidence": 0.9
+      },
+      {
+        "action": "route",
+        "target": "a review search result to the review, and to the holding episode when one exists",
+        "implicit": false,
+        "dependency": "Search Center results for reviews by title and by review ID, whether or not an episode holds them",
+        "confidence": 0.8
+      },
+      {
+        "action": "fix",
+        "target": "the review service page saying 'No episode holds this review yet' for a review Episode 120 lists, starting from the source of truth for review holdings",
+        "implicit": false,
+        "dependency": "Search Center results for reviews by title and by review ID, whether or not an episode holds them",
+        "confidence": 0.85
+      },
+      {
+        "action": "open",
+        "target": "a precise issue, with a v0 prompt, when fault (a) lives in the review service, which is a v0 project never deployed from this repository",
+        "implicit": false,
+        "dependency": "the review service page saying 'No episode holds this review yet' for a review Episode 120 lists, starting from the source of truth for review holdings",
+        "confidence": 0.75
+      },
+      {
+        "action": "fix",
+        "target": "the Cockpit review link on Episode 120 that returned 404 and showed a different ID suffix after the a425d070- prefix on reload, so a listed link stays stable and resolves",
+        "implicit": false,
+        "dependency": "Search Center results for reviews by title and by review ID, whether or not an episode holds them",
+        "confidence": 0.8
+      },
+      {
+        "action": "write",
+        "target": "failing tests before the implementation in each phase",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "report",
+        "target": "each phase's result to Guillaume before starting the next phase",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "stop",
+        "target": "on any name (route path, parameter name) or behaviour change beyond the brief that needs Guillaume's ruling",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "open or reuse",
+        "target": "a jgwill/Miadi issue, because the repository requires every commit to reference one",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "avoid",
+        "target": "the Gérico draft email, the review-service token, and any other session's work in the shared checkout",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "run",
+        "target": "the Miadi UI signature gate and a wide and phone browser walk, because Phase 1 and Phase 2 change pages",
+        "implicit": true,
+        "dependency": "landing and prefill in the browser, without submitting a real attachment to a real episode",
+        "confidence": 0.75
+      },
+      {
+        "action": "commit and push",
+        "target": "each verified phase with a pathspec-limited commit carrying its issue reference",
+        "implicit": true,
+        "dependency": "each phase's result to Guillaume before starting the next phase",
+        "confidence": 0.7
+      },
+      {
+        "action": "deliver",
+        "target": "the finished work to :3335 with one prod build at close, after stating what untracked work would ship",
+        "implicit": true,
+        "dependency": "each verified phase with a pathspec-limited commit carrying its issue reference",
+        "confidence": 0.6
+      },
+      {
+        "action": "publish",
+        "target": "any changed @miadi/* package (for example the connector's search or link_review_to_episode) and sweep it with miadi-delivery",
+        "implicit": true,
+        "dependency": "each verified phase with a pathspec-limited commit carrying its issue reference",
+        "confidence": 0.45
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "the episode page component that renders the REVIEWS section and the '+ Add a review' inline form (under app/chronicle/)",
+        "the API route or server action that attaches a review to an episode and opens its talking circle",
+        "the Search Center page and its search API (home Search Center, jgwill/Miadi#884)",
+        "the connector search tool and link_review_to_episode implementation (@miadi/connector)",
+        "the code that builds the 'Cockpit review' link on the episode page",
+        "packages/review-service/AGENTS.md",
+        "packages/review-service/app (the review page's 'No episode holds this review yet' lookup)",
+        "skills/miadi-ui-signature/SKILL.md",
+        "scripts/ui-gate/",
+        "skills/chronicle-medicine-wheel/SKILL.md",
+        "skills/miadi-service-ops/SKILL.md",
+        "scripts/ops/README.md"
+      ],
+      "tools_required": [
+        "Bash (git status, pathspec commits, gh issue create)",
+        "package test runner (cd packages/<pkg> && npm test, vitest)",
+        "headless browser (Playwright or Chrome, WebKit for phone) for landing and prefill checks",
+        "Miadi Factory connector reads (review_lookup, search, fetch) for observed state",
+        "chronicle medicine wheel API at http://127.0.0.1:8040 (read-only)",
+        "review service API (read-only, no token handling)",
+        "UI gate script"
+      ],
+      "assumptions": [
+        "Iggy's read-only exploration of Episode 120 between 08:20 and 08:23 EST is accurate and still matches the live state",
+        "Exactly one add-review form exists and the new link can reuse it",
+        "Episode 120 lists 9 reviews and review 4c59843a-6d11-4f79-9d84-e31aacac4fc8 has talking circle ceremony 58c5e559-b5c0-408b-ba61-d7dd2fa85d93",
+        "Each review has its own talking circle",
+        "Reviews 575d122d-ccd9-4f28-b42c-3646ec2e9e04 and 825eda03-90ee-4f80-ad0e-6894fb3c30c6 are held by no episode",
+        "The Search Center today indexes research keys and not reviews",
+        "One source of truth for review holdings exists and one of the two surfaces reads it wrongly or reads a different store",
+        "The Cockpit review link ID is generated at render time rather than read from a stored record",
+        "Fault (a) may live in the review service, which this repository can only change through a v0 prompt",
+        "Implementing 'right away' needs no approval beyond the rulings named in the brief",
+        "Tests can be written ahead of each phase in the package that owns the behaviour",
+        "This decomposition serves session t8-link-review-to-episode-261116 in /a/src/Miadi-18"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "tests for the prefill link landing on the add-review form",
+        "tests for review search by title and by review ID, held and not held",
+        "a test for the review-holding lookup on a review Episode 120 lists",
+        "a test that the Cockpit review link is identical across renders and resolves",
+        "browser shots of the prefilled form at wide and phone widths",
+        ".pde/ decomposition folder for this session, committed"
+      ],
+      "updates": [
+        "episode page add-review form: read the episode and review URL from the incoming link",
+        "Search Center search API and result rendering: include reviews",
+        "review-holding lookup used by the review page or by Miadi",
+        "Cockpit review link generation on the episode page",
+        "connector search tool, if it shares the Search Center index"
+      ],
+      "communications": [
+        "a jgwill/Miadi issue for this work, unless one already exists",
+        "a precise jgwill/Miadi issue with a v0 prompt if fault (a) lives in the review service",
+        "a report to Guillaume after Phase 1, after Phase 2, and after Phase 3"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "A person follows one link and lands on the add-review form of the right episode with the review address already filled in",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Reviews are findable in the Search Center on their own, by title or ID",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Episode 120 and the review service agree on which episode holds a review, and a listed Cockpit review link resolves every time",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Relations present: Iggy's exploration, Guillaume's direction, Episode 120, the two unattached diary reviews, other sessions in the shared checkout",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Off-limits: the Gérico draft email, the review-service token, other sessions' work",
+          "confidence": 0.95,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read how the add-review form gets its episode, its default checkbox state, and its submit path",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Trace which sources the Search Center queries and where reviews are stored",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Compare the store Episode 120 reads its reviews from with the store the review service reads holdings from",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Trace how the Cockpit review link ID is produced and whether a reload creates a new record",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Write failing tests before implementing each phase",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Verify landing and prefill in the browser without submitting a real attachment",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Verify each phase before the next and report it",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Run the UI gate and the wide and phone walk for changed pages",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Implement the direct prefill link to the existing add-review form",
+          "confidence": 0.95,
+          "implicit": false
+        },
+        {
+          "text": "Implement review results in the Search Center that open the review and its holding episode",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Fix the holdings discrepancy, or open a precise issue with a v0 prompt when it lives in the review service",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Fix Cockpit review link generation so the link is stable and resolves",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Commit each phase with its issue reference, push, and deliver to :3335 at close",
+          "confidence": 0.65,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Name what is off-limits: the Gérico draft email, the review-service token, other sessions' work",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Find or open the jgwill/Miadi issue this work's commits will reference",
+        "direction": "east",
+        "dependency": "Name what is off-limits: the Gérico draft email, the review-service token, other sessions' work",
+        "completed": false
+      },
+      {
+        "text": "Locate the add-review form on the episode page and how it receives its episode and review URL",
+        "direction": "south",
+        "dependency": "Name what is off-limits: the Gérico draft email, the review-service token, other sessions' work",
+        "completed": false
+      },
+      {
+        "text": "Write failing tests for a link that carries an episode and a review URL and lands on the prefilled add-review form",
+        "direction": "west",
+        "dependency": "Locate the add-review form on the episode page and how it receives its episode and review URL",
+        "completed": false
+      },
+      {
+        "text": "Implement the direct link that opens the existing add-review form with the episode set, the review URL filled and the talking-circle checkbox ticked",
+        "direction": "north",
+        "dependency": "Write failing tests for a link that carries an episode and a review URL and lands on the prefilled add-review form",
+        "completed": false
+      },
+      {
+        "text": "Verify landing and prefill in the browser at wide and phone widths without submitting an attachment",
+        "direction": "west",
+        "dependency": "Implement the direct link that opens the existing add-review form with the episode set, the review URL filled and the talking-circle checkbox ticked",
+        "completed": false
+      },
+      {
+        "text": "Run the UI gate and report Phase 1",
+        "direction": "west",
+        "dependency": "Verify landing and prefill in the browser at wide and phone widths without submitting an attachment",
+        "completed": false
+      },
+      {
+        "text": "Commit Phase 1 with its issue reference and push",
+        "direction": "north",
+        "dependency": "Run the UI gate and report Phase 1",
+        "completed": false
+      },
+      {
+        "text": "Trace where the Search Center gets its results and why reviews are absent",
+        "direction": "south",
+        "dependency": "Commit Phase 1 with its issue reference and push",
+        "completed": false
+      },
+      {
+        "text": "Write failing tests for finding a review by title and by review ID, held or not held by an episode",
+        "direction": "west",
+        "dependency": "Trace where the Search Center gets its results and why reviews are absent",
+        "completed": false
+      },
+      {
+        "text": "Implement review results in the Search Center that open the review, and the holding episode when one exists",
+        "direction": "north",
+        "dependency": "Write failing tests for finding a review by title and by review ID, held or not held by an episode",
+        "completed": false
+      },
+      {
+        "text": "Verify Search Center results for review 575d122d-ccd9-4f28-b42c-3646ec2e9e04 by ID and by title, and report Phase 2",
+        "direction": "west",
+        "dependency": "Implement review results in the Search Center that open the review, and the holding episode when one exists",
+        "completed": false
+      },
+      {
+        "text": "Commit Phase 2 with its issue reference and push",
+        "direction": "north",
+        "dependency": "Verify Search Center results for review 575d122d-ccd9-4f28-b42c-3646ec2e9e04 by ID and by title, and report Phase 2",
+        "completed": false
+      },
+      {
+        "text": "Find the source of truth for which episodes hold a review by comparing Episode 120's list with the review service's holder lookup",
+        "direction": "south",
+        "dependency": "Commit Phase 2 with its issue reference and push",
+        "completed": false
+      },
+      {
+        "text": "Write a failing test for the holder lookup on a review Episode 120 lists",
+        "direction": "west",
+        "dependency": "Find the source of truth for which episodes hold a review by comparing Episode 120's list with the review service's holder lookup",
+        "completed": false
+      },
+      {
+        "text": "Fix the holder lookup in Miadi, or open a precise jgwill/Miadi issue with a v0 prompt if the fault lives in the review service",
+        "direction": "north",
+        "dependency": "Write a failing test for the holder lookup on a review Episode 120 lists",
+        "completed": false
+      },
+      {
+        "text": "Trace how the Cockpit review link on Episode 120 is generated and why its ID suffix after a425d070- changes on reload",
+        "direction": "south",
+        "dependency": "Commit Phase 2 with its issue reference and push",
+        "completed": false
+      },
+      {
+        "text": "Write a failing test that the Cockpit review link is identical across renders and resolves",
+        "direction": "west",
+        "dependency": "Trace how the Cockpit review link on Episode 120 is generated and why its ID suffix after a425d070- changes on reload",
+        "completed": false
+      },
+      {
+        "text": "Fix the Cockpit review link generation so a listed link stays stable and resolves",
+        "direction": "north",
+        "dependency": "Write a failing test that the Cockpit review link is identical across renders and resolves",
+        "completed": false
+      },
+      {
+        "text": "Verify both Phase 3 fixes in the browser and report Phase 3",
+        "direction": "west",
+        "dependency": "Fix the Cockpit review link generation so a listed link stays stable and resolves",
+        "completed": false
+      },
+      {
+        "text": "Commit Phase 3 with its issue reference, push, and deliver to :3335 with one prod build",
+        "direction": "north",
+        "dependency": "Verify both Phase 3 fixes in the browser and report Phase 3",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "The shape and name of the direct link (query parameters on the episode page or a new path) is a name the brief reserves for Guillaume",
+        "suggestion": "Use query parameters on the existing episode page so no new path is named, and present the parameter names in the Phase 1 report for his ruling"
+      },
+      {
+        "text": "'Keep the relation field' does not say whether the link may prefill the relation",
+        "suggestion": "Leave the relation empty and editable by default, and accept an optional relation parameter only if Guillaume rules for it"
+      },
+      {
+        "text": "Whether the link accepts a review ID as well as a full review URL",
+        "suggestion": "Accept the review URL as stated, normalise a bare review ID to the same URL, and name that choice in the report"
+      },
+      {
+        "text": "What a viewer without permission to attach reviews to the episode sees when following the link",
+        "suggestion": "Apply the existing episode holding permissions (jgwill/Miadi#830) and show the same refusal the form shows today"
+      },
+      {
+        "text": "Whether the two development-diary reviews (575d122d-ccd9-4f28-b42c-3646ec2e9e04, 825eda03-90ee-4f80-ad0e-6894fb3c30c6) should be attached once the link exists, and to which episode",
+        "suggestion": "Do not attach them in this session, and offer Guillaume the prefilled links for the episode he names"
+      },
+      {
+        "text": "'Goes to that episode' when more than one episode holds a review",
+        "suggestion": "List every holding episode on the result, the same way Episode 120 lists its reviews"
+      },
+      {
+        "text": "Which Search Center is meant: the home Search Center page, the connector search tool, or both",
+        "suggestion": "Fix the shared index if one exists, otherwise the home Search Center first, and state whether the connector search changed"
+      },
+      {
+        "text": "Fault (a) says 'fix it', but the review service is a v0 project that cannot be deployed from this repository",
+        "suggestion": "Fix the Miadi side if the holdings store is wrong there, otherwise write the v0 prompt and the precise issue"
+      },
+      {
+        "text": "The changing ID suffix in fault (b) may mean a reload creates a new record, which would be a write on every page view",
+        "suggestion": "Check whether the review service or the wheel gained records on reload before fixing, and report any records created"
+      },
+      {
+        "text": "'Open an issue if the workflow needs one' while the repository requires an issue reference on every commit",
+        "suggestion": "Search for an existing issue on review-to-episode linking first, and open one only if none fits"
+      },
+      {
+        "text": "Delivery to :3335 is not named, and another session may hold the port",
+        "suggestion": "Develop in dev mode, run one prod build at close after stating what untracked work would ship, and check who holds :3335 first"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611160846--100719bd-d197-42af-b364-c194bef20dc4",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611160846--100719bd-d197-42af-b364-c194bef20dc4"
+}
