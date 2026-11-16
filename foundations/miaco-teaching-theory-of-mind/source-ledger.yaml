@@ -1,0 +1,251 @@
+meta:
+  packet: miaco-teaching-theory-of-mind
+  generated: 2026-11-16
+  method: deep-research-foundations, carried from the Episode 44 packet and re-checked online
+  verification_status: mixed   # 14 of 15 verified 2026-11-16; B-T3b unreachable
+  grounds: "miadi-chronicle://44, Chapter 6 'Other minds', miaco decompose run"
+  carried_from: "miadi-chronicle://44/foundations/miaco-decompose/source-ledger.yaml rows V5, B-T1 to B-T6, B-M1, B-M2, B-L1 to B-L4, B-L6, B-L7 (B-T6 merged into V5)"
+  asked_for_by: "Guillaume, voice take 261116132656"
+  rule: >-
+    verified: true means the URL (or opened_via) was opened on 2026-11-16 and the
+    supported claim was found on the page. Quotes are verbatim from the page opened.
+    Page numbers appear only where the page showed them.
+
+fields:
+  - id: theory-of-mind
+    name: Theory of mind and false belief
+  - id: intentional-stance-and-bdi
+    name: The intentional stance and BDI
+  - id: metacognition
+    name: Metacognition
+  - id: llm-era
+    name: Language models and false-belief tasks
+
+sources:
+  - id: V5
+    field: theory-of-mind
+    title: Folk Psychology as a Theory (Stanford Encyclopedia of Philosophy)
+    authors: [Daniel Hutto, Ian Ravenscroft]
+    year: 2025   # substantive revision 2025-11-06, first published 1997
+    url: https://plato.stanford.edu/entries/folkpsych-theory/
+    doi: null
+    supports: "Premack and Woodruff 1978 as the origin; theory-theory named"
+    quote: "Premack and Woodruff launched a small industry by asking in their seminal paper, “Does the Chimpanzee have a theory of mind?”"
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-04
+    note: "the episode's B-T6 row opened the same page on 2026-09-24; merged here"
+
+  - id: B-T1
+    field: theory-of-mind
+    title: Does the chimpanzee have a theory of mind?
+    authors: [David Premack, Guy Woodruff]
+    year: 1978
+    venue: "Behavioral and Brain Sciences 1(4), 515-526"
+    url: https://www.cambridge.org/core/product/identifier/S0140525X00076512/type/journal_article
+    doi: 10.1017/S0140525X00076512
+    supports: "founding statement of theory of mind as attributing mental states"
+    quote: "the chimpanzee's consistent choice of the correct photographs"
+    quality: primary (publisher record)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-T2
+    field: theory-of-mind
+    title: "Beliefs about beliefs: representation and constraining function of wrong beliefs in young children's understanding of deception"
+    authors: [Heinz Wimmer, Josef Perner]
+    year: 1983
+    venue: "Cognition 13(1), 103-128"
+    url: https://en.wikipedia.org/wiki/Sally%E2%80%93Anne_test
+    doi: 10.1016/0010-0277(83)90004-5
+    supports: "first false-belief paradigm, root of the Sally-Anne test"
+    quote: "Cognition. 13 (1): 103–128"
+    quality: tertiary page carrying the primary DOI
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-T3
+    field: intentional-stance-and-bdi
+    title: The Intentional Stance (book record)
+    authors: [Daniel C. Dennett]
+    year: 1987
+    url: https://archive.org/details/intentionalstanc00dani
+    doi: null
+    supports: "attributing beliefs and desires as a predictive strategy"
+    quote: null
+    quality: bibliographic record
+    verified: true
+    via: "record only; the copy opened carries publication date 1989, so the 1987 year is the episode's, not confirmed on this page"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-T3b
+    field: intentional-stance-and-bdi
+    title: Conditions of Personhood (orders of intentionality)
+    authors: [Daniel C. Dennett]
+    year: null
+    url: https://philpapers.org/archive/DENCOP.pdf
+    doi: null
+    supports: "first-, second-, third-order intentional systems"
+    quote: null
+    quality: primary text (unreachable)
+    verified: false   # 403 on 2026-11-16, as on 2026-09-24; seen only through search summaries in the episode
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-T4
+    field: intentional-stance-and-bdi
+    title: Intention, Plans, and Practical Reason (book record)
+    authors: [Michael E. Bratman]
+    year: 1987
+    venue: "Cambridge, Mass.: Harvard University Press"
+    url: https://archive.org/details/intentionplanspr0000brat
+    doi: null
+    supports: "intentions as elements of partial plans"
+    quote: null
+    quality: bibliographic record
+    verified: true
+    via: "record only (title, 1987, Harvard University Press)"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-T5
+    field: intentional-stance-and-bdi
+    title: "BDI Agents: From Theory to Practice"
+    authors: [Anand S. Rao, Michael P. Georgeff]
+    year: 1995
+    venue: ICMAS-95
+    url: https://cdn.aaai.org/ICMAS/1995/ICMAS95-042.pdf
+    doi: null
+    supports: "belief-desire-intention as an agent architecture"
+    quote: "These mental attitudes determine the system's behaviour and are critical for achieving adequate or optimal performance"
+    quality: primary text
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-M1
+    field: metacognition
+    title: "Metacognition and Cognitive Monitoring: A New Area of Cognitive-Developmental Inquiry"
+    authors: [John H. Flavell]
+    year: 1979
+    venue: "American Psychologist 34(10), 906-911"
+    url: https://jgregorymcverry.com/readings/flavell1979MetacognitionAndCogntiveMonitoring.pdf
+    doi: 10.1037/0003-066X.34.10.906
+    supports: "metacognition as knowledge and monitoring of one's own cognition; four classes of phenomena"
+    quote: "(a) metacognitive knowledge, (b) metacognitive experiences, (c) goals (or tasks), and (d) actions (or strategies)"
+    quality: primary text (personally hosted copy)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-M2
+    field: metacognition
+    title: SEP entry "Metacognition" (non-existence check)
+    authors: null
+    year: null
+    url: https://plato.stanford.edu/entries/metacognition/
+    doi: null
+    supports: "no SEP entry with this title exists (404)"
+    quote: null
+    quality: negative check
+    verified: true   # 404 again on 2026-11-16
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-L1
+    field: llm-era
+    title: Evaluating Large Language Models in Theory of Mind Tasks
+    authors: [Michal Kosinski]
+    year: 2023
+    url: https://arxiv.org/abs/2302.02083
+    doi: null
+    supports: "ChatGPT-4 solved 75% of false-belief tasks in this study"
+    quote: "ChatGPT-4 (from June 2023) solved 75% of the tasks, matching the performance of six-year-old children observed in past studies"
+    quality: preprint (arXiv, four versions)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-L2
+    field: llm-era
+    title: Evaluating large language models in theory of mind tasks
+    authors: [Michal Kosinski]
+    year: 2024
+    venue: "PNAS 121(45)"
+    url: https://www.pnas.org/doi/10.1073/pnas.2405460121
+    opened_via: "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:%2210.1073/pnas.2405460121%22&format=json&resultType=core (PMC11551352)"
+    doi: 10.1073/pnas.2405460121
+    supports: "published version of B-L1; 40 tasks of eight scenarios each; ChatGPT-4 solved 75%"
+    quote: "An LLM had to solve all eight scenarios to solve a single task."
+    quality: peer-reviewed
+    verified: true
+    via: "abstract through Europe PMC; pnas.org answered 403"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24   # unverified in the episode
+
+  - id: B-L3
+    field: llm-era
+    title: Large Language Models Fail on Trivial Alterations to Theory-of-Mind Tasks
+    authors: [Tomer Ullman]
+    year: 2023
+    url: https://arxiv.org/abs/2302.08399
+    doi: null
+    supports: "small wording changes overturn LLM theory-of-mind results"
+    quote: "small variations that maintain the principles of ToM turn the results on their head"
+    quality: preprint (arXiv)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-L4
+    field: llm-era
+    title: Improving Factuality and Reasoning in Language Models through Multiagent Debate
+    authors: [Yilun Du, Shuang Li, Antonio Torralba, Joshua B. Tenenbaum, Igor Mordatch]
+    year: 2023
+    url: https://arxiv.org/abs/2305.14325
+    doi: null
+    supports: "multi-instance debate works by exchanging text, not by modelling mental states"
+    quote: "multiple language model instances propose and debate their individual responses and reasoning processes"
+    quality: preprint (arXiv)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-L6
+    field: llm-era
+    title: Do large language models have a theory of mind?
+    authors: [Damian K. F. Pang, Severin K. Y. Pang, Marianne D. Broeker, Alix Hibble]
+    year: 2025
+    venue: "PNAS 122(28), letter"
+    url: https://www.pnas.org/doi/10.1073/pnas.2507080122
+    opened_via: "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12280963/fullTextXML"
+    doi: 10.1073/pnas.2507080122
+    supports: "associative learning must be examined before attributing theory of mind to LLMs"
+    quote: "We suggest that this should be expanded by examining other alternatives like associative learning"
+    quality: peer-reviewed letter
+    verified: true
+    via: "full text through Europe PMC (PMC12280963); pnas.org answered 403"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24   # unverified in the episode
+
+  - id: B-L7
+    field: llm-era
+    title: "Reply to Pang et al.: Generalizable ability to track beliefs could be the most parsimonious explanation"
+    authors: [Michal Kosinski]
+    year: 2025
+    venue: "PNAS 122(28), reply"
+    url: https://www.pnas.org/doi/10.1073/pnas.2511485122
+    opened_via: "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12280933/fullTextXML"
+    doi: 10.1073/pnas.2511485122
+    supports: "agrees associative learning explains many apparent feats; argues belief encoding may be the more parsimonious explanation"
+    quote: "We agree with Pang et al. (1) that associative learning likely explains many apparent mental-processing feats in both LLMs and humans."
+    quote_2: "positing that the model has developed a capability to encode characters’ beliefs may be the more parsimonious explanation"
+    quality: peer-reviewed reply
+    verified: true
+    via: "full text through Europe PMC (PMC12280933); pnas.org answered 403. The episode's 'reportedly conceding' was half of the reply"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24   # unverified in the episode
