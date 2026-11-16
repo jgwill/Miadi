@@ -140,3 +140,14 @@ test("the card says what the drawings hold, even when it shows only the latest t
   assert.match(empty, /1 mark on Screenwalk/)
   assert.match(html(createElement(CompanionCard, { thread: buildCompanionThread({}) })), /No conversation with a companion yet/)
 })
+
+test("a related card is named by its label, so a reading tool never shows a cut address in its place", () => {
+  const href = "https://miadi-review-service.vercel.app/review/a425d070-fc40-43a1-8a26-024a290e8c95"
+  const withCard = buildCompanionThread({
+    takes: takes.slice(0, 1),
+    replies: [{ ...replies[0], related: [{ label: "Cockpit review", href, kind: "review" }] }],
+    voices: voices.slice(0, 1),
+  })
+  const out = html(createElement(CompanionDialogue, { thread: withCard, initialTurns: 2 }))
+  assert.match(out, new RegExp(`<a href="${href}"[^>]*aria-label="Cockpit review"[^>]*>Cockpit review</a>`))
+})

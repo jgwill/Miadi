@@ -428,8 +428,10 @@ function SpokenTurnView({ turn, answers, answersMark, playing, onPlay, open = fa
           {turn.related.map((card) => {
             const href = options.relatedHref ? options.relatedHref(card.href) : card.href
             const chip: CSSProperties = { fontSize: 11.5, padding: "3px 8px", borderRadius: 999, border: `1px solid ${t.border}`, color: t.textDim, textDecoration: "none" }
+            // Named by its label: a reading tool names a link by its title when it has one and cuts a long one,
+            // which turned a review's address into a prefix an agent completed by guessing (jgwill/Miadi#1032).
             return href ? (
-              <a key={`${card.label}-${card.href}`} href={href} style={{ ...chip, color: t.accent }} title={card.href}>{card.label}</a>
+              <a key={`${card.label}-${card.href}`} href={href} style={{ ...chip, color: t.accent }} title={card.href} aria-label={card.label}>{card.label}</a>
             ) : (
               <span key={`${card.label}-${card.href}`} style={chip} title={card.href}>{card.label}</span>
             )
