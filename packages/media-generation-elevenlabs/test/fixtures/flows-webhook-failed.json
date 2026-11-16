@@ -1,0 +1,10 @@
+{
+  "type": "flows_generation",
+  "event_timestamp": 1739721600,
+  "data": {
+    "id": "JWr5N6X9ZTqf8jD2LmQb",
+    "status": "failed",
+    "failure_reason": "timeout",
+    "error_message": "Timed out while processing. You were not charged for this generation."
+  }
+}

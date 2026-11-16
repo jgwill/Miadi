@@ -1211,6 +1211,32 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
+  packages/media-generation:
+    dependencies:
+      '@miadi/capture':
+        specifier: workspace:^
+        version: link:../capture
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.3
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/media-generation-elevenlabs:
+    dependencies:
+      '@miadi/media-generation':
+        specifier: workspace:^
+        version: link:../media-generation
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.3
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
   packages/miette-echo:
     devDependencies:
       '@types/node':
