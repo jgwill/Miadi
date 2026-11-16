@@ -20,7 +20,7 @@ import { canonicalWheelRef, parseArtefactUri, parseCapabilityUri, parseFoundatio
 import { tmuxInfoOf } from "@/lib/tmux-info"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { requireApiAccess } from "@/lib/api-access"
-import { artefactInfoOf, reviewHoldersFor, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
+import { artefactInfoOf, reviewHolderCount, reviewHoldersFor, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
 import { foundationInfoOf } from "@/lib/foundations"
 import { episodeOwnFoundation } from "@/app/chronicle/lib/episodeFoundations"
 import { wheelListKind, wheelListEpisodeSegments } from "@/app/chronicle/lib/wheelListRef"
@@ -116,7 +116,10 @@ export async function GET(request: NextRequest) {
     // A spec's file on this host is for a viewer who may write, for their terminal; a reader never learns a host path (review F21).
     const local = rise && (await mayWrite(request)) ? riseLocalPath(rise) : null
     const holders = artefact?.kind === "review" ? reviewHoldersFor(artefact.id, visible) : undefined
-    return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info, ...(holders ? { holders } : {}), ...(local ? { host: { local_path: local } } : {}) })
+    // How many episodes hold it, hidden ones included: the review service says whether a review is held
+    // from this, since it asks as a visitor and a community holder is not named to one (jgwill/Miadi#1032).
+    const holderCount = artefact?.kind === "review" ? reviewHolderCount(artefact.id) : undefined
+    return NextResponse.json({ ok: info.exists, uri: (artefact ?? rise)!.uri, canonical: (artefact ?? rise)!.canonical, artefact: info, ...(holders ? { holders, holder_count: holderCount } : {}), ...(local ? { host: { local_path: local } } : {}) })
   }
 
   const parsed = parseMiadiChronicleUri(uri)

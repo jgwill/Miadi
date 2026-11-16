@@ -163,6 +163,11 @@ export function reviewServiceBase(env: NodeJS.ProcessEnv = process.env): string 
 
 /** Every episode whose `reviews:` (or a `miadi-review:` reference) holds a review, newest episode first. */
 function reviewHoldersOf(id: string): Array<ReferenceHolder & { title?: string }> {
+  return heldReviewsById().get(id) ?? []
+}
+
+/** Every review the chronicle's episodes hold, by review id, read at most every 10 seconds. */
+function heldReviewsById(): Map<string, Array<ReferenceHolder & { title?: string }>> {
   if (!reviewHolders || Date.now() - reviewHolders.at > REVIEWS_TTL_MS) {
     const byId = new Map<string, Array<ReferenceHolder & { title?: string }>>()
     const root = chronicleRoot()
@@ -190,7 +195,7 @@ function reviewHoldersOf(id: string): Array<ReferenceHolder & { title?: string }
     }
     reviewHolders = { at: Date.now(), byId }
   }
-  return reviewHolders.byId.get(id) ?? []
+  return reviewHolders.byId
 }
 
 /** The holders of a review a viewer may see. Titles stay here: the answer names episodes, relations and versions. */
@@ -198,6 +203,31 @@ export function reviewHoldersFor(id: string, visible: ReadonlySet<string> | null
   return reviewHoldersOf(id)
     .filter((h) => visible === null || visible.has(h.episode))
     .map(({ title: _title, ...holder }) => holder)
+}
+
+/**
+ * How many episodes on this host hold a review, the ones a viewer may not see
+ * included. A count names none of them, so a visitor's answer can say a review
+ * is held without naming a community episode (jgwill/Miadi#1032, #712).
+ */
+export function reviewHolderCount(id: string): number {
+  return reviewHoldersOf(id).length
+}
+
+/**
+ * The reviews held by an episode the viewer may see, with the title an episode
+ * recorded for each (the newest holder's first). The title is the one the
+ * episode wrote down, which may be older than the review's own.
+ */
+export function heldReviewsFor(visible: ReadonlySet<string> | null): Array<{ id: string; title?: string }> {
+  const out: Array<{ id: string; title?: string }> = []
+  for (const [id, holders] of heldReviewsById()) {
+    const seen = holders.filter((h) => visible === null || visible.has(h.episode))
+    if (seen.length === 0) continue
+    const title = seen.find((h) => h.title)?.title
+    out.push({ id, ...(title ? { title } : {}) })
+  }
+  return out
 }
 
 const PUBLIC_REVIEW_TTL_MS = 5 * 60_000
