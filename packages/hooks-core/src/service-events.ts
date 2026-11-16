@@ -412,3 +412,120 @@ export function mailReceivedOf(envelope: HookEventEnvelope): MailReceivedPayload
   if (!p.thread || !Array.isArray(p.thread.references) || !Array.isArray(p.attachments)) return null;
   return p;
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// Mentorship events: a mentor seat (claude/miadi-mentorship in jgwill/miadi-orchestration-kit) watches
+// another user's session on the same host and emits one CloudEvents 1.0 envelope at each step. The seat
+// POSTs it to the webhook its maintainer names; Miadi's /api/mentorship/events receives it here.
+//
+// The CloudEvent stays whole in the payload, bounded to the attributes the seat writes. CloudEvents makes
+// `source` and `id` unique together, so they are the fact's subject: a seat that resends an event it could
+// not deliver produces a duplicate, never a second fact. Every event about one mentee session shares
+// `trace_id` `mentorship:session:<id>`; an event that names no session is traced to its seat.
+//
+// A mentee's words reach the payload only when the seat ran `mentee-watch --with-text`, which it does only
+// after the mentee agreed that the webhook's owner receives them.
+
+export const MENTORSHIP_SERVICE = "miadi-mentorship";
+/** The vocabulary of claude/miadi-mentorship 0.2.0 (`mentor-event.mjs types`). */
+export const MENTORSHIP_EVENTS = [
+  "mentorship.opened",
+  "mentee.said",
+  "mentee.turn_ended",
+  "mentor.supplied",
+  "mentor.steer_sent",
+  "mentee.feedback_written",
+  "mentor.landed",
+  "mentor.message_sent",
+  "mentorship.step_reached",
+  "mentorship.lesson_recorded"
+] as const;
+export type MentorshipEvent = (typeof MENTORSHIP_EVENTS)[number];
+/** How far ahead of the receiving clock an event's `time` may be. A late event is accepted. */
+export const MENTORSHIP_FUTURE_SKEW_SECONDS = 5 * 60;
+
+/** The CloudEvent a mentorship fact carries as its payload. */
+export type MentorshipCloudEvent = {
+  specversion: "1.0";
+  id: string;
+  type: `miadi.${MentorshipEvent}`;
+  source: string;
+  subject?: string;
+  time: string;
+  datacontenttype: "application/json";
+  data: Record<string, unknown>;
+};
+
+const CE_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+// `<host>/<user>/<mentor session id>`, as mentor-event.mjs writes it.
+const CE_SOURCE = /^[A-Za-z0-9._:/@+-]{1,256}$/;
+const SESSION_SUBJECT = /^session:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+export function mentorshipTraceId(parts: { session?: string; source: string }): string {
+  return parts.session ? `mentorship:session:${parts.session.toLowerCase()}` : `mentorship:${parts.source}`;
+}
+
+/**
+ * A mentor seat's structured-mode CloudEvent, normalized into the canonical envelope, or the reason it is
+ * refused. Attributes the seat does not write are dropped.
+ */
+export function normalizeMentorshipEvent(
+  native: unknown,
+  ctx: { received_at: string; captured_by?: string; now?: number },
+): { envelope: HookEventEnvelope } | { error: string } {
+  const r = native as Record<string, unknown> | null;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return { error: "the event must be a JSON object" };
+  if (r.specversion !== "1.0") return { error: "specversion must be 1.0 (a CloudEvents structured-mode body)" };
+  if (typeof r.type !== "string" || !r.type.startsWith("miadi.")) return { error: "type must start with miadi." };
+  const name = r.type.slice("miadi.".length);
+  const event = MENTORSHIP_EVENTS.find((e) => e === name);
+  if (!event) return { error: `type must be miadi. and one of: ${MENTORSHIP_EVENTS.join(", ")}` };
+  if (typeof r.id !== "string" || !CE_ID.test(r.id)) return { error: "id must be 1 to 128 letters, digits or . _ : -" };
+  if (typeof r.source !== "string" || !CE_SOURCE.test(r.source)) return { error: "source must name the mentor seat, <host>/<user>/<session id>" };
+  if (r.subject !== undefined && (typeof r.subject !== "string" || r.subject.length > 256)) {
+    return { error: "subject must be a string of at most 256 characters" };
+  }
+  const time = isoDate(r.time);
+  if (!time) return { error: "time must be the moment the event happened" };
+  const now = ctx.now ?? Date.parse(ctx.received_at);
+  if (Date.parse(time) - now > MENTORSHIP_FUTURE_SKEW_SECONDS * 1000) return { error: "time is ahead of this clock by more than five minutes" };
+  if (r.datacontenttype !== undefined && r.datacontenttype !== "application/json") return { error: "datacontenttype must be application/json" };
+  if (r.data !== undefined && (r.data === null || typeof r.data !== "object" || Array.isArray(r.data))) return { error: "data must be a JSON object" };
+
+  const subject = typeof r.subject === "string" ? r.subject : undefined;
+  const session = subject ? SESSION_SUBJECT.exec(subject)?.[1]?.toLowerCase() : undefined;
+  const payload: MentorshipCloudEvent = {
+    specversion: "1.0",
+    id: r.id,
+    type: `miadi.${event}`,
+    source: r.source,
+    ...(subject ? { subject } : {}),
+    time,
+    datacontenttype: "application/json",
+    data: (r.data ?? {}) as Record<string, unknown>
+  };
+  return {
+    envelope: {
+      id: randomUUID(),
+      schema_version: SCHEMA_VERSION,
+      source: { kind: "service", service: MENTORSHIP_SERVICE },
+      native_event: payload.type,
+      canonical_event: event,
+      ...(session ? { session_id: session } : {}),
+      trace_id: mentorshipTraceId({ session, source: r.source }),
+      captured_at: ctx.received_at,
+      captured_by: ctx.captured_by ?? "miadi-factory-ingress",
+      payload,
+      idempotency_key: deriveServiceIdempotencyKey({ service: MENTORSHIP_SERVICE, event, subject: `${r.source}\n${r.id}` })
+    }
+  };
+}
+
+/** The CloudEvent of a recorded mentorship fact, or null when the envelope is not one. */
+export function mentorshipEventOf(envelope: HookEventEnvelope): MentorshipCloudEvent | null {
+  if (envelope.source.kind !== "service" || envelope.source.service !== MENTORSHIP_SERVICE) return null;
+  if (!MENTORSHIP_EVENTS.some((e) => e === envelope.canonical_event)) return null;
+  const p = envelope.payload as MentorshipCloudEvent | null;
+  if (!p || p.specversion !== "1.0" || typeof p.id !== "string" || typeof p.source !== "string") return null;
+  return p;
+}

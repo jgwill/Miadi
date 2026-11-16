@@ -52,7 +52,19 @@ export const CANONICAL_EVENTS = [
   "review.transcript.stored",
   "review.transcript.held",
   "review.transcript.failed",
-  "mail.received"
+  "mail.received",
+  // Mentorship events: a mentor seat's steps beside another user's session (claude/miadi-mentorship in
+  // jgwill/miadi-orchestration-kit). Their CloudEvents type is `miadi.` and the name.
+  "mentorship.opened",
+  "mentee.said",
+  "mentee.turn_ended",
+  "mentor.supplied",
+  "mentor.steer_sent",
+  "mentee.feedback_written",
+  "mentor.landed",
+  "mentor.message_sent",
+  "mentorship.step_reached",
+  "mentorship.lesson_recorded"
 ] as const;
 
 export type CanonicalEvent = (typeof CANONICAL_EVENTS)[number];

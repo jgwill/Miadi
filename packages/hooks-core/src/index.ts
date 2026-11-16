@@ -63,7 +63,16 @@ export {
   // the sender check a mail fact carries (jgwill/Miadi#1015)
   MAIL_AUTHENTICATED_BY,
   type MailAuthenticatedBy,
-  type MailAuthentication
+  type MailAuthentication,
+  // a mentor seat's steps beside another user's session (claude/miadi-mentorship)
+  MENTORSHIP_SERVICE,
+  MENTORSHIP_EVENTS,
+  MENTORSHIP_FUTURE_SKEW_SECONDS,
+  mentorshipTraceId,
+  normalizeMentorshipEvent,
+  mentorshipEventOf,
+  type MentorshipEvent,
+  type MentorshipCloudEvent
 } from "./service-events";
 
 // Dependency wait contracts
