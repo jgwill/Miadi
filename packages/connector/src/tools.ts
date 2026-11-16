@@ -39,15 +39,18 @@ import {
   DECISIONS,
   DecisionConflict,
   KIND_LABELS,
+  ModelFloorUnmet,
   ProviderChoiceRequired,
   STILL_RUNNING,
   StaleVersion,
   approvalStateOf,
+  approverRoutingOf,
   consequenceOf,
   decide,
   decisionWaitOf,
   isApprovable,
   isBeingDecided,
+  isClaudeRouted,
   logDecision,
   readQueueState,
   transcriptJobIo,
@@ -62,9 +65,25 @@ import { coverage } from "./captions.js";
 import { readingRuntimeReport } from "./reading/runtime-report.js";
 import { ensureTranscript, transcriptStatus, type TranscriptLinks, type TranscriptStatus } from "./transcript-job.js";
 import { DECISIONS_CARD_EARLIER_URIS, DECISIONS_CARD_HTML, DECISIONS_CARD_URI, DECISION_TOKENS_META, type DecisionTokens } from "./decisions.js";
-import { CLAUDE_MODELS, CLAUDE_MODELS_VERIFIED, claudeModelCandidates, claudeModelConfig, firstModelInTranscript, JEV_WITHIN_CLAUDE, MODEL_NAME, modelPlan } from "./claude-models.js";
+import {
+  applyFloor,
+  CLAUDE_MODELS,
+  CLAUDE_MODELS_VERIFIED,
+  claudeModelCandidates,
+  claudeModelConfig,
+  firstModelInTranscript,
+  floorOf,
+  floorRefusal,
+  JEV_WITHIN_CLAUDE,
+  labelsOf,
+  MODEL_NAME,
+  modelPlan,
+  modelsMeetingFloor,
+  type ApproverRouting,
+} from "./claude-models.js";
 import { discoverProviders, jevConfigOf, resolveProvider, routerPreflight, PROVIDERS, type DiscoveryProbe, type ProviderId } from "./providers.js";
 import type { DraftReview, DraftReviewService } from "./draft-review.js";
+import { MODEL_ASPECT } from "./mission-standard.js";
 import { authorizesActions, missionStatus, primaryIssueOf, resolveMissionSubject } from "./mission-status.js";
 import { authorizationReceipt, authorizeProvider, CHOICE_PROVIDERS, isPersonId, needsPersonChoice, providerPolicyOf, type ProviderAuthorization } from "./provider-policy.js";
 import {
@@ -119,7 +138,14 @@ async function standardStatus(service: DraftReviewService) {
     version: standard.version,
     source: standard.source,
     ...(standard.note ? { note: standard.note } : {}),
-    aspects: standard.aspects.map((a) => ({ code: a.code, name: a.name, requires: a.requires, settled_by: a.settled_by })),
+    // S7 is checked in code while the stored standard has none of its own (jgwill/Miadi#1028).
+    aspects: [...standard.aspects, ...(standard.aspects.some((a) => a.code === MODEL_ASPECT.code) ? [] : [{ ...MODEL_ASPECT, checked_in: "code" as const }])].map((a) => ({
+      code: a.code,
+      name: a.name,
+      requires: a.requires,
+      settled_by: a.settled_by,
+      ...("checked_in" in a ? { checked_in: a.checked_in } : {}),
+    })),
     jev: service.jevConfigured ? "configured" : "unconfigured",
   };
 }
@@ -335,8 +361,18 @@ const launchModelFields = {
     .regex(MODEL_NAME)
     .optional()
     .describe("The Claude Code model to launch on. Name it only when the person asked for that model; leave it out and Jev chooses among the permitted Claude Code models when it is approved. A model on a mission that runs on any other provider is refused."),
-  task_type: z.enum(TASK_TYPES).optional().describe("The kind of task, which with criticality is all Jev learns of it when it chooses the model. Default implementation, which goes to Sonnet."),
-  criticality: z.enum(CRITICALITIES).optional().describe("Default normal."),
+  task_type: z
+    .enum(TASK_TYPES)
+    .optional()
+    .describe("The kind of task, which with criticality is all Jev learns of it when it chooses the model. Set it: left out, the task is labelled implementation, which the fit notes give to Sonnet, and the draft review and the approval page say the label was a default."),
+  criticality: z.enum(CRITICALITIES).optional().describe("Left out, normal, and the approval page says it was a default."),
+  model_floor: z
+    .string()
+    .regex(MODEL_NAME)
+    .optional()
+    .describe(
+      "The weakest Claude Code model this mission may run on (opus, sonnet, haiku or fable), when the person's words set a floor such as \"needs a high-reasoning model\" or \"at least opus\". Jev then chooses only among permitted models at or above it, and reads no words. When no permitted model meets it, approving is refused and the approval page says so before the click.",
+    ),
 };
 
 export function registerTools(server: McpServer, ctx: ToolContext): void {
@@ -501,6 +537,19 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   const receipts = (): FactoryReceipt[] => readFactoryReceipts(factoryLedgerPath(ctx.factoryDir ?? defaultFactoryDir()));
   /** The Claude Code models this host permits, and the one it falls back to (jgwill/Miadi#943). */
   const modelConfig = () => claudeModelConfig(ctx.factoryDir ?? defaultFactoryDir(), ctx.modelOf);
+  /** What the card offers a person approving with changes, and what the mission is chosen from now (jgwill/Miadi#1029). */
+  const modelChoiceOf = (r: ConnectorRecord) => {
+    const b = r.body as Record<string, unknown>;
+    const config = modelConfig();
+    const t = labelsOf(b);
+    const floor = floorOf(b);
+    const named = typeof b.model === "string" && b.model ? b.model : null;
+    return {
+      permitted: config.permitted,
+      ...(named ? { requested_model: named } : { task_types: TASK_TYPES, criticalities: CRITICALITIES, labels: { task_type: { value: t.type, set_by: t.labels.task_type }, criticality: { value: t.criticality, set_by: t.labels.criticality } } }),
+      ...(floor ? { floor, met_by: modelsMeetingFloor(config, floor) } : {}),
+    };
+  };
   /** The body mark of a request whose model Jev chooses, when it runs on Claude Code. */
   const routedOn = (provider: string) => (provider === "claude" ? { model_routing: JEV_WITHIN_CLAUDE } : {});
   const factoryConfig = () => readFactoryConfig(ctx.factoryDir ?? defaultFactoryDir()) as (NonNullable<AdapterProbe["factory"]> & { person_default_provider?: Record<string, string> }) | null;
@@ -1401,8 +1450,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         "A typed, versioned, read-only preflight for one mission (jgwill/Miadi#913): the candidate providers with their concrete model when the host shows one (one candidate per permitted Claude Code model), sign-in evidence (config directory only), quota unknown, policy eligibility (the approved provider is kept; only Claude Code runs unnamed), a review floor, and a recommendation or an abstention with its reasons. It says where the choice came from: static_fallback, jev or a synthetic fixture. Jev is asked only with consult_jev and a Jev key in the connector's environment; that call is charged, and it carries no task text, mission id or repository name. A reported launch on another provider than the approved one fails closed as provider_mismatch. It authorizes nothing. Needs Miadi's write tier.",
       inputSchema: {
         ref: z.string().min(1).describe("The mission: run_request:<id> or work_proposal:<id> (an issue or session ref resolves only through its primary relation)."),
-        task_type: z.enum(TASK_TYPES),
-        criticality: z.enum(CRITICALITIES).default("normal"),
+        task_type: z.enum(TASK_TYPES).optional().describe("Left out, the mission's own: the approver's when they set one, else the requester's, else the default a launch uses. labels says which (jgwill/Miadi#1028)."),
+        criticality: z.enum(CRITICALITIES).optional().describe("Left out, the mission's own, as task_type."),
         consult_jev: z.boolean().default(false).describe("Ask Jev to choose among the eligible options. Charged by Jev; off by default."),
         launch: z
           .object({
@@ -1438,12 +1487,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const listed = candidatesFor(onHost, provider, ctx.modelOf, basis, authorization);
       const claudeRow = listed.find((c) => c.provider === "claude");
       // The same options a launch offers Jev, so a consult here is a dry run of it (jgwill/Miadi#943).
-      const candidates = claudeRow?.installed ? [...claudeModelCandidates(onHost, modelConfig(), claudeRow), ...listed.filter((c) => c.provider !== "claude")] : listed;
+      // The mission's own floor narrows the Claude Code options as it does at launch (jgwill/Miadi#1028).
+      const candidates = claudeRow?.installed ? [...applyFloor(claudeModelCandidates(onHost, modelConfig(), claudeRow), floorOf(body)), ...listed.filter((c) => c.provider !== "claude")] : listed;
+      // The labels a launch reads, unless the caller names its own: the approver's fields, else the requester's, else the default.
+      const changes = (record.completion_receipt as { routing_changes?: ApproverRouting } | undefined)?.routing_changes;
+      const own = labelsOf(body, changes);
       const jevConfig = jevConfigOf(process.env);
       const jev = a.consult_jev ? (ctx.jevAdapter ?? (jevConfig ? jevAdapter(jevConfig, ctx.approval?.fetchImpl ?? fetch) : undefined)) : undefined;
       const configured = Boolean(jevConfig);
       const primary = primaryIssueOf(record);
-      return modelPreflight({
+      const answer = await modelPreflight({
         mission: {
           id: record.id,
           resolution: found.resolution,
@@ -1452,13 +1505,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         },
         approved_provider: provider,
         provider_basis: basis,
-        task: a.task_type,
-        criticality: a.criticality,
+        task: a.task_type ?? own.type,
+        criticality: a.criticality ?? own.criticality,
         candidates,
         ...(authorization ? { provider_authorization: authorizationOut(authorization) } : {}),
         ...(a.launch ? { launch: a.launch } : {}),
         ...(jev ? { adapter: jev } : { routerWhenAbsent: configured ? "not_requested" : "router_unconfigured" }),
       });
+      return { ...answer, labels: { task_type: a.task_type ? "caller" : own.labels.task_type, criticality: a.criticality ? "caller" : own.labels.criticality } };
     }),
   );
 
@@ -1856,7 +1910,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       // A proposal starts as a run does: on its requester's default, else Claude Code, and nothing stands in (jgwill/Miadi#943).
       const resolution = resolveProvider(undefined, discoverProviders(ctx.providersProbe), policyOf(person.id).default_provider);
       if (resolution.state !== "ok") return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded; the proposal is unstarted." };
-      const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted);
+      const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted, a.model_floor);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
       const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
       const r = append("work_proposal", person, auth, {
@@ -2144,7 +2198,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       if (resolution.state !== "ok") {
         return { state: resolution.state, message: resolution.message, available: resolution.available, note: "Nothing was recorded or queued; the mission is unstarted." };
       }
-      const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted);
+      const plan = modelPlan(resolution.provider.id, a.model, modelConfig().permitted, a.model_floor);
       if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted });
       const capabilities = a.capabilities?.length ? declareCapabilities(a.capabilities) : undefined;
       const r = append("run_request", person, auth, {
@@ -2185,7 +2239,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           // Known before anyone depends on it: whether a person can steer this run once it works (jgwill/Miadi#942).
           steering: steeringOf(resolution.provider.id, resolution.provider.version),
         },
-        ...(resolution.provider.id === "claude" ? { model: { requested: a.model ?? null, chosen_by: a.model ? "request" : "jev_when_approved", permitted: modelConfig().permitted } } : {}),
+        ...(resolution.provider.id === "claude"
+          ? { model: { requested: a.model ?? null, chosen_by: a.model ? "request" : "jev_when_approved", permitted: modelConfig().permitted, ...(a.model_floor ? { floor: a.model_floor, met_by: modelsMeetingFloor(modelConfig(), a.model_floor) } : {}) } }
+          : {}),
         approval_url: approvalUrl(r.id),
         ...(authorization.authorized
           ? {}
@@ -2238,6 +2294,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             cwd: z.string().max(300).optional(),
             provider: z.enum(["codex", "pi", "copilot", "claude"]).optional().describe("Verified installed on the connector host again, as request_authorized_run does."),
             model: z.string().regex(MODEL_NAME).nullable().optional().describe("The Claude Code model, as request_authorized_run takes it. null removes a model named earlier, so Jev chooses."),
+            model_floor: z.string().regex(MODEL_NAME).nullable().optional().describe("The weakest Claude Code model the mission may run on, as request_authorized_run takes it. null removes it."),
             task_type: z.enum(TASK_TYPES).optional(),
             criticality: z.enum(CRITICALITIES).optional(),
             steering: z
@@ -2278,11 +2335,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
       if (live?.kind === "run_request" || live?.kind === "work_proposal") {
         for (const k of ["task_type", "criticality"]) if (c[k] !== undefined) body[k] = c[k];
-        if (c.model !== undefined || c.provider !== undefined) {
-          const plan = modelPlan((body.resolved_provider ?? body.provider ?? null) as string | null, c.model === undefined ? (body.model as string | undefined) : c.model, modelConfig().permitted);
+        if (c.model !== undefined || c.provider !== undefined || c.model_floor !== undefined) {
+          const floor = c.model_floor === undefined ? (body.model_floor as string | undefined) : c.model_floor;
+          const plan = modelPlan((body.resolved_provider ?? body.provider ?? null) as string | null, c.model === undefined ? (body.model as string | undefined) : c.model, modelConfig().permitted, floor);
           if ("refusal" in plan) throw new ToolRefusal(plan.refusal.code, plan.refusal.message, { permitted: plan.refusal.permitted, ...(live ? revisionOut(live) : {}) });
           delete body.model;
           delete body.model_routing;
+          delete body.model_floor;
           Object.assign(body, plan.fields);
         }
       }
@@ -3065,7 +3124,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           created_at: r.created_at,
           circle: r.circle,
           intention: r.intention,
-          consequence: consequenceOf(r, providerAuthorizationOf(r), records(), runProvider(r) ? steeringOfCard(runProvider(r)!) : undefined),
+          consequence: consequenceOf(r, providerAuthorizationOf(r), records(), runProvider(r) ? steeringOfCard(runProvider(r)!) : undefined, Boolean(floorRefusal(r, undefined, modelConfig()))),
           detail: detailOf(r),
           ...(r.kind === "run_request" || r.kind === "work_proposal"
             ? {
@@ -3074,6 +3133,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
                 draft_review: ctx.draftReview?.stored(r) ?? null,
               }
             : {}),
+          ...(isClaudeRouted(r) ? { model_choice: modelChoiceOf(r) } : {}),
           ...(r.kind === "run_request" ? { provider_authorization: authorizationOut(providerAuthorizationOf(r)!) } : {}),
           approval_url: approvalUrl(r.id),
           projection: requestProjection(r, { reviewBase: ctx.approval?.config.reviewUrl, factoryDir: ctx.factoryDir }),
@@ -3112,13 +3172,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         record_id: z.string().min(1),
         decision: z.enum(DECISIONS),
         instructions: z.string().max(20000).optional(),
+        model: z.string().max(80).optional().describe("Approve with my changes: the Claude Code model this mission runs on, from the permitted list. It wins over the request's model and over Jev."),
+        task_type: z.enum(TASK_TYPES).optional().describe("Approve with my changes: the task type Jev chooses the model from, in place of the request's."),
+        criticality: z.enum(CRITICALITIES).optional().describe("Approve with my changes: the criticality Jev chooses the model from, in place of the request's."),
         decision_token: z.string().min(10).max(200),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       // A card-only tool renders nothing itself: ChatGPT refuses a widget on a private tool.
       _meta: { ui: { visibility: ["app"] }, "openai/widgetAccessible": true },
     },
-    async (a: { record_id: string; decision: Decision; instructions?: string; decision_token: string }, extra: Extra) => {
+    async (a: { record_id: string; decision: Decision; instructions?: string; model?: string; task_type?: string; criticality?: string; decision_token: string }, extra: Extra) => {
       try {
         const { person, auth } = who(extra);
         if (!auth.scopes.includes(SCOPE_APPROVE)) throw new ToolRefusal("insufficient_scope", "This sign-in does not allow approving inside this client.");
@@ -3142,14 +3205,19 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         }
         if (check !== "ok") throw new ToolRefusal("invalid_token", "This decision did not come from the person's card.");
         const instructions = a.instructions?.trim() || undefined;
-        if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && (a.decision === "approve_with_changes" || a.decision === "request_revision") && !instructions) {
-          throw new ToolRefusal("instructions_required", a.decision === "request_revision" ? "Say what to revise." : "Write the changes to apply.");
+        // The model fields take part in the choice, checked as the approval page checks them (jgwill/Miadi#1029).
+        const fields = approverRoutingOf(r, { model: a.model, task_type: a.task_type, criticality: a.criticality }, modelConfig().permitted);
+        if ("refusal" in fields) throw new ToolRefusal(fields.refusal.code, fields.refusal.message, fields.refusal.permitted ? { permitted: fields.refusal.permitted } : undefined);
+        if (fields.routing && a.decision !== "approve_with_changes") throw new ToolRefusal("fields_need_changes", "A model field changes the request: decide it with approve_with_changes.");
+        const routing = fields.routing;
+        if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && ((a.decision === "approve_with_changes" && !routing) || a.decision === "request_revision") && !instructions) {
+          throw new ToolRefusal("instructions_required", a.decision === "request_revision" ? "Say what to revise." : "Write the changes to apply, or set a model field.");
         }
         const client = ctx.oauthState.read().clients[auth.clientId];
         const via = `card:${String(client?.client_name ?? auth.clientId).slice(0, 50)}`;
         let decided: Decided;
         try {
-          const running = decide(r, person, a.decision, ctx.approval, { instructions, via, expectedVersion: versionOf(r) });
+          const running = decide(r, person, a.decision, ctx.approval, { instructions, ...(routing ? { routing } : {}), via, expectedVersion: versionOf(r) });
           // A host gives up on a call after about a minute and may send it again; a review create can take longer.
           // Past the bound the answer is the decision, recorded and running, and the card follows it to its outcome (#924).
           const settled = await settleWithin(running, decisionWaitOf(ctx.approval));
@@ -3177,6 +3245,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
             });
           }
           if (error instanceof StaleVersion) throw new ToolRefusal("stale_version", error.message, { projection: projectionNow(), approval_url: approvalUrl(r.id) });
+          if (error instanceof ModelFloorUnmet) throw new ToolRefusal("model_floor_unmet", error.message, { approval_url: approvalUrl(r.id) });
           // A different decision recorded a moment earlier, by another click or client, is reported with where it stands.
           if (error instanceof DecisionConflict) throw new ToolRefusal("decision_conflict", error.message, { projection: projectionNow() });
           if (error instanceof AlreadyDecided) throw new ToolRefusal("already_decided", error.message, { projection: projectionNow() });

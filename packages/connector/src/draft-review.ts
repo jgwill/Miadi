@@ -17,7 +17,8 @@ import { join } from "node:path";
 
 import { jevConfigOf, type JevConfig } from "./providers.js";
 import { jevAdapter, type JevAdapter } from "./model-preflight.js";
-import { standardSource, type MissionStandard, type SettledBy, type StandardAspect, type StandardSource } from "./mission-standard.js";
+import { MODEL_ASPECT, standardSource, type MissionStandard, type SettledBy, type StandardAspect, type StandardSource } from "./mission-standard.js";
+import { JEV_WITHIN_CLAUDE } from "./claude-models.js";
 import type { ConnectorRecord } from "./records.js";
 import { versionOf } from "./revisions.js";
 import { Ledger } from "./store.js";
@@ -146,6 +147,25 @@ export function sentencesOf(text: string, limit = 40): string[] {
     .slice(0, limit);
 }
 
+/** Words that set a model or a floor for one: a model's name, a reasoning or review tier, the strongest model (jgwill/Miadi#1028). */
+const FLOOR_WORDS = /\b(opus|fable|sonnet|haiku)\b|\b(?:high|higher|highest|strong|stronger|strongest|top)[- ](?:reasoning|judg(?:e)?ment|capability|model|tier)\b|\b(?:model|review|reasoning)[- ](?:floor|tier)\b|\bmost capable\b/i;
+
+const PLAIN_FLOOR = /\b(opus|fable|sonnet|haiku|floor|tier)\b|\bmost capable\b/i;
+
+/** The S7 finding for a mission whose model Jev chooses: a missing task_type, and a floor in the words with no model_floor. */
+export function modelFinding(record: ConnectorRecord, text: string, aspect: StandardAspect): Finding | null {
+  const b = record.body as Record<string, unknown>;
+  if (b.model_routing !== JEV_WITHIN_CLAUDE || (typeof b.model === "string" && b.model)) return null;
+  const notes: string[] = [];
+  if (typeof b.task_type !== "string") notes.push("No task_type: the model is chosen as for an implementation task at normal criticality, which the fit notes give to Sonnet.");
+  // The sentence that sets the floor most plainly (a model's name, a floor, a tier) is the one shown.
+  const sentences = typeof b.model_floor === "string" ? [] : sentencesOf(text, 200).filter((s) => FLOOR_WORDS.test(s));
+  const said = typeof b.model_floor === "string" ? null : (sentences.find((s) => PLAIN_FLOOR.test(s)) ?? sentences[0] ?? text.match(FLOOR_WORDS)?.[0] ?? null);
+  if (said) notes.push("The mission's words set a model or a floor, and no model_floor carries it to the choice: Jev never reads the words.");
+  if (!notes.length) return null;
+  return { ...finding(aspect, "code", said ?? undefined), note: notes.join(" ") };
+}
+
 const missionText = (r: ConnectorRecord): string => {
   const b = r.body as { task?: string; desired_outcome?: string; title?: string };
   return b.task ?? [b.title, b.desired_outcome].filter(Boolean).join("\n\n");
@@ -174,13 +194,15 @@ export async function reviewDraft({ record, records, standard, adapter, now = Da
   const delivery = typeof body.delivery === "string" ? body.delivery.trim() : "";
   const personWords = typeof body.person_words === "string" ? body.person_words.trim() : "";
   const text = missionText(record);
-  const aspect = (code: string) => standard.aspects.find((a) => a.code === code);
-  const handledInCode = new Set(["S1", "S3", "S6"]);
+  // S7 is checked in code; the built-in words stand until the prompt store's standard has its own (jgwill/Miadi#1028).
+  const aspects = standard.aspects.some((a) => a.code === MODEL_ASPECT.code) ? standard.aspects : [...standard.aspects, MODEL_ASPECT];
+  const aspect = (code: string) => aspects.find((a) => a.code === code);
+  const handledInCode = new Set(["S1", "S3", "S6", "S7"]);
 
   // What goes to Jev: the delivery on its own when code cannot vouch for it, the mission for everything else.
   const s1 = aspect("S1");
   const askDelivery = Boolean(s1?.jev && delivery && !namesExactPlace(delivery));
-  const onTask = standard.aspects.filter((a) => a.jev && !handledInCode.has(a.code) && !(a.code === "S5" && personWords));
+  const onTask = aspects.filter((a) => a.jev && !handledInCode.has(a.code) && !(a.code === "S5" && personWords));
   const asks: Promise<Record<string, unknown>>[] = [];
   const paid: number[] = [];
   let jev: DraftReview["jev"] = adapter ? { state: "ran", model: standard.jev_model, uncalibrated: true } : { state: "unconfigured" };
@@ -209,8 +231,11 @@ export async function reviewDraft({ record, records, standard, adapter, now = Da
   const notChecked: DraftReview["not_checked"] = [];
   const running = runningMissions(records, record.id, now);
 
-  for (const a of standard.aspects) {
-    if (a.code === "S1") {
+  for (const a of aspects) {
+    if (a.code === "S7") {
+      const f = modelFinding(record, text, a);
+      if (f) needs.push(f);
+    } else if (a.code === "S1") {
       if (!delivery) needs.push(finding(a, "code"));
       else if (askDelivery) {
         const p = scoreOf(a.jev!.id);

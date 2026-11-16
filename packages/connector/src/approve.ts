@@ -30,7 +30,23 @@ import { readSteerDelivery, type RuntimeDeps } from "./runtime-steer.js";
 import { adapterOfRoute, readFactoryConfig } from "./steering-adapters.js";
 import { steerAttempts, steerSession, tmuxAdapter, type TmuxLike } from "./steer.js";
 import { contentHash, versionOf } from "./revisions.js";
-import { modelAttributes, routeModel, type ModelRoutingDeps } from "./claude-models.js";
+import {
+  claudeModelConfig,
+  floorOf,
+  floorRefusal,
+  isPermittedModel,
+  JEV_WITHIN_CLAUDE,
+  labelsOf,
+  meetsFloor,
+  modelAttributes,
+  MODEL_NAME,
+  modelsMeetingFloor,
+  routeModel,
+  type ApproverRouting,
+  type LabelSource,
+  type ModelRoutingDeps,
+} from "./claude-models.js";
+import { CRITICALITIES, TASK_TYPES, type Criticality, type TaskType } from "./model-preflight.js";
 import { TRANSCRIPT_RETRY_MS, transcriptStep, type FetchCaptions, type TranscriptIo, type TranscriptReceipt } from "./captions.js";
 import { reviewTranscriptService, settleTranscriptJobs, type TranscriptJobIo } from "./transcript-job.js";
 import { settleTranscriptRequests } from "./transcript-intake.js";
@@ -340,7 +356,48 @@ async function videoOfReview(deps: ApprovalDeps, reviewId: string): Promise<stri
   }
 }
 
-export async function executeApproved(record: ConnectorRecord, approver: MiadiPerson, deps: ApprovalDeps, instructions?: string): Promise<Record<string, unknown>> {
+/** Whether a mission's model is chosen by routing (a model named, or Jev's choice): only then do the approver's model fields apply. */
+export function isClaudeRouted(r: ConnectorRecord): boolean {
+  const b = r.body as Record<string, unknown>;
+  return (r.kind === "run_request" || r.kind === "work_proposal") && ((typeof b.model === "string" && Boolean(b.model)) || b.model_routing === JEV_WITHIN_CLAUDE);
+}
+
+export type ApproverRoutingCheck = { routing?: ApproverRouting } | { refusal: { code: string; message: string; permitted?: string[] } };
+
+/**
+ * The model fields a person sets when approving with changes, checked as a request's are: a model on the permitted
+ * list, a task type and criticality from their lists, and only on a mission whose model is routed on Claude Code
+ * (jgwill/Miadi#1029). Empty fields are no change.
+ */
+export function approverRoutingOf(r: ConnectorRecord, fields: { model?: unknown; task_type?: unknown; criticality?: unknown }, permitted: string[]): ApproverRoutingCheck {
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const model = text(fields.model);
+  const task_type = text(fields.task_type);
+  const criticality = text(fields.criticality);
+  if (!model && !task_type && !criticality) return {};
+  if (!isClaudeRouted(r)) {
+    const provider = String((r.body as Record<string, unknown>).resolved_provider ?? (r.body as Record<string, unknown>).provider ?? "another provider");
+    return { refusal: { code: "model_provider_mismatch", message: `This mission runs on ${provider}, so a Claude Code model, task type or criticality cannot be set for it. Nothing was decided.` } };
+  }
+  if (model && (!MODEL_NAME.test(model) || !isPermittedModel(model, permitted))) {
+    return { refusal: { code: "model_not_permitted", message: `${model} is not a permitted Claude Code model on this host (${permitted.join(", ")}). Nothing was decided.`, permitted } };
+  }
+  if (task_type && !(TASK_TYPES as readonly string[]).includes(task_type)) return { refusal: { code: "invalid_request", message: `${task_type} is not a task type (${TASK_TYPES.join(", ")}). Nothing was decided.` } };
+  if (criticality && !(CRITICALITIES as readonly string[]).includes(criticality)) return { refusal: { code: "invalid_request", message: `${criticality} is not a criticality (${CRITICALITIES.join(", ")}). Nothing was decided.` } };
+  const named = (r.body as Record<string, unknown>).model;
+  if (!model && typeof named === "string" && named) {
+    return { refusal: { code: "labels_take_no_part", message: `This mission names its model (${named}), so a task type or criticality would change nothing. Set the model instead. Nothing was decided.` } };
+  }
+  return { routing: { ...(model ? { model } : {}), ...(task_type ? { task_type: task_type as TaskType } : {}), ...(criticality ? { criticality: criticality as Criticality } : {}) } };
+}
+
+/** The model fields a decision carries, as recorded in its receipt; a rerun runs with them again. */
+const routingOfReceipt = (receipt: Record<string, unknown>): ApproverRouting | undefined => {
+  const c = receipt.routing_changes;
+  return c && typeof c === "object" && Object.keys(c).length ? (c as ApproverRouting) : undefined;
+};
+
+export async function executeApproved(record: ConnectorRecord, approver: MiadiPerson, deps: ApprovalDeps, instructions?: string, approverRouting?: ApproverRouting): Promise<Record<string, unknown>> {
   const f = deps.fetchImpl ?? fetch;
   const b = record.body as Record<string, any>;
   const reviewCall = (method: string, path: string, payload: unknown) => callReview(deps, method, path, payload);
@@ -362,10 +419,11 @@ export async function executeApproved(record: ConnectorRecord, approver: MiadiPe
     }
     // A session already running keeps its model: a named one cannot be honoured, and Jev is not asked (jgwill/Miadi#943).
     const existingSession = record.kind === "run_request" && typeof b.session === "string" && sessions.includes(b.session);
-    if (existingSession && typeof b.model === "string" && b.model) {
-      return { outcome: "failed", message: `No brief was written. Session ${b.session} is already running on its own model, so ${b.model} cannot apply. Run it again once that session has ended, or make a new request with another session name.` };
+    const named = approverRouting?.model ?? (typeof b.model === "string" && b.model ? b.model : null);
+    if (existingSession && named) {
+      return { outcome: "failed", message: `No brief was written. Session ${b.session} is already running on its own model, so ${named} cannot apply. Run it again once that session has ended, or make a new request with another session name.` };
     }
-    const routing = await routeModel(record, { existingSession }, { factoryDir: deps.factoryDir, ...deps.modelRouting });
+    const routing = await routeModel(record, { existingSession, ...(approverRouting ? { approver: approverRouting } : {}), instructions: Boolean(instructions) }, { factoryDir: deps.factoryDir, ...deps.modelRouting });
     if (routing?.source === "unavailable") {
       return { outcome: "failed", model_routing: routing, message: `No brief was written. ${routing.why}, and no other provider stands in for it. Run it again once it is back.` };
     }
@@ -610,6 +668,17 @@ fieldset{border:1px solid var(--line);border-radius:.4rem;margin:1rem 0;padding:
 fieldset legend{float:left;width:100%;padding:0;margin-bottom:.3rem;font-size:.95rem}
 fieldset label{clear:both;display:flex;align-items:flex-start;gap:.5rem;min-height:34px;margin:.45rem 0;font-weight:400}
 input[type=radio]{accent-color:var(--accent);flex:0 0 auto;margin:.3rem 0 0}
+select{width:100%;min-width:0;max-width:100%;min-height:34px;box-sizing:border-box;padding:.4rem .5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg);font:inherit}
+select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.model-fields{margin-top:.6rem}
+.model-fields .pair{display:grid;grid-template-columns:7.5rem minmax(0,22rem);gap:.5rem;align-items:center;margin:.45rem 0}
+.model-fields .pair label{clear:both;margin:0;min-height:0;font-weight:400}
+.model-fields .pair>*{min-width:0}
+.gv{display:grid;grid-template-columns:1rem minmax(0,1fr);gap:.4rem;align-items:start}
+.gv .glyph{margin-top:.3rem}
+.gv.stopped .glyph{color:var(--err,#b00020)}
+.hint{margin:.1rem 0 .4rem;font-size:.9rem}
+@media (max-width:480px){.model-fields .pair{grid-template-columns:minmax(0,1fr);gap:.2rem}}
 .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
 .glyph{margin-top:.25rem;color:var(--muted)}
 .wordsLabel{margin-bottom:.1rem}
@@ -665,6 +734,9 @@ export class ProviderChoiceRequired extends Error {
   }
 }
 
+/** An approval no permitted model can run: the request sets a floor none meets, and the approver named no model (jgwill/Miadi#1028). */
+export class ModelFloorUnmet extends Error {}
+
 /** What a decision answers: the state it left, its receipt, and `replayed` when it repeats a decision already taken. */
 export interface Decided {
   decision: NonNullable<ConnectorRecord["approval_state"]>;
@@ -677,6 +749,7 @@ export interface Decided {
 interface Inflight {
   choice: Decision | "rerun";
   instructions?: string;
+  routing?: ApproverRouting;
   correlation: string;
   started: number;
   promise?: Promise<Decided>;
@@ -702,8 +775,12 @@ export function approvalStateOf(choice: Decision): NonNullable<ConnectorRecord["
   return APPROVAL_OF[choice];
 }
 
-const sameDecision = (a: { choice: string; instructions?: unknown }, b: { choice: string; instructions?: unknown }) =>
-  a.choice === b.choice && String(a.instructions ?? "").trim() === String(b.instructions ?? "").trim();
+const routingKey = (r: unknown) => {
+  const o = (r ?? {}) as Record<string, unknown>;
+  return ["model", "task_type", "criticality"].map((k) => String(o[k] ?? "")).join("|");
+};
+const sameDecision = (a: { choice: string; instructions?: unknown; routing?: unknown }, b: { choice: string; instructions?: unknown; routing?: unknown }) =>
+  a.choice === b.choice && String(a.instructions ?? "").trim() === String(b.instructions ?? "").trim() && routingKey(a.routing) === routingKey(b.routing);
 
 /**
  * Record a person's decision once. The page and the card (or two cards, or a host
@@ -718,15 +795,15 @@ export async function decide(
   person: MiadiPerson,
   choice: Decision,
   deps: ApprovalDeps,
-  opts: { instructions?: string; note?: string; via: string; expectedVersion?: number },
+  opts: { instructions?: string; routing?: ApproverRouting; note?: string; via: string; expectedVersion?: number },
 ): Promise<Decided> {
   // Checked again here, with no await between the check and the claim: the
   // page and the card (or two cards) may decide the same request at once, and
   // a revision may land between reading a version and deciding it (#919).
-  const asked = { choice, instructions: opts.instructions };
+  const asked = { choice, instructions: opts.instructions, routing: opts.routing };
   const inflight = deciding.get(r.id);
   if (inflight) {
-    if (inflight.promise && inflight.choice !== "rerun" && sameDecision({ choice: inflight.choice, instructions: inflight.instructions }, asked)) {
+    if (inflight.promise && inflight.choice !== "rerun" && sameDecision({ choice: inflight.choice, instructions: inflight.instructions, routing: inflight.routing }, asked)) {
       logDecision(deps, { phase: "replay", record: r.id, correlation: inflight.correlation, via: opts.via, choice, while: "recording" });
       return { ...(await inflight.promise), replayed: true };
     }
@@ -741,7 +818,7 @@ export async function decide(
   if (live.approval_state !== "awaiting_approval") {
     const prior = (live.completion_receipt ?? {}) as Record<string, unknown>;
     const priorVersion = typeof prior.version === "number" ? prior.version : 1;
-    if (typeof prior.decision === "string" && sameDecision({ choice: prior.decision, instructions: prior.instructions }, asked) && priorVersion === decidedVersion) {
+    if (typeof prior.decision === "string" && sameDecision({ choice: prior.decision, instructions: prior.instructions, routing: prior.routing_changes }, asked) && priorVersion === decidedVersion) {
       logDecision(deps, { phase: "replay", record: r.id, via: opts.via, choice, while: "recorded", state: live.state });
       return { decision: live.approval_state!, state: live.state, receipt: prior, replayed: true };
     }
@@ -755,6 +832,14 @@ export async function decide(
     if (!authorization.authorized) {
       logDecision(deps, { phase: "provider_choice_required", record: r.id, via: opts.via, choice, provider: authorization.provider });
       throw new ProviderChoiceRequired(authorization);
+    }
+  }
+  // A floor no permitted model meets launches nothing: refused before anything is recorded, so it still awaits a decision (jgwill/Miadi#1028).
+  if (approvalStateOf(choice) === "approved") {
+    const refused = floorRefusal(live, opts.routing, claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelRouting?.modelOf));
+    if (refused) {
+      logDecision(deps, { phase: "model_floor_unmet", record: r.id, via: opts.via, choice });
+      throw new ModelFloorUnmet(refused);
     }
   }
   const entry: Inflight = { ...asked, correlation: randomUUID(), started: Date.now() };
@@ -932,11 +1017,13 @@ export async function rerun(
   try {
     const prior = (live!.completion_receipt ?? {}) as Record<string, unknown>;
     const instructions = typeof prior.instructions === "string" ? prior.instructions : undefined;
+    const routing = routingOfReceipt(prior);
     let receipt: Record<string, unknown> = {
       decided_by: prior.decided_by,
       decided_at: prior.decided_at,
       decision: prior.decision,
       ...(instructions ? { instructions } : {}),
+      ...(routing ? { routing_changes: routing } : {}),
       rerun_by: { person_id: person.id, name: person.name },
       rerun_at: new Date().toISOString(),
       via: opts.via,
@@ -944,7 +1031,7 @@ export async function rerun(
     };
     let state: ConnectorRecord["state"] = "completed";
     try {
-      const outcome = await executeApproved(live!, person, deps, instructions);
+      const outcome = await executeApproved(live!, person, deps, instructions, routing);
       receipt = { ...receipt, ...outcome };
       if (outcome.outcome === "failed") state = "blocked";
       if (outcome.outcome === "queued" || outcome.outcome === "queued_at_runtime") state = "in_progress";
@@ -976,9 +1063,9 @@ async function decideOnce(
   person: MiadiPerson,
   choice: Decision,
   deps: ApprovalDeps,
-  opts: { instructions?: string; note?: string; via: string; correlation: string; started: number },
+  opts: { instructions?: string; routing?: ApproverRouting; note?: string; via: string; correlation: string; started: number },
 ): Promise<Decided> {
-  const { instructions } = opts;
+  const { instructions, routing } = opts;
   const decision = approvalStateOf(choice);
   logDecision(deps, { phase: "start", record: r.id, kind: r.kind, correlation: opts.correlation, via: opts.via, choice, version: versionOf(r) });
   let receipt: Record<string, unknown> = {
@@ -990,6 +1077,8 @@ async function decideOnce(
     content_hash: contentHash(r),
     via: opts.via,
     ...(instructions ? { instructions } : {}),
+    // The model fields the approver set: they take part in the choice, and a rerun runs with them (jgwill/Miadi#1029).
+    ...(routing && Object.keys(routing).length ? { routing_changes: routing } : {}),
     note: opts.note,
     correlation: opts.correlation,
   };
@@ -1012,12 +1101,12 @@ async function decideOnce(
         approval_state: decision,
         state: "in_progress",
         completion_receipt: { ...receipt, outcome: "running", started_at: new Date(opts.started).toISOString() },
-        body: { decision: choice, ...(instructions ? { instructions } : {}) },
+        body: { decision: choice, ...(instructions ? { instructions } : {}), ...(routing && Object.keys(routing).length ? { routing_changes: routing } : {}) },
       });
       logDecision(deps, { phase: "running", record: r.id, correlation: opts.correlation, ms: Date.now() - opts.started });
     }
     try {
-      const outcome = await executeApproved(r, person, deps, instructions);
+      const outcome = await executeApproved(r, person, deps, instructions, routing);
       receipt = { ...receipt, ...outcome };
       if (outcome.outcome === "failed") state = "blocked";
       if (outcome.outcome === "queued" || outcome.outcome === "queued_at_runtime") state = "in_progress";
@@ -1038,7 +1127,7 @@ async function decideOnce(
     state,
     ...(decision === "revision_requested" ? { next_action: `Revise it in place with revise_pending_request (request_id ${r.id}, expected_version ${versionOf(r)}).` } : {}),
     completion_receipt: receipt,
-    body: { decision: choice, ...(instructions ? { instructions } : {}) },
+    body: { decision: choice, ...(instructions ? { instructions } : {}), ...(routing && Object.keys(routing).length ? { routing_changes: routing } : {}) },
   });
   logDecision(deps, {
     phase: "done",
@@ -1057,11 +1146,29 @@ export function isApprovable(r: ConnectorRecord | undefined): r is ConnectorReco
   return Boolean(r && APPROVABLE.has(r.kind));
 }
 
-const modelWords = (b: Record<string, unknown>): string => (typeof b.model === "string" && b.model ? ` on ${b.model}` : b.model_routing ? " on the model Jev chooses" : "");
+/** The model in one clause: a named one, or Jev's choice with the labels it reads and whether each is a default (jgwill/Miadi#1028). */
+function modelWords(b: Record<string, unknown>): string {
+  if (typeof b.model === "string" && b.model) return ` on ${b.model}`;
+  if (!b.model_routing) return "";
+  const t = labelsOf(b);
+  const d = (s: LabelSource) => (s === "default" ? " (the default)" : "");
+  const floor = floorOf(b);
+  return ` on the model Jev chooses for task type ${t.type}${d(t.labels.task_type)} and criticality ${t.criticality}${d(t.labels.criticality)}${floor ? `, at or above ${floor}` : ""}`;
+}
 
 /** What approving a request does, in one sentence, for the card a person decides on. */
-export function consequenceOf(r: ConnectorRecord, authorization?: ProviderAuthorization, records: ConnectorRecord[] = [], steering?: { steerable: boolean; basis: string; reason?: string }): string {
+export function consequenceOf(
+  r: ConnectorRecord,
+  authorization?: ProviderAuthorization,
+  records: ConnectorRecord[] = [],
+  steering?: { steerable: boolean; basis: string; reason?: string },
+  floorUnmet = false,
+): string {
   const b = r.body as Record<string, any>;
+  // A floor no permitted model meets: the first thing read is that approving as requested is refused (jgwill/Miadi#1028).
+  if (floorUnmet && (r.kind === "run_request" || r.kind === "work_proposal")) {
+    return `Approving as requested is refused: no permitted Claude Code model meets the floor this request sets (${String(b.model_floor)}). Approving with your changes runs it on the model you name.`;
+  }
   switch (r.kind) {
     case "run_request":
       return authorization && !authorization.authorized
@@ -1202,18 +1309,28 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
     const choice = (DECISIONS as readonly string[]).includes(String(body.decision)) ? (body.decision as Decision) : "decline";
     const instructions = String(body.instructions ?? "").trim().slice(0, 20000) || undefined;
     const via = String(body.via ?? "approval-page").slice(0, 60);
+    // The model fields take part in the choice; they are a change, so they go with Approve with my changes (jgwill/Miadi#1029).
+    const fieldsCheck = approverRoutingOf(r, { model: body.model, task_type: body.task_type, criticality: body.criticality }, claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelRouting?.modelOf).permitted);
+    // A refused form comes back as it was sent: the words and the fields stay (critic U2).
+    const kept: KeptForm = { instructions, model: body.model, task_type: body.task_type, criticality: body.criticality };
+    if ("refusal" in fieldsCheck && (choice === "approve" || choice === "approve_with_changes")) return void res.status(400).type("html").send(approvePage(deps, r, { token, error: fieldsCheck.refusal.message, kept }));
+    const routing = "routing" in fieldsCheck && choice === "approve_with_changes" ? fieldsCheck.routing : undefined;
+    if ("routing" in fieldsCheck && fieldsCheck.routing && choice === "approve") {
+      return void res.status(400).type("html").send(approvePage(deps, r, { token, error: "A model field changes the request: press Approve with my changes to apply it, or set the fields back to Keep.", kept }));
+    }
     // Only a decision that would be recorded now needs its instructions; a form sent again after it was recorded is answered below (#924).
-    if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && (choice === "approve_with_changes" || choice === "request_revision") && !instructions) {
+    if (r.approval_state === "awaiting_approval" && !isBeingDecided(r.id) && ((choice === "approve_with_changes" && !routing) || choice === "request_revision") && !instructions) {
       return void res
         .status(400)
         .type("html")
-        .send(approvePage(deps, r, { token, error: choice === "request_revision" ? "Say what to revise." : "Write the changes to apply." }));
+        .send(approvePage(deps, r, { token, error: choice === "request_revision" ? "Say what to revise." : "Write the changes to apply, or set a model field.", kept }));
     }
     let decided: Decided;
     try {
       const shown = Number(body.version);
       const running = decide(r, person, choice, deps, {
         instructions,
+        ...(routing ? { routing } : {}),
         note: body.note || undefined,
         via,
         ...(Number.isInteger(shown) && shown >= 1 ? { expectedVersion: shown } : {}),
@@ -1232,6 +1349,7 @@ export function registerApprovalRoutes(app: Express, deps: ApprovalDeps): void {
         return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, chooserToken: requester ? token : undefined, error: error.message }));
       }
       if (error instanceof StaleVersion) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message }));
+      if (error instanceof ModelFloorUnmet) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { token, error: error.message, kept }));
       if (error instanceof AlreadyDecided) return void res.status(409).type("html").send(approvePage(deps, find(r.id)!, { error: error.message }));
       throw error;
     }
@@ -1634,6 +1752,68 @@ ${canAnswer && open.length ? `<p class="muted">Approving as it stands starts the
 </section>`;
 }
 
+const CPU_PATHS = `<path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/>`;
+const SET_BY: Record<LabelSource, string> = { requester: "set by the requester", approver: "set by the approver", default: "the default: the request sets none" };
+
+/** What a refused form keeps, so a person never retypes their instructions or rechooses their fields (jgwill/Miadi#1029, critic U2). */
+interface KeptForm {
+  instructions?: string;
+  model?: string;
+  task_type?: string;
+  criticality?: string;
+}
+
+/**
+ * Which model a mission runs on and what it is chosen from, before the click: the floor and what meets it, the labels
+ * and who set each, that effort is not chosen, and that instructions do not choose the model (jgwill/Miadi#1028, #1029).
+ * Deciding, the fields to change it sit in the same section, inside the form.
+ */
+function modelBlock(r: ConnectorRecord, deps: ApprovalDeps, deciding: boolean, kept: KeptForm = {}): string {
+  if (!isClaudeRouted(r)) return "";
+  const b = r.body as Record<string, unknown>;
+  const config = claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelRouting?.modelOf);
+  const floor = floorOf(b);
+  const meeting = floor ? modelsMeetingFloor(config, floor) : [];
+  const named = typeof b.model === "string" && b.model ? b.model : null;
+  const unmet = Boolean(floor && !meeting.length && !named);
+  const t = labelsOf(b);
+  const valued = (label: string, paths: string, text: string, cls = "") => `<span class="gv${cls}">${glyph(label, paths)}<span>${escapeHtml(text)}</span></span>`;
+  const rows: string[] = [
+    `<dt>Model</dt><dd>${
+      named
+        ? valued("Named", CIRCLE_CHECK_PATHS, `${named}, named by the requester; Jev is not asked`)
+        : unmet
+          ? valued("Refused", TRIANGLE_ALERT_PATHS, "none", " stopped")
+          : valued("Awaiting the decision", DASHED_PATHS, `chosen by Jev when it is approved, among ${(floor ? meeting : config.permitted).join(", ")}`)
+    }</dd>`,
+  ];
+  if (floor) rows.push(`<dt>Floor</dt><dd>${escapeHtml(floor)}, set by the requester${meeting.length ? `; met by ${escapeHtml(meeting.join(", "))}` : ""}</dd>`);
+  if (!named) {
+    rows.push(`<dt>Task type</dt><dd>${escapeHtml(t.type)} (${SET_BY[t.labels.task_type]})</dd>`);
+    rows.push(`<dt>Criticality</dt><dd>${escapeHtml(t.criticality)} (${SET_BY[t.labels.criticality]})</dd>`);
+  }
+  rows.push(`<dt>Effort</dt><dd>not chosen here: the seat starts at Claude Code's own effort setting on the host that opens it</dd>`);
+  const refused = unmet
+    ? `<p class="state stopped">${glyph("Refused", TRIANGLE_ALERT_PATHS)}<span>No permitted model meets the floor (${escapeHtml(floor!)}). Approving as requested is refused; name a model below and press Approve with my changes.</span></p>`
+    : "";
+  const words = deciding
+    ? "What you write under Instructions goes to the agent and does not choose the model. To change the model, set it here and press Approve with my changes."
+    : "What the approver writes as instructions goes to the agent and does not choose the model; only the model fields do.";
+  let fields = "";
+  if (deciding) {
+    const option = (value: string, chosen: string | undefined, note = "") => `<option value="${escapeHtml(value)}"${chosen === value ? " selected" : ""}>${escapeHtml(value + note)}</option>`;
+    const select = (id: string, name: string, label: string, keep: string, values: readonly string[], chosen: string | undefined, noteOf: (v: string) => string = () => "") =>
+      `<div class="pair"><label for="${id}">${label}</label><select id="${id}" name="${name}"><option value="">${escapeHtml(keep)}</option>${values.map((v) => option(v, chosen, noteOf(v))).join("")}</select></div>`;
+    const below = (v: string) => (floor && !meetsFloor(v, floor) ? " (below the floor)" : "");
+    fields = `<div class="model-fields" role="group" aria-label="Change the model">
+${select("m", "model", "Model", named ? `Keep: ${named}` : unmet ? "Choose a model" : "Keep: Jev chooses", config.permitted, kept.model, below)}
+${named ? "" : select("tt", "task_type", "Task type", `Keep: ${t.type}${t.labels.task_type === "default" ? " (default)" : ""}`, TASK_TYPES, kept.task_type)}
+${named ? "" : select("cr", "criticality", "Criticality", `Keep: ${t.criticality}${t.labels.criticality === "default" ? " (default)" : ""}`, CRITICALITIES, kept.criticality)}
+</div>`;
+  }
+  return `<section class="standard" aria-label="The model"><h2>The model</h2>${refused}<dl>${rows.join("")}</dl>${stateLine("Instructions do not choose the model", CPU_PATHS, escapeHtml(words))}${fields}</section>`;
+}
+
 const FILE_PLUS_PATHS = `<path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M14 19h6"/><path d="M17 16v6"/>`;
 
 /**
@@ -1648,13 +1828,15 @@ function effectParagraphs(effect: string): string {
 }
 
 /** The request, and the decision form for a write-tier person (their token carried in the form they just signed into). */
-function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string; chooserToken?: string; error?: string } = {}): string {
+function approvePage(deps: ApprovalDeps, r: ConnectorRecord, o: { token?: string; chooserToken?: string; error?: string; kept?: KeptForm } = {}): string {
   const open = r.approval_state === "awaiting_approval";
   // A decision being recorded offers no buttons: a second click would decide the same request again.
   const actionable = open && !isBeingDecided(r.id);
   // Freshness binds a decision still to come; a decided run shows the authorization it holds (#926 review R1).
   const authorization = r.kind === "run_request" ? authorizeProvider(r, deps.ledger.all(), { requireFresh: open }) : undefined;
   const blocked = Boolean(authorization && !authorization.authorized);
+  // A floor no permitted model meets: Approve and run would be refused, so only Approve with my changes (naming a model) is offered (jgwill/Miadi#1028).
+  const floorUnmetHere = open && Boolean(floorRefusal(r, undefined, claudeModelConfig(deps.factoryDir ?? factoryDir(), deps.modelRouting?.modelOf)));
   // Signed in and able to decide: the decision comes before the record's details, and no line says it waits for someone else.
   const asksSomeone = r.kind === "participant_consent_request";
   const canDecideHere = Boolean(actionable && o.token && !asksSomeone);
@@ -1676,13 +1858,14 @@ ${projectionBlock(projectionOf(r, deps), open ? undefined : r.completion_receipt
 ${canDecideHere ? `<p>You are signed in. Nothing is approved until you press a button below.</p>` : ""}
 ${asksSomeone && open && o.token && deps.consentLink ? consentMailSection(r, deps) : ""}
 ${asksSomeone && open && (o.token || o.chooserToken) && deps.consentLink ? `<p><strong>The link to send ${escapeHtml(String((r.body as Record<string, unknown>).decider_name))}:</strong><br><a href="${escapeHtml(deps.consentLink(r.id))}" rel="noreferrer">${escapeHtml(deps.consentLink(r.id))}</a></p>` : ""}
-${actionable ? effectParagraphs(consequenceOf(r, authorization, current(deps.ledger.all()))) : ""}
+${actionable ? effectParagraphs(consequenceOf(r, authorization, current(deps.ledger.all()), undefined, floorUnmetHere)) : ""}
 ${runSteeringLine(r, authorization?.provider ?? undefined, deps)}
 ${capabilitiesSection(r, deps.config.miadiPublicUrl)}
 ${canDecideHere && r.intention ? `<p><strong>Intention:</strong> ${escapeHtml(r.intention)}</p>` : ""}
 ${authorization ? providerSection(r, authorization, actionable ? o.chooserToken : undefined) : ""}
+${open && o.token && !(canDecideHere && !blocked) ? modelBlock(r, deps, false) : ""}
 ${canDecideHere ? draftReviewSection(r, deps.draftReview?.stored(r), !blocked) : ""}
-${o.error ? `<p class="err" role="alert">${escapeHtml(o.error)}</p>` : ""}
+${o.error ? `<p class="err" role="alert" id="decide">${escapeHtml(o.error)}</p>` : ""}
 ${
   asksSomeone && open && o.token && deps.consentLink && (r.body as Record<string, any>).decider_person_id && !consentMailSent(deps, r.id)
     ? `<form method="post"><input type="hidden" name="person_token" value="${escapeHtml(o.token)}"><div class="row"><button class="primary" type="submit" name="decision" value="send_consent_mail">Send this email</button></div></form>`
@@ -1690,17 +1873,19 @@ ${
 }
 ${
   canDecideHere
-    ? `<form method="post">
+    ? `<form method="post" action="#decide">
 <input type="hidden" name="person_token" value="${escapeHtml(o.token)}">
 <input type="hidden" name="version" value="${versionOf(r)}">
-<label for="i">Instructions (needed to approve with changes or to send back)</label>
-<textarea id="i" name="instructions" rows="4"></textarea>
+<label for="i">Instructions</label>
+<p class="muted hint" id="ih">Needed to send back. To approve with changes, write them or set the model below.</p>
+<textarea id="i" name="instructions" rows="4" aria-describedby="ih">${escapeHtml(o.kept?.instructions ?? "")}</textarea>
+${blocked ? "" : modelBlock(r, deps, true, o.kept)}
 <div class="row">
 ${
   blocked
     ? ""
-    : `<button${r.kind === "run_request" || r.kind === "work_proposal" ? "" : ' class="primary"'} type="submit" name="decision" value="approve">Approve and run</button>
-<button type="submit" name="decision" value="approve_with_changes">Approve with my changes</button>`
+    : `${floorUnmetHere ? "" : `<button${r.kind === "run_request" || r.kind === "work_proposal" ? "" : ' class="primary"'} type="submit" name="decision" value="approve">Approve and run</button>
+`}<button type="submit" name="decision" value="approve_with_changes">Approve with my changes</button>`
 }
 <button type="submit" name="decision" value="request_revision">Send back for revision</button>
 <button type="submit" name="decision" value="decline">Decline</button>

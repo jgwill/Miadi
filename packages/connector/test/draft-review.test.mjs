@@ -223,10 +223,11 @@ test("parseStandard keeps the contract: a pinned model, whole aspects, bars betw
 });
 
 test("a standard in the store can add an aspect Jev checks, with no release", async () => {
-  const added = { code: "S7", name: "a new aspect", requires: "r", why: "w", ask: "a", settled_by: "person", jev: { id: "new_q", instructions: "i", criteria: { true: "t", false: "f" }, fires: "above", bar: 0.5 } };
+  // S7 is checked in code (jgwill/Miadi#1028), as S1, S3 and S6 are, so a new aspect takes the next free code.
+  const added = { code: "S8", name: "a new aspect", requires: "r", why: "w", ask: "a", settled_by: "person", jev: { id: "new_q", instructions: "i", criteria: { true: "t", false: "f" }, fires: "above", bar: 0.5 } };
   const standard = parseStandard(stored({ aspects: [...BUILT_IN_STANDARD.aspects, added] }), 2);
   const r = await reviewDraft({ record: mission({}, { delivery: "./out.md" }), records: [], standard, adapter: fixture({ new_q: 0.9 }), now: NOW });
-  assert.deepEqual(codes(r), ["S7"]);
+  assert.deepEqual(codes(r), ["S8"]);
   assert.equal(r.needs_revision[0].settled_by, "person");
   assert.equal(r.standard.version, 2);
 });

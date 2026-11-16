@@ -2870,7 +2870,7 @@ test("a drafted mission comes back with the standard's open aspects, and revisin
   assert.equal("verdict" in review, false);
   assert.deepEqual(review.standard, { name: "mission-standard", version: 1, source: "built_in", note: "The connector holds no prompt store keys." });
   assert.equal(review.jev.state, "unavailable", "the harness Jev answers only its own scripted questions");
-  assert.deepEqual(review.needs_revision.map((f) => f.aspect), ["S1", "S6"]);
+  assert.deepEqual(review.needs_revision.map((f) => f.aspect), ["S1", "S6", "S7"], "S7: no task_type, so the model would be chosen from a default (jgwill/Miadi#1028)");
   assert.ok(review.not_checked.some((n) => n.aspect === "S2"));
   assert.match(review.next_action, new RegExp(`request_id ${first.id} and expected_version 1`));
 
@@ -2878,12 +2878,12 @@ test("a drafted mission comes back with the standard's open aspects, and revisin
     request_id: first.id,
     expected_version: 1,
     reason: "The person named the place and the issue.",
-    changes: { delivery: "jgwill/Miadi#939", refs: ["jgwill/Miadi#939"], person_words: "put it on the issue" },
+    changes: { delivery: "jgwill/Miadi#939", refs: ["jgwill/Miadi#939"], person_words: "put it on the issue", task_type: "implementation" },
   });
   assert.equal(revised.version, 2);
   assert.deepEqual(revised.draft_review.needs_revision, []);
   assert.equal(revised.draft_review.round, 2);
-  assert.deepEqual(revised.revised.changed.sort(), ["delivery", "person_words", "refs"]);
+  assert.deepEqual(revised.revised.changed.sort(), ["delivery", "person_words", "refs", "task_type"]);
 
   const again = await ask(READER, "get_run_result", { record_id: first.id });
   assert.deepEqual(again.draft_review, revised.draft_review);
@@ -2901,10 +2901,10 @@ test("a drafted mission comes back with the standard's open aspects, and revisin
 
   // Asking again under the same key answers from the stored report.
   const key = "standard-walk-2";
-  const once = await ask(READER, "propose_work", { title: "A proposal", desired_outcome: "A page exists.", circle: "engineering", refs: ["miadi-chronicle://564"], idempotency_key: key, delivery: "the usual place" });
+  const once = await ask(READER, "propose_work", { title: "A proposal", desired_outcome: "A page exists.", circle: "engineering", refs: ["miadi-chronicle://564"], idempotency_key: key, delivery: "the usual place", task_type: "implementation" });
   assert.deepEqual(once.draft_review.needs_revision, []);
   assert.ok(once.draft_review.not_checked.some((n) => n.aspect === "S1"), "with no answer from Jev, code cannot vouch for this delivery and the report says so");
-  const twice = await ask(READER, "propose_work", { title: "A proposal", desired_outcome: "A page exists.", circle: "engineering", refs: ["miadi-chronicle://564"], idempotency_key: key, delivery: "the usual place" });
+  const twice = await ask(READER, "propose_work", { title: "A proposal", desired_outcome: "A page exists.", circle: "engineering", refs: ["miadi-chronicle://564"], idempotency_key: key, delivery: "the usual place", task_type: "implementation" });
   assert.equal(twice.id, once.id);
   assert.deepEqual(twice.draft_review, once.draft_review);
 });
@@ -3268,7 +3268,10 @@ test("1028: when no permitted model meets the floor, the page says so before the
   writeFileSync(join(factory, "factory.json"), JSON.stringify({ claudeModels: ["sonnet", "haiku"] }));
   try {
     const r = await call(READER, "propose_work", { title: "1028 floor out of reach", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS, model_floor: "opus" });
-    assert.match(await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text(), /No permitted model meets it/);
+    const unmetPage = await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text();
+    assert.match(unmetPage, /Approving as requested is refused: no permitted Claude Code model meets the floor/, "the first thing read");
+    assert.match(unmetPage, /No permitted model meets the floor \(opus\)/);
+    assert.doesNotMatch(unmetPage, /value="approve">Approve and run/, "only Approve with my changes is offered");
     jevFixture.sent.length = 0;
     const res = await approve943(r);
     assert.equal(res.status, 409);
@@ -3331,8 +3334,11 @@ test("1029: approved with changes 'judgment-critical, run on fable': the instruc
   assert.equal(invented.status, 400);
   assert.match(await invented.text(), /not a permitted Claude Code model/);
   assert.deepEqual(briefsFor(other.data.id), []);
-  const plain = await approvalPost(other.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1", model: "fable" });
+  const plain = await approvalPost(other.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1", model: "fable", instructions: "Keep these words." });
   assert.equal(plain.status, 400, "a field changes the request: it goes with Approve with my changes");
+  const kept = await plain.text();
+  assert.match(kept, /Keep these words\.<\/textarea>/, "a refused form keeps what the person wrote");
+  assert.match(kept, /<option value="fable" selected>/, "and what they chose");
   assert.deepEqual(briefsFor(other.data.id), []);
 });
 

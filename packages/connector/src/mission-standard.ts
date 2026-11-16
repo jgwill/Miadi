@@ -59,6 +59,20 @@ export interface MissionStandard {
   preferences: Record<string, string[]>;
 }
 
+/**
+ * What the model of a mission is chosen from (jgwill/Miadi#1028). Checked in code, so it runs while the
+ * prompt store's standard has no S7: a store standard that has one replaces its words.
+ */
+export const MODEL_ASPECT: StandardAspect = {
+  code: "S7",
+  name: "the model the mission needs",
+  requires: "A mission whose model Jev chooses says its task_type, and sets model_floor when its words set a floor or name a model.",
+  why: "Jev reads only the task type and criticality, never the words. A missing task type is chosen as implementation, which goes to Sonnet, and a floor written only in the text never reaches the choice.",
+  ask: "What kind of task is this, and what is the weakest model it may run on?",
+  fix: "Set task_type and criticality, and model_floor when the words set a floor (or model when the person named one).",
+  settled_by: "drafter",
+};
+
 export const BUILT_IN_STANDARD: MissionStandard = {
   name: STANDARD_NAME,
   version: 1,
@@ -143,6 +157,7 @@ export const BUILT_IN_STANDARD: MissionStandard = {
       fix: "Name them in refs and primary_issue.",
       settled_by: "drafter",
     },
+    MODEL_ASPECT,
   ],
 };
 
