@@ -7,13 +7,17 @@ import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
-import { ArrowDown, ArrowLeft, ArrowUp, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, WrapText, X, type LucideIcon } from "lucide-react"
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleX, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
 import type { InspectorView } from "@/lib/tide-view-url"
 import { useTideIdentity } from "./use-tide-identity"
 import { isAgentBusy, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
+import { sessionFrame, type FrameAgent } from "@/lib/tide-session-frame"
+import { steerMax } from "@/lib/tide-steer-message"
+import { mountedPath } from "@/lib/public-mount"
+import { SessionFrameStrip, SESSION_FRAME_CSS } from "./session-frame"
 
 /**
  * Inspector CSS, injected ONCE by app/tide/page.tsx alongside PANE_CARD_CSS.
@@ -97,6 +101,20 @@ export const PANE_INSPECTOR_CSS = `
 .tide-dlg__agent { color: #d0d0d0; white-space: pre-wrap; word-break: break-word; }
 .tide-dlg__tools { color: #6c6c6c; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tide-dlg__note summary { color: #8a8a8a; font-size: 11px; cursor: pointer; }
+/* Verbatim: each tool call with its whole input and result (jgwill/Miadi#1031). */
+.tide-dlg__call { border-left: 2px solid #2f2f2f; padding: 2px 0 2px 10px; font-size: 11px; }
+.tide-dlg__call-head { color: #959595; font-family: monospace; }
+.tide-dlg__call-head[data-pending] { color: #d4a843; }
+.tide-dlg__call-head[data-error] { color: #ff7b72; }
+.tide-dlg__call pre { margin: 4px 0 0; font-family: monospace; font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: #c8c8c8; }
+.tide-dlg__call pre:last-child { color: #b0b0b0; }
+.tide-steer-wrap { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
+.tide-steer-wrap .tide-steer-input { flex: 1 1 auto; min-width: 0; }
+/* The count is a line of its own over the box, never over the text typed (critic U3), and
+   stays while the keyboard is up. */
+.tide-steer-count { display: flex; align-items: center; justify-content: flex-end; gap: 5px; font-family: monospace; font-size: 11px; color: #959595; }
+.tide-steer-count[data-over] { color: #ff7b72; font-size: 12px; }
+.tide-dlg__label { display: block; margin-top: 4px; font-family: monospace; font-size: 10px; letter-spacing: .06em; color: #959595; }
 .tide-dlg__note div { color: #a0a0a0; white-space: pre-wrap; word-break: break-word; margin-top: 6px; }
 /* Sent, agent working, answered, an error: one line over the top of the
    conversation. It takes no room, so nothing under it moves when it comes and goes. */
@@ -113,6 +131,7 @@ export const PANE_INSPECTOR_CSS = `
 /* The text and Send side by side, as every chat input has them. */
 .tide-composer__row--main { align-items: flex-end; flex-wrap: nowrap; gap: 8px; }
 .tide-composer__row--main .tide-steer-input { flex: 1 1 auto; min-width: 0; }
+${SESSION_FRAME_CSS}
 .tide-composer__spacer { flex: 1; }
 .tide-enter { flex-shrink: 0; height: 28px; padding: 0 9px; background: none; border: 1px solid #333; color: #8a8a8a; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; white-space: nowrap; }
 .tide-enter[aria-pressed="true"] { border-color: #d4a84380; color: #d4a843; background: #d4a84314; }
@@ -247,12 +266,23 @@ const PEEK_LINES = 150
 const LIVE_PEEK_MS = 3000
 /** The dialogue costs a transcript parse, so it is read again less often. */
 const LIVE_DIALOGUE_MS = 6000
+/** The verbatim reading carries every tool result (700 KB for a 90-entry session, 2026-11-16), so it is read again less often still. */
+const LIVE_VERBATIM_MS = 15000
+/** A pane whose agent is not known yet (a session still starting) is asked again this often, for this long (jgwill/Miadi#1031). */
+const DIALOGUE_RETRY_MS = 5000
+const DIALOGUE_WAIT_MS = 3 * 60_000
+/** The runtime's reasons that mean "not yet" rather than "never": no agent registered yet, no transcript written yet. */
+const DIALOGUE_NOT_YET = /no agent session is known|no transcript found/
+/** The composer shows the count from here on. */
+const COUNT_FROM = 1000
 
 const peekText = (p: PeekData | HerdrPeekData | null) =>
   !p ? null : "multiplexer" in p ? p.text : p.content
 const dialogueMark = (d: DialogueData | null) => {
   const last = d?.entries[d.entries.length - 1]
-  return d ? `${d.total}:${d.entries.length}:${last?.at ?? ""}:${last?.text.length ?? 0}` : null
+  // A call's result arrives without a new entry, so the last entry's calls are part of the mark.
+  const calls = (last?.tools ?? []).map(t => `${t.pending ? "p" : "d"}${t.result?.length ?? 0}`).join(",")
+  return d ? `${d.total}:${d.entries.length}:${last?.at ?? ""}:${last?.text.length ?? 0}:${calls}:${d.agent?.status ?? ""}` : null
 }
 
 /** herdr peek wire shape — has NO `resolved`/`content`; the text lives in `text`/`lines`. */
@@ -269,10 +299,11 @@ interface DialogueEntry {
   kind: string
   text: string
   at: string
-  tools?: { name: string; brief: string }[]
+  /** `pending`: no result yet. `input` and `result` only in the verbatim reading (jgwill/Miadi#1031). */
+  tools?: { name: string; brief: string; pending?: boolean; input?: string; result?: string; is_error?: boolean }[]
 }
 interface DialogueData {
-  agent: { name?: string; state?: string } | null
+  agent: FrameAgent | null
   total: number
   entries: DialogueEntry[]
   error: string | null
@@ -291,10 +322,30 @@ const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true } as const
  * show this: a Claude TUI draws on the alternate screen, so tmux keeps one
  * screenful of it however many lines are asked for.
  */
-function DialogueView({ entries }: { entries: DialogueEntry[] }) {
+function DialogueView({ entries, verbatim = false }: { entries: DialogueEntry[]; verbatim?: boolean }) {
   return (
     <div className="tide-dlg">
       {entries.map((e, i) => {
+        if (e.role === "tools" && verbatim) {
+          return (
+            <div key={i} className="tide-dlg" style={{ gap: 6 }}>
+              {(e.tools ?? []).map((t, j) => (
+                <div key={j} className="tide-dlg__call" title={e.at}>
+                  <div className="tide-dlg__call-head" data-pending={t.pending ? "" : undefined} data-error={t.is_error ? "" : undefined}>
+                    {t.pending
+                      ? <CircleDashed size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />
+                      : t.is_error
+                        ? <CircleX size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />
+                        : <CircleCheck size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />}
+                    {t.name}{t.brief ? `: ${t.brief}` : ""}{t.pending ? " · no result yet" : t.is_error ? " · error" : ""}
+                  </div>
+                  {t.input && <><span className="tide-dlg__label">input</span><pre>{t.input}</pre></>}
+                  {typeof t.result === "string" && <><span className="tide-dlg__label">result</span><pre>{t.result || "(empty)"}</pre></>}
+                </div>
+              ))}
+            </div>
+          )
+        }
         if (e.role === "human") {
           return (
             <div key={i} className="tide-dlg__human" title={e.at}>
@@ -397,31 +448,62 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const [dialogue, setDialogue] = useState<DialogueData | null>(null)
   const [dialogueLoading, setDialogueLoading] = useState(false)
   const [dialogueError, setDialogueError] = useState<string | null>(null)
+  // Every tool call's whole input and result, read on demand: the verbatim reading (jgwill/Miadi#1031).
+  const [verbatim, setVerbatim] = useState(false)
+  // Why the verbatim reading was turned back off (a runtime older than ironsilk 0.9.81).
+  const [verbatimError, setVerbatimError] = useState<string | null>(null)
+  const transcriptUrl = `/api/tide/transcript?pane=${paneParam}${verbatim ? "&verbatim=1" : ""}`
+  // Read through a ref so loadDialogue keeps one identity: the pane-change effect below
+  // depends on it, and a new identity there would reset the inspector on every toggle.
+  const transcriptUrlRef = useRef(transcriptUrl)
+  transcriptUrlRef.current = transcriptUrl
+  // The view went to the screen because no dialogue was found, not because the person chose it:
+  // when the dialogue appears (an agent that was still starting) the view goes back to it.
+  const autoScreen = useRef(false)
   const dialogueSeq = useRef(0)
   const loadDialogue = useCallback(async (quiet = false) => {
     if (isHerdr) return
     const seq = ++dialogueSeq.current
     if (!quiet) { setDialogueLoading(true); setDialogueError(null) }
     try {
-      const r = await fetch(`/api/tide/transcript?pane=${paneParam}`)
+      const r = await fetch(transcriptUrlRef.current)
       const data = await r.json().catch(() => null)
       if (seq !== dialogueSeq.current) return
       if (r.status === 404 && data?.error) {
-        // No agent conversation in this pane: the screen is the whole story.
+        // No agent conversation in this pane yet: the screen is the whole story for now.
         setDialogue(null)
         setDialogueError(data.error)
-        setView("screen")
+        setView(v => {
+          if (v === "dialogue") autoScreen.current = true
+          return "screen"
+        })
         return
       }
       if (!r.ok || !data || data.error) throw new Error(data?.error ?? `transcript failed (${r.status})`)
       setDialogue(data)
       setDialogueError(null)
+      if (autoScreen.current) {
+        autoScreen.current = false
+        setView("dialogue")
+      }
     } catch (e) {
-      if (seq === dialogueSeq.current && !quiet) setDialogueError(e instanceof Error ? e.message : "transcript failed")
+      const msg = e instanceof Error ? e.message : "transcript failed"
+      if (seq === dialogueSeq.current && !quiet && transcriptUrlRef.current.includes("verbatim=1")) {
+        // The dialogue already shown stays; the reading goes back to the briefed one and says why.
+        setVerbatim(false)
+        setVerbatimError(msg)
+      } else if (seq === dialogueSeq.current && !quiet) setDialogueError(msg)
     } finally {
       if (seq === dialogueSeq.current) setDialogueLoading(false)
     }
-  }, [isHerdr, paneParam])
+  }, [isHerdr])
+  // Turning the verbatim reading on or off reads the dialogue again at once.
+  const verbatimShown = useRef(verbatim)
+  useEffect(() => {
+    if (verbatimShown.current === verbatim) return
+    verbatimShown.current = verbatim
+    void loadDialogue()
+  }, [verbatim, loadDialogue])
 
   // Stick-to-bottom. A terminal's newest line is the one you came for, and the
   // container used to open scrolled to the OLDEST of forty. It follows the tail
@@ -639,16 +721,43 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
       if (document.visibilityState === "visible") {
-        const r = await fetch(`/api/tide/transcript?pane=${paneParam}`).catch(() => null)
+        const r = await fetch(transcriptUrl).catch(() => null)
         const data = r?.ok ? await r.json().catch(() => null) : null
         if (cancelled) return
         if (data && !data.error) setDialogue(prev => (dialogueMark(prev) === dialogueMark(data) ? prev : data))
       }
-      if (!cancelled) timer = setTimeout(tick, LIVE_DIALOGUE_MS)
+      if (!cancelled) timer = setTimeout(tick, verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
     }
-    timer = setTimeout(tick, LIVE_DIALOGUE_MS)
+    timer = setTimeout(tick, verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [following, annotating, view, isHerdr, paneParam])
+  }, [following, annotating, view, isHerdr, transcriptUrl, verbatim])
+  // A session still starting has no agent or no transcript yet: ask again every
+  // DIALOGUE_RETRY_MS, whatever the view, until the dialogue comes or
+  // DIALOGUE_WAIT_MS pass. Before this the first 404 put the pane on its screen for
+  // good, and a session opened from New session never showed its dialogue (jgwill/Miadi#1031).
+  const dialogueWaits = !isHerdr && !dialogue && !!dialogueError && DIALOGUE_NOT_YET.test(dialogueError)
+  const [waitingSince, setWaitingSince] = useState<number | null>(null)
+  // "since 4 min" moves on its own while the panel is open.
+  const [frameNow, setFrameNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setFrameNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    if (!dialogueWaits) { setWaitingSince(null); return }
+    const started = Date.now()
+    setWaitingSince(started)
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    const tick = async () => {
+      if (cancelled) return
+      if (document.visibilityState === "visible") await loadDialogue(true)
+      if (!cancelled && Date.now() - started < DIALOGUE_WAIT_MS) timer = setTimeout(tick, DIALOGUE_RETRY_MS)
+      else if (!cancelled) setWaitingSince(null)
+    }
+    timer = setTimeout(tick, DIALOGUE_RETRY_MS)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [dialogueWaits, loadDialogue])
   // Back from annotating, the conversation is read at once instead of at the next poll.
   const wasAnnotating = useRef(false)
   useEffect(() => {
@@ -676,6 +785,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     stickToBottom.current = true
     setDialogue(null)
     setDialogueError(null)
+    autoScreen.current = false
     setView(isHerdr ? "screen" : "dialogue")
     loadPeek()
     loadDialogue()
@@ -804,7 +914,24 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // A phone's placeholder fits one line: the bar already names the pane.
   const placeholder = keyboard ? `Message ${displayTitle ?? displayId}…  Enter sends · Shift+Enter adds a line` : "Message…"
   const reading = peekLoading || dialogueLoading
-  const readAgain = () => { loadPeek(); if (view === "dialogue") loadDialogue() }
+  const readAgain = () => { loadPeek(); if (view === "dialogue" || dialogueError) loadDialogue() }
+  // The frame reads the dialogue when there is one, else the agent the pane list knew;
+  // the screen's spinner says "working" for an agent whose status is unknown.
+  const screenText = tmuxPeek?.content ?? ""
+  const listedAgent = target.kind === "tmux" ? target.pane.agent ?? null : null
+  // Nothing is said before something is known: a pane the list has no agent for, whose first
+  // read is still out, is not yet "no agent".
+  const frame = isHerdr || (!dialogue && !dialogueError && !listedAgent)
+    ? null
+    : sessionFrame({
+        agent: dialogue?.agent ?? listedAgent,
+        entries: dialogue?.entries ?? [],
+        error: dialogue ? null : dialogueError,
+        screenBusy: screenText ? isAgentBusy(screenText) : false,
+      })
+  // The count shows near the cap, and the cap is the steer route's (lib/tide-steer-message.ts).
+  const cap = steerMax(isHerdr ? "herdr" : "tmux")
+  const overCap = message.length > cap
   // While the agent works the toast counts the seconds; an error still comes first.
   const busy = follow && isFollowing(follow)
     ? `${follow.phase === "working" ? "agent working" : "waiting for the agent"} · ${Math.max(0, Math.round((followNow - follow.startedAt) / 1000))}s`
@@ -877,9 +1004,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                     type="button"
                     className="tide-pop__item"
                     aria-pressed={view === "dialogue"}
-                    disabled={!dialogue && !!dialogueError && !dialogueLoading}
-                    title={dialogueError ?? "The whole conversation, read from the agent's transcript"}
-                    onClick={() => { stickToBottom.current = true; setView("dialogue"); if (!dialogue) loadDialogue(); close() }}
+                    title={dialogueError ? `${dialogueError} · ask again` : "The whole conversation, read from the agent's transcript"}
+                    onClick={() => { stickToBottom.current = true; autoScreen.current = false; setView("dialogue"); if (!dialogue) loadDialogue(); close() }}
                   >
                     <MessagesSquare size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />dialogue
                   </button>
@@ -893,6 +1019,20 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                     <Monitor size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />screen
                   </button>
                 </div>
+              )}
+              {!isHerdr && view === "dialogue" && (
+                <button
+                  type="button"
+                  className="tide-pop__item miadi-press"
+                  aria-pressed={verbatim}
+                  title={verbatim ? "Each tool call shows its whole input and result" : "Each tool call shows one line; turn on to read its whole input and result"}
+                  onClick={() => { setVerbatimError(null); setVerbatim(v => !v) }}
+                >
+                  {verbatim
+                    ? <ToggleRight size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />
+                    : <ToggleLeft size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />}
+                  tool inputs and results: {verbatim ? "shown" : "hidden"}
+                </button>
               )}
               {view === "screen" && (
                 <button
@@ -908,6 +1048,28 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               <button type="button" className="tide-pop__item" disabled={reading} onClick={() => { readAgain(); close() }}>
                 <RotateCw size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />read the pane again
               </button>
+              {target.kind === "tmux" && (
+                <>
+                  {/* The text door: the frame, then every entry with each call's input and result,
+                      as plain text an agent reads with this sign-in (jgwill/Miadi#1031). */}
+                  <div className="tide-pop__label">read as text</div>
+                  <a
+                    className="tide-pop__item miadi-press"
+                    href={mountedPath(`/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text`)}
+                    target="_blank"
+                    rel="noopener"
+                    title="The whole session as plain text: its state, every message, every tool input and result"
+                    onClick={() => close()}
+                  >
+                    <ArrowUpRight size={13} strokeWidth={1.9} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />open the session as text
+                  </a>
+                  <CopyChip
+                    label="text address"
+                    value={typeof window === "undefined" ? `/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text` : new URL(mountedPath(`/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text`), window.location.href).href}
+                    title="Copy the address of the session as text, for an agent that reads it"
+                  />
+                </>
+              )}
               <div className="tide-pop__label">copy</div>
               {target.kind === "tmux" && (
                 <>
@@ -963,11 +1125,21 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       </div>
 
       <div className="tide-inspector__body">
+        {/* What a reader needs before the conversation: the session's state, what it
+            does, what it waits on, its last question (jgwill/Miadi#1031). */}
+        {frame && !annotating && (
+          <SessionFrameStrip
+            frame={frame}
+            now={frameNow}
+            retrying={waitingSince !== null ? `no dialogue yet · asking again every ${DIALOGUE_RETRY_MS / 1000} s` : null}
+          />
+        )}
         {/* Conversation: the agent's dialogue or the pane's screen. Hidden, not
             removed, while annotating, so its scroll position is kept. */}
         <div hidden={annotating} className="tide-conv">
           {peekError && <div className="tide-alert">{peekError}</div>}
           {view === "dialogue" && dialogueError && !dialogue && <div className="tide-alert">{dialogueError}</div>}
+          {view === "dialogue" && verbatimError && <div className="tide-alert">Tool inputs and results could not be read: {verbatimError}</div>}
 
           {/* One ref for both shapes: exactly one of these ever renders, so the
               tail-following effect above always has the live container. */}
@@ -985,7 +1157,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   : `${dialogue.total} entries`}
                 {dialogue.agent?.state && dialogue.agent.state !== "running" ? ` · agent ${dialogue.agent.state}` : ""}
               </div>
-              <DialogueView entries={dialogue.entries} />
+              {/* The verbatim layout only once the verbatim reading has arrived: before it the calls
+                  would show as blocks with nothing in them. */}
+              <DialogueView entries={dialogue.entries} verbatim={verbatim && dialogue.entries.some(e => e.tools?.some(t => t.input !== undefined))} />
             </div>
           )}
 
@@ -1048,8 +1222,17 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           agent's question, annotate and ⋯. While the keyboard is up on a phone
           that row steps aside (jgwill/Miadi#838). */}
       <div className="tide-composer">
+        {!annotating && message.length >= COUNT_FROM && (
+          <div id="tide-steer-count" className="tide-steer-count" data-over={overCap ? "" : undefined}>
+            {overCap && <TriangleAlert size={13} strokeWidth={2} aria-hidden style={{ flex: "0 0 auto" }} />}
+            {/* Said once, when it becomes true; the count itself is not read on every key (critic U10). */}
+            {overCap && <span role="alert">too long to send, {(message.length - cap).toLocaleString("en-US")} over ·</span>}
+            <span>{message.length.toLocaleString("en-US")} / {cap.toLocaleString("en-US")}</span>
+          </div>
+        )}
         {!annotating && (
           <div className="tide-composer__row tide-composer__row--main">
+            <span className="tide-steer-wrap">
             <textarea
               ref={steerInputRef}
               value={message}
@@ -1063,18 +1246,20 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               }}
               placeholder={placeholder}
               aria-label={`Message to ${displayTitle ?? displayId}`}
+              aria-describedby={message.length >= COUNT_FROM ? "tide-steer-count" : undefined}
               rows={1}
               className="tide-steer-input"
             />
+            </span>
             <button
               type="button"
               // Keep the field focused: on a phone a send that blurs it drops the keyboard mid-conversation.
               onMouseDown={e => e.preventDefault()}
               onClick={sendSteer}
-              disabled={steerLoading || !message.trim()}
+              disabled={steerLoading || !message.trim() || overCap}
               className="tide-send tide-inspector__tap"
-              data-ready={message.trim() ? "yes" : "no"}
-              title={submitEnter ? "Send the text, then press Enter" : "Type the text into the pane without Enter"}
+              data-ready={message.trim() && !overCap ? "yes" : "no"}
+              title={overCap ? `Too long to send: ${(message.length - cap).toLocaleString("en-US")} characters over the ${cap.toLocaleString("en-US")} a pane takes` : submitEnter ? "Send the text, then press Enter" : "Type the text into the pane without Enter"}
               aria-label={submitEnter ? "Send and press Enter" : "Send without Enter"}
             >
               {steerLoading ? <LoaderCircle size={16} aria-hidden className="tide-spin" /> : <Send size={16} aria-hidden />}

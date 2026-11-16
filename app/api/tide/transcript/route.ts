@@ -40,6 +40,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(data, { status })
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide operator transcript failed"
+    // A runtime older than ironsilk 0.9.81 has no --verbatim: say which version reads it.
+    if (verbatim && /No such option '--verbatim'/.test(msg)) {
+      return NextResponse.json(
+        { error: "the tide runtime on this host is older than ironsilk 0.9.81, which the verbatim reading needs", kind: "runtime_too_old" },
+        { status: 501 },
+      )
+    }
     return NextResponse.json({ error: msg, kind: (err as { kind?: string } | null)?.kind ?? "unknown" }, { status: 500 })
   }
 }

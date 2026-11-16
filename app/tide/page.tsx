@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { AlarmClock, AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, type LucideIcon } from "lucide-react"
+import { AlarmClock, AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, TriangleAlert, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
@@ -46,6 +46,12 @@ const TIDE_PAGE_CSS = `
 .tide-head__ts { font-family: monospace; font-size: 11px; color: #959595; }
 .tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid #404040; color: #d0d0d0; border-radius: 8px; cursor: pointer; }
 .tide-head__refresh:disabled { cursor: default; }
+.tide-panel-fault { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0 16px; padding: 14px 16px; border: 1px solid #5a1a1a; border-radius: 10px; background: #221515; color: #f0d8d4; font-size: 13px; line-height: 1.55; }
+.tide-panel-fault__why { margin-top: 4px; font-family: monospace; font-size: 12px; color: #ff7b72; overflow-wrap: anywhere; }
+.tide-panel-fault__how { margin-top: 4px; font-size: 12px; color: #d0d0d0; }
+.tide-panel-fault > div { flex: 1 1 auto; }
+/* A square that a narrow row cannot squeeze (critic U6). */
+.tide-fault-reread { flex: 0 0 auto; width: 34px !important; height: 34px !important; margin-left: auto; }
 .tide-head__spin { animation: tide-head-spin 1s linear infinite; }
 @keyframes tide-head-spin { to { transform: rotate(360deg) } }
 .tide-head__glyphs { display: inline-flex; align-items: center; }
@@ -306,16 +312,37 @@ type TideFetchResult<T> =
  * alongside the fault so a caller with a contract for a non-2xx — the herdr
  * route's documented 503 carrying `available: false` — can still honour it.
  */
-async function tideFetch<T>(url: string, init?: RequestInit): Promise<TideFetchResult<T>> {
+/**
+ * Every tide read gives up after this long. A read with no end left the page loading and the
+ * refresh button disabled for good, which reads as an empty cockpit (jgwill/Miadi#1031).
+ */
+const TIDE_FETCH_TIMEOUT_MS = 25_000
+/** The pane list is read again this often while the page is in view (jgwill/Miadi#1031). */
+const LIVE_CONTEXT_MS = 30_000
+
+/** The gateway statuses: the server behind the cockpit did not answer, whatever the route. */
+const GATEWAY_STATUS: Record<number, string> = { 502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout" }
+
+async function tideFetch<T>(url: string, init?: RequestInit, timeoutMs = TIDE_FETCH_TIMEOUT_MS): Promise<TideFetchResult<T>> {
   let res: Response
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), timeoutMs)
   try {
-    res = await fetch(url, init)
+    res = await fetch(url, { cache: "no-store", ...init, signal: abort.signal })
   } catch (e) {
+    clearTimeout(timer)
+    if (abort.signal.aborted) {
+      return {
+        ok: false, body: null, kind: "network", status: null,
+        message: `${url} did not answer in ${Math.round(timeoutMs / 1000)} s: the server or the tide runtime behind it is stuck`,
+      }
+    }
     return {
       ok: false, body: null, kind: "network", status: null,
       message: `could not reach the portal — ${e instanceof Error ? e.message : "network error"}`,
     }
   }
+  clearTimeout(timer)
   let body: unknown = null
   try { body = await res.json() } catch { body = null }
   const serverMsg =
@@ -327,6 +354,14 @@ async function tideFetch<T>(url: string, init?: RequestInit): Promise<TideFetchR
     return {
       ok: false, body, kind: "auth", status: res.status,
       message: "locked — this cockpit needs an operator credential",
+    }
+  }
+  if (GATEWAY_STATUS[res.status]) {
+    // What a tunnel or proxy answers when the server behind it is down or restarting
+    // (2026-11-14: /admin answered "502: Bad gateway" while the panes stayed empty).
+    return {
+      ok: false, body, kind: "server", status: res.status,
+      message: `${url} answered ${res.status} ${GATEWAY_STATUS[res.status]}: the server behind the cockpit is down or restarting. This is a fault, not an empty list.`,
     }
   }
   if (!res.ok) {
@@ -978,9 +1013,15 @@ export default function TideLivePage() {
     return () => watch.disconnect()
   }, [])
 
-  const loadContext = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  // One read at a time: the live refresh below skips a turn while a read is still out.
+  const contextInFlight = useRef(false)
+  const loadContext = useCallback(async (quiet = false) => {
+    if (quiet && contextInFlight.current) return
+    contextInFlight.current = true
+    if (!quiet) {
+      setLoading(true)
+      setError(null)
+    }
     // Health and context refresh together: the operator always sees which
     // transport served this snapshot. Health never blocks the context view.
     tideFetch<HealthData>("/api/tide/health").then(r => {
@@ -1032,14 +1073,34 @@ export default function TideLivePage() {
     const r = await tideFetch<ContextSnapshot>("/api/tide/context")
     if (r.ok && isContextSnapshot(r.data)) {
       setSnapshots(prev => ({ current: r.data, previous: prev.current }))
+      setError(null)
     } else {
-      setSnapshots(prev => ({ current: null, previous: prev.current }))
+      // The last list read stays on screen with its time, and the fault is said over it.
+      // Emptying it made a failed refresh look like a host with no panes (jgwill/Miadi#1031).
       setError(r.ok ? "the context route answered an unrecognised shape" : r.message)
     }
+    contextInFlight.current = false
     setLoading(false)
   }, [loadTeams])
 
   useEffect(() => { loadContext() }, [loadContext])
+
+  // Live: the list is read again every LIVE_CONTEXT_MS while the page is in view, at once when
+  // it comes back into view, and when the browser brings the page back from its history cache.
+  useEffect(() => {
+    document.documentElement.dataset.tideReady = "1"
+    const again = () => { if (document.visibilityState === "visible") void loadContext(true) }
+    const timer = setInterval(again, LIVE_CONTEXT_MS)
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) void loadContext() }
+    document.addEventListener("visibilitychange", again)
+    window.addEventListener("pageshow", onShow)
+    return () => {
+      delete document.documentElement.dataset.tideReady
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", again)
+      window.removeEventListener("pageshow", onShow)
+    }
+  }, [loadContext])
 
   // Titles are grafted AFTER drift is computed: drift compares cwd/domain/pid,
   // and a pane that merely learned its own name has not moved.
@@ -1187,9 +1248,23 @@ export default function TideLivePage() {
 
       {openSeat && <CompanionOpener seat={openSeat} />}
 
-      {error && (
-        <div className="tide-banner" style={{ background: "#2a1a1a", border: "1px solid #5a1a1a", color: "#ef4444" }}>
-          {error}
+      {error && snapshot && (
+        <div className="tide-banner" role="alert" style={{ background: "#2a1a1a", border: "1px solid #5a1a1a", color: "#ff7b72", display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <TriangleAlert size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 2 }} />
+          <span style={{ flex: "1 1 auto", minWidth: 0 }}>
+            The last refresh failed: {error} The panes below are the list read at{" "}
+            {new Date(snapshot.timestamp).toLocaleTimeString()}.
+          </span>
+          <button
+            type="button"
+            onClick={() => void loadContext()}
+            disabled={loading}
+            className="tide-head__refresh tide-fault-reread miadi-press"
+            title="Read the pane list again now"
+            aria-label="Read the pane list again now"
+          >
+            <RotateCw size={15} strokeWidth={1.9} aria-hidden className={loading ? "tide-head__spin" : undefined} style={{ flex: "0 0 auto" }} />
+          </button>
         </div>
       )}
 
@@ -1364,8 +1439,33 @@ export default function TideLivePage() {
           )}
 
           {loading && !snapshot && (
-            <div style={{ textAlign: "center", padding: "60px 0", color: "#444", fontFamily: "monospace", fontSize: 13 }}>
+            <div style={{ textAlign: "center", padding: "60px 0", color: "#959595", fontFamily: "monospace", fontSize: 13 }}>
               running tide context…
+            </div>
+          )}
+
+          {/* No list was ever read: the fault takes the panel, so an empty column is never
+              what a failing server looks like (jgwill/Miadi#1031). */}
+          {!loading && !snapshot && error && (
+            <div role="alert" className="tide-panel-fault">
+              <TriangleAlert size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: "#ff7b72", marginTop: 2 }} />
+              <div style={{ minWidth: 0 }}>
+                <strong>The pane list could not be read.</strong>
+                <div className="tide-panel-fault__why">{error}</div>
+                <div className="tide-panel-fault__how">
+                  The cockpit asks again every {LIVE_CONTEXT_MS / 1000} s while this page is open.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadContext()}
+                disabled={loading}
+                className="tide-head__refresh tide-fault-reread miadi-press"
+                title="Read the pane list again now"
+                aria-label="Read the pane list again now"
+              >
+                <RotateCw size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              </button>
             </div>
           )}
 

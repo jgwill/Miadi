@@ -1,0 +1,430 @@
+{
+  "id": "fa4a05ca-d452-4368-8b31-dc38686ead28",
+  "timestamp": "2026-11-16T05:43:53.921Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Brief — Tide cockpit: output an agent can actually read (follow-up session)\n\n**Queued by Guillaume, Sunday 15 November 2026, 23:23 EST.**\n\nSequence: FIRST finish the model-choice-bugs session (`t8-model-choice-bugs-261115-2611152319`, pane %190, issues #1028 and #1029). AFTER that lands, start this second session, in the same repository (jgwill/Miadi).\n\n## What Guillaume confirmed\n\nWatching the T8 session start in his application, he confirmed the session is doing well — and that the cockpit itself needs work, so that viewing and starting a session is more efficient, for him and for Iggy using it:\n\n- **The actual terminal output could be more verbatim.** What an agent (or a person) sees of a session should be the session's real output, in full — not a trimmed or summarized view.\n- **Refresh issues.** The cockpit does not reliably show what is going on: panes stay empty through reloads and the refresh button, tabs do not switch.\n- **Framing and everything needed for adequate knowledge of what's going on.** Around the output, the cockpit should carry what a reader needs to know the session's state — what it is doing, what it asked, what it waits on — without hunting through the chat for it.\n\n## Evidence already measured (do not re-measure from zero)\n\n- 2026-11-14, follow-up check on pane %178: the Tide cockpit's Panes panel stayed completely empty through reloads, waits up to 3 minutes, and the refresh button; the Drafts tab did not even switch. At the same time the site header still showed \"Signed in as Guillaume\", while /admin answered \"502: Bad gateway\" — a factory-side backend fault, not a lost sign-in.\n- 2026-11-15, session start: the pane is a full-screen program — tmux keeps only its current screen, so the first prompt had already scrolled off and could not be read back from the pane. The pane's \"dialogue\" transcript button was disabled: \"no agent session is known for this pane\".\n- The cockpit caps a session message at 2,000 characters (verified 2026-11-12) — longer texts must be split before sending.\n- Related open issue: jgwill/Miadi#1022 — the cockpit starts a prepared session from a phone (a record, a link, a revised New session part). The start flow is part of this work; read #1022 before redesigning it, and do not duplicate it.\n\n## What the session should do\n\n1. Make the pane's output readable verbatim by an agent: full terminal output available (scrollback / transcript / a read door), not only the current screen. The dialogue transcript should work for a running session instead of reporting \"no agent session is known for this pane\".\n2. Fix the refresh behaviour: panes, tabs and session state must update reliably (reload, refresh button, live update) — including the failure mode seen on 2026-11-14, where the panel stayed empty while the site still showed the user signed in. A backend fault should be shown as a fault, not as an empty list.\n3. Frame each session with what a reader needs: what it is doing, what it is waiting on, its last question, its state — adequate knowledge of what's going on, in the cockpit itself.\n4. Make starting a session more efficient to view and to do (see #1022; do not rebuild what it already specifies).\n5. Keep the 2,000-character message cap visible where a message is typed, or lift it where the cockpit can.\n\n## What \"done\" looks like\n\n- Iggy can read a running session's full verbatim output and its state from the cockpit, without the pane going empty or the transcript being disabled.\n- A refresh shows the true state, and a backend fault is named as one.\n- Tests cover the changed paths; commits noted in the issue(s) the session opens or works from. Open an issue for this work first if none covers it, and put the issue number in the report back.\n- Any question that is Guillaume's decision (naming, scope, what a fault message says) comes back to him as a question, not decided in the session.\n",
+  "result": {
+    "primary": {
+      "action": "make readable and reliable",
+      "target": "Tide cockpit (app/tide): verbatim session output, reliable refresh, and framing of each session's state, in jgwill/Miadi",
+      "urgency": "session",
+      "confidence": 0.9
+    },
+    "secondary": [
+      {
+        "action": "wait for landing of",
+        "target": "model-choice-bugs session t8-model-choice-bugs-261115-2611152319 (pane %190, jgwill/Miadi#1028, jgwill/Miadi#1029)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "read",
+        "target": "jgwill/Miadi#1022 (cockpit starts a prepared session from a phone), before redesigning the start flow",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.95
+      },
+      {
+        "action": "open or find",
+        "target": "a jgwill/Miadi issue covering this cockpit work, using the structural-issue-authoring skill",
+        "implicit": false,
+        "dependency": "read jgwill/Miadi#1022",
+        "confidence": 0.9
+      },
+      {
+        "action": "expose",
+        "target": "a running pane's full verbatim output (scrollback, transcript or read door), not only tmux's current screen of a full-screen program",
+        "implicit": false,
+        "dependency": "open or find the covering issue",
+        "confidence": 0.85
+      },
+      {
+        "action": "fix",
+        "target": "dialogue transcript lookup that answers 'no agent session is known for this pane' for a running session (runtime/tide-runtime/tide_runtime/transcript.py:212, pane-to-session binding)",
+        "implicit": false,
+        "dependency": "open or find the covering issue",
+        "confidence": 0.85
+      },
+      {
+        "action": "fix",
+        "target": "refresh behaviour: Panes panel empty through reload and refresh button, Drafts tab not switching, live update",
+        "implicit": false,
+        "dependency": "open or find the covering issue",
+        "confidence": 0.85
+      },
+      {
+        "action": "show",
+        "target": "backend faults (e.g. /admin 502 Bad gateway) as a named fault instead of an empty pane list",
+        "implicit": false,
+        "dependency": "fix refresh behaviour",
+        "confidence": 0.9
+      },
+      {
+        "action": "frame",
+        "target": "each session with what it is doing, what it waits on, its last question and its state, inside the cockpit",
+        "implicit": false,
+        "dependency": "expose verbatim output",
+        "confidence": 0.8
+      },
+      {
+        "action": "streamline",
+        "target": "viewing and starting a session, reusing what jgwill/Miadi#1022 specifies",
+        "implicit": false,
+        "dependency": "read jgwill/Miadi#1022",
+        "confidence": 0.7
+      },
+      {
+        "action": "show or lift",
+        "target": "the 2,000-character session message cap where a message is typed",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.75
+      },
+      {
+        "action": "write",
+        "target": "tests covering every changed path (route handlers, tide-runtime transcript, components)",
+        "implicit": false,
+        "dependency": "implementation steps",
+        "confidence": 0.9
+      },
+      {
+        "action": "commit",
+        "target": "changes with path-limited commits referencing the covering issue number",
+        "implicit": false,
+        "dependency": "write tests",
+        "confidence": 0.9
+      },
+      {
+        "action": "return",
+        "target": "Guillaume's decisions (naming, scope, fault message wording) as questions, not decided in session",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "report back",
+        "target": "the issue number and commits to Guillaume",
+        "implicit": false,
+        "dependency": "commit",
+        "confidence": 0.9
+      },
+      {
+        "action": "load",
+        "target": "skills/miadi-ui-signature and pass the UI gate before calling UI work done",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.85
+      },
+      {
+        "action": "deploy",
+        "target": "the change to :3335 where Guillaume and Iggy look",
+        "implicit": true,
+        "dependency": "commit",
+        "confidence": 0.7
+      },
+      {
+        "action": "push",
+        "target": "the commits to origin main",
+        "implicit": true,
+        "dependency": "commit",
+        "confidence": 0.75
+      },
+      {
+        "action": "verify",
+        "target": "the result from Iggy's viewpoint: a running session's full output and state readable without empty pane or disabled transcript",
+        "implicit": true,
+        "dependency": "deploy",
+        "confidence": 0.75
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "app/tide/page.tsx",
+        "app/tide/layout.tsx",
+        "app/tide/AGENTS.md",
+        "app/api/tide/peek/route.ts",
+        "app/api/tide/transcript/route.ts",
+        "app/api/tide/terminals/route.ts",
+        "app/api/tide/drafts/",
+        "app/api/tide/health/",
+        "app/api/tide/steer/",
+        "app/api/tide/prepared/",
+        "components/tide/pane-card.tsx",
+        "components/tide/pane-inspector.tsx",
+        "components/tide/drafts-card.tsx",
+        "components/tide/mission-state.tsx",
+        "runtime/tide-runtime/tide_runtime/transcript.py",
+        "runtime/tide-runtime/tide_runtime/agent_restore.py",
+        "skills/miadi-ui-signature/SKILL.md",
+        "scripts/ops/README.md",
+        "jgwill/Miadi#1022",
+        "jgwill/Miadi#1028",
+        "jgwill/Miadi#1029"
+      ],
+      "tools_required": [
+        "gh",
+        "git",
+        "tmux",
+        "pnpm / vitest",
+        "python (tide-runtime tests, via miadi-python-env)",
+        "browser (wide and phone shots for the UI gate)",
+        "miadi-ui-critic agent",
+        "structural-issue-authoring skill",
+        "miadi-ui-signature skill",
+        "miadi-service-ops skill"
+      ],
+      "assumptions": [
+        "The model-choice-bugs session has landed (commit 20d878b6 connector 0.1.39 #1028 #1029 is on main)",
+        "The 2026-11-14 empty Panes panel was caused by a factory-side backend fault (/admin 502), not a lost sign-in",
+        "A full-screen program in tmux keeps only its current screen, so verbatim history must come from another source than tmux scrollback",
+        "The 2,000-character cap is enforced by the cockpit, not by tmux or the agent",
+        "jgwill/Miadi#1022 already specifies the phone start flow and must not be duplicated",
+        "Iggy is a second user of the cockpit whose needs match Guillaume's",
+        "No existing issue yet covers this cockpit work"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "tests for transcript lookup, refresh and fault display, session framing",
+        "UI gate shots (wide and phone)"
+      ],
+      "updates": [
+        "app/tide/page.tsx",
+        "app/api/tide/peek/route.ts",
+        "app/api/tide/transcript/route.ts",
+        "app/api/tide/terminals/route.ts",
+        "components/tide/pane-card.tsx",
+        "components/tide/pane-inspector.tsx",
+        "components/tide/drafts-card.tsx",
+        "components/tide/mission-state.tsx",
+        "runtime/tide-runtime/tide_runtime/transcript.py"
+      ],
+      "communications": [
+        "new jgwill/Miadi issue for the cockpit work (if none covers it)",
+        "comment on jgwill/Miadi#1022 relating the start-flow changes",
+        "report back to Guillaume with issue number, commits and open questions"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "An agent or a person reads a running session's full verbatim output and state from the cockpit",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "A refresh shows the true state and names a backend fault as a fault",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Each session carries what it is doing, what it waits on and its last question",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Starting a session is efficient for Guillaume and Iggy, consistent with jgwill/Miadi#1022",
+          "confidence": 0.7,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read jgwill/Miadi#1022 and check for an existing issue covering cockpit output and refresh",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Trace why transcript.py reports no agent session for a running pane (binding line, session id to pane)",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Trace the refresh path from the Panes panel through /api/tide/terminals and peek to the tide daemon, and where a 502 turns into an empty list",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Find where the 2,000-character cap is enforced and whether it can be lifted",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Choose the verbatim source for full-screen panes: agent session JSONL, tmux pipe-pane capture, or a read door",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Tests cover each changed route, runtime function and component",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "UI gate passes and miadi-ui-critic reviews wide and phone shots",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Live check on :3335 with a running full-screen session: transcript enabled, panel not empty, fault named when backend is down",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Open the covering issue and implement verbatim output, transcript fix, refresh and fault display, session framing, cap visibility",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Commit with path-limited commits referencing the issue, push, deploy to :3335",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Report the issue number back and return naming, scope and fault-wording questions to Guillaume",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Confirm the model-choice-bugs session (jgwill/Miadi#1028, jgwill/Miadi#1029) has landed",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read jgwill/Miadi#1022 and search for an existing issue covering this cockpit work",
+        "direction": "south",
+        "dependency": "Confirm the model-choice-bugs session (jgwill/Miadi#1028, jgwill/Miadi#1029) has landed",
+        "completed": false
+      },
+      {
+        "text": "Open a structural jgwill/Miadi issue for the cockpit work if none covers it",
+        "direction": "east",
+        "dependency": "Read jgwill/Miadi#1022 and search for an existing issue covering this cockpit work",
+        "completed": false
+      },
+      {
+        "text": "Trace why transcript.py reports no agent session for a running pane",
+        "direction": "south",
+        "dependency": "Open a structural jgwill/Miadi issue for the cockpit work if none covers it",
+        "completed": false
+      },
+      {
+        "text": "Trace the Panes refresh path and where a backend 502 becomes an empty list",
+        "direction": "south",
+        "dependency": "Open a structural jgwill/Miadi issue for the cockpit work if none covers it",
+        "completed": false
+      },
+      {
+        "text": "Find where the 2,000-character message cap is enforced",
+        "direction": "south",
+        "dependency": "Open a structural jgwill/Miadi issue for the cockpit work if none covers it",
+        "completed": false
+      },
+      {
+        "text": "Write failing tests for transcript lookup, refresh state and fault display",
+        "direction": "west",
+        "dependency": "Trace the Panes refresh path and where a backend 502 becomes an empty list",
+        "completed": false
+      },
+      {
+        "text": "Implement full verbatim output and fix the dialogue transcript for running sessions",
+        "direction": "north",
+        "dependency": "Trace why transcript.py reports no agent session for a running pane",
+        "completed": false
+      },
+      {
+        "text": "Fix panes, tabs and session-state refresh and name backend faults as faults",
+        "direction": "north",
+        "dependency": "Write failing tests for transcript lookup, refresh state and fault display",
+        "completed": false
+      },
+      {
+        "text": "Add session framing: doing, waiting on, last question, state",
+        "direction": "north",
+        "dependency": "Implement full verbatim output and fix the dialogue transcript for running sessions",
+        "completed": false
+      },
+      {
+        "text": "Show the 2,000-character cap where a message is typed, or lift it",
+        "direction": "north",
+        "dependency": "Find where the 2,000-character message cap is enforced",
+        "completed": false
+      },
+      {
+        "text": "Streamline session start within what jgwill/Miadi#1022 specifies",
+        "direction": "north",
+        "dependency": "Read jgwill/Miadi#1022 and search for an existing issue covering this cockpit work",
+        "completed": false
+      },
+      {
+        "text": "Run tests, the UI gate and the miadi-ui-critic pass",
+        "direction": "west",
+        "dependency": "Add session framing: doing, waiting on, last question, state",
+        "completed": false
+      },
+      {
+        "text": "Commit path-limited with the issue reference, push and deploy to :3335",
+        "direction": "north",
+        "dependency": "Run tests, the UI gate and the miadi-ui-critic pass",
+        "completed": false
+      },
+      {
+        "text": "Verify on :3335 with a running full-screen session that output, transcript and state are readable",
+        "direction": "west",
+        "dependency": "Commit path-limited with the issue reference, push and deploy to :3335",
+        "completed": false
+      },
+      {
+        "text": "Report the issue number back and return naming, scope and fault-wording questions to Guillaume",
+        "direction": "north",
+        "dependency": "Verify on :3335 with a running full-screen session that output, transcript and state are readable",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "A session t8-tide-cockpit-enhancements-261115-2611160028 (30b26948-7e98-458d-828d-5ab6f16d5587) already holds this brief in the same checkout since 2026-11-16T05:35Z",
+        "suggestion": "Confirm this decomposition feeds that session and that no second session starts on the same work"
+      },
+      {
+        "text": "'More verbatim' does not name the source: tmux scrollback, agent session JSONL, or a new read door",
+        "suggestion": "Pick the source per pane kind: agent JSONL for agent panes, pipe-pane capture for plain shells"
+      },
+      {
+        "text": "'Live update' does not name the mechanism (polling interval, SSE, websocket)",
+        "suggestion": "Measure the current refresh path first and keep its mechanism unless it is the fault"
+      },
+      {
+        "text": "'Show or lift' the 2,000-character cap leaves the choice open",
+        "suggestion": "Lift it by splitting server-side if the cap is the cockpit's own; otherwise show the count where the message is typed"
+      },
+      {
+        "text": "Framing items ('what it waits on', 'last question') have no defined data source",
+        "suggestion": "Derive them from the agent transcript and tide drafts state, and return the field names to Guillaume as a naming question"
+      },
+      {
+        "text": "Overlap boundary with jgwill/Miadi#1022 on the start flow is not drawn",
+        "suggestion": "List what #1022 specifies and limit this work to viewing efficiency unless #1022 is silent on a part"
+      },
+      {
+        "text": "Iggy's access and device are not stated",
+        "suggestion": "Treat phone and wide viewports as both required, matching #1022's phone focus"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611160043--fa4a05ca-d452-4368-8b31-dc38686ead28",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611160043--fa4a05ca-d452-4368-8b31-dc38686ead28"
+}

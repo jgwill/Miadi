@@ -34,7 +34,8 @@ const tools = (...list) => ({ role: "tools", kind: "tools", text: "", at: "2026-
 test("a pane with no agent says so and keeps the runtime's reason", () => {
   const f = sessionFrame({ agent: null, entries: [], error: "no agent session is known for this pane" })
   assert.equal(f.state, "no-agent")
-  assert.match(f.headline, /a shell, or an agent still starting/)
+  assert.equal(f.headline, "No agent known yet")
+  assert.equal(f.detail, "a shell, or an agent still starting")
 })
 
 test("a pending question is what the session waits on, with the question's words", () => {

@@ -36,6 +36,7 @@ This page talks directly to the tide daemon. Two transport paths exist: Unix soc
 - `@/lib/tide-view-url.ts` — full screen, annotating, the reply part and the cockpit's tab (`view`, `team`) in the URL; tests in `tests/tide-view-url.test.mjs`
 - `@/components/tide/mission-badge.tsx` — the bar's `◇ n` pill: the missions the session works on (`/api/missions`, writers only), each a link to `/missions?mission=<id>`. `@/components/tide/open-in-tide.tsx` is the way back: a mission's session opens at its pane, or is resumed on the person's word (`POST /api/tide/agents/open`, `tide agents open`, ironsilk ≥ 0.9.70) and opened with `fresh=1`, which makes the first `/api/tide/terminals` read skip its cache. The links are `@/lib/tide-missions.ts`, tests in `tests/tide-missions.test.mjs` (jgwill/Miadi#868)
 - `@/lib/tide-pane-identity.ts` — `paneTitle`, `paneSearchText`, `herdrPaneSearchText`, `withPaneTitles`, `isGroupVisible`; tests in `tests/tide-pane-identity.test.mjs`
+- `@/components/tide/session-frame.tsx` — the frame over the conversation (state, doing, waits on, last question) and the agent's state on each card; what it says is `@/lib/tide-session-frame.ts`, and `@/lib/tide-transcript-text.ts` prints it first at the text door. Tests in `tests/tide-session-frame.test.mjs`, `tests/tide-transcript-route.test.mjs` (jgwill/Miadi#1031)
 - `@/components/sheet/drag-sheet.tsx` — `DragSheet` + `DRAG_SHEET_CSS`: the bottom sheet's scrim, handle, scroll lock and exit. Shared, not tide's
 - `@/components/sheet/use-drag-dismiss.ts` — the headless gesture, for a surface that already has its own DOM
 - `@/lib/sheet-gesture.ts` — `sheetOffset`, `shouldDismiss`, `isDrag`, `scrimOpacity`, `resolveGesture`: the thresholds, React-free; tests in `tests/sheet-gesture.test.mjs`
@@ -136,6 +137,28 @@ empty and three at most. `.mia/tide-phone-838/typing.mjs` measures it.
 ## Dialogue, not scrollback (jgwill/Miadi#726)
 
 An agent's TUI draws on the alternate screen, so `/api/tide/peek` returns one screenful whatever `lines` asks for. Raising the line limit never brings the conversation back. The inspector's Dialogue view reads `/api/tide/transcript` (`tide operator transcript`, ironsilk ≥ 0.9.38), which parses the agent's transcript. Messages typed while the agent works are `queued_command` attachments there, and the reader keeps them.
+
+## Verbatim, the text door, and a session still starting (jgwill/Miadi#1031)
+
+The dialogue briefs each tool call in one line. ⋯ → "tool inputs and results" asks
+`/api/tide/transcript?verbatim=1` (ironsilk ≥ 0.9.81) for every call's whole input and result,
+read again every 15 s instead of 6 (a 90-entry session is about 700 KB). `format=text` answers the
+same as plain text, frame first: the address an agent such as Iggy reads, linked from ⋯.
+
+A transcript that answers "no agent session is known" or "no transcript found" is "not yet", not
+"never": a session opened from New session is still a shell while `mct new` launches its agent.
+The inspector asks again every 5 s for 3 minutes, says so in the frame, and goes back to the
+dialogue when it comes. The first answer used to put the pane on its screen for good.
+
+A failed context read keeps the last list on screen with its time; with no list ever read, the
+fault takes the panel. Every tide read times out at 25 s, and the list is read again every 30 s
+while the page is in view. `app/tide/layout.tsx` renders a notice the CSS shows after 15 s unless
+the page's script set `data-tide-ready` on `<html>`: on 2026-11-14 the tabs did not switch, which
+means the script never ran, and nothing on the page said so.
+
+The steer cap is `steerMax()` in `lib/tide-steer-message.ts`: 32,000 characters on tmux, typed in
+parts of at most 8,000 bytes (`splitLiteral` in `@miadi/tide`; tmux 3.7c refuses one command of
+about 16 KB), 2,000 on herdr. The composer shows the count from 1,000 characters.
 
 ## Pane identity: name vs address
 

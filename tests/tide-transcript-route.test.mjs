@@ -66,3 +66,13 @@ test("a pane with no dialogue is a 404 in both shapes, with the runtime's reason
 test("a pane that is not a pane is refused", async () => {
   assert.equal((await get("pane=..%2Fetc")).status, 400)
 })
+
+test("a runtime too old for --verbatim is named, not a bare 500", async () => {
+  const keep = globalThis.__transcriptTest.answer
+  globalThis.__transcriptTest.answer = Promise.reject(new Error("`tide operator transcript` failed: Error: No such option '--verbatim'."))
+  globalThis.__transcriptTest.answer.catch(() => {})
+  const r = await get("pane=191&verbatim=1")
+  assert.equal(r.status, 501)
+  assert.match((await r.json()).error, /older than ironsilk 0\.9\.81/)
+  globalThis.__transcriptTest.answer = keep
+})

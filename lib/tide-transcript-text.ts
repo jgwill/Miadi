@@ -32,6 +32,7 @@ export function dialogueText(data: TranscriptForText, opts: { verbatim?: boolean
     `session: ${data.agent?.name || "?"}${data.agent?.session_id ? ` (${data.agent.session_id})` : ""}`,
     `state: ${frame.headline}${frame.since !== null ? ` · since ${stamp(frame.since)}` : ""}`,
   ]
+  if (frame.detail) head.push(`why: ${frame.detail}`)
   if (frame.doing) head.push(`doing: ${frame.doing}`)
   if (frame.waitsOn) head.push(`waits on: ${frame.waitsOn}`)
   if (frame.question) head.push(`last question: ${frame.question}`)

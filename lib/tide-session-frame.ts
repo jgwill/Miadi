@@ -55,6 +55,8 @@ export interface SessionFrame {
   state: FrameState
   /** One line, the state in words. */
   headline: string
+  /** Why, when the headline alone would leave it open: the runtime's reason for no agent. */
+  detail: string | null
   /** The tool call under way, while the agent works or waits on a permission for it. */
   doing: string | null
   /** What the session waits on, said as what the person can give. */
@@ -122,6 +124,7 @@ export function sessionFrame(input: {
   const { agent, entries } = input
   const human = lastOf(entries, (e) => e.role === "human" && e.kind !== "command")
   const base = {
+    detail: null,
     doing: null,
     waitsOn: null,
     question: null,
@@ -130,10 +133,12 @@ export function sessionFrame(input: {
   }
 
   if (!agent) {
+    // Short, so a phone shows all of it (critic U9); the reason is its own line.
     return {
       ...base,
       state: "no-agent",
-      headline: input.error ? `No agent known in this pane: ${input.error.replace(/^no agent session is known for this pane$/, "a shell, or an agent still starting")}` : "No agent known in this pane",
+      headline: "No agent known yet",
+      detail: input.error ? input.error.replace(/^no agent session is known for this pane$/, "a shell, or an agent still starting") : null,
     }
   }
   if (agent.state === "exited") return { ...base, state: "exited", headline: "The agent exited" }

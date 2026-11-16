@@ -1,6 +1,8 @@
 "use client"
 
 import { DomainBadge, ConfidenceBar, domainColor } from "./domain-badge"
+import { AgentStateChip } from "./session-frame"
+import type { FrameAgent } from "@/lib/tide-session-frame"
 import { paneTitle } from "@/lib/tide-pane-identity"
 
 // The identity rules live in a React-free module so they can be asserted
@@ -58,6 +60,8 @@ export interface PaneData {
   is_active: boolean
   recent_commands: string[]
   captured_at: string
+  /** The agent the runtime found in the pane (context snapshot `agent`), when one is known (jgwill/Miadi#1031). */
+  agent?: FrameAgent | null
   drift?: PaneDrift
 }
 
@@ -172,8 +176,11 @@ export function PaneCard({
         </div>
       )}
 
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <AgentStateChip agent={pane.agent} />
+          <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
+        </span>
         {onClick && (
           <span style={{ fontSize: 10, color: "#555", fontFamily: "monospace" }}>
             {selected ? "↓ inspecting" : "→ inspect"}
