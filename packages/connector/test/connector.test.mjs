@@ -3174,6 +3174,201 @@ test("943: mission_model_preflight offers what a launch offers, so a consult is 
   assert.equal(p.data.recommendation.model_id, "opus");
 });
 
+// ── jgwill/Miadi#1028 and #1029: the requester's floor and the approver's fields take part in the model choice ──
+
+/** Jev as it answered work_proposal:376ea1ae on 2026-11-15: sonnet whenever sonnet is offered, at confidence 1. */
+async function sonnetWhenOffered(request) {
+  jevFixture.sent.push(request);
+  const pick = (q, prefer) => {
+    const keys = Object.keys(request.questions[q].criteria);
+    const choice = keys.includes(prefer) ? prefer : keys[0];
+    return { type: "choice", choice, confidence: 1, probabilities: Object.fromEntries(keys.map((k) => [k, k === choice ? 1 : 0])) };
+  };
+  return { answers: { fit: pick("fit", "claude:sonnet"), review_tier: pick("review_tier", "standard") }, latency_ms: 5 };
+}
+const receipt1028 = async (id) => (await call(ADMIN, "get_run_result", { record_id: id })).data.record.completion_receipt;
+const JUDGMENT_TASK =
+  "An independent high-judgment review of the cultural authority and licensing of the passages exists. Require a high-reasoning review tier; if selection routes below that floor, stop and return a model-routing blocker.";
+const JUDGMENT_REFS = ["jgwill/miadi-passages#21"];
+
+test("1028: a request with no task_type whose words state a floor: the draft review names both, and the page shows each label with who set it", async () => {
+  const r = await call(READER, "propose_work", { title: "1028 a judgment review", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS, delivery: "miadi-chronicle://577/reviews/independent-judgment-check.md" });
+  assert.equal(r.data.body.task_type, undefined);
+  const s7 = r.data.draft_review.needs_revision.find((f) => f.aspect === "S7");
+  assert.ok(s7, JSON.stringify(r.data.draft_review.needs_revision));
+  assert.equal(s7.checked_by, "code");
+  assert.equal(s7.settled_by, "drafter");
+  assert.match(s7.note, /No task_type/);
+  assert.match(s7.note, /implementation/);
+  assert.match(s7.note, /model_floor/);
+  assert.match(s7.span, /high-reasoning review tier/);
+  const page = await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text();
+  assert.match(page, /Task type<\/dt><dd>implementation \(the default: the request sets none\)/);
+  assert.match(page, /Criticality<\/dt><dd>normal \(the default: the request sets none\)/);
+  assert.match(page, /S7/);
+
+  const labelled = await call(READER, "propose_work", { title: "1028 labelled", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS, task_type: "review", model_floor: "opus" });
+  assert.ok(!labelled.data.draft_review.needs_revision.some((f) => f.aspect === "S7"), "labelled and floored: nothing to flag");
+  assert.match(await (await approvalPost(labelled.data.approval_url, { person_token: ADMIN })).text(), /Task type<\/dt><dd>review \(set by the requester\)/);
+  const typedOnly = await call(READER, "propose_work", { title: "1028 typed, no floor", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS, task_type: "review" });
+  const floorOnly = typedOnly.data.draft_review.needs_revision.find((f) => f.aspect === "S7");
+  assert.ok(floorOnly, "a floor in the words with no model_floor is still flagged");
+  assert.doesNotMatch(floorOnly.note, /No task_type/);
+  const named = await call(READER, "propose_work", { title: "1028 named", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS, model: "fable" });
+  assert.ok(!named.data.draft_review.needs_revision.some((f) => f.aspect === "S7"), "a named model is not chosen from labels");
+  const plain = await call(READER, "propose_work", { title: "1028 plain", desired_outcome: "A page lists the open handoffs.", circle: "engineering", refs: ["jgwill/Miadi#1028"], task_type: "implementation" });
+  assert.ok(!plain.data.draft_review.needs_revision.some((f) => f.aspect === "S7"));
+});
+
+test("1028: model_floor narrows Jev's options before it is asked, and a request with no labels is never routed as an unmarked default", async () => {
+  const floored = await call(READER, "propose_work", { title: "1028 floored", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS, model_floor: "opus" });
+  assert.equal(floored.data.body.model_floor, "opus");
+  jevFixture.sent.length = 0;
+  await withJev(sonnetWhenOffered, () => approve943(floored));
+  const asked = jevFixture.sent.find((x) => x.state.candidates?.length);
+  assert.deepEqual(asked.state.candidates.filter((c) => c.eligible).map((c) => c.option), ["claude:opus", "claude:fable"]);
+  assert.doesNotMatch(JSON.stringify(asked), /floor|high-reasoning|cultural/, "the floor narrows the options; none of the request's words reach Jev");
+  assert.match(brief943(floored.data.id).split("\n")[0], /provider="claude" model="opus" model_source="jev"/);
+  const routing = (await receipt1028(floored.data.id)).model_routing;
+  assert.deepEqual(routing.task, { type: "implementation", criticality: "normal" });
+  assert.deepEqual(routing.labels, { task_type: "default", criticality: "default" });
+  assert.deepEqual(routing.floor, { model: "opus", set_by: "requester", met_by: ["opus", "fable"] });
+  assert.equal(routing.effort.routed, false);
+  assert.match(routing.effort.note, /effortLevel/);
+
+  // The incident itself: no floor, no labels, sonnet. It still happens, and the receipt says both labels were defaults.
+  const bare = await call(READER, "propose_work", { title: "1028 bare", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS });
+  await withJev(sonnetWhenOffered, () => approve943(bare));
+  const bareRouting = (await receipt1028(bare.data.id)).model_routing;
+  assert.equal(bareRouting.model, "sonnet");
+  assert.deepEqual(bareRouting.labels, { task_type: "default", criticality: "default" });
+  assert.equal(bareRouting.floor, undefined);
+
+  // Jev down with a floor above the configured model: the fallback stays at or above the floor.
+  writeFileSync(join(factory, "factory.json"), JSON.stringify({ claudeDefaultModel: "sonnet" }));
+  try {
+    const down = await call(READER, "propose_work", { title: "1028 Jev down", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS, model_floor: "opus" });
+    await withJev(async () => {
+      throw new Error("Jev answered 503");
+    }, () => approve943(down));
+    const line = brief943(down.data.id).split("\n")[0];
+    assert.match(line, /model="opus" model_source="configured_fallback"/);
+    assert.ok((await receipt1028(down.data.id)).model_routing.fallback_reasons.includes("configured_below_floor"));
+  } finally {
+    rmSync(join(factory, "factory.json"));
+  }
+
+  const refused = async (args) => (await rpc(READER, "tools/call", { name: "request_authorized_run", arguments: { circle: "engineering", ...args } })).body.result.content[0].text;
+  assert.match(await refused({ task: "1028 refused unknown floor.", model_floor: "gpt-9" }), /model_floor_unknown/);
+  assert.match(await refused({ task: "1028 refused floor on copilot.", provider: "copilot", model_floor: "opus" }), /model_provider_mismatch/);
+  assert.match(await refused({ task: "1028 refused below its own floor.", model: "sonnet", model_floor: "opus" }), /model_below_floor/);
+});
+
+test("1028: when no permitted model meets the floor, the page says so before the click and approving is refused", async () => {
+  writeFileSync(join(factory, "factory.json"), JSON.stringify({ claudeModels: ["sonnet", "haiku"] }));
+  try {
+    const r = await call(READER, "propose_work", { title: "1028 floor out of reach", desired_outcome: JUDGMENT_TASK, circle: "engineering", refs: JUDGMENT_REFS, model_floor: "opus" });
+    assert.match(await (await approvalPost(r.data.approval_url, { person_token: ADMIN })).text(), /No permitted model meets it/);
+    jevFixture.sent.length = 0;
+    const res = await approve943(r);
+    assert.equal(res.status, 409);
+    assert.match(await res.text(), /No permitted Claude Code model on this host meets the floor/);
+    assert.deepEqual(briefsFor(r.data.id), []);
+    assert.equal(CLAUDE_ASKED(), 0);
+    assert.equal((await call(ADMIN, "get_run_result", { record_id: r.data.id })).data.record.approval_state, "awaiting_approval", "still awaiting a decision");
+    // The approver's own model is the last word, also below the floor, and the receipt keeps the floor it passed.
+    const own = await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", version: "1", model: "sonnet" });
+    assert.equal(own.status, 200);
+    assert.match(brief943(r.data.id).split("\n")[0], /model="sonnet" model_source="approver"/);
+    assert.deepEqual((await receipt1028(r.data.id)).model_routing.floor, { model: "opus", set_by: "requester", met_by: [] });
+  } finally {
+    rmSync(join(factory, "factory.json"));
+  }
+});
+
+test("1028: mission_model_preflight reads the record's own labels and floor, so a seat's preflight and the launch agree", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "1028 preflight.", circle: "engineering", task_type: "review", criticality: "security_critical", model_floor: "opus" });
+  const p = await call(ADMIN, "mission_model_preflight", { ref: r.data.id });
+  assert.deepEqual(p.data.task, { type: "review", criticality: "security_critical" });
+  assert.deepEqual(p.data.labels, { task_type: "requester", criticality: "requester" });
+  assert.deepEqual(p.data.candidates.filter((c) => c.eligible).map((c) => c.option), ["claude:opus", "claude:fable"]);
+  const caller = await call(ADMIN, "mission_model_preflight", { ref: r.data.id, task_type: "implementation" });
+  assert.deepEqual(caller.data.task, { type: "implementation", criticality: "security_critical" });
+  assert.deepEqual(caller.data.labels, { task_type: "caller", criticality: "requester" });
+  const bare = await call(READER, "request_authorized_run", { task: "1028 preflight bare.", circle: "engineering" });
+  assert.deepEqual((await call(ADMIN, "mission_model_preflight", { ref: bare.data.id })).data.labels, { task_type: "default", criticality: "default" });
+});
+
+test("1029: approved with changes 'judgment-critical, run on fable': the instructions alone leave the model and say so, the approver's model field sets it", async () => {
+  const words = "judgment-critical, run on fable";
+  const alone = await call(READER, "request_authorized_run", { task: "1029 instructions alone.", circle: "engineering", task_type: "implementation" });
+  assert.match(await (await approvalPost(alone.data.approval_url, { person_token: ADMIN })).text(), /What you write under Instructions goes to the agent and does not choose the model/, "said before the click");
+  jevFixture.sent.length = 0;
+  assert.equal((await approvalPost(alone.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", version: "1", instructions: words })).status, 200);
+  assert.deepEqual(jevFixture.sent.find((x) => x.state.candidates?.length).state.task, { type: "implementation", criticality: "normal" });
+  assert.doesNotMatch(JSON.stringify(jevFixture.sent), /judgment-critical|run on fable/, "the approver's text does not reach Jev");
+  assert.doesNotMatch(brief943(alone.data.id).split("\n")[0], /model="fable"/);
+  const aloneRouting = (await receipt1028(alone.data.id)).model_routing;
+  assert.equal(aloneRouting.instructions.took_part, false);
+  assert.match(aloneRouting.instructions.note, /not read/);
+
+  const fields = await call(READER, "request_authorized_run", { task: "1029 with the fields.", circle: "engineering", task_type: "implementation" });
+  jevFixture.sent.length = 0;
+  assert.equal((await approvalPost(fields.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", version: "1", instructions: words, model: "fable" })).status, 200);
+  assert.equal(CLAUDE_ASKED(), 0, "a model the approver names is not put to Jev");
+  assert.match(brief943(fields.data.id).split("\n")[0], /provider="claude" model="fable" model_source="approver"/);
+  const receipt = await receipt1028(fields.data.id);
+  assert.deepEqual(receipt.routing_changes, { model: "fable" });
+  assert.equal(receipt.model_routing.source, "approver");
+  assert.deepEqual(receipt.model_routing.replaced, { model: null });
+  assert.equal(receipt.model_routing.instructions.took_part, false);
+  assert.equal((await call(ADMIN, "mission_status", { ref: fields.data.id })).data.model.source, "approver");
+
+  const notPermitted = await approvalPost(fields.data.approval_url.replace(fields.data.id, alone.data.id), { person_token: ADMIN });
+  assert.equal(notPermitted.status, 200);
+  const other = await call(READER, "request_authorized_run", { task: "1029 an invented model.", circle: "engineering" });
+  const invented = await approvalPost(other.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", version: "1", model: "claude-invented-9" });
+  assert.equal(invented.status, 400);
+  assert.match(await invented.text(), /not a permitted Claude Code model/);
+  assert.deepEqual(briefsFor(other.data.id), []);
+  const plain = await approvalPost(other.data.approval_url, { person_token: ADMIN, decision: "approve", version: "1", model: "fable" });
+  assert.equal(plain.status, 400, "a field changes the request: it goes with Approve with my changes");
+  assert.deepEqual(briefsFor(other.data.id), []);
+});
+
+test("1029: an approver's task type and criticality replace the request's labels in what Jev is sent, and the receipt keeps both", async () => {
+  const r = await call(READER, "propose_work", { title: "1029 relabelled", desired_outcome: "A page exists.", circle: "engineering", refs: ["jgwill/Miadi#1029"], task_type: "implementation" });
+  jevFixture.sent.length = 0;
+  assert.equal((await approvalPost(r.data.approval_url, { person_token: ADMIN, decision: "approve_with_changes", version: "1", task_type: "architecture_refactor", criticality: "security_critical" })).status, 200, "a field is a change: no instructions needed");
+  assert.deepEqual(jevFixture.sent.find((x) => x.state.candidates?.length).state.task, { type: "architecture_refactor", criticality: "security_critical" });
+  const receipt = await receipt1028(r.data.id);
+  assert.deepEqual(receipt.routing_changes, { task_type: "architecture_refactor", criticality: "security_critical" });
+  assert.deepEqual(receipt.model_routing.labels, { task_type: "approver", criticality: "approver" });
+  assert.deepEqual(receipt.model_routing.replaced, { task_type: "implementation", criticality: "normal" });
+  assert.equal(receipt.model_routing.instructions, undefined, "no instructions, nothing to say about them");
+});
+
+test("1029: decide_request takes the same fields from the card, checked as the page checks them", async () => {
+  const r = await call(READER, "request_authorized_run", { task: "1029 on the card.", circle: "engineering" });
+  const { admin, token } = await cardFor(r.data.id);
+  const shown = await raw(admin, "show_decisions", { record_id: r.data.id });
+  assert.deepEqual(shown.structuredContent.decisions[0].model_choice.permitted, ["opus", "sonnet", "haiku", "fable"]);
+  assert.deepEqual(shown.structuredContent.decisions[0].model_choice.labels, { task_type: { value: "implementation", set_by: "default" }, criticality: { value: "normal", set_by: "default" } });
+  const bad = await raw(admin, "decide_request", { record_id: r.data.id, decision: "approve_with_changes", model: "claude-invented-9", decision_token: token });
+  assert.equal(bad.isError, true);
+  assert.equal(bad.structuredContent.error, "model_not_permitted");
+  const ok = await raw(admin, "decide_request", { record_id: r.data.id, decision: "approve_with_changes", model: "fable", decision_token: token });
+  assert.equal(ok.isError, undefined, JSON.stringify(ok.structuredContent));
+  assert.match(brief943(r.data.id).split("\n")[0], /model="fable" model_source="approver"/);
+
+  const onCopilot = await call(READER, "request_authorized_run", { task: "1029 on copilot.", circle: "engineering", provider: "copilot" });
+  const c = await cardFor(onCopilot.data.id);
+  assert.equal((await raw(c.admin, "show_decisions", { record_id: onCopilot.data.id })).structuredContent.decisions[0].model_choice, undefined);
+  const refused = await raw(c.admin, "decide_request", { record_id: onCopilot.data.id, decision: "approve_with_changes", model: "opus", decision_token: c.token });
+  assert.equal(refused.structuredContent.error, "model_provider_mismatch");
+  assert.deepEqual(briefsFor(onCopilot.data.id), []);
+});
+
 // A record is shared through a talking circle or with one person, as a shelf report is (jgwill/Miadi#1005):
 // a link from its author, relation shared_with; share_withdrawn ends it. The record page admits by it.
 test("1005: an inquiry's author shares it with a person and a circle, withdraws it, and no one else can share it", async () => {

@@ -239,3 +239,42 @@ test("#939 card: an aspect checked in part says what is checked, and no sentence
   assert.match(mount({}, { kind: "run_request", draft_review: open }).text(), /Approving as it stands/);
   assert.doesNotMatch(mount({}, { kind: "run_request", draft_review: open, provider_authorization: { authorized: false } }).text(), /Approving as it stands/);
 });
+
+// jgwill/Miadi#1029: what the person sets on the card takes part in the model choice, and what they write does not.
+const CHOICE = {
+  permitted: ["opus", "sonnet", "haiku", "fable"],
+  task_types: ["file_relevance", "architecture_refactor", "implementation", "review"],
+  criticalities: ["normal", "security_critical"],
+  labels: { task_type: { value: "implementation", set_by: "default" }, criticality: { value: "normal", set_by: "default" } },
+};
+
+test("#1029 card: a mission routed on Claude Code offers the model, task type and criticality, and sends what was set with its changes", async () => {
+  const c = mount({ decide_request: [{ projection: completed }] }, { kind: "work_proposal", model_choice: CHOICE });
+  assert.match(c.text(), /What you write goes to the agent and does not choose the model/);
+  const selects = c.root.find((n) => n.tag === "select");
+  assert.deepEqual(selects.map((s) => s.attrs.name), ["model", "task_type", "criticality"]);
+  assert.match(selects[0].children[0].own, /Jev chooses/);
+  const model = selects[0];
+  model.value = "fable";
+  model.listeners.change[0]();
+  c.root.find((n) => n.tag === "button" && n.own === "Approve with my changes")[0].click();
+  await new Promise((r) => setImmediate(r));
+  const sent = c.calls.find((x) => x.name === "decide_request");
+  assert.ok(sent, "a field is a change: it is sent with no instructions");
+  assert.equal(sent.args.decision, "approve_with_changes");
+  assert.equal(sent.args.model, "fable");
+  assert.equal(sent.args.instructions, undefined);
+  assert.equal(sent.args.task_type, undefined, "a field left as the request has it is not sent");
+});
+
+test("#1029 card: a field set with a plain Approve is refused on the card, and a request with no model choice shows none", async () => {
+  const c = mount({}, { kind: "run_request", model_choice: CHOICE });
+  const model = c.root.find((n) => n.tag === "select")[0];
+  model.value = "opus";
+  model.listeners.change[0]();
+  await c.approve();
+  assert.equal(c.calls.filter((x) => x.name === "decide_request").length, 0);
+  assert.match(c.text(), /Approve with my changes/);
+  assert.equal(mount({}, { kind: "run_request" }).root.find((n) => n.tag === "select").length, 0);
+  assert.equal(mount({}).root.find((n) => n.tag === "select").length, 0);
+});
