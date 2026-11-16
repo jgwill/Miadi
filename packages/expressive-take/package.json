@@ -1,0 +1,52 @@
+{
+  "name": "@miadi/expressive-take",
+  "version": "0.1.0",
+  "description": "A portable receipt for an embodied performance take: consent and custody references, device and clock profiles, requested and observed rates, channel hashes, composition links, and film timeline guides without embedding recordings or participant words.",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "miadi",
+    "performance",
+    "capture",
+    "movement",
+    "composition",
+    "film",
+    "timeline",
+    "consent",
+    "custody"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/expressive-take"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
