@@ -1,0 +1,157 @@
+meta:
+  packet: miaco-teaching-speech-act-theory
+  generated: 2026-11-16
+  method: deep-research-foundations, carried from the Episode 44 packet and re-checked online
+  verification_status: mixed   # 8 of 9 verified 2026-11-16; A-S12 unreachable
+  grounds: "miadi-chronicle://44, Chapter 3 'Words that commit', miaco decompose run"
+  carried_from: "miadi-chronicle://44/foundations/miaco-decompose/source-ledger.yaml rows A-S6 to A-S13, C-S9 folded into A-S7"
+  asked_for_by: "Guillaume, voice take 261116132656"
+  rule: >-
+    verified: true means the URL (or opened_via) was opened on 2026-11-16 and the
+    supported claim was found on the page. Quotes are verbatim from the page opened.
+    Page numbers appear only where the page showed them.
+
+fields:
+  - id: austin-acts-and-felicity
+    name: Austin's three acts, felicity, uptake
+  - id: searle-taxonomy
+    name: Searle's classes and direction of fit
+  - id: agent-communication
+    name: Speech acts in agent communication and planning
+
+sources:
+  - id: A-S6
+    field: austin-acts-and-felicity
+    title: How to Do Things with Words (Wikipedia)
+    authors: [J. L. Austin]
+    year: 1962
+    url: https://en.wikipedia.org/wiki/How_to_Do_Things_with_Words
+    doi: null
+    supports: "locutionary, illocutionary, perlocutionary acts; origin in the 1955 William James Lectures"
+    quote: "a more general theory of locutionary, illocutionary and perlocutionary acts"
+    quality: tertiary
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: A-S7
+    field: austin-acts-and-felicity
+    title: Speech Acts (Stanford Encyclopedia of Philosophy)
+    authors: [Mitchell Green]
+    year: 2020   # substantive revision 2020-09-24, first published 2007
+    url: https://plato.stanford.edu/entries/speech-acts/
+    doi: null
+    supports: "felicity conditions quoted from Austin 1962 p. 14; misfires and abuses; uptake (the bet); direction of fit (Anscombe's shopping list)"
+    quote: "I cannot bet you $100 on who will win the election unless you accept that bet. If you do not accept that bet, then I have tried to bet but have not succeeded in betting."
+    quote_2: "Failures of felicity fall into two classes: misfires and abuses. The former are cases in which the putative speech act fails to be performed at all."
+    quote_3: "his list exhibits world-to-word direction of fit"
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+    note: "the episode's C-S9 row (exit-transition field) cites the same page for the second sentence of the bet quote; folded here"
+
+  - id: A-S8
+    field: searle-taxonomy
+    title: "Speech Acts: An Essay in the Philosophy of Language (Wikipedia)"
+    authors: [John R. Searle]
+    year: 1969
+    url: https://en.wikipedia.org/wiki/Speech_Acts_(book)
+    doi: null
+    supports: "Cambridge University Press 1969 record; conditions for promising"
+    quote: "propositional content conditions"
+    quality: tertiary; the page carries a notice that it "appears to incorporate text from a large language model"
+    verified: true
+    via: "anchors the bibliographic record only"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: A-S9
+    field: searle-taxonomy
+    title: A classification of illocutionary acts
+    authors: [John R. Searle]
+    year: 1976
+    venue: "Language in Society 5(1), 1-23"
+    url: https://www.cambridge.org/core/journals/language-in-society/article/abs/classification-of-illocutionary-acts1/C51AB2FEB1BFD115FE9B066A8669789D
+    doi: 10.1017/S0047404500006837
+    supports: "five illocutionary classes sorted by point, direction of fit, psychological state"
+    quote: "representatives (or assertives), directives, commissives, expressives, and declarations"
+    quality: primary (publisher abstract)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: A-S10
+    field: agent-communication
+    title: Elements of a Plan-Based Theory of Speech Acts
+    authors: [Philip R. Cohen, C. Raymond Perrault]
+    year: 1979
+    venue: "Cognitive Science 3(3), 177-212"
+    url: https://onlinelibrary.wiley.com/doi/abs/10.1207/s15516709cog0303_1
+    opened_via: "https://api.semanticscholar.org/graph/v1/paper/DOI:10.1207/s15516709cog0303_1?fields=abstract"
+    doi: 10.1207/s15516709cog0303_1
+    supports: "speech acts modelled as operators in a planning system"
+    quote: "Such language use can be modelled by viewing speech acts as operators in a planning system"
+    quality: peer-reviewed
+    verified: true
+    via: "abstract read through the Semantic Scholar API; venue, volume and pages from Crossref; the Wiley page answered 403"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24   # unverified in the episode (403)
+
+  - id: A-S11
+    field: agent-communication
+    title: Knowledge Query and Manipulation Language (Wikipedia)
+    authors: null
+    year: null
+    url: https://en.wikipedia.org/wiki/Knowledge_Query_and_Manipulation_Language
+    doi: null
+    supports: "KQML from the DARPA Knowledge Sharing Effort, early 1990s; performatives as operations agents perform on each other's knowledge and goal stores"
+    quote: "developed in the early 1990s as part of the DARPA knowledge Sharing Effort"
+    quality: tertiary
+    verified: true
+    via: "the page does not mention speech acts; that part of the episode's row moves to F-1994"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: F-1994
+    field: agent-communication
+    title: KQML as an agent communication language
+    authors: [Tim Finin, Richard Fritzson, Don McKay, Robin McEntire]
+    year: 1994
+    venue: "Proceedings of the Third International Conference on Information and Knowledge Management (CIKM '94), 456-463"
+    url: https://research.cs.umbc.edu/kqml/papers/kqml-acl-html/root2.html
+    doi: 10.1145/191246.191322
+    supports: "KQML performatives define the speech acts agents may use"
+    quote: "KQML focuses on an extensible set of performatives, which defines the permissible ``speech acts'' agents may use"
+    quality: peer-reviewed (authors' HTML version at UMBC; bibliographic record from Crossref)
+    verified: true
+    added_by_this_pass: true
+    checked: 2026-11-16
+
+  - id: A-S12
+    field: agent-communication
+    title: FIPA ACL Message Structure Specification (SC00061G)
+    authors: [Foundation for Intelligent Physical Agents]
+    year: null
+    url: https://www.fipa.org/specs/fipa00061/SC00061G.html
+    doi: null
+    supports: "would support FIPA ACL performatives grounded in speech-act theory"
+    quote: null
+    quality: standard (host no longer serves it)
+    verified: false   # 403 on 2026-11-16; the episode found an unrelated commercial site on 2026-09-24
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: A-S13
+    field: agent-communication
+    title: Foundation for Intelligent Physical Agents (Wikipedia)
+    authors: null
+    year: null
+    url: https://en.wikipedia.org/wiki/Foundation_for_Intelligent_Physical_Agents
+    doi: null
+    supports: "FIPA dissolved as a Swiss body in 2005; an IEEE standards committee took its place"
+    quote: "The Swiss organization was dissolved in 2005 and an IEEE standards committee was set up in its place"
+    quality: tertiary
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24

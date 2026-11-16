@@ -1,0 +1,98 @@
+meta:
+  packet: miaco-teaching-pragmatics-and-implicature
+  generated: 2026-11-16
+  method: deep-research-foundations, carried from the Episode 44 packet and re-checked online
+  verification_status: live-web-verified   # every URL below opened 2026-11-16; "via" names weaker evidence
+  grounds: "miadi-chronicle://44, Chapter 2 'What the prompt implies', miaco decompose run"
+  carried_from: "miadi-chronicle://44/foundations/miaco-decompose/source-ledger.yaml rows A-S1 to A-S5"
+  asked_for_by: "Guillaume, voice take 261116132656"
+  rule: >-
+    verified: true means the URL (or opened_via) was opened on 2026-11-16 and the
+    supported claim was found on the page. Quotes are verbatim from the page opened.
+    Page numbers appear only where the page showed them.
+
+fields:
+  - id: cooperative-principle
+    name: Cooperative Principle and maxims
+  - id: conversational-implicature
+    name: Conversational implicature and cancellability
+  - id: scalar-implicature
+    name: Scalar implicature
+  - id: llm-implicature
+    name: Implicature resolution in language models
+
+sources:
+  - id: A-S1
+    field: cooperative-principle
+    title: Logic and Conversation
+    authors: [H. Paul Grice]
+    year: 1975
+    venue: "Syntax and Semantics, Vol. 3, Speech Acts, ed. Peter Cole and Jerry L. Morgan, New York: Academic Press, 41-58"
+    url: https://www.sfu.ca/~jeffpell/Cogs300/GriceLogicConvers75.pdf
+    doi: null
+    supports: "the Cooperative Principle; the four categories Quantity, Quality, Relation, Manner; conversational implicature"
+    quote: "Make your conversational contribution such as is required, at the stage at which it occurs, by the accepted purpose or direction of the talk exchange in which you are engaged."
+    quality: primary text (course-hosted excerpt, pp. 45-47)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: A-S2
+    field: conversational-implicature
+    title: Implicature (Stanford Encyclopedia of Philosophy)
+    authors: [Wayne Davis]
+    year: 2024   # substantive revision 2024-01-10, first published 2005
+    url: https://plato.stanford.edu/entries/implicature/
+    doi: null
+    supports: "implicature defined; the maxims; cancellability; the 'some athletes smoke' example"
+    quote: "generalized conversational implicatures differ from semantic implicatures in being cancelable"
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: A-S3
+    field: scalar-implicature
+    title: "Review of Stephen C. Levinson, Presumptive meanings: the theory of generalized conversational implicature (MIT Press, 2000), Journal of Linguistics"
+    authors: [Robyn Carston]
+    year: 2004
+    url: https://www.cambridge.org/core/journals/journal-of-linguistics/article/abs/stephen-c-levinson-presumptive-meanings-the-theory-of-generalized-conversational-implicature-cambridge-ma-mit-press-2000-pp-xxiii480/129B5209EACCADA97D043EFDDB2E61B0
+    doi: null
+    supports: "bibliographic record of Levinson (2000) as the theory of generalized conversational implicature"
+    quote: "Cambridge, MA: MIT Press, 2000. Pp. xxiii+480"
+    quality: scholarly review (publisher abstract page)
+    verified: true
+    via: "bibliographic record only; the episode's 'default interpretation' reading is not stated on the page opened"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: A-S4
+    field: scalar-implicature
+    title: Laurence R. Horn (Wikipedia)
+    authors: null
+    year: null
+    url: https://en.wikipedia.org/wiki/Laurence_R._Horn
+    doi: null
+    supports: "Horn scales are named after Laurence Horn; doctorate UCLA 1972"
+    quote: "The Horn scales are named after him"
+    quality: tertiary
+    verified: true
+    via: "the page does not say the scales are named after his dissertation; that part of the episode's row is dropped"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: A-S5
+    field: llm-implicature
+    title: "The Goldilocks of Pragmatic Understanding: Fine-Tuning Strategy Matters for Implicature Resolution by LLMs"
+    authors: [Laura Ruis, Akbir Khan, Stella Biderman, Sara Hooker, Tim Rocktäschel, Edward Grefenstette]
+    year: 2023
+    venue: NeurIPS 2023
+    url: https://proceedings.neurips.cc/paper_files/paper/2023/hash/4241fec6e94221526b0a9b24828bb774-Abstract-Conference.html
+    doi: null
+    arxiv: "2210.14986"
+    supports: "implicature resolution varies widely across language models; example-level instruction tuning helps"
+    quote: "models in three of these categories perform close to random. However, LLMs instruction-tuned at the example-level perform significantly better."
+    quality: peer-reviewed (abstract page)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24

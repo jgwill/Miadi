@@ -1,0 +1,95 @@
+meta:
+  packet: miaco-teaching-hermeneutics
+  generated: 2026-11-16
+  method: deep-research-foundations, carried from the Episode 44 packet and re-checked online
+  verification_status: live-web-verified   # reference-work level for the philosophy; no primary text opened
+  grounds: "miadi-chronicle://44, Chapter 5 'The circle of reading', miaco decompose run"
+  carried_from: "miadi-chronicle://44/foundations/miaco-decompose/source-ledger.yaml rows B-H1 to B-H4, B-L5"
+  asked_for_by: "Guillaume, voice take 261116132656"
+  rule: >-
+    verified: true means the URL was opened on 2026-11-16 and the supported claim was
+    found on the page. Quotes are verbatim from the page opened.
+
+fields:
+  - id: hermeneutics-as-discipline
+    name: Hermeneutics as the philosophy of interpretation
+  - id: schleiermacher
+    name: Schleiermacher's universal hermeneutics and understanding in degrees
+  - id: heidegger-gadamer
+    name: Fore-structures, Gadamer against method, fusion of horizons
+  - id: llm-self-feedback
+    name: Self-feedback loops in language models
+
+sources:
+  - id: B-H1
+    field: hermeneutics-as-discipline
+    title: Hermeneutics (Stanford Encyclopedia of Philosophy)
+    authors: [Theodore George]
+    year: 2025   # substantive revision 2025-04-30, first published 2020
+    url: https://plato.stanford.edu/entries/hermeneutics/
+    doi: null
+    supports: "hermeneutics as the philosophy of interpretation; understanding renewed through attention to presuppositions"
+    quote: "a new understanding is achieved through renewed interpretive attention to further possible meanings"
+    quality: reference work
+    verified: true
+    via: "the episode's row also claimed Heidegger's fore-structure; that is on B-H2, not this page"
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-H2
+    field: heidegger-gadamer
+    title: Hans-Georg Gadamer (Stanford Encyclopedia of Philosophy)
+    authors: [Jeff Malpas]
+    year: 2022   # substantive revision 2022-08-22, first published 2003
+    url: https://plato.stanford.edu/entries/gadamer/
+    doi: null
+    supports: "Gadamer against method; prior involvement as enabling condition; fusion of horizons; Heidegger's fore-structures; Wahrheit und Methode"
+    quote: "Gadamer argues against there being any method or technique for achieving understanding or arriving at truth"
+    quote_2: "in terms of the 'fore-structures' of understanding, that is, in terms of the anticipatory structures that allow what is to be interpreted or understood"
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-H3
+    field: schleiermacher
+    title: Friedrich Daniel Ernst Schleiermacher (Stanford Encyclopedia of Philosophy)
+    authors: [Michael Forster]
+    year: 2022   # substantive revision 2022-05-19, first published 2002
+    url: https://plato.stanford.edu/entries/schleiermacher/
+    doi: null
+    supports: "lectures on hermeneutics from 1805; hermeneutics as a universal discipline; two sides, linguistic and psychological; understanding in degrees, approximate whole refined by the parts"
+    quote: "Interpretation proper always has two sides: one linguistic, the other psychological."
+    quote_2: "to arrive at an approximate overall interpretation of the text"
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-H4
+    field: heidegger-gadamer
+    title: Truth and Method (Wikipedia)
+    authors: [Hans-Georg Gadamer]
+    year: 1960
+    url: https://en.wikipedia.org/wiki/Truth_and_Method
+    doi: null
+    supports: "German title Wahrheit und Methode, published 1960; fusion of horizons described"
+    quote: "the scholar finds the ways that the text's history articulates with their own background"
+    quality: tertiary
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24
+
+  - id: B-L5
+    field: llm-self-feedback
+    title: "Self-Refine: Iterative Refinement with Self-Feedback"
+    authors: [Aman Madaan, et al.]
+    year: 2023
+    url: https://arxiv.org/abs/2303.17651
+    doi: null
+    supports: "a single model critiquing and refining its own output"
+    quote: "Large language models (LLMs) do not always generate the best output on their first try"
+    quality: preprint (arXiv)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-24

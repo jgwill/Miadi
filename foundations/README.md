@@ -10,6 +10,11 @@ Storyweaver, and this index is the accurate list.
 | packet | grounds | date | verification |
 |---|---|---|---|
 | [`production-script-and-take-records/`](./production-script-and-take-records/) | Episode 120 (miadi-chronicle://120), Episode 44 (miadi-chronicle://44), jgwill/Miadi#1033, jgwill/Miadi#1036 — how a production records its script and its takes when a model generates the clips: screenplay numbering, script supervision and circled takes, shot lists against clip prompts, edit interchange and alternates, provenance of generated media (PROV-O, C2PA, IPTC); nine proposals extending Episode 120's film model (ScriptSegment, ClipPrompt and its versions, GenerationJob, TakeMark, Coverage) | 2026-11-16 | mixed (40 sources, 38 verified) |
+| [`miaco-teaching-pragmatics-and-implicature/`](./miaco-teaching-pragmatics-and-implicature/) | Episode 44 (miadi-chronicle://44) Chapter 2 and `miaco decompose run` — the Cooperative Principle, implicature and cancellability, the `implicit` mark on an inferred intent, and how the field serves RISE | 2026-11-16 | live-web-verified (5 sources, 5 verified) |
+| [`miaco-teaching-speech-act-theory/`](./miaco-teaching-speech-act-theory/) | Episode 44 Chapter 3 and `miaco decompose run` — felicity, misfire and uptake, the child kinds the command refuses when ill formed, direction of fit, and how the field serves RISE | 2026-11-16 | mixed (9 sources, 8 verified) |
+| [`miaco-teaching-phenomenology-of-intentionality/`](./miaco-teaching-phenomenology-of-intentionality/) | Episode 44 Chapter 4 and `miaco decompose run` — intentionality as aboutness, noesis and noema, retention and protention, four mappings ruled out, and how the field serves RISE | 2026-11-16 | live-web-verified (5 sources, 5 verified, reference-work level) |
+| [`miaco-teaching-hermeneutics/`](./miaco-teaching-hermeneutics/) | Episode 44 Chapter 5 and `miaco decompose run` — Schleiermacher's circle as the shape of `iterative-refinement`, Gadamer as its contrast, and how the field serves RISE | 2026-11-16 | live-web-verified (5 sources, 5 verified) |
+| [`miaco-teaching-theory-of-mind/`](./miaco-teaching-theory-of-mind/) | Episode 44 Chapter 6 and `miaco decompose run` — attribution and false belief, metacognition, the 2023–2025 dispute over language models, `context.assumptions[]`, and how the field serves RISE | 2026-11-16 | mixed (15 sources, 14 verified) |
 | [`reciprocal-session-sharing-and-steering/`](./reciprocal-session-sharing-and-steering/) | the "Tide Share" specification request (working name), miadisabelle/chronicle-sessions#128 — an owner offers tide sessions under a relation so another party reads, steers, instructs or contributes: implemented sharing systems, delegated authorization and agent identity, audit and retention, consent to third-party material, reciprocity and shared purpose | 2026-11-12 | mixed (149 sources, 146 verified) |
 | [`external-research-contributor/`](./external-research-contributor/) | jgwill/Miadi#975, jgwill/Miadi#976 — how an assistant from outside Miadi takes part: what it offers, a service-level seat named for that responsibility and not for a provider, grants, delivery receipts, honest trace coverage; a contributed brief checked against the connector and identity code | 2026-11-08 | mixed (contributed brief, 11 external sources checked) |
 | [`tracing-provider-vocabulary/`](./tracing-provider-vocabulary/) | the LLMOps layer (`@miadi/tracing` and `@miadi/tracing-langfuse` today), jgwill/medicine-wheel#161 — what to call a layer that traces, scores, keeps datasets and versions prompts: records, instruments and assessments, "provenance and assessment", a bilingual concept table mapped to PROV, DQV, EARL, Web Annotation, DCAT and the providers | 2026-10-13, 2026-10-19 | mixed (106 sources, 104 verified) |
@@ -32,6 +37,15 @@ Storyweaver, and this index is the accurate list.
 | [`terminal-workspace-orchestration/`](./terminal-workspace-orchestration/) | the `ironsilk`/`tide` runtime and its web surfaces | 2026-05-29 | mixed |
 | [`agentic-skill-lineage-knowledge-weaving/`](./agentic-skill-lineage-knowledge-weaving/) | the Iris → Mighty Eagle / Miadi-Agent evolution wave | 2026-05-21 | smoke-test |
 | the six Storyweaver field folders | the Storyweaver Orchestration Kit — see below | 2026-05-19 | training-knowledge-only |
+
+**The five `miaco-teaching-*` packets are the Episode 44 teaching family.** Each grounds one
+academic field that Episode 44 (miadi-chronicle://44) teaches about `miaco decompose run`, in
+chapter order: pragmatics and implicature, speech-act theory, phenomenology of intentionality,
+hermeneutics, theory of mind. Each states where its field begins and ends for this teaching,
+the bridges to the command and where they stop, what must not be claimed, and which phases of
+RISE (Reverse engineering, Intent, Specifications, Exportation) it serves. They were asked for in
+Guillaume's voice take 261116132656 and carried from the episode's own packet,
+`miadi-chronicle://44/foundations/miaco-decompose/`, with every source re-opened on 2026-11-16.
 
 **The two 2026-08-16 packets are siblings and neither is complete alone** — one
 grounds the instrument, one grounds the practice and the proposal. Their shared
