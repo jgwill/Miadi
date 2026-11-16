@@ -1,0 +1,20 @@
+{
+  "//": "Publish build: compiles src/ to CommonJS JS + .d.ts in dist/ so the package runs under any Node without type-stripping. tsconfig.test.json is the separate node --test compile.",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "es2022",
+    "lib": ["es2022"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "declaration": true,
+    "types": ["node"],
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "sourceMap": false,
+    "noEmit": false,
+    "incremental": false
+  },
+  "include": ["src/**/*.ts"]
+}

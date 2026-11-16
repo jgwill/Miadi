@@ -1,0 +1,18 @@
+{
+  "//": "Standalone build for `npm test`: compiles src+test to CJS so node --test can run without extension/ESM-resolution friction. `npm test` overrides outDir with a per-user `mktemp -d`; the `.tmp-test` default below only applies to a bare `tsc -p` run and is gitignored.",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "es2022",
+    "lib": ["es2022"],
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "./.tmp-test",
+    "noEmit": false,
+    "incremental": false
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

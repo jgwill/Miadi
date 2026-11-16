@@ -72,7 +72,20 @@ export {
   normalizeMentorshipEvent,
   mentorshipEventOf,
   type MentorshipEvent,
-  type MentorshipCloudEvent
+  type MentorshipCloudEvent,
+  // a composition one platform delivers to an episode of another
+  COMPOSITION_DELIVERY_SERVICE,
+  COMPOSITION_DELIVERED_EVENT,
+  COMPOSITION_DELIVERY_MAX_FILES,
+  COMPOSITION_FILE_ROLES,
+  episodeNumberOf,
+  compositionDeliveryDataOf,
+  normalizeCompositionDelivery,
+  compositionDeliveredOf,
+  type CompositionFileRole,
+  type DeliveredFile,
+  type CompositionDeliveryData,
+  type CompositionDeliveredPayload
 } from "./service-events";
 
 // Dependency wait contracts

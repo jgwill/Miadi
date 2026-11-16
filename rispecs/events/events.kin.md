@@ -20,6 +20,7 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 | `@miadi/hooks-core`, service events | we rely on | `packages/hooks-core` | A new fact gets its name and builder there first |
 | `@miadi/hooks-gateway`, ledger and inboxes | we rely on | `packages/hooks-gateway` | Record before dispatch, dispatch once. Delivery is a subscriber, never a second ledger |
 | `claude/miadi-mentorship`, the mentor seat | relies on us | jgwill/miadi-orchestration-kit, `claude/miadi-mentorship` | Its event vocabulary is `MENTORSHIP_EVENTS` in `@miadi/hooks-core`. A new type there is a name here first (`02-mentorship-events.spec.md`) |
+| Jerry's atelier (JamAI, user `gmusic` on eury), its first sender | relies on us | `@miadi/platform-events`, `03-platform-deliveries.spec.md` | A delivery is the composer's act in their own words. The factory keeps the files and records the fact; placing them in an episode stays a person's or a seat's act |
 | `@miadi/receptions` | walks beside | `packages/receptions`, jgwill/Miadi#1024 | One grammar for what is expected. A subscription does not copy it under another name |
 | `@miadi/connector`, transcript jobs | relies on us | `packages/connector`, jgwill/Miadi#995 | Its endings are the first facts a person will receive. When their payload changes, the list of facts here changes |
 | The review service | we rely on | a v0 project, outside this repository | It announces `review.created`. A change to what it says of the creator is a prompt to its owner |

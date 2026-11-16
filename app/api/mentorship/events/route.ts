@@ -14,8 +14,8 @@
  * The rest lives in lib/mentorship-events.ts.
  */
 
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { bearerTokenMatches } from "@/lib/bearer-token";
 import { readCapped } from "@/lib/factory-review-ready";
 import { MAX_MENTORSHIP_EVENT_BYTES, receiveMentorshipEvent } from "@/lib/mentorship-events";
 
@@ -25,19 +25,10 @@ export const runtime = "nodejs";
 const answer = (body: unknown, status: number) =>
   NextResponse.json(body, { status, headers: { "cache-control": "no-store" } });
 
-/** Compared as digests, so neither the length nor the content of the token leaks through timing. */
-function tokenMatches(header: string | null, token: string): boolean {
-  const sent = header?.match(/^Bearer\s+(\S+)$/i)?.[1];
-  if (!sent) return false;
-  const a = createHash("sha256").update(sent).digest();
-  const b = createHash("sha256").update(token).digest();
-  return timingSafeEqual(a, b);
-}
-
 export async function POST(request: Request) {
   const token = process.env.MIADI_MENTORSHIP_WEBHOOK_TOKEN?.trim();
   if (!token) return answer({ error: "not_configured", message: "this factory takes no mentorship events yet" }, 503);
-  if (!tokenMatches(request.headers.get("authorization"), token)) {
+  if (!bearerTokenMatches(request.headers.get("authorization"), token)) {
     return answer({ error: "unauthorized", message: "Authorization: Bearer <MIADI_MENTORSHIP_WEBHOOK_TOKEN> is required" }, 401);
   }
 

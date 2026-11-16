@@ -64,7 +64,9 @@ export const CANONICAL_EVENTS = [
   "mentor.landed",
   "mentor.message_sent",
   "mentorship.step_reached",
-  "mentorship.lesson_recorded"
+  "mentorship.lesson_recorded",
+  // A composition one platform delivers to an episode of another (src/service-events.ts)
+  "composition.delivered"
 ] as const;
 
 export type CanonicalEvent = (typeof CANONICAL_EVENTS)[number];

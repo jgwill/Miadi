@@ -74,6 +74,7 @@ The producer announces what happened; each subscriber decides what to do with it
 | `review.transcript.failed` | `miadi-connector` | no transcript could be stored; the payload names the remedy and its owner | review, job, failure, attempt |
 | `mail.received` | `factory-mail` | an email arrived in a mailbox the factory reads; the payload holds the sender, the subject, the message and thread ids and the attachment names, never the body | mailbox, the mailbox's number for the message, its Message-ID |
 | `mentorship.opened`, `mentee.said`, `mentee.turn_ended`, `mentor.supplied`, `mentor.steer_sent`, `mentee.feedback_written`, `mentor.landed`, `mentor.message_sent`, `mentorship.step_reached`, `mentorship.lesson_recorded` | `miadi-mentorship` | a mentor seat took one step beside another user's session; the payload is the seat's CloudEvent, whole | the CloudEvent's `source` and `id` |
+| `composition.delivered` | `composition-delivery` | a composer's platform delivered a piece to an episode: the episode, the purpose in the composer's words, and each file by name, size and sha256; the files are kept by the receiver, `stored` says where | the CloudEvent's `source` and `id` |
 
 The review service's webhook body is its native event. Miadi's ingress
 (`/api/factory/review-events`) checks its signature and freshness, normalizes it with
