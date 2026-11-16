@@ -99,3 +99,64 @@ def test_format_dialogue_marks_each_role() -> None:
         {"role": "tools", "kind": "tools", "text": "", "tools": [{"name": "Bash", "brief": ""}]},
     ])
     assert text == "› hi\n\n⏺ hello\n\n  ⎿ 1 tool calls: Bash"
+
+
+# jgwill/Miadi#1031: the verbatim reading, and the call that still waits.
+
+def _call(tool_id: str, name: str, tool_input: dict) -> dict:
+    return _assistant({"type": "tool_use", "id": tool_id, "name": name, "input": tool_input})
+
+
+def _result(tool_id: str, content, is_error: bool = False) -> dict:
+    block = {"type": "tool_result", "tool_use_id": tool_id, "content": content}
+    if is_error:
+        block["is_error"] = True
+    return _user([block])
+
+
+def test_verbatim_keeps_each_call_whole_input_and_result(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [
+        _user("run it"),
+        _call("t1", "Bash", {"command": "ls -la", "description": "List files"}),
+        _result("t1", "a\nb"),
+        _call("t2", "Read", {"file_path": "/nope"}),
+        _result("t2", [{"type": "text", "text": "File does not exist."}], is_error=True),
+    ])
+
+    short = read_dialogue(path)
+    assert short[1]["tools"] == [{"name": "Bash", "brief": "List files"}, {"name": "Read", "brief": "/nope"}]
+
+    tools = read_dialogue(path, verbatim=True)[1]["tools"]
+    assert tools[0]["result"] == "a\nb"
+    assert json.loads(tools[0]["input"]) == {"command": "ls -la", "description": "List files"}
+    assert tools[1]["result"] == "File does not exist."
+    assert tools[1]["is_error"] is True
+    assert "pending" not in tools[0] and "pending" not in tools[1]
+
+
+def test_a_call_with_no_result_is_pending_and_its_question_is_the_brief(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [
+        _user("which one?"),
+        _call("t1", "AskUserQuestion", {"questions": [
+            {"question": "Which name do we keep?", "options": []},
+            {"question": "Ship tonight?", "options": []},
+        ]}),
+    ])
+    tool = read_dialogue(path)[-1]["tools"][0]
+    assert tool == {"name": "AskUserQuestion", "brief": "Which name do we keep? · Ship tonight?", "pending": True}
+
+
+def test_a_plan_to_approve_is_briefed_by_its_first_line(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [_call("t1", "ExitPlanMode", {"plan": "\n# Lift the cap\n\nsteps"})])
+    assert read_dialogue(path)[-1]["tools"][0]["brief"] == "Lift the cap"
+
+
+def test_verbatim_text_prints_input_and_result(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [
+        _call("t1", "Bash", {"command": "echo hi"}),
+        _result("t1", "hi"),
+        _call("t2", "Bash", {"command": "sleep 9"}),
+    ])
+    text = format_dialogue(read_dialogue(path, verbatim=True), verbatim=True)
+    assert "⎿ Bash\n{\n  \"command\": \"echo hi\"\n}\n── result ──\nhi" in text
+    assert "⎿ Bash (waiting)" in text

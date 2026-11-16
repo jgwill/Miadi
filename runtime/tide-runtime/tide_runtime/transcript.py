@@ -54,9 +54,26 @@ def claude_transcript_path(session_id: str, cwd: str = "", projects_dir: Path = 
         return None
 
 
+def _questions(tool_input: dict) -> str:
+    """The question texts of an ``AskUserQuestion`` call, joined, or ``""``."""
+    questions = tool_input.get("questions")
+    if not isinstance(questions, list):
+        return ""
+    texts = [q["question"].strip() for q in questions
+             if isinstance(q, dict) and isinstance(q.get("question"), str) and q["question"].strip()]
+    return " · ".join(texts)
+
+
 def _brief(tool_input: object) -> str:
     if not isinstance(tool_input, dict):
         return ""
+    # What an agent asks the person, and the plan it asks them to approve (jgwill/Miadi#1031).
+    asked = _questions(tool_input)
+    if not asked and isinstance(tool_input.get("plan"), str):
+        asked = next((line.strip("# ").strip() for line in tool_input["plan"].splitlines() if line.strip("# ").strip()), "")
+    if asked:
+        line = " ".join(asked.split())
+        return line if len(line) <= _BRIEF_MAX else line[: _BRIEF_MAX - 1] + "…"
     for key in _BRIEF_KEYS:
         value = tool_input.get(key)
         if isinstance(value, str) and value.strip():
@@ -91,9 +108,30 @@ def _command_text(text: str) -> str | None:
     return f"{name.group(1).strip()} {args.group(1).strip() if args else ''}".strip()
 
 
-def read_dialogue(path: Path) -> list[dict]:
-    """The dialogue entries of one Claude Code transcript, oldest first."""
+def _result_text(content: object) -> str:
+    """The words of a tool result: its text blocks joined, an image as ``[image]``."""
+    if isinstance(content, str):
+        return content
+    return _human_text(content)
+
+
+def _input_text(tool_input: object) -> str:
+    """A tool call's whole input, as JSON a person can read."""
+    try:
+        return json.dumps(tool_input, indent=2, ensure_ascii=False)
+    except (TypeError, ValueError):
+        return str(tool_input)
+
+
+def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
+    """The dialogue entries of one Claude Code transcript, oldest first.
+
+    ``verbatim`` keeps each tool call's whole input and whole result (jgwill/Miadi#1031). Either
+    way a call that has no result yet carries ``pending: True``: the agent is running it, or it
+    waits for the person (a question, a plan to approve, a permission).
+    """
     entries: list[dict] = []
+    calls: dict[str, dict] = {}
 
     def add_human(kind: str, text: str, at: str) -> None:
         text = text.strip()
@@ -137,6 +175,17 @@ def read_dialogue(path: Path) -> list[dict]:
                 if isinstance(content, list) and any(
                     isinstance(b, dict) and b.get("type") == "tool_result" for b in content
                 ):
+                    for block in content:
+                        if not isinstance(block, dict) or block.get("type") != "tool_result":
+                            continue
+                        tool = calls.pop(str(block.get("tool_use_id") or ""), None)
+                        if tool is None:
+                            continue
+                        tool.pop("pending", None)
+                        if verbatim:
+                            tool["result"] = _result_text(block.get("content"))
+                            if block.get("is_error"):
+                                tool["is_error"] = True
                     continue
                 text = _human_text(content)
                 stripped = text.lstrip()
@@ -160,6 +209,11 @@ def read_dialogue(path: Path) -> list[dict]:
                         entries.append({"role": "agent", "kind": "text", "text": block["text"].strip(), "at": at})
                     elif block.get("type") == "tool_use":
                         tool = {"name": str(block.get("name") or "tool"), "brief": _brief(block.get("input"))}
+                        if verbatim:
+                            tool["input"] = _input_text(block.get("input"))
+                        if block.get("id"):
+                            tool["pending"] = True
+                            calls[str(block["id"])] = tool
                         if entries and entries[-1]["role"] == "tools":
                             entries[-1]["tools"].append(tool)
                         else:
@@ -173,7 +227,14 @@ def _redacted(entry: dict) -> dict:
 
     out = dict(entry, text=sanitize_secrets(entry.get("text") or ""))
     if entry.get("tools"):
-        out["tools"] = [dict(tool, brief=sanitize_secrets(tool.get("brief") or "")) for tool in entry["tools"]]
+        tools = []
+        for tool in entry["tools"]:
+            clean = dict(tool, brief=sanitize_secrets(tool.get("brief") or ""))
+            for key in ("input", "result"):
+                if isinstance(tool.get(key), str):
+                    clean[key] = sanitize_secrets(tool[key])
+            tools.append(clean)
+        out["tools"] = tools
     return out
 
 
@@ -189,7 +250,7 @@ def _find_pane(target: str):
     return None
 
 
-def pane_dialogue(target: str, limit: int = 0) -> dict:
+def pane_dialogue(target: str, limit: int = 0, verbatim: bool = False) -> dict:
     """The dialogue of the agent in a tmux pane, newest ``limit`` entries (0 means all)."""
     from tide_runtime.agent_restore import tmux_server
     from tide_runtime.pane_agents import PaneAgentResolver
@@ -220,7 +281,7 @@ def pane_dialogue(target: str, limit: int = 0) -> dict:
         return result
     result["transcript"] = str(path)
     try:
-        entries = read_dialogue(path)
+        entries = read_dialogue(path, verbatim=verbatim)
     except OSError as error:
         result["error"] = f"transcript unreadable: {error}"
         return result
@@ -229,12 +290,23 @@ def pane_dialogue(target: str, limit: int = 0) -> dict:
     return result
 
 
-def format_dialogue(entries: list[dict]) -> str:
-    """Plain text for a terminal: one block per entry."""
+def format_dialogue(entries: list[dict], verbatim: bool = False) -> str:
+    """Plain text for a terminal: one block per entry. ``verbatim`` prints each tool call's
+    input and result whole, as ``read_dialogue(verbatim=True)`` kept them."""
     marks = {"human": "›", "agent": "⏺", "note": "·"}
     blocks: list[str] = []
     for entry in entries:
-        if entry["role"] == "tools":
+        if entry["role"] == "tools" and verbatim:
+            for tool in entry.get("tools", []):
+                state = " (waiting)" if tool.get("pending") else " (error)" if tool.get("is_error") else ""
+                block = [f"⎿ {tool['name']}{state}"]
+                if tool.get("input"):
+                    block.append(tool["input"])
+                if "result" in tool:
+                    block.append("── result ──")
+                    block.append(tool["result"])
+                blocks.append("\n".join(block))
+        elif entry["role"] == "tools":
             names = ", ".join(t["name"] for t in entry.get("tools", []))
             blocks.append(f"  ⎿ {len(entry.get('tools', []))} tool calls: {names}")
         else:
