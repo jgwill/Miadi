@@ -1,0 +1,94 @@
+meta:
+  packet: miaco-teaching-phenomenology-of-intentionality
+  generated: 2026-11-16
+  method: deep-research-foundations, carried from the Episode 44 packet and re-checked online
+  verification_status: live-web-verified   # reference-work level; no primary text opened
+  grounds: "miadi-chronicle://44, Chapter 4 'Aimed at something', miaco decompose run"
+  carried_from: "miadi-chronicle://44/foundations/miaco-decompose/source-ledger.yaml rows V1, V2, V3, V4, V6"
+  asked_for_by: "Guillaume, voice take 261116132656"
+  rule: >-
+    verified: true means the URL was opened on 2026-11-16 and the supported claim was
+    found on the page. Quotes are verbatim from the page opened. The V-rows were first
+    opened 2026-09-04 by the adversarial pass the episode cites.
+
+fields:
+  - id: intentionality
+    name: Intentionality as aboutness
+  - id: noesis-noema
+    name: Noesis, noema and the epoche
+  - id: temporal-constitution
+    name: Retention and protention
+  - id: prereflective-self-consciousness
+    name: Prereflective self-consciousness
+
+sources:
+  - id: V1
+    field: intentionality
+    title: Intentionality (Stanford Encyclopedia of Philosophy)
+    authors: [Pierre Jacob]
+    year: 2023   # substantive revision 2023-02-07, first published 2003
+    url: https://plato.stanford.edu/entries/intentionality/
+    doi: null
+    supports: "intentionality as aboutness; Brentano's introduction of the idea; distinct from ordinary intention"
+    quote: "the power of minds and mental states to be about, to represent, or to stand for, things, properties and states of affairs"
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-04
+
+  - id: V2
+    field: noesis-noema
+    title: Edmund Husserl (Stanford Encyclopedia of Philosophy)
+    authors: [Dan Zahavi]
+    year: 2025   # first published 2025-08-08, a year before the episode's access on 2026-09-04
+    url: https://plato.stanford.edu/entries/husserl/
+    doi: null
+    supports: "noesis and noema; the Fregean reading (Føllesdal 1969, Smith and McIntyre) against the reading of Sokolowski and Drummond; the epoche suspends an attitude"
+    quote: "The epoché is by no means a suspension of the being of the world and of every world-oriented judgment"
+    quote_2: "An alternative interpretation has been offered by Sokolowski and Drummond."
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-04
+
+  - id: V3
+    field: prereflective-self-consciousness
+    title: Phenomenological Approaches to Self-Consciousness (Stanford Encyclopedia of Philosophy)
+    authors: [Shaun Gallagher, Dan Zahavi]
+    year: 2023   # substantive revision 2023-12-19, first published 2005
+    url: https://plato.stanford.edu/entries/self-consciousness-phenomenological/
+    doi: null
+    supports: "prereflective self-consciousness is first-order and intrinsic, not higher-order monitoring"
+    quote: "an intrinsic feature of the primary experience"
+    quality: reference work (its authors hold the view it states)
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-04
+
+  - id: V4
+    field: temporal-constitution
+    title: Temporal Consciousness (Stanford Encyclopedia of Philosophy)
+    authors: [Barry Dainton]
+    year: 2023   # substantive revision 2023-03-17, first published 2010
+    url: https://plato.stanford.edu/entries/consciousness-temporal/
+    doi: null
+    supports: "retentions are primary memories, unlike ordinary memory; protention may be only openness to the future"
+    quote: "nothing more than an openness to the future"
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-04
+
+  - id: V6
+    field: intentionality
+    title: Phenomenology (Stanford Encyclopedia of Philosophy)
+    authors: [David Woodruff Smith]
+    year: 2013   # substantive revision 2013-12-16, first published 2003
+    url: https://plato.stanford.edu/entries/phenomenology/
+    doi: null
+    supports: "intentionality as the directedness of experience; the first-person point of view"
+    quote: "the directedness of experience toward things in the world"
+    quality: reference work
+    verified: true
+    checked: 2026-11-16
+    episode_accessed: 2026-09-04

@@ -1,0 +1,6 @@
+{
+  "id": "JWr5N6X9ZTqf8jD2LmQb",
+  "status": "failed",
+  "failure_reason": "moderated",
+  "error_message": "The prompt was rejected by content moderation. You were not charged for this generation."
+}

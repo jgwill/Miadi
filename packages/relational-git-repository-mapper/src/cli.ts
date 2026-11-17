@@ -4,7 +4,7 @@
 //   miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 //   miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
 //   miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
-//   miadi-repomap capabilities [<owner/name>] [--capabilities <file>] [--json]
+//   miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--json]
 //   miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>] [--packages <file>]
 //   miadi-repomap where [<owner/name>...] [--write <file>] [--json]
 //   miadi-repomap impact <package> [--bump major|minor|patch] [--json]
@@ -21,7 +21,10 @@
 // .miadi/capabilities.jsonl first when it holds one (never its working
 // tree) and prints those rows as JSONL, pending until a person reads them.
 // --capabilities adds a host's JSONL before the shipped rows (default
-// MIADI_REPOSITORY_CAPABILITIES).
+// MIADI_REPOSITORY_CAPABILITIES). Each capability shows what it achieves,
+// where it stands, its specifications and its issues when someone said them;
+// --stage <stage> lists only those at one stage (specified, prototype,
+// implementation, released, retired, or unstated).
 //
 // `where` checks where each repository lives, on GitHub (with a token from
 // GH_TOKEN, GITHUB_TOKEN or `gh auth token`) or as a bare repository on this
@@ -36,6 +39,7 @@
 // Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage, 2 usage error.
 
 import * as os from "node:os";
+import { CAPABILITY_STAGES, type CapabilityFacet, type CapabilityStage } from "@medicine-wheel/capabilities";
 import { mergeCapabilityRows } from "./capabilities";
 import { writeFileSync } from "node:fs";
 import { repositoryCapabilities, repositoryDetail, repositoryImpact, repositoryLineage, repositoryListing } from "./read";
@@ -49,7 +53,7 @@ const USAGE = [
   "usage: miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]",
   "       miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]",
   "       miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]",
-  "       miadi-repomap capabilities [<owner/name>] [--capabilities <file>] [--json]",
+  "       miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--json]",
   "       miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>] [--packages <file>]",
   "       miadi-repomap where [<owner/name>...] [--write <file>] [--json]",
   "       miadi-repomap impact <package> [--bump major|minor|patch] [--json]",
@@ -59,13 +63,27 @@ const FLAGS: Record<string, readonly string[]> = {
   list: ["hub", "inventory", "lineage", "capabilities", "hosts", "json"],
   show: ["hub", "inventory", "lineage", "capabilities", "hosts", "json"],
   lineage: ["lineage", "json"],
-  capabilities: ["capabilities", "json"],
+  capabilities: ["capabilities", "stage", "json"],
   scan: ["ref", "repository", "by", "packages"],
   where: ["write", "json", "hub", "inventory", "by"],
   impact: ["bump", "json"],
 };
 
 class UsageError extends Error {}
+
+/**
+ * One capability as a person reads it: its kind, name, stage and statement,
+ * then what it achieves, where it is specified and what tracks it, each when
+ * someone said it.
+ */
+function capabilityLines(c: CapabilityFacet & { kind?: string }, by = ""): string[] {
+  return [
+    `    ${(c.kind ?? "other").padEnd(8)} ${c.name}${c.stage ? ` (${c.stage.stage})` : ""}${by}${c.statement ? ` — ${c.statement}` : ` [${c.status}]`}`,
+    ...(c.achieves ? [`             achieves: ${c.achieves.statement} (${c.achieves.statedBy})`] : []),
+    ...(c.specifications ?? []).map((s) => `             specified in ${s}`),
+    ...(c.issues?.length ? [`             tracked by ${c.issues.join(", ")}`] : []),
+  ];
+}
 
 function parse(argv: string[]) {
   const positional: string[] = [];
@@ -188,17 +206,23 @@ async function main(): Promise<number> {
     return 0;
   }
   if (command === "capabilities") {
-    const answer = repositoryCapabilities(positional[1], { capabilities: options.capabilities });
+    const stage = value(flags, "stage");
+    if (stage !== undefined && stage !== "unstated" && !CAPABILITY_STAGES.includes(stage as CapabilityStage)) {
+      throw new UsageError(`--stage is one of ${[...CAPABILITY_STAGES, "unstated"].join(", ")}`);
+    }
+    const answer = repositoryCapabilities(positional[1], { capabilities: options.capabilities, ...(stage ? { stage: stage as CapabilityStage | "unstated" } : {}) });
     for (const i of answer.issues) console.error(`${i.severity} ${i.file ?? ""}${i.line ? `:${i.line}` : ""} — ${i.message}`);
     if (flags.json) {
       console.log(JSON.stringify(answer, null, 2));
       return 0;
     }
     const subject = answer.repository ? short(answer.repository) : "every repository";
-    console.log(`${subject} provides ${answer.capabilities.length}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills, ${answer.counts.decision} decisions`);
+    console.log(`${subject} provides ${answer.capabilities.length}${answer.stage ? ` at stage ${answer.stage}` : ""}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills, ${answer.counts.decision} decisions`);
+    const stated = Object.entries(answer.stages).filter(([k, n]) => k !== "unstated" && n > 0);
+    if (stated.length) console.log(`  stages: ${stated.map(([k, n]) => `${n} ${k}`).join(", ")}, ${answer.stages.unstated} unstated`);
     for (const c of answer.capabilities) {
       const by = answer.repository ? "" : `  (${c.providedBy.map(short).join(", ")})`;
-      console.log(`    ${(c.kind ?? "other").padEnd(8)} ${c.name}${by}${c.statement ? ` — ${c.statement}` : ` [${c.status}]`}`);
+      for (const line of capabilityLines(c, by)) console.log(line);
       if (c.address) console.log(`             ${c.address}`);
     }
     return 0;
@@ -272,7 +296,7 @@ async function main(): Promise<number> {
       r.lineage.taught.length ? `  taught (${r.lineage.taught.length}):` : "",
       ...linkLines(r.lineage.taught),
       r.capabilities.length ? `  provides (${r.capabilities.length}):` : "",
-      ...r.capabilities.map((c) => `    ${(c.kind ?? "other").padEnd(8)} ${c.name}${c.statement ? ` — ${c.statement}` : ` [${c.status}]`}`),
+      ...r.capabilities.flatMap((c) => capabilityLines(c)),
       r.episodes.length ? `  episodes (${r.episodes.length}):` : "",
       ...r.episodes.map((e) => `    ${e.number !== undefined ? `miadi-chronicle://${e.number}` : e.folder}${e.title ? `  ${e.title}` : ""}  (${e.sessions} sessions)`),
       `  sessions (${r.sessions.length}):`,
