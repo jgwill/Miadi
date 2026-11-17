@@ -123,6 +123,12 @@ def _input_text(tool_input: object) -> str:
         return str(tool_input)
 
 
+def _typed_by_a_person(record: dict) -> bool:
+    """Claude Code marks what a person sent with ``origin: {"kind": "human"}`` (2.1.x)."""
+    origin = record.get("origin")
+    return isinstance(origin, dict) and origin.get("kind") == "human"
+
+
 def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
     """The dialogue entries of one Claude Code transcript, oldest first.
 
@@ -195,8 +201,9 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
                     command = _command_text(stripped)
                     if command:
                         add_human("command", command, at)
-                elif stripped.startswith("<"):
-                    # task notifications, command output, caveats: written by the harness
+                elif stripped.startswith("<") and not _typed_by_a_person(record):
+                    # task notifications, command output, caveats: written by the harness.
+                    # A pasted brief starts with `<pasted_content>` too, and its record says a person sent it.
                     continue
                 else:
                     add_human("prompt", text, at)

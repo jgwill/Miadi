@@ -76,6 +76,20 @@ def test_a_message_sent_twice_from_the_queue_appears_once(tmp_path: Path) -> Non
     assert [e["text"] for e in read_dialogue(path)] == ["once"]
 
 
+def test_a_pasted_brief_is_the_person_s_prompt(tmp_path: Path) -> None:
+    """A brief pasted as the first prompt starts with `<pasted_content>`; the record's origin says a person typed it."""
+    brief = '\n\n<pasted_content id="a9b6">\n# T8 session prompt\n</pasted_content id="a9b6">'
+    path = _write(tmp_path / "s.jsonl", [
+        _user(brief, origin={"kind": "human"}, promptSource="typed"),
+        _user("<task-notification>done</task-notification>", origin={"kind": "task-notification"}),
+        _user("<local-command-stdout>renamed</local-command-stdout>"),
+        _assistant({"type": "text", "text": "Reading the brief."}),
+    ])
+    entries = read_dialogue(path)
+    assert [(e["role"], e["kind"]) for e in entries] == [("human", "prompt"), ("agent", "text")]
+    assert entries[0]["text"].startswith('<pasted_content id="a9b6">')
+
+
 def test_compact_summary_is_a_note(tmp_path: Path) -> None:
     path = _write(tmp_path / "s.jsonl", [
         _user("This session is being continued from a previous conversation that ran out of context."),
