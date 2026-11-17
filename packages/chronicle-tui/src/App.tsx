@@ -28,6 +28,7 @@ import {
   type OverlayHost,
   type View,
 } from "./actions.js"
+import { applyCandidate, sharedStart } from "./draft.js"
 import { ApiError, PERSON_TOKEN_ENV, TOKEN_ENV, answerAttention, connectApi, holds, type MiadiApi, type Reader } from "./api.js"
 import {
   BOARD_LABELS,
@@ -1451,7 +1452,8 @@ export function App(props: AppProps) {
         return keepNoteSoon(topHandle())
       }
       if (top?.type !== "input" || top.busy) return
-      updateTop({ ...top, value: top.value + added, error: undefined })
+      updateTop({ ...top, value: top.value + added, error: undefined, completion: undefined })
+      top.keep?.(top.value + added)
     },
     { isActive: pasteActive },
   )
@@ -1517,7 +1519,42 @@ export function App(props: AppProps) {
 
     if (top?.type === "input") {
       if (top.busy) return
-      if (key.escape) return closeTop()
+      // The words change: the list of candidates closes, and a drafting space keeps them.
+      const write = (value: string) => {
+        updateTop({ ...top, value, error: undefined, completion: undefined })
+        top.keep?.(value)
+      }
+      const list = top.completion
+      if (list) {
+        if (key.escape) return updateTop({ ...top, completion: undefined })
+        if (key.upArrow || key.downArrow) {
+          const count = list.candidates.length
+          return updateTop({ ...top, completion: { ...list, selected: (list.selected + (key.downArrow ? 1 : count - 1)) % count } })
+        }
+        if (key.tab || key.return) {
+          const chosen = list.candidates[list.selected]
+          return chosen ? write(applyCandidate(top.value, list.word, chosen.insert)) : updateTop({ ...top, completion: undefined })
+        }
+      }
+      if (key.escape) {
+        const kept = top.kept?.(top.value)
+        closeTop()
+        if (kept) set({ status: cleanLine(kept) })
+        return
+      }
+      if (key.tab && top.complete) {
+        const { word, candidates } = top.complete(top.value)
+        if (!candidates.length) {
+          return updateTop({ ...top, completion: undefined, error: word ? `Nothing completes ${word} here.` : "Write the start of a path, a miadi-… address or @ and a name, then Tab." })
+        }
+        if (candidates.length === 1) return write(applyCandidate(top.value, word, candidates[0]!.insert))
+        // Several: what they all start with is written at once, and the list opens on the rest.
+        const shared = sharedStart(candidates.map((candidate) => candidate.insert))
+        const value = shared.length > word.length ? applyCandidate(top.value, word, shared) : top.value
+        updateTop({ ...top, value, error: undefined, completion: { word: shared.length > word.length ? shared : word, candidates, selected: 0 } })
+        if (value !== top.value) top.keep?.(value)
+        return
+      }
       const choices = top.choices ?? []
       const focus = clamp(top.focus ?? 0, choices.length)
       if (choices.length && (key.upArrow || key.downArrow)) {
@@ -1550,9 +1587,9 @@ export function App(props: AppProps) {
         )
         return
       }
-      if (key.backspace || key.delete) return updateTop({ ...top, value: top.value.slice(0, -1), error: undefined })
+      if (key.backspace || key.delete) return write(Array.from(top.value).slice(0, -1).join(""))
       const text = input.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
-      if (text) updateTop({ ...top, value: top.value + text, error: undefined })
+      if (text) write(top.value + text)
       return
     }
 
@@ -2300,8 +2337,13 @@ export function App(props: AppProps) {
       // Choices share a line when they fit, else take one each (a phone).
       const stacked = stringWidth(choices.map((choice) => `${choice.label} ${choiceText(choice)}`).join("  ")) > inner
       const choiceLines = choices.length ? (stacked ? choices.length : 1) : 0
+      // The candidates of a completion sit under the words: a window of them around the one chosen.
+      const list = top.completion
+      const listRoom = list ? Math.max(1, Math.min(list.candidates.length, 8, Math.floor((bodyHeight - 2) / 2))) : 0
+      const listFrom = list ? clamp(list.selected - Math.floor(listRoom / 2), Math.max(1, list.candidates.length - listRoom + 1)) : 0
+      const listLines = list ? listRoom + (list.candidates.length > listRoom ? 1 : 0) : 0
       // The end of what is typed stays in view, however long a turn grows.
-      const room = Math.max(1, bodyHeight - 2 - (1 + hintLines + choiceLines + (top.busy || top.error ? 1 : 0) + 1))
+      const room = Math.max(1, bodyHeight - 2 - (1 + hintLines + choiceLines + listLines + (top.busy || top.error ? 1 : 0) + 1))
       const typed = clean(top.value)
         .split("\n")
         .flatMap((paragraph) => wrapSegments([{ text: paragraph, style: "text" }], inner - 2).map((line) => line.map((part) => part.text).join("")))
@@ -2322,6 +2364,26 @@ export function App(props: AppProps) {
               {index === shown.length - 1 && !top.busy ? <Text inverse> </Text> : null}
             </Text>
           ))}
+          {list ? (
+            <Box flexDirection="column" flexShrink={0}>
+              {list.candidates.slice(listFrom, listFrom + listRoom).map((candidate, offset) => {
+                const at = listFrom + offset
+                return (
+                  <Text key={`${at}-${candidate.label}`} wrap="truncate-end">
+                    <Text color={at === list.selected ? "yellow" : "gray"}>{at === list.selected ? "▸ " : "  "}</Text>
+                    <Text inverse={at === list.selected}>{cleanLine(candidate.label)}</Text>
+                    {candidate.detail ? <Text color="gray"> {cleanLine(candidate.detail)}</Text> : null}
+                  </Text>
+                )
+              })}
+              {list.candidates.length > listRoom ? (
+                <Text color="gray" wrap="truncate-end">
+                  {"  "}
+                  {list.selected + 1} of {list.candidates.length}
+                </Text>
+              ) : null}
+            </Box>
+          ) : null}
           {choices.length ? (
             <Box flexDirection={stacked ? "column" : "row"} flexShrink={0}>
               {choices.map((choice, index) => (
@@ -2335,7 +2397,9 @@ export function App(props: AppProps) {
           ) : null}
           {top.busy ? <Text color="gray">Sending…</Text> : top.error ? <Text color="red" wrap="truncate-end">{cleanLine(top.error)}</Text> : null}
           <Text color="gray" wrap="truncate-end">
-            Enter sends{choices.length ? ` · ↑↓ ${choices.length > 1 ? "change · Tab next" : "change"}` : ""} · Esc cancels
+            {list
+              ? "↑↓ choose · Tab or Enter takes it · Esc closes the list"
+              : `${top.complete ? "Tab completes · " : ""}${top.enter ?? "Enter sends"}${choices.length ? ` · ↑↓ ${choices.length > 1 ? "change · Tab next" : "change"}` : ""} · Esc ${top.kept ? "keeps it" : "cancels"}`}
           </Text>
         </>,
       )

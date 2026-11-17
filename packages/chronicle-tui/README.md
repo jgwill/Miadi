@@ -40,6 +40,7 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `t` | the episode's companion seat (Mia) through tide: the plan first, `y` runs it only when it would act, `A` asks again archiving the running session |
 | `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux: Enter shows one on the right, `+` adds one below it (two at most), `e` goes to its episode; the list stays open. Outside tmux, Enter hands the terminal over until you detach |
 | `N` | a new tmux session on a team, from the list or from `T`: choose the team, then its name, folder, agent, Remote Control and first prompt. The plan is shown first, `y` starts it, and `T` opens with it selected |
+| `W` | draft a session for the episode in focus: Tab completes a path, a Miadi address (`miadi-…`) or a person (`@`); Enter chooses the team and the session's name; `y` types the line into a `mctgo-<yyMMddHHmm>` session of its own, not sent. Esc keeps the words on this host and `W` comes back to them |
 | `F`, `X` | with sessions on the right: focus them in turn (Alt+s in one comes back); detach them all (they go on). Inside a split, `prefix prefix d` detaches that one; its border says so |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
 | `?` | all keys, the sessions list's, the marks window's and `y` among them; it scrolls when the screen is shorter (↑↓ PgUp PgDn g G) · `q` quits from the main view (in a window it closes the window) · `Q` quits from any window, except while typing the filter · Ctrl+C quits too |
@@ -127,6 +128,46 @@ Each team's text is its section of `teams/README.md` beside that file.
 
 A team does not change what the agent loads yet: every team starts with the
 same launcher.
+
+## Drafting a session
+
+`W` opens a drafting space for the episode in focus, in the list or open. The
+draft starts by naming the episode (`miadi-chronicle://<number>`), and Tab
+completes the word being written:
+
+| the word starts with | completes with |
+|---|---|
+| `/`, `~/`, `./`, `../`, `$NAME/` | folders (with a `/`, so Tab goes on) and files on this host; hidden ones when the word starts with `.` |
+| `miadi-`, `rise` | the address schemes: `miadi-chronicle://`, `miadi-foundation://`, `miadi-circle://`, `miadi-ceremony://`, `miadi-review://`, `miadi-tmux://` and the others of the grammar |
+| `miadi-chronicle://` | episodes, by number or by a word of the title (`miadi-chronicle:548` is written with `//`) |
+| `miadi-foundation://` | foundation packets in `MIADI_FOUNDATIONS_ROOT`, else `$MIADI_SRC/foundations` |
+| `miadi-circle://`, `miadi-ceremony://` | the circles you see, the episode's first, and the ceremonies it held (with a token) |
+| `miadi-review://` | the reviews the episode holds (`reviews:` in its `episode.yaml`) |
+| `miadi-tmux://` | `<account>@<host>:<session>` for this machine's tmux sessions |
+| `@` | the people of the factory, human and agent, as `@Name` (with a token), then the folders where the browser runs (`@app/tide`) |
+
+One candidate is written at once. Several open a list: ↑↓ choose, Tab or
+Enter takes one, Esc closes the list. What they all start with is written
+first.
+
+The words are kept on this host while you write, one file per episode and
+browser under the state directory (`drafts/`, 0600), so a crash or Esc loses
+nothing. They never go to the app from here.
+
+Enter asks for the team and the session's name (`-<yyMMddHHmm>` ends it), then
+shows the line before anything happens. `y` opens a tmux session of its own,
+`mctgo-<yyMMddHHmm>`, gives it the agent's session id now
+(`MIADI_DRAFT_SESSION_ID`), and types at its prompt, without Enter:
+
+```bash
+mctgo T8 t8-topic-2611171530 'miadi-chronicle://548 the words, with any quote closed'
+```
+
+That is the session the shell function `mctdraft` leaves a person to finish,
+with the words already in it. tide keeps such a line like any draft: its
+versions, ready and judged, and typed back after a reboot. Enter in that
+session starts the agent, with the id chosen here. The sessions window opens
+on it.
 
 ## Acting through the Miadi app
 

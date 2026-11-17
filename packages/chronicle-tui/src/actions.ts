@@ -14,6 +14,9 @@
  * would take them.
  */
 
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
 import type { UnsentNote } from "./resume.js"
 import type { PresenceEntry } from "./marks.js"
 import type { Key } from "ink"
@@ -21,13 +24,29 @@ import type { Destination, EpisodeStatus, TextReference } from "@miadi/inquiry-w
 import type { VesselHit } from "@miadi/episode-vessel"
 import { ApiError, PERSON_TOKEN_ENV, addReview, authorLineage, lineageMessage, type LineageField, type MiadiApi, type Reader } from "./api.js"
 import { loadEpisodePanel, type AttentionView, type BoardItem } from "./attention.js"
-import { circleEntries, loadCircles, readCeremony, readCircle, type CeremonyView, type CircleView, type CirclesIndex } from "./circles.js"
+import { ceremonyHeadline, circleEntries, loadCircles, readCeremony, readCircle, type CeremonyView, type CircleView, type CirclesIndex } from "./circles.js"
 import { readInquiries, type InquiryView } from "./inquiries.js"
 import { loadHoldings, type Holdings } from "./holdings.js"
 import { forgeChange, tendForge, type ForgeState } from "./forge.js"
 import type { Mark, ReplyVessel } from "./marks.js"
 import { companionPlan, type CompanionAnswer } from "./tide.js"
-import { listSessions, orderSessions, ownSession, type TmuxSession } from "./sessions.js"
+import { listSessions, orderSessions, ownSession, SESSION_NAME, type TmuxSession } from "./sessions.js"
+import { stateDir, thisInstance } from "./resume.js"
+import {
+  completeWord,
+  draftSessionName,
+  dropDraft,
+  episodeReviews,
+  foundationSlugs,
+  keepDraft,
+  keptDraft,
+  loadPeople,
+  mctgoLine,
+  parkDraft,
+  wordAtEnd,
+  type DraftCandidate,
+  type DraftSources,
+} from "./draft.js"
 import {
   liveSessionTeams,
   loadTeams,
@@ -123,6 +142,16 @@ export type Overlay =
       focus?: number
       /** Enter may send nothing (a close with no learning). */
       allowEmpty?: boolean
+      /** Tab completes the word being written (the drafting space): the word and what it may become. */
+      complete?: (value: string) => { word: string; candidates: DraftCandidate[] }
+      /** The candidates on screen, the one chosen, and the word they replace. */
+      completion?: { word: string; candidates: DraftCandidate[]; selected: number }
+      /** Called with the words after each change, so they are kept on this host. */
+      keep?: (value: string) => void
+      /** The status line once Esc closes it with words kept. */
+      kept?: (value: string) => string | undefined
+      /** What Enter does, said at the foot instead of "Enter sends". */
+      enter?: string
       /**
        * Sends the value and the picked choices; resolves to the line the status
        * bar shows, or to the next input of a two-part form.
@@ -679,6 +708,148 @@ export const newSessionAction: ChronicleAction = {
   run: (context) => openNewSession(context),
 }
 
+/** Where a drafting space keeps its words: this browser's state directory and its instance. */
+interface DraftKeep {
+  dir: string
+  instance: string
+}
+
+/** How an episode is named in an address: its number, else its folder. */
+const episodeRef = (episode: EpisodeRow) => (episode.number !== undefined ? String(episode.number) : episode.name)
+
+/** The reviews the episode holds, read from its manifest on this host. */
+function reviewsOf(root: string, name: string): DraftSources["reviews"] {
+  try {
+    return episodeReviews(fs.readFileSync(path.join(root, name, "episode.yaml"), "utf8"))
+  } catch {
+    return []
+  }
+}
+
+/** What completion reads: what is on this host at once, what the app answers as it arrives. */
+export function draftSources(context: ActionContext, episode: EpisodeRow): DraftSources {
+  const sources: DraftSources = {
+    episodes: context.rows,
+    cwd: process.cwd(),
+    foundations: foundationSlugs(),
+    reviews: reviewsOf(context.chronicle.root, episode.name),
+  }
+  const account = os.userInfo().username
+  const host = os.hostname().split(".")[0] ?? os.hostname()
+  void listSessions().then((sessions) => {
+    sources.tmux = { account, host, sessions: sessions.map((session) => session.name) }
+  })
+  const api = context.api
+  if (api?.signed) {
+    void loadPeople(api).then(
+      (people) => void (sources.people = people),
+      () => undefined,
+    )
+    void loadCircles(api, episode.name).then(
+      (index) => {
+        sources.circles = index.circles.map((circle) => ({ id: circle.id, label: circle.name }))
+        sources.ceremonies = index.held.map((held) => ({ id: held.ceremony.id, label: ceremonyHeadline(held.ceremony) }))
+      },
+      () => undefined,
+    )
+  }
+  return sources
+}
+
+/** The last step: the line, where it is typed, and what tide does with it. `y` types it, Esc does not. */
+function draftPlan(context: ActionContext, episode: EpisodeRow, text: string, team: string, session: string, minute: string, keep: DraftKeep): Overlay {
+  const ref = episodeRef(episode)
+  const cwd = process.cwd()
+  const line = mctgoLine(team, session, text)
+  let typedIn = draftSessionName(minute)
+  return {
+    type: "confirm",
+    title: `Type the draft for ${ref} into a session of its own?`,
+    lines: [
+      { text: `A tmux session ${draftSessionName(minute)} opens in ${cwd}, with the agent's id chosen now. The line is typed at its prompt and not sent: Enter there starts ${session} on ${team}.` },
+      { text: "tide keeps it from there, as every draft: its versions, ready and judge, and a reboot types it back.", tone: "meta" },
+      { text: line, tone: "meta" },
+    ],
+    yes: "type it",
+    run: async () => {
+      // The minute of the form may be taken by now (another draft): the minute it is typed in names it then.
+      const minuteNow = (await sessionExists(draftSessionName(minute))) ? sessionMinute() : minute
+      const parked = await parkDraft({ team, session, text, cwd, minute: minuteNow })
+      typedIn = parked.session
+      dropDraft(keep.dir, episode.name, keep.instance)
+      return `${parked.session} holds the draft for ${ref}, typed and not sent. Enter on it opens it; Enter there starts ${session}.`
+    },
+    after: () => showSession(context, typedIn),
+  }
+}
+
+/** The second step: the team and the session's name the line will start. */
+function draftWhere(context: ActionContext, episode: EpisodeRow, text: string, keep: DraftKeep, now: Date): Overlay {
+  const teams = teamChoices(process.env, loadTeams()).teams
+  if (!teams.length) throw new Error("No teams list on this host (MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT), so the line has no team. Your words stay here.")
+  const minute = sessionMinute(now)
+  const ref = episodeRef(episode)
+  return {
+    type: "input",
+    title: `The session the draft for ${ref} will start`,
+    hint: `Its name, after the team's prefix; -${minute} ends it. ↑↓ change the team.`,
+    value: "",
+    choices: [{ label: "team", values: teams.map((team) => team.id), shown: teams.map((team) => (team.name ? `${team.id} · ${team.name}` : team.id)), index: 0 }],
+    submit: async (typed, picked) => {
+      const team = picked[0]!
+      const prefix = `${team.toLowerCase()}-`
+      const topic = typed.trim().replace(/\s+/g, "-")
+      const session = withMinute(topic.toLowerCase().startsWith(prefix) ? topic : `${prefix}${topic}`, minute)
+      if (!SESSION_NAME.test(session)) throw new Error(`${session} is not a name tmux takes: letters, digits and . _ : @ + - only.`)
+      if (await sessionExists(session)) throw new Error(`tmux session ${session} already exists`)
+      return { next: draftPlan(context, episode, text, team, session, minute, keep) }
+    },
+  }
+}
+
+/** The drafting space for an episode: the words, Tab to complete, Enter to choose where they go. */
+export function draftSpace(context: ActionContext, episode: EpisodeRow, sources: DraftSources, keep: DraftKeep, now: Date = new Date()): Overlay {
+  const ref = episodeRef(episode)
+  return {
+    type: "input",
+    title: `Draft for ${ref} · ${episode.title}`,
+    hint: "Tab completes a path, a Miadi address (miadi-…) or a person (@). Enter chooses the team and the session it starts. Esc keeps the words here.",
+    value: keptDraft(keep.dir, episode.name, keep.instance) ?? `miadi-chronicle://${ref} `,
+    complete: (value) => {
+      const word = wordAtEnd(value)
+      return { word, candidates: completeWord(word, sources) }
+    },
+    keep: (value) => {
+      try {
+        keepDraft(keep.dir, episode.name, keep.instance, value)
+      } catch {
+        // A state directory that cannot be written loses nothing on screen.
+      }
+    },
+    kept: (value) => (value.trim() ? `Kept: your draft for ${ref} waits on this host, typed nowhere. W on ${ref} opens it again.` : undefined),
+    enter: "Enter: where it goes",
+    submit: async (text) => ({ next: draftWhere(context, episode, text, keep, now) }),
+  }
+}
+
+// A local act: the words stay on this host and the line goes to this machine's tmux, not sent.
+// The app is only read, for the people and the circles a draft may name.
+export const draftAction: ChronicleAction = {
+  id: "draft",
+  key: "W",
+  label: "draft",
+  description:
+    "draft a session for the episode in focus: Tab completes a path, a Miadi address (miadi-…) or a person (@); Enter chooses the team and the name; y types the line into a mctgo session of its own, not sent, and tide keeps it",
+  effect: "read",
+  matches: (input) => input === "W",
+  available: (context) => Boolean(context.episode),
+  run: async (context) => {
+    const episode = context.episode!
+    const keep = { dir: stateDir(), instance: (await thisInstance()).key }
+    context.open(draftSpace(context, episode, draftSources(context, episode), keep))
+  },
+}
+
 export const forgeAction: ChronicleAction = {
   id: "forge",
   key: "B",
@@ -714,6 +885,7 @@ export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [
   companionAction,
   sessionsAction,
   newSessionAction,
+  draftAction,
   forgeAction,
 ]
 
