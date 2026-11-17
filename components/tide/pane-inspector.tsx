@@ -1,13 +1,13 @@
 "use client"
 
-import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
+import { useState, useCallback, useEffect, useRef, useMemo, useDeferredValue, type CSSProperties } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
 import { HERDR_ACCENT, paneTitle } from "./pane-card"
 import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
-import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleX, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
+import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleX, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
@@ -18,6 +18,8 @@ import { sessionFrame, type FrameAgent } from "@/lib/tide-session-frame"
 import { steerMax } from "@/lib/tide-steer-message"
 import { mountedPath } from "@/lib/public-mount"
 import { SessionFrameStrip, SESSION_FRAME_CSS } from "./session-frame"
+import { DialogueNavBar, Highlight, DIALOGUE_NAV_CSS } from "./dialogue-nav"
+import { dialogueIndex, entryClock, humanWords, searchDialogue, toolNamesLine, toolShortName } from "@/lib/tide-dialogue-nav"
 
 /**
  * Inspector CSS, injected ONCE by app/tide/page.tsx alongside PANE_CARD_CSS.
@@ -88,7 +90,7 @@ export const PANE_INSPECTOR_CSS = `
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
-.tide-scrollback__meta { font-size: 10px; color: #555; margin-bottom: 6px; white-space: nowrap; }
+.tide-scrollback__meta { font-size: 10px; color: #959595; margin-bottom: 6px; white-space: nowrap; }
 .tide-peek { margin: 0; font-size: 11px; line-height: 1.55; color: #d0d0d0; white-space: pre; }
 .tide-peek--wrap { white-space: pre-wrap; word-break: break-word; }
 .tide-scrollback--dialogue { max-height: 62vh; max-height: 62dvh; }
@@ -99,7 +101,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-dlg__human { border-left: 2px solid var(--tide-accent, #d4a843); padding: 2px 0 2px 10px; color: #f0e6cc; white-space: pre-wrap; word-break: break-word; }
 .tide-dlg__who { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #8a7a52; margin-bottom: 2px; }
 .tide-dlg__agent { color: #d0d0d0; white-space: pre-wrap; word-break: break-word; }
-.tide-dlg__tools { color: #6c6c6c; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tide-dlg__tools { color: #959595; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tide-dlg__note summary { color: #8a8a8a; font-size: 11px; cursor: pointer; }
 /* Verbatim: each tool call with its whole input and result (jgwill/Miadi#1031). */
 .tide-dlg__call { border-left: 2px solid #2f2f2f; padding: 2px 0 2px 10px; font-size: 11px; }
@@ -119,6 +121,8 @@ export const PANE_INSPECTOR_CSS = `
 /* Sent, agent working, answered, an error: one line over the top of the
    conversation. It takes no room, so nothing under it moves when it comes and goes. */
 .tide-toast { position: absolute; top: 18px; right: 24px; z-index: 5; max-width: calc(100% - 48px); display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid #2f3a2f; background: rgba(14, 14, 14, .92); color: #63c077; font-family: inherit; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+/* Under the history bar when it shows, so a toast never covers its buttons. */
+.tide-conv:not([hidden]):has(> .tide-hist) ~ .tide-toast { top: 62px; }
 .tide-toast--busy { color: #d4a843; border-color: #4a3f22; }
 .tide-toast--info { color: #a0a0a0; border-color: #333; }
 .tide-toast--error { color: #ef4444; border-color: #5a1a1a; white-space: normal; border-radius: 10px; pointer-events: auto; cursor: pointer; text-align: left; }
@@ -132,6 +136,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-composer__row--main { align-items: flex-end; flex-wrap: nowrap; gap: 8px; }
 .tide-composer__row--main .tide-steer-input { flex: 1 1 auto; min-width: 0; }
 ${SESSION_FRAME_CSS}
+${DIALOGUE_NAV_CSS}
 .tide-composer__spacer { flex: 1; }
 .tide-enter { flex-shrink: 0; height: 28px; padding: 0 9px; background: none; border: 1px solid #333; color: #8a8a8a; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; white-space: nowrap; }
 .tide-enter[aria-pressed="true"] { border-color: #d4a84380; color: #d4a843; background: #d4a84314; }
@@ -203,6 +208,7 @@ ${SESSION_FRAME_CSS}
   .tide-scrollback { padding: 8px 12px; border: none; border-radius: 0; }
   .tide-alert { margin: 6px 8px; }
   .tide-toast { top: 8px; right: 10px; max-width: calc(100% - 20px); }
+  .tide-conv:not([hidden]):has(> .tide-hist) ~ .tide-toast { top: 56px; }
   /* Locked at the bottom of the sheet, with exactly the room that something
      floats over (data-tide-room, lib/tide-viewport.ts): the home indicator
      alone when the address bar is on top, Safari's tab bar when it is at the
@@ -320,27 +326,34 @@ const ICON = { size: 16, strokeWidth: 1.9, "aria-hidden": true } as const
 /**
  * The agent's conversation as the transcript holds it. The screen view cannot
  * show this: a Claude TUI draws on the alternate screen, so tmux keeps one
- * screenful of it however many lines are asked for.
+ * screenful of it however many lines are asked for. Each entry carries its index
+ * (`data-entry`) so the history bar can go to it, and the entry a search stands
+ * on is marked and, for a group of calls, opened to one line per call.
  */
-function DialogueView({ entries, verbatim = false }: { entries: DialogueEntry[]; verbatim?: boolean }) {
+function DialogueView({ entries, verbatim = false, query = "", current = -1 }: { entries: DialogueEntry[]; verbatim?: boolean; query?: string; current?: number }) {
+  const now = new Date()
+  const hit = (i: number) => (i === current ? "current" : undefined)
+  const at = (iso: string) => (iso ? new Date(iso).toLocaleString() : undefined)
   return (
     <div className="tide-dlg">
       {entries.map((e, i) => {
+        const clock = entryClock(e.at, now)
         if (e.role === "tools" && verbatim) {
           return (
-            <div key={i} className="tide-dlg" style={{ gap: 6 }}>
+            <div key={i} data-entry={i} data-hit={hit(i)} className="tide-dlg" style={{ gap: 6 }}>
               {(e.tools ?? []).map((t, j) => (
-                <div key={j} className="tide-dlg__call" title={e.at}>
+                <div key={j} className="tide-dlg__call" title={at(e.at)}>
                   <div className="tide-dlg__call-head" data-pending={t.pending ? "" : undefined} data-error={t.is_error ? "" : undefined}>
+                    {j === 0 && clock && <span className="tide-dlg__clock" style={{ marginRight: 7 }}>{clock}</span>}
                     {t.pending
                       ? <CircleDashed size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />
                       : t.is_error
                         ? <CircleX size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />
                         : <CircleCheck size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />}
-                    {t.name}{t.brief ? `: ${t.brief}` : ""}{t.pending ? " · no result yet" : t.is_error ? " · error" : ""}
+                    <Highlight text={`${t.name}${t.brief ? `: ${t.brief}` : ""}`} query={query} />{t.pending ? " · no result yet" : t.is_error ? " · error" : ""}
                   </div>
-                  {t.input && <><span className="tide-dlg__label">input</span><pre>{t.input}</pre></>}
-                  {typeof t.result === "string" && <><span className="tide-dlg__label">result</span><pre>{t.result || "(empty)"}</pre></>}
+                  {t.input && <><span className="tide-dlg__label">input</span><pre><Highlight text={t.input} query={query} /></pre></>}
+                  {typeof t.result === "string" && <><span className="tide-dlg__label">result</span><pre>{t.result ? <Highlight text={t.result} query={query} /> : "(empty)"}</pre></>}
                 </div>
               ))}
             </div>
@@ -348,31 +361,45 @@ function DialogueView({ entries, verbatim = false }: { entries: DialogueEntry[];
         }
         if (e.role === "human") {
           return (
-            <div key={i} className="tide-dlg__human" title={e.at}>
-              <span className="tide-dlg__who">{HUMAN_LABEL[e.kind] ?? "you"}</span>
-              {e.text}
+            <div key={i} data-entry={i} data-hit={hit(i)} className="tide-dlg__human" title={at(e.at)}>
+              <span className="tide-dlg__who">
+                {HUMAN_LABEL[e.kind] ?? "you"}
+                {clock && <span className="tide-dlg__clock"> · {clock}</span>}
+              </span>
+              <Highlight text={humanWords(e.text)} query={query} />
             </div>
           )
         }
         if (e.role === "tools") {
           const tools = e.tools ?? []
           const first = tools[0]
+          // One call is named with its brief; a group names every tool once, with its count.
+          const line = tools.length === 1 && first
+            ? `${toolShortName(first.name)}${first.brief ? `: ${first.brief}` : ""}`
+            : `${tools.length} tool calls · ${toolNamesLine(tools)}`
           return (
-            <div key={i} className="tide-dlg__tools" title={tools.map(t => `${t.name}: ${t.brief}`).join("\n")}>
-              ⎿ {tools.length === 1 ? "1 tool call" : `${tools.length} tool calls`}
-              {first ? ` · ${first.name}${first.brief ? `: ${first.brief}` : ""}` : ""}
+            <div key={i} data-entry={i} data-hit={hit(i)} title={`${at(e.at) ?? ""}\n${tools.map(t => `${t.name}: ${t.brief}`).join("\n")}`}>
+              <div className="tide-dlg__tools">
+                {clock && <span className="tide-dlg__clock">{clock}</span>}
+                ⎿ <Highlight text={line} query={query} />
+              </div>
+              {i === current && tools.length > 1 && tools.map((t, j) => (
+                <div key={j} className="tide-dlg__tools tide-dlg__tool-line">
+                  <Highlight text={`${toolShortName(t.name)}${t.brief ? `: ${t.brief}` : ""}`} query={query} />
+                </div>
+              ))}
             </div>
           )
         }
         if (e.role === "note") {
           return (
-            <details key={i} className="tide-dlg__note">
-              <summary>conversation compacted · summary</summary>
-              <div>{e.text}</div>
+            <details key={i} data-entry={i} data-hit={hit(i)} className="tide-dlg__note" open={i === current || undefined}>
+              <summary>conversation compacted · summary{clock ? ` · ${clock}` : ""}</summary>
+              <div><Highlight text={e.text} query={query} /></div>
             </details>
           )
         }
-        return <div key={i} className="tide-dlg__agent" title={e.at}>{e.text}</div>
+        return <div key={i} data-entry={i} data-hit={hit(i)} className="tide-dlg__agent" title={at(e.at)}><Highlight text={e.text} query={query} /></div>
       })}
     </div>
   )
@@ -512,10 +539,41 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // making them scroll back down.
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const stickToBottom = useRef(true)
+  // How many entries the dialogue held when the reader left its end, so the
+  // conversation can say how many arrived since (null while at the end).
+  const entryCount = useRef(0)
+  const [seenCount, setSeenCount] = useState<number | null>(null)
   const onPeekScroll = useCallback(() => {
     const el = scrollRef.current
     if (!el) return
-    stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 28
+    const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 28
+    stickToBottom.current = atEnd
+    setSeenCount(prev => (atEnd ? null : prev ?? entryCount.current))
+  }, [])
+  // The history bar (components/tide/dialogue-nav.tsx): a search over the whole
+  // dialogue, the turns a person started, and the two ends. Going to an entry
+  // puts it near the top of the conversation and stops the tail from following.
+  const [query, setQuery] = useState("")
+  const deferredQuery = useDeferredValue(query)
+  const [hitPos, setHitPos] = useState(-1)
+  // A search goes to the first words it marked in the entry, a third down the conversation,
+  // because a long reply can hold them far below its start.
+  const goToEntry = useCallback((index: number, toMark = false) => {
+    const sc = scrollRef.current
+    const entry = sc?.querySelector<HTMLElement>(`[data-entry="${index}"]`)
+    if (!sc || !entry) return
+    const mark = toMark ? entry.querySelector<HTMLElement>("mark.tide-hit") : null
+    const el = mark ?? entry
+    stickToBottom.current = false
+    if (!mark && !entry.previousElementSibling) { sc.scrollTop = 0; return }
+    const room = mark ? sc.clientHeight / 3 : 12
+    sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - room
+  }, [])
+  const goToEnd = useCallback((end: "start" | "newest") => {
+    const sc = scrollRef.current
+    if (!sc) return
+    stickToBottom.current = end === "newest"
+    sc.scrollTop = end === "newest" ? sc.scrollHeight : 0
   }, [])
 
   const [message, setMessage] = useState("")
@@ -582,6 +640,27 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     if (pendingView.current) return
     onViewChange?.({ full, annotate: annotating, part: annotating ? part : null })
   }, [full, annotating, part, onViewChange])
+  const entries = dialogue?.entries
+  useEffect(() => { entryCount.current = entries?.length ?? 0 }, [entries])
+  const historyRows = useMemo(() => dialogueIndex(entries ?? []), [entries])
+  const hits = useMemo(() => searchDialogue(entries ?? [], deferredQuery), [entries, deferredQuery])
+  // A new search stands on its newest match: the end of the conversation is where the reader was.
+  // The scroll waits for the render that opens the hit (a summary, a group's calls), so it
+  // reaches the marked words and not the line above them (critic U1). `seq` lets the same hit go again.
+  const [hitJump, setHitJump] = useState<{ index: number; seq: number } | null>(null)
+  useEffect(() => { if (hitJump) goToEntry(hitJump.index, true) }, [hitJump, goToEntry])
+  useEffect(() => {
+    const last = hits.length - 1
+    setHitPos(last)
+    if (last >= 0) setHitJump(j => ({ index: hits[last], seq: (j?.seq ?? 0) + 1 }))
+  }, [deferredQuery]) // eslint-disable-line react-hooks/exhaustive-deps -- a new search, not a refreshed dialogue
+  const current = hitPos >= 0 && hitPos < hits.length ? hits[hitPos] : -1
+  const stepHit = useCallback((dir: -1 | 1) => {
+    if (!hits.length) return
+    const next = hitPos < 0 ? hits.length - 1 : (hitPos + dir + hits.length) % hits.length
+    setHitPos(next)
+    setHitJump(j => ({ index: hits[next], seq: (j?.seq ?? 0) + 1 }))
+  }, [hits, hitPos])
   // Follow the tail (declared above with stickToBottom). It runs again when full
   // screen or annotating changes the scroller's size, so the newest line stays in view.
   useEffect(() => {
@@ -785,6 +864,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     stickToBottom.current = true
     setDialogue(null)
     setDialogueError(null)
+    setQuery("")
+    setSeenCount(null)
     autoScreen.current = false
     setView(isHerdr ? "screen" : "dialogue")
     loadPeek()
@@ -912,7 +993,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const session = target.kind === "tmux" ? (resolved?.session_name ?? target.pane.session_name ?? null) : null
   const sendLabel = steerLoading ? "Sending" : "Send"
   // A phone's placeholder fits one line: the bar already names the pane.
-  const placeholder = keyboard ? `Message ${displayTitle ?? displayId}…  Enter sends · Shift+Enter adds a line` : "Message…"
+  // The bar already names the pane, so the placeholder keeps to one line beside Send (critic U10, jgwill/Miadi#1048).
+  const placeholder = keyboard ? "Message…  Enter sends · Shift+Enter adds a line" : "Message…"
   const reading = peekLoading || dialogueLoading
   const readAgain = () => { loadPeek(); if (view === "dialogue" || dialogueError) loadDialogue() }
   // The frame reads the dialogue when there is one, else the agent the pane list knew;
@@ -932,8 +1014,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // The count shows near the cap, and the cap is the steer route's (lib/tide-steer-message.ts).
   const cap = steerMax(isHerdr ? "herdr" : "tmux")
   const overCap = message.length > cap
-  // While the agent works the toast counts the seconds; an error still comes first.
-  const busy = follow && isFollowing(follow)
+  // While the agent works the toast counts the seconds; an error still comes first. Once the
+  // frame at the bottom reads "Working" it is the one progress shown (critic U7, jgwill/Miadi#1048);
+  // until then the toast says the send is followed, under the history bar, off the newest line.
+  const busy = follow && isFollowing(follow) && !(view === "dialogue" && frame?.state === "working")
     ? `${follow.phase === "working" ? "agent working" : "waiting for the agent"} · ${Math.max(0, Math.round((followNow - follow.startedAt) / 1000))}s`
     : null
 
@@ -1125,21 +1209,26 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       </div>
 
       <div className="tide-inspector__body">
-        {/* What a reader needs before the conversation: the session's state, what it
-            does, what it waits on, its last question (jgwill/Miadi#1031). */}
-        {frame && !annotating && (
-          <SessionFrameStrip
-            frame={frame}
-            now={frameNow}
-            retrying={waitingSince !== null ? `no dialogue yet · asking again every ${DIALOGUE_RETRY_MS / 1000} s` : null}
-          />
-        )}
         {/* Conversation: the agent's dialogue or the pane's screen. Hidden, not
             removed, while annotating, so its scroll position is kept. */}
         <div hidden={annotating} className="tide-conv">
           {peekError && <div className="tide-alert">{peekError}</div>}
           {view === "dialogue" && dialogueError && !dialogue && <div className="tide-alert">{dialogueError}</div>}
           {view === "dialogue" && verbatimError && <div className="tide-alert">Tool inputs and results could not be read: {verbatimError}</div>}
+          {view === "dialogue" && dialogue && (
+            <DialogueNavBar
+              query={query}
+              onQuery={setQuery}
+              hits={hits}
+              hitPos={hitPos}
+              onStep={stepHit}
+              rows={historyRows}
+              onJump={i => goToEntry(i)}
+              placeholder={keyboard ? "Find in the conversation" : "Find"}
+              onTop={() => goToEnd("start")}
+              onBottom={() => goToEnd("newest")}
+            />
+          )}
 
           {/* One ref for both shapes: exactly one of these ever renders, so the
               tail-following effect above always has the live container. */}
@@ -1159,8 +1248,26 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               </div>
               {/* The verbatim layout only once the verbatim reading has arrived: before it the calls
                   would show as blocks with nothing in them. */}
-              <DialogueView entries={dialogue.entries} verbatim={verbatim && dialogue.entries.some(e => e.tools?.some(t => t.input !== undefined))} />
+              <DialogueView
+                entries={dialogue.entries}
+                verbatim={verbatim && dialogue.entries.some(e => e.tools?.some(t => t.input !== undefined))}
+                query={deferredQuery}
+                current={current}
+              />
             </div>
+          )}
+          {/* Up in the history while the agent wrote more: how many came, and the way down. */}
+          {view === "dialogue" && dialogue && seenCount !== null && dialogue.entries.length > seenCount && (
+            <button
+              type="button"
+              className="tide-newest miadi-press"
+              onClick={() => goToEnd("newest")}
+              title="Go to the newest entry"
+              aria-label={`${dialogue.entries.length - seenCount} new entries: go to the newest`}
+            >
+              <ArrowDownToLine size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              {dialogue.entries.length - seenCount} new
+            </button>
           )}
 
           {view === "screen" && tmuxPeek && tmuxPeek.content && (
@@ -1221,6 +1328,16 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           and Send sits beside it. Under them one row: Enter, the keys for an
           agent's question, annotate and ⋯. While the keyboard is up on a phone
           that row steps aside (jgwill/Miadi#838). */}
+      {/* The session's state, what it does, what it waits on and its last question
+          (jgwill/Miadi#1031), at the bottom over the message box, where the eye is while
+          following a live session. */}
+      {frame && !annotating && (
+        <SessionFrameStrip
+          frame={frame}
+          now={frameNow}
+          retrying={waitingSince !== null ? `no dialogue yet · asking again every ${DIALOGUE_RETRY_MS / 1000} s` : null}
+        />
+      )}
       <div className="tide-composer">
         {!annotating && message.length >= COUNT_FROM && (
           <div id="tide-steer-count" className="tide-steer-count" data-over={overCap ? "" : undefined}>

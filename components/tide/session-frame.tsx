@@ -1,7 +1,9 @@
 "use client"
 
-/* The session's frame above its conversation, and the agent's state on a pane card
- * (jgwill/Miadi#1031). What the frame says is decided in lib/tide-session-frame.ts;
+/* The session's frame under its conversation, over the message box, and the agent's
+ * state on a pane card (jgwill/Miadi#1031). The frame sat above the conversation until
+ * 2026-11-16: Guillaume wanted the progress at the bottom, where the eye is while
+ * following a live session. What the frame says is decided in lib/tide-session-frame.ts;
  * this file only draws it: every state a glyph (skills/miadi-ui-signature), gold only
  * where the session waits on the person.
  */
@@ -11,6 +13,7 @@ import {
   MessageCircleQuestion, ShieldQuestion, Terminal, type LucideIcon,
 } from "lucide-react"
 import { agentStateWord, type FrameAgent, type FrameState, type SessionFrame } from "@/lib/tide-session-frame"
+import { plainLine } from "@/lib/tide-dialogue-nav"
 
 const LIVE = "#6cc28a"
 const GOLD = "#d4a843"
@@ -33,7 +36,7 @@ const GLYPH: Record<FrameState, { icon: LucideIcon; color: string; spin?: boolea
 }
 
 export const SESSION_FRAME_CSS = `
-.tide-frame { flex: 0 0 auto; padding: 7px 12px 8px; border-bottom: 1px solid #2a2a2a; background: #171717; font-size: 12px; line-height: 1.45; color: ${DIM}; }
+.tide-frame { flex: 0 0 auto; padding: 7px 14px 8px; border-top: 1px solid #2a2a2a; background: #171717; font-size: 12px; line-height: 1.45; color: ${DIM}; }
 .tide-frame__head { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .tide-frame__state { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: ${TEXT}; }
 .tide-frame__since { font-family: monospace; font-size: 11px; color: ${FAINT}; white-space: nowrap; flex: 0 0 auto; }
@@ -66,8 +69,8 @@ export function SessionFrameStrip({ frame, now, retrying }: { frame: SessionFram
   const glyph = GLYPH[frame.state]
   const Icon = glyph.icon
   const since = sinceWords(frame.since, now)
-  // A pasted brief arrives wrapped in the harness's paste tags: the words are what was asked.
-  const human = frame.lastHuman?.text.replace(/<\/?pasted_content[^>]*>/g, " ").replace(/\s+/g, " ").trim() ?? null
+  // A pasted brief arrives wrapped in the harness's paste tags and written in markdown: the words are what was asked.
+  const human = frame.lastHuman ? plainLine(frame.lastHuman.text) : null
   return (
     // A region, not a live one: "· N min" changes every minute and a reader would hear it each time (critic U10).
     <div className="tide-frame" role="region" aria-label="Session state" data-tide-frame={frame.state}>
