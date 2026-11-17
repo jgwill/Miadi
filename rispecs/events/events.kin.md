@@ -29,7 +29,7 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 | tide's draft readers (jgwill/Miadi#1023) | we rely on (spec 02) | `app/api/tide/drafts/[id]/reader`, `…/readers`, `…/implication`, `lib/tide-draft-readers.ts` | Spec 02 lists and follows what these routes already show. A reader projection changes there first |
 | `@miadi/chronicle-tui`, the drafting space (jgwill/Miadi#1053) | relies on us (spec 02) | `packages/chronicle-tui` | Its Drafts window reads spec 02's listing. A change to that listing is a change to the window |
 | Gérico (`Jerry (Gerico)` on the wheel) | came from (spec 02) | factory mail, uid 91 and 102 | His request is spec 02's intent. Each slice that ships is told to him (S7) |
-| Guillaume | holds a decision (spec 02) | — | H1 and H2 of spec 02 |
+| Guillaume | holds a decision (spec 02) | — | H2 (suspended, attention `chronicle-browser-through-connector` on Episode 548) and H4 of spec 02; H1 decided 2026-11-17 |
 | Episode 548's broker inquiry | holds a decision | the chronicle | H4 |
 
 ## What others hold

@@ -2,7 +2,7 @@
 
 **Status:** ENVISIONED. Nothing here is built except what "Current reality" names.
 
-**Version:** 0.1.0
+**Version:** 0.1.1 (H1 decided, H2 suspended as an attention item, H4 added, 2026-11-17)
 
 **Written:** 2026-11-17 by Mia (Claude Opus 5.5, gaia), in a fork of session `c778b089-1916-4130-8e6f-15a184046f36`, from Guillaume's side question of that day.
 
@@ -64,7 +64,13 @@ What this serves: a session prepared by one person and read by another person an
 
 ### S1. An author lets a reader follow their drafts
 
-A standing record, written by the author alone, as showing is: "<person> follows my drafts", with an optional scope (the team labels, the episodes a draft names). While it stands, a draft of the author that matches the scope is shown to that person when its first version is recorded, exactly as `POST …/<id>/readers` would show it. Withdrawing the record stops new drafts from being shown and leaves those already shown as they are.
+A standing record, written by the author alone, as showing is: "<person> follows my drafts", with a scope. The scope is one of three, and a record may hold several (H1, decided):
+
+- **all** of the author's drafts;
+- **an episode:** the drafts that name it, directly or through a ceremony held for it (the D10 relation of Episode 548);
+- **a team label:** the drafts whose label names that team.
+
+While it stands, a draft of the author that matches the scope is shown to that person when its first version is recorded, exactly as `POST …/<id>/readers` would show it. A draft that comes to match later (a new version names the episode) is shown at that version. Withdrawing the record stops new drafts from being shown and leaves those already shown as they are.
 
 - `GET /api/tide/drafts/followers`, `POST { person, scope? }`, `DELETE { person }`: the author alone, from the same site, with the same refusals as `…/readers`.
 - The per-draft limit on readers still holds. A draft that reaches it is not shown to more people, and the author sees which followers it left out.
@@ -108,9 +114,10 @@ The message names what is not built yet as not built. It is sent once a slice is
 
 ## Held
 
-- **H1. What following covers.** All of an author's drafts, or only those carrying the team labels or naming the episodes the author chooses. Guillaume decides, for his drafts and Gérico's request.
-- **H2. Whether the browser also speaks to the connector.** This specification keeps the browser on the app's routes (S6). Guillaume asked whether it should use the connector when it is not on the server, so that choice is his to confirm.
+- **H1. What following covers. Decided by Guillaume, 2026-11-17.** Following by episode and by team label is supported beside following all drafts (S1). His words: "for now, it's my factory. That's what I'm discovering in the last few days. But basically, we would be capable of hosting multiple Firekeeper factories inside of here. So basically, there are flexibilities […] it's really relevant to want to support sort of following drafts that are from an episode or from a team label because it's highly relevant."
+- **H2. Whether the browser also speaks to the connector. Suspended by Guillaume, 2026-11-17.** This specification keeps the browser on the app's routes and gives the connector two tools for a chat client (S6). The question stays open as the attention item `chronicle-browser-through-connector` of Episode 548, which points here and to jgwill/Miadi#1054.
 - **H3. Delivery outside the browser.** S5 waits on `01`'s held decisions (H1 to H5 there) and on the envelope question both specs name.
+- **H4. A follow when several factories are hosted.** A Miadi host may hold several Firekeeper factories (H1, Guillaume's words). Which factory a follow belongs to, and whether a reader of one factory may follow an author of another, is not decided.
 
 ## Exportation
 
