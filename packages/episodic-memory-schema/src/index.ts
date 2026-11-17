@@ -305,6 +305,27 @@ export {
 export type { CapabilityRef, CapabilityRelation, EpisodeCapabilityEntry } from "./episode-capability.js"
 
 /**
+ * The production context explorations an episode was born from, was prepared
+ * in, or feeds: folders under `_staging_for_new_episodes/` (jgwill/Miadi#1056).
+ */
+export {
+  EXPLORATIONS_DIR,
+  EXPLORATION_NODE_PREFIX,
+  EXPLORATION_NODE_KIND,
+  EXPLORATION_RELATIONS,
+  DEFAULT_EXPLORATION_RELATION,
+  EXPLORATION_ENTRY_KEYS,
+  isExplorationFolder,
+  isExplorationRelation,
+  explorationNodeId,
+  explorationPath,
+  explorationFolderOf,
+  toEpisodeExplorationEntry,
+  readEpisodeExplorations,
+} from "./episode-exploration.js"
+export type { ExplorationRelation, EpisodeExplorationEntry, ObservedEpisodeExploration } from "./episode-exploration.js"
+
+/**
  * What an episode holds, every kind in one list: a host offers, gates or
  * counts holdings from it, and a kind added here reaches all of them
  * (jgwill/Miadi#830).

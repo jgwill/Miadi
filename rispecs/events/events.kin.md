@@ -1,6 +1,6 @@
 # Events — kin
 
-> Speaks for `01-factory-fact-subscriptions.spec.md` and `02-drafts-followed-from-another-host.spec.md`. For `00-miadi-event-spine.rispec.md` it lists only the relatives that spec's own header names.
+> Speaks for `01-factory-fact-subscriptions.spec.md`, `02-drafts-followed-from-another-host.spec.md` and `03-a-webhook-a-person-registers.spec.md`. For `00-miadi-event-spine.rispec.md` it lists only the relatives that spec's own header names.
 
 ## Who I am, where I come from
 
@@ -31,6 +31,11 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 | Gérico (`Jerry (Gerico)` on the wheel) | came from (spec 02) | factory mail, uid 91 and 102 | His request is spec 02's intent. Each slice that ships is told to him (S7) |
 | Guillaume | holds a decision (spec 02) | — | H2 (suspended, attention `chronicle-browser-through-connector` on Episode 548) and H4 of spec 02; H1 decided 2026-11-17 |
 | Episode 548's broker inquiry | holds a decision | the chronicle | H4 |
+| GitHub's repository webhooks | came from (spec 03) | docs.github.com, "Webhooks" | Spec 03 maps its form, headers and Recent deliveries onto the factory's. Where the factory differs (retries, a token beside the secret), spec 03 says so |
+| Gérico's platform (`Gerico1007` on GitHub) | relies on us (spec 03) | his own platform; review on the pull request in miadisabelle/mightyeagle | It implements S4 (the receiver's contract) and S5 (the return). A change to a header, a fact or its payload is told to him before it ships |
+| tide's draft event catalog | we rely on (spec 03) | `@miadi/tide-contract`, `TIDE_DRAFT_EVENT_CATALOG` | The `draft.*` facts are read from it. `versioned` carries the draft's words and never reaches a fact |
+| `/me` and the person's record | we rely on (spec 03) | `app/me/page.tsx`, `PATCH /api/identity/me`, `@medicine-wheel/community-identity` | The webhook is a field of the person: issue in jgwill/medicine-wheel first |
+| Guillaume | holds a decision (spec 03) | — | H1 to H5 of spec 03 |
 
 ## What others hold
 
@@ -46,3 +51,4 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 - 2026-11-15 · written with spec 01 · The spine names `MiadiEventEnvelope` and the ledger holds `miadi.hooks.v1`. The two specs in this folder stand on different envelopes until H2 is decided.
 - 2026-11-17 · written with spec 02 · Spec 02 delivers to the browser by polling until spec 01 delivers facts to people (its S5 waits on 01's H1 to H5).
 - 2026-11-15 · The spine's status line says "first producer adapter delivered by #637" and was not re-measured for this file.
+- 2026-11-17 · written with spec 03 · Spec 03 keeps spec 01's signature header (`x-miadi-signature`) instead of GitHub's name, and adds `x-miadi-event`, `x-miadi-delivery`, `x-miadi-hook-id` and `x-miadi-idempotency-key`. Spec 01 S4 is read with them.
