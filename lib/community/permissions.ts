@@ -77,6 +77,7 @@ const HOLDING_DESCRIPTIONS: Record<EpisodeHoldingKind, string> = {
   lineage: "Relate an episode to another one: continues from, relates to.",
   inquiry: "Weave an inquiry artefact from the server's shelf with an episode and record its issue.",
   media: "Describe an episode's images and choose its cover. The files workspace offers these only with editing files, so nothing checks this yet.",
+  exploration: "Relate an episode to a production context exploration (a folder under _staging_for_new_episodes): born from it, prepared in it, feeds it. No door records it yet (jgwill/Miadi#1056).",
 };
 
 /** How a permission is named in a toast or a refusal: a kind carries the menu it sits in. */
@@ -85,7 +86,7 @@ export function permissionTitle(perm: PermissionEntry): string {
 }
 
 /** Kinds no door checks yet: listed so they can be given ahead of the feature. */
-const RESERVED_HOLDINGS: ReadonlySet<EpisodeHoldingKind> = new Set(["media"]);
+const RESERVED_HOLDINGS: ReadonlySet<EpisodeHoldingKind> = new Set(["media", "exploration"]);
 
 const EPISODE_HOLDING_ENTRIES: PermissionEntry[] = [
   {

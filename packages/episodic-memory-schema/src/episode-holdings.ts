@@ -27,6 +27,7 @@ export const EPISODE_HOLDING_KINDS = [
   "lineage",
   "inquiry",
   "media",
+  "exploration",
 ] as const
 export type EpisodeHoldingKind = (typeof EPISODE_HOLDING_KINDS)[number]
 
@@ -49,6 +50,7 @@ export const EPISODE_HOLDINGS: readonly EpisodeHolding[] = [
   { kind: "lineage", label: "Lineage" },
   { kind: "inquiry", label: "Inquiries" },
   { kind: "media", label: "Images and the cover" },
+  { kind: "exploration", label: "Explorations" },
 ]
 
 export function isEpisodeHoldingKind(value: unknown): value is EpisodeHoldingKind {
