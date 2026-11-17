@@ -32,6 +32,7 @@ import type { Mark, ReplyVessel } from "./marks.js"
 import { companionPlan, type CompanionAnswer } from "./tide.js"
 import { listSessions, orderSessions, ownSession, SESSION_NAME, type TmuxSession } from "./sessions.js"
 import { stateDir, thisInstance } from "./resume.js"
+import { loadShown, type ShownAnswer, type ShownDraft } from "./shown.js"
 import {
   completeWord,
   draftSessionName,
@@ -70,6 +71,10 @@ export type View = "list" | "files" | "file" | "hits" | "attention"
 
 export type Overlay =
   | { type: "doors"; doors: Doors; selected: number }
+  /** The drafts shown to this reader (`w`), by their relations. */
+  | { type: "drafts"; answer?: ShownAnswer; selected: number; error?: string; busy?: boolean }
+  /** One of them: its relations as rows, its question and answer. */
+  | { type: "draft"; entry: ShownDraft; selected: number; error?: string; busy?: boolean }
   | { type: "qr"; title: string; door: Destination; invert: boolean }
   | { type: "proof"; episode: string; status?: EpisodeStatus; error?: string }
   | { type: "help"; scroll?: number }
@@ -216,6 +221,8 @@ export interface ActionContext {
   forge?: ForgeState | null
   /** Ask the app again whether the fire is lit. */
   refreshForge?: () => Promise<void>
+  /** The Drafts window was opened: what changed is seen, the header's count starts again. */
+  seenShown?: () => void
 }
 
 export interface ChronicleAction {
@@ -850,6 +857,33 @@ export const draftAction: ChronicleAction = {
   },
 }
 
+/** The drafts shown to this reader, read again into the window `id` while it is still on top. */
+export async function refreshShown(context: Pick<ActionContext, "api" | "replace">, id: number, selected = 0): Promise<void> {
+  try {
+    const answer = await loadShown(context.api!)
+    context.replace(id, { type: "drafts", answer, selected: Math.min(selected, Math.max(0, answer.drafts.length - 1)) })
+  } catch (error) {
+    context.replace(id, { type: "drafts", selected: 0, error: error instanceof ApiError && error.status === 401 ? "Drafts are shown to a signed-in person: set MIADI_PERSON_TOKEN (or --env) with --url." : (error as Error).message })
+  }
+}
+
+// A read of what was shown to this person: the app answers relations, never a draft's words.
+export const shownAction: ChronicleAction = {
+  id: "drafts-shown",
+  key: "w",
+  label: "drafts shown",
+  description:
+    "the drafts shown to you, by their relations (never their words), asked again every 30 s and counted in the header: ⏎ a draft's relations and their doors, i asks what it implies",
+  effect: "read",
+  matches: (input) => input === "w",
+  available: (context) => Boolean(context.api?.signed),
+  run: async (context) => {
+    context.seenShown?.()
+    const id = context.open({ type: "drafts", selected: 0 })
+    await refreshShown(context, id)
+  },
+}
+
 export const forgeAction: ChronicleAction = {
   id: "forge",
   key: "B",
@@ -886,6 +920,7 @@ export const DEFAULT_ACTIONS: readonly ChronicleAction[] = [
   sessionsAction,
   newSessionAction,
   draftAction,
+  shownAction,
   forgeAction,
 ]
 

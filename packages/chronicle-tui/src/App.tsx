@@ -20,6 +20,7 @@ import {
   actionFor,
   newSessionForm,
   openNewSession,
+  refreshShown,
   enterCeremony,
   enterCircle,
   type ActionContext,
@@ -29,6 +30,7 @@ import {
   type View,
 } from "./actions.js"
 import { applyCandidate, sharedStart } from "./draft.js"
+import { REQUEST_WORDS, askImplication, freshIds, loadShown, relationsOf, shownLine } from "./shown.js"
 import { ApiError, PERSON_TOKEN_ENV, TOKEN_ENV, answerAttention, connectApi, holds, type MiadiApi, type Reader } from "./api.js"
 import {
   BOARD_LABELS,
@@ -112,10 +114,12 @@ import {
   type SessionRow,
   type TmuxSession,
 } from "./sessions.js"
-import type { Destination } from "@miadi/inquiry-weave"
+import { findTextReferences, type Destination } from "@miadi/inquiry-weave"
 import {
   VISITOR,
   episodeDoors,
+  episodeOfReference,
+  referenceDoors,
   wheelDoors,
   loadChronicle,
   loadDetail,
@@ -222,6 +226,8 @@ interface UiState {
   mayMint: boolean
   /** The fire in the forge (#747), when the app answered. */
   forge?: ForgeState | null
+  /** The drafts shown to this reader (`w`): where the next ask starts, and which changed since the window was open. */
+  shown?: { cursor?: string; fresh: Set<string> } | null
   /** The episode a lineage edge starts from, once `L` marked it. */
   relateFrom?: string
   board: BoardItem[] | null
@@ -491,6 +497,32 @@ export function App(props: AppProps) {
     return () => clearInterval(timer)
   }, [ui.current.api, ui.current.reader])
 
+  // The drafts shown to this reader: asked once the app answers, then every thirty seconds, only with a token.
+  useEffect(() => {
+    void refreshShownCount()
+    const timer = setInterval(() => void refreshShownCount(), 30_000)
+    return () => clearInterval(timer)
+  }, [ui.current.api, ui.current.reader])
+
+  /** Ask what changed among the drafts shown to me; the Drafts window, when open, reads it again instead of counting. */
+  async function refreshShownCount(): Promise<void> {
+    const api = ui.current.api
+    if (!api?.signed || ui.current.shown === null) return
+    const before = ui.current.shown ?? { fresh: new Set<string>() }
+    try {
+      const answer = await loadShown(api, before.cursor)
+      const top = ui.current.overlays[ui.current.overlays.length - 1]
+      if (top?.overlay.type === "drafts") {
+        if (answer.drafts.length) void refreshShown({ api, replace: replaceOverlay }, top.id, top.overlay.selected)
+        return set({ shown: { cursor: answer.cursor, fresh: new Set() }, status: ui.current.status })
+      }
+      set({ shown: { cursor: answer.cursor, fresh: freshIds(before.fresh, answer) }, status: ui.current.status })
+    } catch (error) {
+      // An app without the route, or a token that names no person: nothing to count, and nothing asked again.
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) set({ shown: null, status: ui.current.status })
+    }
+  }
+
   // ── full-text search: debounced, cancelled when superseded ───────────────
   const scheduleSearch = () => {
     const turn = ++searchTurn.current
@@ -595,6 +627,7 @@ export function App(props: AppProps) {
       reload: reloadChronicle,
       forge: s.forge,
       refreshForge,
+      seenShown: () => set({ shown: ui.current.shown === null ? null : { cursor: ui.current.shown?.cursor, fresh: new Set() } }),
     }
   }
 
@@ -1341,6 +1374,47 @@ export function App(props: AppProps) {
     openOverlay({ type: "doors", doors: { title: cleanLine(item.ref), doors, note: "note" in own ? own.note : undefined }, selected: 0 })
   }
 
+  /** The doors of one relation of a draft shown to me: an address opens as a reference in a file does. */
+  const openRelationDoors = async (relation: string) => {
+    const chronicle = ui.current.chronicle
+    const ref = findTextReferences(relation)[0]
+    if (!chronicle || !ref) return set({ status: `No door opens ${cleanLine(relation)} from here.` })
+    try {
+      const doors = await referenceDoors(chronicle, ref, derive().visible)
+      if (doors.doors.length === 0) return set({ status: `No door opens ${cleanLine(relation)} from here.` })
+      openOverlay({ type: "doors", doors, selected: 0 })
+    } catch (error) {
+      set({ status: cleanLine(`No door opens ${relation}: ${(error as Error).message}`) })
+    }
+  }
+
+  /** Ask what a draft shown to me implies; the window shows the request as it goes. */
+  const askAbout = async (draft: string, mayAsk: boolean) => {
+    const api = ui.current.api
+    if (!api) return
+    if (!mayAsk) return set({ status: "A question about this draft already waits, or it is no longer being prepared." })
+    const handle = topHandle()
+    updateById(handle, (o) => (o.type === "drafts" || o.type === "draft" ? { ...o, busy: true, error: undefined } : o))
+    try {
+      await askImplication(api, draft)
+      set({ status: "Asked. The author's side decides, and the answer comes back here in the words they approve." })
+    } catch (error) {
+      updateById(handle, (o) => (o.type === "drafts" || o.type === "draft" ? { ...o, busy: false, error: cleanLine((error as Error).message) } : o))
+      return
+    }
+    // The list and the open draft show the request: read them again.
+    const answer = await loadShown(api).catch(() => null)
+    for (const entry of ui.current.overlays) {
+      if (entry.overlay.type === "drafts" && answer) {
+        updateById(entry.id, (o) => (o.type === "drafts" ? { ...o, answer, busy: false } : o))
+      }
+      if (entry.overlay.type === "draft") {
+        const fresh = answer?.drafts.find((d) => d.draft.id === draft)
+        updateById(entry.id, (o) => (o.type === "draft" ? { ...o, entry: fresh ?? o.entry, busy: false } : o))
+      }
+    }
+  }
+
   // ── where this browser runs, its place kept, and --resume ────────────────
   useEffect(() => {
     if (!kept) return
@@ -1730,6 +1804,33 @@ export function App(props: AppProps) {
           return set({ status: `${top.session}'s reply fetched ${whenOf(saved.fetchedAt)}, where ${top.other.count} note${top.other.count === 1 ? "" : "s"} wait unsent.` })
         }
         if (input === "D") return void deliverSession(top.session)
+        return
+      }
+      if (top.type === "drafts") {
+        const entries = top.answer?.drafts ?? []
+        if (top.busy) return
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, entries.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, entries.length) })
+        const entry = entries[clamp(top.selected, entries.length)]
+        if (input === "r") return void refreshShown({ api: ui.current.api, replace: replaceOverlay }, topHandle(), top.selected)
+        if (entry && (key.return || input === "l" || key.rightArrow)) return void openOverlay({ type: "draft", entry, selected: 0 })
+        if (entry && input === "i") return void askAbout(entry.draft.id, entry.may_ask)
+        return
+      }
+      if (top.type === "draft") {
+        const relations = relationsOf(top.entry.draft)
+        if (top.busy) return
+        if (key.downArrow || input === "j") return updateTop({ ...top, selected: clamp(top.selected + 1, relations.length) })
+        if (key.upArrow || input === "k") return updateTop({ ...top, selected: clamp(top.selected - 1, relations.length) })
+        const relation = relations[clamp(top.selected, relations.length)]
+        if (input === "i") return void askAbout(top.entry.draft.id, top.entry.may_ask)
+        if (relation && input === "e") {
+          const name = ui.current.chronicle ? episodeOfReference(derive().visible, relation) : null
+          if (!name) return set({ status: `${cleanLine(relation)} is not an episode of this chronicle.` })
+          set({ overlays: [] })
+          return jumpTo(name)
+        }
+        if (relation && (key.return || input === "o")) return void openRelationDoors(relation)
         return
       }
       if (top.type === "holdings") {
@@ -2673,6 +2774,78 @@ export function App(props: AppProps) {
         </>,
       )
     }
+    if (top.type === "drafts") {
+      const entries = top.answer?.drafts ?? []
+      const room = Math.max(1, Math.floor((bodyHeight - 2 - 3) / 2))
+      const window = windowOf(entries, clamp(top.selected, entries.length), room)
+      return box(
+        "magenta",
+        <>
+          <Text bold wrap="truncate-end">
+            {top.answer?.preview ? "Drafts you showed" : "Drafts shown to you"}
+            <Text color="gray"> · by their relations, never their words</Text>
+          </Text>
+          {!top.answer && !top.error ? <Text color="gray">Asking the app…</Text> : null}
+          {top.error ? <Text color="red" wrap="wrap">{cleanLine(top.error)}</Text> : null}
+          {top.answer && entries.length === 0 ? <Text color="gray" italic>No draft is shown to you yet. An author shows one to you by name.</Text> : null}
+          {window.items.map((entry, index) => {
+            const isSelected = window.start + index === clamp(top.selected, entries.length)
+            const relations = relationsOf(entry.draft)
+            return (
+              <Box key={entry.draft.id} flexDirection="column">
+                <Text wrap="truncate-end" inverse={isSelected}>
+                  <Text color={entry.draft.preparing ? "magenta" : "gray"}>{entry.draft.preparing ? "✎" : "·"}</Text> {cleanLine(shownLine(entry))}
+                </Text>
+                <Text wrap="truncate-end" color="gray">
+                  {"  "}
+                  {relations.length ? relations.map(cleanLine).join("  ") : entry.draft.preparing ? "no relation it may show you" : "no longer being prepared"}
+                </Text>
+              </Box>
+            )
+          })}
+          {top.busy ? <Text color="gray">Asking…</Text> : null}
+          <Text color="gray" wrap="truncate-end">↑↓ · ⏎ its relations · i ask what it implies · r again · Esc</Text>
+        </>,
+      )
+    }
+    if (top.type === "draft") {
+      const { entry } = top
+      const relations = relationsOf(entry.draft)
+      const request = entry.request
+      const said = request?.wording ? wrapSegments([{ text: clean(request.wording), style: "text" }], Math.max(10, columns - 6)).map((line) => line.map((part) => part.text).join("")) : []
+      const saidShown = said.slice(0, Math.max(0, Math.floor((bodyHeight - 2) / 3)))
+      const room = Math.max(1, bodyHeight - 2 - (3 + (request ? 1 + saidShown.length : 0) + (top.error || top.busy ? 1 : 0)))
+      const window = windowOf(relations, clamp(top.selected, relations.length), room)
+      return box(
+        "magenta",
+        <>
+          <Text bold wrap="truncate-end">{cleanLine(shownLine(entry))}</Text>
+          {request ? (
+            <Text wrap="truncate-end" color={request.state === "answered" ? "green" : "yellow"}>
+              Your question: {REQUEST_WORDS[request.state]}
+              {request.about_version ? <Text color="gray"> · about v{request.about_version}</Text> : null}
+            </Text>
+          ) : null}
+          {saidShown.map((line, index) => (
+            <Text key={index} wrap="truncate-end">
+              {"  "}
+              {line}
+            </Text>
+          ))}
+          {relations.length === 0 ? <Text color="gray" italic>{entry.draft.preparing ? "It names nothing this reader may open." : "It is no longer being prepared: its relations are not shown."}</Text> : null}
+          {window.items.map((relation, index) => {
+            const isSelected = window.start + index === clamp(top.selected, relations.length)
+            return (
+              <Text key={relation} wrap="truncate-end" inverse={isSelected}>
+                <Text color="magenta">↗</Text> {cleanLine(relation)}
+              </Text>
+            )
+          })}
+          {top.busy ? <Text color="gray">Asking…</Text> : top.error ? <Text color="red" wrap="truncate-end">{cleanLine(top.error)}</Text> : null}
+          <Text color="gray" wrap="truncate-end">↑↓ · ⏎ its doors · e the episode · {entry.may_ask ? "i ask what it implies · " : ""}Esc</Text>
+        </>,
+      )
+    }
     if (top.type === "holdings") {
       const items = top.holdings?.items ?? []
       const errors = top.holdings?.errors ?? []
@@ -3011,7 +3184,8 @@ export function App(props: AppProps) {
       return `${number} · ${line} · ${middle(cleanLine(s.open.path), Math.max(12, columns - 30))}`
     }
     const count = `${d.visible.length} episode${d.visible.length === 1 ? "" : "s"}`
-    const waiting = d.openCount ? ` · ! ${d.openCount}` : ""
+    const fresh = s.shown?.fresh.size ?? 0
+    const waiting = `${d.openCount ? ` · ! ${d.openCount}` : ""}${fresh ? ` · ✎ ${fresh}` : ""}`
     return compact ? `${count}${waiting}` : `${cleanLine(s.chronicle.root)} · ${count}${waiting}`
   })()
 

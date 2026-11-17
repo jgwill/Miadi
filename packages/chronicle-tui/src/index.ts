@@ -46,6 +46,8 @@ export {
   doorsAction,
   draftAction,
   draftSources,
+  refreshShown,
+  shownAction,
   draftSpace,
   enterCeremony,
   enterCircle,
@@ -210,6 +212,19 @@ export {
 } from "./holdings.js"
 export { agentDigest, agentOf, hooksCommand, latestTime, liveAgents, type AgentDigest, type LiveAgent } from "./agents.js"
 export { forgeChange, readForge, tendForge, type ForgeState } from "./forge.js"
+export {
+  REQUEST_WORDS,
+  STATE_WORDS,
+  askImplication,
+  freshIds,
+  loadShown,
+  relationsOf,
+  shownLine,
+  type ReaderDraft,
+  type ReaderRequest,
+  type ShownAnswer,
+  type ShownDraft,
+} from "./shown.js"
 export {
   DRAFT_SCHEMES,
   MAX_CANDIDATES,

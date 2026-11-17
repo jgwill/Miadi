@@ -41,6 +41,7 @@ On Termux, install with `--ignore-scripts`. Node 22 or later.
 | `T` | this machine's tmux sessions, the episode in focus's first. Inside tmux: Enter shows one on the right, `+` adds one below it (two at most), `e` goes to its episode; the list stays open. Outside tmux, Enter hands the terminal over until you detach |
 | `N` | a new tmux session on a team, from the list or from `T`: choose the team, then its name, folder, agent, Remote Control and first prompt. The plan is shown first, `y` starts it, and `T` opens with it selected |
 | `W` | draft a session for the episode in focus: Tab completes a path, a Miadi address (`miadi-…`) or a person (`@`); Enter chooses the team and the session's name; `y` types the line into a `mctgo-<yyMMddHHmm>` session of its own, not sent. Esc keeps the words on this host and `W` comes back to them |
+| `w` | the drafts shown to you, by their relations, never their words (with a person token). The header counts what changed since you last opened it (`✎ 2`), asked every 30 seconds. Enter shows a draft's relations, Enter on one its doors, `e` its episode; `i` asks what the draft implies, and the window shows the question waiting, decided, then answered |
 | `F`, `X` | with sessions on the right: focus them in turn (Alt+s in one comes back); detach them all (they go on). Inside a split, `prefix prefix d` detaches that one; its border says so |
 | `L` | relate episodes: `L` marks the one in focus, move to the other, `L` again, say why (relates to or continues from, one way or both). Esc forgets the mark |
 | `?` | all keys, the sessions list's, the marks window's and `y` among them; it scrolls when the screen is shorter (↑↓ PgUp PgDn g G) · `q` quits from the main view (in a window it closes the window) · `Q` quits from any window, except while typing the filter · Ctrl+C quits too |
@@ -168,6 +169,24 @@ with the words already in it. tide keeps such a line like any draft: its
 versions, ready and judged, and typed back after a reboot. Enter in that
 session starts the agent, with the id chosen here. The sessions window opens
 on it.
+
+## Drafts shown to you
+
+An author can show one of their drafts to you by name. `w` lists every draft
+shown to you, from the Miadi app at `--url`, as the person your token names:
+the session it would start, its team, its state, its version, when it changed
+and who showed it, and the episodes, ceremonies, packages and capabilities it
+names that you may open. Its words never reach you. A draft that is no longer
+being prepared shows its ending and no relation.
+
+`i` asks what a draft implies. The question carries no words. The author's
+side decides it, and the answer comes back in the words they approved. One
+question waits at a time.
+
+The browser asks the app every 30 seconds while a token is set, and the
+header counts the drafts that changed since the window was last open. This
+works from any host that reaches the app, with no chronicle folders needed
+for the window itself.
 
 ## Acting through the Miadi app
 
