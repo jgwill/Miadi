@@ -1,6 +1,6 @@
 # Events — kin
 
-> Speaks for `01-factory-fact-subscriptions.spec.md`. For `00-miadi-event-spine.rispec.md` it lists only the relatives that spec's own header names.
+> Speaks for `01-factory-fact-subscriptions.spec.md` and `02-drafts-followed-from-another-host.spec.md`. For `00-miadi-event-spine.rispec.md` it lists only the relatives that spec's own header names.
 
 ## Who I am, where I come from
 
@@ -26,6 +26,10 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 | `@medicine-wheel/events`, tide's draft events | walks beside | jgwill/medicine-wheel `src/events`, `@miadi/tide-contract` | They follow the spine's envelope, the ledger follows another. Do not settle that here (H2) |
 | The factory's calendar and event wall | walks beside | "FUTURE actions" in the repository's `AGENTS.md`, nothing started | It would read the same facts. Keep them readable by a subscriber that is not a person |
 | Guillaume | holds a decision | — | H1, H2, H3, H5 of the subscriptions spec |
+| tide's draft readers (jgwill/Miadi#1023) | we rely on (spec 02) | `app/api/tide/drafts/[id]/reader`, `…/readers`, `…/implication`, `lib/tide-draft-readers.ts` | Spec 02 lists and follows what these routes already show. A reader projection changes there first |
+| `@miadi/chronicle-tui`, the drafting space (jgwill/Miadi#1053) | relies on us (spec 02) | `packages/chronicle-tui` | Its Drafts window reads spec 02's listing. A change to that listing is a change to the window |
+| Gérico (`Jerry (Gerico)` on the wheel) | came from (spec 02) | factory mail, uid 91 and 102 | His request is spec 02's intent. Each slice that ships is told to him (S7) |
+| Guillaume | holds a decision (spec 02) | — | H1 and H2 of spec 02 |
 | Episode 548's broker inquiry | holds a decision | the chronicle | H4 |
 
 ## What others hold
@@ -40,4 +44,5 @@ The subscriptions spec came from one afternoon. A review of a video with no capt
 ## Harmony
 
 - 2026-11-15 · written with spec 01 · The spine names `MiadiEventEnvelope` and the ledger holds `miadi.hooks.v1`. The two specs in this folder stand on different envelopes until H2 is decided.
+- 2026-11-17 · written with spec 02 · Spec 02 delivers to the browser by polling until spec 01 delivers facts to people (its S5 waits on 01's H1 to H5).
 - 2026-11-15 · The spine's status line says "first producer adapter delivered by #637" and was not re-measured for this file.
