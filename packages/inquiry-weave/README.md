@@ -371,6 +371,16 @@ A mint dry run with a review reads it (a bad or missing review refuses), answers
 because nothing is attached, and adds `wouldAttachReview`: the version it would pin, the relation,
 the node and edge ids, and what the live call would report for the ceremony.
 
+## A person's address
+
+`miadi-person:<node id>` (`//` accepted) names a person of the factory by the wheel's id,
+`node:human:1793984994409:gwdamn` or `node:agent:…`. A name is not an address: two people can
+share one, and it changes. `findTextReferences` finds it as kind `person`, a directive folds it,
+and `inquiry-weave resolve miadi-person:<node id>` prints the identity record on each front.
+No page shows one person yet: an admin reads that record, and a front's
+`/api/chronicle/resolve` answers a signed-in reader the name and whether they are human or an
+agent, never an email.
+
 ## Foundations in an episode
 
 `miadi-foundation:<slug>[/<file>][#place]` names a foundation packet from `@miadi/foundations`;

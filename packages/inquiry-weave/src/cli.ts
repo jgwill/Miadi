@@ -27,9 +27,10 @@ import {
 import { createIssue, IssueCreationError } from "./issue.js"
 import { issueBodyFromArtefact } from "./issue-content.js"
 import { buildChronicleCatalog } from "./catalog.js"
-import { osc8, readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
+import { osc8, readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolvePersonRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal } from "./chronicle-terminal.js"
 import { isCapabilityUri } from "./capability-dsl.js"
 import { isTmuxUri } from "./tmux-dsl.js"
+import { isPersonUri } from "./person-dsl.js"
 import { isFoundationUri } from "./foundation-dsl.js"
 import { isWheelRefUri } from "./chronicle-dsl.js"
 import { buildStoryLibraryCatalog, resolveStoriesRoot } from "./story-library.js"
@@ -127,7 +128,7 @@ Commands:
                           ALSO projected onto the medicine wheel as an edge —
                           including when episode.yaml already carried it, which
                           is the case that most needs the wheel checked
-  resolve  <miadi-chronicle:...|miadi-ceremony:<id>|miadi-circle:<id>|miadi-foundation:<slug>|miadi-capability:<owner>/<repo>/<kind>/<name>|miadi-tmux:<account>@<host>:<session>>
+  resolve  <miadi-chronicle:...|miadi-ceremony:<id>|miadi-circle:<id>|miadi-foundation:<slug>|miadi-capability:<owner>/<repo>/<kind>/<name>|miadi-tmux:<account>@<host>:<session>|miadi-person:<node id>>
            [--base local|internal|public] [--local]
            [--verify] [--web-url <url>] [--raw] [--json]
            one reference -> every door it opens: the room on each front that
@@ -927,6 +928,7 @@ async function commandResolve(context: CommandContext): Promise<number> {
   if (isFoundationUri(uri)) return commandResolveFoundationRef(context, uri)
   if (isCapabilityUri(uri)) return commandResolveCapabilityRef(context, uri)
   if (isTmuxUri(uri)) return commandResolveTmuxRef(context, uri)
+  if (isPersonUri(uri)) return commandResolvePersonRef(context, uri)
   const chronicleRoot = context.env.chronicleRoot
   const manifest = await readRoot("chronicle root", chronicleRoot, "--chronicle-root", () =>
     buildChronicleCatalog(chronicleRoot, { now: context.now }),
@@ -1016,6 +1018,25 @@ async function commandResolveFoundationRef(context: CommandContext, uri: string)
 }
 
 /** `inquiry-weave resolve miadi-tmux:<account>@<host>:<session>`: the open door on each front (jgwill/Miadi#968). */
+/** `inquiry-weave resolve miadi-person:<node id>`: the identity record of one person on each front (jgwill/Miadi#1058). */
+async function commandResolvePersonRef(context: CommandContext, uri: string): Promise<number> {
+  const bases = readWebBases(context.processEnv)
+  const override = stringFlag(context.flags, "web-url")
+  if (override !== undefined) bases.local = override
+  const result = resolvePersonRefForTerminal(uri, {
+    bases,
+    prefer: stringFlag(context.flags, "base") as "local" | "internal" | "public" | undefined,
+  })
+  if (!result) throw new UsageError(`not a person reference: ${uri} — expected miadi-person:<node id> (node:<being>:<digits>:<suffix>)`)
+  const raw = context.flags.get("raw") === true
+  const doors = raw ? result.destinations.map((d) => `[${d.label}]`) : result.destinations.map((d) => osc8(d.url, `[${d.label}]`))
+  const lines = [`person ${doors.join(" ")} <${result.canonical}>`, `  ${result.id} · ${result.being}`]
+  for (const door of result.destinations) lines.push(`  ${door.label.padEnd(18)} ${door.url}`)
+  lines.push("  The record is an admin's; a signed-in reader gets the name and being from /api/chronicle/resolve.")
+  emit(context, result, lines)
+  return 0
+}
+
 async function commandResolveTmuxRef(context: CommandContext, uri: string): Promise<number> {
   const bases = readWebBases(context.processEnv)
   const override = stringFlag(context.flags, "web-url")

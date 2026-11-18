@@ -44,6 +44,7 @@ import {
 import { foundationRoute, parseFoundationUri } from "./foundation-dsl.js"
 import { capabilityCitation, capabilityPageRoute, parseCapabilityUri } from "./capability-dsl.js"
 import { parseTmuxUri, tmuxCitation, tmuxOpenRoute } from "./tmux-dsl.js"
+import { parsePersonUri, personCitation, personRecordRoute } from "./person-dsl.js"
 
 // ---------------------------------------------------------------------------
 // OSC 8
@@ -1004,6 +1005,58 @@ export function resolveCapabilityRefForTerminal(
     repo: parsed.repo,
     kind: parsed.kind,
     name: parsed.name,
+    destinations: doors,
+    open: doors[0]?.url ?? null,
+    shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,
+  }
+}
+
+export interface PersonRefResolveResult {
+  ok: boolean
+  uri: string
+  canonical: string
+  /** The address as a person cites it, with `//`. */
+  citation: string
+  /** The wheel's node id of the person. */
+  id: string
+  /** `human` or `agent`, as the id spells it. */
+  being: string
+  /**
+   * The identity door's record of the person on each front. No page shows one person to a
+   * reader yet: an admin reads this record, and the front's resolve door answers a signed-in
+   * reader the name and being (jgwill/Miadi#1058).
+   */
+  destinations: Destination[]
+  open: string | null
+  shareable: string | null
+}
+
+/** Where a person address is read: the identity record on each front this host knows. Nothing is fetched here. */
+export function resolvePersonRefForTerminal(
+  uri: string,
+  options: { bases?: WebBases; prefer?: BaseKind } = {},
+): PersonRefResolveResult | null {
+  const parsed = parsePersonUri(uri)
+  if (!parsed) return null
+  const bases = options.bases ?? readWebBases()
+  const route = personRecordRoute(parsed.id)
+  const LABEL: Record<BaseKind, string> = { local: "local", internal: "tailnet", public: "public" }
+  const doors: Destination[] = []
+  for (const kind of ["local", "internal", "public"] as BaseKind[]) {
+    const base = bases[kind]
+    if (base) doors.push({ kind: "room", base: kind, label: `person·${LABEL[kind]}`, url: `${base.replace(/\/$/, "")}${route}` })
+  }
+  if (options.prefer) {
+    const prefer = options.prefer
+    doors.sort((a, b) => Number(b.base === prefer) - Number(a.base === prefer))
+  }
+  return {
+    ok: true,
+    uri: parsed.uri,
+    canonical: parsed.canonical,
+    citation: personCitation(parsed.id),
+    id: parsed.id,
+    being: parsed.being,
     destinations: doors,
     open: doors[0]?.url ?? null,
     shareable: doors.find((d) => d.base === "public")?.url ?? doors.find((d) => d.base === "internal")?.url ?? null,

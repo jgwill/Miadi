@@ -16,7 +16,8 @@ import { getVisibleManifestFor, requestIsSignedIn } from "@/lib/chronicle-audien
 import { mayWrite } from "@/lib/api-access"
 import { riseLocalPath } from "@miadi/inquiry-weave"
 import { enrichManifest } from "@/app/chronicle/lib/inference"
-import { canonicalWheelRef, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { canonicalWheelRef, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parsePersonUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
+import { personInfoOf } from "@/lib/person-info"
 import { tmuxInfoOf } from "@/lib/tmux-info"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { requireApiAccess } from "@/lib/api-access"
@@ -39,7 +40,7 @@ import { loadEpisodeInventory } from "@/app/chronicle/lib/inventory"
 export const dynamic = "force-dynamic"
 
 const USAGE = {
-  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony:, miadi-circle:, miadi-notebook:, miadi-prototype:, miadi-pde:, miadi-review:, miadi-tracing:, miadi-capability:, miadi-tmux: or rise:// URI>",
+  usage: "GET /api/chronicle/resolve?uri=<url-encoded miadi-chronicle:, miadi-foundation:, miadi-ceremony:, miadi-circle:, miadi-notebook:, miadi-prototype:, miadi-pde:, miadi-review:, miadi-tracing:, miadi-capability:, miadi-tmux:, miadi-person: or rise:// URI>",
   example:
     "/api/chronicle/resolve?uri=" +
     encodeURIComponent("miadi-chronicle://092/126?mood=soft#scene=river"),
@@ -86,6 +87,14 @@ export async function GET(request: NextRequest) {
   if (tmux) {
     const artefact = tmuxInfoOf(tmux, { signedIn: await requestIsSignedIn(request) })
     return NextResponse.json({ ok: artefact.exists, uri: tmux.uri, canonical: tmux.canonical, artefact })
+  }
+
+  // A person (jgwill/Miadi#1058): for a person signed in, the name and whether they are human or an agent,
+  // as the directory shows any signed-in caller; for a visitor, nothing. Never an email.
+  const person = parsePersonUri(uri)
+  if (person) {
+    const artefact = await personInfoOf(person, { signedIn: await requestIsSignedIn(request) })
+    return NextResponse.json({ ok: artefact.exists, uri: person.uri, canonical: person.canonical, artefact })
   }
 
   // A capability (Episode 568): whether the registry holds it and its page, for any reader; what its

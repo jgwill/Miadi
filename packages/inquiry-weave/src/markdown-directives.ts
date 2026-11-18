@@ -28,6 +28,7 @@ import { canonicalArtefactRef, parseArtefactUri } from "./artefact-dsl.js"
 import { canonicalRiseRef, parseRiseUri } from "./rise-dsl.js"
 import { canonicalCapabilityRef, parseCapabilityUri } from "./capability-dsl.js"
 import { canonicalTmuxRef, parseTmuxUri } from "./tmux-dsl.js"
+import { canonicalPersonRef, parsePersonUri } from "./person-dsl.js"
 
 // DIRECTIVE_RE → [1]=uri  [2]=opts. Directives are single-line (SPEC §3):
 // letting the option tail cross newlines made an unclosed `{{` swallow every
@@ -53,7 +54,7 @@ const WHEEL_DIRECTIVE_RE =
 const FOUNDATION_DIRECTIVE_RE = /\{\{[ \t]*(?:miadi-)?foundation:([^|}\s]{1,512})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 // [1]=an artefact, capability or spec address [2]=opts: `{{ miadi-pde:<uuid> }}`, `{{ miadi-tracing:… }}`,
 // `{{ miadi-capability:… }}`, `{{ rise://… }}` (jgwill/Miadi#778).
-const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt|capability|tmux)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
+const ARTEFACT_DIRECTIVE_RE = /\{\{[ \t]*((?:miadi-(?:notebook|prototype|pde|review|tracing|trace|prompt|capability|tmux|person)|rise):(?:\/\/)?[^|}\s]{1,600})[ \t]*(?:\|([^}\n]{0,512}))?\}\}/gi
 
 export interface DirectiveMatch {
   /** The whole `{{ … }}` source text. */
@@ -158,6 +159,11 @@ function rewriteArtefactDirective(raw: string, uri: string, optsGroup?: string):
   if (tmux) {
     const fragmentPart = tmux.fragment ? `#${tmux.fragment}` : ""
     return `[${safeLabelOf(options.label || tmux.session)}](${canonicalTmuxRef(tmux)}${optionQuery(tmux.query, { ...tmux.options, ...options })}${fragmentPart})`
+  }
+  const person = parsePersonUri(uri)
+  if (person) {
+    const fragmentPart = person.fragment ? `#${person.fragment}` : ""
+    return `[${safeLabelOf(options.label || person.id)}](${canonicalPersonRef(person.id)}${optionQuery(person.query, { ...person.options, ...options })}${fragmentPart})`
   }
   const rise = parseRiseUri(uri)
   if (!rise) return raw

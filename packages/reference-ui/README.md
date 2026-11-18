@@ -17,6 +17,7 @@ the chronicle or its grounding:
 | `rise://<owner>/<repo>/<path>[@<commit>]` | a specification file |
 | `miadi-capability:<owner>/<repo>/<kind>/<name>` | one thing a git repository provides: a package, a CLI, a skill (Episode 568); its page names what its files say and, for a package, what consumes it |
 | `miadi-tmux:<account>@<host>:<session>` | a tmux session; the open door sends a person who runs that host to it in the cockpit, and the terminal click moves to it when it is on the same server (jgwill/Miadi#968) |
+| `miadi-person:<node id>` | a person of the factory by the wheel's id (`node:human:…`, `node:agent:…`); a front answers a signed-in reader the name and whether they are human or an agent, never an email, and a visitor nothing. No page shows one person yet, so the chip points at the identity record, which an admin reads |
 
 `//` after the scheme is accepted on input and dropped on output. Rendering options
 travel in `mc.*` query parameters (`mc.show=card`, `mc.label=…`, `mc.highlight=true`),

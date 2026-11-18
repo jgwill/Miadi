@@ -396,3 +396,26 @@ test("a tmux session this front does not open says where it lives, not that it f
   assert.match(renderReferenceHtml(viewFromAnswer(uri, null)), /\(unresolved\)/)
 })
 
+
+test("a miadi-person: chip shows the person's name and being when the front answers, and is unresolved for a visitor (jgwill/Miadi#1058)", () => {
+  const id = "node:human:1793984994409:gwdamn"
+  const uri = `miadi-person://${id}`
+  const answer = { ok: true, artefact: { kind: "person", id, exists: true, title: "Jerry (Gerico)", being: "human" } }
+  const view = viewFromAnswer(uri, answer, { base: "https://front.example" })
+  assert.equal(view.kind, "artefact")
+  assert.equal(view.artefact, "person")
+  assert.equal(view.being, "human")
+  assert.equal(view.href, `https://front.example/api/identity/people/${encodeURIComponent(id)}`)
+  const html = renderReferenceHtml(view)
+  assert.match(html, /☺ human/)
+  assert.match(html, /Jerry \(Gerico\)/)
+  assert.doesNotMatch(html, /@/, "no email, no address of mail")
+  assert.equal(referenceUrlTransform(() => "")(uri), uri, "the markdown filter lets the scheme through")
+  assert.equal(referenceKey(uri), referenceKey(`miadi-person:${id}`))
+  assert.notEqual(referenceKey(uri), referenceKey("miadi-person:node:agent:1789786084482:np9i46"))
+  assert.equal(viewFromAnswer(uri, { ok: true, artefact: { kind: "person", id: "node:agent:1:x", exists: true } }).kind, "unresolved", "an answer about someone else is not this person")
+  const visitor = viewFromAnswer(uri, { ok: false, artefact: { kind: "person", id, exists: false } })
+  assert.equal(visitor.kind, "unresolved")
+  assert.match(renderReferenceHtml(visitor), /☺ person/)
+  assert.equal(findTextReferences(`With ${uri}.`)[0].kind, "person")
+})

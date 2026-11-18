@@ -49,7 +49,8 @@ import { isWheelRefUri } from "./chronicle-dsl.js";
 import { isFoundationUri } from "./foundation-dsl.js";
 import { isCapabilityUri } from "./capability-dsl.js";
 import { isTmuxUri } from "./tmux-dsl.js";
-import { readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
+import { isPersonUri } from "./person-dsl.js";
+import { readWebBases, resolveCapabilityRefForTerminal, resolveForTerminal, resolveFoundationRefForTerminal, resolvePersonRefForTerminal, resolveTmuxRefForTerminal, resolveWheelRefForTerminal, type BaseKind } from "./chronicle-terminal.js";
 import {
   answerChronicleAttention,
   getChronicleAttention,
@@ -243,11 +244,11 @@ const TOOLS = [
   {
     name: "chronicle_resolve",
     description:
-      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>, prototypes, prototypes/<id>, compaction, compaction/<checkpoint>[/<layer>]). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-capability:<owner>/<repo>/<kind>/<name> names one thing a git repository provides (a package, a CLI, a skill) and answers with its page on each front and the address to cite. miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
+      "Resolve one reference to every door it opens, the answer `inquiry-weave resolve --json` gives. miadi-chronicle:<episode>[/artifact] names an episode or what it holds (services-inventory, state-machine, captures, inquiry, plans, ceremonies, circles, foundations, foundations/<topic>, prototypes, prototypes/<id>, compaction, compaction/<checkpoint>[/<layer>]). miadi-foundation:<slug>[/<file>] names a distributed foundation packet and answers with its page on each front, plus the file when MIADI_FOUNDATIONS_ROOT holds it. miadi-capability:<owner>/<repo>/<kind>/<name> names one thing a git repository provides (a package, a CLI, a skill) and answers with its page on each front and the address to cite. miadi-person:<node id> names one person of the factory by the wheel's id and answers with the identity record on each front (an admin's; the front's resolve door gives a signed-in reader the name and being). miadi-ceremony:<id> and miadi-circle:<id> answer with their page on each front and the wheel's record URL, never the record: the page shows a ceremony only to the people its circle admits. verify asks the wheel whether it holds the reference (a circle id must name a circle; a ceremony UUID prefix reports the whole id it names).",
     inputSchema: {
       type: "object",
       properties: {
-        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-capability:<owner>/<repo>/<kind>/<name>, miadi-tmux:<account>@<host>:<session>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
+        uri: { type: "string", description: "miadi-chronicle:…, miadi-foundation:<slug>, miadi-capability:<owner>/<repo>/<kind>/<name>, miadi-tmux:<account>@<host>:<session>, miadi-person:<node id>, miadi-ceremony:<id> or miadi-circle:<id>; // is accepted." },
         verify: { type: "boolean", default: false },
         base: { type: "string", enum: ["local", "internal", "public"], description: "Which front's door leads." },
       },
@@ -616,6 +617,11 @@ async function callTool(name: string, args: Json): Promise<unknown> {
       if (isTmuxUri(uri)) {
         const result = resolveTmuxRefForTerminal(uri, { bases: options.bases, prefer });
         if (!result) throw new Error(`not a tmux reference: ${uri} — expected miadi-tmux:<account>@<host>:<session>`);
+        return result;
+      }
+      if (isPersonUri(uri)) {
+        const result = resolvePersonRefForTerminal(uri, { bases: options.bases, prefer });
+        if (!result) throw new Error(`not a person reference: ${uri} — expected miadi-person:<node id>`);
         return result;
       }
       if (isCapabilityUri(uri)) {
