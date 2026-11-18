@@ -113,3 +113,24 @@ test("w: the drafts shown to me are counted in the header, listed by their relat
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
+
+test("w works on a host with no chronicle folders: an empty --root and a person token are enough", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-shown-empty-"))
+  const saved = { ...process.env }
+  delete process.env.MIADI_API_TOKEN_WRITER
+  delete process.env.MIADI_ACCOUNT_TOKEN
+  process.env.MIADI_PERSON_TOKEN = "p-gerico"
+  const fake = await fakeApp()
+  const app = render(React.createElement(App, { root, url: fake.base }))
+  try {
+    await until(app, (f) => f.includes("0 episodes") && f.includes("✎ 1"))
+    app.stdin.write("w")
+    await until(app, (f) => f.includes("Drafts shown to you") && f.includes("t8-loomino-cockpit-2611130417"))
+  } finally {
+    app.unmount()
+    await fake.close()
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]
+    Object.assign(process.env, saved)
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

@@ -185,8 +185,13 @@ question waits at a time.
 
 The browser asks the app every 30 seconds while a token is set, and the
 header counts the drafts that changed since the window was last open. This
-works from any host that reaches the app, with no chronicle folders needed
-for the window itself.
+works from any host that reaches the app. A host with no chronicle passes an
+empty folder as the root:
+
+```bash
+mkdir -p ~/miadi-chronicle-empty
+miadi-chronicle --root ~/miadi-chronicle-empty --env ~/.env.miadi --url "$MIADI_URL_BASE"
+```
 
 ## Acting through the Miadi app
 
