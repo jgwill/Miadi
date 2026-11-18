@@ -49,6 +49,8 @@ export function readOnlyLabel(tokenEnv: string): string {
 
 /** Every open item across the chronicle, newest-asked first: what the board lists. */
 export async function loadBoard(root: string): Promise<BoardItem[]> {
+  // A chronicle read from the app (its root is the app's address): no attention file is on this host.
+  if (/^https?:\/\//i.test(root)) return []
   const items = await listChronicleAttention(root, { state: "open" })
   return items.filter((item) => item.state === "open")
 }
@@ -61,6 +63,7 @@ export interface EpisodePanel {
 
 /** One episode's items with the cited context of each, as the room reads them. */
 export async function loadEpisodePanel(root: string, episode: string): Promise<EpisodePanel> {
+  if (/^https?:\/\//i.test(root)) return { episode, items: [], parseError: "Attention is kept on the app's host: o opens the episode's room, which shows it." }
   const attention = await readEpisodeAttention(root, episode, { includeContext: true })
   return { episode, items: attention?.items ?? [], parseError: attention?.parseError }
 }

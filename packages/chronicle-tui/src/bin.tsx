@@ -30,7 +30,8 @@ Browse the Miadi Chronicle: list and filter episodes, search their text, read a
 vessel's files, and open the room, the wheel or the vessel.
 
   episode          open on it: a number, epNNN or a folder name
-  --root <dir>     the chronicle (default: $MIADI_CHRONICLE_ROOT)
+  --root <dir>     the chronicle (default: $MIADI_CHRONICLE_ROOT). With neither, and a token,
+                   the episodes are read from the app at --url: a host with no chronicle
   --search <text>  start in full-text mode
   --filter <text>  start with a title filter
   --attention      open on the chronicle's attention board
@@ -106,8 +107,10 @@ function main(argv: string[]): number {
       return 2
     } else episode = arg
   }
-  if (!root) {
-    process.stderr.write("No chronicle: set MIADI_CHRONICLE_ROOT or pass --root <dir>.\n")
+  // No chronicle on this host: with a token, the browser reads the episodes from the app (S4).
+  const token = [PERSON_TOKEN_ENV, ACCOUNT_TOKEN_ENV, TOKEN_ENV].some((name) => process.env[name]?.trim())
+  if (!root && !token) {
+    process.stderr.write(`No chronicle: set MIADI_CHRONICLE_ROOT or pass --root <dir>, or read the app's with --url and ${PERSON_TOKEN_ENV} (--env <file>).\n`)
     return 2
   }
   if (!process.stdin.isTTY || !process.stdout.isTTY) {

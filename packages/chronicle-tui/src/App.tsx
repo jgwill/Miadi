@@ -118,6 +118,7 @@ import { findTextReferences, type Destination } from "@miadi/inquiry-weave"
 import {
   VISITOR,
   episodeDoors,
+  loadRemoteChronicle,
   episodeOfReference,
   referenceDoors,
   wheelDoors,
@@ -437,23 +438,27 @@ export function App(props: AppProps) {
   }
 
   useEffect(() => {
-    loadChronicle(root).then(
-      (chronicle) => {
-        set({ chronicle })
-        resolvePending()
-        loadBoard(chronicle.root).then(
-          (board) => set({ board }),
-          () => set({ board: [] }),
-        )
-      },
-      (error: Error) => set({ loadError: error.message }),
-    )
+    const loaded = (chronicle: Chronicle) => {
+      set({ chronicle })
+      resolvePending()
+      loadBoard(chronicle.root).then(
+        (board) => set({ board }),
+        () => set({ board: [] }),
+      )
+    }
+    const failed = (error: Error) => set({ loadError: error.message })
+    // No chronicle on this host: the episodes come from the app, once it answers a token (S4).
+    if (root) loadChronicle(root).then(loaded, failed)
     let live = true
     connectApi(url)
       .then(async ({ api, warning }) => {
         if (!live) return
         settled.current.api = true
         set({ api, status: warning ? cleanLine(warning) : ui.current.status })
+        if (!root) {
+          if (api?.signed) loadRemoteChronicle(api).then(loaded, (error: Error) => failed(new Error(`No chronicle on this host, and ${api.base} did not list its episodes: ${error.message}`)))
+          else failed(new Error("No chronicle on this host, and no app with a token to read one from: pass --root <dir>, or --url with a person token (--env <file>)."))
+        }
         if (!api?.signed) {
           settled.current.reader = true
           return set({})
@@ -484,6 +489,7 @@ export function App(props: AppProps) {
       .catch(() => {
         settled.current.api = true
         settled.current.reader = true
+        if (!root) failed(new Error(`No chronicle on this host, and the app${url ? ` at ${url}` : ""} did not answer.`))
       })
     return () => {
       live = false

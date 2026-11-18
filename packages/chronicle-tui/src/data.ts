@@ -50,10 +50,38 @@ import {
 import { renderUnicodeCompact } from "uqr"
 import { ARTEFACT_REF_KINDS, artefactDoors } from "./holdings.js"
 import { sortRows, toRow, type EpisodeRow } from "./model.js"
+import type { MiadiApi } from "./api.js"
+import type { EpisodeManifestEntry } from "@miadi/episodic-memory-schema"
 
 export interface Chronicle {
+  /** The folder it is read from, or the app's address when it is read from the app. */
   root: string
   rows: EpisodeRow[]
+  /** Read from the Miadi app: no file of it is on this host. */
+  remote?: boolean
+}
+
+/** A chronicle read from the app has the app's address as its root: nothing of it is read from this disk. */
+export function isRemoteRoot(root: string): boolean {
+  return /^https?:\/\//i.test(root)
+}
+
+const ON_THE_APP = "Its files are on the app's host, not this one: o opens its room there."
+
+/**
+ * The episodes this reader may see, from the Miadi app (`GET /api/chronicle/catalog`), for a host
+ * that holds no chronicle (rispecs/events/02, S4). Its root is the app's address.
+ */
+export async function loadRemoteChronicle(api: MiadiApi): Promise<Chronicle> {
+  const answer = await api.get<{ episodes?: Array<{ entry: EpisodeManifestEntry; audience?: string }> }>("/api/chronicle/catalog")
+  const rows = (answer.episodes ?? []).map(({ entry, audience }) => toRow(entry, audience === "community" ? "community" : "public"))
+  return { root: api.base, rows: sortRows(rows), remote: true }
+}
+
+/** The web bases a door is built on: the app the chronicle was read from is its public front. */
+function basesFor(chronicle: Pick<Chronicle, "root" | "remote">) {
+  const bases = readWebBases()
+  return chronicle.remote ? { ...bases, public: chronicle.root } : bases
 }
 
 /** What this reader may see: decided by the app, most closed until it answers. */
@@ -95,6 +123,7 @@ export interface EpisodeDetail {
 }
 
 export function loadDetail(root: string, name: string, access: Access): EpisodeDetail {
+  if (isRemoteRoot(root)) return { summary: null, files: [], error: ON_THE_APP }
   try {
     const allowed = inRoom(access)
     return { summary: readEpisodeSummary(name, { root }), files: listEpisodeFiles(name, { root, include: (file) => allowed(file) }) }
@@ -104,6 +133,7 @@ export function loadDetail(root: string, name: string, access: Access): EpisodeD
 }
 
 export function loadText(root: string, name: string, file: string, access: Access): { content: string } | { error: string } {
+  if (isRemoteRoot(root)) return { error: ON_THE_APP }
   if (!inRoom(access)(file)) return { error: `${file} is outside the room: it opens for a reader the app lets write there.` }
   try {
     return { content: readEpisodeText(name, file, { root }).content }
@@ -123,6 +153,7 @@ export async function search(
   access: Access,
   signal?: AbortSignal,
 ): Promise<SearchResult> {
+  if (isRemoteRoot(root)) throw new Error("Full-text search reads the files on the app's host; from here, the title filter searches.")
   const visible = visibleRows(rows, access)
   const result = await searchVessels(query, {
     root,
@@ -164,10 +195,12 @@ export interface Doors {
  * vessel door becomes the file itself. The wheel doors stay the episode's.
  */
 export async function episodeDoors(chronicle: Chronicle, name: string, file?: string): Promise<Doors> {
-  const result = await resolveForTerminal(`miadi-chronicle:${name}`, resolvable(chronicle.rows), chronicle.root, {
-    bases: readWebBases(),
+  const result = await resolveForTerminal(`miadi-chronicle:${name}`, resolvable(chronicle.rows), chronicle.remote ? "" : chronicle.root, {
+    bases: basesFor(chronicle),
   })
-  const doors = (result?.destinations ?? []).map((door): Destination => {
+  // The vessel door is a folder on this disk: a chronicle read from the app has none here.
+  const own = (result?.destinations ?? []).filter((door) => !(chronicle.remote && door.kind === "vessel"))
+  const doors = own.map((door): Destination => {
     if (!file) return door
     if (door.kind === "room") return { ...door, url: `${door.url}${door.url.includes("?") ? "&" : "?"}file=${encodeURIComponent(file)}` }
     if (door.kind === "vessel") return { ...door, url: `${door.url}/${file.split("/").map(encodeURIComponent).join("/")}` }
@@ -185,8 +218,8 @@ export async function episodeDoors(chronicle: Chronicle, name: string, file?: st
  */
 export async function referenceDoors(chronicle: Chronicle, ref: TextReference, rows: readonly EpisodeRow[]): Promise<Doors> {
   if (ref.kind === "chronicle") {
-    const result = await resolveForTerminal(ref.uri, resolvable(rows), chronicle.root, { bases: readWebBases() })
-    return { title: ref.uri, doors: result?.destinations ?? [] }
+    const result = await resolveForTerminal(ref.uri, resolvable(rows), chronicle.remote ? "" : chronicle.root, { bases: basesFor(chronicle) })
+    return { title: ref.uri, doors: (result?.destinations ?? []).filter((door) => !(chronicle.remote && door.kind === "vessel")) }
   }
   // A foundation packet is public grounding: its page on each front, and its
   // file when MIADI_FOUNDATIONS_ROOT holds it (jgwill/Miadi#713).
@@ -225,6 +258,7 @@ export function qrLines(url: string, invert = false): string[] {
 }
 
 export async function proof(root: string, name: string): Promise<EpisodeStatus> {
+  if (isRemoteRoot(root)) throw new Error("The five-stage proof reads git on the app's host; from here, o opens the episode's room, which shows it.")
   const context = resolveDoorContext({ chronicleRoot: root })
   return episodeDoorStatus(context, name)
 }

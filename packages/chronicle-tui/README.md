@@ -185,13 +185,22 @@ question waits at a time.
 
 The browser asks the app every 30 seconds while a token is set, and the
 header counts the drafts that changed since the window was last open. This
-works from any host that reaches the app. A host with no chronicle passes an
-empty folder as the root:
+works from any host that reaches the app.
+
+## A host with no chronicle
+
+With no `--root` and no `MIADI_CHRONICLE_ROOT`, and a token, the browser is a
+client of the app: it lists the episodes the app shows you
+(`GET /api/chronicle/catalog`), and nothing is read from this disk.
 
 ```bash
-mkdir -p ~/miadi-chronicle-empty
-miadi-chronicle --root ~/miadi-chronicle-empty --env ~/.env.miadi --url "$MIADI_URL_BASE"
+miadi-chronicle --env ~/.env.miadi --url "$MIADI_URL_BASE"   # the file holds MIADI_PERSON_TOKEN
 ```
+
+The list, the title filter, `w`, `W`, the doors (`o`, `r`), the circles and
+what an episode holds work as on the app's host. An episode's files, the
+full-text search, its attention and the five-stage proof stay on the app's
+host: the browser says so and `o` opens the episode's room there.
 
 ## Acting through the Miadi app
 

@@ -54,6 +54,13 @@ async function fakeApp() {
       if (request.url === "/api/health") return send(200, { ok: true })
       if (request.headers.authorization !== "Bearer p-gerico") return send(401, { error: "Sign in first" })
       if (request.url === "/api/identity/me") return send(200, { person: { id: "node:human:2:gerico", name: "Jerry (Gerico)", role: "participant" }, circles: [] })
+      if (request.url === "/api/chronicle/catalog")
+        return send(200, {
+          episodes: [
+            { entry: { name: EP, number: 548, title: "Before Choosing a Broker", date: "2026-09-27", status: "vessel", structured: true, relations: [] }, audience: "public" },
+            { entry: { name: "2026-10-30-episode-568-what-each-repository-provides", number: 568, title: "What each repository provides", date: "2026-10-30", structured: true, relations: [] }, audience: "community" },
+          ],
+        })
       if (request.url.startsWith("/api/tide/drafts/shown")) {
         const one = asked ? entry({ request: { id: "r1", asked_at: "2026-11-17T12:00:00Z", state: "asked" }, may_ask: false, changed: "2026-11-17T12:00:00Z" }) : entry()
         const since = new URL(request.url, "http://x").searchParams.get("since")
@@ -132,5 +139,46 @@ test("w works on a host with no chronicle folders: an empty --root and a person 
     for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]
     Object.assign(process.env, saved)
     fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("no chronicle on this host: the episodes come from the app with the token, w works, and an episode's files stay on the app's host", async () => {
+  const saved = { ...process.env }
+  delete process.env.MIADI_API_TOKEN_WRITER
+  delete process.env.MIADI_ACCOUNT_TOKEN
+  process.env.MIADI_PERSON_TOKEN = "p-gerico"
+  const fake = await fakeApp()
+  const app = render(React.createElement(App, { root: "", url: fake.base }))
+  try {
+    await until(app, (f) => f.includes("2 episodes") && f.includes("Before Choosing a Broker") && f.includes("What each repository provides") && f.includes(fake.base))
+    assert.ok(fake.seen.some((r) => r.url === "/api/chronicle/catalog" && r.auth === "Bearer p-gerico"))
+    app.stdin.write("w")
+    await until(app, (f) => f.includes("Drafts shown to you") && f.includes("t8-loomino-cockpit-2611130417"))
+    app.stdin.write("\u001B")
+    await until(app, (f) => !f.includes("Drafts shown to you"))
+    app.stdin.write("/548")
+    await pause()
+    app.stdin.write("\r")
+    await pause()
+    app.stdin.write("\r")
+    await until(app, (f) => f.includes("on the app's host"))
+  } finally {
+    app.unmount()
+    await fake.close()
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]
+    Object.assign(process.env, saved)
+  }
+})
+
+test("no chronicle and no token: the browser says what to pass", async () => {
+  const saved = { ...process.env }
+  for (const name of ["MIADI_API_TOKEN_WRITER", "MIADI_ACCOUNT_TOKEN", "MIADI_PERSON_TOKEN"]) delete process.env[name]
+  const app = render(React.createElement(App, { root: "", url: "http://127.0.0.1:9" }))
+  try {
+    await until(app, (f) => f.includes("No chronicle on this host"))
+  } finally {
+    app.unmount()
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]
+    Object.assign(process.env, saved)
   }
 })
