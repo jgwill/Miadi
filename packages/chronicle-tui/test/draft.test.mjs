@@ -81,6 +81,25 @@ test("a person is written @ and their name, parentheses dropped, spaces as hyphe
   fs.rmSync(sources.cwd, { recursive: true, force: true })
 })
 
+test("miadi-person:// completes a person by the wheel's id, found by name, while @ keeps writing @Name (jgwill/Miadi#1058)", () => {
+  const sources = {
+    episodes,
+    cwd: "/",
+    people: [
+      { name: "Ava", being: "agent", id: "node:human:1789786084482:np9i46" },
+      { name: "Jerry (Gerico)", being: "human", id: "node:human:1793984994409:gwdamn" },
+      { name: "No id", being: "human" },
+    ],
+  }
+  assert.deepEqual(completeWord("miadi-pe", sources).map((c) => c.insert), ["miadi-person://"])
+  assert.deepEqual(completeWord("miadi-person://gerico", sources), [
+    { insert: "miadi-person://node:human:1793984994409:gwdamn ", label: "miadi-person://node:human:1793984994409:gwdamn", detail: "Jerry (Gerico) · human" },
+  ])
+  assert.deepEqual(completeWord("miadi-person://node:human:1789", sources).map((c) => c.insert), ["miadi-person://node:human:1789786084482:np9i46 "])
+  assert.equal(completeWord("miadi-person://", sources).length, 2, "a person with no id has no address to complete")
+  assert.deepEqual(completeWord("@jer", sources).map((c) => c.insert), ["@Jerry "])
+})
+
 test("paths complete on this host: folders first with a slash, hidden ones only when asked, @ from where the browser runs, $NAME from the environment", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "draft-paths-"))
   fs.mkdirSync(path.join(dir, "app", "tide"), { recursive: true })

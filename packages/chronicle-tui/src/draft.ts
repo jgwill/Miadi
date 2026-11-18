@@ -9,7 +9,8 @@
  * - a Miadi address in the reference-ui grammar: `miadi-…` offers the schemes, then
  *   `miadi-chronicle://` an episode, `miadi-foundation://` a foundation packet, `miadi-circle://`
  *   and `miadi-ceremony://` what the reader sees on the wheel, `miadi-review://` a review the
- *   episode holds, `miadi-tmux://` a tmux session on this host;
+ *   episode holds, `miadi-tmux://` a tmux session on this host, `miadi-person://` a person of the
+ *   factory by the wheel's id (jgwill/Miadi#1058);
  * - `@`: a person of the factory, human or agent, as the wheel names them, then the folders
  *   where the browser runs (`@app/tide`, the form tide reads as a path).
  *
@@ -35,6 +36,7 @@ export const DRAFT_SCHEMES: ReadonlyArray<{ scheme: string; names: string }> = [
   { scheme: "miadi-ceremony://", names: "a ceremony" },
   { scheme: "miadi-review://", names: "a Miadi review" },
   { scheme: "miadi-tmux://", names: "a tmux session" },
+  { scheme: "miadi-person://", names: "a person of the factory" },
   { scheme: "miadi-notebook://", names: "a Deep Diver notebook" },
   { scheme: "miadi-prototype://", names: "a prototype" },
   { scheme: "miadi-tracing://", names: "a trace, a prompt" },
@@ -58,6 +60,8 @@ export interface DraftCandidate {
 export interface DraftPerson {
   name: string
   being: "human" | "agent"
+  /** The wheel's node id, the id a `miadi-person://` address carries. */
+  id?: string
 }
 
 /** Something on the wheel the reader sees, by its id. */
@@ -151,6 +155,12 @@ function addresses(scheme: string, rest: string, sources: DraftSources): DraftCa
       return named(scheme, rest, sources.ceremonies)
     case "miadi-review://":
       return named(scheme, rest, sources.reviews)
+    case "miadi-person://": {
+      const query = lower(rest)
+      return (sources.people ?? [])
+        .filter((person) => person.id && (!rest || person.id.startsWith(query) || lower(person.name).includes(query)))
+        .map((person) => ({ insert: `${scheme}${person.id} `, label: `${scheme}${person.id}`, detail: `${person.name} · ${person.being}` }))
+    }
     case "miadi-tmux://": {
       if (!sources.tmux) return []
       const { account, host } = sources.tmux
@@ -264,10 +274,14 @@ function candidatesFor(word: string, sources: DraftSources): DraftCandidate[] {
 
 /** The people the wheel's directory shows any signed-in reader (`GET /api/identity/people`), active ones only. */
 export async function loadPeople(api: MiadiApi): Promise<DraftPerson[]> {
-  const answer = await api.get<{ people?: Array<{ name?: string; being?: string; status?: string }> }>("/api/identity/people?status=active&limit=1000")
+  const answer = await api.get<{ people?: Array<{ id?: string; name?: string; being?: string; status?: string }> }>("/api/identity/people?status=active&limit=1000")
   return (answer.people ?? [])
     .filter((person) => typeof person.name === "string" && person.name.trim() && person.status !== "deactivated")
-    .map((person) => ({ name: person.name!.trim(), being: person.being === "agent" ? ("agent" as const) : ("human" as const) }))
+    .map((person) => ({
+      name: person.name!.trim(),
+      being: person.being === "agent" ? ("agent" as const) : ("human" as const),
+      ...(typeof person.id === "string" && /^node:[a-z]+:\d+:[a-z0-9]+$/.test(person.id) ? { id: person.id } : {}),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
