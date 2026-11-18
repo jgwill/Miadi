@@ -8,7 +8,7 @@ import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
 import path from "node:path"
 import { findTeaching, listTeachings, markTerms, readParagraphAnswers, relatedTeachings, tallyAnswers } from "@/packages/teachings/src/index"
-import { episodeAddress, episodeHref, FACTS, ICON, SectionTitle, TeachingRow, TermChips, termHref } from "../../components"
+import { episodeAddress, episodeHref, FACTS, ICON, SectionTitle, TeachingRow, TermChips, termHref, TeachingsShell } from "../../components"
 import { episodeTitle, teachingsRoot } from "../../lib/teachings"
 import { ParagraphAnswers } from "../../paragraph-answers"
 import { RequestBox } from "../../request-box"
@@ -45,7 +45,7 @@ export default async function TeachingPage({ params }: Context) {
   const answerEpisode = t.episodeNumber !== undefined ? String(t.episodeNumber) : t.episode
   const facts = { ...FACTS, fontFamily: FONT_MONO } as const
   return (
-    <main style={{ margin: "0 auto", maxWidth: 760, padding: "24px 16px 64px" }}>
+    <TeachingsShell>
       <Link href="/teachings" className="miadi-press" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 34, textDecoration: "none" }}>
         <ArrowLeft aria-hidden size={15} strokeWidth={1.9} style={ICON} />
         Teachings
@@ -79,7 +79,7 @@ export default async function TeachingPage({ params }: Context) {
       </p>
       <article style={{ color: PALETTE.text, fontSize: 17, lineHeight: 1.65 }}>
         {paragraphs.map((parts, i) => (
-          <div key={i}>
+          <div key={i} id={`p${i + 1}`} style={{ scrollMarginTop: 80 }}>
           <p style={{ margin: "0 0 14px" }}>
             {parts.map((part, j) =>
               part.term ? (
@@ -138,6 +138,6 @@ export default async function TeachingPage({ params }: Context) {
       </section>
 
       <RequestBox about={t.episodeNumber !== undefined ? `miadi-chronicle://${t.episodeNumber}` : undefined} person={identity.person.name} />
-    </main>
+    </TeachingsShell>
   )
 }

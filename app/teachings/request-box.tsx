@@ -10,10 +10,10 @@ import { PALETTE } from "@/app/chronicle/lib/theme"
 import { useKeptDraft } from "@/app/ncp/desk/[episode]/kept-draft"
 import { appendSaid, RecordButton } from "@/components/voice/voice"
 
-const ICON = { flex: "0 0 auto" } as const
+export const ICON = { flex: "0 0 auto" } as const
 const WARNING = { ...ICON, color: "var(--mw-south-ink, #ff7b72)", marginTop: 1 }
 
-const field = {
+export const field = {
   background: "transparent",
   border: `1px solid ${PALETTE.border}`,
   borderRadius: 8,
@@ -24,7 +24,7 @@ const field = {
   width: "100%",
 }
 
-const button = (filled: boolean) => ({
+export const button = (filled: boolean) => ({
   alignItems: "center",
   ...(filled ? { background: PALETTE.accent } : {}),
   border: `1px solid ${filled ? PALETTE.accent : PALETTE.border}`,
@@ -45,7 +45,7 @@ const RECORD_CLASS =
   "before:size-2 before:rounded-full before:bg-current before:content-[''] " +
   "data-[dictation-state=recording]:border-[#ff7b72] data-[dictation-state=recording]:text-[#ff7b72] motion-safe:data-[dictation-state=recording]:before:animate-pulse disabled:opacity-60"
 
-function Warning({ children }: { children: React.ReactNode }) {
+export function Warning({ children }: { children: React.ReactNode }) {
   return (
     <p role="alert" style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6, margin: 0 }}>
       <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={WARNING} />
@@ -70,7 +70,7 @@ export function SayInTheCircle({ at }: { at: string }) {
       })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) setRefused(body.message ?? `Refused (${response.status}).`)
-      else if (body.circle?.state !== "spoken") setRefused("The circle still has not heard it. Your words stay here, and you can try again.")
+      else if (body.circle?.state !== "spoken") setRefused(`The circle still has not heard it: ${body.circle?.reason ?? "the wheel gave no reason"} Your words stay here, and you can try again.`)
       router.refresh()
     } catch {
       setRefused("This device could not reach the factory. Your words stay here, and you can try again.")
@@ -82,6 +82,7 @@ export function SayInTheCircle({ at }: { at: string }) {
     <div style={{ display: "grid", gap: 8 }}>
       {refused && <Warning>{refused}</Warning>}
       <div>
+        <p style={{ color: PALETTE.textDim, fontSize: 13, lineHeight: 1.5, margin: "0 0 8px" }}>Saying it takes you a seat in the circle that hears requests for teachings, if you do not sit there yet.</p>
         <button type="button" className="miadi-press" style={button(false)} disabled={busy} onClick={say}>
           {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <MessageCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
           Say it in the circle
@@ -91,7 +92,7 @@ export function SayInTheCircle({ at }: { at: string }) {
   )
 }
 
-type Sent = { heard: boolean; landed: boolean }
+type Sent = { heard: boolean; landed: boolean; reason?: string }
 
 /**
  * The box a person asks for a teaching from. `about` is pre-filled on a teaching's page with its episode;
@@ -132,7 +133,7 @@ export function RequestBox({ about: aboutDefault, person }: { about?: string; pe
         setRefused(`${body.message ?? `Refused (${response.status}).`} Your words are still here.`)
         return
       }
-      setSent({ heard: body.request?.circle?.state === "spoken", landed: body.landing?.state === "landed" })
+      setSent({ heard: body.request?.circle?.state === "spoken", landed: body.landing?.state === "landed", ...(body.request?.circle?.state === "owed" ? { reason: String(body.request.circle.reason) } : {}) })
       setQuestion("")
       setSpoken(false)
       router.refresh()
@@ -151,7 +152,7 @@ export function RequestBox({ about: aboutDefault, person }: { about?: string; pe
             <CircleCheck aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 1 }} />
             <span>
               Your request is kept and listed under Asked for.
-              {sent.heard ? " The agents heard it in the circle." : " The circle has not heard it yet. You can say it again from there."}
+              {sent.heard ? " The agents heard it in the circle." : ` The circle has not heard it yet${sent.reason ? `: ${sent.reason}` : ""} You can say it again from there.`}
               {sent.landed ? "" : " It is not committed yet."}
             </span>
           </p>
@@ -204,7 +205,7 @@ export function RequestBox({ about: aboutDefault, person }: { about?: string; pe
       {refused && <Warning>{refused}</Warning>}
       <p style={{ alignItems: "flex-start", color: PALETTE.textDim, display: "flex", fontSize: 14, gap: 6, margin: 0 }}>
         <MessageCircle aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 1 }} />
-        <span>Sending keeps your exact words with your name and the time in the teachings&apos; episode, and says them in its circle so the agents hear them. You will see where your request stands under Asked for.</span>
+        <span>Sending keeps your exact words with your name and the time in the teachings&apos; episode, and says them in its circle so the agents hear them. If you do not sit in that circle yet, sending takes you a seat there. You will see where your request stands under Asked for.</span>
       </p>
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
         <RecordButton

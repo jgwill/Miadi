@@ -1,20 +1,22 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { BookOpen, CircleCheck, GraduationCap, Hash, MessageSquarePlus, ScrollText } from "lucide-react"
+import { BookOpen, BookText, CircleCheck, GraduationCap, Hash, ListChecks, MessageSquarePlus, ScrollText } from "lucide-react"
 import { PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
 import { byEpisode, listTeachings, requestStates, termsIndex } from "@/packages/teachings/src/index"
-import { episodeAddress, episodeHref, FACTS, ICON, RequestRow, SectionTitle, teachingHref, TeachingRow } from "./components"
+import { episodeAddress, episodeHref, FACTS, ICON, RequestRow, SectionTitle, TeachingRow, TeachingsShell } from "./components"
 import { episodeTitle, readRequests, teachingsRoot } from "./lib/teachings"
+import { stewardship } from "./lib/stewardship"
+import { circleFromNode } from "@medicine-wheel/community-identity"
+import { wheel } from "@/lib/wheel"
 import { RequestBox } from "./request-box"
 
 export const metadata: Metadata = { title: pageTitle("Teachings") }
 export const dynamic = "force-dynamic"
 
-const SHELL = { margin: "0 auto", maxWidth: 760, padding: "24px 16px 64px" } as const
 const SECTION = { borderTop: `1px solid ${PALETTE.border}`, marginTop: 28, paddingTop: 18 } as const
 
 /**
@@ -30,13 +32,21 @@ export default async function TeachingsPage() {
   const episodes = byEpisode(teachings)
   const terms = termsIndex(teachings)
   const requests = requestStates(readRequests(), teachings)
+  const rights = await stewardship(identity)
+  // The name of each circle a steward chose for a request, so a request reads "talked about in <circle>".
+  const heldNames = new Map<string, string>()
+  for (const circle of new Set(requests.map((r) => r.held?.circle).filter((c): c is string => !!c))) {
+    const node = await wheel().nodes.get(circle).catch(() => null)
+    const name = circleFromNode(node)?.name
+    if (name) heldNames.set(circle, name)
+  }
   const titles = new Map<string, string | null>()
   const titleOf = (folder: string) => {
     if (!titles.has(folder)) titles.set(folder, episodeTitle(folder))
     return titles.get(folder) ?? null
   }
   return (
-    <main style={SHELL}>
+    <TeachingsShell>
       <h1 style={{ alignItems: "center", color: PALETTE.text, display: "flex", fontSize: 24, gap: 10, margin: "0 0 6px" }}>
         <GraduationCap aria-hidden size={24} strokeWidth={1.8} style={ICON} />
         Teachings
@@ -62,6 +72,12 @@ export default async function TeachingsPage() {
           <span>You may ask for a teaching. The agents hear your words in the episode&apos;s circle, and you see here where your request stands.</span>
         </li>
       </ol>
+      <p style={{ margin: "0 0 22px" }}>
+        <Link href="/teachings/process" className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 34, textDecoration: "none" }}>
+          <ListChecks aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+          How a teaching is written, and the prompts that guide each step
+        </Link>
+      </p>
 
       {episodes.length === 0 && <p style={{ color: PALETTE.textDim, fontSize: 15 }}>No teaching is written yet.</p>}
       <div style={{ display: "grid", gap: 22 }}>
@@ -97,28 +113,15 @@ export default async function TeachingsPage() {
 
       <section id="terms" style={SECTION}>
         <SectionTitle icon={<Hash aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>What is explained</SectionTitle>
-        {terms.length === 0 ? (
-          <p style={{ color: PALETTE.textDim, fontSize: 14, margin: 0 }}>No term is explained yet.</p>
-        ) : (
-          <dl style={{ display: "grid", gap: 8, margin: 0 }}>
-            {terms.map((entry) => (
-              <div key={entry.slug} id={`term-${entry.slug}`} style={{ display: "grid", gap: 2, scrollMarginTop: 80 }}>
-                <dt style={{ color: PALETTE.text, fontSize: 15, fontWeight: 650 }}>{entry.term}</dt>
-                <dd style={{ color: PALETTE.textDim, fontSize: 14, lineHeight: 1.5, margin: 0 }}>
-                  {entry.teachings.length === 1 ? "explained in " : "explained in: "}
-                  {entry.teachings.map((t, i) => (
-                    <span key={t.file}>
-                      {i > 0 ? ", " : ""}
-                      <Link href={teachingHref(t)} style={{ color: PALETTE.accent, textDecoration: "none" }}>
-                        {t.title}
-                      </Link>
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <p style={{ margin: "0 0 4px" }}>
+          <Link href="/teachings/terms" className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 34, textDecoration: "none" }}>
+            <BookText aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+            Open the glossary: each word as the teachings say it
+          </Link>
+        </p>
+        <p style={{ color: PALETTE.textDim, fontSize: 14, lineHeight: 1.5, margin: 0 }}>
+          {terms.length === 0 ? "No term is explained yet." : `${terms.length} ${terms.length === 1 ? "word is" : "words are"} explained across ${teachings.length} ${teachings.length === 1 ? "teaching" : "teachings"}. Each has a page with the sentence where a teaching says what it is.`}
+        </p>
       </section>
 
       <section id="asked" style={SECTION}>
@@ -128,12 +131,19 @@ export default async function TeachingsPage() {
         ) : (
           <ul style={{ display: "grid", gap: 10, listStyle: "none", margin: 0, padding: 0 }}>
             {requests.map((r) => (
-              <RequestRow key={r.at} r={r} mine={r.person.id === identity.person.id} hostTitle={r.host && !r.teaching ? titleOf(r.host) : undefined} />
+              <RequestRow
+                key={r.at}
+                r={r}
+                mine={r.person.id === identity.person.id}
+                hostTitle={r.host && !r.teaching ? titleOf(r.host) : undefined}
+                rights={rights}
+                heldName={r.held?.circle ? heldNames.get(r.held.circle) : undefined}
+              />
             ))}
           </ul>
         )}
         <RequestBox person={identity.person.name} />
       </section>
-    </main>
+    </TeachingsShell>
   )
 }

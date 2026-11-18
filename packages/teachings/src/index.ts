@@ -312,16 +312,34 @@ export type TeachingRequest = {
   host?: string
   /** The teaching written for it, `<episode>/<slug>`, once written. */
   written?: string
+  /** The circle and ceremony where the request is talked about once a steward chose them, when they did. */
+  held?: Held
+  /** What stewards, reviewers and agents wrote on the request, oldest first: stage notes and editorial notes. */
+  notes?: RequestNote[]
 }
+
+/** Where a request is talked about: a circle of the wheel (its node id) and a ceremony in it (its id). */
+export type Held = { circle?: string; ceremony?: string }
+
+/** One note on a request: who wrote it and when, the words, and the stage it came with when it came with one. */
+export type RequestNote = { at: string; note: string; by?: { id: string; name: string }; stage?: RequestStage }
+
+/** A later line of `requests.jsonl`: the request at `request` is talked about in `held`, chosen by `by`. */
+export type HeldLine = { request: string; at: string; held: Held; by: { id: string; name: string }; note?: string }
+
+/** A later line of `requests.jsonl`: an editorial note on the request, by a steward or a reviewer. The teacher reads it. */
+export type NoteLine = { request: string; at: string; note: string; by: { id: string; name: string } }
 
 /** A later line of `requests.jsonl`: the request at `said` was said in the circle, or the circle refused it, at `at`. */
 export type SaidLine = { said: string; at: string; circle: CircleHeard }
 
 /**
  * The stages a request passes through once the agents take it up (specification S7): it is being evaluated, a
- * host episode is found, or a new episode is proposed for it, the teaching is written, the teaching is spoken.
+ * host episode is found, or a new episode is proposed for it, the teaching is drafted, read against its criteria
+ * (in review), revised from what the review found, written, spoken. A first draft is never the last: a request may
+ * go from `in-review` back to `revising` any number of times.
  */
-export const REQUEST_STAGES = ["evaluating", "host-found", "episode-proposed", "written", "spoken"] as const
+export const REQUEST_STAGES = ["evaluating", "host-found", "episode-proposed", "drafting", "in-review", "revising", "written", "spoken"] as const
 export type RequestStage = (typeof REQUEST_STAGES)[number]
 
 /**
@@ -330,6 +348,9 @@ export type RequestStage = (typeof REQUEST_STAGES)[number]
  * `<episode>/<slug>`; `by` is the seat; `note` is one line a person can read.
  */
 export type StageLine = { request: string; at: string; stage: RequestStage; host?: string; teaching?: string; by?: { id: string; name: string }; note?: string }
+
+/** The line a steward or a reviewer writes; every kind is one JSON line of `requests.jsonl`. */
+export type RequestLine = TeachingRequest | SaidLine | StageLine | HeldLine | NoteLine
 
 export const isRequestStage = (value: unknown): value is RequestStage => typeof value === "string" && (REQUEST_STAGES as readonly string[]).includes(value)
 
@@ -352,12 +373,17 @@ export function teachingRequest(input: { question?: unknown; about?: unknown }, 
 export const requestsFile = (episodeDir: string) => join(episodeDir, TEACHINGS_FOLDER, REQUESTS_FILE)
 
 /** Append one line, a request, a `said` line or a `stage` line, to `<episodeDir>/teachings/requests.jsonl`, and answer the file's path. */
-export function keepTeachingRequest(episodeDir: string, line: TeachingRequest | SaidLine | StageLine): string {
+export function keepTeachingRequest(episodeDir: string, line: RequestLine): string {
   const dir = join(episodeDir, TEACHINGS_FOLDER)
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
   const file = requestsFile(episodeDir)
   appendFileSync(file, `${JSON.stringify(line)}\n`)
   return file
+}
+
+const personOf = (value: unknown): { id: string; name: string } | undefined => {
+  const v = value as { id?: unknown; name?: unknown } | null
+  return v && typeof v.id === "string" && typeof v.name === "string" ? { id: v.id, name: v.name } : undefined
 }
 
 /**
@@ -383,12 +409,27 @@ export function readTeachingRequests(episodeDir: string): TeachingRequest[] {
     else if (typeof v.said === "string" && v.circle) {
       const request = requests.find((r) => r.at === v.said)
       if (request) request.circle = v.circle as CircleHeard
-    } else if (typeof v.request === "string" && isRequestStage(v.stage)) {
+    } else if (typeof v.request === "string") {
       const request = requests.find((r) => r.at === v.request)
       if (!request) continue
-      request.stage = v.stage
-      if (typeof v.host === "string" && v.host) request.host = v.host
-      if (typeof v.teaching === "string" && v.teaching) request.written = v.teaching
+      const at = typeof v.at === "string" ? v.at : ""
+      const by = personOf(v.by)
+      const note = typeof v.note === "string" && v.note.trim() ? v.note.trim() : undefined
+      if (isRequestStage(v.stage)) {
+        request.stage = v.stage
+        if (typeof v.host === "string" && v.host) request.host = v.host
+        if (typeof v.teaching === "string" && v.teaching) request.written = v.teaching
+        if (note) (request.notes ??= []).push({ at, note, ...(by ? { by } : {}), stage: v.stage })
+      } else if (v.held && typeof v.held === "object") {
+        const held = v.held as Record<string, unknown>
+        request.held = {
+          ...(typeof held.circle === "string" && held.circle ? { circle: held.circle } : {}),
+          ...(typeof held.ceremony === "string" && held.ceremony ? { ceremony: held.ceremony } : {}),
+        }
+        if (note) (request.notes ??= []).push({ at, note, ...(by ? { by } : {}) })
+      } else if (note) {
+        (request.notes ??= []).push({ at, note, ...(by ? { by } : {}) })
+      }
     }
   }
   return requests
@@ -407,6 +448,9 @@ export const REQUEST_STATE_LABEL: Record<RequestState, string> = {
   evaluating: "Being evaluated",
   "host-found": "An episode will host it",
   "episode-proposed": "A new episode is proposed for it",
+  drafting: "Being drafted",
+  "in-review": "Being read against its criteria",
+  revising: "Being revised",
   written: "Written, not yet in the section",
   spoken: "Spoken, not yet in the section",
   answered: "Answered",
@@ -559,4 +603,219 @@ export function tallyAnswers(answers: ParagraphAnswer[], paragraphs: string[], r
       earlier: here.length - current.length,
     }
   })
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The glossary: one page for each term the teachings explain, built only from what the teachings say.
+
+/** A paragraph that says a term, with the teaching it is in. */
+export type TermSaying = { teaching: Teaching; paragraph: number; text: string }
+
+export type TermPage = {
+  term: string
+  slug: string
+  /** The sentence that defines the term, in the words of the teaching that says it first, and where it is said. */
+  definition: { text: string; teaching: Teaching; paragraph: number } | null
+  /** The teachings that explain it, newest first. */
+  teachings: Teaching[]
+  /** Each paragraph that says it, one or more for each teaching that explains it. */
+  said: TermSaying[]
+  /** Terms explained by the same teachings, the most shared first. */
+  together: { term: string; slug: string; shared: number }[]
+}
+
+/** A paragraph cut into sentences, each keeping its closing mark. */
+export function sentencesOf(paragraph: string): string[] {
+  return paragraph.match(/[^.!?]+(?:[.!?]+["')\]]*|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? []
+}
+
+const termRe = (key: string) => new RegExp(`(?<![a-z0-9])${escapeRe(key)}s?(?![a-z0-9])`, "i")
+
+/**
+ * The sentence in a teaching that defines a term: the term is named and then said to be something (`is`, `are`,
+ * `means`, `called`, `named`), else the first sentence that says it. Nothing is written for the term: the words are
+ * the teaching's, and the paragraph they are in is returned beside them.
+ */
+export function definingSentence(teaching: Teaching, term: string): { text: string; paragraph: number; defines: boolean } | null {
+  const key = termKey(term)
+  if (!key) return null
+  const re = termRe(key)
+  const defines = new RegExp(`(?<![a-z0-9])${escapeRe(key)}s?\\s+(?:is|are|means|stands for)\\b|\\b(?:called|named|is the name of)\\s+(?:an?\\s+|the\\s+)?${escapeRe(key)}\\b|["“]${escapeRe(key)}["”]\\s+means`, "i")
+  let first: { text: string; paragraph: number; defines: boolean } | null = null
+  for (let p = 0; p < teaching.paragraphs.length; p++) {
+    for (const sentence of sentencesOf(teaching.paragraphs[p])) {
+      if (!re.test(sentence)) continue
+      if (defines.test(sentence)) return { text: sentence, paragraph: p, defines: true }
+      first ??= { text: sentence, paragraph: p, defines: false }
+    }
+  }
+  return first
+}
+
+/** A term's page, by its slug, or null when no teaching explains it. */
+export function termPage(teachings: Teaching[], slug: string): TermPage | null {
+  const index = termsIndex(teachings)
+  const entry = index.find((e) => e.slug === slug)
+  if (!entry) return null
+  const re = termRe(entry.term)
+  const said: TermSaying[] = []
+  let definition: TermPage["definition"] = null
+  let defining = false
+  for (const t of entry.teachings) {
+    const found = definingSentence(t, entry.term)
+    // The newest teaching that defines the term wins; a sentence that only says it stands until one defines it.
+    if (found && (!definition || (found.defines && !defining))) {
+      definition = { text: found.text, paragraph: found.paragraph, teaching: t }
+      defining = found.defines
+    }
+    t.paragraphs.forEach((text, paragraph) => {
+      if (re.test(text)) said.push({ teaching: t, paragraph, text })
+    })
+  }
+  const shared = new Map<string, number>()
+  for (const t of entry.teachings) for (const other of t.explains) if (termKey(other) !== entry.term) shared.set(termKey(other), (shared.get(termKey(other)) ?? 0) + 1)
+  const together = [...shared.entries()]
+    .map(([term, count]) => ({ term, slug: termSlug(term), shared: count }))
+    .sort((a, b) => b.shared - a.shared || a.term.localeCompare(b.term))
+  return { term: entry.term, slug: entry.slug, definition, teachings: entry.teachings, said, together }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The writing process: the steps a teaching passes through, and the prompt each step reads in the ceremonial store.
+
+export type TeachingStep = {
+  step: "evaluate" | "outline" | "draft" | "critique" | "revise" | "voice" | "glossary" | "media"
+  label: string
+  /** The request stage a request is in while this step runs, when the step has one. */
+  stage?: RequestStage
+  /** The prompt this step reads, in the Ceremonial tracing project. */
+  prompt: string
+  /** What the step produces. */
+  produces: string
+  /** The `{{variables}}` the prompt may name, each with what fills it. */
+  variables: Record<string, string>
+}
+
+export const TEACHING_PROMPT_PREFIX = "miadi/teaching/miette-"
+export const teachingPromptName = (step: TeachingStep["step"]) => `${TEACHING_PROMPT_PREFIX}${step}`
+
+/** What every step fills from the request and the section, so a prompt can name any of them. */
+const COMMON_VARIABLES: Record<string, string> = {
+  question: "the request's words, exact",
+  asker: "who asked",
+  about: "the addresses the asker named, if any",
+  host: "the episode that holds or will hold the teaching, if one was chosen",
+  existing_terms: "the terms the section already explains",
+  language: "the language the teaching is written in",
+}
+
+const step = (s: Omit<TeachingStep, "prompt" | "variables"> & { variables?: Record<string, string> }): TeachingStep => ({ ...s, prompt: teachingPromptName(s.step), variables: { ...COMMON_VARIABLES, ...(s.variables ?? {}) } })
+
+/** The steps in the order they run. A revision may send a teaching from `critique` back to `revise` any number of times. */
+export const TEACHING_STEPS: readonly TeachingStep[] = [
+  step({ step: "evaluate", label: "Find where it belongs", stage: "evaluating", produces: "The episode that holds the subject, or the reasons to mint one, with the sources read.", variables: { candidates: "episodes, inquiries and reviews found for the subject" } }),
+  step({ step: "outline", label: "Plan the teaching", stage: "drafting", produces: "The one question the teaching answers, the terms it explains, and one line for each paragraph.", variables: { sources: "the passages of the host episode the teaching may rely on" } }),
+  step({ step: "draft", label: "Write the first version", stage: "drafting", produces: "The teaching file: front matter and one paragraph for each idea.", variables: { outline: "the outline of the previous step", sources: "the passages of the host episode the teaching may rely on" } }),
+  step({ step: "critique", label: "Read it against its criteria", stage: "in-review", produces: "Findings with the exact words they concern, never replacement text.", variables: { draft: "the teaching as written", answers: "what readers answered paragraph by paragraph", notes: "the editorial notes on the request" } }),
+  step({ step: "revise", label: "Revise from what was found", stage: "revising", produces: "A new version of the teaching and a line saying what changed and what did not.", variables: { draft: "the teaching as written", findings: "the findings of the critique", answers: "what readers answered paragraph by paragraph", notes: "the editorial notes on the request" } }),
+  step({ step: "voice", label: "Write it to be heard", produces: "The script Miette speaks, from the revised teaching, with nothing added.", variables: { draft: "the revised teaching" } }),
+  step({ step: "glossary", label: "Name the terms", produces: "The terms the teaching explains, each as the teaching itself says it.", variables: { draft: "the revised teaching" } }),
+  step({ step: "media", label: "Brief the explainers", produces: "What a video, an infographic or an audio piece would show of this teaching, for a Deep Diver run.", variables: { draft: "the revised teaching" } }),
+]
+
+// ---------------------------------------------------------------------------------------------------------------
+// The prompts: the text each writing step starts from until a steward saves a version in the ceremonial store.
+
+/** The `{{names}}` a prompt text uses, once each, in the order they first appear. */
+export function promptVariables(text: string): string[] {
+  return [...new Set([...text.matchAll(/\{\{\s*([a-z_]+)\s*\}\}/g)].map((m) => m[1]))]
+}
+
+/** What is wrong with a prompt text for a step, or null: it names a `{{variable}}` the step does not fill, or it is empty. */
+export function promptProblem(stepName: TeachingStep["step"], text: string): string | null {
+  const found = TEACHING_STEPS.find((s) => s.step === stepName)
+  if (!found) return `There is no step ${stepName}.`
+  if (!text.trim()) return "The prompt is empty."
+  const unknown = promptVariables(text).filter((v) => !(v in found.variables))
+  if (unknown.length) return `The prompt names ${unknown.map((v) => `{{${v}}}`).join(", ")}, which the step ${found.step} does not fill. It fills ${Object.keys(found.variables).map((v) => `{{${v}}}`).join(", ")}.`
+  return null
+}
+
+/** The prompt with each `{{variable}}` replaced by its value, or by `[not given]` when the value is empty or missing. */
+export function renderPrompt(text: string, values: Record<string, string | undefined>): string {
+  return text.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, name: string) => values[name]?.trim() || "[not given]")
+}
+
+/** The criteria a teaching is read against, coded so a finding names the one it concerns. */
+export const TEACHING_CRITERIA = `C1 Plain. Someone of twelve who has never seen the factory follows every sentence. No term is used before it is explained.
+C2 One idea per paragraph. Each paragraph answers one part of the question.
+C3 No metaphor, no analogy, no figure of speech. The thing itself is described.
+C4 Grounded. Each claim about the factory is in the host episode's sources or in a teaching named in them. A claim with no source is marked unverified.
+C5 Terms said as definitions. Each term in the explains list is defined in the sentence where it first appears ("X is ...", "X means ...", "called X").
+C6 The question. The teaching says at its start what it will explain, in the language of the person who asked, and answers what they asked.
+C7 What the reader can do. It ends by saying what the reader can do next: answer a paragraph, ask another teaching.
+C8 To be heard. Sentences short enough to speak. No table, no list that does not read aloud.
+C9 People. A person is named only where the source names them and they asked or agreed.`
+
+const FRAME = `You are Miette, who teaches how the Miadi Factory works. You write plainly, for someone of twelve who has never seen the factory. You do not flatter, you do not use metaphor or analogy, and you do not claim what no source says. Write in {{language}}.
+
+The request, in the asker's words: {{question}}
+Asked by: {{asker}}. About: {{about}}. Host episode: {{host}}.
+Terms the section already explains: {{existing_terms}}.`
+
+/** The text each step starts from. A steward's saved version replaces it. */
+export const TEACHING_PROMPT_DEFAULTS: Record<TeachingStep["step"], string> = {
+  evaluate: `${FRAME}
+
+Find where this teaching belongs. Candidates found: {{candidates}}.
+Answer with: the episode that holds the subject (number and title) and why, or "no episode holds it" and what a new episode would be for. List each source you read as an address. Say which sources you did not read. Do not write the teaching.`,
+  outline: `${FRAME}
+
+Sources the teaching may rely on: {{sources}}.
+Plan the teaching. Give: the one question it answers, in one sentence; the terms it explains, each with the source that says what it is; one line for each paragraph, naming the one idea it holds. Keep to {{language}}. Do not write the paragraphs.`,
+  draft: `${FRAME}
+
+Outline: {{outline}}
+Sources the teaching may rely on: {{sources}}.
+Write the teaching as a file: a front matter of plain key: value lines (teaching, title, teacher: miette, audience, answers, explains: [terms], asked_by, asked_on, request), then one paragraph for each idea of the outline. Define each term in the sentence where it first appears. End by saying what the reader can do next. Every claim needs a source in the sources above. Leave out what they do not say.
+
+It is read against these criteria:
+${TEACHING_CRITERIA}`,
+  critique: `${FRAME}
+
+Read this draft as a critic. You return findings with the exact words they concern. You never write replacement text.
+Draft:
+{{draft}}
+What readers answered paragraph by paragraph: {{answers}}
+Editorial notes on the request: {{notes}}
+
+Criteria:
+${TEACHING_CRITERIA}
+
+One finding on each line: F<n> | paragraph <n> | "<the exact words>" | C<n> | what a reader meets there | what would settle it. Findings from readers' notes carry "reader" in place of a criterion. Say "no finding" for a criterion the draft meets, once, at the end.`,
+  revise: `${FRAME}
+
+Revise the draft from what was found. Change only what a finding or a note concerns. Keep every paragraph that no finding names, word for word, so readers' answers to it still count.
+Draft:
+{{draft}}
+Findings: {{findings}}
+What readers answered paragraph by paragraph: {{answers}}
+Editorial notes on the request: {{notes}}
+
+Return the revised teaching file, then one line for each change (paragraph, what changed, which finding) and one line naming what did not change.`,
+  voice: `${FRAME}
+
+Turn the revised teaching into the script Miette speaks. Keep every sentence's meaning and add nothing. Spell out numbers and codes as they are said. Cut nothing a listener needs to follow.
+Teaching:
+{{draft}}`,
+  glossary: `${FRAME}
+
+From the revised teaching, list the terms it explains, one on each line: the term, then the sentence of the teaching that says what it is, copied exactly. A term with no such sentence is listed with "no defining sentence" so the teacher can add one. Do not write a definition of your own.
+Teaching:
+{{draft}}`,
+  media: `${FRAME}
+
+Brief the explainers for this teaching: what a short video, an infographic and an audio piece would show of it. For each: the one idea it shows, the paragraphs it draws on, and what its viewer can do after. Show nothing the teaching does not say.
+Teaching:
+{{draft}}`,
 }

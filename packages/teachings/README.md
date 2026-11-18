@@ -56,6 +56,19 @@ paragraph starts again, and earlier answers are counted apart. The factory's doo
 For the teacher: read the notes on a paragraph (`readParagraphAnswers`), revise it in the teaching's file, have it
 spoken again, and the answers start fresh on the new wording.
 
+## Where a request is held, and the writing process (2026-11-18)
+
+Later lines of `requests.jsonl` also carry `{ "request": "<at>", "held": { "circle", "ceremony" }, "by", "note"? }` (a steward
+chose where the request is talked about) and `{ "request": "<at>", "note", "by" }` (an editorial note). Stage lines may carry
+a `note`. `readTeachingRequests` folds them into `held` and `notes`. The stages are now `evaluating`, `host-found`,
+`episode-proposed`, `drafting`, `in-review`, `revising`, `written`, `spoken`: a draft may go from `in-review` back to
+`revising` any number of times.
+
+`TEACHING_STEPS` lists the eight writing steps, `TEACHING_CRITERIA` the nine criteria a draft is read against, and
+`TEACHING_PROMPT_DEFAULTS` the text each step starts from until a steward saves a version of `miadi/teaching/miette-<step>`
+in the Ceremonial tracing project (`promptProblem`, `renderPrompt`). `termPage(teachings, slug)` builds a glossary entry from
+the teachings' own sentences (`definingSentence`). Phases after this one: `PHASES-261118.md`.
+
 ## Usage
 
 ```ts
@@ -94,8 +107,8 @@ Nothing at runtime. The factory imports its source (`@/packages/teachings/src/in
 
 ## Consumers
 
-- The factory's `/teachings` section, `/teachings/<episode>/<slug>`, `POST /api/teachings/requests`
-  (jgwill/Miadi `app/teachings`), and the Teachings card of an episode's room (`app/chronicle`).
+- The factory's `/teachings` section, `/teachings/<episode>/<slug>`, `/teachings/terms`, `/teachings/process`,
+  `POST /api/teachings/requests`, `/stewardship` and `/prompts` (jgwill/Miadi `app/teachings`), and the Teachings card of an episode's room (`app/chronicle`).
 - Next: the connector's `request_teaching` (S4), and the evaluation that takes a request to a host episode (S7).
 
 Not published. Its name is decision D1 of the specification.

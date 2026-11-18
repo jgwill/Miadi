@@ -6,6 +6,7 @@ import test from "node:test"
 
 import {
   byEpisode,
+  definingSentence,
   episodeFolder,
   isRequestStage,
   REQUEST_STATE_LABEL,
@@ -15,12 +16,21 @@ import {
   listTeachings,
   markTerms,
   parseTeaching,
+  promptProblem,
+  promptVariables,
   readTeachingRequests,
+  renderPrompt,
   relatedTeachings,
   requestStates,
   splitTeaching,
+  sentencesOf,
+  TEACHING_CRITERIA,
+  TEACHING_PROMPT_DEFAULTS,
+  TEACHING_STEPS,
+  teachingPromptName,
   teachingRequest,
   teachingsOf,
+  termPage,
   termKey,
   termSlug,
   termsIndex,
@@ -325,4 +335,93 @@ test("answers are kept beside the teaching, folded with what the circle said, an
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test("held lines and notes fold into their request, and a stage line's note is kept with its stage", () => {
+  const dir = mkdtempSync(join(tmpdir(), "teaching-held-"))
+  try {
+    const made = teachingRequest({ question: "What is a draft?" }, { id: "p", name: "P" }, new Date("2026-11-18T10:00:00Z"))
+    keepTeachingRequest(dir, made.request)
+    const steward = { id: "s", name: "S" }
+    keepTeachingRequest(dir, { request: made.request.at, at: "2026-11-18T10:01:00Z", held: { circle: "circle:1", ceremony: "c-1" }, by: steward })
+    keepTeachingRequest(dir, { request: made.request.at, at: "2026-11-18T10:02:00Z", stage: "in-review", by: steward, note: "Read it against the criteria." })
+    keepTeachingRequest(dir, { request: made.request.at, at: "2026-11-18T10:03:00Z", note: "The second paragraph names two ideas.", by: steward })
+    keepTeachingRequest(dir, { request: "no-such-request", at: "2026-11-18T10:04:00Z", note: "orphan", by: steward })
+    const [r] = readTeachingRequests(dir)
+    assert.deepEqual(r.held, { circle: "circle:1", ceremony: "c-1" })
+    assert.equal(r.stage, "in-review")
+    assert.deepEqual(r.notes.map((n) => [n.note, n.stage ?? null]), [["Read it against the criteria.", "in-review"], ["The second paragraph names two ideas.", null]])
+    assert.equal(r.notes[0].by.name, "S")
+    assert.equal(requestStates([r], [])[0].state, "in-review")
+    assert.ok(REQUEST_STATE_LABEL["in-review"] && REQUEST_STATE_LABEL.drafting && REQUEST_STATE_LABEL.revising)
+    assert.ok(isRequestStage("revising") && !isRequestStage("approved"))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+const GLOSSED = parseTeaching(
+  `---
+teaching: g
+title: A teaching with definitions
+explains: [a talking circle, a turn, the witness seat]
+---
+
+A talking circle is a place online where people and agents speak in turns. Each thing someone says there is called a turn.
+
+Some sessions build. One watches the others, and it is the witness seat of the day.
+`,
+  { episode: "2026-11-07-episode-573-x", slug: "g", file: "x/teachings/g.md" },
+)
+
+test("sentencesOf cuts a paragraph at its closing marks", () => {
+  assert.deepEqual(sentencesOf("One is here. Two is there! Is three? Yes"), ["One is here.", "Two is there!", "Is three?", "Yes"])
+})
+
+test("definingSentence takes the teaching's own sentence that says the term is something, else the first that says it", () => {
+  assert.equal(definingSentence(GLOSSED, "a talking circle").text, "A talking circle is a place online where people and agents speak in turns.")
+  assert.equal(definingSentence(GLOSSED, "a turn").text, "Each thing someone says there is called a turn.")
+  const seat = definingSentence(GLOSSED, "the witness seat")
+  assert.equal(seat.paragraph, 1)
+  assert.equal(seat.defines, false)
+  assert.equal(definingSentence(GLOSSED, "a decision code"), null)
+})
+
+test("termPage: the definition, where it is said, and the terms explained beside it", () => {
+  const page = termPage([GLOSSED], "turn")
+  assert.equal(page.term, "turn")
+  assert.equal(page.definition.text, "Each thing someone says there is called a turn.")
+  assert.equal(page.definition.teaching.slug, "g")
+  assert.deepEqual(page.said.map((s) => s.paragraph), [0])
+  assert.deepEqual(page.together.map((t) => t.term), ["talking circle", "witness seat"])
+  assert.equal(termPage([GLOSSED], "no-such-term"), null)
+})
+
+test("every writing step reads its own prompt in the ceremonial store, and the steps that have a stage name a real one", () => {
+  assert.equal(teachingPromptName("critique"), "miadi/teaching/miette-critique")
+  assert.deepEqual(TEACHING_STEPS.map((s) => s.step), ["evaluate", "outline", "draft", "critique", "revise", "voice", "glossary", "media"])
+  for (const s of TEACHING_STEPS) {
+    assert.equal(s.prompt, teachingPromptName(s.step))
+    assert.ok(s.variables.question && s.variables.language)
+    if (s.stage) assert.ok(isRequestStage(s.stage))
+  }
+  assert.ok(TEACHING_STEPS.find((s) => s.step === "revise").variables.findings)
+})
+
+test("every step starts from a prompt that fills only the variables the step fills, and the review prompts carry the criteria", () => {
+  for (const s of TEACHING_STEPS) {
+    const text = TEACHING_PROMPT_DEFAULTS[s.step]
+    assert.equal(promptProblem(s.step, text), null, `${s.step}: ${promptProblem(s.step, text)}`)
+    assert.ok(promptVariables(text).includes("question"), s.step)
+  }
+  for (const step of ["draft", "critique"]) assert.ok(TEACHING_PROMPT_DEFAULTS[step].includes("C3 No metaphor"), step)
+  assert.equal(TEACHING_CRITERIA.split("\n").length, 9)
+  assert.match(promptProblem("critique", "Read {{draft}} and {{mood}}."), /\{\{mood\}\}/)
+  assert.equal(promptProblem("critique", "  "), "The prompt is empty.")
+  assert.equal(promptProblem("nope", "x"), "There is no step nope.")
+})
+
+test("renderPrompt fills each variable and says [not given] for one with no value", () => {
+  assert.equal(renderPrompt("Q: {{question}} / {{about}} / {{ host }}", { question: "What is a draft?", about: " ", host: "573" }), "Q: What is a draft? / [not given] / 573")
+  assert.deepEqual(promptVariables("{{a}} {{b}} {{a}}"), ["a", "b"])
 })
