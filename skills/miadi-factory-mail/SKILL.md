@@ -43,6 +43,13 @@ To reply in the message's thread, from the factory, dry run first. The reply is 
 /usr/bin/python3 -I skills/miadi-factory-mail/scripts/reply_mail.py --uid <uid> --body reply.txt --cc "<copies>"
 ```
 
+To answer a calendar invitation that arrived for the factory, dry run first. It sends an iCalendar REPLY from the factory's attendee address to the organizer, and refuses when the organizer is not the authenticated sender, when the message holds no invitation, or when no attendee is the factory. Answering reaches a person: send on a person's word. The calendar the factory may keep next is proposed in `rispecs/factory-calendar/`.
+
+```bash
+/usr/bin/python3 -I skills/miadi-factory-mail/scripts/answer_invitation.py --uid <uid> --accept --dry-run   # or --tentative, --decline, --comment "text"
+/usr/bin/python3 -I skills/miadi-factory-mail/scripts/answer_invitation.py --uid <uid> --accept
+```
+
 ## The mailbox as a service: `mail.received` (jgwill/Miadi#1024)
 
 No seat has to watch the mailbox. The user service `miadi-mail-events` runs `scripts/mail_events.mjs`, which runs `watch_mail.py --json --self-inbox` and records each arriving email as one `mail.received` fact in the event ledger (`/srv/miadi/events/ledger/ledger.jsonl`), then hands it to the inbox of each subscriber. The fact holds the sender, the subject, the Message-ID, In-Reply-To, References, the mailbox's thread id, the attachment names and the sender check (`authentication`, since `@miadi/hooks-core` 0.6.2). It never holds the body. A reception that should act only for a verified sender adds `{ "path": "authentication.authenticated", "equals": true }` to its `where`. The service keeps the last UID it handed over, so a restart misses nothing.
