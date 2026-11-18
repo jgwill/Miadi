@@ -2,9 +2,13 @@
 """Reply from the factory to one message, in its thread.
 
   reply_mail.py --uid 60 --body reply.txt [--cc "a@x, b@y"] [--attach file.md ...] [--dry-run]
+  reply_mail.py --uid 60 --subject "Another matter" --body message.txt   a thread of its own
 
 The reply goes to the message's sender, from MIADI_MAIL_FROM, with In-Reply-To
-and References set so it lands in the same thread. --dry-run prints the
+and References set so it lands in the same thread. --subject starts a thread of its
+own instead, to the same sender: no In-Reply-To, no References, that subject. It is
+for one matter per thread, so a reader's agent handles each apart; the gate below
+is the same. --dry-run prints the
 headers and the body and sends nothing. The credential is read from
 MIADI_SMTP_URL in the env file and never printed.
 
@@ -45,6 +49,7 @@ def main():
     ap.add_argument("--body", required=True, help="a UTF-8 text file holding the reply")
     ap.add_argument("--cc", default="")
     ap.add_argument("--attach", nargs="*", default=[])
+    ap.add_argument("--subject", default="", help="a thread of its own, with this subject, to the same sender")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -73,8 +78,11 @@ def main():
     msg["To"] = parseaddr(original.get("Reply-To") or original.get("From"))[1]
     if args.cc:
         msg["Cc"] = args.cc
-    msg["Subject"] = subject if subject.lower().startswith("re:") else f"Re: {subject}"
-    if original.get("Message-ID"):
+    if args.subject.strip():
+        msg["Subject"] = args.subject.strip()
+    else:
+        msg["Subject"] = subject if subject.lower().startswith("re:") else f"Re: {subject}"
+    if original.get("Message-ID") and not args.subject.strip():
         # A long thread folds References over several lines; a header set here holds one line.
         message_id = " ".join(str(original.get("Message-ID")).split())
         references = " ".join(str(original.get("References") or "").split())
