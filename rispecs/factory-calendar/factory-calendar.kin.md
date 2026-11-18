@@ -11,6 +11,7 @@ The specification of how the factory keeps events. An event is a calendar event,
 | Relative | How we are related | Where it lives | What it asks of us |
 |---|---|---|---|
 | Guillaume's words of 2026-11-13 and 2026-11-18, and the `AGENTS.md` FUTURE section | came from | this conversation; jgwill/Miadi `AGENTS.md` | A calendar inside the factory, its relation to talking circles, a public event wall, resolutions waiting for a planned event |
+| The factory's Google Calendar, over CalDAV with `MIADI_SMTP_URL` | we rely on | `www.google.com/calendar/dav/miadi@jgwill.com/events/` | The factory's own calendar, with the credential it already holds. It is Google's older door: keep reading it, and plan for the API road if Google retires it |
 | `skills/miadi-factory-mail/` (`answer_invitation.py`, `sender_auth.py`) | we extend | jgwill/Miadi | The built part. Invitations are answered there, and only for the factory's own attendee line |
 | jgwill/Miadi#1015 (the factory answers its email) | we rely on | jgwill/Miadi | The gate (permission, authenticated sender, Jev) before the factory answers without a person's word |
 | `@miadi/hooks-core` `mail.received` | we extend | jgwill/Miadi `packages/hooks-core` | The invitation field, bounded like `authentication`, never the description's text |

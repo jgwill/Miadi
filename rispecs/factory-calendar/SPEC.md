@@ -15,7 +15,7 @@ A person who opens any one of them reaches the other two. The factory answers th
 ## Current reality
 
 `01-current-reality.md`, in short:
-- The factory has mail and no calendar. It receives invitations by mail and, since 2026-11-18, answers them.
+- The factory's mail credential opens its mailbox and its own Google Calendar (CalDAV). It receives invitations by mail and, since 2026-11-18, answers them. Its calendar already holds the events it is invited to. Nothing in Miadi reads that calendar yet.
 - The calendar tools on this host act as Ava and as Guillaume.
 - The connector drafts an `.ics` that nothing reads afterwards.
 - A ceremony records when it was opened, never when it meets.
@@ -23,7 +23,7 @@ A person who opens any one of them reaches the other two. The factory answers th
 
 ## Structural tension
 
-Guillaume plans the factory's work in time: talking circles, teachings, a film evening, a talk. He sees a calendar inside the factory that lets a resolution wait for a planned event, and that feeds a public event wall. Today, when an event is planned, its calendar lives in one person's Google account, its conversation lives in a ceremony opened by hand (or not opened), and its work lives in an episode. Nothing makes one lead to the others. The factory itself can only read mail, so it learns of an event when an invitation arrives, and it cannot plan one.
+Guillaume plans the factory's work in time: talking circles, teachings, a film evening, a talk. He sees a calendar inside the factory that lets a resolution wait for a planned event, and that feeds a public event wall. Today, when an event is planned, its calendar lives in one person's Google account, its conversation lives in a ceremony opened by hand (or not opened), and its work lives in an episode. Nothing makes one lead to the others. The factory has a calendar of its own, reachable with the credential it already holds, but nothing in Miadi reads it or writes to it. So the factory learns of an event when an invitation reaches its mailbox, and it plans none.
 
 ## 1. The three records, and how they name each other
 
@@ -51,7 +51,7 @@ Guillaume plans the factory's work in time: talking circles, teachings, a film e
 
 ## 3. An event the factory plans
 
-Proposed. Today the factory cannot be an organizer.
+Proposed. The factory has not yet organized an event.
 
 - **Where the event starts.** A facilitator plans a ceremony with a time, in the ceremony room, holding `facilitate_ceremony` and a facilitator seat. The planned meeting is written on the ceremony first. The calendar invitation is prepared from it, never the other way around, so the conversation's place exists before anyone is invited to it.
 - **What is prepared.** An iCalendar `METHOD:REQUEST`:
@@ -61,10 +61,11 @@ Proposed. Today the factory cannot be an organizer.
   - the attendees are the circle's members who have an email on the wheel;
   - the location is the ceremony room's address, plus a call link when the facilitator gives one.
 - **Who sends it.** Sending an invitation reaches people, so the facilitator sends it, with one act that shows the attendees and the text first. `prepare_calendar_event` in `@miadi/connector` becomes this act's draft. Its `calendar_event_draft` record names the ceremony, and approving it sends. The draft that nothing reads today gains a reader.
-- **How it travels.** Two roads, and CD2 chooses:
-  - **by mail (iMIP)**: the factory sends the `REQUEST` from its own address with the credential it already has, keeps the event's state on the ceremony, and reads the answers that come back as REPLY messages in its mailbox. It works with any calendar the invited people use.
-  - **by the calendar API**: the factory's account is given calendar access (OAuth on miadi@jgwill.com with the calendar scope). The factory then owns a calendar that the circle can subscribe to. This is the "calendar within miadi@sanctuaireagentique.com" of `AGENTS.md`.
-  The mail road needs nothing new to be granted. The API road gives a calendar people can open.
+- **How it travels.** Three roads, and CD2 chooses:
+  - **its own calendar, over CalDAV**: the factory reads and writes events in its Google Calendar with the credential it already holds (`01-current-reality.md`). This is the "calendar within miadi@sanctuaireagentique.com" of `AGENTS.md`, and the circle can be given access to it from Google Calendar. Not yet tried: writing an event, and whether Google invites an event's attendees when it is written this way. CalDAV at that address is Google's older door, and Google may retire it.
+  - **by mail (iMIP)**: the factory sends the `REQUEST` from its own address, keeps the event's state on the ceremony, and reads the answers that come back as REPLY messages in its mailbox. It works with any calendar the invited people use.
+  - **by the Calendar API**: OAuth on miadi@jgwill.com with the calendar scope, a grant nobody has made yet.
+  The first two need nothing new to be granted. Together they make a calendar people can open, plus invitations that every calendar reads.
 - **Who the organizer is.** The factory's address or the facilitator's own (CD3). With the factory as organizer, the answers come back to the factory's mailbox, where they are recorded. With the facilitator as organizer, the event sits in the facilitator's calendar, and the factory is an attendee like everyone else.
 - **Answers that come back** (REPLY to a factory-organized event) are recorded on the ceremony's planned meeting, one line per attendee, so the facilitator sees from the ceremony who is coming.
 
@@ -161,7 +162,7 @@ Their names wait on CD6.
 ## 8. Decisions this specification waits on (Guillaume)
 
 - **CD1.** How Miadi addresses a calendar event in `@miadi/reference-ui`, for example `miadi-calendar://<uid>`. This is a name.
-- **CD2.** The mail road (iMIP from the factory's address, nothing new granted), the API road (calendar access for miadi@jgwill.com), or the mail road first and the API road later. Recommended: mail first.
+- **CD2.** The road: the factory's own calendar over CalDAV, invitations by mail (iMIP), or the Calendar API with a new OAuth grant. Recommended: CalDAV for the factory's calendar and iMIP for invitations, both with the credential it already holds, once a written test event confirms that CalDAV writing works.
 - **CD3.** Who is organizer of an event the factory prepares: the factory's address, so answers are recorded, or the facilitator's own.
 - **CD4.** The planned meeting's field name and shape on the ceremony, in jgwill/medicine-wheel.
 - **CD5.** Whether, once jgwill/Miadi#1015 is built, the factory answers invitations from permitted people without a person's word.

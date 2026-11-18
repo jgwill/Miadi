@@ -7,8 +7,9 @@
 The answer is an iCalendar REPLY (RFC 5546, sent by mail as RFC 6047 says),
 from the factory address the invitation lists as an attendee, to its organizer.
 A calendar that sent the invitation (Google Calendar, for one) reads it and
-marks the factory's answer on the event. The factory's account has only its
-mail password, no calendar access, so this is how it answers.
+marks the factory's answer on the event, and the factory's own Google Calendar
+shows it too: the same credential reads that calendar over CalDAV
+(rispecs/factory-calendar/01-current-reality.md).
 
 Refused, dry run included, when:
 - the sender is not authenticated (sender_auth.py), or the organizer is not the sender;

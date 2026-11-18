@@ -5,7 +5,8 @@ Measured 2026-11-18 by Mia for the Miadi Factory (session c06e9b53, the factory 
 ## The factory's account
 
 - The factory is the person `node:agent:1793203576790:qed8et` "Miadi Factory" on the chronicle wheel. Its mailbox is miadi@jgwill.com, alias miadi@sanctuaireagentique.com.
-- The account holds one credential on this host, the Google app password in `MIADI_SMTP_URL`. It reads mail over IMAP and sends over SMTP. It gives no access to Google Calendar's API, and the factory owns no calendar that any tool here can read.
+- The account holds one credential on this host, the Google app password in `MIADI_SMTP_URL`. It reads mail over IMAP and sends over SMTP. It also opens the factory's own Google Calendar over CalDAV, at `https://www.google.com/calendar/dav/miadi@jgwill.com/events/`, with HTTP basic authentication. On 2026-11-18 a `PROPFIND` and a `REPORT` there both answered 207. The newer CalDAV address (`apidata.googleusercontent.com/caldav/v2/`) and the Calendar API refuse the same credential and ask for OAuth. Writing an event (`PUT`) has not been tried.
+- On 2026-11-18 the factory's calendar held one event in the next ten days, Thursday's talking circle (UID `pu7f0dr9cul5ifgno5s0nsjiso@google.com`), with the factory's attendee line at `PARTSTAT=ACCEPTED`.
 - An invitation reaches the factory as an email carrying a `text/calendar` part with `METHOD:REQUEST`. Factory mail uid 128 (2026-11-18 12:08 EST, from Guillaume) is the first one received. The copy delivered to the mailbox names the attendee `miadi@jgwill.com`, while the organizer's own event lists `miadi@sanctuaireagentique.com`. Google treats both as the same attendee.
 - `mail.received` (`@miadi/hooks-core` 0.6.2) records that message with the attachment name `invite.ics`. It carries none of the event: no UID, no time, no organizer.
 
@@ -18,11 +19,11 @@ Measured 2026-11-18 by Mia for the Miadi Factory (session c06e9b53, the factory 
 
 On Guillaume's word it accepted uid 128. The organizer's event showed `miadi@sanctuaireagentique.com: accepted` at 18:12:57 UTC, read from another attendee's copy of the same event.
 
-## Calendar access on this host belongs to other people
+## The other calendar tools on this host act as other people
 
 - The claude.ai Google Calendar connector of this host is signed in as ava@jgwill.com. Ava's calendar shows her own events, and the events she is invited to, with every attendee's answer.
 - The `gws` command (skills `gws-calendar`, `gws-calendar-agenda`, `gws-calendar-insert`) is authorized by OAuth as jeanguillaume@jgwill.com, with the calendar scope.
-- Neither acts as the factory. An answer given through either one is Ava's or Guillaume's.
+- Neither acts as the factory. An answer given through either one is Ava's or Guillaume's. The factory's own calendar is the CalDAV one above.
 
 ## The connector drafts a meeting and nothing follows
 
