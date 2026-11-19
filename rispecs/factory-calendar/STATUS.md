@@ -5,6 +5,32 @@
 - `skills/miadi-factory-mail/scripts/answer_invitation.py` (2026-11-18): the factory answers an invitation by iCalendar REPLY, for its own attendee line, to an authenticated organizer, on a person's word. First use: it accepted factory mail uid 128 for Guillaume's talking circle of 19 November, and the organizer's event showed it accepted at 18:12:57 UTC.
 - Verified 2026-11-18: the mail credential reads the factory's own Google Calendar over CalDAV (`www.google.com/calendar/dav/miadi@jgwill.com/events/`, 207). Thursday's event is there, accepted.
 
+## What moves without Guillaume, and what waits on him
+
+Read on 2026-11-19 at 14:28 UTC by a branch of the factory mail seat (`ep548-261119-fork-01-factory-calendar`, team T2, Episode 548), opened at Guillaume's request "in the most recommended team for starting the work now". The test for each item: whether it can be undone without asking anyone, whether it names something, and whether it reaches a person or another repository.
+
+| item | moves without him? | why |
+|---|---|---|
+| CD1, the address of a calendar event | **waits** | It is a name in `@miadi/reference-ui`'s grammar, and names are his. Meanwhile every record names an event by its iCalendar `UID`, with `RECURRENCE-ID` for one occurrence, as section 1 already says. Nothing built here has to change when he chooses. |
+| CD2, the road | **the read half moves; the write half waits** | Reading the factory's own calendar over CalDAV uses the credential it already holds. It is read-only, sends nothing and grants nothing new, so it is built now. Writing an event (CalDAV `PUT`), sending invitations (iMIP `REQUEST`) and a new OAuth grant for the Calendar API change a calendar or reach people, so they wait on him and on D14. |
+| CD3, who organizes an event the factory prepares | **waits** | It decides whose calendar holds the event and whose mailbox receives the answers. It matters only once the factory sends invitations, which waits on CD2's write half. Nothing to build before then. |
+| CD4, the planned meeting on a ceremony | **waits** | Its field name and shape are a change in jgwill/medicine-wheel (`@medicine-wheel/ontology-core`). An issue and a release there are his to start. The issue is drafted below so it is ready when he says. |
+| CD5, answering invitations without a person's word | **waits** | It gives the factory authority to answer for itself. That is consent, and the gate of jgwill/Miadi#1015 it would rest on (permission, Jev's score) is not built. Until both, `answer_invitation.py` sends on a person's word. |
+| D14, one test event written and removed | **waits** | It writes to and deletes from the factory's calendar. It runs only when Guillaume says so. |
+| CD6, the names of the calendar facts | **waits** (not asked, but section 7 needs it) | Detecting what changed in the calendar needs no name and can be built. Recording it in the event ledger needs an event name in `@miadi/hooks-core`, which is a name. |
+
+### Draft for CD4: the issue in jgwill/medicine-wheel (not opened)
+
+> **A ceremony can carry the meeting it is planned for**
+>
+> *Context.* `CeremonyLog` (`src/ontology-core/src/types.ts`) records `timestamp`, the moment a ceremony was opened, and nothing about when it meets. `CeremonyGuidance.timeline` is free text. Miadi's proposed factory calendar (rise://jgwill/Miadi/rispecs/factory-calendar/SPEC.md, section 5) plans a meeting on the ceremony first and builds the calendar invitation from it.
+>
+> *Desired state.* An optional `planned` field on `CeremonyLog`: `{ start, end, time_zone, place?, call?, calendar_uid?, sequence?, organizer?, answers?: [{ person_id?, email, answer, at }] }`, ISO 8601 times with offsets, an IANA time zone, and the iCalendar `UID` and `SEQUENCE` of the event when one exists. Readers that do not know the field ignore it.
+>
+> *Action steps.* Add the type and its validation in `ontology-core`; carry it through the wheel's ceremony routes and `@medicine-wheel/client`; release the suite; Miadi bumps and reads it.
+>
+> *Related.* jgwill/Miadi#1015 (the factory answers its email), rise://jgwill/Miadi/rispecs/factory-calendar/SPEC.md.
+
 ## What is not yet
 
 - Writing an event over CalDAV, and whether Google then invites its attendees.
