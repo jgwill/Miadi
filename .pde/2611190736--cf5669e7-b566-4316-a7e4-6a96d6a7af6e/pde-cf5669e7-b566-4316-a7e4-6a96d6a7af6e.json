@@ -1,0 +1,522 @@
+{
+  "id": "cf5669e7-b566-4316-a7e4-6a96d6a7af6e",
+  "timestamp": "2026-11-19T12:36:53.465Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "we will work on enhancienhancing how the user interface of @app/circles/ and make sure we foster values of reusability @packages/episode-ui/ @packages/episode-vessel/  and/or anything upstream for the medicine-wheel that will enable us to have navigation (4) for talking circle, the information about how to use it eats lots of space (1) should be elsewhere.  (1) we need context of why that talking circle/ceremony (episode card or whatever fuck would make sense and replace that great text (1) about how the talking circle/ceremony works but that should, I dont know, be viewable quick with a '?' icon as well as getting more teaching from Miette in the appropriate /teaching section of the app.  (3) we have implemented at least in the MCTDraft shown by probably @app/drafts mentionning users and navigating to their profile (if nothing for viewing user profile implement a minimal viable for that like common shared talking circle with them, basic info and few other things that you can draft as RISE Framework for the profile if relevant but too complex to implement).  (2) we shall have a feedback mecanism like adding thums up/down and other emoticon that are of course relational and fits the medicine-wheel ontology and ways of relating to community. ; Do all that has high confidence, prepare your work and queue yourself up after miadi-tmux://mia@gaia/t8-capabilities-and-prototypes-2611190546 which has not finished her work yet...so be ready to take of with the full preparation you'll do before and when ready todo all your work, you'll start",
+  "result": {
+    "primary": {
+      "action": "enhance",
+      "target": "talking circle and ceremony user interface under app/circles (and app/ceremony/[id]), built as reusable parts for @miadi/episode-ui, @miadi/episode-vessel and upstream @medicine-wheel packages",
+      "urgency": "session",
+      "confidence": 0.85
+    },
+    "secondary": [
+      {
+        "action": "relocate",
+        "target": "usage text on how a talking circle or ceremony works (the CardDescription blocks) into a '?' help icon popover",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "add",
+        "target": "context card stating why this talking circle or ceremony exists (episode number, title, goal, direction when bound to an episode, else the circle intention)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "link",
+        "target": "help popover to the /teachings section, where Miette gives a fuller teaching on how a talking circle works",
+        "implicit": false,
+        "dependency": "relocate usage text into a '?' help icon popover",
+        "confidence": 0.7
+      },
+      {
+        "action": "request",
+        "target": "a Miette teaching on how a talking circle and ceremony work, since none exists in /teachings yet",
+        "implicit": true,
+        "dependency": "link help popover to /teachings",
+        "confidence": 0.6
+      },
+      {
+        "action": "add",
+        "target": "navigation for talking circles: section anchors on the circle page, sibling ceremonies (previous, next) and episode links on the ceremony page",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.75
+      },
+      {
+        "action": "add",
+        "target": "one-tap feedback on turns: thumbs up and down plus relational reactions drawn from the medicine-wheel directions",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "link",
+        "target": "@Name mentions in MCT drafts and circle turns, and miadi-person addresses, to the mentioned person's profile",
+        "implicit": false,
+        "dependency": "implement minimal person profile page",
+        "confidence": 0.75
+      },
+      {
+        "action": "implement",
+        "target": "minimal person profile page (name, being, talking circles shared with the reader, basic info)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "specify",
+        "target": "RISE specification for the fuller person profile (contributions, relations, reciprocity, visibility the person controls), written and not built",
+        "implicit": false,
+        "dependency": "implement minimal person profile page",
+        "confidence": 0.7
+      },
+      {
+        "action": "lift",
+        "target": "props-only components (navigation, context card, help tip, reaction bar) and the reaction vocabulary upstream into jgwill/medicine-wheel src/episode-ui and ontology-core",
+        "implicit": true,
+        "dependency": "Miadi phase passes tests and UI gate",
+        "confidence": 0.6
+      },
+      {
+        "action": "prepare",
+        "target": "full plan, decomposition and issue before any file under app/, components/, lib/ or packages/ is saved",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "queue",
+        "target": "start of implementation after miadi-tmux://mia@gaia/t8-capabilities-and-prototypes-2611190546 finishes and no next build runs in the shared checkout",
+        "implicit": false,
+        "dependency": "prepare full plan, decomposition and issue",
+        "confidence": 0.9
+      },
+      {
+        "action": "execute",
+        "target": "only the items with high confidence, holding the rest with a named reason",
+        "implicit": false,
+        "dependency": "queue behind t8-capabilities-and-prototypes-2611190546",
+        "confidence": 0.75
+      },
+      {
+        "action": "verify",
+        "target": "UI signature, 1280 px and 400 px walks, miadi-ui-critic, ui-gate, package tests, one prod build on :3335 at close",
+        "implicit": true,
+        "dependency": "execute high-confidence items",
+        "confidence": 0.85
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "app/circles/page.tsx",
+        "app/circles/layout.tsx",
+        "app/circles/[id]/page.tsx",
+        "app/circles/[id]/layout.tsx",
+        "app/circles/new",
+        "app/ceremony/[id]/page.tsx",
+        "app/drafts/[id]/page.tsx",
+        "app/drafts/[id]/layout.tsx",
+        "app/teachings/page.tsx",
+        "app/teachings/terms",
+        "app/teachings/request-box.tsx",
+        "app/me/page.tsx",
+        "components/admin/person-detail.tsx",
+        "lib/turn-response.ts",
+        "lib/wall.ts",
+        "packages/chronicle-tui/src/draft.ts",
+        "packages/episode-ui/src",
+        "packages/episode-ui/AGENTS.md",
+        "packages/episode-vessel/src",
+        "packages/episode-vessel/AGENTS.md",
+        "/workspace/repos/jgwill/medicine-wheel/src/episode-ui/src/room.tsx",
+        "/workspace/repos/jgwill/medicine-wheel/src/episode-vessel",
+        "/workspace/repos/jgwill/medicine-wheel/src/ontology-core",
+        "/workspace/repos/jgwill/medicine-wheel/src/community-identity",
+        "skills/miadi-ui-signature/SKILL.md",
+        "skills/medicine-wheel-upstream-delivery/SKILL.md",
+        ".mia/circles-ui-261119/PLAN.v1-sonnet.md",
+        ".mia/circles-ui-261119/PLAN.md",
+        "tests/turn-response.test.mjs",
+        "tests/turn-response-route.test.mjs",
+        "tests/ceremony-view.test.mjs",
+        "tests/person-info.test.mjs",
+        "/etc/claude-code/llms-rise-framework.txt"
+      ],
+      "tools_required": [
+        "Read",
+        "Edit",
+        "Write",
+        "Bash",
+        "git (pathspec commits only)",
+        "gh",
+        "pnpm",
+        "next build / next dev",
+        "headless browser walk (xvfb-run, Chromium and WebKit)",
+        "scripts/ui-gate/ui-gate.mjs",
+        "miadi-ui-critic agent",
+        "tmux (watch t8-capabilities-and-prototypes-2611190546)",
+        "miaco decompose run",
+        "skills: pde-vessel-ceremony, structural-issue-authoring, miadi-ui-signature, rise-framework, medicine-wheel-upstream-delivery, miadi-package-truth, miadi-factory-delivery"
+      ],
+      "assumptions": [
+        "The usage text on the talking circle page takes too much space and belongs elsewhere",
+        "An episode card or similar is the right carrier for the why of a talking circle or ceremony",
+        "A Miette teaching on talking circles can live in /teachings (the route is /teachings, not /teaching)",
+        "@Name mentions are already implemented in the MCT drafts shown by app/drafts",
+        "No page currently shows a person profile to another user",
+        "@miadi/episode-ui, @miadi/episode-vessel and upstream @medicine-wheel packages are the right homes for reusable parts",
+        "Thumbs up/down and other reactions can be made relational and fit the medicine-wheel ontology",
+        "t8-capabilities-and-prototypes-2611190546 has not finished and its work would collide with saves in the shared checkout",
+        "This session can detect when t8 is done and start by itself",
+        "A sibling preparation in .mia/circles-ui-261119/ already covers these four concerns and can be reused"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        ".pde/<vessel>/ decomposition folder for this prompt",
+        "components/ceremony/help-tip.tsx",
+        "components/ceremony/room-context.tsx",
+        "components/ceremony/room-nav.tsx",
+        "components/ceremony/reaction-bar.tsx",
+        "app/people/[id]/page.tsx",
+        "rispecs/person-profile/ (RISE specification of the fuller profile)",
+        "shots of circle, ceremony and person pages at 1280 px and 400 px"
+      ],
+      "updates": [
+        "app/circles/[id]/page.tsx",
+        "app/ceremony/[id]/page.tsx",
+        "app/api/ceremony/[id] route (siblings for navigation)",
+        "turn respond route (reactions and withdrawal)",
+        "lib/turn-response.ts",
+        "TurnText (mention links)",
+        "miadi-person chip target",
+        "/api/identity/stats and /api/identity/analytics (exclude reaction beats from turn counts)",
+        "tests/turn-response.test.mjs",
+        "tests/turn-response-route.test.mjs",
+        "tests/ceremony-view.test.mjs",
+        "tests/person-info.test.mjs",
+        "packages/episode-ui (re-exports after upstream lift)",
+        "/workspace/repos/jgwill/medicine-wheel/src/episode-ui",
+        "/workspace/repos/jgwill/medicine-wheel/src/ontology-core (reaction vocabulary beside DIRECTIONS)",
+        ".miadi/capabilities.jsonl row for the person page if it is a new prototype"
+      ],
+      "communications": [
+        "one jgwill/Miadi issue covering the four concerns, referenced by every commit",
+        "one jgwill/medicine-wheel issue for the upstream lift",
+        "teaching request through the /teachings request door for how a talking circle works",
+        "read-back to Guillaume naming what shipped, what is held and why"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "A person opens a circle or ceremony and sees at once why it exists and where they are in it",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Usage guidance is one tap away behind a '?' icon instead of filling the page",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "A mention of a person leads to a page about that person and the circles shared with them",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Feedback on a turn is given in one tap with reactions that carry relational meaning",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Each new part is reusable by other Miadi surfaces and by the medicine-wheel packages",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Work starts only after t8-capabilities-and-prototypes-2611190546 is at rest",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Survey the circle, ceremony and drafts pages and list every usage text block",
+          "confidence": 0.9,
+          "implicit": true
+        },
+        {
+          "text": "Read upstream src/episode-ui room.tsx (EpisodeMasthead, LineageList, SourceIssueList) and what @miadi/episode-ui re-exports",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Read ontology-core DIRECTIONS to name one reaction per direction",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Check how mentionOf in packages/chronicle-tui/src/draft.ts resolves @Name and where duplicates collide",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Check what the directory shows a signed-in caller about another person, to bound the profile",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Confirm whether /teachings holds any teaching on how a talking circle works",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Load the RISE framework before writing the profile specification",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Emoji inside a control fail the UI gate, so reactions are lucide glyphs",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Reaction beats must not be counted or shown as turns by any reader",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "The profile never shows email, role, tokens or circles the reader is not in",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "Extended tests pass, walks at 1280 and 400 px pass, miadi-ui-critic and ui-gate pass",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "No save lands in the shared checkout while t8 or a next build runs",
+          "confidence": 0.9,
+          "implicit": false
+        }
+      ],
+      "north": [
+        {
+          "text": "Move usage text into help popovers linked to /teachings",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Add the context card and the navigation bar on circle and ceremony pages",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Add the reaction bar on turns",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Ship the minimal person page and mention links, and write the RISE profile specification",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Commit with pathspecs under the issue number, push, build prod once on :3335",
+          "confidence": 0.85,
+          "implicit": true
+        },
+        {
+          "text": "Lift props-only components upstream and publish a medicine-wheel suite patch",
+          "confidence": 0.55,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read the circle, ceremony and drafts pages and the episode-ui and episode-vessel packages",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Reconcile this prompt with the sibling preparation in .mia/circles-ui-261119/",
+        "direction": "east",
+        "dependency": "Read the circle, ceremony and drafts pages and the episode-ui and episode-vessel packages",
+        "completed": false
+      },
+      {
+        "text": "Survey upstream medicine-wheel src/episode-ui, src/episode-vessel and ontology-core DIRECTIONS",
+        "direction": "south",
+        "dependency": "Read the circle, ceremony and drafts pages and the episode-ui and episode-vessel packages",
+        "completed": false
+      },
+      {
+        "text": "Check mention resolution in drafts and what a person page may show",
+        "direction": "south",
+        "dependency": "Read the circle, ceremony and drafts pages and the episode-ui and episode-vessel packages",
+        "completed": false
+      },
+      {
+        "text": "Check /teachings for a teaching on how a talking circle works",
+        "direction": "south",
+        "dependency": "Read the circle, ceremony and drafts pages and the episode-ui and episode-vessel packages",
+        "completed": false
+      },
+      {
+        "text": "Commit the PDE folder and open one jgwill/Miadi issue for the four concerns",
+        "direction": "north",
+        "dependency": "Reconcile this prompt with the sibling preparation in .mia/circles-ui-261119/",
+        "completed": false
+      },
+      {
+        "text": "Wait until t8-capabilities-and-prototypes-2611190546 is at rest and no next build runs",
+        "direction": "west",
+        "dependency": "Commit the PDE folder and open one jgwill/Miadi issue for the four concerns",
+        "completed": false
+      },
+      {
+        "text": "Ship reaction readers so reaction beats are never counted as turns",
+        "direction": "north",
+        "dependency": "Wait until t8-capabilities-and-prototypes-2611190546 is at rest and no next build runs",
+        "completed": false
+      },
+      {
+        "text": "Move usage text into a help icon popover linking to /teachings",
+        "direction": "north",
+        "dependency": "Wait until t8-capabilities-and-prototypes-2611190546 is at rest and no next build runs",
+        "completed": false
+      },
+      {
+        "text": "Add the context card for why the circle or ceremony exists",
+        "direction": "north",
+        "dependency": "Wait until t8-capabilities-and-prototypes-2611190546 is at rest and no next build runs",
+        "completed": false
+      },
+      {
+        "text": "Add section and sibling-ceremony navigation",
+        "direction": "north",
+        "dependency": "Add the context card for why the circle or ceremony exists",
+        "completed": false
+      },
+      {
+        "text": "Add the reaction bar and its writing route on turns",
+        "direction": "north",
+        "dependency": "Ship reaction readers so reaction beats are never counted as turns",
+        "completed": false
+      },
+      {
+        "text": "Build the minimal person page with shared circles",
+        "direction": "north",
+        "dependency": "Wait until t8-capabilities-and-prototypes-2611190546 is at rest and no next build runs",
+        "completed": false
+      },
+      {
+        "text": "Link unambiguous @Name mentions and miadi-person addresses to the person page",
+        "direction": "north",
+        "dependency": "Build the minimal person page with shared circles",
+        "completed": false
+      },
+      {
+        "text": "Write the RISE specification for the fuller person profile",
+        "direction": "north",
+        "dependency": "Build the minimal person page with shared circles",
+        "completed": false
+      },
+      {
+        "text": "Request a Miette teaching on how a talking circle works",
+        "direction": "north",
+        "dependency": "Move usage text into a help icon popover linking to /teachings",
+        "completed": false
+      },
+      {
+        "text": "Extend and run turn-response, ceremony-view and person-info tests",
+        "direction": "west",
+        "dependency": "Link unambiguous @Name mentions and miadi-person addresses to the person page",
+        "completed": false
+      },
+      {
+        "text": "Walk pages at 1280 and 400 px and run miadi-ui-critic and the UI gate",
+        "direction": "west",
+        "dependency": "Extend and run turn-response, ceremony-view and person-info tests",
+        "completed": false
+      },
+      {
+        "text": "Commit with pathspecs, push and build prod once on :3335",
+        "direction": "north",
+        "dependency": "Walk pages at 1280 and 400 px and run miadi-ui-critic and the UI gate",
+        "completed": false
+      },
+      {
+        "text": "Lift props-only components upstream and publish a medicine-wheel suite patch",
+        "direction": "north",
+        "dependency": "Commit with pathspecs, push and build prod once on :3335",
+        "completed": false
+      },
+      {
+        "text": "Report what shipped and what is held, with reasons",
+        "direction": "north",
+        "dependency": "Lift props-only components upstream and publish a medicine-wheel suite patch",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "episode card or whatever would make sense",
+        "suggestion": "Use the episode masthead fields (number, title, goal, direction) when the circle is bound to an episode, and the circle intention otherwise"
+      },
+      {
+        "text": "and/or anything upstream for the medicine-wheel",
+        "suggestion": "Build props-only components in Miadi first, then lift them into jgwill/medicine-wheel src/episode-ui under their own issue, since @miadi/episode-ui only re-exports"
+      },
+      {
+        "text": "navigation (4) for talking circle",
+        "suggestion": "Read it as section anchors inside a circle page plus previous, next, circle and episode links on a ceremony page, and confirm that cross-circle navigation is out of scope"
+      },
+      {
+        "text": "other emoticon that are of course relational",
+        "suggestion": "Emoji fail the UI gate inside controls, so draw reactions as lucide glyphs named from ontology-core DIRECTIONS and state the vocabulary in the issue"
+      },
+      {
+        "text": "getting more teaching from Miette in the appropriate /teaching section",
+        "suggestion": "The route is /teachings and no talking circle teaching exists, so link /teachings and file a teaching request rather than writing the teaching as code"
+      },
+      {
+        "text": "implemented at least in the MCTDraft shown by probably @app/drafts",
+        "suggestion": "Confirm where @Name is rendered (drafts page, circle turns, or both) and link only mentions that match exactly one participant"
+      },
+      {
+        "text": "basic info and few other things",
+        "suggestion": "Limit the minimal page to what the directory already shows a signed-in caller plus shared circles, and put the rest in the RISE specification"
+      },
+      {
+        "text": "Do all that has high confidence",
+        "suggestion": "State a threshold (for example 0.75) and list held items with the reason each is held"
+      },
+      {
+        "text": "queue yourself up after t8-capabilities-and-prototypes-2611190546",
+        "suggestion": "Define 'finished' as the pane at rest and no next build process in the checkout, checked by a watch rather than by polling by hand"
+      },
+      {
+        "text": "sibling session t8-enh-circle-ceremony-relation2episode-2611190652 already holds a plan for the same four concerns",
+        "suggestion": "Treat that plan as the preparation for this prompt and do not start a second implementation lane on the same files"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611190736--cf5669e7-b566-4316-a7e4-6a96d6a7af6e",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611190736--cf5669e7-b566-4316-a7e4-6a96d6a7af6e"
+}

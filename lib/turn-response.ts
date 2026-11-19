@@ -65,6 +65,80 @@ export function isKind(value: unknown): value is AnswerKind {
   return typeof value === "string" && (KINDS as readonly string[]).includes(value);
 }
 
+/**
+ * The relational reactions, one per direction of the wheel, each named from a
+ * teaching of that direction in `@medicine-wheel/ontology-core` `DIRECTIONS`
+ * (2026-11-19, Guillaume: thumbs up and down "and other emoticon that are of
+ * course relational and fits the medicine-wheel ontology"). The thumbs are the
+ * two stances above. A reaction is a toggle a person holds on a turn: records
+ * are appended (`react:<key>`, then `unreact:<key>` to take it back) and the
+ * latest one per person and key counts. The names live here and nowhere else,
+ * so renaming one changes one entry.
+ */
+export const REACTIONS = [
+  { key: "light", direction: "east", teaching: "Illumination", label: "Brings light" },
+  { key: "growth", direction: "south", teaching: "Growth", label: "Helps us grow" },
+  { key: "reflection", direction: "west", teaching: "Reflection", label: "I sit with this" },
+  { key: "gratitude", direction: "north", teaching: "Generosity", label: "Gratitude" },
+] as const;
+export type ReactionKey = (typeof REACTIONS)[number]["key"];
+export const REACTION_KEYS = REACTIONS.map((r) => r.key) as readonly ReactionKey[];
+
+export function isReactionKey(value: unknown): value is ReactionKey {
+  return typeof value === "string" && (REACTION_KEYS as readonly string[]).includes(value);
+}
+
+/** One reaction record: a person gives (`on`) or takes back a reaction on a turn. */
+export interface TurnReactionRecord {
+  id: string;
+  turn_id: string;
+  reaction: ReactionKey;
+  on: boolean;
+  speaker?: string;
+  timestamp: string;
+}
+
+/** The method a reaction record carries in `origin.method`. */
+export const reactionMethod = (reaction: ReactionKey, on: boolean) => `${on ? "react" : "unreact"}:${reaction}`;
+
+/** A beat that records a reaction, or null. */
+export function reactionOf(beat: BeatLike): TurnReactionRecord | null {
+  const o = beat.origin;
+  if (o?.producer !== RESPONSE_PRODUCER || !o.source_ref || typeof o.method !== "string") return null;
+  const m = /^(react|unreact):(.+)$/.exec(o.method);
+  if (!m || !isReactionKey(m[2])) return null;
+  return { id: beat.id, turn_id: o.source_ref, reaction: m[2], on: m[1] === "react", speaker: beat.speaker, timestamp: beat.timestamp };
+}
+
+/** What a reaction record says where turns are listed without it: "Gratitude for Mia's turn." */
+export function reactionProse(reaction: ReactionKey, on: boolean, turnSpeakerName: string | undefined): string {
+  const label = REACTIONS.find((r) => r.key === reaction)!.label;
+  const turn = turnSpeakerName ? `${turnSpeakerName}'s turn` : "that turn";
+  return on ? `${label}, on ${turn}.` : `${label}, taken back, on ${turn}.`;
+}
+
+/** Who holds each reaction on one turn now, in the wheel's order, people in the order they gave it. Kinds nobody holds are left out. */
+export function foldReactions(records: TurnReactionRecord[]): { reaction: ReactionKey; people: string[] }[] {
+  const ordered = [...records].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+  const held = new Map<ReactionKey, Map<string, true>>();
+  for (const r of ordered) {
+    if (!r.speaker) continue;
+    const people = held.get(r.reaction) ?? new Map<string, true>();
+    people.delete(r.speaker);
+    if (r.on) people.set(r.speaker, true);
+    held.set(r.reaction, people);
+  }
+  return REACTION_KEYS.flatMap((reaction) => {
+    const people = [...(held.get(reaction)?.keys() ?? [])];
+    return people.length ? [{ reaction, people }] : [];
+  });
+}
+
+/** Whether one person holds a reaction on a turn now, from that turn's records. */
+export function holdsReaction(records: TurnReactionRecord[], person: string, reaction: ReactionKey): boolean {
+  return foldReactions(records).some((r) => r.reaction === reaction && r.people.includes(person));
+}
+
 /** A beat that answers another turn, or null when it is an ordinary turn. */
 export function responseOf(beat: BeatLike): TurnResponse | null {
   const o = beat.origin;
@@ -98,16 +172,23 @@ export function noteOf(prose: string): string | undefined {
  * turn, so nothing said in the circle disappears. When a person answers a turn
  * more than once, the latest answer counts and the earlier ones stay listed.
  */
-export function splitResponses<T extends BeatLike>(beats: T[]): { turns: T[]; responses: Record<string, TurnResponse[]> } {
+export function splitResponses<T extends BeatLike>(beats: T[]): { turns: T[]; responses: Record<string, TurnResponse[]>; reactions: Record<string, TurnReactionRecord[]> } {
   const ordered = [...beats].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
   // Only ordinary turns can be answered. An answer to an answer stays a turn.
-  const ids = new Set(ordered.filter((b) => !responseOf(b)).map((b) => b.id));
+  const ids = new Set(ordered.filter((b) => !responseOf(b) && !reactionOf(b)).map((b) => b.id));
   const turns: T[] = [];
   const responses: Record<string, TurnResponse[]> = {};
+  // A reaction says no words, so it is never a turn, even when its turn is not in this ceremony.
+  const reactions: Record<string, TurnReactionRecord[]> = {};
   for (const beat of ordered) {
+    const x = reactionOf(beat);
+    if (x) {
+      (reactions[x.turn_id] ??= []).push(x);
+      continue;
+    }
     const r = responseOf(beat);
     if (r && ids.has(r.turn_id)) (responses[r.turn_id] ??= []).push(r);
     else turns.push(beat);
   }
-  return { turns, responses };
+  return { turns, responses, reactions };
 }

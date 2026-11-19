@@ -21,7 +21,7 @@ execSync(`npx tsc lib/turn-response.ts --outDir ${outDir} --module es2022 --targ
   stdio: "inherit",
 })
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { RESPONSE_PRODUCER, isStance, isKind, responseOf, responseProse, noteOf, splitResponses } = await import(
+const { RESPONSE_PRODUCER, isStance, isKind, responseOf, responseProse, noteOf, splitResponses, REACTIONS, REACTION_KEYS, isReactionKey, reactionOf, reactionMethod, reactionProse, foldReactions, holdsReaction } = await import(
   pathToFileURL(join(outDir, "turn-response.js")).href
 )
 
@@ -106,6 +106,51 @@ test("a reply is a kind of answer, not a judgment", () => {
   assert.deepEqual([r.stance, r.note], ["reply", "Because the rule says so."])
   const { responses } = splitResponses([turn("t1", 1, "node:mia"), answer("a1", 2, "t1", "makes-sense", "On Mia's turn: makes sense. Why?"), answer("r1", 3, "t1", "reply", "Reply on Mia's turn: Because.")])
   assert.deepEqual(responses.t1.map((x) => x.stance), ["makes-sense", "reply"])
+})
+
+const react = (id, t, to, reaction, on, speaker = "node:g") => ({ id, timestamp: `2026-10-17T10:00:0${t}Z`, speaker, prose: "x", origin: { producer: RESPONSE_PRODUCER, source_ref: to, method: reactionMethod(reaction, on) } })
+
+test("the four reactions are one per direction, each named from its teachings", () => {
+  assert.deepEqual(REACTIONS.map((r) => r.direction), ["east", "south", "west", "north"])
+  assert.deepEqual(REACTION_KEYS, ["light", "growth", "reflection", "gratitude"])
+  assert.equal(isReactionKey("gratitude"), true)
+  assert.equal(isReactionKey("makes-sense"), false)
+})
+
+test("reactionOf reads a reaction and nothing else", () => {
+  const r = react("x1", 2, "t1", "gratitude", true)
+  assert.deepEqual(reactionOf(r), { id: "x1", turn_id: "t1", reaction: "gratitude", on: true, speaker: "node:g", timestamp: r.timestamp })
+  assert.equal(reactionOf(react("x2", 3, "t1", "light", false)).on, false)
+  assert.equal(reactionOf(answer("a1", 4, "t1", "makes-sense", "On Mia's turn: makes sense.")), null)
+  assert.equal(reactionOf({ ...r, origin: { ...r.origin, method: "react:applause" } }), null)
+  assert.equal(responseOf(r), null)
+})
+
+test("a reaction is never a turn, even when its turn is elsewhere", () => {
+  const { turns, responses, reactions } = splitResponses([turn("t1", 1, "node:mia"), react("x1", 2, "t1", "light", true), react("x2", 3, "elsewhere", "growth", true)])
+  assert.deepEqual(turns.map((t) => t.id), ["t1"])
+  assert.deepEqual(responses, {})
+  assert.deepEqual(reactions.t1.map((x) => x.id), ["x1"])
+  assert.deepEqual(reactions.elsewhere.map((x) => x.id), ["x2"])
+})
+
+test("foldReactions keeps the latest record per person and reaction, in the wheel's order", () => {
+  const recs = [
+    react("x1", 1, "t1", "gratitude", true, "node:a"),
+    react("x2", 2, "t1", "light", true, "node:b"),
+    react("x3", 3, "t1", "gratitude", true, "node:b"),
+    react("x4", 4, "t1", "gratitude", false, "node:a"),
+    react("x5", 5, "t1", "light", true, "node:a"),
+  ].map(reactionOf)
+  assert.deepEqual(foldReactions(recs), [{ reaction: "light", people: ["node:b", "node:a"] }, { reaction: "gratitude", people: ["node:b"] }])
+  assert.equal(holdsReaction(recs, "node:a", "gratitude"), false)
+  assert.equal(holdsReaction(recs, "node:a", "light"), true)
+  assert.deepEqual(foldReactions([]), [])
+})
+
+test("reactionProse reads where reactions are not shown", () => {
+  assert.equal(reactionProse("gratitude", true, "Mia"), "Gratitude, on Mia's turn.")
+  assert.equal(reactionProse("light", false, undefined), "Brings light, taken back, on that turn.")
 })
 
 rmSync(outDir, { recursive: true, force: true })

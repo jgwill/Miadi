@@ -3,8 +3,10 @@ import { closingOf, episodeOf } from "@medicine-wheel/client";
 import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
 import { handoffsFor } from "@/lib/agent-handoff";
 import { may, requireIdentity, wheelFailure } from "@/lib/identity";
-import { canReadCeremony } from "@/lib/ceremony-access";
-import { splitResponses } from "@/lib/turn-response";
+import { ceremonyReader } from "@/lib/ceremony-access";
+import { foldReactions, splitResponses } from "@/lib/turn-response";
+import { readEpisodeSummary } from "@miadi/episode-vessel";
+import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
 import { wheel } from "@/lib/wheel";
 import { matchCeremonyId, MIN_ID_PREFIX, UUID_LENGTH } from "@/app/chronicle/lib/wheelRefView";
 
@@ -32,15 +34,36 @@ export async function GET(request: Request, context: RouteContext) {
     }
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
     const cid = ceremony.id;
-    if (!(await canReadCeremony(gate.identity, ceremony))) {
+    const canRead = ceremonyReader(gate.identity);
+    if (!(await canRead(ceremony))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
-    const [beats, diary, closings, edges] = await Promise.all([
+    const [beats, diary, closings, edges, circleRecords] = await Promise.all([
       wheel().beats.list({ ceremony: cid, limit: "all" }),
       wheel().diary.list({ ceremony_id: cid, limit: "all" }),
       wheel().ceremonies.list({ closes: cid, limit: "all" }),
       ceremony.circle_id ? wheel().edges.list({ limit: "all" }) : Promise.resolve(null),
+      ceremony.circle_id ? wheel().ceremonies.list({ circle_id: ceremony.circle_id, limit: "all" }) : Promise.resolve(null),
     ]);
+    // The circle's other ceremonies, oldest first, so the room can lead to the one before and the one after (jgwill/Miadi#1061).
+    const closedIds = new Set((circleRecords?.items ?? []).map((c) => c.closes).filter((x): x is string => typeof x === "string"));
+    const openings = (circleRecords?.items ?? []).filter((c) => !c.closes);
+    const readable = await Promise.all(openings.map(async (c) => ((await canRead(c)) ? c : null)));
+    const siblings = readable
+      .filter((c): c is NonNullable<typeof c> => c !== null)
+      .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
+      .map((c) => ({ id: c.id, timestamp: c.timestamp, type: c.type, direction: c.direction, intention: c.intentions?.[0] ?? "", closed: closedIds.has(c.id) }));
+    // Why the room exists: the episode it serves, as its folder names it (title, goal, status). Absent when the folder cannot be read here.
+    const bound = episodeOf(ceremony);
+    let episodeSummary: { title: string; goal: string; status: string; number_label: string; date: string } | null = null;
+    if (bound?.episode_path) {
+      try {
+        const s = readEpisodeSummary(bound.episode_path, { root: chronicleRoot() });
+        episodeSummary = { title: s.title, goal: s.goal, status: s.status, number_label: s.numberLabel, date: s.date };
+      } catch {
+        episodeSummary = null;
+      }
+    }
     const circleNode = ceremony.circle_id ? await wheel().nodes.get(ceremony.circle_id) : null;
     // What the ceremony gathers around (`subject_id`, @medicine-wheel 0.15.5): a review's node carries its public page. #682
     const subjectNode = ceremony.subject_id ? await wheel().nodes.get(ceremony.subject_id).catch(() => null) : null;
@@ -64,7 +87,7 @@ export async function GET(request: Request, context: RouteContext) {
     const isMember = me ? memberships.some((m) => m.person_id === me.id) || ceremony.participants.includes(me.id) : false;
     const isFacilitator = me ? memberships.some((m) => m.person_id === me.id && m.role === "facilitator") || circle?.facilitator_id === me.id || me.role === "admin" : false;
     // A person's answer to a turn (makes sense, or not) is a beat too. It is shown under the turn it answers (lib/turn-response.ts).
-    const { turns, responses } = splitResponses(beats.items);
+    const { turns, responses, reactions } = splitResponses(beats.items);
     const seats = new Set([...memberships.filter((m) => m.role === "facilitator").map((m) => m.person_id), ...(circle?.facilitator_id ? [circle.facilitator_id] : [])]);
     // Through may(), as the write routes check it: the role, the community's
     // role grants, and this person's own grants. jgwill/Miadi#698
@@ -74,11 +97,12 @@ export async function GET(request: Request, context: RouteContext) {
     return NextResponse.json(
       {
         ceremony,
-        episode: episodeOf(ceremony),
+        episode: bound ? { ...bound, ...(episodeSummary ? { summary: episodeSummary } : {}) } : null,
+        siblings,
         subject,
         circle: circle ? { ...circle, members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
         // `facilitator_witnessed`: a facilitator of the circle witnessed this turn. For a Page post turn that is the approval of that exact version (jgwill/Miadi#642).
-        turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w), facilitator_witnessed: (t.witnesses ?? []).some((w) => seats.has(w)), responses: (responses[t.id] ?? []).map((r) => ({ ...r, speaker_name: r.speaker ? (names[r.speaker] ?? r.speaker) : undefined })) })),
+        turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w), facilitator_witnessed: (t.witnesses ?? []).some((w) => seats.has(w)), responses: (responses[t.id] ?? []).map((r) => ({ ...r, speaker_name: r.speaker ? (names[r.speaker] ?? r.speaker) : undefined })), reactions: foldReactions(reactions[t.id] ?? []).map((r) => ({ reaction: r.reaction, people: r.people.map((pid) => ({ id: pid, name: names[pid] ?? pid })) })) })),
         diary: diary.items,
         // What a facilitator's revision or approval handed to the post's agent, sent or not (lib/agent-handoff.ts).
         handoffs: (await handoffsFor(cid)).map(({ id, at, kind, turn_id, agent_name, status, detail, run_id }) => ({ id, at, kind, turn_id, agent_name, status, detail, run_id })),
