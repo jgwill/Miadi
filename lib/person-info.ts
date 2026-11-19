@@ -5,14 +5,17 @@
  * learns what the wheel's directory already shows any signed-in caller
  * (`GET /api/identity/people`): the name and whether they are human or an agent.
  * Never an email, a role, a token or a circle. A deactivated person reads as
- * unresolved. No page shows one person yet, so the chip points at the identity
- * record, which an admin reads.
+ * unresolved. The chip opens the person's page, `/people/<id>`, which adds the
+ * circles the reader shares with them (lib/person-page.ts, jgwill/Miadi#1061).
  */
 
 import type { ArtefactInfo } from "@miadi/reference-ui"
 import { personFromNode } from "@medicine-wheel/community-identity"
 import { seatHolderNodes } from "@/lib/identity"
-import { personRecordRoute, type ParsedPersonUri } from "@/app/chronicle/lib/dsl"
+import type { ParsedPersonUri } from "@/app/chronicle/lib/dsl"
+
+/** Where one person is read in this app. */
+export const personPageRoute = (id: string) => `/people/${encodeURIComponent(id)}`
 
 const unknown = (id: string): ArtefactInfo => ({ kind: "person", id, exists: false })
 
@@ -32,5 +35,5 @@ export async function personInfoOf(
   const person = node ? personFromNode(node as Parameters<typeof personFromNode>[0]) : null
   if (!person || person.status === "deactivated" || typeof person.name !== "string") return unknown(parsed.id)
   const being = (person as { being?: unknown }).being === "agent" ? "agent" : "human"
-  return { kind: "person", id: parsed.id, exists: true, title: person.name, being, route: personRecordRoute(parsed.id) }
+  return { kind: "person", id: parsed.id, exists: true, title: person.name, being, route: personPageRoute(parsed.id) }
 }

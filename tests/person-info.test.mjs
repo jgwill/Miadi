@@ -34,7 +34,7 @@ const of = (uri, signedIn) => info.personInfoOf(dsl.parsePersonUri(uri), { signe
 
 test("a signed-in reader learns the person's name and being, never an email or a role", async () => {
   const answer = await of(`miadi-person://${GERICO}`, true)
-  assert.deepEqual(answer, { kind: "person", id: GERICO, exists: true, title: "Jerry (Gerico)", being: "human", route: `/api/identity/people/${encodeURIComponent(GERICO)}` })
+  assert.deepEqual(answer, { kind: "person", id: GERICO, exists: true, title: "Jerry (Gerico)", being: "human", route: `/people/${encodeURIComponent(GERICO)}` })
   assert.equal((await of(`miadi-person:${AVA}`, true)).being, "agent")
   assert.doesNotMatch(JSON.stringify(await of(`miadi-person:${AVA}`, true)), /@example\.org|participant/)
 })

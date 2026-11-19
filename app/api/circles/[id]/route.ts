@@ -6,6 +6,7 @@ import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { ceremonyContext } from "@/lib/ceremony-context";
+import { roomEpisodeSummary } from "@/lib/room-episode";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -53,6 +54,8 @@ export async function GET(request: Request, context: RouteContext) {
         ceremonies: seen,
         // Episode titles and circle names for the cards (lib/ceremony-context.ts).
         context: await ceremonyContext(seen),
+        // The episode the circle serves, for the page's context card (jgwill/Miadi#1061).
+        episode: roomEpisodeSummary(circle.episode_path),
       },
       { headers: { "cache-control": "no-store" } },
     );

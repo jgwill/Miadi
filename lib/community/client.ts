@@ -45,6 +45,8 @@ export interface CircleView {
   ceremonies: Ceremony[];
   /** Episode titles and circle names for the ceremony cards. */
   context?: CeremonyListContext;
+  /** The episode the circle serves, read from its folder (jgwill/Miadi#1061). */
+  episode?: { title: string; goal: string; status: string; number_label: string; date: string } | null;
 }
 /** What GET /api/identity/people/[id] answers the admin. */
 export interface PersonDetail { person: Person; tokens: Token[]; circles: { circle_id: string; name: string; role: string; since: string }[] }

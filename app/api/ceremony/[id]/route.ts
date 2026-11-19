@@ -5,8 +5,7 @@ import { handoffsFor } from "@/lib/agent-handoff";
 import { may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
 import { foldReactions, splitResponses } from "@/lib/turn-response";
-import { readEpisodeSummary } from "@miadi/episode-vessel";
-import { chronicleRoot } from "@/app/chronicle/lib/getManifest";
+import { roomEpisodeSummary } from "@/lib/room-episode";
 import { wheel } from "@/lib/wheel";
 import { matchCeremonyId, MIN_ID_PREFIX, UUID_LENGTH } from "@/app/chronicle/lib/wheelRefView";
 
@@ -55,15 +54,7 @@ export async function GET(request: Request, context: RouteContext) {
       .map((c) => ({ id: c.id, timestamp: c.timestamp, type: c.type, direction: c.direction, intention: c.intentions?.[0] ?? "", closed: closedIds.has(c.id) }));
     // Why the room exists: the episode it serves, as its folder names it (title, goal, status). Absent when the folder cannot be read here.
     const bound = episodeOf(ceremony);
-    let episodeSummary: { title: string; goal: string; status: string; number_label: string; date: string } | null = null;
-    if (bound?.episode_path) {
-      try {
-        const s = readEpisodeSummary(bound.episode_path, { root: chronicleRoot() });
-        episodeSummary = { title: s.title, goal: s.goal, status: s.status, number_label: s.numberLabel, date: s.date };
-      } catch {
-        episodeSummary = null;
-      }
-    }
+    const episodeSummary = roomEpisodeSummary(bound?.episode_path);
     const circleNode = ceremony.circle_id ? await wheel().nodes.get(ceremony.circle_id) : null;
     // What the ceremony gathers around (`subject_id`, @medicine-wheel 0.15.5): a review's node carries its public page. #682
     const subjectNode = ceremony.subject_id ? await wheel().nodes.get(ceremony.subject_id).catch(() => null) : null;

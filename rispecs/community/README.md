@@ -33,6 +33,7 @@ A Miadi community member can:
 | [`05-admin-panel.rispec.md`](./05-admin-panel.rispec.md) | Tabbed admin interface: Users, Circles, Invitations, Audit, Config, Analytics |
 | [`06-security-middleware.rispec.md`](./06-security-middleware.rispec.md) | Route protection, role-based middleware, API tokens, rate limiting, anti-extraction monitoring |
 | [`07-notifications.rispec.md`](./07-notifications.rispec.md) | Event-driven notification system with in-app delivery and direction-aware preferences |
+| [`08-person-profile.rispec.md`](./08-person-profile.rispec.md) | A person's page: who they are as they chose to say, the circles and ceremonies two people share, what passed between them, no counts (first version built, jgwill/Miadi#1061) |
 | [`KINSHIP.md`](./KINSHIP.md) | Source file lineage map: what influenced what |
 
 ---
