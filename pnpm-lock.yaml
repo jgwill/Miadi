@@ -188,6 +188,12 @@ importers:
       '@miadi/llmops':
         specifier: workspace:*
         version: link:packages/llmops
+      '@miadi/media-generation':
+        specifier: workspace:*
+        version: link:packages/media-generation
+      '@miadi/media-generation-elevenlabs':
+        specifier: workspace:*
+        version: link:packages/media-generation-elevenlabs
       '@miadi/musical-composition-to-episode':
         specifier: workspace:*
         version: link:packages/musical-composition-to-episode
