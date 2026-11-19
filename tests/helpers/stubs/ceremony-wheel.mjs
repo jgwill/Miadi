@@ -13,6 +13,7 @@ export function wheel() {
     edges: { list: async () => ({ items: [] }) },
     beats: {
       get: async (id) => s.beats[id] ?? null,
+      list: async ({ ceremony }) => ({ items: Object.values(s.beats).filter((b) => b.ceremonies?.includes(ceremony)) }),
       create: async (input) => {
         const beat = { id: `b${Object.keys(s.beats).length + 1}`, timestamp: "2026-10-17T12:00:00Z", ...input }
         s.beats[beat.id] = beat

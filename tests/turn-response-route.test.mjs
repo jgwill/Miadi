@@ -99,3 +99,31 @@ test("the voice that spoke a turn replies under it, and a reply needs a note", a
   assert.equal((await answer(GUILLAUME, "t1", { stance: "reply" })).status, 400)
   assert.equal((await answer(GUILLAUME, "t1", { stance: "reply", note: "Just relating." })).status, 201)
 })
+
+test("a seated person gives a reaction, takes it back, and a toggle that changes nothing writes nothing", async () => {
+  const res = await answer(GUILLAUME, "t1", { reaction: "gratitude", on: true })
+  assert.equal(res.status, 201)
+  const [beat] = globalThis.__ceremonyTest.created
+  assert.deepEqual(beat.origin, { producer: "miadi:turn-response", source_ref: "t1", method: "react:gratitude" })
+  assert.equal(beat.prose, "Gratitude, on Mia's turn.")
+  assert.deepEqual(beat.relations_honored, [GUILLAUME, MIA])
+  const again = await answer(GUILLAUME, "t1", { reaction: "gratitude", on: true })
+  assert.equal(again.status, 200)
+  assert.equal((await again.json()).reaction.changed, false)
+  assert.equal(globalThis.__ceremonyTest.created.length, 1)
+  globalThis.__ceremonyTest.beats[beat.id].timestamp = "2026-10-17T12:00:00Z"
+  const back = await answer(GUILLAUME, "t1", { reaction: "gratitude", on: false })
+  assert.equal(back.status, 201)
+  assert.equal(globalThis.__ceremonyTest.created[1].origin.method, "unreact:gratitude")
+  assert.equal((await answer(GUILLAUME, "t1", { reaction: "light", on: false })).status, 200)
+  assert.equal(globalThis.__ceremonyTest.created.length, 2)
+})
+
+test("nobody reacts to their own turn, to an answer, outside the circle, or with an unknown reaction", async () => {
+  assert.equal((await answer(MIA, "t1", { reaction: "light", on: true })).status, 409)
+  assert.equal((await answer(MIA, "a0", { reaction: "light", on: true })).status, 409)
+  assert.equal((await answer(STRANGER, "t1", { reaction: "light", on: true })).status, 403)
+  assert.equal((await answer(GUILLAUME, "t1", { reaction: "applause", on: true })).status, 400)
+  assert.equal((await answer(GUILLAUME, "t1", { reaction: "light" })).status, 400)
+  assert.equal(globalThis.__ceremonyTest.created.length, 0)
+})
