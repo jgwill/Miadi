@@ -66,11 +66,16 @@ export async function GET(request: Request, context: RouteContext) {
     const memberships = circle && edges ? membersOf(circle.id, edges.items) : [];
     const ids = new Set<string>([...memberships.map((m) => m.person_id), ...ceremony.participants, ...beats.items.flatMap((b) => [b.speaker ?? "", ...(b.witnesses ?? [])])].filter(Boolean));
     const names: Record<string, string> = {};
+    // Human or agent as the directory says it, which is not always what the id's prefix says (jgwill/Miadi#1061).
+    const beings: Record<string, "human" | "agent"> = {};
     await Promise.all(
       [...ids].map(async (pid) => {
         if (!pid.startsWith("node:") && !pid.startsWith("system:")) return;
         const person = personFromNode(await wheel().nodes.get(pid).catch(() => null));
-        if (person) names[pid] = person.name;
+        if (person) {
+          names[pid] = person.name;
+          beings[pid] = (person as { being?: unknown }).being === "agent" ? "agent" : "human";
+        }
       }),
     );
     const who = gate.identity;
@@ -100,6 +105,7 @@ export async function GET(request: Request, context: RouteContext) {
         closing: closings.items[0] ?? null,
         closed: closings.items.length > 0,
         names,
+        beings,
         me: me ? { id: me.id, name: me.name, role: me.role, member: isMember, facilitator: isFacilitator } : null,
         // What the page may offer: a seat in the circle AND the role's permission,
         // the same two facts the write routes enforce. A button the route would

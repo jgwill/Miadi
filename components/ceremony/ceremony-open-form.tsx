@@ -1,5 +1,6 @@
 "use client"
 
+import { Play } from "lucide-react";
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -133,7 +134,7 @@ export function CeremonyOpenForm({ hosts = [], circleId, defaultCircleId, freest
             <Input id={`${idPrefix}-episode`} value={form.episode_path} onChange={(e) => setForm({ ...form, episode_path: e.target.value })} placeholder="2026-09-17-episode-349-…" className="font-mono text-xs" />
           </div>
         )}
-        <Button type="submit" disabled={busy || !where}>{busy ? "Opening…" : "Open"}</Button>
+        <Button type="submit" disabled={busy || !where}><Play aria-hidden className="mr-1.5 h-4 w-4" />{busy ? "Opening…" : "Open"}</Button>
       </div>
       {!circleId && where && where !== FREESTANDING && !choose && (
         <p className="text-xs text-muted-foreground">Held in {hosts.find((h) => h.id === where)?.name ?? where}. Its members are the participants.</p>

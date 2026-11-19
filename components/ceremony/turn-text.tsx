@@ -12,6 +12,9 @@
  * same way. Each reference is resolved once through the public
  * /api/chronicle/resolve, as the reader, and drawn by @miadi/reference-ui.
  * Until its answer arrives a reference stays the text the speaker wrote.
+ *
+ * Given the people of the circle, an `@Name` exactly one of them carries opens
+ * that person's page (lib/mentions.ts, jgwill/Miadi#1061).
  */
 
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -19,6 +22,7 @@ import Link from "next/link";
 import { findTextReferences } from "@miadi/inquiry-weave/references";
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui";
 import { Reference, type LinkLike } from "@miadi/reference-ui/react";
+import { splitMentions, type MentionPerson } from "@/lib/mentions";
 
 // Next's Link keeps client navigation inside the app; the package takes any link element.
 const AppLink = Link as unknown as LinkLike;
@@ -27,20 +31,27 @@ const hrefOf = (ref: { href?: string; uri: string }) => ref.href ?? ref.uri;
 
 /** Plain web addresses in what was said become links; Miadi addresses are found above. */
 const WEB = /https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g;
-function linkify(text: string, key: string): ReactNode[] {
+function linkify(text: string, key: string, people: readonly MentionPerson[] = []): ReactNode[] {
   const out: ReactNode[] = [];
   let at = 0;
+  const plain = (s: string, k: string) => {
+    for (const [i, part] of splitMentions(s, people).entries()) {
+      out.push(part.person ? (
+        <Link key={`${k}-m${i}`} href={`/people/${encodeURIComponent(part.person.id)}`} className="font-medium underline underline-offset-2" title={`${part.person.name}: their page`}>{part.text}</Link>
+      ) : part.text);
+    }
+  };
   for (const m of text.matchAll(WEB)) {
     const start = m.index ?? 0;
-    if (start > at) out.push(text.slice(at, start));
+    if (start > at) plain(text.slice(at, start), `${key}-${at}`);
     out.push(<a key={`${key}-${start}`} href={m[0]} target="_blank" rel="noreferrer" className="underline underline-offset-2 [overflow-wrap:anywhere]">{m[0]}</a>);
     at = start + m[0].length;
   }
-  if (at < text.length) out.push(text.slice(at));
+  if (at < text.length) plain(text.slice(at), `${key}-${at}`);
   return out;
 }
 
-export function TurnText({ text }: { text: string }) {
+export function TurnText({ text, people = [] }: { text: string; people?: readonly MentionPerson[] }) {
   const refs = useMemo(() => findTextReferences(text), [text]);
   const [views, setViews] = useState<ReadonlyMap<string, ReferenceView>>(() => new Map());
 
@@ -60,11 +71,11 @@ export function TurnText({ text }: { text: string }) {
     };
   }, [refs]);
 
-  if (refs.length === 0) return <>{linkify(text, "t")}</>;
+  if (refs.length === 0) return <>{linkify(text, "t", people)}</>;
   const parts: ReactNode[] = [];
   let at = 0;
   for (const ref of refs) {
-    if (ref.start > at) parts.push(...linkify(text.slice(at, ref.start), `p${at}`));
+    if (ref.start > at) parts.push(...linkify(text.slice(at, ref.start), `p${at}`, people));
     const view = views.get(referenceKey(hrefOf(ref)));
     parts.push(
       view ? (
@@ -77,6 +88,6 @@ export function TurnText({ text }: { text: string }) {
     );
     at = ref.end;
   }
-  if (at < text.length) parts.push(...linkify(text.slice(at), `p${at}`));
+  if (at < text.length) parts.push(...linkify(text.slice(at), `p${at}`, people));
   return <>{parts}</>;
 }

@@ -92,7 +92,8 @@ export async function personPageOf(reader: { id: string }, personId: string, opt
     self: reader.id === personId,
     shared_circles: circles
       .map(({ circle, role }) => ({ id: circle.id, name: circle.name, intention: circle.intention, direction: circle.direction, ...(circle.episode_path ? { episode_path: circle.episode_path } : {}), their_role: role }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
+      // "Episode 57" before "Episode 564": numbers inside names are compared as numbers.
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
     shared_ceremonies: ceremonies,
   };
 }

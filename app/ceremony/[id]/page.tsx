@@ -21,25 +21,32 @@ import { EpisodeReviews } from "@/components/ceremony/episode-reviews";
 import { EpisodeBelts } from "@/components/ceremony/episode-belts";
 import { TurnComposer } from "@/components/ceremony/turn-composer";
 import { DiaryComposer } from "@/components/ceremony/diary-composer";
-import { TurnAnswers, type TurnAnswer } from "@/components/ceremony/turn-answers";
+import { ReactionLegend, TurnAnswers, type TurnAnswer, type TurnReactionHeld } from "@/components/ceremony/turn-answers";
+import { HelpTip } from "@/components/ceremony/help-tip";
+import { RoomContext } from "@/components/ceremony/room-context";
+import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 import { RESPONSE_PRODUCER } from "@/lib/turn-response";
+import { ArrowLeft, ArrowRight, BrainCircuit, CircleCheck, CircleDot, Feather, MessagesSquare, MoonStar, NotebookPen, Users } from "lucide-react";
 
 /** A facilitator's revision or approval handed to the agent who spoke the post (lib/agent-handoff.ts). */
 type Handoff = { id: string; at: string; kind: "revision" | "publish"; turn_id: string; agent_name: string; status: "sent" | "off" | "no-door" | "failed"; detail: string; run_id?: string };
 type Entry = { id: string; participant: string; phase: string; entryType: string; content: string; timestamp: string; metadata?: { participant_name?: string } };
 type View = {
   ceremony: Ceremony;
-  episode: { episode_path: string; episode_number?: number } | null;
+  episode: { episode_path: string; episode_number?: number; summary?: { title: string; goal: string; status: string; number_label: string; date: string } } | null;
+  /** The circle's ceremonies, oldest first (jgwill/Miadi#1061). */
+  siblings?: { id: string; timestamp: string; type: string; direction: string; intention: string; closed: boolean }[];
   /** The node the ceremony gathers around, for a review its public page. #682 */
   subject?: { id: string; name: string; kind?: string; url?: string } | null;
   circle: { id: string; name: string; members: { person_id: string; role: string; name: string }[] } | null;
   /** Each turn with the answers people gave it (lib/turn-response.ts). */
-  turns: (TurnRecord & { responses?: TurnAnswer[]; origin?: { producer?: string } })[];
+  turns: (TurnRecord & { responses?: TurnAnswer[]; reactions?: TurnReactionHeld[]; origin?: { producer?: string } })[];
   diary: Entry[];
   handoffs?: Handoff[];
   closing: { id: string; intentions: string[]; timestamp: string } | null;
   closed: boolean;
   names: Record<string, string>;
+  beings?: Record<string, "human" | "agent">;
   me: { id: string; name: string; role: string; member: boolean; facilitator: boolean } | null;
   can: { speak: boolean; witness: boolean; respond?: boolean; diary: boolean; close: boolean; ask: boolean };
 };
@@ -114,25 +121,64 @@ export default function CeremonyPage() {
     box?.focus();
   };
 
+  // Who the composer offers after `@`, and whose `@Name` a turn links: the circle's members and who is present.
+  const being = (pid: string) => view.beings?.[pid] ?? (pid.startsWith("node:agent:") ? "agent" : "human");
+  const people = [...new Map([...(circle?.members ?? []).map((m) => [m.person_id, { id: m.person_id, name: m.name, being: being(m.person_id) }] as const), ...ceremony.participants.map((pid) => [pid, { id: pid, name: name(pid), being: being(pid) }] as const)]).values()].filter((p) => p.name !== p.id);
+  // Where a question for Miette comes from: the episode when the ceremony serves one, else the ceremony.
+  const about = episode?.episode_number ? `miadi-chronicle://${episode.episode_number}` : `miadi-ceremony://${ceremony.id}`;
+  const siblings = view.siblings ?? [];
+  const at = siblings.findIndex((c) => c.id === ceremony.id);
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const prev = at > 0 ? siblings[at - 1] : null;
+  const next = at >= 0 && at < siblings.length - 1 ? siblings[at + 1] : null;
+  const out: RoomNavItem[] = [
+    ...(circle ? [{ href: `/circles/${encodeURIComponent(circle.id)}`, label: circle.name, icon: Users, hint: `The circle: ${circle.name}` }] : []),
+    ...(prev ? [{ href: `/ceremony/${encodeURIComponent(prev.id)}`, label: day(prev.timestamp), icon: ArrowLeft, hint: `The ceremony before, ${day(prev.timestamp)}${prev.closed ? ", closed" : ""}: ${prev.intention}` }] : []),
+    ...(next ? [{ href: `/ceremony/${encodeURIComponent(next.id)}`, label: day(next.timestamp), icon: ArrowRight, hint: `The ceremony after, ${day(next.timestamp)}${next.closed ? ", closed" : ""}: ${next.intention}` }] : []),
+  ];
+  const parts: RoomNavItem[] = [
+    { href: "#turns", label: "Turns", icon: MessagesSquare, hint: `Turns (${turns.length})` },
+    ...(can.speak && !closed ? [{ href: "#your-turn", label: "Your turn", icon: Feather }] : []),
+    // The memory card shows itself to a reader who may not ask only when a conversation is shared there.
+    ...(can.ask ? [{ href: "#memory", label: "Memory", icon: BrainCircuit }] : []),
+    { href: "#diary", label: "Diary", icon: NotebookPen },
+    { href: "#closing", label: "Closing", icon: MoonStar },
+  ];
+  const summary = episode?.summary;
+
   return (
     <PageShell
       crumbs={crumbs}
       title={<span className="capitalize">{ceremony.type.replace("_", " ")} <span className="text-muted-foreground">· {ceremony.direction}</span></span>}
-      description={<>
-        {ceremony.intentions.join(" · ")}
-        <span className="mt-1 block text-xs">
-          opened {new Date(ceremony.timestamp).toLocaleString()}
-          {episode && <> · <Link href={`/chronicle/${encodeURIComponent(episode.episode_path)}`} className="underline">episode {episode.episode_number ?? episode.episode_path}</Link></>}
-          {subject && <> · about {subject.url ? <a href={subject.url} target="_blank" rel="noreferrer" className="underline">{subject.name}</a> : subject.name}</>}
-          {ceremony.participants.length > 0 && <> · present: {ceremony.participants.map(name).join(", ")}</>}
+      description={
+        <span className="miadi-facts font-mono text-xs">
+          <span>opened {new Date(ceremony.timestamp).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+          {at >= 0 && siblings.length > 1 && <span>{at + 1} of {siblings.length} in the circle</span>}
+          <span>{turns.length} turn{turns.length === 1 ? "" : "s"}</span>
         </span>
-      </>}
-      actions={<Badge variant={closed ? "secondary" : "default"}>{closed ? "closed" : "open"}</Badge>}
+      }
+      actions={<Badge variant={closed ? "secondary" : "default"} className="gap-1">{closed ? <CircleCheck aria-hidden className="h-3.5 w-3.5" /> : <CircleDot aria-hidden className="h-3.5 w-3.5" />}{closed ? "closed" : "open"}</Badge>}
     >
+      <RoomNav label="In this ceremony" out={out} parts={parts} />
+
+      <RoomContext
+        episode={episode ? { href: `/chronicle/${encodeURIComponent(episode.episode_path)}`, numberLabel: summary?.number_label ?? String(episode.episode_number ?? ""), title: summary?.title ?? episode.episode_path, goal: summary?.goal, status: summary?.status, date: summary?.date } : null}
+        whyLabel="Why this ceremony"
+        why={ceremony.intentions.length ? ceremony.intentions.join(" · ") : "No intention was written when it was opened."}
+        subject={subject ? { name: subject.name, href: subject.url } : null}
+        present={ceremony.participants.map((pid) => ({ id: pid, name: name(pid), being: being(pid) }))}
+      />
+
       {!me && <p className="text-sm text-muted-foreground"><ReturnLink className="underline">Sign in</ReturnLink> to take part.</p>}
 
-      <section aria-labelledby="turns-heading" className="space-y-3">
-        <h2 id="turns-heading" className="text-lg font-medium">Turns</h2>
+      <section id="turns" aria-labelledby="turns-heading" className="scroll-mt-12 space-y-3">
+        <HelpTip topic="the turns" terms={["talking circle", "turn"]} ask="How does a talking circle work, and how do I answer a turn?" about={about} lines={[
+          "Each person speaks in turn, and what they say is kept on the wheel with their name. Witnessing a turn says you heard it.",
+          <ReactionLegend key="legend" />,
+          "Who gave each sign is shown by name, never as a count. Press a direction sign again to take it back. Your latest thumb counts: press the other to change it.",
+        ]}>
+          <h2 id="turns-heading" className="text-lg font-medium">Turns</h2>
+        </HelpTip>
         {turns.length === 0 ? <p className="text-sm text-muted-foreground">No one has spoken yet.</p> : (
           <ol className="space-y-3">
             {turns.map((t, i) => (
@@ -140,39 +186,40 @@ export default function CeremonyPage() {
                 <TurnCard
                   turn={t}
                   index={i + 1}
+                  people={people}
                   onWitness={can.witness && !closed && me && t.speaker !== me.id && !(t.witnesses ?? []).includes(me.id) ? () => witness(t.id) : undefined}
                   pagePost={pagePostStatus(t)}
                   approves={!!me && seats.has(me.id)}
                   onRevise={can.speak && !closed ? () => revise(t) : undefined}
                   footer={<>
                     <HandoffLines records={(view.handoffs ?? []).filter((h) => h.turn_id === t.id)} />
-                    <TurnAnswers ceremonyId={id} turnId={t.id} answers={t.responses ?? []} canAnswer={!!can.respond && !closed && !!me && t.speaker !== me.id && t.origin?.producer !== RESPONSE_PRODUCER} onAnswered={load} />
+                    <TurnAnswers ceremonyId={id} turnId={t.id} answers={t.responses ?? []} reactions={t.reactions ?? []} meId={me?.id} canAnswer={!!can.respond && !closed && !!me && t.speaker !== me.id && t.origin?.producer !== RESPONSE_PRODUCER} onAnswered={load} />
                   </>}
                 />
               </li>
             ))}
           </ol>
         )}
-        {can.speak && !closed && <TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} />}
+        {can.speak && !closed && <div id="your-turn" className="scroll-mt-12"><TurnComposer ceremonyId={id} value={said} onValueChange={setSaid} onSpoken={load} people={people} /></div>}
       </section>
 
-      {episode && <EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} />}
+      {episode && <div id="reviews" className="scroll-mt-12"><EpisodeReviews episodePath={episode.episode_path} episodeNumber={episode.episode_number} ceremonyId={ceremony.id} /></div>}
 
       {episode && <EpisodeBelts episodePath={episode.episode_path} episodeNumber={episode.episode_number} />}
 
       {/* Every reader of the room reads the conversations shared in it; asking stays the permission ask_memory. */}
-      <MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} canAsk={!!can.ask} />
+      <div id="memory" className="scroll-mt-12"><MemoryAsk ceremonyId={ceremony.id} inCircle={!!circle} subject={subject ? { id: subject.id, name: subject.name } : null} canAsk={!!can.ask} /></div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Diary</CardTitle><CardDescription>Each entry is one voice, in one phase.</CardDescription></CardHeader>
+        <Card id="diary" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="the diary" terms={["diary entry"]} about={about} lines={["Each entry is one voice, in one phase of the ceremony.", "A turn is said to the circle. A diary entry is your own notebook in the ceremony, for whoever reads it later."]}><CardTitle>Diary</CardTitle></HelpTip></CardHeader>
           <CardContent className="space-y-4">
             {diary.length === 0 ? <p className="text-sm text-muted-foreground">The diary is empty.</p> : (
               <ul className="space-y-3">
                 {diary.map((d) => (
                   <li key={d.id} className="rounded-md border p-3 text-sm">
                     <p className="mb-1 text-xs text-muted-foreground">{d.metadata?.participant_name ?? name(d.participant)} · {d.phase} · {d.entryType} · {new Date(d.timestamp).toLocaleString()}</p>
-                    <p className="whitespace-pre-wrap"><TurnText text={d.content} /></p>
+                    <p className="whitespace-pre-wrap"><TurnText text={d.content} people={people} /></p>
                   </li>
                 ))}
               </ul>
@@ -181,15 +228,15 @@ export default function CeremonyPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>Closing</CardTitle><CardDescription>{closing ? `Closed ${new Date(closing.timestamp).toLocaleString()}` : "Still open. The facilitator closes it."}</CardDescription></CardHeader>
+        <Card id="closing" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="the closing" terms={["ceremony"]} about={about} lines={["The facilitator closes the ceremony, with what the circle learned, one line each.", "A closed ceremony keeps every turn and the diary, and takes no new turn."]}><CardTitle>Closing</CardTitle></HelpTip>{closing && <CardDescription>Closed {new Date(closing.timestamp).toLocaleString()}</CardDescription>}{!closing && !can.close && <CardDescription>Still open.</CardDescription>}</CardHeader>
           <CardContent className="space-y-3">
             {closing ? (
               <ul className="list-disc space-y-1 pl-5 text-sm">{closing.intentions.map((l, i) => <li key={i}>{l}</li>)}</ul>
             ) : can.close ? (
               <>
                 <div className="space-y-1.5"><Label htmlFor="learnings">What the circle learned (one line each, optional)</Label><Textarea id="learnings" rows={3} value={learnings} onChange={(e) => setLearnings(e.target.value)} /></div>
-                <Button onClick={close} disabled={busy === "close"}>{busy === "close" ? "Closing…" : "Close the circle"}</Button>
+                <Button onClick={close} disabled={busy === "close"}><MoonStar aria-hidden className="mr-1.5 h-4 w-4" />{busy === "close" ? "Closing…" : "Close the circle"}</Button>
               </>
             ) : null}
             {circle && <p className="text-xs text-muted-foreground">Circle: <Link href={`/circles/${encodeURIComponent(circle.id)}`} className="underline">{circle.name}</Link> · {circle.members.map((m) => m.name).join(", ")}</p>}

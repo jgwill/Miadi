@@ -1,0 +1,15 @@
+/* The feedback row under a turn (turn-answers.tsx). A reaction is drawn in its
+ * direction's colour, the -ink value on the dark ground and the colour mixed
+ * toward the text on the light one, so each icon holds 3:1 on both. */
+.reaction { --dir-shown: var(--dir-ink); color: var(--dir-shown); }
+:global(html:not(.dark)) .reaction { --dir-shown: color-mix(in srgb, var(--dir) 50%, hsl(var(--foreground))); }
+.reaction[aria-pressed="true"] {
+  background-color: var(--dir-tint);
+  border-color: var(--dir-shown);
+}
+.thumb[aria-pressed="true"] {
+  background-color: hsl(var(--muted));
+  border-color: hsl(var(--foreground));
+  color: hsl(var(--foreground));
+}
+.glyph { color: var(--dir-shown, currentColor); }

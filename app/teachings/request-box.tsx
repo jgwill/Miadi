@@ -97,11 +97,13 @@ type Sent = { heard: boolean; landed: boolean; reason?: string }
 /**
  * The box a person asks for a teaching from. `about` is pre-filled on a teaching's page with its episode;
  * `person` keys the unsent words on this device so another person on the same browser does not meet them.
+ * `ask` opens the box with a question already written, for the person to read, change and send.
  */
-export function RequestBox({ about: aboutDefault, person }: { about?: string; person: string }) {
+export function RequestBox({ about: aboutDefault, person, ask }: { about?: string; person: string; ask?: string }) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
-  const [question, setQuestion] = useState("")
+  // `?ask=` on /teachings arrives from a `?` in a circle: the box opens with that question (jgwill/Miadi#1061).
+  const [open, setOpen] = useState(!!ask)
+  const [question, setQuestion] = useState(ask ?? "")
   const [about, setAbout] = useState(aboutDefault ?? "")
   const [spoken, setSpoken] = useState(false)
   const [busy, setBusy] = useState(false)

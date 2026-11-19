@@ -5,6 +5,7 @@
  * in one phase. Shared by the ceremony room and the home page wall.
  */
 
+import { NotebookPen } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export function DiaryComposer({ ceremonyId, onWritten, idPrefix = "entry" }: Dia
         </div>
       </div>
       <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-content`}>Entry</Label><Textarea id={`${idPrefix}-content`} required rows={3} value={entry.content} onChange={(e) => setEntry({ ...entry, content: e.target.value })} placeholder="In your own voice." /></div>
-      <Button type="submit" variant="secondary" disabled={busy}>{busy ? "Writing…" : "Write"}</Button>
+      <Button type="submit" variant="secondary" disabled={busy}><NotebookPen aria-hidden className="mr-1.5 h-4 w-4" />{busy ? "Writing…" : "Write"}</Button>
     </form>
   );
 }

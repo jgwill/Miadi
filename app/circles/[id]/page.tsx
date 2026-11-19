@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpRight, FileText, Power, Trash2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, CalendarRange, FileText, LogIn, Power, Settings2, Ticket, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,9 @@ import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
 import { CircleEditForm, CircleInvitations, CircleMembers } from "@/components/community/circle-admin";
 import { api, whoAmI, type CircleView, type Me, type Person } from "@/lib/community/client";
 import { OutsideLink } from "@/components/writing-host";
+import { HelpTip } from "@/components/ceremony/help-tip";
+import { RoomContext } from "@/components/ceremony/room-context";
+import { RoomNav, type RoomNavItem } from "@/components/ceremony/room-nav";
 
 /** A report on the inquiry shelf shared with this circle, as GET /api/circles/{id}/shared lists it to its members (jgwill/Miadi#1005). */
 type CircleShare = { artefact: string; title: string; owner?: { name?: string }; by: { person_id: string; name?: string }; at: string; words: number };
@@ -95,11 +98,30 @@ export default function CirclePage() {
   const meId = me?.person.id ?? "";
   const episode = EPISODE_PATH.test(fromEpisode) ? fromEpisode : circle.episode_path ?? "";
 
+  const parts: RoomNavItem[] = [
+    ...(mine && shared !== null && shared.length > 0 ? [{ href: "#shared", label: "Shared", icon: FileText }] : []),
+    { href: "#members", label: "Members", icon: Users, hint: `Members (${members.length})` },
+    { href: "#ceremonies", label: "Ceremonies", icon: CalendarRange, hint: `Ceremonies (${ceremonies.length})` },
+    ...(can.invite || can.manage ? [{ href: "#invitations", label: "Invitations", icon: Ticket }] : []),
+    ...(can.manage ? [{ href: "#manage", label: "Manage", icon: Settings2 }] : []),
+    ...(mine && can.open_ceremony ? [{ href: "#open-ceremony", label: "Open a ceremony", icon: ArrowDownToLine, hint: "Go to the form that opens a ceremony" }] : []),
+  ];
+  const summary = view.episode;
+  // Where a question for Miette comes from: the episode the circle serves, else the circle.
+  const about = circle.episode_path && episodeNumber(circle.episode_path) ? `miadi-chronicle://${Number(episodeNumber(circle.episode_path))}` : `miadi-circle://${circle.id}`;
+
   return (
     <PageShell
       crumbs={crumbs}
       title={<span className="flex flex-wrap items-center gap-2">{circle.name}{!circle.active && <Badge variant="outline">inactive</Badge>}{circle.is_public && <Badge variant="secondary">public</Badge>}</span>}
-      description={<>{circle.intention} <span className="text-xs">· {members.length} member{members.length === 1 ? "" : "s"}{circle.capacity ? ` of ${circle.capacity}` : ""} · {circle.circle_type.replace("_", " ")} · facilitated by {circle.facilitator_name ?? circle.facilitator_id} · {mine ? (mine.role === "facilitator" ? "you are the facilitator" : "you are a member") : "you are not in this circle"}{circle.episode_path && <> · opened for <Link href={episodeWheelHref.room(circle.episode_path)} className="underline underline-offset-4" title={circle.episode_path}>episode {episodeNumber(circle.episode_path) ?? circle.episode_path}</Link></>}</span></>}
+      description={
+        <span className="miadi-facts font-mono text-xs">
+          <span>{members.length} member{members.length === 1 ? "" : "s"}{circle.capacity ? ` of ${circle.capacity}` : ""}</span>
+          <span>{circle.circle_type.replace("_", " ")}</span>
+          <span>facilitated by {circle.facilitator_name ?? circle.facilitator_id}</span>
+          <span>{mine ? (mine.role === "facilitator" ? "you are the facilitator" : "you are a member") : "you are not in this circle"}</span>
+        </span>
+      }
       actions={can.manage ? (
         <span className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setActive(!circle.active)}><Power className="mr-1.5 h-4 w-4" aria-hidden="true" />{circle.active ? "Deactivate" : "Activate"}</Button>
@@ -107,10 +129,18 @@ export default function CirclePage() {
         </span>
       ) : undefined}
     >
+      <RoomNav label="In this circle" parts={parts} />
+
+      <RoomContext
+        episode={circle.episode_path ? { href: episodeWheelHref.room(circle.episode_path), numberLabel: summary?.number_label ?? episodeNumber(circle.episode_path) ?? "", title: summary?.title ?? view.context?.episodes?.[circle.episode_path]?.title ?? circle.episode_path, goal: summary?.goal, status: summary?.status, date: summary?.date } : null}
+        whyLabel="Why this circle"
+        why={circle.intention || "No intention was written when it was opened."}
+      />
+
       {/* What is shared with the circle comes first for its members: it is how a circle is told of a share (jgwill/Miadi#1005). */}
       {mine && shared !== null && shared.length > 0 && (
-        <Card>
-          <CardHeader><CardTitle>Shared with this circle</CardTitle><CardDescription>{`${shared.length} report${shared.length === 1 ? "" : "s"} from the inquiry shelf. Every member reads ${shared.length === 1 ? "it" : "them"} from their own account, under Shared.`}</CardDescription></CardHeader>
+        <Card id="shared" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="what is shared" lines={[`${shared.length} report${shared.length === 1 ? "" : "s"} from the inquiry shelf.`, `Every member reads ${shared.length === 1 ? "it" : "them"} from their own account, under Shared.`]}><CardTitle>Shared with this circle</CardTitle></HelpTip></CardHeader>
           <CardContent>
             <ul className="divide-y text-sm">
               {shared.map((r) => (
@@ -132,21 +162,21 @@ export default function CirclePage() {
       )}
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Members</CardTitle><CardDescription>{can.manage ? "Seat, remove, or hand the circle to another member." : mine ? "Who sits with you." : "Who sits in this circle."}</CardDescription></CardHeader>
+        <Card id="members" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="the members" terms={["talking circle"]} about={about} ask="Who sits in a talking circle, and what does each seat let a person do?" lines={[can.manage ? "Seat a person, remove one, or hand the circle to another member." : mine ? "Who sits with you in this circle." : "Who sits in this circle.", "A member speaks in the circle's ceremonies. The facilitator opens and closes them.", ...(!mine ? ["To enter, write the invitation code a member gave you."] : [])]}><CardTitle>Members</CardTitle></HelpTip></CardHeader>
           <CardContent className="space-y-3">
             <CircleMembers view={view} meId={meId} people={people} onChanged={load} idPrefix="cp" />
             {!mine && (
               <form onSubmit={join} className="flex flex-wrap items-end gap-2 border-t pt-3">
                 <div className="space-y-1.5"><Label htmlFor="invite-code">Invitation code</Label><Input id="invite-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="w-44 font-mono uppercase" /></div>
-                <Button type="submit">Enter the circle</Button>
+                <Button type="submit"><LogIn aria-hidden className="mr-1.5 h-4 w-4" />Enter the circle</Button>
               </form>
             )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>Ceremonies</CardTitle><CardDescription>Held in this circle, on the wheel.</CardDescription></CardHeader>
+        <Card id="ceremonies" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="the ceremonies" terms={["ceremony", "talking circle"]} about={about} ask="What is a ceremony in a talking circle, and how is one opened and closed?" lines={["Each ceremony is one sitting of this circle, about one subject, kept on the wheel.", "It holds every turn and a diary, and its facilitator closes it."]}><CardTitle>Ceremonies</CardTitle></HelpTip></CardHeader>
           <CardContent>
             {/* Inside the circle its own name says nothing; the episode titles do. */}
             <CeremonyList ceremonies={ceremonies} context={context && { ...context, circles: {} }} showEpisode emptyText="None yet." />
@@ -155,22 +185,22 @@ export default function CirclePage() {
       </div>
 
       {(can.invite || can.manage) && (
-        <Card>
-          <CardHeader><CardTitle>Invitations</CardTitle><CardDescription>{openCount > 0 ? `${openCount} open code${openCount === 1 ? "" : "s"}.` : "No open code."} A code is given to a person; they register with it at <Link href="/register" className="underline">/register</Link>, or enter from this page with a token they already hold.</CardDescription></CardHeader>
+        <Card id="invitations" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="the invitations" lines={["A code is given to one person.", <>They register with it at <Link href="/register" className="underline">/register</Link>, or enter from this page with a token they already hold.</>]}><CardTitle>Invitations</CardTitle></HelpTip><CardDescription>{openCount > 0 ? `${openCount} open code${openCount === 1 ? "" : "s"}.` : "No open code."}</CardDescription></CardHeader>
           <CardContent><CircleInvitations view={view} onChanged={load} idPrefix="cp" /></CardContent>
         </Card>
       )}
 
       {can.manage && (
-        <Card>
-          <CardHeader><CardTitle>Manage</CardTitle><CardDescription>The circle's name, intention, kind, capacity and visibility. Every change is a record.</CardDescription></CardHeader>
+        <Card id="manage" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="managing the circle" lines={["The circle's name, intention, kind, capacity and visibility.", "Every change is a record on the wheel."]}><CardTitle>Manage</CardTitle></HelpTip></CardHeader>
           <CardContent><CircleEditForm key={circle.updated_at ?? circle.id} circle={circle} onSaved={load} idPrefix="cp" /></CardContent>
         </Card>
       )}
 
       {mine && can.open_ceremony && (
-        <Card>
-          <CardHeader><CardTitle>Open a ceremony</CardTitle><CardDescription>{episode ? <>A talking circle by default, bound to <Link href={episodeWheelHref.room(episode)} className="underline underline-offset-4">episode {episodeNumber(episode) ?? episode}</Link>. Clear the field to leave it free.</> : "A talking circle by default. Name an episode to bind it into the chronicle, or leave it free."}</CardDescription></CardHeader>
+        <Card id="open-ceremony" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="opening a ceremony" terms={["ceremony"]} lines={[episode ? <>A talking circle by default, bound to <Link href={episodeWheelHref.room(episode)} className="underline underline-offset-4">episode {episodeNumber(episode) ?? episode}</Link>.</> : "A talking circle by default.", episode ? "Clear the episode field to leave it free." : "Name an episode to bind it into the chronicle, or leave it free."]}><CardTitle>Open a ceremony</CardTitle></HelpTip></CardHeader>
           <CardContent>
             <CeremonyOpenForm key={`${episode}|${subjectId}`} circleId={id} episodePath={episode} subject={subjectId ? { id: subjectId } : null} idPrefix="cp-open" onOpened={(ceremonyId) => router.push(`/ceremony/${encodeURIComponent(ceremonyId)}`)} />
           </CardContent>

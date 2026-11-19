@@ -11,6 +11,9 @@
  */
 
 import type { ReactNode } from "react";
+import type { MentionPerson } from "@/lib/mentions";
+import Link from "next/link";
+import { CircleCheck, CircleDashed, Eye, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { parsePagePost } from "@/lib/page-post";
@@ -50,9 +53,11 @@ export interface TurnCardProps {
   footer?: ReactNode;
   /** "when-witnessed" drops the "no witness yet" line, for lists where it would repeat on every turn. */
   witnessLine?: "always" | "when-witnessed";
+  /** The people of the circle: an `@Name` one of them carries opens their page. */
+  people?: readonly MentionPerson[];
 }
 
-export function TurnCard({ turn: t, index, onWitness, pagePost, approves, onRevise, header, frame, footer, witnessLine = "always" }: TurnCardProps) {
+export function TurnCard({ turn: t, index, onWitness, pagePost, approves, onRevise, header, frame, footer, witnessLine = "always", people }: TurnCardProps) {
   const said = t.prose ?? t.description;
   const post = parsePagePost(said);
   return (
@@ -61,7 +66,7 @@ export function TurnCard({ turn: t, index, onWitness, pagePost, approves, onRevi
         {header}
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <CardTitle className="text-base">
-            {index !== undefined && `${index}. `}🪶 {t.speaker_name ?? t.title}
+            {index !== undefined && `${index}. `}🪶 {t.speaker ? <Link href={`/people/${encodeURIComponent(t.speaker)}`} className="underline underline-offset-4" title={`${t.speaker_name ?? t.title}: their page`}>{t.speaker_name ?? t.title}</Link> : (t.speaker_name ?? t.title)}
           </CardTitle>
           <span className="text-xs text-muted-foreground"><WhenLabel iso={t.timestamp} /></span>
         </div>
@@ -74,17 +79,17 @@ export function TurnCard({ turn: t, index, onWitness, pagePost, approves, onRevi
             📣 Published{post.version ? ` ${post.version}` : ""}: <a href={post.permalink} target="_blank" rel="noreferrer" className="break-all text-primary underline">{post.permalink}</a>
           </p>
         ) : (
-          (frame ?? ((x: ReactNode) => x))(<p className="whitespace-pre-wrap text-sm leading-relaxed"><TurnText text={said} /></p>)
+          (frame ?? ((x: ReactNode) => x))(<p className="whitespace-pre-wrap text-sm leading-relaxed"><TurnText text={said} people={people} /></p>)
         )}
         {(witnessLine === "always" || t.witness_names.length > 0 || onWitness || (post?.kind === "proposal" && onRevise)) && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>{t.witness_names.length === 0 ? (witnessLine === "always" ? "no witness yet" : null) : `👁 witnessed by ${t.witness_names.join(", ")}`}</span>
+          {t.witness_names.length === 0 ? (witnessLine === "always" && <span className="inline-flex items-center gap-1"><CircleDashed aria-hidden size={14} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />no witness yet</span>) : <span className="inline-flex items-center gap-1"><Eye aria-hidden size={14} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />witnessed by {t.witness_names.join(", ")}</span>}
           {onWitness && (
             <Button size="sm" variant={post?.kind === "proposal" && approves ? "default" : "outline"} onClick={onWitness}>
-              {post?.kind === "proposal" && approves ? "Approve this version" : "I witness this"}
+              {post?.kind === "proposal" && approves ? <><CircleCheck aria-hidden className="mr-1.5 h-4 w-4" />Approve this version</> : <><Eye aria-hidden className="mr-1.5 h-4 w-4" />I witness this</>}
             </Button>
           )}
-          {post?.kind === "proposal" && onRevise && <Button size="sm" variant="outline" onClick={onRevise}>Ask for a revision</Button>}
+          {post?.kind === "proposal" && onRevise && <Button size="sm" variant="outline" onClick={onRevise}><PenLine aria-hidden className="mr-1.5 h-4 w-4" />Ask for a revision</Button>}
         </div>
         )}
         {footer}

@@ -25,9 +25,13 @@ const SECTION = { borderTop: `1px solid ${PALETTE.border}`, marginTop: 28, paddi
  * teachings under their episodes, an index of every term they explain, and each request for a teaching with
  * where it stands. Episode 573, rispecs/teachings/teachings.rispec.md, S1, S2, S6, S7.
  */
-export default async function TeachingsPage() {
+export default async function TeachingsPage({ searchParams }: { searchParams: Promise<{ ask?: string | string[]; about?: string | string[] }> }) {
+  const query = await searchParams
+  const ask = typeof query.ask === "string" && query.ask.trim() ? query.ask.trim().slice(0, 500) : undefined
+  // What the question is about, an address such as miadi-chronicle://257, from the room it was asked in.
+  const about = ask && typeof query.about === "string" && /^miadi-[a-z]+:\/\/\S{1,200}$/.test(query.about.trim()) ? query.about.trim() : undefined
   const identity = await currentIdentity()
-  if (!identity) redirect(signInHref("/teachings"))
+  if (!identity) redirect(signInHref(ask ? `/teachings?ask=${encodeURIComponent(ask)}${about ? `&about=${encodeURIComponent(about)}` : ""}` : "/teachings"))
   const teachings = listTeachings(teachingsRoot())
   const episodes = byEpisode(teachings)
   const terms = termsIndex(teachings)
@@ -142,7 +146,7 @@ export default async function TeachingsPage() {
             ))}
           </ul>
         )}
-        <RequestBox person={identity.person.name} />
+        <RequestBox person={identity.person.name} ask={ask} about={about} />
       </section>
     </TeachingsShell>
   )

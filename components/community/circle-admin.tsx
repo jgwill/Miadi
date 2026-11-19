@@ -7,8 +7,9 @@
  * Each one calls the circle routes and reports through `onChanged`.
  */
 
+import Link from "next/link";
 import { useState } from "react";
-import { Copy, Crown, LogOut, UserMinus, UserPlus } from "lucide-react";
+import { Copy, Crown, LogOut, QrCode, Save, Send, UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ export function CircleEditForm({ circle, onSaved, idPrefix = "c" }: { circle: Ci
         </div>
         <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-capacity`}>Capacity</Label><Input id={`${idPrefix}-capacity`} type="number" min={1} className="w-28" value={edit.capacity} onChange={(e) => setEdit({ ...edit, capacity: e.target.value })} placeholder="none" /></div>
         <div className="flex items-center gap-2 pb-2"><Switch id={`${idPrefix}-public`} checked={edit.is_public} onCheckedChange={(v) => setEdit({ ...edit, is_public: v })} /><Label htmlFor={`${idPrefix}-public`}>Public</Label></div>
-        <Button type="submit" size="sm" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>
+        <Button type="submit" size="sm" disabled={busy}><Save aria-hidden className="mr-1.5 h-4 w-4" />{busy ? "Saving…" : "Save"}</Button>
       </div>
     </form>
   );
@@ -95,7 +96,7 @@ export function CircleMembers({ view, meId, people, onChanged, idPrefix = "c" }:
           const facilitator = m.person_id === circle.facilitator_id || m.role === "facilitator";
           return (
             <li key={m.person_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span>{m.person?.name ?? m.person_id}{m.person_id === meId && <span className="text-xs text-muted-foreground"> (you)</span>}{can.manage && m.person?.email && <span className="text-xs text-muted-foreground"> · {m.person.email}</span>}</span>
+              <span><Link href={`/people/${encodeURIComponent(m.person_id)}`} className="underline underline-offset-4" title={`${m.person?.name ?? m.person_id}: their page`}>{m.person?.name ?? m.person_id}</Link>{m.person_id === meId && <span className="text-xs text-muted-foreground"> (you)</span>}{can.manage && m.person?.email && <span className="text-xs text-muted-foreground"> · {m.person.email}</span>}</span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Badge variant={facilitator ? "default" : "secondary"}>{facilitator ? "facilitator" : "member"}</Badge>
                 since {new Date(m.since).toLocaleDateString()}
@@ -192,7 +193,7 @@ export function CircleInvitations({ view, onChanged, idPrefix = "c" }: { view: C
             <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-hours`}>Expires in hours</Label><Input id={`${idPrefix}-inv-hours`} type="number" min={1} className="w-28" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} placeholder="96" /></div>
             <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-for`}>Name (optional)</Label><Input id={`${idPrefix}-inv-for`} value={form.intended_for} onChange={(e) => setForm({ ...form, intended_for: e.target.value })} className="w-44" /></div>
             {form.delivery === "email" && <div className="space-y-1.5"><Label htmlFor={`${idPrefix}-inv-email`}>Email</Label><Input id={`${idPrefix}-inv-email`} type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-56" /></div>}
-            <Button type="submit" variant="secondary" disabled={busy}>{busy ? "Minting…" : form.delivery === "email" ? "Mint and send" : "Mint and show"}</Button>
+            <Button type="submit" variant="secondary" disabled={busy}>{form.delivery === "email" ? <Send aria-hidden className="mr-1.5 h-4 w-4" /> : <QrCode aria-hidden className="mr-1.5 h-4 w-4" />}{busy ? "Minting…" : form.delivery === "email" ? "Mint and send" : "Mint and show"}</Button>
           </div>
         </form>
       )}
