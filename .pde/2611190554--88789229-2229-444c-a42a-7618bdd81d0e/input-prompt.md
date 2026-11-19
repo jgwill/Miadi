@@ -1,0 +1,4 @@
+@packages/review-service/app/ is a prototype that gives us capabilities that we might have talked about @.miadi/capabilities.jsonl  the ways we work with such thing @packages/relational-git-repository-mapper/  and its upstream medicine-wheel and @packages/episodic-memory-schema/ (supports adding a prototype to an episode which should have been done for this packages/review-service/app/ (we might have not but we want a logics that works with prototyping in the Software Development LifeCycle of the Factory so that agents such as yourself gets wired to know which part of the codebase are prototype, like in this case, handled and hosted where, related to an episode and also that we can define its purpose into the capability (which should be in the capability and if not we shall upgrade that part first then do the rest of what is implied here
+
+other related packages:
+* @packages/reference-ui

@@ -73,7 +73,8 @@ class UsageError extends Error {}
 
 /**
  * One capability as a person reads it: its kind, name, stage and statement,
- * then what it achieves, where it is specified and what tracks it, each when
+ * then what it achieves, where it is specified, what tracks it, where it is
+ * hosted and how a change reaches it, and the episodes that hold it, each when
  * someone said it.
  */
 function capabilityLines(c: CapabilityFacet & { kind?: string }, by = ""): string[] {
@@ -82,6 +83,14 @@ function capabilityLines(c: CapabilityFacet & { kind?: string }, by = ""): strin
     ...(c.achieves ? [`             achieves: ${c.achieves.statement} (${c.achieves.statedBy})`] : []),
     ...(c.specifications ?? []).map((s) => `             specified in ${s}`),
     ...(c.issues?.length ? [`             tracked by ${c.issues.join(", ")}`] : []),
+    ...(c.hosting
+      ? [
+          `             hosted${c.hosting.urls?.length ? ` at ${c.hosting.urls.join(", ")}` : ""}, deployed by ${c.hosting.deployedBy} (${c.hosting.statedBy})`,
+          ...(c.hosting.authoredIn ? [`             authored in ${c.hosting.authoredIn}: the copy here is replaced at the next import`] : []),
+          ...(c.hosting.change ? [`             change: ${c.hosting.change}`] : []),
+        ]
+      : []),
+    ...(c.episodes?.length ? [`             held by ${c.episodes.join(", ")}`] : []),
   ];
 }
 
@@ -217,7 +226,7 @@ async function main(): Promise<number> {
       return 0;
     }
     const subject = answer.repository ? short(answer.repository) : "every repository";
-    console.log(`${subject} provides ${answer.capabilities.length}${answer.stage ? ` at stage ${answer.stage}` : ""}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills, ${answer.counts.decision} decisions`);
+    console.log(`${subject} provides ${answer.capabilities.length}${answer.stage ? ` at stage ${answer.stage}` : ""}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills, ${answer.counts.decision} decisions, ${answer.counts.app} apps`);
     const stated = Object.entries(answer.stages).filter(([k, n]) => k !== "unstated" && n > 0);
     if (stated.length) console.log(`  stages: ${stated.map(([k, n]) => `${n} ${k}`).join(", ")}, ${answer.stages.unstated} unstated`);
     for (const c of answer.capabilities) {

@@ -970,3 +970,21 @@ test("a host's row carries what it achieves, its stage, its specifications and i
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a file in an app's folder changes the app, not the package around it (jgwill/Miadi#1059)", () => {
+  const rows = [
+    row("capability:package-miadi-project", "miadi-project", "package.json"),
+    row("capability:app-miadi-review-service", "miadi-review-service", "packages/review-service/app/package.json"),
+  ];
+  const manifest = JSON.stringify({ name: "miadi-review-service", version: "0.1.0", private: true });
+  const read = (path: string) => (path === "packages/review-service/app/package.json" ? manifest : undefined);
+  const answer = changedCapabilities({ repository: "repository:jgwill/Miadi", commit: "jgwill/Miadi@abc1234", files: ["packages/review-service/app/lib/reviews.ts", "packages/review-service/prompts/261119-x.md"], read, rows });
+  assert.deepEqual(
+    answer.capabilities.map((c) => [c.address, c.kind, c.version, c.files]),
+    [
+      ["miadi-capability://jgwill/Miadi/app/miadi-review-service", "app", "0.1.0", ["packages/review-service/app/lib/reviews.ts"]],
+      ["miadi-capability://jgwill/Miadi/package/miadi-project", "package", undefined, ["packages/review-service/prompts/261119-x.md"]],
+    ],
+    "the app's folder holds its files; the prompts beside it belong to the repository's root package",
+  );
+});

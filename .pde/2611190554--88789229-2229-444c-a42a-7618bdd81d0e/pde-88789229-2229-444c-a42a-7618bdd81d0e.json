@@ -1,0 +1,314 @@
+{
+  "id": "88789229-2229-444c-a42a-7618bdd81d0e",
+  "timestamp": "2026-11-19T10:54:19.321Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "@packages/review-service/app/ is a prototype that gives us capabilities that we might have talked about @.miadi/capabilities.jsonl  the ways we work with such thing @packages/relational-git-repository-mapper/  and its upstream medicine-wheel and @packages/episodic-memory-schema/ (supports adding a prototype to an episode which should have been done for this packages/review-service/app/ (we might have not but we want a logics that works with prototyping in the Software Development LifeCycle of the Factory so that agents such as yourself gets wired to know which part of the codebase are prototype, like in this case, handled and hosted where, related to an episode and also that we can define its purpose into the capability (which should be in the capability and if not we shall upgrade that part first then do the rest of what is implied here\n\nother related packages:\n* @packages/reference-ui\n",
+  "result": {
+    "primary": {
+      "action": "wire",
+      "target": "prototype awareness into the Factory's Software Development LifeCycle so that a capability row records that code is a prototype, its purpose, where it is hosted and how it is deployed, and the episode it belongs to, starting with packages/review-service/app",
+      "urgency": "session",
+      "confidence": 0.8
+    },
+    "secondary": [
+      {
+        "action": "verify",
+        "target": "whether the capability facet (@medicine-wheel/capabilities CapabilityFacet) can already hold a prototype's purpose, hosting and episode relation. Observed: stage 'prototype' and achieves.statement (purpose) exist. No field exists for a hosting URL, made_with/deployer (v0, Vercel), source path or episode/prototype reference",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "upgrade",
+        "target": "@medicine-wheel/capabilities CapabilityFacet upstream in jgwill/medicine-wheel (src/capabilities/src/types.ts, schemas.ts) with a prototype/hosting facet: url, made_with, source, deployed_by, and a miadi-prototype:<slug> / episode link. Follow medicine-wheel-upstream-delivery: issue first, publish, bump in Miadi",
+        "implicit": false,
+        "dependency": "verify whether the capability facet can already hold a prototype's purpose, hosting and episode relation",
+        "confidence": 0.75
+      },
+      {
+        "action": "extend",
+        "target": "@miadi/relational-git-repository-mapper scan so it finds nested or private apps such as packages/review-service/app (package name miadi-review-service, private) and emits a capability row at stage 'prototype' with the new hosting fields",
+        "implicit": true,
+        "dependency": "upgrade @medicine-wheel/capabilities CapabilityFacet",
+        "confidence": 0.7
+      },
+      {
+        "action": "add",
+        "target": ".miadi/capabilities.jsonl row for the review service prototype: statement, achieves (its purpose), stage prototype with grounding, hosting (v0 project deployed on Vercel at miadi-review-service.vercel.app, never deployed from this repo), the specifications and issues",
+        "implicit": false,
+        "dependency": "extend relational-git-repository-mapper scan",
+        "confidence": 0.8
+      },
+      {
+        "action": "complete",
+        "target": "the existing prototype entry miadi-prototype:miadi-review-service-v1 on Episode 340 (miadi-chronicle://340) episode.yaml. It lacks made_with: v0, source: jgwill/Miadi:packages/review-service/app, commit and reads, which the episodic-memory-schema episode-prototype contract supports",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "relate",
+        "target": "the capability row to the episode prototype entry in both directions (capability → miadi-prototype:<slug> → episode), so either side resolves the other",
+        "implicit": true,
+        "dependency": "add .miadi/capabilities.jsonl row for the review service prototype",
+        "confidence": 0.65
+      },
+      {
+        "action": "render",
+        "target": "the prototype and its hosting in @miadi/reference-ui so a miadi-prototype: or miadi-capability: chip or card shows stage, purpose, host and episode",
+        "implicit": true,
+        "dependency": "relate the capability row to the episode prototype entry",
+        "confidence": 0.55
+      },
+      {
+        "action": "teach",
+        "target": "agents to read prototype status before editing code (repo skill or AGENTS.md pointer, plus a miadi-repomap capabilities --stage prototype query) so they know which code is a prototype, where it is hosted and which episode it belongs to",
+        "implicit": true,
+        "dependency": "add .miadi/capabilities.jsonl row for the review service prototype",
+        "confidence": 0.6
+      }
+    ],
+    "context": {
+      "files_needed": [
+        ".miadi/capabilities.jsonl",
+        "packages/review-service/AGENTS.md",
+        "packages/review-service/app/package.json",
+        "packages/review-service/app/AGENTS.md",
+        "packages/relational-git-repository-mapper/src/capabilities.ts",
+        "packages/relational-git-repository-mapper/src/read.ts",
+        "packages/relational-git-repository-mapper/src/cli.ts",
+        "packages/relational-git-repository-mapper/README.md",
+        "packages/episodic-memory-schema/src/episode-prototype.ts",
+        "packages/episodic-memory-schema/src/episode-rispec.ts",
+        "packages/episodic-memory-schema/schema",
+        "packages/reference-ui/src/index.ts",
+        "packages/reference-ui/README.md",
+        "/workspace/repos/jgwill/medicine-wheel/src/capabilities/src/types.ts",
+        "/workspace/repos/jgwill/medicine-wheel/src/capabilities/src/schemas.ts",
+        "/workspace/repos/jgwill/medicine-wheel/rispecs/developer-suite/repository-mapping/repository-mapping.spec.md",
+        "/srv/miadi/episodes/miadi-chronicle/2026-08-27-episode-340-reviews-become-choices/episode.yaml",
+        "/srv/miadi/episodes/miadi-chronicle/2026-11-01-episode-568-what-each-repository-provides-and-how-it-is-revised/rispecs/capability-registry/capability-registry.rispec.md"
+      ],
+      "tools_required": [
+        "Read",
+        "Edit",
+        "Bash (miadi-repomap capabilities, npm test per package)",
+        "gh (issues in jgwill/medicine-wheel and jgwill/Miadi)",
+        "skills: medicine-wheel-upstream-delivery, miadi-package-truth, chronicle-medicine-wheel, chronicle-episode, structural-issue-authoring, miadi-factory-delivery"
+      ],
+      "assumptions": [
+        "packages/review-service/app is a prototype (it is a v0 project deployed by v0 to Vercel and arrives here as a zip)",
+        "the review service prototype might not have been added to an episode. Observed: Episode 340 already holds it as miadi-review-service-v1, with no made_with, source or commit",
+        "episodic-memory-schema supports adding a prototype to an episode. Observed: true, episode-prototype.ts with keys id, title, url, made_with, source, commit, issue, relation, reads, added",
+        "the capability is where a prototype's purpose belongs. Observed: achieves.statement holds purpose and stage 'prototype' exists, but hosting and the episode link do not",
+        "relational-git-repository-mapper and its upstream medicine-wheel own how capabilities are read and stated",
+        "the current scan misses the review service because it reads packages/*/package.json and the app sits one level deeper and is private"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "capability-row-for-review-service-prototype (line in .miadi/capabilities.jsonl)",
+        "rispec or spec section in the repository-mapping specification for the prototype/hosting facet"
+      ],
+      "updates": [
+        "/workspace/repos/jgwill/medicine-wheel/src/capabilities/src/types.ts",
+        "/workspace/repos/jgwill/medicine-wheel/src/capabilities/src/schemas.ts",
+        "packages/relational-git-repository-mapper/src/capabilities.ts",
+        "packages/relational-git-repository-mapper/src/read.ts",
+        "packages/relational-git-repository-mapper/src/cli.ts",
+        "packages/relational-git-repository-mapper/package.json (bump @medicine-wheel/capabilities)",
+        ".miadi/capabilities.jsonl",
+        "/srv/miadi/episodes/miadi-chronicle/2026-08-27-episode-340-reviews-become-choices/episode.yaml",
+        "packages/reference-ui/src (prototype/capability card fields)",
+        "packages/review-service/AGENTS.md (pointer to its capability row)"
+      ],
+      "communications": [
+        "issue in jgwill/medicine-wheel: capability facet carries a prototype's hosting and episode",
+        "issue in jgwill/Miadi: prototypes are known to the Factory's lifecycle, first case packages/review-service/app (Ref jgwill/Miadi#993, jgwill/Miadi#1030, jgwill/Miadi#666)",
+        "npm publish of @medicine-wheel/capabilities suite patch and @miadi/relational-git-repository-mapper"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "A prototype in the Factory is known as one: its capability row says stage prototype, what it is for, where it is hosted and by what, and which episode it belongs to",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Agents opening the codebase can tell which parts are prototypes before they change them",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Fix the capability schema first if it cannot hold this, then do the rest",
+          "confidence": 0.85,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Compare CapabilityFacet fields (achieves, stage, specifications, issues) against what a prototype needs (url, made_with, source, deployed_by, episode/prototype reference)",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Read the episode-prototype contract in episodic-memory-schema and decide whether the capability holds a miadi-prototype:<slug> reference or copies hosting fields",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Find why the mw-repomap scan has no row for packages/review-service/app (nested, private package)",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Survey Episode 340's existing miadi-review-service-v1 entry and the other six episodes that hold prototypes",
+          "confidence": 0.65,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "npm test in medicine-wheel capabilities, relational-git-repository-mapper, episodic-memory-schema and reference-ui",
+          "confidence": 0.8,
+          "implicit": true
+        },
+        {
+          "text": "miadi-repomap capabilities jgwill/Miadi --stage prototype lists the review service with its host and episode",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "miadi-prototype:miadi-review-service-v1 resolves through /api/chronicle/resolve to Episode 340 and back to the capability",
+          "confidence": 0.6,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Publish the @medicine-wheel/capabilities patch, bump in Miadi, publish relational-git-repository-mapper, run miadi-delivery",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Write the review service capability row and complete the Episode 340 prototype entry",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Point agents at prototype status (AGENTS.md line or skill index entry)",
+          "confidence": 0.55,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Compare CapabilityFacet in @medicine-wheel/capabilities against what a prototype needs: purpose, stage, hosting url, made_with/deployer, source path, episode and miadi-prototype reference",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read episode-prototype.ts and Episode 340's miadi-review-service-v1 entry to fix the shape the capability must point to",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Decide the facet shape: capability carries a prototype block (url, made_with, source, deployed_by, prototype reference, episode) or only references miadi-prototype:<slug>",
+        "direction": "south",
+        "dependency": "Compare CapabilityFacet in @medicine-wheel/capabilities against what a prototype needs: purpose, stage, hosting url, made_with/deployer, source path, episode and miadi-prototype reference",
+        "completed": false
+      },
+      {
+        "text": "Open an issue in jgwill/medicine-wheel for the capability prototype facet",
+        "direction": "north",
+        "dependency": "Decide the facet shape: capability carries a prototype block (url, made_with, source, deployed_by, prototype reference, episode) or only references miadi-prototype:<slug>",
+        "completed": false
+      },
+      {
+        "text": "Implement and test the facet in medicine-wheel src/capabilities types.ts and schemas.ts, then publish a suite patch",
+        "direction": "north",
+        "dependency": "Open an issue in jgwill/medicine-wheel for the capability prototype facet",
+        "completed": false
+      },
+      {
+        "text": "Open an issue in jgwill/Miadi for prototype-aware capabilities, first case packages/review-service/app",
+        "direction": "north",
+        "dependency": "Decide the facet shape: capability carries a prototype block (url, made_with, source, deployed_by, prototype reference, episode) or only references miadi-prototype:<slug>",
+        "completed": false
+      },
+      {
+        "text": "Bump @medicine-wheel/capabilities in relational-git-repository-mapper and teach its scan to find nested private apps such as packages/review-service/app",
+        "direction": "north",
+        "dependency": "Implement and test the facet in medicine-wheel src/capabilities types.ts and schemas.ts, then publish a suite patch",
+        "completed": false
+      },
+      {
+        "text": "Write the review service capability row in .miadi/capabilities.jsonl: stage prototype, achieves, hosting on v0/Vercel, Episode 340, miadi-prototype:miadi-review-service-v1",
+        "direction": "north",
+        "dependency": "Bump @medicine-wheel/capabilities in relational-git-repository-mapper and teach its scan to find nested private apps such as packages/review-service/app",
+        "completed": false
+      },
+      {
+        "text": "Complete Episode 340's prototype entry with made_with v0, source jgwill/Miadi:packages/review-service/app, commit and reads",
+        "direction": "north",
+        "dependency": "Read episode-prototype.ts and Episode 340's miadi-review-service-v1 entry to fix the shape the capability must point to",
+        "completed": false
+      },
+      {
+        "text": "Show stage, purpose, host and episode on reference-ui prototype and capability cards",
+        "direction": "north",
+        "dependency": "Write the review service capability row in .miadi/capabilities.jsonl: stage prototype, achieves, hosting on v0/Vercel, Episode 340, miadi-prototype:miadi-review-service-v1",
+        "completed": false
+      },
+      {
+        "text": "Run npm test in each touched package and miadi-repomap capabilities jgwill/Miadi --stage prototype",
+        "direction": "west",
+        "dependency": "Write the review service capability row in .miadi/capabilities.jsonl: stage prototype, achieves, hosting on v0/Vercel, Episode 340, miadi-prototype:miadi-review-service-v1",
+        "completed": false
+      },
+      {
+        "text": "Publish relational-git-repository-mapper and reference-ui, run miadi-delivery, add an AGENTS.md pointer so agents read prototype status before editing",
+        "direction": "north",
+        "dependency": "Run npm test in each touched package and miadi-repomap capabilities jgwill/Miadi --stage prototype",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "'we might have not' added the review service to an episode",
+        "suggestion": "It is already on Episode 340 as miadi-prototype:miadi-review-service-v1 with relation is-exposing-first-use-of-review. Confirm completing that entry instead of adding a new one, or name another episode"
+      },
+      {
+        "text": "'define its purpose into the capability': purpose may mean achieves.statement or a new field",
+        "suggestion": "Use the existing achieves.statement for purpose and add only what is missing (hosting, episode). Purpose words are a person's to state, never the scan's"
+      },
+      {
+        "text": "'handled and hosted where' does not say whether hosting lives on the capability or on the episode prototype entry",
+        "suggestion": "Keep url/made_with/source on the episode prototype entry (already in schema) and have the capability reference miadi-prototype:<slug>, or duplicate only the host. Decide before the upstream issue"
+      },
+      {
+        "text": "'a logics that works with prototyping in the Software Development LifeCycle' gives no transitions",
+        "suggestion": "Name the stage moves a prototype makes (prototype → implementation → released, or retired) and who states each, grounded in developer-repository-mapping's lifecycle words"
+      },
+      {
+        "text": "Another session (t8-capabilities-and-prototypes-2611190546) received the same prompt and is working in this repository",
+        "suggestion": "Read its digest with miadi-hooks-interpret digest cba6e440-c20d-4c87-9d02-216cf1cb66d3 before acting, so the two sessions do not both edit capabilities.jsonl and the medicine-wheel facet"
+      },
+      {
+        "text": "Whether the capability address grammar needs a 'prototype' or 'app' kind besides package, cli, skill, decision",
+        "suggestion": "Prefer stage 'prototype' on a package-kind row for packages/review-service/app. Add a kind only if a prototype has no package manifest"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611190554--88789229-2229-444c-a42a-7618bdd81d0e",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611190554--88789229-2229-444c-a42a-7618bdd81d0e"
+}

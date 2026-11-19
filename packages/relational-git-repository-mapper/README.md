@@ -96,6 +96,21 @@ the scan carries them, `capabilities` and `show` print them, and `--stage <stage
 `unstated`) lists the capabilities at one stage. A capability at stage `specified` is read
 even before any code provides it.
 
+Since `@medicine-wheel/developer-repository-mapping` 0.27.16 (format version 3,
+jgwill/medicine-wheel#177) a repository also provides applications (kind `app`), and a
+capability says where it is hosted (`hosting`: where it runs, who deploys it, where its code
+is written when not in this repository, how a change reaches it) and which episodes hold it
+(`episodes`). An app is never guessed: a person names its folder with
+`mw-repomap capabilities state app/<name> --path <folder> …`, and the scan reads the
+`package.json` there. The first is Miadi's review service,
+`miadi-capability://jgwill/Miadi/app/miadi-review-service`, a v0 prototype: an agent
+reads in its row that the copy in `packages/review-service/app` is replaced at the next
+import and that a change is a v0 prompt (jgwill/Miadi#1059).
+
+```bash
+miadi-repomap capabilities jgwill/Miadi --stage prototype   # the prototypes, where each runs and how a change reaches it
+```
+
 `scan` takes a repository's own `.miadi/capabilities.jsonl` first when the commit holds one,
 merged with what the commit's files say. Anyone writes that file with
 `npx @medicine-wheel/developer-repository-mapping capabilities scan --write`, which is where the
@@ -132,8 +147,8 @@ capabilitiesOfCommit("jgwill/Miadi@b746c9a4", "/a/src/Miadi").capabilities.map((
 
 Given `owner/name@sha` and a local clone whose `origin` is that repository (GitHub, or a
 host's own git server), it reads the commit against its first parent and answers the
-registry's rows whose defining files changed: for a package any file in its folder (a file
-counts for the deepest package folder that holds it), for a CLI its `bin` entry point (and
+registry's rows whose defining files changed: for a package or an app any file in its folder
+(a file counts for the deepest package or app folder that holds it), for a CLI its `bin` entry point (and
 for a `dist/<x>.js` entry its `src/<x>` source), for a skill its `SKILL.md`. A lockfile, and
 a `package.json` whose version or dependency ranges alone moved, define nothing, so a commit
 that changes only those answers `skipped: "versions-only"`. Each answer carries an

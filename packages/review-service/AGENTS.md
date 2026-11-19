@@ -2,6 +2,11 @@ Miadi Review skill: `skills/miadi-review/SKILL.md` from this package root. On Il
 
 ## Where this code comes from, and who deploys it
 
+Its capability row, `miadi-capability://jgwill/Miadi/app/miadi-review-service` in
+`.miadi/capabilities.jsonl`, says the same: stage `prototype`, hosted by v0 on Vercel,
+authored in v0, held by Episode 340 (`miadi-chronicle://340`) as prototype
+`miadi-review-service-v1` (jgwill/Miadi#1059).
+
 `app/` is a v0 project. Guillaume develops it in v0, v0 deploys it on Vercel, and he brings
 the code here from a zip with `_UNZIP_and_PREP_COMMITS.sh` (`* jgwill/Miadi#666`). So:
 

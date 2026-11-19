@@ -1,6 +1,6 @@
 // Which capability rows a commit changed (jgwill/Miadi#993). A row is changed
-// when the commit changes a file that defines it: for a package, any file in
-// its folder; for a CLI, its entry point; for a skill, its SKILL.md. A
+// when the commit changes a file that defines it: for a package or an app, any
+// file in its folder; for a CLI, its entry point; for a skill, its SKILL.md. A
 // package.json whose change is only its version and its dependency ranges,
 // and a lockfile, define nothing, so a commit that changes only those
 // changes no capability. Each answer is a pending attribution until a person
@@ -160,12 +160,13 @@ export function changedCapabilities(input: ChangedCapabilitiesInput): Pick<Commi
   const rows = input.rows.filter((r) => r.providedBy.some((p) => p.startsWith("repository:") && repositoryKey(p.slice("repository:".length)) === key));
   const provider = (r: CapabilityFacet) => r.providedBy.find((p) => p.startsWith("repository:") && repositoryKey(p.slice("repository:".length)) === key)!;
 
-  // A file belongs to the deepest package folder that holds it.
+  // A file belongs to the deepest package or app folder that holds it.
   const packages = rows
-    .filter((r) => kindOf(r.nodeId) === "package")
     .flatMap((r) => {
+      const kind = kindOf(r.nodeId);
+      if (kind !== "package" && kind !== "app") return [];
       const manifest = groundedPath(r);
-      return manifest && posix.basename(manifest) === "package.json" ? [{ row: r, folder: posix.dirname(manifest) }] : [];
+      return manifest && posix.basename(manifest) === "package.json" ? [{ row: r, kind, folder: posix.dirname(manifest) }] : [];
     })
     .sort((a, b) => b.folder.length - a.folder.length);
   const inFolder = (file: string, folder: string) => folder === "." || file.startsWith(`${folder}/`);
@@ -177,7 +178,7 @@ export function changedCapabilities(input: ChangedCapabilitiesInput): Pick<Commi
   };
   for (const file of defining) {
     const owner = packages.find((p) => inFolder(file, p.folder));
-    if (owner) add(owner.row, "package", file);
+    if (owner) add(owner.row, owner.kind, file);
   }
   for (const row of rows) {
     const kind = kindOf(row.nodeId);
@@ -197,7 +198,7 @@ export function changedCapabilities(input: ChangedCapabilitiesInput): Pick<Commi
   const by = input.by ?? "@miadi/relational-git-repository-mapper";
   const capabilities = [...changed.values()]
     .map(({ row, kind, files }) => {
-      // A package and a CLI are versioned by the manifest their row is grounded in, as it reads at the commit.
+      // A package, an app and a CLI are versioned by the manifest their row is grounded in, as it reads at the commit.
       const manifest = kind === "skill" || kind === "decision" ? undefined : groundedPath(row);
       const isManifest = manifest !== undefined && posix.basename(manifest) === "package.json";
       const version = isManifest ? manifestVersion(input.read(manifest, "after")) : undefined;

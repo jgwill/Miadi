@@ -107,6 +107,18 @@ repository. It is a v0 project: v0 deploys it, and its code arrives here as a
 zip. Never deploy it; write the change it needs as a v0 prompt. The rule is in
 `packages/review-service/AGENTS.md`.
 
+## Prototypes and where each part is hosted
+
+`.miadi/capabilities.jsonl` names what this repository provides (packages, CLIs,
+skills, decisions, apps), each with its stage, what it achieves, where it is
+hosted and the episodes that hold it. Before changing a folder, read its row:
+`mw-repomap capabilities show .` prints them, and a row at stage `prototype`
+says how a change reaches it. A row whose hosting names `authoredIn` is written
+elsewhere: an edit to its folder here is lost at the next import, so do what
+its `change` says. A new prototype gets its row with
+`mw-repomap capabilities state app/<name> --path <folder> --stage prototype …`
+(jgwill/Miadi#1059).
+
 ## Service and Port 3335
 
 Port `3335` is the single public surface and where Guillaume looks. Dev and
