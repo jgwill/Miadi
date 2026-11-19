@@ -18,7 +18,7 @@ Read on 2026-11-19 at 14:28 UTC by a branch of the factory mail seat (`ep548-261
 | CD4, the planned meeting on a ceremony | **waits** | Its field name and shape are a change in jgwill/medicine-wheel (`@medicine-wheel/ontology-core`). An issue and a release there are his to start. The issue is drafted below so it is ready when he says. |
 | CD5, answering invitations without a person's word | **waits** | It gives the factory authority to answer for itself. That is consent, and the gate of jgwill/Miadi#1015 it would rest on (permission, Jev's score) is not built. Until both, `answer_invitation.py` sends on a person's word. |
 | D14, one test event written and removed | **waits** | It writes to and deletes from the factory's calendar. It runs only when Guillaume says so. |
-| CD6, the names of the calendar facts | **waits** (not asked, but section 7 needs it) | Detecting what changed in the calendar needs no name and can be built. Recording it in the event ledger needs an event name in `@miadi/hooks-core`, which is a name. |
+| CD6, the names of the calendar facts | **waits** (not asked, but section 7 needs it) | Detecting what changed in the calendar needs no name, and is built (`read_calendar.py --json --state`). Recording it in the event ledger needs an event name and a service name in `@miadi/hooks-core`, which are names. The fact is drafted below. |
 
 ### Draft for CD4: the issue in jgwill/medicine-wheel (not opened)
 
@@ -31,6 +31,35 @@ Read on 2026-11-19 at 14:28 UTC by a branch of the factory mail seat (`ep548-261
 > *Action steps.* Add the type and its validation in `ontology-core`; carry it through the wheel's ceremony routes and `@medicine-wheel/client`; release the suite; Miadi bumps and reads it.
 >
 > *Related.* jgwill/Miadi#1015 (the factory answers its email), rise://jgwill/Miadi/rispecs/factory-calendar/SPEC.md.
+
+### Draft for CD6: a calendar change as a fact on the event path (not built)
+
+It follows `mail.received` (jgwill/Miadi#1024), so it is built in the same three pieces, once the names are chosen.
+
+- **What already exists.** `read_calendar.py --json --state FILE` prints each change as one JSON object: `{"change": "added"|"changed"|"removed", "event": {...}}`, and `fields` and `before` for a change. A first run prints `{"state": "started", "events": N}` and reports nothing, the way the mail service first starts after the newest message.
+- **The producer.** A `calendar_events.mjs` beside `mail_events.mjs`:
+  - it runs `read_calendar.py --json --state` on a timer, over a fixed window;
+  - it keeps its state in `/srv/miadi/events/producers/<service>/`, as `factory-mail` does;
+  - it hands each change to `receiveEnvelope` (`@miadi/hooks-gateway`), with the ledger and the subscribers' inboxes.
+  It needs a user unit beside `scripts/ops/etc/miadi-mail-events.user.service`.
+- **The fact.** A normalizer in `@miadi/hooks-core` beside `normalizeMailEvent`, bounded the same way. The payload:
+  - `calendar`, the login;
+  - `uid` and `recurrence_id`;
+  - `sequence`;
+  - `change`, and `fields` for a change;
+  - `start`, `end`, `status`;
+  - `organizer`, `factory_answer` and `attendees`, a count, never addresses;
+  - `relations`: the ceremony, circle, episode and closing lines.
+
+  The description's text never travels, like a mail's body. The rest:
+  - `trace_id`: `calendar-event:<uid>`, so every fact about one event shares a trace, as one mail thread does;
+  - the idempotency key: derived from the calendar, `uid`, `recurrence_id` and the object's etag, so one version of an event is one fact however often it is read;
+  - `source`: `{ kind: "service", service: <name> }`.
+- **What waits on the name (CD6).**
+  - The service name: `factory-calendar` is the obvious reading, beside `factory-mail`.
+  - The event name: either one event, `calendar.event.changed`, that carries `change`, or three, `calendar.event.added`, `.changed` and `.removed`. One event keeps the receptions' conditions on one `path`.
+  - Whether answers that come back to a factory-organized event are their own fact. That belongs to section 3, so it also waits on CD2's write half.
+- **What it makes possible.** A reception (`@miadi/receptions`) can then expect "an event of the factory's calendar that names this ceremony" (`relations.ceremony`) or "an event that moved" (`change` with `fields` holding `start`). It writes that into the ceremony as the factory's turn (spec section 2). Its conditions take the same `path` and `equals` it already takes for `mail.received`.
 
 ## What is not yet
 

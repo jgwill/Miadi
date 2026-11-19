@@ -7,6 +7,8 @@
   read_calendar.py --json                one JSON object per event
   read_calendar.py --state FILE          also say what changed since the last run
                                          that used FILE, then keep this run in it
+  read_calendar.py --json --state FILE   only the changes, one JSON object each:
+                                         {"change": "added"|"changed"|"removed", "event": {...}}
 
 The same Google app password that reads the factory's mail (MIADI_SMTP_URL in
 the repository's .env) opens its calendar over CalDAV, at Google's older door
@@ -250,8 +252,10 @@ def main():
     ours = {login.lower(), parseaddr(env_value(text, "MIADI_MAIL_FROM"))[1].lower()}
 
     events = parse_multistatus(fetch(login, password, start, end), ours)
-    for e in events:
-        print(json.dumps(e, ensure_ascii=False) if args.json else line(e))
+    if not (args.json and args.state):
+        # With --json and --state, only the changes are printed: one object per change.
+        for e in events:
+            print(json.dumps(e, ensure_ascii=False) if args.json else line(e))
     if not args.json:
         print(f"{len(events)} events from {start:%Y-%m-%d} to {end:%Y-%m-%d} (UTC) in {login}'s calendar")
 
@@ -259,23 +263,32 @@ def main():
         previous = None
         if not os.path.exists(args.state):
             # Like the mail service's first start: the first run keeps what is there and reports nothing.
-            print(f"STATE {args.state} started: {len(events)} events kept, nothing compared")
+            print(json.dumps({"state": "started", "events": len(events)}) if args.json else f"STATE {args.state} started: {len(events)} events kept, nothing compared")
         else:
             with open(args.state, encoding="utf-8") as f:
                 kept = json.load(f)
             if kept.get("from") == start.isoformat() and kept.get("to") == end.isoformat():
                 previous = kept.get("events", {})
             else:
-                print(f"STATE {args.state} held another window ({kept.get('from')} to {kept.get('to')}): nothing compared")
+                print(json.dumps({"state": "other_window", "from": kept.get("from"), "to": kept.get("to")}) if args.json else f"STATE {args.state} held another window ({kept.get('from')} to {kept.get('to')}): nothing compared")
                 previous = None
         if previous is not None:
             added, changed, removed = changes(previous, events)
-            for e in added:
-                print("ADDED", line(e))
-            for e, fields, before in changed:
-                print("CHANGED", line(e), "| fields", ", ".join(f"{f}: {before.get(f)!r} → {e.get(f)!r}" for f in fields if f != "etag") or "etag only")
-            for e in removed:
-                print("REMOVED", line(e))
+            if args.json:
+                # What a producer on the event path reads (rispecs/factory-calendar/STATUS.md, CD6).
+                for e in added:
+                    print(json.dumps({"change": "added", "event": e}, ensure_ascii=False))
+                for e, fields, before in changed:
+                    print(json.dumps({"change": "changed", "fields": fields, "before": {f: before.get(f) for f in fields}, "event": e}, ensure_ascii=False))
+                for e in removed:
+                    print(json.dumps({"change": "removed", "event": e}, ensure_ascii=False))
+            else:
+                for e in added:
+                    print("ADDED", line(e))
+                for e, fields, before in changed:
+                    print("CHANGED", line(e), "| fields", ", ".join(f"{f}: {before.get(f)!r} → {e.get(f)!r}" for f in fields if f != "etag") or "etag only")
+                for e in removed:
+                    print("REMOVED", line(e))
         os.makedirs(os.path.dirname(os.path.abspath(args.state)), exist_ok=True)
         tmp = args.state + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
