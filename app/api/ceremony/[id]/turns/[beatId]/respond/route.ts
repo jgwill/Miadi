@@ -112,7 +112,9 @@ async function react(request: Request, identity: Identity, id: string, beatId: s
       speaker: me.id,
       origin: { producer: RESPONSE_PRODUCER, source_ref: beatId, method: reactionMethod(reaction, on) },
     });
-    await audit(identity, "turn.spoken", { type: "beat", id: beat.id }, { ceremony_id: id, turn_id: beatId, reaction, on, speaker: turn.speaker ?? null }, request);
+    // A reaction says no words, so it is not a turn spoken: /api/identity/stats counts those. The closed audit
+    // vocabulary (@medicine-wheel/community-identity) has no word for it yet; witnessing is the nearest act.
+    await audit(identity, "turn.witnessed", { type: "beat", id: beat.id }, { ceremony_id: id, turn_id: beatId, reaction, on, speaker: turn.speaker ?? null }, request);
     return NextResponse.json({ reaction: { ...answer, changed: true, id: beat.id } }, { status: 201, headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "ceremony reaction");

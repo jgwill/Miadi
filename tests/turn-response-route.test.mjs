@@ -127,3 +127,10 @@ test("nobody reacts to their own turn, to an answer, outside the circle, or with
   assert.equal((await answer(GUILLAUME, "t1", { reaction: "light" })).status, 400)
   assert.equal(globalThis.__ceremonyTest.created.length, 0)
 })
+
+test("a reaction is audited as a witness, so the count of turns spoken does not grow", async () => {
+  await answer(GUILLAUME, "t1", { reaction: "growth", on: true })
+  const audits = globalThis.__ceremonyTest.audits
+  assert.equal(audits.at(-1).action, "turn.witnessed")
+  assert.equal(audits.at(-1).detail.reaction, "growth")
+})
