@@ -12,6 +12,7 @@ import { deleteManagedReview, saveReviewEditInline, updateManagedDiver } from "@
 import { DiverReadyControl } from "@/components/diver-ready-control"
 import { showReviewToast } from "@/components/review-save-toast"
 import { ReviewTranscriptPanel } from "@/components/review-transcript-panel"
+import { exitEmptyMarkdownList } from "@/lib/markdown-list"
 
 const MDEditor = dynamic(() => import("@uiw/react-md-editor"), { ssr: false })
 
@@ -475,6 +476,29 @@ export function ReviewManagerEditor({
             textareaProps={{
               "aria-label": "Review Markdown",
               spellCheck: true,
+              onKeyDownCapture: (event) => {
+                if (
+                  event.key !== "Enter" ||
+                  event.shiftKey ||
+                  event.nativeEvent.isComposing ||
+                  event.keyCode === 229
+                ) return
+
+                const textarea = event.currentTarget
+                const result = exitEmptyMarkdownList(
+                  markdown,
+                  textarea.selectionStart,
+                  textarea.selectionEnd,
+                )
+                if (!result) return
+
+                event.preventDefault()
+                event.stopPropagation()
+                setMarkdown(result.markdown)
+                requestAnimationFrame(() => {
+                  textarea.setSelectionRange(result.caret, result.caret)
+                })
+              },
               onKeyDown: (event) => {
                 if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
                   event.preventDefault()

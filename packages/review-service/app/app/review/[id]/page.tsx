@@ -346,6 +346,10 @@ export default async function ReviewPage({
     referenceResolver(`miadi-review:${review.id}`),
   ])
   const holders = referenceHolders(self)
+  const holderCount =
+    typeof (self as { holder_count?: unknown } | null)?.holder_count === "number"
+      ? (self as unknown as { holder_count: number }).holder_count
+      : holders.length
   const heldMarkdown = holders
     .map((holder) => {
       const episode = `miadi-chronicle:${holder.number ?? holder.episode}`
@@ -421,7 +425,7 @@ export default async function ReviewPage({
             id={review.id}
             state={review}
             action={updateDiverFromPortal}
-            noHolders={holders.length === 0}
+            noHolders={holderCount === 0}
             className="miadi-versions"
           />
         ) : null}
