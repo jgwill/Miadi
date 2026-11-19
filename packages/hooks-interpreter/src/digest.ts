@@ -154,8 +154,18 @@ export type SessionDigest = {
     count: number;
     /** the folder they are kept in */
     folder: string;
-    by_prompt: { seq: number | null; prompt_id: string | null; at: string | null; text: string | null; images: DigestImage[] }[];
-    /** images whose prompt id no captured prompt carries */
+    /** how many transcript lines carried images; `by_prompt` lists the last `listedPrompts` of them */
+    prompts: number;
+    by_prompt: {
+      seq: number | null;
+      prompt_id: string | null;
+      message_uuid: string | null;
+      at: string | null;
+      /** the joined prompt's text, else the start of the line's own text */
+      text: string | null;
+      images: DigestImage[];
+    }[];
+    /** images joined to no captured prompt of this session */
     unmatched: number;
   } | null;
   /** who and where the session ran, from its binding line; null without one. Since 0.5.0. */
@@ -625,9 +635,10 @@ function digestImage(image: PromptImage, sessionDir: string): DigestImage {
 
 function digestImages(projection: SessionProjection): SessionDigest["images"] {
   if (projection.images.length === 0) return null;
+  // One group per transcript line: one prompt id can sit on many lines.
   const groups = new Map<string, PromptImage[]>();
   for (const image of projection.images) {
-    const key = image.prompt_id ?? image.message_uuid ?? "?";
+    const key = image.message_uuid ?? image.prompt_id ?? "?";
     const group = groups.get(key);
     if (group) group.push(image);
     else groups.set(key, [image]);
@@ -636,17 +647,20 @@ function digestImages(projection: SessionProjection): SessionDigest["images"] {
   const by_prompt = [...groups.values()].slice(-DIGEST_LIMITS.listedPrompts).map((group) => {
     const first = group[0] as PromptImage;
     const prompt = first.prompt_seq !== null ? promptBySeq.get(first.prompt_seq) : undefined;
+    const text = prompt ? prompt.text.trim() : first.prompt_text;
     return {
       seq: first.prompt_seq,
       prompt_id: first.prompt_id,
+      message_uuid: first.message_uuid,
       at: first.prompted_at ?? prompt?.at ?? null,
-      text: prompt ? clip(prompt.text.trim(), DIGEST_LIMITS.promptChars) : null,
+      text: text ? clip(text, DIGEST_LIMITS.promptChars) : null,
       images: [...group].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((im) => digestImage(im, projection.session_dir))
     };
   });
   return {
     count: projection.images.length,
     folder: join(projection.session_dir, "images"),
+    prompts: groups.size,
     by_prompt,
     unmatched: projection.images.filter((im) => im.prompt_seq === null).length
   };
@@ -686,9 +700,11 @@ export function renderDigest(d: SessionDigest): string[] {
   if (d.images) {
     const shown = new Set(d.prompts.recent.filter((p) => p.images?.length).map((p) => p.seq));
     const older = d.images.by_prompt.filter((g) => g.seq === null || !shown.has(g.seq));
-    out.push(`images    ${d.images.count} attached to ${d.images.by_prompt.length} prompt(s) · ${d.images.folder}/${d.images.unmatched ? ` · ${d.images.unmatched} with no captured prompt` : ""}`);
+    const listed = d.images.prompts > d.images.by_prompt.length ? ` (the last ${d.images.by_prompt.length} listed)` : "";
+    out.push(`images    ${d.images.count} attached to ${d.images.prompts} prompt(s)${listed} · ${d.images.folder}/${d.images.unmatched ? ` · ${d.images.unmatched} joined to no captured prompt` : ""}`);
     for (const g of older) {
-      out.push(`  #${g.seq ?? "?"} ${g.at ?? "?"} ${g.text ? `"${clip(g.text, 120)}"` : `(prompt ${g.prompt_id ?? "?"} not captured)`}`);
+      const label = g.text ? `"${clip(g.text, 120)}"` : `(prompt ${g.prompt_id ?? "?"})`;
+      out.push(`  #${g.seq ?? "?"} ${g.at ?? "?"} ${label}${g.seq === null ? " · not a captured prompt of this session" : ""}`);
       out.push(`      ↳ ${imageLine(g.images)}`);
     }
   }

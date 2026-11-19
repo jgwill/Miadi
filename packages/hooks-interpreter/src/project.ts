@@ -147,9 +147,11 @@ export type Prompt = {
 
 /**
  * One line of `_claude_images.jsonl`: an image a person attached to a prompt, from the iOS
- * app, the web or a paste, kept under the session's `images/<prompt_id>/` (kit 0.1.50). The
- * prompt's hook record holds its text only, so this index is how a prompt meets its images:
- * both carry the harness's prompt id. Since 0.13.0.
+ * app, the web or a paste, kept under the session's `images/<message_uuid>/` (kit 0.1.52,
+ * layout 2; `images/<prompt_id>/` in 0.1.50 and 0.1.51). The prompt's hook record holds its
+ * text only, so this index is how a prompt meets its images: both carry the harness's prompt
+ * id, and since layout 2 the line also carries the start of its prompt's text, because one id
+ * can sit on many transcript lines (a fork's copied history, queued messages). Since 0.13.0.
  */
 export type PromptImage = {
   prompt_id: string | null;
@@ -170,8 +172,12 @@ export type PromptImage = {
   original: string | null;
   /** when the person sent the prompt, from the transcript */
   prompted_at: string | null;
-  /** the `seq` of the prompt in `prompts` with the same prompt id; null when no captured prompt has it */
+  /** the `seq` of the prompt in `prompts` it was joined to; null when none is its own */
   prompt_seq: number | null;
+  /** the start of the text of the line that carried it, spaces folded (layout 2). Since 0.13.1. */
+  prompt_text: string | null;
+  /** how many of the person's lines in the transcript carry its prompt id (layout 2). Since 0.13.1. */
+  prompt_lines: number | null;
   note: string | null;
 };
 
@@ -301,6 +307,11 @@ function fileWrittenOf(event: InterpreterEvent): FileWritten | null {
   };
 }
 
+/** Text with its runs of white space folded to one space, for comparing a prompt's two records. */
+function foldText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
 function promptImageOf(event: InterpreterEvent): PromptImage | null {
   const p = event.payload;
   const path = str(p["path"]);
@@ -319,6 +330,8 @@ function promptImageOf(event: InterpreterEvent): PromptImage | null {
     original: str(p["original"]),
     prompted_at: str(p["prompted_at"]),
     prompt_seq: null,
+    prompt_text: str(p["prompt_text"]),
+    prompt_lines: num(p["prompt_lines"]),
     note: str(p["note"])
   };
 }
@@ -544,16 +557,40 @@ export function projectSession(
     }
   }
   toolRuns.sort((a, b) => a.seq - b.seq);
-  // A prompt meets its images by the harness's prompt id, which both records carry.
-  const promptById = new Map<string, Prompt>();
-  for (const p of prompts) if (p.prompt_id && !promptById.has(p.prompt_id)) promptById.set(p.prompt_id, p);
-  for (const image of images) {
-    const p = image.prompt_id ? promptById.get(image.prompt_id) : undefined;
-    if (!p) continue;
-    image.prompt_seq = p.seq;
-    (p.images ??= []).push(image);
+  // A prompt meets its images by the harness's prompt id, which both records carry. When
+  // several prompts share the id, the image line's own text picks one. A line whose id sits
+  // on several transcript lines and whose text matches no prompt is not guessed: in a forked
+  // session every copied prompt carries one id (27 lines in e1c06072).
+  const promptsById = new Map<string, Prompt[]>();
+  for (const p of prompts) {
+    if (!p.prompt_id) continue;
+    const list = promptsById.get(p.prompt_id);
+    if (list) list.push(p);
+    else promptsById.set(p.prompt_id, [p]);
   }
-  for (const p of prompts) p.images?.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  const lineOrder = new Map<string, number>();
+  for (const image of images) {
+    const key = image.message_uuid ?? image.prompt_id ?? "";
+    if (!lineOrder.has(key)) lineOrder.set(key, lineOrder.size);
+    const candidates = image.prompt_id ? promptsById.get(image.prompt_id) ?? [] : [];
+    if (candidates.length === 0) continue;
+    const want = image.prompt_text ? foldText(image.prompt_text).slice(0, 60) : null;
+    let target = want
+      ? candidates.find((p) => {
+          const have = foldText(p.text).slice(0, 60);
+          return have.length > 0 && (have.startsWith(want) || want.startsWith(have));
+        })
+      : undefined;
+    if (!target) {
+      if (want && (image.prompt_lines ?? 1) > 1) continue;
+      target = candidates[0];
+    }
+    if (!target) continue;
+    image.prompt_seq = target.seq;
+    (target.images ??= []).push(image);
+  }
+  const orderOf = (im: PromptImage) => lineOrder.get(im.message_uuid ?? im.prompt_id ?? "") ?? 0;
+  for (const p of prompts) p.images?.sort((a, b) => orderOf(a) - orderOf(b) || (a.index ?? 0) - (b.index ?? 0));
   // The files-written index sees what a write tool's input cannot: Bash, MCP servers, moves.
   for (const f of filesWritten) {
     addCreation(f.path, f.tool_name ?? "unknown", f.tool_use_id, "files-written", f.kind, f.copy);

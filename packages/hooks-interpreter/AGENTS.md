@@ -40,6 +40,8 @@ jgwill/Miadi#685.
   `images/<prompt_id>/` folder it indexes, read since 0.13.0. Guillaume, 2026-11-19, after the
   14 photos he sent from the iOS app to session 5ffaf964 reached the capture only as base64 in
   the transcript: a replay or an outline of a session has to show a prompt's images with it.
+  0.13.1 follows the kit's layout 2 (plugin 0.1.52) after an adversarial review found a forked
+  session's copied prompts sharing one id and the digest merging them into one prompt.
 - The deterministic aspects follow `lib/plan-insight/generatePerspective.ts` in this repo.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.

@@ -329,7 +329,7 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       if (projection.images.length) {
         const withImages = projection.prompts.filter((p) => p.images?.length);
         const unmatched = projection.images.filter((im) => im.prompt_seq === null).length;
-        out(line(`images    ${projection.images.length} attached to ${withImages.length} prompt(s) · ${projection.session_dir}/images/${unmatched ? ` · ${unmatched} with no captured prompt` : ""}`));
+        out(line(`images    ${projection.images.length} attached · ${withImages.length} captured prompt(s) carry them · ${projection.session_dir}/images/${unmatched ? ` · ${unmatched} joined to no captured prompt` : ""}`));
         for (const p of withImages.slice(-5)) {
           out(line(`  #${p.seq} ${p.images?.length} image(s) · ${truncate(p.text.trim(), 100)}`));
         }

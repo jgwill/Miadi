@@ -181,17 +181,26 @@ folders in 1.5 s.
 ## Images attached to a prompt
 
 The hook record of a prompt holds its text only. Since plugin 0.1.50 the kit's capture keeps
-each image a person attached, from the iOS app, the web or a paste, under the session's
-`images/<prompt_id>/` with one line in `_claude_images.jsonl`. Since 0.13.0 that index is read
-as a side ledger, and a prompt meets its images by the prompt id both carry:
+each image a person attached, from the iOS app, the web or a paste, in the session folder with
+one line in `_claude_images.jsonl`: under `images/<message_uuid>/` since plugin 0.1.52 (layout
+2), under `images/<prompt_id>/` before. Since 0.13.0 that index is read as a side ledger, and a
+prompt meets its images:
 
-- `projection.images` holds every line of the index, in index order, each with `prompt_seq`,
-  the `seq` of its prompt, or `null` when no captured prompt has that id.
-- `projection.prompts[].images` holds the same objects under the prompt they came with, in the
-  order the person attached them (`index`), with `path` relative to the session dir,
-  `media_type`, `bytes`, `sha256`, and `kept_from`: `file` for the original Claude Code saved
-  for an upload, `transcript` for one decoded from the transcript, which may be downscaled.
-- `digest` and `session` list them by prompt, with absolute paths.
+- by the prompt id both records carry;
+- when several captured prompts share that id (queued messages), by the start of the prompt's
+  text, which a layout 2 line carries as `prompt_text`;
+- not at all when the line's id sits on several transcript lines (`prompt_lines` > 1) and its
+  text matches no prompt: a forked session's copied history carries one id on every copied
+  prompt, and those images belong to prompts the fork never received (0.13.1).
+
+`projection.images` holds every line of the index, in index order, each with `prompt_seq`, the
+`seq` of the prompt it was joined to, or `null`. `projection.prompts[].images` holds the same
+objects under their prompt, in the order the person attached them, with `path` relative to the
+session dir, `media_type`, `bytes`, `sha256`, and `kept_from`: `file` for the original Claude
+Code saved for an upload, `transcript` for one decoded from the transcript, which may be
+downscaled. `digest` lists each prompt's images under it with absolute paths, and an `images`
+line counts every transcript line that carried images, lists the last twelve, and names those
+joined to no captured prompt with the start of their own text. `session` gives the counts.
 
 Measured 2026-11-19 on gaia: the 14 photos of one prompt of session 5ffaf964, all from the
 uploaded originals.
