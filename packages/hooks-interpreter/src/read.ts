@@ -127,6 +127,9 @@ export const SYNTHETIC_LEDGER_STEMS: Record<string, CanonicalEvent> = {
  *                     Mode, with its file under plans/ (kit codex 0.1.4, jgwill/miadi-orchestration-kit#98).
  *                     Codex holds such a plan as its own rollout item and calls no plan tool,
  *                     so this ledger is its only trace in the capture. Read since 0.12.0.
+ *   images            `_claude_images.jsonl`: one line per image a person attached to a prompt,
+ *                     kept under images/<prompt_id>/ with the prompt's id (kit 0.1.50). The
+ *                     prompt's hook record holds its text only. Read since 0.13.0.
  *
  * Before 0.5.0 they were read as hook records nobody claimed and counted in
  * `unmapped_native_events`.
@@ -136,7 +139,8 @@ export const SIDE_LEDGER_STEMS: ReadonlySet<string> = new Set([
   "files_written",
   "publications",
   "memory",
-  "plans"
+  "plans",
+  "images"
 ]);
 
 /** Tool names that mean "an intention was surfaced before it became code". */

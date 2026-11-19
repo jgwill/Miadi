@@ -141,6 +141,38 @@ export type Prompt = {
   seq: number;
   /** the harness's id for this prompt; tool calls and files carry it too. Since 0.5.0. */
   prompt_id?: string;
+  /** the images the person attached to this prompt, in the order attached. Since 0.13.0. */
+  images?: PromptImage[];
+};
+
+/**
+ * One line of `_claude_images.jsonl`: an image a person attached to a prompt, from the iOS
+ * app, the web or a paste, kept under the session's `images/<prompt_id>/` (kit 0.1.50). The
+ * prompt's hook record holds its text only, so this index is how a prompt meets its images:
+ * both carry the harness's prompt id. Since 0.13.0.
+ */
+export type PromptImage = {
+  prompt_id: string | null;
+  /** the transcript line that carried the images */
+  message_uuid: string | null;
+  /** 1-based position among the prompt's images, in the order the person attached them */
+  index: number | null;
+  /** how many images that prompt carried */
+  count: number | null;
+  /** relative to the session dir; null when the image was listed and not kept */
+  path: string | null;
+  media_type: string | null;
+  bytes: number | null;
+  sha256: string | null;
+  /** file: the original Claude Code saved for an upload; transcript: decoded from the transcript, which may be downscaled */
+  kept_from: string | null;
+  /** the original's path, when the image was kept from it */
+  original: string | null;
+  /** when the person sent the prompt, from the transcript */
+  prompted_at: string | null;
+  /** the `seq` of the prompt in `prompts` with the same prompt id; null when no captured prompt has it */
+  prompt_seq: number | null;
+  note: string | null;
 };
 
 export type SessionProjection = {
@@ -161,6 +193,11 @@ export type SessionProjection = {
    * else derived from the files-written index with no frontmatter read. Since 0.9.0.
    */
   memories: MemoryNote[];
+  /**
+   * every line of the images index, in index order, each joined to its prompt by prompt id;
+   * empty without one. The same objects hang under `prompts[].images`. Since 0.13.0.
+   */
+  images: PromptImage[];
   /** the session's binding line folded (name, team, episode, pane, host); null without one. Since 0.5.0. */
   binding: SessionBinding | null;
   plans_proposed: PlanProposal[];
@@ -261,6 +298,28 @@ function fileWrittenOf(event: InterpreterEvent): FileWritten | null {
     copy: str(p["copy"]),
     note: str(p["note"]),
     at: event.at
+  };
+}
+
+function promptImageOf(event: InterpreterEvent): PromptImage | null {
+  const p = event.payload;
+  const path = str(p["path"]);
+  const prompt_id = str(p["prompt_id"]);
+  if (!path && !prompt_id) return null;
+  return {
+    prompt_id,
+    message_uuid: str(p["message_uuid"]),
+    index: num(p["index"]),
+    count: num(p["count"]),
+    path,
+    media_type: str(p["media_type"]),
+    bytes: num(p["bytes"]),
+    sha256: str(p["sha256"]),
+    kept_from: str(p["kept_from"]),
+    original: str(p["original"]),
+    prompted_at: str(p["prompted_at"]),
+    prompt_seq: null,
+    note: str(p["note"])
   };
 }
 
@@ -372,6 +431,7 @@ export function projectSession(
   const filesWritten: FileWritten[] = [];
   const publications: Publication[] = [];
   const memoryLedger: MemoryNote[] = [];
+  const images: PromptImage[] = [];
   const byToolUseId = new Map<string, ToolRun>();
   let stops = 0;
   let closed: InterpreterEvent | null = null;
@@ -476,11 +536,24 @@ export function projectSession(
         } else if (event.native_event === "memory") {
           const m = memoryFromLedger(event.payload, report.session_id, event.at);
           if (m) memoryLedger.push(m);
+        } else if (event.native_event === "images") {
+          const image = promptImageOf(event);
+          if (image) images.push(image);
         }
         break;
     }
   }
   toolRuns.sort((a, b) => a.seq - b.seq);
+  // A prompt meets its images by the harness's prompt id, which both records carry.
+  const promptById = new Map<string, Prompt>();
+  for (const p of prompts) if (p.prompt_id && !promptById.has(p.prompt_id)) promptById.set(p.prompt_id, p);
+  for (const image of images) {
+    const p = image.prompt_id ? promptById.get(image.prompt_id) : undefined;
+    if (!p) continue;
+    image.prompt_seq = p.seq;
+    (p.images ??= []).push(image);
+  }
+  for (const p of prompts) p.images?.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
   // The files-written index sees what a write tool's input cannot: Bash, MCP servers, moves.
   for (const f of filesWritten) {
     addCreation(f.path, f.tool_name ?? "unknown", f.tool_use_id, "files-written", f.kind, f.copy);
@@ -574,6 +647,7 @@ export function projectSession(
       memoryLedger,
       filesWritten.map((f) => memoryFromFileWritten(f, report.session_id)).filter((m): m is MemoryNote => m !== null)
     ),
+    images,
     binding: bindingOf(events, report.session_id),
     plans_proposed: plans,
     corrections,

@@ -36,6 +36,10 @@ jgwill/Miadi#685.
   `plans/` with `_codex_plans.jsonl`, and the reply with its plan in `_codex_AssistantResponse`;
   0.12.0 reads both. Before it, the digest of Codex session 01a1db2b showed its reply as "🧠:"
   (5 chars) and no plan, and its legacy `_codex_bash_commands.jsonl` read as unfinished calls.
+- The kit's plugin `miadi-session-observability` 0.1.50: `_claude_images.jsonl` and the
+  `images/<prompt_id>/` folder it indexes, read since 0.13.0. Guillaume, 2026-11-19, after the
+  14 photos he sent from the iOS app to session 5ffaf964 reached the capture only as base64 in
+  the transcript: a replay or an outline of a session has to show a prompt's images with it.
 - The deterministic aspects follow `lib/plan-insight/generatePerspective.ts` in this repo.
 - Consumer: miadisabelle/gmtermux.
 - `rispecs/`: the package's RISE spec pair; not shipped.

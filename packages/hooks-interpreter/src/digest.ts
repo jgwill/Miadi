@@ -12,10 +12,11 @@
 
 import { execFileSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 import { promptTextOf } from "./classify";
 import { withFrontmatter } from "./memory";
-import type { SessionProjection } from "./project";
+import type { PromptImage, SessionProjection } from "./project";
 import type { InterpreterEvent } from "./types";
 
 /** Prompts that a harness or another session wrote, not a person. */
@@ -35,7 +36,26 @@ export const DIGEST_LIMITS = {
   transcriptTailBytes: 4 * 1024 * 1024
 } as const;
 
-export type DigestPrompt = { seq: number; text: string; chars: number };
+export type DigestPrompt = {
+  seq: number;
+  text: string;
+  chars: number;
+  /** the harness's id for this prompt. Since 0.13.0. */
+  prompt_id?: string;
+  /** the images the person attached to this prompt, each an absolute path to open. Since 0.13.0. */
+  images?: DigestImage[];
+};
+
+/** An image a person attached to a prompt (kit 0.1.50). Since 0.13.0. */
+export type DigestImage = {
+  index: number | null;
+  /** absolute path of the kept image; null when it was listed and not kept */
+  file: string | null;
+  media_type: string | null;
+  bytes: number | null;
+  /** file: the original upload; transcript: decoded from the transcript, possibly downscaled */
+  kept_from: string | null;
+};
 
 export type DigestCommit = {
   sha: string;
@@ -125,6 +145,19 @@ export type SessionDigest = {
   files_written: { listed: number; copied: number; by_tool: Record<string, number> } | null;
   /** the memory files the session wrote, with their frontmatter read from the copy. Since 0.9.0. */
   memories: DigestMemory[];
+  /**
+   * The images people attached to prompts, by prompt, oldest first, the last
+   * `listedPrompts` prompts that carried any. A prompt older than the `recent` list is
+   * named here with the start of its text. null without an images index. Since 0.13.0.
+   */
+  images: {
+    count: number;
+    /** the folder they are kept in */
+    folder: string;
+    by_prompt: { seq: number | null; prompt_id: string | null; at: string | null; text: string | null; images: DigestImage[] }[];
+    /** images whose prompt id no captured prompt carries */
+    unmatched: number;
+  } | null;
   /** who and where the session ran, from its binding line; null without one. Since 0.5.0. */
   binding: {
     name?: string;
@@ -419,11 +452,18 @@ export function buildDigest(
     else human.push({ seq: event.seq, text: text.trim() });
   }
   const listed = human.slice(-L.listedPrompts);
-  const recent = listed.map((p, i) => ({
-    seq: p.seq,
-    chars: p.text.length,
-    text: clip(p.text, i >= listed.length - L.recentPrompts ? L.recentPromptChars : L.promptChars)
-  }));
+  const promptBySeq = new Map(projection.prompts.map((p) => [p.seq, p]));
+  const recent = listed.map((p, i) => {
+    const prompt = promptBySeq.get(p.seq);
+    const images = prompt?.images?.length ? prompt.images.map((im) => digestImage(im, projection.session_dir)) : undefined;
+    return {
+      seq: p.seq,
+      chars: p.text.length,
+      text: clip(p.text, i >= listed.length - L.recentPrompts ? L.recentPromptChars : L.promptChars),
+      ...(prompt?.prompt_id ? { prompt_id: prompt.prompt_id } : {}),
+      ...(images ? { images } : {})
+    };
+  });
 
   // The main session's last reply. A subagent's reply is a different event (subagent.stop).
   const stops = events.filter((e) => e.canonical_event === "assistant.stop" && !e.payload["agent_id"]);
@@ -567,9 +607,60 @@ export function buildDigest(
             : {})
         }
       : null,
+    images: digestImages(projection),
     subagent_replies: events.filter((e) => e.canonical_event === "subagent.stop").length,
     tool_counts: projection.tool_counts
   };
+}
+
+function digestImage(image: PromptImage, sessionDir: string): DigestImage {
+  return {
+    index: image.index,
+    file: image.path ? join(sessionDir, image.path) : null,
+    media_type: image.media_type,
+    bytes: image.bytes,
+    kept_from: image.kept_from
+  };
+}
+
+function digestImages(projection: SessionProjection): SessionDigest["images"] {
+  if (projection.images.length === 0) return null;
+  const groups = new Map<string, PromptImage[]>();
+  for (const image of projection.images) {
+    const key = image.prompt_id ?? image.message_uuid ?? "?";
+    const group = groups.get(key);
+    if (group) group.push(image);
+    else groups.set(key, [image]);
+  }
+  const promptBySeq = new Map(projection.prompts.map((p) => [p.seq, p]));
+  const by_prompt = [...groups.values()].slice(-DIGEST_LIMITS.listedPrompts).map((group) => {
+    const first = group[0] as PromptImage;
+    const prompt = first.prompt_seq !== null ? promptBySeq.get(first.prompt_seq) : undefined;
+    return {
+      seq: first.prompt_seq,
+      prompt_id: first.prompt_id,
+      at: first.prompted_at ?? prompt?.at ?? null,
+      text: prompt ? clip(prompt.text.trim(), DIGEST_LIMITS.promptChars) : null,
+      images: [...group].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((im) => digestImage(im, projection.session_dir))
+    };
+  });
+  return {
+    count: projection.images.length,
+    folder: join(projection.session_dir, "images"),
+    by_prompt,
+    unmatched: projection.images.filter((im) => im.prompt_seq === null).length
+  };
+}
+
+/** `01-a.jpg … 14-b.jpg in <folder>/`: the files of one prompt, short enough for a line. */
+function imageLine(images: DigestImage[]): string {
+  const files = images.map((im) => im.file).filter((f): f is string => f !== null);
+  const kept = images.filter((im) => im.file === null).length;
+  const from = [...new Set(images.map((im) => im.kept_from ?? "?"))].join("/");
+  const names = files.map((f) => f.slice(dirname(f).length + 1));
+  const shown = names.length <= 3 ? names.join(", ") : `${names[0]} … ${names[names.length - 1]}`;
+  const folder = files.length ? dirname(files[0] as string) : "?";
+  return `${images.length} image(s) · ${shown} in ${folder}/ · from ${from}${kept ? ` · ${kept} listed, not kept` : ""}`;
 }
 
 export function renderDigest(d: SessionDigest): string[] {
@@ -588,7 +679,19 @@ export function renderDigest(d: SessionDigest): string[] {
   out.push("");
   out.push(`mission   ${d.mission ? d.mission.text : "(no prompt captured)"}`);
   out.push(`prompts   ${d.prompts.human} from a person, ${d.prompts.machine} from sessions or the harness; the last ${d.prompts.recent.length}:`);
-  for (const p of d.prompts.recent) out.push(`  #${p.seq} ${p.text}`);
+  for (const p of d.prompts.recent) {
+    out.push(`  #${p.seq} ${p.text}`);
+    if (p.images?.length) out.push(`      ↳ ${imageLine(p.images)}`);
+  }
+  if (d.images) {
+    const shown = new Set(d.prompts.recent.filter((p) => p.images?.length).map((p) => p.seq));
+    const older = d.images.by_prompt.filter((g) => g.seq === null || !shown.has(g.seq));
+    out.push(`images    ${d.images.count} attached to ${d.images.by_prompt.length} prompt(s) · ${d.images.folder}/${d.images.unmatched ? ` · ${d.images.unmatched} with no captured prompt` : ""}`);
+    for (const g of older) {
+      out.push(`  #${g.seq ?? "?"} ${g.at ?? "?"} ${g.text ? `"${clip(g.text, 120)}"` : `(prompt ${g.prompt_id ?? "?"} not captured)`}`);
+      out.push(`      ↳ ${imageLine(g.images)}`);
+    }
+  }
   out.push("");
   if (d.last_reply) {
     out.push(`last reply (${d.last_reply.chars} chars${d.last_reply.truncated ? ", middle cut" : ""}):`);

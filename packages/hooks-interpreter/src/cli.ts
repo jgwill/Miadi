@@ -326,6 +326,14 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       out(line(""));
       out(line(`mission   ${projection.mission ? truncate(projection.mission.text, 300) : "(no prompt captured)"}`));
       out(line(`prompts   ${projection.prompts.length}`));
+      if (projection.images.length) {
+        const withImages = projection.prompts.filter((p) => p.images?.length);
+        const unmatched = projection.images.filter((im) => im.prompt_seq === null).length;
+        out(line(`images    ${projection.images.length} attached to ${withImages.length} prompt(s) · ${projection.session_dir}/images/${unmatched ? ` · ${unmatched} with no captured prompt` : ""}`));
+        for (const p of withImages.slice(-5)) {
+          out(line(`  #${p.seq} ${p.images?.length} image(s) · ${truncate(p.text.trim(), 100)}`));
+        }
+      }
       out(line(`plans     ${projection.plans_proposed.length} proposed (derived from tool.before on a plan tool)`));
       // A bare integer beside an unknown rejected tool is the exact defect 0.2.0
       // is closing: the confidence travels WITH the number, never under it.

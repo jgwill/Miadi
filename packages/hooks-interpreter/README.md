@@ -86,7 +86,11 @@ characters per session, so that agent never reads the raw ledgers or the transcr
 
 - **prompts:** how many came from a person and how many from other sessions or the harness
   (`<cross-session-message>`, task notifications, local commands), the mission, and the last
-  twelve a person typed. The last three keep 800 characters, the others 200.
+  twelve a person typed. The last three keep 800 characters, the others 200. A prompt the
+  person attached images to carries them under it (0.13.0).
+- **images:** the images people attached to prompts, by prompt, with the absolute path of each
+  kept file, so a reader replaying the session opens the screenshot beside the words that came
+  with it. A prompt older than the twelve listed is named with the start of its text.
 - **last reply:** the main session's last `assistant.stop`, never a subagent's. A long reply
   keeps its first 600 and last 1,800 characters, because a named next step sits at the end.
 - **typed:** the time and opening words of the last text typed into the session, from the
@@ -173,6 +177,24 @@ A session's projection carries the same notes as `memories`. They come from
 is a memory file. A memory file removed later is still listed, because the capture does not
 see removals. Measured 2026-10-30 on gaia: 68 memory files in 8 projects, read from 149 session
 folders in 1.5 s.
+
+## Images attached to a prompt
+
+The hook record of a prompt holds its text only. Since plugin 0.1.50 the kit's capture keeps
+each image a person attached, from the iOS app, the web or a paste, under the session's
+`images/<prompt_id>/` with one line in `_claude_images.jsonl`. Since 0.13.0 that index is read
+as a side ledger, and a prompt meets its images by the prompt id both carry:
+
+- `projection.images` holds every line of the index, in index order, each with `prompt_seq`,
+  the `seq` of its prompt, or `null` when no captured prompt has that id.
+- `projection.prompts[].images` holds the same objects under the prompt they came with, in the
+  order the person attached them (`index`), with `path` relative to the session dir,
+  `media_type`, `bytes`, `sha256`, and `kept_from`: `file` for the original Claude Code saved
+  for an upload, `transcript` for one decoded from the transcript, which may be downscaled.
+- `digest` and `session` list them by prompt, with absolute paths.
+
+Measured 2026-11-19 on gaia: the 14 photos of one prompt of session 5ffaf964, all from the
+uploaded originals.
 
 ## The join
 
