@@ -52,7 +52,7 @@ Keep the factory-owned capability and provider adapter separate:
 |---|---|---|
 | Provider-neutral submit, status, completion, result, and job reference | `packages/media-generation` (name proposed) | Capability contract; no vendor SDK or credentials |
 | Vendor API invocation and capability declaration | `packages/media-generation-elevenlabs` (name proposed) | First provider adapter; depends on the contract |
-| Callback ingress, signature verification, workspace/take binding | Miadi host integration, location undecided | Host owns routing and episode persistence |
+| Callback ingress, signature verification, workspace/take binding | `lib/media-generation.ts` behind `POST /api/media-generation/jobs`, `GET /api/media-generation/jobs/<id>` and `POST /api/media-generation/elevenlabs/webhook` | Host owns routing and episode persistence: the job at `media-generation/jobs/<job_id>.json` in the vessel, the take at `captures/<tlid>/capture.json` with its media beside it and out of git |
 | Segment prompts, workspace state, and musical desires | Episode workspace specification from jgwill/Miadi#1033 | This capability consumes a segment prompt; it does not own the workspace |
 
 These are proposed package boundaries, not instructions to create packages in
