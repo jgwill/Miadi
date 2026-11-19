@@ -4,6 +4,7 @@
 
 - `skills/miadi-factory-mail/scripts/answer_invitation.py` (2026-11-18): the factory answers an invitation by iCalendar REPLY, for its own attendee line, to an authenticated organizer, on a person's word. First use: it accepted factory mail uid 128 for Guillaume's talking circle of 19 November, and the organizer's event showed it accepted at 18:12:57 UTC.
 - Verified 2026-11-18: the mail credential reads the factory's own Google Calendar over CalDAV (`www.google.com/calendar/dav/miadi@jgwill.com/events/`, 207). Thursday's event is there, accepted.
+- `skills/miadi-factory-mail/scripts/read_calendar.py` (2026-11-19): the factory lists the events of its own calendar over CalDAV, read-only (it sends only `REPORT`), with the factory's answer and the relation lines of section 1, never the description's text. `--state FILE` reports what was added, changed or removed since the last run over the same window. `test_read_calendar.py` (9 tests, no network) covers folded lines, escapes, a quoted parameter holding a colon, all-day and repeating events, one occurrence, a failed part, the change detection, and that the script can only read. Read back on 2026-11-19 at 14:30 UTC: one event in the next 14 days, Thursday's talking circle, factory `ACCEPTED`, 4 attendees.
 
 ## What moves without Guillaume, and what waits on him
 
@@ -34,6 +35,7 @@ Read on 2026-11-19 at 14:28 UTC by a branch of the factory mail seat (`ep548-261
 ## What is not yet
 
 - Writing an event over CalDAV, and whether Google then invites its attendees.
+- Comparing across a moving window: `--state` compares only runs over the same `--from`/`--to`. A producer that runs daily uses a fixed window today.
 - Guillaume's approval of `SPEC.md`, and his choices CD1 to CD6.
 - The invitation field on `mail.received` (`@miadi/hooks-core`).
 - The planned meeting on a ceremony, upstream in jgwill/medicine-wheel.

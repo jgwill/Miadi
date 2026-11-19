@@ -50,6 +50,15 @@ To answer a calendar invitation that arrived for the factory, dry run first. It 
 /usr/bin/python3 -I skills/miadi-factory-mail/scripts/answer_invitation.py --uid <uid> --accept
 ```
 
+To see what is in the factory's own calendar, read-only: the same credential opens it over CalDAV (`rispecs/factory-calendar/01-current-reality.md`). `read_calendar.py` sends only `REPORT` and prints one line per event, with its UID, SEQUENCE, times, organizer, the factory's own answer and the relation lines of the spec (`Ceremony:`, `Circle:`, `Episode:`, `Closing:`), never the description's text. `--state FILE` says what was ADDED, CHANGED or REMOVED since the last run that used the same window, and the first run keeps a snapshot without reporting. Writing an event and sending invitations are not in it: they wait on Guillaume (CD2, D14 in `rispecs/factory-calendar/STATUS.md`). Never answer or read for the factory through the claude.ai calendar connector (it acts as Ava) or `gws` (it acts as Guillaume).
+
+```bash
+/usr/bin/python3 -I skills/miadi-factory-mail/scripts/read_calendar.py                 # the next 14 days
+/usr/bin/python3 -I skills/miadi-factory-mail/scripts/read_calendar.py --from 2026-11-19 --to 2026-12-01 --json
+/usr/bin/python3 -I skills/miadi-factory-mail/scripts/read_calendar.py --from 2026-11-01 --to 2027-01-01 --state "$STATE_DIR/factory-calendar.json"
+/usr/bin/python3 -I skills/miadi-factory-mail/scripts/test_read_calendar.py            # no network
+```
+
 ## The mailbox as a service: `mail.received` (jgwill/Miadi#1024)
 
 No seat has to watch the mailbox. The user service `miadi-mail-events` runs `scripts/mail_events.mjs`, which runs `watch_mail.py --json --self-inbox` and records each arriving email as one `mail.received` fact in the event ledger (`/srv/miadi/events/ledger/ledger.jsonl`), then hands it to the inbox of each subscriber. The fact holds the sender, the subject, the Message-ID, In-Reply-To, References, the mailbox's thread id, the attachment names and the sender check (`authentication`, since `@miadi/hooks-core` 0.6.2). It never holds the body. A reception that should act only for a verified sender adds `{ "path": "authentication.authenticated", "equals": true }` to its `where`. The service keeps the last UID it handed over, so a restart misses nothing.
