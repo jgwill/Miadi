@@ -125,6 +125,36 @@ Guillaume, commenting on the page "Mail presence loop", 2026-11-20: "if we want 
 - **T3. Prompts.** Every text the seat and the observer send to a model becomes a versioned prompt with variables in the ceremony domain's prompt store (`CEREMONY_LANGFUSE_*`): the reply draft, the decision model's Jev questions, the observer's pass and the attention artifact. Its folder follows the outcome of the Q1 folder question (`miadi/` with one folder per area was proposed). A ruling that revises a prompt makes a new version with `set_by`, so prompts evolve by rulings like bars do.
 - **T4. A new factory.** These prompts form a set that a plugin can install. On a host whose ceremony prompt store is not set up, the plugin guides the person to create it, then uploads the set, so a new factory starts with an agent able to keep its mail. This is kept for later, in jgwill/miadi-orchestration-kit, where plugins live.
 
+## 8. Cycles on the wheel
+
+Guillaume, commenting on H4, 2026-11-20:
+- On the bias: "I didn't imply or obsess. It's just inherent to the bias of Western culture that the large language model is going to be obsessed by achieving unclear results."
+- On cycles: "we would really need to actually talk about the cycles that we go through, because basically we can evaluate from one cycle to the other what is the cost, and if we are getting better and better using, for instance making kin with the machine as implied within miadi-chronicle://564 which basically is another way to say we want to achieve mastery of this new class of model".
+
+**The unit of evaluation is a cycle.** It is not one closed task. The wheel already has the record: `MedicineWheelCycle` in `@medicine-wheel/ontology-core`, with:
+- `id`, `research_question`, `start_date`, `current_direction`;
+- `beats`, `ceremonies_conducted`, `relations_mapped`, `wilson_alignment`, `ocap_compliant`.
+
+A beat carries `cycle_id`. Miadi neither draws a cycle nor ties one to an episode (checked 2026-11-20).
+
+**What a cycle of a deciding system holds**, the mail presence first:
+- **Who takes part:** the seat, the observer, the small judgment model, the persons of each profile, and the other agents brought in as the cycles go on.
+- **Its question:** for example, "which correspondence can the mail seat answer without a person?".
+- **Its beats:** the asks raised, the rulings given, the moves to cheaper means, and the turns in ceremonies (section 7, T2).
+- **Its north:** what the cycle cost (models and tokens, read from the traces), what moved (bars, rules, delegation entries), what was learned, and what stays unknown, named as unknown.
+
+**Cycle against cycle.** The cycles are compared on:
+- the cost per kind of decision;
+- the share of decisions made by each means (large model, judgment, rule, delegation);
+- the asks answered and those still waiting;
+- how often the rulings agreed with the model.
+
+That comparison is how the factory sees whether it is getting better with the new class of models. Episode 564 (miadi-chronicle://564) calls this making kin with the machine. The foundation checks the source the phrase recalls: Lewis, Arista, Pechawis and Kite (2018), "Making Kin with the Machines".
+
+**The bias is named, not fought.** A model's pull toward closure and clear results is known. A cycle is not judged by whether it closed, but by what grew in it and what it learned. Much of this work is unknown, and the north of a cycle says so.
+
+**Not decided (AD6):** whether a cycle is drawn in Miadi and tied to an episode. Two options: a `cycles:` list in `episode.yaml`, or a cycle's id on the episode's ceremonies. Either way the link is a request to jgwill/medicine-wheel first, by the upstream delivery skill.
+
 ## Creative advancement scenarios
 
 **Creative Advancement Scenario**: A correspondent the mail seat has no delegation for
@@ -169,3 +199,4 @@ Guillaume, commenting on the page "Mail presence loop", 2026-11-20: "if we want 
 - **AD3.** The calibration rule: the UI gate's (twenty rulings, 95%) as the factory's default, or one rule per system.
 - **AD4.** Which systems publish their model first. This is also jgwill/smcraft#33 Q4, and Episode 564's open attention item.
 - **AD5.** The observer: its two hours, and the first systems it reads (the recommendation is the mail seat and Episode Attention).
+- **AD6.** Cycles: whether a cycle (`MedicineWheelCycle`) is drawn in Miadi and tied to an episode, and how. The link goes to jgwill/medicine-wheel first.
