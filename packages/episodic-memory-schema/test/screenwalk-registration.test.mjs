@@ -12,6 +12,9 @@ import {
   reviseOpenRound,
   RegistrationError,
   safeTitleProblems,
+  aspectsRepeatSegments,
+  storeTranscript,
+  uncheckedCount,
   toScreenwalkRegistration,
   verificationSummary,
   verifyKnowledge,
@@ -161,4 +164,27 @@ test("clocks and safe titles", () => {
   assert.deepEqual(safeTitleProblems("screenwalk-2611200743-CanAIAlignWithIndigenousScience", "2611200743-001"), [])
   assert.equal(safeTitleProblems("screenwalk-2611200743", "2611200743-001").length, 1)
   assert.equal(safeTitleProblems("screenwalk-2611199999-x", "2611200743-001").length, 1)
+})
+
+test("a stored transcript names its file, its source and who stored it, and the brief says so", () => {
+  assert.throws(() => storeTranscript(first(), { file: "elsewhere.txt", source: "YouTube captions", by: "Guillaume", at }), (e) => e.code === "invalid")
+  assert.throws(() => storeTranscript(first(), { file: "captures/screenwalk-2611200743-001/transcript-261120.txt", source: " ", by: "Guillaume", at }), (e) => e.code === "invalid")
+  const r = storeTranscript(first(), { file: "captures/screenwalk-2611200743-001/transcript-261120.txt", source: "YouTube captions", by: "Guillaume", at, expectedRevision: 1 })
+  assert.equal(r.knowledge.transcript.state, "stored")
+  assert.equal(r.knowledge.transcript.by, "Guillaume")
+  assert.equal(toScreenwalkRegistration(JSON.parse(JSON.stringify(r))).knowledge.transcript.file, "captures/screenwalk-2611200743-001/transcript-261120.txt")
+  assert.match(registrationBrief(r), /Transcript: stored \(YouTube captions\), in captures\/screenwalk-2611200743-001\/transcript-261120.txt/)
+})
+
+test("aspects that repeat the segments are counted once", () => {
+  const r = first({
+    knowledge: {
+      segments: [{ start: "0:00", end: "8:02", label: "Intro", verification: "unverified" }],
+      aspects: [{ aspect: "Intro", ranges: [{ start: "0:00", end: "8:02" }], verification: "unverified" }],
+      sources: [{ citation: "Wilson (2008)", verification: "unverified" }],
+    },
+  })
+  assert.equal(aspectsRepeatSegments(r), true)
+  assert.equal(uncheckedCount(r), 2)
+  assert.match(registrationBrief(r), /The aspects treated are the segments above, one each/)
 })

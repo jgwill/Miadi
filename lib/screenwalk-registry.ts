@@ -28,7 +28,9 @@ import {
   SCREENWALK_REGISTRATION_FILE,
   SCREENWALK_TESTIMONY_FOLDER,
   approvedNames,
+  aspectsRepeatSegments,
   isRegistrationId,
+  uncheckedCount,
   toScreenwalkRegistration,
   type RegistrationActor,
   type ScreenwalkRegistration,
@@ -226,6 +228,33 @@ export function storeTestimony(
   }
 }
 
+export const MAX_TRANSCRIPT_CHARS = 400_000
+
+/** Store a transcript's text as `captures/screenwalk-<id>/transcript-<stamp>.txt`; the record is the caller's to update. */
+export function storeTranscriptText(found: Pick<FoundRegistration, "episodeDir" | "record">, textIn: string, at: Date): string {
+  const text = textIn.replace(/\r\n?/g, "\n").trim()
+  if (!text) throw new RegistrationError("invalid", "The transcript is empty.")
+  if (text.length > MAX_TRANSCRIPT_CHARS) throw new RegistrationError("invalid", "A transcript kept here is 400,000 characters at most.")
+  const relative = `captures/screenwalk-${found.record.screenwalk}/transcript-${stampOf(at)}.txt`
+  const file = path.join(found.episodeDir, relative)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, `${text}\n`, { flag: "wx" })
+  return relative
+}
+
+/** The current transcript's text, or null when none is stored or its file is missing. */
+export function readTranscriptText(found: Pick<FoundRegistration, "episodeDir" | "record">): string | null {
+  const relative = found.record.knowledge.transcript.file
+  if (!relative) return null
+  const file = path.resolve(found.episodeDir, relative)
+  if (!file.startsWith(path.join(found.episodeDir, "captures") + path.sep)) return null
+  try {
+    return fs.readFileSync(file, "utf8")
+  } catch {
+    return null
+  }
+}
+
 export type Landing = { state: "landed" | "committed"; sha?: string } | { state: "written"; observed: string } | { state: "owed"; observed: string }
 
 /** Commit (and push, by default) the files a change wrote, by path. Never throws: a landing that failed is owed. */
@@ -301,7 +330,8 @@ export function registrationSummary(found: FoundRegistration, rights: RegistryRi
   const r = found.record
   const last = r.rounds[r.rounds.length - 1]
   const approved = approvedNames(r)
-  const knowledge = [...r.knowledge.segments, ...r.knowledge.aspects, ...r.knowledge.sources, ...r.knowledge.questions]
+  // Aspects that repeat the segments are counted once, as segments (Iggy's walk, finding 14).
+  const knowledge = [...r.knowledge.segments, ...(aspectsRepeatSegments(r) ? [] : r.knowledge.aspects), ...r.knowledge.sources, ...r.knowledge.questions]
   return {
     screenwalk: r.screenwalk,
     reference: r.reference,
@@ -320,7 +350,7 @@ export function registrationSummary(found: FoundRegistration, rights: RegistryRi
       sources: r.knowledge.sources.length,
       questions: r.knowledge.questions.length,
       testimonies: r.testimonies.length,
-      unverified: knowledge.filter((x) => x.verification !== "verified").length,
+      unverified: uncheckedCount(r),
       knowledge: knowledge.length,
     },
     rights: { steward: rights.steward, reviewer: rights.reviewer },

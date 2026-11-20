@@ -1,33 +1,73 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowUpRight, Clapperboard, Inbox } from "lucide-react"
+import { ArrowUpRight, Clapperboard, Inbox, Search } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
 import { globalRights, listRegistrations, registrationSummary, rightsFor } from "@/lib/screenwalk-registry"
-import { REGISTRATION_STATUS_LABEL, type RegistrationStatus } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
-import { BODY, episodeAddress, FACTS, ICON, registrationHref, RegistryShell, ROW, ROW_CLASS, SECTION, SectionTitle, StatusGlyph } from "./components"
+import { REGISTRATION_STATUS_LABEL, isRegistrationStatus, type RegistrationStatus } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
+import { BODY, day, episodeAddress, FACTS, ICON, registrationHref, RegistryShell, ROW, ROW_CLASS, SECTION, SectionTitle, StatusGlyph } from "./components"
 
 export const metadata: Metadata = { title: pageTitle("Screenwalks") }
 export const dynamic = "force-dynamic"
 
 /** The order the dashboard shows states in: what waits for a person first. */
 const ORDER: RegistrationStatus[] = ["needs_review", "rejected", "proposed", "approved_with_changes", "approved"]
+/** What each state means, said where a reviewer filters by it (Iggy's walk, finding 3). */
+const STATE_MEANS: Record<RegistrationStatus, string> = {
+  needs_review: "names proposed and waiting for a person's decision",
+  rejected: "a person rejected the names; a new proposal is owed",
+  proposed: "an agent is still writing the names",
+  approved_with_changes: "a person approved the names after changing some",
+  approved: "a person approved the names as proposed",
+}
+
+const PILL = (on: boolean) => ({
+  alignItems: "center",
+  border: `1px solid ${on ? PALETTE.accent : PALETTE.border}`,
+  borderRadius: 999,
+  color: PALETTE.text,
+  display: "inline-flex",
+  fontSize: 13,
+  gap: 6,
+  minHeight: 34,
+  padding: "2px 12px",
+  textDecoration: "none",
+})
+
+/** A labelled fact on a row: the label faint, the value dim. */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <span>
+      {label} <span style={{ color: PALETTE.textDim }}>{children}</span>
+    </span>
+  )
+}
 
 /**
  * The screenwalk registry: every uploaded screenwalk registered in the chronicle, with the names proposed for it
  * and where they stand, for the people who approve them. jgwill/Miadi#1016.
  */
-export default async function ScreenwalksPage() {
+export default async function ScreenwalksPage({ searchParams }: { searchParams: Promise<{ q?: string | string[]; status?: string | string[] }> }) {
+  const query = await searchParams
+  const q = typeof query.q === "string" ? query.q.trim().slice(0, 120) : ""
+  const status = typeof query.status === "string" && isRegistrationStatus(query.status) ? query.status : null
   const identity = await currentIdentity()
   if (!identity) redirect(signInHref("/screenwalks"))
   const rights = await globalRights(identity)
-  const rows = listRegistrations()
+  const all = listRegistrations()
     .map((found) => registrationSummary(found, rightsFor(rights, found.episodeFolder)))
     .filter((r) => r.rights.steward || r.rights.reviewer)
-  const groups = ORDER.map((status) => ({ status, rows: rows.filter((r) => r.status === status) })).filter((g) => g.rows.length)
+  const words = q.toLowerCase()
+  const matching = all.filter((r) => !words || [r.screenwalk, r.current.safe_title, r.current.title, r.video.uploaded_title, r.episode].some((x) => x?.toLowerCase().includes(words)))
+  const rows = matching.filter((r) => !status || r.status === status)
+  const groups = ORDER.map((s) => ({ status: s, rows: rows.filter((r) => r.status === s) })).filter((g) => g.rows.length)
+  const href = (s: RegistrationStatus | null) => {
+    const params = [s ? `status=${s}` : "", q ? `q=${encodeURIComponent(q)}` : ""].filter(Boolean).join("&")
+    return `/screenwalks${params ? `?${params}` : ""}`
+  }
 
   return (
     <RegistryShell>
@@ -35,20 +75,63 @@ export default async function ScreenwalksPage() {
         <Clapperboard aria-hidden size={24} strokeWidth={1.8} style={ICON} />
         Screenwalks
       </h1>
-      <p style={{ ...BODY, fontSize: 15, margin: "0 0 12px" }}>
-        A screenwalk is uploaded with only its stamp as a title. An agent registers it here with a proposed safe title, title and description, and what it found in the video. A person approves them, approves them with changes, or rejects them so they are proposed again.
+      <p style={{ ...BODY, fontSize: 15, margin: "0 0 8px" }}>
+        A screenwalk is uploaded to YouTube with only its stamp as a name. An agent registers it here with three proposed names and with what it found in the video, and a person decides on the names.
       </p>
-      <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 20px" }}>
-        <span>{rows.length === 1 ? "1 registration" : `${rows.length} registrations`}</span>
-        <span>{rights.reviewer ? "you may decide on every one" : rights.facilitates.size ? "you decide on those of the episodes you facilitate" : rights.steward ? "you register and propose" : "you may read"}</span>
+      <ul style={{ ...BODY, display: "grid", gap: 4, margin: "0 0 10px", paddingLeft: 18 }}>
+        <li>
+          <span style={{ color: PALETTE.text }}>Safe title</span>: the file-safe name, used for the video file, for search and in the factory&apos;s records, for example{" "}
+          <span style={{ fontFamily: FONT_MONO, fontSize: 13, overflowWrap: "anywhere" }}>screenwalk-2611200743-CanAIAlignWithIndigenousScience</span>.
+        </li>
+        <li>
+          <span style={{ color: PALETTE.text }}>Title</span>: what viewers read on YouTube.
+        </li>
+        <li>
+          <span style={{ color: PALETTE.text }}>Description</span>: what viewers read under the video.
+        </li>
+      </ul>
+      <p style={{ ...BODY, fontSize: 13, margin: "0 0 16px" }}>Approving writes the safe title and the title to the screenwalk&apos;s record in its episode. Nothing here writes to YouTube.</p>
+
+      <form action="/screenwalks" method="get" role="search" style={{ alignItems: "center", display: "flex", gap: 8, margin: "0 0 10px" }}>
+        {status && <input type="hidden" name="status" value={status} />}
+        <label style={{ flex: "1 1 auto", minWidth: 0 }}>
+          <span className="sr-only">Search by name, stamp or episode</span>
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="Search by name, stamp or episode"
+            style={{ background: "transparent", border: `1px solid ${PALETTE.muted2}`, borderRadius: 8, boxSizing: "border-box", color: PALETTE.text, fontSize: 14, minHeight: 40, padding: "6px 10px", width: "100%" }}
+          />
+        </label>
+        <button type="submit" className="miadi-press" style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 8, color: PALETTE.text, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 40, outlineColor: PALETTE.accent, padding: "6px 12px" }}>
+          <Search aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+          Search
+        </button>
+      </form>
+      <nav aria-label="Show registrations by state" style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "0 0 6px" }}>
+        <Link href={href(null)} className="miadi-press" aria-current={!status ? "page" : undefined} style={PILL(!status)}>
+          every state <span style={{ color: PALETTE.textDim, fontFamily: FONT_MONO }}>{matching.length}</span>
+        </Link>
+        {ORDER.map((s) => (
+          <Link key={s} href={href(s)} className="miadi-press" aria-current={status === s ? "page" : undefined} title={STATE_MEANS[s]} style={PILL(status === s)}>
+            <StatusGlyph status={s} size={14} words={false} />
+            {REGISTRATION_STATUS_LABEL[s]}
+            <span style={{ color: PALETTE.textDim, fontFamily: FONT_MONO }}>{matching.filter((r) => r.status === s).length}</span>
+          </Link>
+        ))}
+      </nav>
+      <p style={{ ...BODY, fontSize: 13, margin: "0 0 18px" }}>
+        {status ? `${REGISTRATION_STATUS_LABEL[status]}: ${STATE_MEANS[status]}.` : `Every state, with how many registrations are in it. ${ORDER.map((s) => `${REGISTRATION_STATUS_LABEL[s]}: ${STATE_MEANS[s]}`).join(". ")}.`}
       </p>
 
       {!rows.length && (
         <p style={{ ...BODY, alignItems: "center", display: "flex", gap: 8 }}>
           <Inbox aria-hidden size={16} strokeWidth={1.9} style={ICON} />
-          {rights.steward || rights.reviewer || rights.facilitates.size
-            ? "No screenwalk is registered yet."
-            : "Screenwalk registrations are seen by their stewards and reviewers, and by the facilitators of their episode's circles."}
+          {all.length
+            ? "No registration matches."
+            : rights.steward || rights.reviewer || rights.facilitates.size
+              ? "No screenwalk is registered yet."
+              : "Screenwalk registrations are seen by their stewards and reviewers, and by the facilitators of their episode's circles. An admin gives “Review screenwalk names” on /admin."}
         </p>
       )}
 
@@ -67,20 +150,23 @@ export default async function ScreenwalksPage() {
                     style={{ ...ROW, alignItems: "flex-start", color: PALETTE.text, flexDirection: "column", gap: 4, padding: "8px 10px", textDecoration: "none", width: "100%" }}
                   >
                     <span style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0, width: "100%" }}>
-                      <span style={{ alignSelf: "flex-start", display: "inline-flex", paddingTop: 2 }}><StatusGlyph status={r.status} words={false} /></span>
+                      <span style={{ alignSelf: "flex-start", display: "inline-flex", paddingTop: 2 }}>
+                        <StatusGlyph status={r.status} words={false} />
+                      </span>
                       <span title={name} style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflowWrap: "anywhere" }}>
                         {name}
                       </span>
                       <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
                     </span>
                     <span className="miadi-facts" style={FACTS}>
-                      <span>{r.screenwalk}</span>
-                      <span>round {r.round}</span>
-                      <span>{episodeAddress(r.episode_number, r.episode)}</span>
-                      {r.video.duration && <span>{r.video.duration}</span>}
-                      <span>transcript {r.transcript}</span>
-                      {r.counts.unverified > 0 && <span>{r.counts.unverified} unverified</span>}
-                      {r.counts.testimonies > 0 && <span>{r.counts.testimonies === 1 ? "1 recording" : `${r.counts.testimonies} recordings`}</span>}
+                      <Fact label="stamp">{r.screenwalk}</Fact>
+                      <Fact label="registered">{day(r.registered.at)}</Fact>
+                      <Fact label="round">{r.round}</Fact>
+                      <Fact label="kept by">{episodeAddress(r.episode_number, r.episode)}</Fact>
+                      {r.video.duration && <Fact label="video length">{r.video.duration}</Fact>}
+                      <Fact label="transcript">{r.transcript === "stored" ? "stored" : "none yet"}</Fact>
+                      <Fact label="items not yet checked by a person">{r.counts.unverified}</Fact>
+                      {r.counts.testimonies > 0 && <Fact label="recordings">{r.counts.testimonies}</Fact>}
                     </span>
                   </Link>
                 </li>

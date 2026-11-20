@@ -81,8 +81,9 @@ function Confirm({ busy, disabled, icon, children, onClick }: { busy: boolean; d
 
 function CloseUnfold({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="miadi-press" aria-label={label} title={label} style={{ ...button(false), justifyContent: "center", padding: 0, width: 40 }}>
+    <button type="button" onClick={onClick} className="miadi-press" aria-label={label} title={label} style={{ ...button(false), outlineColor: PALETTE.accent }}>
       <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+      Close
     </button>
   )
 }
@@ -117,7 +118,19 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
   const emptied = (["safe_title", "title", "description"] as const).filter((f) => (proposal[f] ?? "").trim() !== "" && (names[f] ?? "").trim() === "")
   // A recording being made, or made and not yet kept or discarded, holds the confirm: deciding would throw it away.
   const [pending, setPending] = useState(false)
-  const ready = !pending && (open === "approve" || (open === "changes" && changed.length > 0) || (open === "reject" && (note.trim() !== "" || attached.length > 0)))
+  // Approving is the act with no undo here: the person ticks that they read the names before the confirm opens.
+  const [read, setRead] = useState(false)
+  const ready = !pending && ((open === "approve" && read) || (open === "changes" && changed.length > 0 && read) || (open === "reject" && (note.trim() !== "" || attached.length > 0)))
+  // What the confirm waits for, said beside it (Iggy's walk, finding 9).
+  const waitsFor = pending
+    ? null
+    : open === "changes" && changed.length === 0
+      ? "Change at least one field above to approve with changes."
+      : (open === "approve" || open === "changes") && !read
+        ? "Tick that you read the names to open the confirm."
+        : open === "reject" && !ready
+          ? "Write or record what to change to open the confirm."
+          : null
 
   async function decide() {
     if (!open) return
@@ -143,7 +156,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
     <label style={LABEL}>
       {label}
       {rows ? (
-        <textarea value={names[f] ?? ""} rows={rows} onChange={(e) => setNames({ ...names, [f]: e.target.value })} style={{ ...field, fontFamily: "inherit", resize: "vertical" }} />
+        <textarea ref={(el) => { if (el && !el.dataset.opened) { el.scrollTop = 0; el.setSelectionRange(0, 0); el.dataset.opened = "1" } }} value={names[f] ?? ""} rows={rows} onChange={(e) => setNames({ ...names, [f]: e.target.value })} style={{ ...field, fontFamily: "inherit", resize: "vertical" }} />
       ) : (
         <input value={names[f] ?? ""} onChange={(e) => setNames({ ...names, [f]: e.target.value })} style={{ ...field, fontFamily: f === "safe_title" ? FONT_MONO : "inherit" }} />
       )}
@@ -152,6 +165,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
 
   return (
     <div style={{ marginTop: 12 }}>
+      <p style={{ color: PALETTE.textDim, fontSize: 13, lineHeight: 1.5, margin: "0 0 8px" }}>Each button first shows what it will do. Nothing is written until you confirm inside it.</p>
       <div role="group" aria-label="Decide on these names" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {ACTS.map(({ act, label, Icon }) => (
           <button
@@ -164,6 +178,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
               // Closing would unmount the recorder and drop a take not kept: the warning below says what to do instead.
               if (open === act && pending) return
               setError(null)
+              setRead(false)
               setOpen(open === act ? null : act)
             }}
             style={{ ...button(false), borderColor: open === act ? PALETTE.accent : PALETTE.border, justifyContent: "center", lineHeight: 1.25, textAlign: "center" }}
@@ -181,6 +196,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
               <>
                 <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Round {round}&apos;s names become this screenwalk&apos;s names, as proposed. The safe title and title are written to its record in the episode.</PlanLine>
                 <PlanLine icon={<FileClock aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Your name and the time are kept with the decision, and the change is committed to the chronicle.</PlanLine>
+                <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>There is no undo on this page. To change approved names later, a steward proposes them again as a new round, which waits for a decision like this one.</PlanLine>
               </>
             )}
             {open === "changes" && (
@@ -200,6 +216,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
               <>
                 <PlanLine icon={<CircleSlash aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>Round {round} closes as rejected and stays in the history of this registration.</PlanLine>
                 <PlanLine icon={<RotateCcw aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>The names go back to be proposed again, as round {round + 1} of the same registration. Your words or your recording tell the next proposal what to change.</PlanLine>
+                <PlanLine icon={<FileClock aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Round {round + 1} appears on this page, and the list shows this registration under &quot;Rejected, waiting for a new proposal&quot; until it is proposed. Nobody is told automatically yet: the agent who proposes (Iggy) finds it in that list.</PlanLine>
                 {!ready && !pending && <PlanLine icon={<Keyboard aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Write what to change below, or record it, and the confirm opens.</PlanLine>}
               </>
             )}
@@ -209,7 +226,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
             <div style={{ display: "grid", gap: 8 }}>
               {name("safe_title", "Safe title")}
               {name("title", "Title")}
-              {name("description", "Description", 8)}
+              {name("description", "Description", 12)}
             </div>
           )}
           <label style={LABEL}>
@@ -229,6 +246,12 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
               ))}
             </fieldset>
           )}
+          {(open === "approve" || open === "changes") && (
+            <label style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 8, lineHeight: 1.5, minHeight: 34 }}>
+              <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} style={{ marginTop: 4 }} />
+              <span>I read the safe title, title and description{open === "changes" ? " with my changes" : " above"}, and I want them to become this screenwalk&apos;s names.</span>
+            </label>
+          )}
           <TestimonyRecorder id={id} revision={revision} round={round} inline disabled={busy} onPending={setPending} onKept={(kept) => setAttached((a) => (a.includes(kept) ? a : [...a, kept]))} />
           {pending && <Warning>Keep or discard your recording first. It lives only in this page until you keep it: deciding, or leaving the page in any way, the browser's Back included, loses it.</Warning>}
           {error && <Warning>{error}</Warning>}
@@ -237,6 +260,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
               {open === "approve" ? "Approve" : open === "changes" ? "Approve with changes" : "Reject"}
             </Confirm>
             <CloseUnfold label={pending ? "Close without deciding, and discard the recording not yet kept" : attached.length ? "Close without deciding; kept recordings stay with the registration" : "Close without deciding"} onClick={() => { setPending(false); setOpen(null) }} />
+            {waitsFor && <span style={{ color: PALETTE.textDim, fontSize: 13 }}>{waitsFor}</span>}
           </div>
         </div>
       )}
@@ -328,10 +352,18 @@ export function TestimonyRecorder({ id, revision, round, inline = false, disable
     setAsking(true)
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: which === "video" })
-    } catch {
+    } catch (err) {
       askingNow.current = false
-      if (mounted.current) setAsking(false)
-      if (mounted.current) setError(which === "video" ? "The camera or microphone was refused. Allow them for this site, or record audio only." : "The microphone was refused. Allow it for this site to record.")
+      if (!mounted.current) return
+      setAsking(false)
+      const name = err instanceof Error ? err.name : ""
+      setError(
+        name === "NotFoundError"
+          ? `No ${which === "video" ? "camera or microphone" : "microphone"} was found on this device.`
+          : name === "NotAllowedError"
+            ? `This browser refused the ${which === "video" ? "camera and microphone" : "microphone"}${" "}without recording. If no prompt appeared, the site's permission is set to block, or the browser blocks media for every site: allow it in the site settings, or write your words in the decision instead.`
+            : `The ${which === "video" ? "camera or microphone" : "microphone"} could not start (${name || "unknown error"}). Write your words in the decision instead.`,
+      )
       return
     }
     askingNow.current = false
@@ -445,8 +477,9 @@ export function TestimonyRecorder({ id, revision, round, inline = false, disable
               {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <Upload aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
               Keep
             </button>
-            <button type="button" className="miadi-press" onClick={discard} aria-label="Discard this recording" title="Discard this recording" style={{ ...button(false), justifyContent: "center", padding: 0, width: 40 }}>
+            <button type="button" className="miadi-press" onClick={discard} title="Discard this recording; nothing is kept" style={{ ...button(false), outlineColor: PALETTE.accent }}>
               <Trash2 aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+              Discard
             </button>
           </div>
         </div>

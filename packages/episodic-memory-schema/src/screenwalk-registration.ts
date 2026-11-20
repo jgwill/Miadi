@@ -196,8 +196,20 @@ export interface PromptUse {
   ran?: { by?: string; model?: string; at?: string; round?: number }
 }
 
+export interface RegistrationTranscript {
+  state: "absent" | "acquiring" | "stored"
+  /** Where the text comes from: YouTube captions, a model's transcription, typed by a person. */
+  source?: string
+  /** The whole text, a file in the screenwalk's folder: `captures/screenwalk-<id>/transcript-<stamp>.txt`. */
+  file?: string
+  /** Who stored it, and when. */
+  by?: string
+  at?: string
+  parts: TranscriptPart[]
+}
+
 export interface RegistrationKnowledge {
-  transcript: { state: "absent" | "acquiring" | "stored"; source?: string; parts: TranscriptPart[] }
+  transcript: RegistrationTranscript
   segments: Segment[]
   aspects: Aspect[]
   sources: SourceCited[]
@@ -446,8 +458,13 @@ function toKnowledge(raw: unknown): RegistrationKnowledge {
     const at = text(o.at, 20)
     observations.push({ kind, text: words, ...(at ? { at } : {}), ...toProvenance(o) })
   }
+  const transcript: RegistrationTranscript = { state: oneOf(["absent", "acquiring", "stored"] as const, t.state, parts.length ? "stored" : "absent"), parts }
+  for (const k of ["source", "file", "by", "at"] as const) {
+    const v = text(t[k], 500)
+    if (v) transcript[k] = v
+  }
   const knowledge: RegistrationKnowledge = {
-    transcript: { state: oneOf(["absent", "acquiring", "stored"] as const, t.state, parts.length ? "stored" : "absent"), ...(text(t.source) ? { source: text(t.source) } : {}), parts },
+    transcript,
     segments,
     aspects,
     sources,
@@ -776,6 +793,29 @@ export function addTestimony(record: ScreenwalkRegistration, testimony: Testimon
   return next(record, { testimonies: [...record.testimonies, testimony] })
 }
 
+/** Record a transcript a person stored in the screenwalk's folder. A later one replaces the earlier as the current text; the file of the earlier stays. */
+export function storeTranscript(
+  record: ScreenwalkRegistration,
+  input: { file: string; source: string; by: string; at: string; expectedRevision?: number },
+): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  if (!input.file.startsWith(`captures/screenwalk-${record.screenwalk}/transcript-`)) throw new RegistrationError("invalid", "A transcript is kept in the screenwalk's folder as transcript-<stamp>.txt.")
+  const source = text(input.source, 300)
+  if (!source) throw new RegistrationError("invalid", "Say where the transcript comes from: YouTube captions, a model's transcription, typed by a person.")
+  const transcript: RegistrationTranscript = { ...record.knowledge.transcript, state: "stored", source, file: input.file, by: input.by, at: input.at }
+  return next(record, { knowledge: { ...record.knowledge, transcript } })
+}
+
+/** True when the aspects are the segments word for word, with the same ranges: they say the same thing twice. */
+export function aspectsRepeatSegments(record: Pick<ScreenwalkRegistration, "knowledge">): boolean {
+  const { aspects, segments } = record.knowledge
+  return (
+    aspects.length > 0 &&
+    aspects.length === segments.length &&
+    aspects.every((a) => a.ranges.length === 1 && segments.some((s) => s.label === a.aspect && s.start === a.ranges[0].start && s.end === a.ranges[0].end))
+  )
+}
+
 /** Mark one item of knowledge as checked by a person against a transcript. */
 export function verifyKnowledge(
   record: ScreenwalkRegistration,
@@ -803,6 +843,13 @@ export function approvedNames(record: ScreenwalkRegistration): (NamesProposal & 
 }
 
 /** How much of the knowledge a person checked: per part, verified out of all. */
+/** How many items a person has not checked yet: aspects that repeat the segments are counted once, as segments. */
+export function uncheckedCount(record: ScreenwalkRegistration): number {
+  const k = record.knowledge
+  const items: Provenance[] = [...k.segments, ...(aspectsRepeatSegments(record) ? [] : k.aspects), ...k.sources, ...k.questions]
+  return items.filter((i) => i.verification !== "verified").length
+}
+
 export function verificationSummary(record: ScreenwalkRegistration): Record<"segments" | "aspects" | "sources" | "questions", { verified: number; total: number }> {
   const count = (items: Provenance[]) => ({ verified: items.filter((i) => i.verification === "verified").length, total: items.length })
   const k = record.knowledge
@@ -830,13 +877,14 @@ export function registrationBrief(record: ScreenwalkRegistration): string {
   ]
   if (current.safe_title) lines.push(`- Safe title: ${current.safe_title}`)
   if (current.title) lines.push(`- Title: ${current.title}`)
-  lines.push(`- Transcript: ${k.transcript.state}${k.transcript.source ? ` (${k.transcript.source})` : ""}. Items marked unverified come from a model that watched the video; check them against a transcript before quoting.`)
+  lines.push(`- Transcript: ${k.transcript.state}${k.transcript.source ? ` (${k.transcript.source})` : ""}${k.transcript.file ? `, in ${k.transcript.file}` : ""}. Items marked unverified come from a model that watched the video; check them against a transcript before quoting.`)
   if (current.description) lines.push("", "## Description", "", current.description)
   if (k.segments.length) {
     lines.push("", "## Segments")
     for (const s of k.segments) lines.push(`- ${s.start}–${s.end} ${s.label} (${mark(s)})`)
   }
-  if (k.aspects.length) {
+  if (k.aspects.length && aspectsRepeatSegments(record)) lines.push("", "The aspects treated are the segments above, one each.")
+  else if (k.aspects.length) {
     lines.push("", "## Aspects treated")
     for (const a of k.aspects) lines.push(`- ${a.aspect}: ${a.ranges.map((r) => `${r.start}–${r.end}`).join(", ") || "no timeframe"} (${mark(a)})`)
   }

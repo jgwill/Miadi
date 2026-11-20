@@ -4,11 +4,14 @@
 //   { action: "propose", expected_revision, proposal, basis?, submit?, agent? }     a new round (after a rejection, or to revise approved names)
 //   { action: "revise",  expected_revision, proposal?, submit? }                     the open round, before anyone decided it
 //   { action: "verify",  expected_revision, part, index, against }                  one item of knowledge checked against a transcript
+//   { action: "transcript", expected_revision, text, source }                       the video's transcript, stored in its folder
 //
-// Deciding is a person's, from the page under their own sign-in (`screenwalk_review`, a steward, or a facilitator
-// of a circle of the episode). Proposing, revising and verifying take `screenwalk_steward`; the writer token names
-// its agent in `agent`. Every change is landed in the chronicle. jgwill/Miadi#1016.
+// Deciding, verifying and storing a transcript are a person's, from the page under their own sign-in
+// (`screenwalk_review`, a steward, or a facilitator of a circle of the episode). Proposing and revising take
+// `screenwalk_steward`; the writer token names its agent in `agent`. Every change is landed in the chronicle.
+// jgwill/Miadi#1016.
 import { randomUUID } from "node:crypto"
+import path from "node:path"
 import { noStore, refusedAsNotThePage } from "@/app/explorer/lib/access"
 import { identityOf } from "@/lib/identity"
 import {
@@ -19,6 +22,7 @@ import {
   registrationSummary,
   registryRights,
   saveRegistration,
+  storeTranscriptText,
   syncScreenwalkRecord,
 } from "@/lib/screenwalk-registry"
 import {
@@ -27,6 +31,7 @@ import {
   proposeAgain,
   registrationBrief,
   reviseOpenRound,
+  storeTranscript,
   verifyKnowledge,
   type ScreenwalkRegistration,
 } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
@@ -66,6 +71,7 @@ export async function POST(request: Request, { params }: Context) {
 
   let next: ScreenwalkRegistration
   let subject: string
+  let transcriptFile: string | null = null
   try {
     switch (body.action) {
       case "decide": {
@@ -113,7 +119,7 @@ export async function POST(request: Request, { params }: Context) {
         break
       }
       case "verify": {
-        if (!rights.steward || !rights.person) return noStore({ error: "forbidden", message: "Marking knowledge as checked is a steward's, signed in as a person." }, 403)
+        if (!(rights.steward || rights.reviewer) || !rights.person) return noStore({ error: "forbidden", message: "Marking knowledge as checked is a steward's or a reviewer's, signed in as a person." }, 403)
         const part = PARTS.find((p) => p === body.part)
         const against = text(body.against)?.trim()
         if (!part || !Number.isInteger(body.index) || !against) return noStore({ error: "bad_request", message: "Name the part, the item's index and what it was checked against." }, 400)
@@ -121,12 +127,25 @@ export async function POST(request: Request, { params }: Context) {
         subject = `screenwalk ${next.screenwalk}: ${part} ${body.index} checked against ${against.slice(0, 60)} by ${identity.person.name}`
         break
       }
+      case "transcript": {
+        const notThePage = refusedAsNotThePage(request)
+        if (notThePage) return notThePage
+        if (!(rights.steward || rights.reviewer) || !rights.person) return noStore({ error: "forbidden", message: "Storing a transcript is a steward's or a reviewer's, signed in as a person." }, 403)
+        const source = text(body.source)?.trim() ?? ""
+        if (!source) return noStore({ error: "bad_request", message: "Say where the transcript comes from." }, 400)
+        if (found.record.revision !== expected) return noStore({ error: "conflict", message: `The registration changed since it was read: revision ${found.record.revision}, not ${expected}. Read it again.` }, 409)
+        const relative = storeTranscriptText(found, text(body.text) ?? "", new Date(at))
+        transcriptFile = path.join(found.episodeDir, relative)
+        next = storeTranscript(found.record, { file: relative, source: source.slice(0, 300), by: identity.person.name, at, expectedRevision: expected })
+        subject = `screenwalk ${next.screenwalk}: transcript stored by ${identity.person.name} (${source.slice(0, 60)})`
+        break
+      }
       default:
-        return noStore({ error: "bad_request", message: "Say what to do: decide, propose, revise or verify." }, 400)
+        return noStore({ error: "bad_request", message: "Say what to do: decide, propose, revise, verify or transcript." }, 400)
     }
     const file = saveRegistration(found.episodeDir, next, expected)
     const synced = syncScreenwalkRecord(found, next)
-    const landing = await landRegistration([file, ...(synced ? [synced] : [])], subject)
+    const landing = await landRegistration([file, ...(synced ? [synced] : []), ...(transcriptFile ? [transcriptFile] : [])], subject)
     return noStore({ registration: next, summary: registrationSummary({ ...found, record: next }, rights), landing })
   } catch (error) {
     return registrationErrorResponse(error)

@@ -7,11 +7,13 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookMarked,
+  CircleSlash,
   Clapperboard,
   FileText,
   Film,
   HelpCircle,
   History,
+  Info,
   Layers,
   ListOrdered,
   ListTodo,
@@ -27,17 +29,21 @@ import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { findRegistration, registryRights } from "@/lib/screenwalk-registry"
+import { findRegistration, readTranscriptText, registryRights } from "@/lib/screenwalk-registry"
 import {
   BLUE_STEPS,
+  aspectsRepeatSegments,
   approvedNames,
   openRound,
+  registrationBrief,
+  uncheckedCount,
   verificationSummary,
   type NamesProposal,
   type ProposalRound,
   type RegistrationDecision,
   type Testimony,
 } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
+import { currentScreenwalkQuestions, type ScreenwalkQuestionText } from "@/packages/llmops/src/screenwalk-questions"
 import {
   BODY,
   CARD,
@@ -59,29 +65,58 @@ import {
   VerificationGlyph,
 } from "../components"
 import { CopyAddress, DecisionPanel, ProposeAgain } from "./act"
+import { CopyText, SeekButton, TranscriptForm, VerifyItem, VideoPlayer } from "./media"
 
 export const metadata: Metadata = { title: pageTitle("Screenwalk registration") }
 export const dynamic = "force-dynamic"
 
 const FIELD_LABEL: Record<keyof NamesProposal, string> = { safe_title: "Safe title", title: "Title", description: "Description" }
+/** Where each name ends up, said under the names (Iggy's walk, findings 1 and 6). */
+const FIELD_GOES: Record<keyof NamesProposal, string> = {
+  safe_title: "The file-safe name: the video file's name, what the factory searches and the name its records use. Approving writes it to the screenwalk's record in the episode.",
+  title: "What viewers read on YouTube. Approving writes it to the screenwalk's record in the episode.",
+  description: "What viewers read under the video on YouTube, exactly as shown here. It stays in this registration.",
+}
 const DECISION_WORDS: Record<RegistrationDecision["decision"], string> = { approve: "approved it", approve_with_changes: "approved it with changes", reject: "rejected it" }
+/** The marks a platform puts on a video, in words. */
+const BADGE_WORDS: Record<string, string> = { "made-with-ai": "YouTube shows “Made with AI”: the uploader declared that AI tools made or changed part of it" }
 /** The name an actor gives, without what follows it in parentheses; the whole name stays in `title`. */
 const shortName = (name: string) => name.replace(/\s*\(.*$/, "") || name
 
 /** A list whose rows read left to right: the state glyph, then the item. One row shape for every list on the page. */
 const LIST = { display: "grid", gap: 6, gridTemplateColumns: "minmax(0, 1fr)", listStyle: "none", margin: 0, padding: 0 } as const
-const LINE = { alignItems: "baseline", display: "flex", gap: 8, minWidth: 0 } as const
+const LINE = { alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 } as const
 const TIME = { color: PALETTE.textDim, flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, minWidth: 88 } as const
-const WORDS = { color: PALETTE.text, flex: "1 1 auto", fontSize: 14, minWidth: 0, overflowWrap: "anywhere" } as const
+const WORDS = { color: PALETTE.text, flex: "1 1 180px", fontSize: 14, minWidth: 0, overflowWrap: "anywhere" } as const
 const GLYPH_CELL = { alignSelf: "flex-start", display: "inline-flex", flex: "0 0 auto", paddingTop: 2 } as const
+const NOTE = { ...BODY, alignItems: "flex-start", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6 } as const
 
 function Sub({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return <h3 style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 14, gap: 6, margin: "14px 0 6px" }}>{icon}{children}</h3>
+  return <h3 style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 14, gap: 6, margin: "16px 0 6px" }}>{icon}{children}</h3>
 }
 
-function Names({ names, changed }: { names: NamesProposal; changed?: NamesProposal }) {
+/** A short explanation under a heading: what the part is, in plain words. */
+function Explain({ children }: { children: ReactNode }) {
   return (
-    <dl style={{ display: "grid", gap: 10, margin: 0 }}>
+    <p style={{ ...NOTE, margin: "0 0 10px" }}>
+      <Info aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+      <span>{children}</span>
+    </p>
+  )
+}
+
+/** A labelled fact for a line of facts: the label faint, the value dim. */
+function Fact({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
+  return (
+    <span title={title}>
+      {label} <span style={{ color: PALETTE.textDim }}>{children}</span>
+    </span>
+  )
+}
+
+function Names({ names, changed, uploadedTitle }: { names: NamesProposal; changed?: NamesProposal; uploadedTitle: string }) {
+  return (
+    <dl style={{ display: "grid", gap: 12, margin: 0 }}>
       {(["safe_title", "title", "description"] as const).map((f) => {
         const value = names[f]
         return (
@@ -91,8 +126,9 @@ function Names({ names, changed }: { names: NamesProposal; changed?: NamesPropos
               {changed?.[f] !== undefined ? <span style={{ color: PALETTE.textDim, fontWeight: 500, letterSpacing: 0, textTransform: "none" }}> · changed by the person who approved</span> : null}
             </dt>
             <dd style={{ color: value ? PALETTE.text : PALETTE.faint, fontFamily: f === "safe_title" ? FONT_MONO : undefined, fontSize: f === "safe_title" ? 13 : 14, lineHeight: 1.55, margin: "2px 0 0", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
-              {value ?? "Not proposed"}
+              {value ?? (f === "title" ? `None proposed. Approving as it is keeps the title the video was uploaded with, ${uploadedTitle}; give one with Approve with changes.` : "None proposed.")}
             </dd>
+            <dd style={{ color: PALETTE.faint, fontSize: 12, lineHeight: 1.45, margin: "2px 0 0" }}>{FIELD_GOES[f]}</dd>
           </div>
         )
       })}
@@ -109,16 +145,16 @@ function TestimonyPlayer({ id, t }: { id: string; t: Testimony }) {
           {t.kind === "video" ? <Video aria-hidden size={13} strokeWidth={1.9} style={ICON} /> : <Mic aria-hidden size={13} strokeWidth={1.9} style={ICON} />}
           {t.by.name}
         </span>
-        <span>round {t.round}</span>
-        <span>{day(t.at)}</span>
-        {t.seconds !== undefined && <span>{Math.floor(t.seconds / 60)}:{String(t.seconds % 60).padStart(2, "0")}</span>}
-        <span title={t.sha256}>sha256 {t.sha256.slice(0, 8)}</span>
+        <Fact label="round">{t.round}</Fact>
+        <Fact label="kept">{day(t.at)}</Fact>
+        {t.seconds !== undefined && (
+          <Fact label="length">
+            {Math.floor(t.seconds / 60)}:{String(t.seconds % 60).padStart(2, "0")}
+          </Fact>
+        )}
+        <Fact label="sha256" title={t.sha256}>{t.sha256.slice(0, 8)}</Fact>
       </span>
-      {t.kind === "video" ? (
-        <video controls preload="metadata" src={src} style={{ borderRadius: 8, maxHeight: 280, width: "100%" }} />
-      ) : (
-        <audio controls preload="metadata" src={src} style={{ width: "100%" }} />
-      )}
+      {t.kind === "video" ? <video controls preload="metadata" src={src} style={{ borderRadius: 8, maxHeight: 280, width: "100%" }} /> : <audio controls preload="metadata" src={src} style={{ width: "100%" }} />}
     </li>
   )
 }
@@ -129,6 +165,15 @@ function RoundGlyph({ round }: { round: ProposalRound }) {
   return <StatusGlyph status={round.state === "open" ? (round.submitted ? "needs_review" : "proposed") : round.state} label={label} />
 }
 
+/** The questions' words, from prompt management, or their built-in texts when it does not answer within a few seconds. */
+async function questionTexts(): Promise<Map<string, ScreenwalkQuestionText>> {
+  const timeout = new Promise<ScreenwalkQuestionText[]>((resolve) => setTimeout(() => resolve([]), 4000))
+  const read = currentScreenwalkQuestions().catch(() => [] as ScreenwalkQuestionText[])
+  const texts = await Promise.race([read, timeout])
+  if (texts.length) return new Map(texts.map((t) => [t.type, t]))
+  return new Map((await currentScreenwalkQuestions({ env: {} as NodeJS.ProcessEnv })).map((t) => [t.type, t]))
+}
+
 /** One screenwalk's registration: its names and where they stand, its rounds, what the video holds, and the acts a person may take. */
 export default async function ScreenwalkRegistrationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -137,7 +182,20 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
   const found = findRegistration(id)
   if (!found) notFound()
   const rights = await registryRights(identity, found.episodeFolder)
-  if (!rights.steward && !rights.reviewer) notFound()
+  if (!rights.steward && !rights.reviewer) {
+    // A person without the right is told why and how to get it, instead of a silent 404 (Iggy's walk, finding 21).
+    return (
+      <RegistryShell>
+        <h1 style={{ alignItems: "center", color: PALETTE.text, display: "flex", fontSize: 22, gap: 10, margin: "0 0 10px" }}>
+          <CircleSlash aria-hidden size={22} strokeWidth={1.8} style={{ ...ICON, color: SOUTH_INK }} />
+          Not open to you yet
+        </h1>
+        <p style={{ ...BODY, fontSize: 15 }}>
+          A screenwalk&apos;s registration is seen by the people who decide on its names: those given &quot;Review screenwalk names&quot; or &quot;Steward screenwalk registrations&quot;, and the facilitators of a circle opened for its episode. {identity.person.name}, you hold none of these. An admin gives them on /admin, one person at a time.
+        </p>
+      </RegistryShell>
+    )
+  }
   const r = found.record
   const open = openRound(r)
   const approved = approvedNames(r)
@@ -147,15 +205,20 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
   const changed = approved?.decision.changes
   const k = r.knowledge
   const v = verificationSummary(r)
-  // Aspects that are the segments word for word, with the same ranges, are said once (critic U5, 2026-11-20).
-  const aspectsAreSegments =
-    k.aspects.length === k.segments.length &&
-    k.aspects.every((a) => a.ranges.length === 1 && k.segments.some((s) => s.label === a.aspect && s.start === a.ranges[0].start && s.end === a.ranges[0].end))
+  const unchecked = uncheckedCount(r)
+  const aspectsAreSegments = aspectsRepeatSegments(r)
   const mine = r.testimonies.filter((t) => t.by.id === identity.person.id && t.round === (open?.round ?? -1))
+  const checker = rights.person && (rights.reviewer || rights.steward)
+  const transcript = readTranscriptText(found)
+  const transcriptStored = k.transcript.state === "stored" && transcript !== null
+  const questions = k.prompts.length ? await questionTexts() : new Map<string, ScreenwalkQuestionText>()
+  const brief = registrationBrief(r)
   // How the prompts were run, said once when every prompt was run the same way.
   const runs = new Set(k.prompts.map((p) => `${p.text_used}|${p.ran?.by ?? ""}|${p.ran?.model ?? ""}`))
   const runWords = (p: (typeof k.prompts)[number]) =>
-    p.text_used === "described" ? `Run by ${p.ran?.by ?? "an agent"}${p.ran?.model ? ` with ${p.ran.model}` : ""}. The run's own words were not kept, only what each prompt asked.` : "The runs used the prompts' words verbatim."
+    p.text_used === "described" ? `Run by ${p.ran?.by ?? "an agent"}${p.ran?.model ? ` with ${p.ran.model}` : ""}. The run's own words were not kept, only what each prompt asked; the words below are the prompt as it stands in prompt management.` : "The runs used the prompts' words verbatim."
+  const verify = (part: "segments" | "aspects" | "sources" | "questions", index: number, what: string, verified: boolean) =>
+    checker && !verified ? <VerifyItem id={r.screenwalk} revision={r.revision} part={part} index={index} what={what} transcriptStored={transcriptStored} /> : null
 
   return (
     <RegistryShell>
@@ -171,43 +234,51 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
       </h1>
       <p className="miadi-facts" style={{ ...FACTS, margin: "0 0 14px" }}>
         <StatusGlyph status={r.status} />
-        <span>round {last?.round ?? 0}</span>
-        <span>revision {r.revision}</span>
-        <span title={`${r.registered.by.name}${r.registered.by.seat ? `, ${r.registered.by.seat}` : ""}`}>
-          registered by {shortName(r.registered.by.name)} on {day(r.registered.at)}
-        </span>
+        <Fact label="round">{last?.round ?? 0}</Fact>
+        <Fact label="revision" title="Each change to this registration adds one; a decision names the revision it was made on.">{r.revision}</Fact>
+        <Fact label="registered by" title={`${r.registered.by.name}${r.registered.by.seat ? `, ${r.registered.by.seat}` : ""}`}>
+          {shortName(r.registered.by.name)} on {day(r.registered.at)}
+        </Fact>
       </p>
 
       <Link href={episodeHref(found.episodeNumber ?? null, found.episodeFolder)} className={`miadi-press ${ROW_CLASS}`} title={found.episodeFolder} style={{ ...ROW, color: PALETTE.text, marginBottom: 8, textDecoration: "none" }}>
         <Clapperboard aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>episode</span>
+        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>kept by episode</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{episodeAddress(found.episodeNumber, found.episodeFolder)}</span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
         </span>
       </Link>
-      <a href={r.video.url} target="_blank" rel="noreferrer" className={`miadi-press ${ROW_CLASS}`} title={`${r.video.uploaded_title} on YouTube`} style={{ ...ROW, color: PALETTE.text, textDecoration: "none" }}>
+      <a href={r.video.url} target="_blank" rel="noreferrer" className={`miadi-press ${ROW_CLASS}`} title={`Open ${r.video.uploaded_title} on YouTube, in a new tab`} style={{ ...ROW, color: PALETTE.text, textDecoration: "none" }}>
         <Film aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>video</span>
+        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>on YouTube</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.video.uploaded_title}</span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
         </span>
       </a>
       <p className="miadi-facts" style={{ ...FACTS, margin: "6px 0 0" }}>
-        {r.video.duration && <span>{r.video.duration}</span>}
-        {r.video.published_at && <span>published {r.video.published_at}</span>}
-        {r.video.badges?.map((b) => <span key={b}>{b}</span>)}
-        {r.video.captions && <span>captions {r.video.captions}</span>}
-        {r.video.uploaded_description === null && <span>no description on upload</span>}
+        {r.video.duration && <Fact label="length">{r.video.duration}</Fact>}
+        {r.video.published_at && <Fact label="published">{r.video.published_at}</Fact>}
+        {r.video.captions && <Fact label="captions on YouTube">{r.video.captions}</Fact>}
+        {r.video.uploaded_description === null && <Fact label="description on upload">none</Fact>}
       </p>
+      {r.video.badges?.map((b) => (
+        <p key={b} style={{ ...NOTE, marginTop: 6 }}>
+          <Info aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+          <span>{BADGE_WORDS[b] ?? `YouTube marks it ${b}.`}</span>
+        </p>
+      ))}
 
       <section style={SECTION} aria-label="Names">
         <SectionTitle icon={<ScrollText aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>
           {approved ? `Names, approved in round ${approved.round}` : open ? `Names proposed in round ${open.round}` : `Names of round ${last?.round ?? 0}, rejected`}
         </SectionTitle>
+        <Explain>
+          A screenwalk has three names. The safe title names its file and its records, the title is what viewers read on YouTube, and the description is what they read under the video. This page writes nothing to YouTube: putting approved names on the video is a separate step, done in YouTube Studio.
+        </Explain>
         <div style={CARD}>
-          <Names names={shown} changed={changed} />
+          <Names names={shown} changed={changed} uploadedTitle={r.video.uploaded_title} />
           {open && (
             <p style={{ ...BODY, color: PALETTE.faint, fontSize: 13, marginTop: 10 }}>
               Proposed by {shortName(open.by.name)} on {day(open.at)}. {open.submitted ? "It waits for a person's decision." : "It is still being written and is not yet submitted for review."}
@@ -236,6 +307,9 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
 
       <section style={SECTION} aria-label="Rounds">
         <SectionTitle icon={<History aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Rounds and decisions</SectionTitle>
+        <Explain>
+          A round is one proposal of the names. A person&apos;s decision closes it. A rejection opens the next round on this same registration, and every earlier round stays here with its decision.
+        </Explain>
         <ol style={{ ...LIST, gap: 8 }}>
           {[...r.rounds].reverse().map((round) => {
             const decisions = r.decisions.filter((d) => d.round === round.round)
@@ -243,9 +317,11 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
               <li key={round.round} style={{ ...CARD, display: "grid", gap: 6, minWidth: 0, padding: "10px 12px" }}>
                 <span className="miadi-facts" style={FACTS}>
                   <RoundGlyph round={round} />
-                  <span>round {round.round}</span>
-                  <span title={round.by.name}>{shortName(round.by.name)}</span>
-                  <span>{day(round.at)}</span>
+                  <Fact label="round">{round.round}</Fact>
+                  <Fact label="proposed by" title={round.by.name}>
+                    {shortName(round.by.name)}
+                  </Fact>
+                  <Fact label="on">{day(round.at)}</Fact>
                 </span>
                 {round.basis && <p style={{ ...BODY, fontSize: 13 }}>{round.basis}</p>}
                 {round.round !== shownRound && round.proposal.safe_title && round.proposal.safe_title !== shown.safe_title && (
@@ -293,62 +369,85 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
 
       <section style={SECTION} aria-label="What the video holds">
         <SectionTitle icon={<Layers aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>What the video holds</SectionTitle>
-        {k.transcript.state !== "stored" && (
-          <p role="note" style={{ ...BODY, alignItems: "flex-start", color: PALETTE.text, display: "flex", gap: 6, marginBottom: 10 }}>
-            <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
-            <span>No transcript is stored for this video. Every timeframe and attribution below was given by a model that watched it, and stays unverified until a steward checks it against a transcript, once one is stored, and marks it verified through the registry.</span>
-          </p>
+        <Explain>
+          What an agent found in the video by questioning a model that watched it. Each item stays unverified until a person checks it, against the transcript or by watching the part here, and marks it verified with the shield beside it.
+        </Explain>
+        <VideoPlayer url={r.video.url} title={r.video.uploaded_title} />
+
+        <Sub icon={<FileText aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Transcript</Sub>
+        {transcriptStored ? (
+          <details style={{ ...CARD, padding: "8px 12px" }}>
+            <summary className="miadi-press" style={{ color: PALETTE.accent, cursor: "pointer", fontSize: 14, minHeight: 34, paddingTop: 6 }}>
+              Read the transcript: {k.transcript.source}
+              {k.transcript.by ? `, stored by ${k.transcript.by}` : ""}
+              {k.transcript.at ? ` on ${day(k.transcript.at)}` : ""}
+            </summary>
+            <pre style={{ color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.5, margin: "8px 0 0", maxHeight: 420, overflow: "auto", whiteSpace: "pre-wrap" }}>{transcript}</pre>
+          </details>
+        ) : (
+          <>
+            <p role="note" style={{ ...BODY, alignItems: "flex-start", color: PALETTE.text, display: "flex", gap: 6 }}>
+              <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
+              <span>No transcript is stored for this video, and YouTube has no captions for it. Every timeframe and attribution below was given by a model that watched it.</span>
+            </p>
+            {checker && <TranscriptForm id={r.screenwalk} revision={r.revision} />}
+          </>
         )}
-        <p className="miadi-facts" style={{ ...FACTS, marginBottom: 10 }}>
-          <span>segments {v.segments.verified}/{v.segments.total} verified</span>
-          <span>aspects {v.aspects.verified}/{v.aspects.total}</span>
-          <span>sources {v.sources.verified}/{v.sources.total}</span>
-          <span>questions {v.questions.verified}/{v.questions.total}</span>
+
+        <p className="miadi-facts" style={{ ...FACTS, margin: "12px 0 0" }}>
+          <span style={{ color: PALETTE.textDim }}>checked by a person:</span>
+          <Fact label="segments">
+            {v.segments.verified} of {v.segments.total}
+          </Fact>
+          {!aspectsAreSegments && (
+            <Fact label="aspects">
+              {v.aspects.verified} of {v.aspects.total}
+            </Fact>
+          )}
+          <Fact label="sources">
+            {v.sources.verified} of {v.sources.total}
+          </Fact>
+          <Fact label="questions">
+            {v.questions.verified} of {v.questions.total}
+          </Fact>
+          <Fact label="not yet checked">{unchecked}</Fact>
         </p>
-        <a
-          href={`/api/screenwalks/registrations/${encodeURIComponent(r.screenwalk)}?format=brief`}
-          target="_blank"
-          rel="noreferrer"
-          className={`miadi-press ${ROW_CLASS}`}
-          style={{ ...ROW, color: PALETTE.text, textDecoration: "none" }}
-        >
-          <FileText aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-          <span style={{ color: PALETTE.textDim, fontSize: 13 }}>brief</span>
-          <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 14, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>What a model reads to work on this video</span>
-          <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
-            <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
-          </span>
-        </a>
 
         {k.segments.length > 0 && (
           <>
-            <Sub icon={<ListOrdered aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Segments</Sub>
+            <Sub icon={<ListOrdered aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Segments, in order</Sub>
             <ul style={LIST}>
-              {k.segments.map((s) => (
+              {k.segments.map((s, i) => (
                 <li key={`${s.start}-${s.label}`} style={LINE}>
-                  <span style={GLYPH_CELL}><VerificationGlyph verification={s.verification} by={s.verified?.by} /></span>
-                  <span style={TIME}>{s.start}–{s.end}</span>
+                  <span style={GLYPH_CELL}>
+                    <VerificationGlyph verification={s.verification} by={s.verified?.by} />
+                  </span>
+                  <SeekButton at={s.start} end={s.end} />
                   <span style={WORDS}>{s.label}</span>
+                  {verify("segments", i, `${s.start}–${s.end} ${s.label}`, s.verification === "verified")}
                 </li>
               ))}
             </ul>
           </>
         )}
         {k.aspects.length > 0 && aspectsAreSegments && (
-          <p style={{ ...BODY, alignItems: "center", display: "flex", fontSize: 13, gap: 6, marginTop: 8 }}>
-            <Sparkles aria-hidden size={15} strokeWidth={1.9} style={ICON} />
-            The {k.aspects.length} aspects recorded are these segments, one each, with the same timeframes.
+          <p style={{ ...NOTE, marginTop: 8 }}>
+            <Sparkles aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
+            The {k.aspects.length} aspects recorded are these segments, one each, with the same timeframes, so they are counted once.
           </p>
         )}
         {k.aspects.length > 0 && !aspectsAreSegments && (
           <>
             <Sub icon={<Sparkles aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Aspects treated</Sub>
             <ul style={LIST}>
-              {k.aspects.map((a) => (
+              {k.aspects.map((a, i) => (
                 <li key={a.aspect} style={LINE}>
-                  <span style={GLYPH_CELL}><VerificationGlyph verification={a.verification} by={a.verified?.by} /></span>
-                  <span style={TIME}>{a.ranges.map((x) => `${x.start}–${x.end}`).join(", ") || "no time"}</span>
+                  <span style={GLYPH_CELL}>
+                    <VerificationGlyph verification={a.verification} by={a.verified?.by} />
+                  </span>
+                  {a.ranges[0] ? <SeekButton at={a.ranges[0].start} end={a.ranges[0].end} /> : <span style={TIME}>no time</span>}
                   <span style={WORDS}>{a.aspect}</span>
+                  {verify("aspects", i, a.aspect, a.verification === "verified")}
                 </li>
               ))}
             </ul>
@@ -356,13 +455,16 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
         )}
         {k.sources.length > 0 && (
           <>
-            <Sub icon={<BookMarked aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Sources</Sub>
+            <Sub icon={<BookMarked aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Sources cited or named</Sub>
             <ul style={LIST}>
-              {k.sources.map((s) => (
+              {k.sources.map((s, i) => (
                 <li key={s.citation} style={LINE}>
-                  <span style={GLYPH_CELL}><VerificationGlyph verification={s.verification} by={s.verified?.by} /></span>
+                  <span style={GLYPH_CELL}>
+                    <VerificationGlyph verification={s.verification} by={s.verified?.by} />
+                  </span>
                   <span style={WORDS}>{s.citation}</span>
-                  {s.at && <span style={{ ...TIME, minWidth: 0 }}>{s.at}</span>}
+                  {s.at && <SeekButton at={s.at} />}
+                  {verify("sources", i, s.citation, s.verification === "verified")}
                 </li>
               ))}
             </ul>
@@ -370,13 +472,16 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
         )}
         {k.questions.length > 0 && (
           <>
-            <Sub icon={<HelpCircle aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Questions carried</Sub>
+            <Sub icon={<HelpCircle aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Questions the video asks or leaves open</Sub>
             <ul style={LIST}>
-              {k.questions.map((q) => (
+              {k.questions.map((q, i) => (
                 <li key={q.text} style={LINE}>
-                  <span style={GLYPH_CELL}><VerificationGlyph verification={q.verification} by={q.verified?.by} /></span>
+                  <span style={GLYPH_CELL}>
+                    <VerificationGlyph verification={q.verification} by={q.verified?.by} />
+                  </span>
                   <span style={WORDS}>{q.text}</span>
-                  {q.at && <span style={{ ...TIME, minWidth: 0 }}>{q.at}</span>}
+                  {q.at && <SeekButton at={q.at} />}
+                  {verify("questions", i, q.text, q.verification === "verified")}
                 </li>
               ))}
             </ul>
@@ -387,35 +492,81 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
             <Sub icon={<MessageSquareQuote aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Prompts the video was questioned with</Sub>
             {runs.size === 1 && <p style={{ ...BODY, color: PALETTE.faint, fontSize: 13, marginBottom: 6 }}>{runWords(k.prompts[0])}</p>}
             <ul style={LIST}>
-              {k.prompts.map((p) => (
-                <li key={p.type} style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                  <span style={{ color: PALETTE.text, fontSize: 14 }}>{p.asks}</span>
-                  <span style={{ alignItems: "baseline", display: "flex", fontFamily: FONT_MONO, fontSize: 12, gap: 8, minWidth: 0 }}>
-                    <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>prompt</span>
-                    <span
-                      title={p.address ?? "not in prompt management"}
-                      style={{ color: PALETTE.textDim, direction: "rtl", flex: "1 1 auto", minWidth: 0, overflow: "hidden", textAlign: "left", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                    >
-                      {`\u200E${p.address ?? "not in prompt management"}\u200E`}
+              {k.prompts.map((p) => {
+                const words = questions.get(p.type)
+                return (
+                  <li key={p.type} style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                    <details style={{ minWidth: 0 }}>
+                      <summary className="miadi-press" style={{ color: PALETTE.text, cursor: "pointer", fontSize: 14, minHeight: 34, paddingTop: 6 }}>
+                        {p.asks}
+                      </summary>
+                      {words ? (
+                        <pre style={{ color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.5, margin: "4px 0 6px", whiteSpace: "pre-wrap" }}>{words.text}</pre>
+                      ) : (
+                        <p style={{ ...BODY, color: PALETTE.faint, fontSize: 13 }}>Its words are not in prompt management.</p>
+                      )}
+                      {words && (
+                        <p style={{ color: PALETTE.faint, fontSize: 12, margin: "0 0 6px" }}>
+                          {words.source === "provider" ? `Prompt management, version ${words.version}, as it stands now.` : `The built-in text; prompt management did not answer (${words.note ?? "no reason given"}).`}
+                        </p>
+                      )}
+                    </details>
+                    <span style={{ alignItems: "center", display: "flex", fontFamily: FONT_MONO, fontSize: 12, gap: 8, minWidth: 0 }}>
+                      <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>prompt</span>
+                      <span
+                        title={p.address ?? "not in prompt management"}
+                        style={{ color: PALETTE.textDim, direction: "rtl", flex: "1 1 auto", minWidth: 0, overflow: "hidden", textAlign: "left", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      >
+                        {`\u200E${p.address ?? "not in prompt management"}\u200E`}
+                      </span>
+                      {p.address && <CopyAddress address={p.address} />}
                     </span>
-                    {p.address && <CopyAddress address={p.address} />}
-                  </span>
-                  {runs.size > 1 && <span style={{ color: PALETTE.faint, fontSize: 12 }}>{runWords(p)}</span>}
-                </li>
-              ))}
+                    {runs.size > 1 && <span style={{ color: PALETTE.faint, fontSize: 12 }}>{runWords(p)}</span>}
+                  </li>
+                )
+              })}
             </ul>
           </>
         )}
+
+        <Sub icon={<FileText aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>The brief a model reads</Sub>
+        <details style={{ ...CARD, padding: "8px 12px" }}>
+          <summary className="miadi-press" style={{ color: PALETTE.accent, cursor: "pointer", fontSize: 14, minHeight: 34, paddingTop: 6 }}>
+            Read the brief: everything above, as one text an agent is given to work on this video
+          </summary>
+          <pre style={{ color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12, lineHeight: 1.5, margin: "8px 0", maxHeight: 420, overflow: "auto", whiteSpace: "pre-wrap" }}>{brief}</pre>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <CopyText text={brief} label="Copy the brief" />
+            <a
+              href={`/api/screenwalks/registrations/${encodeURIComponent(r.screenwalk)}?format=brief`}
+              target="_blank"
+              rel="noreferrer"
+              className="miadi-press"
+              style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 8, color: PALETTE.text, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 40, padding: "6px 12px", textDecoration: "none" }}
+            >
+              <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+              Open as plain text
+            </a>
+          </div>
+        </details>
       </section>
 
       <section style={SECTION} aria-label="The Blue responsibility">
         <SectionTitle icon={<ListTodo aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>The six steps of the Blue responsibility</SectionTitle>
+        <Explain>
+          Blue is Iggy&apos;s responsibility for screenwalks: taking each one from its raw upload to published media and to the factory&apos;s follow-through. Iggy does all six steps; steps 1 and 2 are decided on this page, and steps 3 to 6 are recorded here as they happen but have no page of their own yet.
+        </Explain>
         <ol style={LIST}>
           {r.stages.map((s) => (
-            <li key={s.key} style={LINE}>
-              <span style={GLYPH_CELL}><StageGlyph state={s.state} /></span>
+            <li key={s.key} style={{ ...LINE, flexWrap: "nowrap" }}>
+              <span style={GLYPH_CELL}>
+                <StageGlyph state={s.state} />
+              </span>
               <span style={{ color: PALETTE.faint, flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12 }}>{s.step}</span>
-              <span style={WORDS}>{BLUE_STEPS.find((b) => b.key === s.key)?.label}</span>
+              <span style={{ ...WORDS, display: "grid", gap: 2 }}>
+                <span>{BLUE_STEPS.find((b) => b.key === s.key)?.label}</span>
+                {s.note && <span style={{ color: PALETTE.faint, fontSize: 12 }}>{s.note}</span>}
+              </span>
             </li>
           ))}
         </ol>
@@ -429,22 +580,27 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
 
       <section style={SECTION} aria-label="For the editor">
         <SectionTitle icon={<Scissors aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Parts chosen for the editor</SectionTitle>
+        <Explain>
+          Episode 120 (
+          <Link href="/chronicle/120" className="miadi-press" style={{ color: PALETTE.accent, fontFamily: FONT_MONO, fontSize: 13, textDecoration: "none" }}>
+            miadi-chronicle://120
+          </Link>
+          ) is the factory&apos;s film work: its media editor places parts of recordings on a timeline. Parts of this video chosen from its segments are listed here for it. Choosing them on this page is not built yet.
+        </Explain>
         {r.editing.cuts.length ? (
           <ul style={LIST}>
             {r.editing.cuts.map((c) => (
               <li key={`${c.start}-${c.end}`} style={LINE}>
-                <span style={GLYPH_CELL}><CutGlyph state={c.state} /></span>
-                <span style={TIME}>{c.start}–{c.end}</span>
+                <span style={GLYPH_CELL}>
+                  <CutGlyph state={c.state} />
+                </span>
+                <SeekButton at={c.start} end={c.end} />
                 <span style={WORDS}>{c.purpose}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p style={BODY}>
-            No part of the video is chosen for the timeline yet. Cuts are proposed from the segments above, and the media editor of Episode 120 (
-            <Link href="/chronicle/120" className="miadi-press" style={{ color: PALETTE.accent, fontFamily: FONT_MONO, fontSize: 13, textDecoration: "none" }}>miadi-chronicle://120</Link>
-            ) places them.
-          </p>
+          <p style={BODY}>No part of this video is chosen yet.</p>
         )}
       </section>
     </RegistryShell>
