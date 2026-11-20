@@ -17,7 +17,7 @@ const SOUTH_INK = "var(--mw-south-ink, #ff7b72)"
 const LIVE = "#6cc28a"
 
 const field = {
-  background: "transparent",
+  backgroundColor: "transparent",
   border: `1px solid ${PALETTE.muted2}`,
   borderRadius: 8,
   boxSizing: "border-box" as const,
@@ -105,7 +105,12 @@ const ACTS: { act: Act; label: string; Icon: typeof Check }[] = [
 ]
 
 /** Approve, approve with changes, or reject the open round. */
-export function DecisionPanel({ id, revision, round, proposal, mine }: { id: string; revision: number; round: number; proposal: Names; mine: Kept[] }) {
+export function DecisionPanel({ id, revision, round, proposal, mine, unchecked = 0, transcript = false }: { id: string; revision: number; round: number; proposal: Names; mine: Kept[]; unchecked?: number; transcript?: boolean }) {
+  // What the names rest on, said in the plan of both approvals (critic U2): approving names checks nothing in the video.
+  const evidence =
+    unchecked > 0
+      ? `${unchecked} ${unchecked === 1 ? "item" : "items"} the description draws on (timeframes, sources, questions) ${unchecked === 1 ? "is" : "are"} not checked by a person yet${transcript ? "" : ", and no transcript is stored"}. Approving the names checks none of them; "What the video holds" below is where they are checked.`
+      : null
   const router = useRouter()
   const [open, setOpen] = useState<Act | null>(null)
   const [names, setNames] = useState<Names>(proposal)
@@ -197,6 +202,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
                 <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Round {round}&apos;s names become this screenwalk&apos;s names, as proposed. The safe title and title are written to its record in the episode.</PlanLine>
                 <PlanLine icon={<FileClock aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Your name and the time are kept with the decision, and the change is committed to the chronicle.</PlanLine>
                 <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>There is no undo on this page. To change approved names later, a steward proposes them again as a new round, which waits for a decision like this one.</PlanLine>
+                {evidence && <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>{evidence}</PlanLine>}
               </>
             )}
             {open === "changes" && (
@@ -210,6 +216,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
                   </PlanLine>
                 )}
                 <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>The names with your changes become this screenwalk&apos;s names, and the change is committed to the chronicle.</PlanLine>
+                {evidence && <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>{evidence}</PlanLine>}
               </>
             )}
             {open === "reject" && (
@@ -249,7 +256,9 @@ export function DecisionPanel({ id, revision, round, proposal, mine }: { id: str
           {(open === "approve" || open === "changes") && (
             <label style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 8, lineHeight: 1.5, minHeight: 34 }}>
               <input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} style={{ marginTop: 4 }} />
-              <span>I read the safe title, title and description{open === "changes" ? " with my changes" : " above"}, and I want them to become this screenwalk&apos;s names.</span>
+              <span>
+                I read the safe title, title and description{open === "changes" ? " with my changes" : " above"}, and I want them to become this screenwalk&apos;s names{unchecked > 0 ? ", knowing what they rest on is not checked yet" : ""}.
+              </span>
             </label>
           )}
           <TestimonyRecorder id={id} revision={revision} round={round} inline disabled={busy} onPending={setPending} onKept={(kept) => setAttached((a) => (a.includes(kept) ? a : [...a, kept]))} />

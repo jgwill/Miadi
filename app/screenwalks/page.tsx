@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowUpRight, Clapperboard, Inbox, Search } from "lucide-react"
+import { ArrowUpRight, ChevronRight, Clapperboard, Inbox, List, Search } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
@@ -78,7 +78,13 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
       <p style={{ ...BODY, fontSize: 15, margin: "0 0 8px" }}>
         A screenwalk is uploaded to YouTube with only its stamp as a name. An agent registers it here with three proposed names and with what it found in the video, and a person decides on the names.
       </p>
-      <ul style={{ ...BODY, display: "grid", gap: 4, margin: "0 0 10px", paddingLeft: 18 }}>
+      <style>{"details[open] > summary.screenwalk-summary > svg:first-child { transform: rotate(90deg); } summary.screenwalk-summary::-webkit-details-marker { display: none; }"}</style>
+      <details style={{ margin: "0 0 14px" }}>
+        <summary className="miadi-press screenwalk-summary" style={{ alignItems: "center", color: PALETTE.accent, cursor: "pointer", display: "flex", fontSize: 14, gap: 6, listStyle: "none", minHeight: 34 }}>
+          <ChevronRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+          The three names, and what approving writes
+        </summary>
+      <ul style={{ ...BODY, display: "grid", gap: 4, margin: "4px 0 8px", paddingLeft: 18 }}>
         <li>
           <span style={{ color: PALETTE.text }}>Safe title</span>: the file-safe name, used for the video file, for search and in the factory&apos;s records, for example{" "}
           <span style={{ fontFamily: FONT_MONO, fontSize: 13, overflowWrap: "anywhere" }}>screenwalk-2611200743-CanAIAlignWithIndigenousScience</span>.
@@ -90,7 +96,8 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
           <span style={{ color: PALETTE.text }}>Description</span>: what viewers read under the video.
         </li>
       </ul>
-      <p style={{ ...BODY, fontSize: 13, margin: "0 0 16px" }}>Approving writes the safe title and the title to the screenwalk&apos;s record in its episode. Nothing here writes to YouTube.</p>
+      <p style={{ ...BODY, fontSize: 13, margin: 0 }}>Approving writes the safe title and the title to the screenwalk&apos;s record in its episode. Nothing here writes to YouTube.</p>
+      </details>
 
       <form action="/screenwalks" method="get" role="search" style={{ alignItems: "center", display: "flex", gap: 8, margin: "0 0 10px" }}>
         {status && <input type="hidden" name="status" value={status} />}
@@ -100,7 +107,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
             name="q"
             defaultValue={q}
             placeholder="Search by name, stamp or episode"
-            style={{ background: "transparent", border: `1px solid ${PALETTE.muted2}`, borderRadius: 8, boxSizing: "border-box", color: PALETTE.text, fontSize: 14, minHeight: 40, padding: "6px 10px", width: "100%" }}
+            style={{ backgroundColor: "transparent", border: `1px solid ${PALETTE.muted2}`, borderRadius: 8, boxSizing: "border-box", color: PALETTE.text, fontSize: 14, minHeight: 40, padding: "6px 10px", width: "100%" }}
           />
         </label>
         <button type="submit" className="miadi-press" style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 8, color: PALETTE.text, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 40, outlineColor: PALETTE.accent, padding: "6px 12px" }}>
@@ -110,19 +117,18 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
       </form>
       <nav aria-label="Show registrations by state" style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "0 0 6px" }}>
         <Link href={href(null)} className="miadi-press" aria-current={!status ? "page" : undefined} style={PILL(!status)}>
-          every state <span style={{ color: PALETTE.textDim, fontFamily: FONT_MONO }}>{matching.length}</span>
+          <List aria-hidden size={14} strokeWidth={1.9} style={ICON} />
+          Every state <span style={{ color: PALETTE.textDim, fontFamily: FONT_MONO }}>{matching.length}</span>
         </Link>
         {ORDER.map((s) => (
           <Link key={s} href={href(s)} className="miadi-press" aria-current={status === s ? "page" : undefined} title={STATE_MEANS[s]} style={PILL(status === s)}>
-            <StatusGlyph status={s} size={14} words={false} />
+            <StatusGlyph status={s} size={14} words={false} muted={matching.every((r) => r.status !== s)} />
             {REGISTRATION_STATUS_LABEL[s]}
             <span style={{ color: PALETTE.textDim, fontFamily: FONT_MONO }}>{matching.filter((r) => r.status === s).length}</span>
           </Link>
         ))}
       </nav>
-      <p style={{ ...BODY, fontSize: 13, margin: "0 0 18px" }}>
-        {status ? `${REGISTRATION_STATUS_LABEL[status]}: ${STATE_MEANS[status]}.` : `Every state, with how many registrations are in it. ${ORDER.map((s) => `${REGISTRATION_STATUS_LABEL[s]}: ${STATE_MEANS[s]}`).join(". ")}.`}
-      </p>
+      {status ? <p style={{ ...BODY, fontSize: 13, margin: "0 0 18px" }}>{`${REGISTRATION_STATUS_LABEL[status]}: ${STATE_MEANS[status]}.`}</p> : <div style={{ height: 12 }} />}
 
       {!rows.length && (
         <p style={{ ...BODY, alignItems: "center", display: "flex", gap: 8 }}>
@@ -141,7 +147,8 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
           {/* minmax(0, 1fr): a grid track never grows to a long title, so the row stays on a phone's screen. */}
           <ul style={{ display: "grid", gap: 8, gridTemplateColumns: "minmax(0, 1fr)", listStyle: "none", margin: 0, padding: 0 }}>
             {g.rows.map((r) => {
-              const name = (r.approved ? r.current.title : undefined) ?? r.current.safe_title ?? r.current.title ?? r.video.uploaded_title
+              const name = `screenwalk-${r.screenwalk}`
+              const names = r.approved ? (r.current.title ?? r.current.safe_title) : r.current.safe_title ?? r.current.title
               return (
                 <li key={r.screenwalk} style={{ minWidth: 0 }}>
                   <Link
@@ -158,8 +165,13 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                       </span>
                       <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
                     </span>
+                    {names && (
+                      <span style={{ color: PALETTE.textDim, fontSize: 13, minWidth: 0, overflowWrap: "anywhere" }}>
+                        {r.approved ? "approved: " : "proposed: "}
+                        {names}
+                      </span>
+                    )}
                     <span className="miadi-facts" style={FACTS}>
-                      <Fact label="stamp">{r.screenwalk}</Fact>
                       <Fact label="registered">{day(r.registered.at)}</Fact>
                       <Fact label="round">{r.round}</Fact>
                       <Fact label="kept by">{episodeAddress(r.episode_number, r.episode)}</Fact>

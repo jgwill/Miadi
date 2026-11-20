@@ -54,14 +54,14 @@ export const ROUND_LABEL: Record<RoundState | "draft", string> = {
 }
 
 /** A registration's state, or a round's when `label` names it: a glyph, always, and its words beside it. */
-export function StatusGlyph({ status, size = 15, words = true, label: named }: { status: RegistrationStatus; size?: number; words?: boolean; label?: string }) {
+export function StatusGlyph({ status, size = 15, words = true, label: named, muted = false }: { status: RegistrationStatus; size?: number; words?: boolean; label?: string; muted?: boolean }) {
   const label = named ?? REGISTRATION_STATUS_LABEL[status]
   const props = { "aria-hidden": true, size, strokeWidth: 1.9, style: ICON }
   const glyph =
     status === "approved" || status === "approved_with_changes" ? (
       <CircleCheck {...props} color={PALETTE.textDim} />
     ) : status === "rejected" ? (
-      <CircleSlash {...props} color={SOUTH_INK} />
+      <CircleSlash {...props} color={muted ? PALETTE.faint : SOUTH_INK} />
     ) : (
       <CircleDashed {...props} color={PALETTE.faint} />
     )

@@ -6,7 +6,7 @@
 // what it will do before it runs. The door: POST /api/screenwalks/registrations/<id>. jgwill/Miadi#1016.
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Check, Copy, FileText, LoaderCircle, MonitorPlay, ShieldCheck, TriangleAlert, X } from "lucide-react"
+import { Check, ClipboardCheck, Copy, FileText, LoaderCircle, MonitorPlay, NotebookPen, TriangleAlert, X } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 
 const ICON = { flex: "0 0 auto" } as const
@@ -14,7 +14,7 @@ const SOUTH_INK = "var(--mw-south-ink, #ff7b72)"
 const SEEK_EVENT = "screenwalk-seek"
 
 const field = {
-  background: "transparent",
+  backgroundColor: "transparent",
   border: `1px solid ${PALETTE.muted2}`,
   borderRadius: 8,
   boxSizing: "border-box" as const,
@@ -93,6 +93,7 @@ export function VideoPlayer({ url, title }: { url: string; title: string }) {
   if (!id) return <p style={{ color: PALETTE.faint, fontSize: 13, margin: 0 }}>This video cannot be played in the page; open it on YouTube.</p>
   const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0${start !== null ? `&start=${start}&autoplay=1` : ""}`
   return (
+    <figure style={{ display: "grid", gap: 6, margin: 0 }}>
     <div style={{ aspectRatio: "16 / 9", background: "#000", borderRadius: 10, overflow: "hidden", width: "100%" }}>
       <iframe
         ref={frame}
@@ -100,23 +101,34 @@ export function VideoPlayer({ url, title }: { url: string; title: string }) {
         src={src}
         title={`The video ${title}, played in this page`}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        allowFullScreen
         style={{ border: 0, height: "100%", width: "100%" }}
       />
     </div>
+      <figcaption style={{ color: PALETTE.faint, fontSize: 12 }}>
+        The video, played here from YouTube{start !== null ? `, from ${Math.floor(start / 60)}:${String(start % 60).padStart(2, "0")}` : ""}. A time below plays it from there; if it stays black, open it on YouTube with the link above.
+      </figcaption>
+    </figure>
   )
 }
 
-/** A time that plays the video in the page from there. */
+/** A time that plays the video in the page from there; the row last played says so, so the reviewer finds it again. */
 export function SeekButton({ at, end }: { at: string; end?: string }) {
+  const own = seconds(at)
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    const onSeek = (e: Event) => setPlaying((e as CustomEvent<number>).detail === own)
+    window.addEventListener(SEEK_EVENT, onSeek)
+    return () => window.removeEventListener(SEEK_EVENT, onSeek)
+  }, [own])
   return (
     <button
       type="button"
       className="miadi-press"
-      aria-label={`Play the video from ${at}`}
-      title={`Play the video in this page from ${at}`}
-      onClick={() => window.dispatchEvent(new CustomEvent(SEEK_EVENT, { detail: seconds(at) }))}
-      style={{ alignItems: "center", background: "transparent", border: 0, borderRadius: 6, color: PALETTE.accent, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, gap: 4, minHeight: 34, minWidth: 96, padding: "0 4px", outlineColor: PALETTE.accent }}
+      aria-label={`Play the video from ${at}${playing ? " (playing from here)" : ""}`}
+      aria-pressed={playing}
+      title={playing ? `Playing from ${at}` : `Play the video in this page from ${at}`}
+      onClick={() => window.dispatchEvent(new CustomEvent(SEEK_EVENT, { detail: own }))}
+      style={{ alignItems: "center", background: "transparent", border: `1px solid ${playing ? PALETTE.accent : "transparent"}`, borderRadius: 6, color: PALETTE.accent, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, gap: 4, minHeight: 34, minWidth: 96, padding: "0 4px", outlineColor: PALETTE.accent }}
     >
       <MonitorPlay aria-hidden size={14} strokeWidth={1.9} style={ICON} />
       {at}
@@ -126,16 +138,19 @@ export function SeekButton({ at, end }: { at: string; end?: string }) {
 }
 
 /** Mark one item verified, saying against what. Shown on an item nobody has checked yet. */
-export function VerifyItem({ id, revision, part, index, what, transcriptStored }: { id: string; revision: number; part: "segments" | "aspects" | "sources" | "questions"; index: number; what: string; transcriptStored: boolean }) {
+export type VerifyTarget = { part: "segments" | "aspects" | "sources" | "questions"; index: number } | { part: "purpose"; list: string; segment: string }
+
+export function VerifyItem({ id, revision, target, what, transcriptStored }: { id: string; revision: number; target: VerifyTarget; what: string; transcriptStored: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
-  const [against, setAgainst] = useState(transcriptStored ? "the stored transcript" : "the video, watched in this page")
+  // Empty until the person says what they checked: a default would record a check nobody made (critic U3).
+  const [against, setAgainst] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   async function verify() {
     setBusy(true)
     setError(null)
-    const refused = await act(id, { action: "verify", expected_revision: revision, part, index, against: against.trim() })
+    const refused = await act(id, { action: "verify", expected_revision: revision, ...target, against: against.trim() })
     setBusy(false)
     if (refused && !refused.startsWith("Kept")) return setError(refused)
     setOpen(false)
@@ -152,7 +167,7 @@ export function VerifyItem({ id, revision, part, index, what, transcriptStored }
         onClick={() => setOpen(!open)}
         style={{ alignItems: "center", background: "transparent", border: `1px solid ${open ? PALETTE.accent : "transparent"}`, borderRadius: 8, color: PALETTE.textDim, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: 34, justifyContent: "center", outlineColor: PALETTE.accent, width: 34 }}
       >
-        <ShieldCheck aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+        <ClipboardCheck aria-hidden size={15} strokeWidth={1.9} style={ICON} />
       </button>
       {open && (
         <span style={{ ...UNFOLD, flexBasis: "100%", gridColumn: "1 / -1" }}>
@@ -161,14 +176,15 @@ export function VerifyItem({ id, revision, part, index, what, transcriptStored }
           </span>
           <label style={LABEL}>
             Checked against
-            <input value={against} onChange={(e) => setAgainst(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }} />
+            <input value={against} placeholder={transcriptStored ? "the stored transcript, from 8:02 to 10:02" : "the video, watched in this page from 8:02"} onChange={(e) => setAgainst(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }} />
           </label>
           {error && <Warning>{error}</Warning>}
           <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button type="button" disabled={busy || !against.trim()} onClick={verify} className="miadi-press" style={busy || !against.trim() ? { ...button(false), borderColor: PALETTE.muted2, color: PALETTE.faint } : button(true)}>
-              {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <ShieldCheck aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+              {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <ClipboardCheck aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
               Mark verified
             </button>
+            {!against.trim() && <span style={{ color: PALETTE.faint, fontSize: 13 }}>Say what you checked it against.</span>}
             <button type="button" onClick={() => setOpen(false)} className="miadi-press" style={button(false)}>
               <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
               Close
@@ -254,5 +270,88 @@ export function CopyText({ text, label }: { text: string; label: string }) {
       {copied ? <Check aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <Copy aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
       {copied ? "Copied" : label}
     </button>
+  )
+}
+
+const ROUTES: { kind: string; label: string; hint: string }[] = [
+  { kind: "delegated", label: "Delegated to an agent", hint: "the run request, mission or session that took it" },
+  { kind: "circle", label: "Opened in a talking circle", hint: "miadi-ceremony://… or miadi-circle://…" },
+  { kind: "follow-up", label: "Set as a follow-up", hint: "owner/repo#n, or the follow-up's address" },
+  { kind: "review", label: "Cited by a review", hint: "miadi-review://…" },
+  { kind: "work", label: "Taken up by other work", hint: "an episode, an issue, a document" },
+]
+
+/** Record where one segment was sent: delegated, opened in a circle, set as a follow-up, cited by a review or other work. */
+export function RouteSegment({ id, revision, list, segment, what, moment }: { id: string; revision: number; list: string; segment: string; what: string; moment: string }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [kind, setKind] = useState("delegated")
+  const [ref, setRef] = useState("")
+  const [note, setNote] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const chosen = ROUTES.find((r) => r.kind === kind)!
+  async function route() {
+    setBusy(true)
+    setError(null)
+    const refused = await act(id, { action: "route", expected_revision: revision, list, segment, kind, ref: ref.trim(), note: note.trim() })
+    setBusy(false)
+    if (refused && !refused.startsWith("Kept")) return setError(refused)
+    setOpen(false)
+    setRef("")
+    setNote("")
+    router.refresh()
+  }
+  return (
+    <span style={{ display: "contents" }}>
+      <button
+        type="button"
+        className="miadi-press"
+        aria-expanded={open}
+        aria-label={open ? `Record where it went: close, for ${what}` : `Record where it went: ${what}`}
+        title="Record where this segment went"
+        onClick={() => setOpen(!open)}
+        style={{ alignItems: "center", background: "transparent", border: `1px solid ${open ? PALETTE.accent : "transparent"}`, borderRadius: 8, color: PALETTE.textDim, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: 34, justifyContent: "center", outlineColor: PALETTE.accent, width: 34 }}
+      >
+        <NotebookPen aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+      </button>
+      {open && (
+        <span style={{ ...UNFOLD, flexBasis: "100%" }}>
+          <span style={{ color: PALETTE.text, fontSize: 14 }}>
+            “{what}” is sent on its own, as the moment <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{moment}</span>. This records where it went, under your name, and commits it to the chronicle. It does not start anything: delegate, open the circle or file the follow-up first, then record it here.
+          </span>
+          <label style={LABEL}>
+            Where it went
+            <select value={kind} onChange={(e) => setKind(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }}>
+              {ROUTES.map((r) => (
+                <option key={r.kind} value={r.kind} style={{ background: PALETTE.panel }}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label style={LABEL}>
+            Its address
+            <input value={ref} placeholder={chosen.hint} onChange={(e) => setRef(e.target.value)} style={{ ...field, fontFamily: FONT_MONO, letterSpacing: "normal", textTransform: "none" }} />
+          </label>
+          <label style={LABEL}>
+            A note, if you want one
+            <input value={note} onChange={(e) => setNote(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }} />
+          </label>
+          {error && <Warning>{error}</Warning>}
+          <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button type="button" disabled={busy || !ref.trim()} onClick={route} className="miadi-press" style={busy || !ref.trim() ? { ...button(false), borderColor: PALETTE.muted2, color: PALETTE.faint } : button(true)}>
+              {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <NotebookPen aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+              Record it
+            </button>
+            <button type="button" onClick={() => setOpen(false)} className="miadi-press" style={button(false)}>
+              <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+              Close
+            </button>
+            {!ref.trim() && <span style={{ color: PALETTE.faint, fontSize: 13 }}>Give the address of what took it.</span>}
+          </span>
+        </span>
+      )}
+    </span>
   )
 }
