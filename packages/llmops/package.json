@@ -33,6 +33,11 @@
       "import": "./dist/episode-video.js",
       "default": "./dist/episode-video.js"
     },
+    "./screenwalk-questions": {
+      "types": "./dist/screenwalk-questions.d.ts",
+      "import": "./dist/screenwalk-questions.js",
+      "default": "./dist/screenwalk-questions.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

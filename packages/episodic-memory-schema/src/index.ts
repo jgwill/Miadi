@@ -150,6 +150,77 @@ export type {
 } from "./screenwalk.js"
 
 /**
+ * The registration of a screenwalk: the names an agent proposes for its upload, each round a person decides
+ * (approve, approve with changes, reject and propose again), the recordings people make about it, and what the
+ * video is known to hold, kept as `captures/screenwalk-<id>/registration.json` (jgwill/Miadi#1016).
+ */
+export {
+  SCREENWALK_REGISTRATION_SCHEMA,
+  SCREENWALK_REGISTRATION_FILE,
+  SCREENWALK_TESTIMONY_FOLDER,
+  REGISTRATION_STATUSES,
+  REGISTRATION_STATUS_LABEL,
+  REGISTRATION_DECISIONS,
+  ROUND_STATES,
+  VERIFICATION_STATES,
+  BLUE_STEPS,
+  BLUE_CREDITS,
+  STAGE_STATES,
+  NAME_FIELDS,
+  RegistrationError,
+  isRegistrationStatus,
+  isRegistrationDecision,
+  isRegistrationId,
+  clockSeconds,
+  isTimeRange,
+  safeTitleProblems,
+  proposalProblems,
+  registrationStatus,
+  toScreenwalkRegistration,
+  registerScreenwalk,
+  openRound,
+  decideRegistration,
+  proposeAgain,
+  reviseOpenRound,
+  addTestimony,
+  verifyKnowledge,
+  approvedNames,
+  verificationSummary,
+  registrationBrief,
+} from "./screenwalk-registration.js"
+export type {
+  RegistrationStatus,
+  RegistrationDecisionKind,
+  RoundState,
+  Verification,
+  BlueStepKey,
+  StageState,
+  RegistrationActor,
+  NamesProposal,
+  NameField,
+  ProposalRound,
+  RegistrationDecision,
+  Testimony,
+  TimeRange,
+  Provenance,
+  Segment,
+  Aspect,
+  SourceCited,
+  QuestionCarried,
+  TranscriptPart,
+  PromptUse,
+  RegistrationKnowledge,
+  RegistrationStage,
+  EditingCut,
+  RegistrationEditing,
+  RegistrationVideo,
+  ScreenwalkRegistration,
+  RegisterInput,
+  DecideInput,
+  ProposeInput,
+} from "./screenwalk-registration.js"
+
+/**
  * The record beside a picture kept in an episode, `<media path>.yaml`: its role (cover, map,
  * still…), alt, caption, origin, who made and who chose it (jgwill/Miadi#743).
  */

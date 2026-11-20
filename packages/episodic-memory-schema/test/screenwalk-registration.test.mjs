@@ -1,0 +1,164 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import {
+  addTestimony,
+  approvedNames,
+  clockSeconds,
+  decideRegistration,
+  openRound,
+  proposeAgain,
+  registerScreenwalk,
+  registrationBrief,
+  reviseOpenRound,
+  RegistrationError,
+  safeTitleProblems,
+  toScreenwalkRegistration,
+  verificationSummary,
+  verifyKnowledge,
+} from "../dist/index.js"
+
+const iggy = { kind: "agent", name: "Iggy" }
+const guillaume = { kind: "person", name: "Guillaume", id: "node:human:1" }
+const at = "2026-11-20T09:00:00-05:00"
+
+function first(overrides = {}) {
+  return registerScreenwalk({
+    screenwalk: "2611200743-001",
+    episode: "2026-11-14-episode-257-shared-spark",
+    at,
+    by: iggy,
+    video: { url: "https://youtube.com/watch?v=EZci9dPEMLw", uploaded_title: "screenwalk-2611200743-001", duration: "20:27", uploaded_description: null, captions: "none", badges: ["made-with-ai"] },
+    proposal: { safe_title: "screenwalk-2611200743-CanAIAlignWithIndigenousScience", description: "Can Artificial Intelligence Align with Indigenous Science?" },
+    knowledge: {
+      segments: [
+        { start: "0:00", end: "8:02", label: "Introduction and research context", verification: "unverified", by: "gemini" },
+        { start: "8:02", end: "10:02", label: "Indigenous science vs Western frameworks", verification: "unverified", by: "gemini" },
+      ],
+      sources: [{ citation: "Collin (2026)", verification: "unverified" }],
+      questions: [{ text: "What if we considered data as a relative?", verification: "unverified" }],
+      prompts: [{ type: "sources", asks: "Sources cited or named", text_used: "described", address: "miadi-prompt:ceremony/miadi/screenwalk/question/sources@1" }],
+    },
+    ...overrides,
+  })
+}
+
+test("registering flags the first round for a person's review and fills the six Blue steps", () => {
+  const r = first()
+  assert.equal(r.status, "needs_review")
+  assert.equal(r.revision, 1)
+  assert.equal(r.reference, "miadi-screenwalk:2611200743-001")
+  assert.equal(r.rounds.length, 1)
+  assert.equal(r.stages.length, 6)
+  assert.deepEqual(r.responsibility.credits, ["Screenwalk Logger", "Archive Researcher", "Production Coordinator"])
+  assert.equal(r.video.uploaded_description, null)
+  assert.equal(r.knowledge.transcript.state, "absent")
+  assert.equal(r.knowledge.segments[0].verification, "unverified")
+})
+
+test("the first round credits the agent that proposed it, the registration the one that registered it", () => {
+  const r = first({ by: { kind: "agent", name: "Mia", seat: "miadi-tmux://mia@gaia:t8" }, proposedBy: iggy })
+  assert.equal(r.registered.by.name, "Mia")
+  assert.equal(r.rounds[0].by.name, "Iggy")
+})
+
+test("an unsubmitted round reads as proposed and cannot be decided until submitted", () => {
+  const r = first({ submit: false })
+  assert.equal(r.status, "proposed")
+  assert.throws(() => decideRegistration(r, { id: "d1", at, by: guillaume, decision: "approve" }), (e) => e instanceof RegistrationError && e.code === "not_open")
+  const submitted = reviseOpenRound(r, { submit: true })
+  assert.equal(submitted.status, "needs_review")
+  assert.equal(submitted.revision, 2)
+})
+
+test("approve closes the round and gives the approved names", () => {
+  const r = decideRegistration(first(), { id: "d1", at, by: guillaume, decision: "approve", expectedRevision: 1 })
+  assert.equal(r.status, "approved")
+  assert.equal(r.revision, 2)
+  assert.equal(approvedNames(r).safe_title, "screenwalk-2611200743-CanAIAlignWithIndigenousScience")
+  assert.equal(r.stages.find((s) => s.key === "safe_title").state, "done")
+  assert.throws(() => decideRegistration(r, { id: "d2", at, by: guillaume, decision: "approve" }), (e) => e.code === "not_open")
+})
+
+test("approve with changes records only the fields that changed, and the approved names carry them", () => {
+  const r = decideRegistration(first(), {
+    id: "d1",
+    at,
+    by: guillaume,
+    decision: "approve_with_changes",
+    changes: { safe_title: "screenwalk-2611200743-CanAIAlignWithIndigenousScience", title: "screenwalk-2611200743 | Can AI Align with Indigenous Science?" },
+    note: "Add the title.",
+  })
+  assert.equal(r.status, "approved_with_changes")
+  assert.deepEqual(r.decisions[0].changes, { title: "screenwalk-2611200743 | Can AI Align with Indigenous Science?" })
+  const names = approvedNames(r)
+  assert.equal(names.title, "screenwalk-2611200743 | Can AI Align with Indigenous Science?")
+  assert.equal(names.description, "Can Artificial Intelligence Align with Indigenous Science?")
+})
+
+test("approve with changes refuses no change and a change that breaks the safe title", () => {
+  assert.throws(() => decideRegistration(first(), { id: "d1", at, by: guillaume, decision: "approve_with_changes", changes: {} }), (e) => e.code === "invalid")
+  assert.throws(() => decideRegistration(first(), { id: "d1", at, by: guillaume, decision: "approve_with_changes", changes: { safe_title: "screenwalk-2611200743" } }), (e) => e.code === "invalid")
+})
+
+test("reject needs words or a recording, then the re-proposal opens round 2 on the same registration", () => {
+  assert.throws(() => decideRegistration(first(), { id: "d1", at, by: guillaume, decision: "reject" }), (e) => e.code === "invalid")
+  const rejected = decideRegistration(first(), { id: "d1", at, by: guillaume, decision: "reject", note: "Name the editorial in the title." })
+  assert.equal(rejected.status, "rejected")
+  assert.equal(openRound(rejected), null)
+  assert.equal(approvedNames(rejected), null)
+  const again = proposeAgain(rejected, { at, by: iggy, proposal: { safe_title: "screenwalk-2611200743-Collin-Science-Editorial-AI-Indigenous-Science" } })
+  assert.equal(again.status, "needs_review")
+  assert.equal(again.rounds.length, 2)
+  assert.equal(again.rounds[0].state, "rejected")
+  assert.equal(again.rounds[1].basis, "Answers the rejection of round 1.")
+  assert.throws(() => proposeAgain(again, { at, by: iggy, proposal: { title: "x" } }), (e) => e.code === "conflict")
+})
+
+test("a decision is a person's, and a stale revision is refused", () => {
+  assert.throws(() => decideRegistration(first(), { id: "d1", at, by: iggy, decision: "approve" }), (e) => e.code === "invalid")
+  assert.throws(() => decideRegistration(first(), { id: "d1", at, by: guillaume, decision: "approve", expectedRevision: 7 }), (e) => e.code === "conflict")
+})
+
+test("a recording is kept in the testimony folder and can carry a rejection alone", () => {
+  const id = "0b8e1d7c-3f00-4c8e-9a51-6a7c0e0f1a22"
+  const t = { id, at, by: guillaume, round: 1, kind: "audio", file: "captures/screenwalk-2611200743-001/testimony/261120090000-guillaume.webm", mime: "audio/webm", bytes: 1234, sha256: "ab".repeat(32) }
+  assert.throws(() => addTestimony(first(), { ...t, file: "elsewhere.webm" }), (e) => e.code === "invalid")
+  const kept = addTestimony(first(), t)
+  assert.equal(kept.testimonies.length, 1)
+  const rejected = decideRegistration(kept, { id: "d1", at, by: guillaume, decision: "reject", testimonies: [id] })
+  assert.deepEqual(rejected.decisions[0].testimonies, [id])
+  assert.throws(() => decideRegistration(kept, { id: "d1", at, by: guillaume, decision: "reject", testimonies: ["nope"] }), (e) => e.code === "invalid")
+})
+
+test("verifying an item records who checked it against what", () => {
+  const r = verifyKnowledge(first(), { part: "segments", index: 0, by: "Guillaume", at, against: "transcript-youtube.txt" })
+  assert.equal(r.knowledge.segments[0].verification, "verified")
+  assert.deepEqual(verificationSummary(r).segments, { verified: 1, total: 2 })
+})
+
+test("the reader keeps a written registration and drops what it cannot read", () => {
+  const r = first()
+  const again = toScreenwalkRegistration(JSON.parse(JSON.stringify(r)))
+  assert.deepEqual(again, r)
+  assert.equal(toScreenwalkRegistration({ screenwalk: "not an id" }), null)
+  const loose = toScreenwalkRegistration({ ...JSON.parse(JSON.stringify(r)), knowledge: { segments: [{ start: "9:00", end: "8:00", label: "backwards" }] } })
+  assert.equal(loose.knowledge.segments.length, 0)
+})
+
+test("the brief tells a model what is proposed, what is approved and what is unverified", () => {
+  const brief = registrationBrief(first())
+  assert.match(brief, /a proposal a person has not approved/)
+  assert.match(brief, /0:00–8:02 Introduction and research context \(unverified\)/)
+  assert.match(brief, /the run's own words were not kept/)
+  const approved = registrationBrief(decideRegistration(first(), { id: "d1", at, by: guillaume, decision: "approve" }))
+  assert.match(approved, /Use them as approved/)
+})
+
+test("clocks and safe titles", () => {
+  assert.equal(clockSeconds("20:27"), 1227)
+  assert.equal(clockSeconds("1:02:03"), 3723)
+  assert.equal(clockSeconds("8:2"), null)
+  assert.deepEqual(safeTitleProblems("screenwalk-2611200743-CanAIAlignWithIndigenousScience", "2611200743-001"), [])
+  assert.equal(safeTitleProblems("screenwalk-2611200743", "2611200743-001").length, 1)
+  assert.equal(safeTitleProblems("screenwalk-2611199999-x", "2611200743-001").length, 1)
+})
