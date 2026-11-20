@@ -619,6 +619,12 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                       </span>
                     </p>
                   )}
+                  {l.note && (
+                    <p role="note" style={{ ...BODY, alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6 }}>
+                      <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
+                      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{l.note}</span>
+                    </p>
+                  )}
                   <ul style={LIST}>
                     {l.segments.map((sg) => {
                       const moment = segmentMoment(r, sg)

@@ -201,6 +201,7 @@ const unfinished = {
   domain: "eng",
   perspective: "Guillaume's own follow-through",
   question: { asks: "Stretches where the speaker talks at length and starts preparing something without finishing it", address: "miadi-prompt:ceremony/miadi/screenwalk/question/unfinished@1" },
+  note: "Timestamps unchecked against the audio.",
   by: "Iggy",
   at,
   segments: [{ id: "u1", start: "13:50", end: "15:20", label: "Starts drafting the evaluation protocol", note: "Begins listing criteria, stops at the third", unfinished: true, verification: "unverified" }],
@@ -232,4 +233,6 @@ test("a purpose segment is sent on its own: delegated, opened in a circle, cited
   assert.match(brief, /## For a purpose: What Guillaume starts preparing and does not finish \(Started and not finished, eng domain, Guillaume's own follow-through\)/)
   assert.match(brief, /13:50–15:20 Starts drafting the evaluation protocol \[unfinished\/u1, miadi-screenwalk:2611200743-001@13:50-15:20\] \(verified, started and not finished\)/)
   assert.match(brief, /Sent: delegated run_request:abc; circle miadi-ceremony:\/\/fc30f260/)
+  assert.match(brief, /Read first: Timestamps unchecked against the audio\./)
+  assert.equal(r.purposes[0].note, "Timestamps unchecked against the audio.")
 })

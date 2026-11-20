@@ -300,6 +300,8 @@ export interface PurposeList {
   perspective?: string
   /** The question that produced it: its address in prompt management, or what it asked in words. */
   question?: { address?: string; asks: string }
+  /** What a reader must know before using the list: a caution about how it was produced, its limits. */
+  note?: string
   by: string
   at: string
   segments: PurposeSegment[]
@@ -578,6 +580,8 @@ function toPurposes(raw: unknown): PurposeList[] {
     if ((PURPOSE_DOMAINS as readonly string[]).includes(o.domain as string)) purposeList.domain = o.domain as PurposeDomain
     const perspective = text(o.perspective, 300)
     if (perspective) purposeList.perspective = perspective
+    const listNote = text(o.note, 4000)
+    if (listNote) purposeList.note = listNote
     const q = obj(o.question)
     const asks = q && text(q.asks, 1000)
     if (q && asks) purposeList.question = { asks, ...(text(q.address, 300) ? { address: text(q.address, 300) } : {}) }
@@ -1104,6 +1108,7 @@ export function registrationBrief(record: ScreenwalkRegistration, options: { pur
   for (const l of lists) {
     lines.push("", `## For a purpose: ${l.label} (${PURPOSE_LABEL[l.purpose]}${l.domain ? `, ${l.domain} domain` : ""}${l.perspective ? `, ${l.perspective}` : ""})`)
     if (l.question) lines.push(`Questioned with: ${l.question.asks}${l.question.address ? ` (${l.question.address})` : ""}`)
+    if (l.note) lines.push(`Read first: ${l.note}`)
     for (const sgm of l.segments) {
       const routes = sgm.routes.map((x) => `${x.kind} ${x.ref}`).join("; ")
       lines.push(`- ${sgm.start}–${sgm.end} ${sgm.label} [${segmentRef(l.id, sgm.id)}, ${segmentMoment(record, sgm)}] (${mark(sgm)}${sgm.unfinished ? ", started and not finished" : ""})${sgm.note ? `: ${sgm.note}` : ""}${routes ? ` Sent: ${routes}.` : ""}`)
