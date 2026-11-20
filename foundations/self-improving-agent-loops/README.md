@@ -40,6 +40,17 @@ The six fields agree on one shape and four limits.
 4. **The instructions stay with the person.** Field 5: the overnight loop is single loop. Changing what counts as better (the Earned rules, the metric) is double loop and stays with Guillaume, as `program.md` stays with the person in autoresearch.
 5. **Field 3 already has a home here.** The MAPE-K spec can carry this loop as its Plan and Execute steps over the session record (traces, Earned lines) as Knowledge.
 
+## Addendum 2026-11-20: guards and corrections as loop evidence
+
+A guard (a hook that refuses an agent's write) is a fixed check the agent's work must pass, so
+point 3 applies to it twice. First, its refusals are evidence only when kept apart from a person's
+corrections: on 2026-11-20 the capture held 58 guard refusals among 1196 recorded corrections, 32 of
+116 in November. Second, a ban on a surface word invites the next synonym, so a loop over a word
+list counts rewrites and recorded overrides, not refusals alone, and changing the list stays double
+loop, with its owner. Grounded in jgwill/miadi-orchestration-kit
+`foundations/agent-harness-and-controlled-language/` and specified as the `guard-fit` scorer in
+`rispecs/agent-harness-hooks/` S8.
+
 ## Not done
 
 - No field files: each field is its review paragraph plus its ledger entries.

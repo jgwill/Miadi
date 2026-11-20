@@ -157,6 +157,13 @@ creator's experience. Neither is derived from the other.
   The name is Guillaume's choice for the package, not a standard the package conforms to.
 - Model choice and guardrail configuration are instruments in the literature (L6, coverage table) and
   are not among the five resources. They stay at the provider until a need appears.
+  **2026-11-20:** a need appeared on the harness side, not at the provider. The kit's PreToolUse
+  guards (the word gate first) are guardrail configuration the factory keeps as code, and none
+  recorded its decisions. jgwill/miadi-orchestration-kit `foundations/agent-harness-and-controlled-language/`
+  grounds them, and `rispecs/agent-harness-hooks/` specifies a guard ledger. On the axes above, a
+  guard's refusal is `source: captured` from a machine and a person's correction is `source: given`.
+  The capture had filed 58 guard refusals as corrections (measured 2026-11-20, kit packet's
+  `01-reverse-engineer.md`).
 - OpenTelemetry GenAI is at Development status. Pin a version before writing its names into a type.
 
 ## Open

@@ -1,0 +1,676 @@
+meta:
+  packet: agent-harness-and-controlled-language
+  address: miadi-foundation:agent-harness-and-controlled-language
+  generated: '2026-11-20'
+  method: deep-research-foundations, three parallel lanes (A controlled language, B agent harness guards, C capture
+    latency and prompt management), predictions written before the lanes returned
+  verification_status: mixed
+  verification_note: verified means a lane opened a page showing author or publisher, title and year on 2026-11-20.
+    Living documentation pages without a year (OpenTelemetry, Claude Code in lane C, Langfuse, ESLint) are verified
+    false with opened yes, and their content was read from the page.
+  question: How can a harness keep a vocabulary rule and session capture without stopping an agent from finishing
+    the prompts, issues and kept text it was asked to write?
+  grounds:
+  - jgwill/miadi-orchestration-kit rispecs/agent-harness-hooks
+  counts:
+    total: 57
+    verified: 49
+    by_lane:
+      A:
+        total: 21
+        verified: 21
+      B:
+        total: 19
+        verified: 17
+      C:
+        total: 17
+        verified: 11
+sources:
+- id: A-S1
+  authors: ISO/TC 37/SC 1
+  year: 2019
+  title: ISO 1087:2019 Terminology work and terminology science — Vocabulary (second edition, 2019-09)
+  venue: International Standard, ISO
+  url: https://cdn.standards.iteh.ai/samples/62330/aa6fcc8f52e34cf39acee86fa098fc22/ISO-1087-2019.pdf
+  verified: true
+  used_by:
+  - A-F1
+  lane: A
+- id: A-S2
+  authors: ISO/TC 37/SC 1
+  year: 2022
+  title: ISO 704:2022 Terminology work — Principles and methods
+  venue: International Standard, ISO (fourth edition, July 2022)
+  url: https://www.boutique.afnor.org/en-gb/standard/iso-7042022/terminology-work-principles-and-methods/xs139514/327749
+  verified: true
+  used_by:
+  - A-F1
+  lane: A
+- id: A-S3
+  authors: Tobias Kuhn
+  year: 2014
+  title: A Survey and Classification of Controlled Natural Languages
+  venue: 'Computational Linguistics 40(1): 121-170. doi:10.1162/COLI_a_00168'
+  url: https://aclanthology.org/J14-1005/
+  verified: true
+  used_by:
+  - A-F2
+  lane: A
+- id: A-S4
+  authors: ASD Simplified Technical English Maintenance Group (STEMG)
+  year: 2025
+  title: ASD-STE100 Simplified Technical English, Issue 9 (Standard for Technical Documentation)
+  venue: ASD (Aerospace, Security and Defence Industries Association of Europe), released 2025-01-15
+  url: https://www.asd-ste100.org/STE_faq.html
+  verified: true
+  used_by:
+  - A-F2
+  - A-F3
+  - A-F8
+  lane: A
+- id: A-S5
+  authors: jdkato (Vale maintainer, repository vale-cli/vale)
+  year: 2026
+  title: 'Vale documentation: Scopes, Vocabularies, Styles, Substitution, Existence, Markdown'
+  venue: Vale project documentation (docs.vale.sh) and GitHub repository
+  url: https://docs.vale.sh/topics/scopes
+  verified: true
+  used_by:
+  - A-F4
+  - A-F5
+  - A-F10
+  lane: A
+- id: A-S6
+  authors: Titus Wormer (wooorm)
+  year: 2022
+  title: 'alex: Catch insensitive, inconsiderate writing'
+  venue: GitHub repository get-alex/alex (release 11.0.0, 2022-11-04)
+  url: https://github.com/get-alex/alex
+  verified: true
+  used_by:
+  - A-F6
+  lane: A
+- id: A-S7
+  authors: amperser (GitHub organization; the page names no individual maintainer)
+  year: 2025
+  title: 'proselint: a linter for English prose'
+  venue: GitHub repository amperser/proselint (release v0.16.0, 2025-11-14)
+  url: https://github.com/amperser/proselint
+  verified: true
+  used_by:
+  - A-F6
+  lane: A
+- id: A-S8
+  authors: btford
+  year: 2014
+  title: 'write-good: Naive linter for English prose'
+  venue: GitHub repository btford/write-good (created 2014-04-25; no tagged release)
+  url: https://github.com/btford/write-good
+  verified: true
+  used_by:
+  - A-F6
+  lane: A
+- id: A-S9
+  authors: Google
+  year: 2026
+  title: Word list, Google developer documentation style guide
+  venue: Google for Developers (last updated 2026-11-19)
+  url: https://developers.google.com/style/word-list
+  verified: true
+  used_by:
+  - A-F8
+  lane: A
+- id: A-S10
+  authors: Roberto Navigli
+  year: 2009
+  title: 'Word sense disambiguation: A survey'
+  venue: ACM Computing Surveys 41, article 10 (10:1-10:69). doi:10.1145/1459352.1459355
+  url: https://doi.org/10.1145/1459352.1459355
+  verified: true
+  used_by:
+  - A-F7
+  lane: A
+- id: A-S11
+  authors: William A. Gale, Kenneth W. Church, David Yarowsky
+  year: 1992
+  title: One Sense Per Discourse
+  venue: 'Speech and Natural Language: Proceedings of a Workshop Held at Harriman, New York, February 23-26, 1992'
+  url: https://aclanthology.org/H92-1045/
+  verified: true
+  used_by:
+  - A-F7
+  lane: A
+- id: A-S12
+  authors: Adam Kilgarriff
+  year: 1997
+  title: I don't believe in word senses
+  venue: arXiv preprint cmp-lg/9712006
+  url: https://arxiv.org/abs/cmp-lg/9712006
+  verified: true
+  used_by:
+  - A-F7
+  lane: A
+- id: A-S13
+  authors: Ben Shneiderman
+  year: 1982
+  title: Designing computer system messages
+  venue: 'Communications of the ACM 25(9): 610-611. doi:10.1145/358628.358639'
+  url: https://www.cs.umd.edu/~ben/papers/Shneiderman1982Designing.pdf
+  verified: true
+  used_by:
+  - A-F9
+  lane: A
+- id: A-S14
+  authors: Brett A. Becker, Paul Denny, Raymond Pettit, Durell Bouchard, Dennis J. Bouvier, Brian Harrington, Amir
+    Kamil, Amey Karkare, Chris McDonald, Peter-Michael Osera, Janice L. Pearce, James Prather
+  year: 2019
+  title: 'Compiler Error Messages Considered Unhelpful: The Landscape of Text-Based Programming Error Message Research'
+  venue: ITiCSE-WGR '19 (ITiCSE Working Group Reports), ACM. doi:10.1145/3344429.3372508
+  url: https://iticse19-wg10.github.io
+  verified: true
+  used_by:
+  - A-F10
+  lane: A
+- id: A-S15
+  authors: Jakob Nielsen
+  year: 1994
+  title: 10 Usability Heuristics for User Interface Design
+  venue: Nielsen Norman Group (published 1994-04-24, last reviewed 2024-01-30)
+  url: https://www.nngroup.com/articles/ten-usability-heuristics/
+  verified: true
+  used_by:
+  - A-F10
+  lane: A
+- id: A-S16
+  authors: Tim Neusesser, Evan Sunwall
+  year: 2023
+  title: Error-Message Guidelines
+  venue: Nielsen Norman Group (2023-05-14)
+  url: https://www.nngroup.com/articles/error-message-guidelines/
+  verified: true
+  used_by:
+  - A-F10
+  lane: A
+- id: A-S17
+  authors: Victoria Krakovna, Jonathan Uesato, Vladimir Mikulik, Matthew Rahtz, Tom Everitt, Ramana Kumar, Zac Kenton,
+    Jan Leike, Shane Legg
+  year: 2020
+  title: 'Specification gaming: the flip side of AI ingenuity'
+  venue: Google DeepMind blog (2020-04-21)
+  url: https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/
+  verified: true
+  used_by:
+  - A-F11
+  lane: A
+- id: A-S18
+  authors: David Manheim, Scott Garrabrant
+  year: 2018
+  title: Categorizing Variants of Goodhart's Law
+  venue: arXiv:1803.04585 (v4, 2019-02-24)
+  url: https://arxiv.org/abs/1803.04585
+  verified: true
+  used_by:
+  - A-F11
+  lane: A
+- id: A-S19
+  authors: Steven Pinker
+  year: 1994
+  title: The Game of the Name
+  venue: The New York Times, 1994-04-05 (op-ed)
+  url: https://davidlabaree.com/2024/05/20/steven-pinker-the-euphemism-treadmill/
+  verified: true
+  used_by:
+  - A-F12
+  lane: A
+- id: A-S20
+  authors: George Lakoff, Mark Johnson
+  year: 2003
+  title: Metaphors We Live By (updated edition with a new Afterword)
+  venue: University of Chicago Press
+  url: https://press.uchicago.edu/ucp/books/book/chicago/M/bo3637992.html
+  verified: true
+  used_by:
+  - A-F12
+  lane: A
+- id: A-S21
+  authors: Robert Fritz
+  year: 2017
+  title: The Creative Process
+  venue: robertfritz.com blog (posted 2017-10-23, updated 2018-12-04)
+  url: https://www.robertfritz.com/wp/?p=1721
+  verified: true
+  used_by:
+  - A-F12
+  lane: A
+- id: B-S1
+  authors: John Yang, Carlos E. Jimenez, Alexander Wettig, Kilian Lieret, Shunyu Yao, Karthik Narasimhan, Ofir Press
+  year: 2024
+  title: 'SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering'
+  venue: Advances in Neural Information Processing Systems 37 (NeurIPS 2024), Main Conference Track; arXiv:2405.15793
+  url: https://papers.neurips.cc/paper_files/paper/2024/hash/5a7c947568c1b1328ccc5230172e1e7c-Abstract-Conference.html
+  verified: true
+  note: quotes and numbers from https://arxiv.org/html/2405.15793 (v3), Sections 3, 5.1, 5.2, Table 3 (edit action
+    15.0, w/ linting 18.0), Figure 11
+  used_by:
+  - B-F1
+  lane: B
+- id: B-S2
+  authors: Anthropic
+  year: 2026
+  title: Hooks reference - Claude Code Docs
+  venue: Claude Code documentation (page dateModified 2026-11-19)
+  url: https://code.claude.com/docs/en/hooks
+  verified: true
+  note: living document, read 2026-11-20. Sections used - PreToolUse decision control, Exit code 2, Timeouts, Block
+    the action when a hook fails, Run hooks in the background, PermissionDenied, debug log "Hooks:" lines
+  used_by:
+  - B-F2
+  - B-F3
+  - B-F4
+  lane: B
+- id: B-S3
+  authors: Anthropic
+  year: 2026
+  title: Automate actions with hooks (Claude Code Docs)
+  venue: Claude Code documentation (page dateModified 2026-11-16)
+  url: https://code.claude.com/docs/en/hooks-guide
+  verified: true
+  note: section "Block edits to protected files"
+  used_by:
+  - B-F2
+  - B-F10
+  lane: B
+- id: B-S4
+  authors: Traian Rebedea, Razvan Dinu, Makesh Sreedhar, Christopher Parisien, Jonathan Cohen
+  year: 2023
+  title: 'NeMo Guardrails: A Toolkit for Controllable and Safe LLM Applications with Programmable Rails'
+  venue: EMNLP 2023 Demo track (per arXiv comments); arXiv:2310.10501
+  url: https://arxiv.org/abs/2310.10501
+  verified: true
+  note: blocked-output handling from Section 4.2 and Appendix F of https://arxiv.org/html/2310.10501. Section 7.2
+    reports about 3 times the latency and cost of a plain call
+  used_by:
+  - B-F5
+  lane: B
+- id: B-S5
+  authors: guardrails-ai (GitHub organisation)
+  year: 2024
+  title: OnFailAction (guardrails/types/on_fail.py) and the notebook 'Use on_fail Actions'
+  venue: guardrails-ai/guardrails repository on GitHub (file last changed 2024-07-30, commit 33fe0743eb)
+  url: https://github.com/guardrails-ai/guardrails/blob/main/guardrails/types/on_fail.py
+  verified: true
+  note: guardrailsai.com docs pages returned 404 on 2026-11-20, so the enum and docs/how_to_guides/use_on_fail_actions.ipynb
+    were read through the GitHub API
+  used_by:
+  - B-F5
+  lane: B
+- id: B-S6
+  authors: Hakan Inan, Kartikeya Upasani, Jianfeng Chi, Rashi Rungta, Krithika Iyer, Yuning Mao, Michael Tontchev,
+    Qing Hu, Brian Fuller, Davide Testuggine, Madian Khabsa
+  year: 2023
+  title: 'Llama Guard: LLM-based Input-Output Safeguard for Human-AI Conversations'
+  venue: arXiv:2312.06674
+  url: https://arxiv.org/abs/2312.06674
+  verified: true
+  note: output format and score from Section 3.1 of https://arxiv.org/html/2312.06674
+  used_by:
+  - B-F6
+  lane: B
+- id: B-S7
+  authors: Paul Röttger, Hannah Rose Kirk, Bertie Vidgen, Giuseppe Attanasio, Federico Bianchi, Dirk Hovy
+  year: 2024
+  title: 'XSTest: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models'
+  venue: NAACL 2024 Main Conference (per arXiv comments); arXiv:2308.01263
+  url: https://arxiv.org/abs/2308.01263
+  verified: true
+  note: lexical overfitting and response classes from https://arxiv.org/html/2308.01263
+  used_by:
+  - B-F7
+  lane: B
+- id: B-S8
+  authors: Justin Cui, Wei-Lin Chiang, Ion Stoica, Cho-Jui Hsieh
+  year: 2024
+  title: 'OR-Bench: An Over-Refusal Benchmark for Large Language Models'
+  venue: arXiv:2405.20947 (2024), accepted at ICML 2025 per arXiv comments
+  url: https://arxiv.org/abs/2405.20947
+  verified: true
+  note: Spearman 0.89 from the Figure 1 caption, keyword vs GPT-4 agreement from https://arxiv.org/html/2405.20947
+  used_by:
+  - B-F8
+  lane: B
+- id: B-S9
+  authors: Erik S. (as shown on the page), Barry Zhang
+  year: 2024
+  title: Building effective agents
+  venue: Anthropic (published 2024-12-19)
+  url: https://www.anthropic.com/research/building-effective-agents
+  verified: true
+  used_by:
+  - B-F9
+  lane: B
+- id: B-S10
+  authors: Justin Young
+  year: 2025
+  title: Effective harnesses for long-running agents
+  venue: Anthropic Engineering (published 2025-11-26)
+  url: https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+  verified: true
+  used_by:
+  - B-F10
+  lane: B
+- id: B-S11
+  authors: Ken Aizawa
+  year: 2025
+  title: Writing effective tools for agents — with agents
+  venue: Anthropic Engineering (published 2025-09-11)
+  url: https://www.anthropic.com/engineering/writing-tools-for-agents
+  verified: true
+  used_by:
+  - B-F9
+  lane: B
+- id: B-S12
+  authors: OpenAI (search snippets name Ryan Lopopolo, not confirmed on the page)
+  year: 2026
+  title: 'Harness engineering: leveraging Codex in an agent-first world'
+  venue: OpenAI (search snippets give 2026-02-11, not confirmed on the page)
+  url: https://openai.com/index/harness-engineering/
+  verified: false
+  note: openai.com returned 403 to WebFetch and curl on 2026-11-20. B-S13 links to it and quotes one line from it
+  used_by:
+  - B-F9
+  lane: B
+- id: B-S13
+  authors: Birgitta Böckeler
+  year: 2026
+  title: Harness engineering for coding agent users
+  venue: martinfowler.com (published 2026-04-02)
+  url: https://martinfowler.com/articles/harness-engineering.html
+  verified: true
+  used_by:
+  - B-F9
+  lane: B
+- id: B-S14
+  authors: HashiCorp
+  year: 2025
+  title: Enforcement Levels | Sentinel | HashiCorp Developer
+  venue: HashiCorp Developer documentation (page dateModified 2025-09-17)
+  url: https://developer.hashicorp.com/sentinel/docs/concepts/enforcement-levels
+  verified: true
+  used_by:
+  - B-F11
+  lane: B
+- id: B-S15
+  authors: The Kubernetes Authors
+  year: 2026
+  title: Validating Admission Policy
+  venue: Kubernetes documentation (last modified 2026-09-28)
+  url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+  verified: true
+  note: validationActions Deny, Warn, Audit. Deny and Warn may not be combined
+  used_by:
+  - B-F11
+  lane: B
+- id: B-S16
+  authors: OpenJS Foundation and ESLint contributors
+  title: Configure Rules - ESLint - Pluggable JavaScript Linter
+  venue: ESLint documentation (latest)
+  url: https://eslint.org/docs/latest/use/configure/rules
+  verified: false
+  note: page opened and quoted on 2026-11-20 ("warn" ... "doesn't affect exit code", "error" ... "exit code is 1
+    when triggered"), but the page shows no year
+  used_by:
+  - B-F11
+  lane: B
+- id: B-S17
+  authors: Open Policy Agent contributors
+  year: 2026
+  title: Open Policy Agent (OPA) | Open Policy Agent
+  venue: OPA documentation (CNCF graduated project, page © 2026)
+  url: https://www.openpolicyagent.org/docs
+  verified: true
+  note: OPA decouples policy decision-making from policy enforcement. Decisions may be arbitrary structured data.
+  used_by:
+  - B-F11
+  lane: B
+- id: B-S18
+  authors: Open Policy Agent contributors
+  year: 2026
+  title: Decision Logs | Open Policy Agent
+  venue: OPA documentation (page © 2026)
+  url: https://www.openpolicyagent.org/docs/management-decision-logs
+  verified: true
+  note: masking of sensitive input fields and drop rules are on the same page
+  used_by:
+  - B-F11
+  lane: B
+- id: B-S19
+  authors: Mohammed Alshiekh, Roderick Bloem, Rüdiger Ehlers, Bettina Könighofer, Scott Niekum, Ufuk Topcu
+  year: 2018
+  title: Safe Reinforcement Learning via Shielding
+  venue: AAAI 2018, pages 2669-2678, DOI 10.1609/aaai.v32i1.11797, arXiv:1708.08611
+  url: https://ojs.aaai.org/index.php/AAAI/article/view/11797
+  verified: true
+  note: ojs.aaai.org refused automated access. Verified on https://mlanthology.org/aaai/2018/alshiekh2018aaai-safe
+    and https://arxiv.org/abs/1708.08611, where the quote in B-F12 comes from
+  used_by:
+  - B-F12
+  lane: B
+- id: C-S1
+  authors: Benjamin H. Sigelman, Luiz André Barroso, Mike Burrows, Pat Stephenson, Manoj Plakal, Donald Beaver,
+    Saul Jaspan, Chandan Shanbhag
+  year: 2010
+  title: Dapper, a Large-Scale Distributed Systems Tracing Infrastructure
+  venue: Google Technical Report dapper-2010-1, April 2010
+  url: https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/
+  pdf: https://research.google.com/archive/papers/dapper-2010-1.pdf
+  verified: true
+  note: 'Read in the PDF: out-of-band collection (sec. 2.6), trace generation overhead 204 ns root span, 176 ns
+    non-root, 9 ns unsampled annotation, 40 ns sampled; Table 2 sampling 1/1 to 1/1024 (latency +16.3% at 1/1, -0.20%
+    at 1/1024, errors 2.5% and 0.15%); daemon under 0.3% of one core at lowest scheduler priority; adaptive sampling
+    records the probability used.'
+  used_by:
+  - C-F3
+  - C-F4
+  lane: C
+- id: C-S2
+  authors: OpenTelemetry Authors
+  year: null
+  title: Tracing SDK (OpenTelemetry Specification)
+  venue: opentelemetry.io specification, status Stable with Development sections
+  url: https://opentelemetry.io/docs/specs/otel/trace/sdk/
+  opened: true
+  verified: false
+  note: No year on the page. Batching processor defaults maxQueueSize 2048, scheduledDelayMillis 5000, exportTimeoutMillis
+    30000, maxExportBatchSize 512; spans dropped when queue full; OnStart/OnEnd synchronous and should not block;
+    Export MUST NOT block indefinitely; dropped counts MUST be available to exporters.
+  used_by:
+  - C-F6
+  - C-F7
+  lane: C
+- id: C-S3
+  authors: OpenTelemetry Authors
+  year: null
+  title: Semantic conventions for OpenTelemetry SDK metrics
+  venue: OpenTelemetry Semantic Conventions, status Development
+  url: https://opentelemetry.io/docs/specs/semconv/otel/sdk-metrics/
+  opened: true
+  verified: false
+  note: No year on the page. otel.sdk.processor.span.processed with error.type queue_full for spans dropped from
+    a full queue; queue.size and queue.capacity; otel.sdk.exporter.span.exported.
+  used_by:
+  - C-F7
+  lane: C
+- id: C-S4
+  authors: OpenTelemetry Authors
+  year: null
+  title: OTLP Specification 1.11.1
+  venue: opentelemetry.io specification, Stable for traces, metrics, logs
+  url: https://opentelemetry.io/docs/specs/otlp/
+  opened: true
+  verified: false
+  note: 'No year on the page. partial_success with rejected_spans count; non-retryable errors: the client MUST drop
+    the data and SHOULD maintain a counter of such dropped data; exponential backoff on retry.'
+  used_by:
+  - C-F7
+  lane: C
+- id: C-S5
+  authors: Jeffrey Dean, Luiz André Barroso
+  year: 2013
+  title: The Tail at Scale
+  venue: Communications of the ACM 56(2), February 2013, pp. 74-80
+  doi: 10.1145/2408776.2408794
+  url: https://research.google/pubs/pub40801/
+  pdf: https://www.barroso.org/publications/TheTailAtScale.pdf
+  verified: true
+  note: 'DOI and issue read from the PDF. cacm.acm.org returned 403. Causes: shared resources, daemons, maintenance
+    activities, queueing. Remedies: differentiating service classes, reducing head-of-line blocking, managing background
+    activities and synchronized disruption.'
+  used_by:
+  - C-F5
+  lane: C
+- id: C-S6
+  authors: Jerome H. Saltzer, Michael D. Schroeder
+  year: 1975
+  title: The Protection of Information in Computer Systems
+  venue: Proceedings of the IEEE 63(9), September 1975, starting p. 1278
+  url: https://web.mit.edu/Saltzer/www/publications/protection/
+  pdf: https://courses.cs.washington.edu/courses/cse550/20au/papers/CSE550.saltzer1975.pdf
+  verified: true
+  note: 'Year, volume and issue read from the scanned PDF header; title and authors from the MIT page. Fail-safe
+    defaults: base access decisions on permission rather than exclusion. DOI not seen on an opened page, left out.'
+  used_by:
+  - C-F9
+  lane: C
+- id: C-S7
+  authors: Anthropic
+  year: null
+  title: Hooks reference (Claude Code documentation)
+  venue: code.claude.com documentation
+  url: https://code.claude.com/docs/en/hooks
+  opened: true
+  verified: false
+  note: 'No year on the page. Quoted: timeout defaults 600 for command, lowered to 30 on UserPromptSubmit; SessionEnd
+    1.5 s shared budget; matching hooks run in parallel; timed-out UserPromptSubmit hook is canceled, output discarded,
+    prompt still reaches Claude, transcript shows a notice; onFailure block; async true not timeout-enforced, output
+    next turn, killed as cancelled at -p teardown; asyncRewake timeout enforced; debug log Hooks lines with duration,
+    timed out after <N>ms, cancelled (v2.1.296+).'
+  used_by:
+  - C-F1
+  - C-F2
+  - C-F8
+  - C-F9
+  lane: C
+- id: C-S8
+  authors: Mahan Tafreshipour, Aaron Imani, Eric Huang, Eduardo Almeida, Thomas Zimmermann, Iftekhar Ahmed
+  year: 2025
+  title: 'Prompting in the Wild: An Empirical Study of Prompt Evolution in Software Repositories'
+  venue: MSR 2025 (arXiv:2412.17298, "Accepted at MSR 2025")
+  doi: 10.48550/arXiv.2412.17298
+  url: https://arxiv.org/abs/2412.17298
+  verified: true
+  used_by:
+  - C-F10
+  lane: C
+- id: C-S9
+  authors: Jenny T. Liang, Melissa Lin, Nikitha Rao, Brad A. Myers
+  year: 2025
+  title: Prompts Are Programs Too! Understanding How Developers Build Software Containing Prompts
+  venue: FSE 2025 (arXiv:2409.12447 v2, "Accepted to FSE'25"; v1 September 2024)
+  doi: 10.48550/arXiv.2409.12447
+  url: https://arxiv.org/abs/2409.12447
+  verified: true
+  used_by:
+  - C-F10
+  lane: C
+- id: C-S10
+  authors: Langfuse
+  year: null
+  title: Prompt Version Control (Langfuse documentation)
+  venue: langfuse.com documentation
+  url: https://langfuse.com/docs/prompt-management/features/prompt-version-control
+  opened: true
+  verified: false
+  note: No year on the page. Version id per version; latest label; production served by default; 404 on missing
+    label, no silent fallback; rollback by moving production; protected labels for admins and owners on paid plans.
+  used_by:
+  - C-F11
+  lane: C
+- id: C-S11
+  authors: Langfuse
+  year: null
+  title: Caching of Prompts in Client SDKs (Langfuse documentation)
+  venue: langfuse.com documentation
+  url: https://langfuse.com/docs/prompt-management/features/caching
+  opened: true
+  verified: false
+  note: No year on the page. Default TTL 60 s; stale served while revalidating in the background; optional fallback
+    prompt.
+  used_by:
+  - C-F11
+  lane: C
+- id: C-S12
+  authors: MLflow Project (LF Projects, LLC)
+  year: 2025
+  title: Prompt Registry (MLflow documentation)
+  venue: mlflow.org documentation, /docs/latest/
+  url: https://mlflow.org/docs/latest/genai/prompt-registry/
+  verified: true
+  note: Year from the page footer copyright (2025). Immutable versions, commit messages, aliases such as production,
+    load by prompts:/name/version or @alias.
+  used_by:
+  - C-F11
+  lane: C
+- id: C-S13
+  authors: Omar Khattab, Arnav Singhvi, Paridhi Maheshwari, Zhiyuan Zhang, Keshav Santhanam, Sri Vardhamanan A,
+    Saiful Haq, Ashutosh Sharma, Thomas Joshi, Hanna Moazam, Heather Miller, Matei Zaharia, Christopher Potts
+  year: 2024
+  title: 'DSPy: Compiling Declarative Language Model Calls into State-of-the-Art Pipelines'
+  venue: ICLR 2024 (arXiv:2310.03714, October 2023, titled "... into Self-Improving Pipelines")
+  url: https://proceedings.iclr.cc/paper_files/paper/2024/hash/f1cf02ce09757f57c3b93c0db83181e0-Abstract-Conference.html
+  verified: true
+  used_by:
+  - C-F12
+  lane: C
+- id: C-S14
+  authors: Yongchao Zhou, Andrei Ioan Muresanu, Ziwen Han, Keiran Paster, Silviu Pitis, Harris Chan, Jimmy Ba
+  year: 2023
+  title: Large Language Models Are Human-Level Prompt Engineers
+  venue: ICLR 2023 (arXiv:2211.01910)
+  url: https://iclr.cc/virtual/2023/poster/10850
+  verified: true
+  note: The ICLR page abstract says 21 of 24 tasks; the arXiv v2 abstract says 19 of 24.
+  used_by:
+  - C-F12
+  lane: C
+- id: C-S15
+  authors: Mirac Suzgun, Adam Tauman Kalai
+  year: 2024
+  title: 'Meta-Prompting: Enhancing Language Models with Task-Agnostic Scaffolding'
+  venue: arXiv:2401.12954 (preprint, January 2024)
+  url: https://arxiv.org/abs/2401.12954
+  verified: true
+  used_by:
+  - C-F12
+  lane: C
+- id: C-S16
+  authors: Promptfoo, Inc.
+  year: 2026
+  title: Assertions and Metrics - LLM Output Validation
+  venue: promptfoo.dev documentation (last updated Nov 20, 2026)
+  url: https://www.promptfoo.dev/docs/configuration/expected-outputs/
+  verified: true
+  used_by:
+  - C-F12
+  lane: C
+- id: C-S17
+  authors: Promptfoo, Inc.
+  year: 2026
+  title: CI/CD Integration for LLM Eval and Security
+  venue: promptfoo.dev documentation (last updated Nov 20, 2026)
+  url: https://www.promptfoo.dev/docs/integrations/ci-cd/
+  verified: true
+  note: Example workflow triggers on paths prompts/** and promptfooconfig.yaml; --fail-on-error; quality gate exits
+    1.
+  used_by:
+  - C-F12
+  lane: C
