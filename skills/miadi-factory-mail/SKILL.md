@@ -43,6 +43,8 @@ To reply in the message's thread, from the factory, dry run first. The reply is 
 /usr/bin/python3 -I skills/miadi-factory-mail/scripts/reply_mail.py --uid <uid> --body reply.txt --cc "<copies>"
 ```
 
+To start a new thread from the factory to several people, on a person's word, use `send_mail.py --to … --cc … --subject … --body file [--dry-run]`. It prints the Message-ID: prepare a reception on it (`thread.in_reply_to` / `thread.references`, `repeats: true`, `copy: "mail_body"`) so every reply is written where the work lives. First use: the mail presence email of 2026-11-20 (jgwill/Miadi#1067), reception `mail-presence-go-261120`.
+
 To answer a calendar invitation that arrived for the factory, dry run first. It sends an iCalendar REPLY from the factory's attendee address to the organizer, and refuses when the organizer is not the authenticated sender, when the message holds no invitation, or when no attendee is the factory. Answering reaches a person: send on a person's word. The calendar the factory may keep next is proposed in `rispecs/factory-calendar/`.
 
 ```bash
