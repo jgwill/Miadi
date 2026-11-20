@@ -12,6 +12,7 @@ Guillaume, 2026-11-20: "how do we ask for attentions? How do we decide what need
 - **Answers that teach.** Every answer is a ruling, recorded against that model.
 - **Models that move.** Rulings accumulate per question. On a stated rule, a person who fits the profile moves a bar or a rule. A kind of item then passes from "asks a person" to "resolved by itself", or back again.
 - **The observer is one of these systems.** It reads twice a day and has its own model.
+- **Cycles that grow, not a loop that closes.** Guillaume corrected the read-back on 2026-11-20: "it's more than seeking obsessively 'closure' rather we try to evolve thru natural cycle like in nature - we want to becoming autonomous from very expensive model and grow as we progress". Each cycle leaves a decision on means no more expensive than before, and usually cheaper. The factory grows less dependent on very expensive models as rulings accumulate.
 
 ## Current reality
 
@@ -82,6 +83,21 @@ It runs twice a day, at hours set in its own model. It answers nothing itself an
 - **The default calibration rule** is the one the UI gate already states: twenty rulings on the question, and the lowest cut that agreed with the persons 95% of the time.
 - **It moves both ways.** Rulings that disagree with a bar propose more asks, not fewer.
 - **Held words never move.**
+
+### Cheaper means, cycle by cycle
+
+A decision can be made by four means, from the most to the least expensive:
+1. a large model reasoning each time, as a seat like the mail seat does today;
+2. a small judgment model answering typed questions, with a deterministic policy. Jev cost about 2,500 paid tokens per run of the handle's decision model, measured on 2026-11-15;
+3. a deterministic rule with no model call, once rulings have shown what a judgment always answers;
+4. a delegation entry: a standing word turned into a rule.
+
+- **Recorded.** Every decision records its means and its cost (model, tokens) as an observation in its trace (section 7, T1).
+- **Proposed.** When a question's rulings meet the calibration rule, the change the system proposes may also move the decision down a step. A judgment whose answers always agree with a bar becomes a rule. A large model's repeated choice becomes a typed question.
+- **Accepted by a person.** A person of the profile accepts each move, as for a bar, and the trace then measures the saving.
+- **Cheap where it can be.** The observer runs on the cheapest means that suffice. It reads ledgers and traces with scripts and small judgments, and keeps the large models for what only they can do.
+
+The connector already lets Jev choose a mission's model above a floor (jgwill/Miadi#943, #1028). This section asks every system that decides to do the same with its own decisions.
 
 ## 6. Many systems, one practice
 
