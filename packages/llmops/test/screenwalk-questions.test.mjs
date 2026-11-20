@@ -13,10 +13,10 @@ import {
 } from "../dist/screenwalk-questions.js"
 import { parseAddress } from "../dist/address.js"
 
-test("nine questions, each named under miadi/screenwalk/question in the ceremony domain", () => {
+test("thirteen questions, each named under miadi/screenwalk/question in the ceremony domain", () => {
   assert.deepEqual(
     SCREENWALK_QUESTIONS.map((q) => q.type),
-    ["segments", "indigenous-values", "sources", "questions", "self-evolution", "follow-ups", "contributors", "concepts", "factory-sessions"],
+    ["segments", "indigenous-values", "sources", "questions", "self-evolution", "follow-ups", "unfinished", "circle-topics", "review-references", "edit-cuts", "contributors", "concepts", "factory-sessions"],
   )
   assert.equal(screenwalkQuestionName("sources"), "miadi/screenwalk/question/sources")
   assert.equal(screenwalkQuestionAddress("sources", 1), "miadi-prompt:ceremony/miadi/screenwalk/question/sources@1")
@@ -54,6 +54,11 @@ test("rendering fills every variable and leaves no braces", () => {
 
 test("with no keys, every question answers with its built-in text", async () => {
   const all = await currentScreenwalkQuestions({ env: {} })
-  assert.equal(all.length, 9)
+  assert.equal(all.length, 13)
   assert.ok(all.every((q) => q.source === "built-in" && q.version === null))
+})
+
+test("each purpose question fills a purpose list tagged with its purpose", () => {
+  const purposes = SCREENWALK_QUESTIONS.filter((q) => q.registry === "purposes").map((q) => [q.type, q.purpose])
+  assert.deepEqual(purposes, [["follow-ups", "follow-up"], ["unfinished", "unfinished"], ["circle-topics", "talking-circle"], ["review-references", "review-reference"], ["edit-cuts", "edit-cut"]])
 })

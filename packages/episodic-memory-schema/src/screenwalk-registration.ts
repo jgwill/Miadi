@@ -242,6 +242,69 @@ export interface RegistrationEditing {
   timeline?: { episode?: string; workspace?: string; project?: string }
 }
 
+/**
+ * A purpose a video is questioned for (Guillaume, 2026-11-20): one video is cut differently for different purposes,
+ * so each purpose gets its own list of timeframes. `follow-up`: work to set as a follow-up or delegate to an agent;
+ * `talking-circle`: a topic to open in a talking circle; `review-reference`: a passage a future review or future work
+ * cites; `edit-cut`: a part for the editor's timeline; `unfinished`: a stretch where the speaker talks at length and
+ * starts preparing something without finishing it; `other`: a purpose the list names in its label.
+ */
+export const PURPOSE_KINDS = ["follow-up", "talking-circle", "review-reference", "edit-cut", "unfinished", "other"] as const
+export type PurposeKind = (typeof PURPOSE_KINDS)[number]
+
+export const PURPOSE_LABEL: Record<PurposeKind, string> = {
+  "follow-up": "Follow-up to set or delegate",
+  "talking-circle": "Topic for a talking circle",
+  "review-reference": "Reference for a future review or future work",
+  "edit-cut": "Cut for the editor",
+  unfinished: "Started and not finished",
+  other: "Other purpose",
+}
+
+/** The factory's three domains (Creative, Ceremonial, Engineering), as the tracing projects name them. */
+export const PURPOSE_DOMAINS = ["creative", "ceremony", "eng"] as const
+export type PurposeDomain = (typeof PURPOSE_DOMAINS)[number]
+
+/** Where a segment was sent: delegated to an agent, opened in a circle, set as a follow-up, cited by a review or other work. */
+export const ROUTE_KINDS = ["delegated", "circle", "follow-up", "review", "work"] as const
+export type RouteKind = (typeof ROUTE_KINDS)[number]
+
+export interface SegmentRoute {
+  kind: RouteKind
+  /** The address of what took it: a run request, a session, `miadi-ceremony://…`, `owner/repo#n`, `miadi-review://…`. */
+  ref: string
+  by: string
+  at: string
+  note?: string
+}
+
+/** One stretch of the video for one purpose. Its `id` is stable inside its list, so it can be addressed and sent on its own. */
+export interface PurposeSegment extends TimeRange, Provenance {
+  id: string
+  label: string
+  /** What happens in it, in more words than the label: what was started, what was asked, what is owed. */
+  note?: string
+  /** The speaker starts something here and does not finish it. */
+  unfinished?: boolean
+  routes: SegmentRoute[]
+}
+
+/** One purpose's list of timeframes, tagged with the domain or perspective it fits, and the question that produced it. */
+export interface PurposeList {
+  /** Unique in the registration: `follow-ups`, `circle-topics`, … */
+  id: string
+  purpose: PurposeKind
+  label: string
+  domain?: PurposeDomain
+  /** Whose eyes the list is cut with, in words: "Guillaume's follow-up owed to Jerry", "the Story circle". */
+  perspective?: string
+  /** The question that produced it: its address in prompt management, or what it asked in words. */
+  question?: { address?: string; asks: string }
+  by: string
+  at: string
+  segments: PurposeSegment[]
+}
+
 export interface RegistrationVideo {
   url: string
   /** The title the video was uploaded with. */
@@ -277,6 +340,8 @@ export interface ScreenwalkRegistration {
   decisions: RegistrationDecision[]
   testimonies: Testimony[]
   knowledge: RegistrationKnowledge
+  /** The video cut for several purposes: one list of timeframes per purpose. */
+  purposes: PurposeList[]
   editing: RegistrationEditing
   /** Later steps keep their parts here, under their own key, until the schema names them. */
   extensions?: Record<string, unknown>
@@ -475,6 +540,56 @@ function toKnowledge(raw: unknown): RegistrationKnowledge {
   return knowledge
 }
 
+const SLUG = /^[a-z0-9][a-z0-9-]{0,60}$/
+
+function toRoute(raw: unknown): SegmentRoute | null {
+  const o = obj(raw)
+  const ref = o && text(o.ref, 300)
+  const by = o && text(o.by, 200)
+  const at = o && text(o.at, 40)
+  if (!o || !ref || !by || !at || !(ROUTE_KINDS as readonly string[]).includes(o.kind as string)) return null
+  const note = text(o.note, 1000)
+  return { kind: o.kind as RouteKind, ref, by, at, ...(note ? { note } : {}) }
+}
+
+function toPurposeSegment(raw: unknown): PurposeSegment | null {
+  const o = obj(raw)
+  const range = toRange(o)
+  const id = o && text(o.id, 61)
+  const label = o && text(o.label, 500)
+  if (!o || !range || !id || !SLUG.test(id) || !label) return null
+  const seg: PurposeSegment = { id, ...range, label, ...toProvenance(o), routes: list(o.routes).map(toRoute).filter((x): x is SegmentRoute => x !== null) }
+  const note = text(o.note, 2000)
+  if (note) seg.note = note
+  if (o.unfinished === true) seg.unfinished = true
+  return seg
+}
+
+function toPurposes(raw: unknown): PurposeList[] {
+  const out: PurposeList[] = []
+  for (const x of list(raw)) {
+    const o = obj(x)
+    const id = o && text(o.id, 61)
+    const label = o && text(o.label, 200)
+    const by = o && text(o.by, 200)
+    const at = o && text(o.at, 40)
+    if (!o || !id || !SLUG.test(id) || !label || !by || !at || out.some((l) => l.id === id)) continue
+    const purposeList: PurposeList = { id, purpose: oneOf(PURPOSE_KINDS, o.purpose, "other"), label, by, at, segments: [] }
+    if ((PURPOSE_DOMAINS as readonly string[]).includes(o.domain as string)) purposeList.domain = o.domain as PurposeDomain
+    const perspective = text(o.perspective, 300)
+    if (perspective) purposeList.perspective = perspective
+    const q = obj(o.question)
+    const asks = q && text(q.asks, 1000)
+    if (q && asks) purposeList.question = { asks, ...(text(q.address, 300) ? { address: text(q.address, 300) } : {}) }
+    for (const s of list(o.segments)) {
+      const seg = toPurposeSegment(s)
+      if (seg && !purposeList.segments.some((x) => x.id === seg.id)) purposeList.segments.push(seg)
+    }
+    out.push(purposeList)
+  }
+  return out
+}
+
 function emptyStages(): RegistrationStage[] {
   return BLUE_STEPS.map((s) => ({ step: s.step, key: s.key, state: "not_started" as StageState }))
 }
@@ -619,6 +734,7 @@ export function toScreenwalkRegistration(raw: unknown): ScreenwalkRegistration |
     decisions,
     testimonies,
     knowledge: toKnowledge(r.knowledge),
+    purposes: toPurposes(r.purposes),
     editing: toEditing(r.editing),
   }
   const ext = obj(r.extensions)
@@ -641,6 +757,7 @@ export interface RegisterInput {
   submit?: boolean
   basis?: string
   knowledge?: Partial<RegistrationKnowledge>
+  purposes?: PurposeList[]
   stages?: Partial<Record<BlueStepKey, { state: StageState; note?: string; refs?: string[] }>>
   editing?: RegistrationEditing
 }
@@ -664,6 +781,7 @@ export function registerScreenwalk(input: RegisterInput): ScreenwalkRegistration
     decisions: [],
     testimonies: [],
     knowledge: input.knowledge ?? {},
+    purposes: input.purposes ?? [],
     editing: input.editing ?? { cuts: [] },
   }
   const record = toScreenwalkRegistration(raw)
@@ -816,6 +934,84 @@ export function aspectsRepeatSegments(record: Pick<ScreenwalkRegistration, "know
   )
 }
 
+/** The moment a purpose segment names, as the screenwalk conversation spec proposes it (jgwill/Miadi#1066): `miadi-screenwalk:<id>@<start>-<end>`. */
+export function segmentMoment(record: Pick<ScreenwalkRegistration, "screenwalk">, segment: TimeRange): string {
+  return `miadi-screenwalk:${record.screenwalk}@${segment.start}-${segment.end}`
+}
+
+/** A purpose segment's place in the registration, stable across edits: `<list id>/<segment id>`. */
+export function segmentRef(listId: string, segmentId: string): string {
+  return `${listId}/${segmentId}`
+}
+
+/** Add one purpose's list of timeframes. A list's id is unique in the registration; adding it again is refused. */
+export function addPurposeList(record: ScreenwalkRegistration, raw: unknown, expectedRevision?: number): ScreenwalkRegistration {
+  guard(record, expectedRevision)
+  const [parsed] = toPurposes([raw])
+  if (!parsed) throw new RegistrationError("invalid", "A purpose list needs an id (lowercase letters, digits, hyphens), a purpose, a label, who made it and when, and segments with an id, a start, an end and a label.")
+  if (record.purposes.some((l) => l.id === parsed.id)) throw new RegistrationError("conflict", `A purpose list "${parsed.id}" is already held; add segments to it instead.`)
+  return next(record, { purposes: [...record.purposes, parsed] })
+}
+
+/** Add one segment to a purpose's list. */
+export function addPurposeSegment(record: ScreenwalkRegistration, listId: string, raw: unknown, expectedRevision?: number): ScreenwalkRegistration {
+  guard(record, expectedRevision)
+  const target = record.purposes.find((l) => l.id === listId)
+  if (!target) throw new RegistrationError("invalid", `No purpose list "${listId}".`)
+  const seg = toPurposeSegment(raw)
+  if (!seg) throw new RegistrationError("invalid", "A segment needs an id (lowercase letters, digits, hyphens), a start, an end and a label.")
+  if (target.segments.some((x) => x.id === seg.id)) throw new RegistrationError("conflict", `Segment "${seg.id}" is already in "${listId}".`)
+  return next(record, { purposes: record.purposes.map((l) => (l.id === listId ? { ...l, segments: [...l.segments, seg] } : l)) })
+}
+
+/** Record where a segment was sent: delegated, opened in a circle, set as a follow-up, cited by a review or other work. */
+export function routePurposeSegment(
+  record: ScreenwalkRegistration,
+  input: { list: string; segment: string; route: SegmentRoute; expectedRevision?: number },
+): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const route = toRoute(input.route)
+  if (!route) throw new RegistrationError("invalid", `A route has a kind (${ROUTE_KINDS.join(", ")}), the address of what took the segment, who and when.`)
+  let found = false
+  const purposes = record.purposes.map((l) =>
+    l.id !== input.list
+      ? l
+      : {
+          ...l,
+          segments: l.segments.map((s) => {
+            if (s.id !== input.segment) return s
+            found = true
+            return { ...s, routes: [...s.routes, route] }
+          }),
+        },
+  )
+  if (!found) throw new RegistrationError("invalid", `No segment ${segmentRef(input.list, input.segment)}.`)
+  return next(record, { purposes })
+}
+
+/** Mark one purpose segment as checked by a person. */
+export function verifyPurposeSegment(
+  record: ScreenwalkRegistration,
+  input: { list: string; segment: string; by: string; at: string; against: string; expectedRevision?: number },
+): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  let found = false
+  const purposes = record.purposes.map((l) =>
+    l.id !== input.list
+      ? l
+      : {
+          ...l,
+          segments: l.segments.map((s) => {
+            if (s.id !== input.segment) return s
+            found = true
+            return { ...s, verification: "verified" as Verification, verified: { by: input.by, at: input.at, against: input.against } }
+          }),
+        },
+  )
+  if (!found) throw new RegistrationError("invalid", `No segment ${segmentRef(input.list, input.segment)}.`)
+  return next(record, { purposes })
+}
+
 /** Mark one item of knowledge as checked by a person against a transcript. */
 export function verifyKnowledge(
   record: ScreenwalkRegistration,
@@ -846,7 +1042,7 @@ export function approvedNames(record: ScreenwalkRegistration): (NamesProposal & 
 /** How many items a person has not checked yet: aspects that repeat the segments are counted once, as segments. */
 export function uncheckedCount(record: ScreenwalkRegistration): number {
   const k = record.knowledge
-  const items: Provenance[] = [...k.segments, ...(aspectsRepeatSegments(record) ? [] : k.aspects), ...k.sources, ...k.questions]
+  const items: Provenance[] = [...k.segments, ...(aspectsRepeatSegments(record) ? [] : k.aspects), ...k.sources, ...k.questions, ...record.purposes.flatMap((l) => l.segments)]
   return items.filter((i) => i.verification !== "verified").length
 }
 
@@ -863,7 +1059,7 @@ const mark = (p: Provenance) => (p.verification === "verified" ? "verified" : "u
  * its segments and aspects with their timeframes, sources, questions, transcript state and the prompts it was
  * questioned with, each item marked verified or unverified. Plain Markdown.
  */
-export function registrationBrief(record: ScreenwalkRegistration): string {
+export function registrationBrief(record: ScreenwalkRegistration, options: { purpose?: string } = {}): string {
   const k = record.knowledge
   const approved = approvedNames(record)
   const open = openRound(record)
@@ -903,6 +1099,15 @@ export function registrationBrief(record: ScreenwalkRegistration): string {
   if (k.prompts.length) {
     lines.push("", "## Prompts the video was questioned with")
     for (const p of k.prompts) lines.push(`- ${p.type}: ${p.asks}${p.address ? ` (${p.address})` : ""}${p.text_used === "described" ? "; the run's own words were not kept" : ""}`)
+  }
+  const lists = options.purpose ? record.purposes.filter((l) => l.id === options.purpose) : record.purposes
+  for (const l of lists) {
+    lines.push("", `## For a purpose: ${l.label} (${PURPOSE_LABEL[l.purpose]}${l.domain ? `, ${l.domain} domain` : ""}${l.perspective ? `, ${l.perspective}` : ""})`)
+    if (l.question) lines.push(`Questioned with: ${l.question.asks}${l.question.address ? ` (${l.question.address})` : ""}`)
+    for (const sgm of l.segments) {
+      const routes = sgm.routes.map((x) => `${x.kind} ${x.ref}`).join("; ")
+      lines.push(`- ${sgm.start}–${sgm.end} ${sgm.label} [${segmentRef(l.id, sgm.id)}, ${segmentMoment(record, sgm)}] (${mark(sgm)}${sgm.unfinished ? ", started and not finished" : ""})${sgm.note ? `: ${sgm.note}` : ""}${routes ? ` Sent: ${routes}.` : ""}`)
+    }
   }
   if (record.editing.cuts.length) {
     lines.push("", "## Cuts proposed for the editor")

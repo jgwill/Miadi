@@ -13,6 +13,11 @@ import {
   RegistrationError,
   safeTitleProblems,
   aspectsRepeatSegments,
+  addPurposeList,
+  addPurposeSegment,
+  routePurposeSegment,
+  verifyPurposeSegment,
+  segmentMoment,
   storeTranscript,
   uncheckedCount,
   toScreenwalkRegistration,
@@ -187,4 +192,44 @@ test("aspects that repeat the segments are counted once", () => {
   assert.equal(aspectsRepeatSegments(r), true)
   assert.equal(uncheckedCount(r), 2)
   assert.match(registrationBrief(r), /The aspects treated are the segments above, one each/)
+})
+
+const unfinished = {
+  id: "unfinished",
+  purpose: "unfinished",
+  label: "What Guillaume starts preparing and does not finish",
+  domain: "eng",
+  perspective: "Guillaume's own follow-through",
+  question: { asks: "Stretches where the speaker talks at length and starts preparing something without finishing it", address: "miadi-prompt:ceremony/miadi/screenwalk/question/unfinished@1" },
+  by: "Iggy",
+  at,
+  segments: [{ id: "u1", start: "13:50", end: "15:20", label: "Starts drafting the evaluation protocol", note: "Begins listing criteria, stops at the third", unfinished: true, verification: "unverified" }],
+}
+
+test("one video holds several purpose lists, each tagged, and the same stretch can sit in more than one", () => {
+  let r = addPurposeList(first(), unfinished, 1)
+  r = addPurposeList(r, { id: "circle-topics", purpose: "talking-circle", label: "Topics for the Episode 257 circle", domain: "ceremony", by: "Iggy", at, segments: [{ id: "c1", start: "13:50", end: "15:20", label: "What an evaluation owes its relations" }] })
+  assert.deepEqual(r.purposes.map((l) => [l.id, l.purpose, l.domain]), [["unfinished", "unfinished", "eng"], ["circle-topics", "talking-circle", "ceremony"]])
+  assert.equal(r.purposes[0].segments[0].unfinished, true)
+  assert.equal(segmentMoment(r, r.purposes[0].segments[0]), "miadi-screenwalk:2611200743-001@13:50-15:20")
+  assert.throws(() => addPurposeList(r, unfinished), (e) => e.code === "conflict")
+  assert.equal(uncheckedCount(r), 2 + 1 + 1 + 2, "the two segments, the source and the question of first(), and the two purpose segments")
+  assert.deepEqual(toScreenwalkRegistration(JSON.parse(JSON.stringify(r))).purposes, r.purposes)
+})
+
+test("a purpose segment is sent on its own: delegated, opened in a circle, cited; each route is kept", () => {
+  let r = addPurposeList(first(), unfinished)
+  r = routePurposeSegment(r, { list: "unfinished", segment: "u1", route: { kind: "delegated", ref: "run_request:abc", by: "Guillaume", at } })
+  r = routePurposeSegment(r, { list: "unfinished", segment: "u1", route: { kind: "circle", ref: "miadi-ceremony://fc30f260-f634-4e9b-bfbf-dcb2fd661b5c", by: "Guillaume", at, note: "open it with Jerry" } })
+  assert.deepEqual(r.purposes[0].segments[0].routes.map((x) => x.kind), ["delegated", "circle"])
+  assert.throws(() => routePurposeSegment(r, { list: "unfinished", segment: "nope", route: { kind: "work", ref: "x", by: "G", at } }), (e) => e.code === "invalid")
+  assert.throws(() => routePurposeSegment(r, { list: "unfinished", segment: "u1", route: { kind: "sideways", ref: "x", by: "G", at } }), (e) => e.code === "invalid")
+  r = verifyPurposeSegment(r, { list: "unfinished", segment: "u1", by: "Guillaume", at, against: "the video, watched in the page" })
+  assert.equal(r.purposes[0].segments[0].verification, "verified")
+  r = addPurposeSegment(r, "unfinished", { id: "u2", start: "18:00", end: "18:40", label: "Names a next step and leaves it", unfinished: true })
+  assert.equal(r.purposes[0].segments.length, 2)
+  const brief = registrationBrief(r, { purpose: "unfinished" })
+  assert.match(brief, /## For a purpose: What Guillaume starts preparing and does not finish \(Started and not finished, eng domain, Guillaume's own follow-through\)/)
+  assert.match(brief, /13:50–15:20 Starts drafting the evaluation protocol \[unfinished\/u1, miadi-screenwalk:2611200743-001@13:50-15:20\] \(verified, started and not finished\)/)
+  assert.match(brief, /Sent: delegated run_request:abc; circle miadi-ceremony:\/\/fc30f260/)
 })

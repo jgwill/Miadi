@@ -31,8 +31,8 @@ export const SCREENWALK_QUESTION_VARIABLES: Record<string, string> = {
   language: "the language to answer in, by name",
 }
 
-/** The part of a registration an answer fills. */
-export type ScreenwalkQuestionTarget = "segments" | "aspects" | "sources" | "questions" | "observations"
+/** The part of a registration an answer fills. `purposes`: a list of timeframes for one purpose (`purpose` names which). */
+export type ScreenwalkQuestionTarget = "segments" | "aspects" | "sources" | "questions" | "observations" | "purposes"
 
 export interface ScreenwalkQuestion {
   type: string
@@ -41,6 +41,8 @@ export interface ScreenwalkQuestion {
   /** Which run first asked it. */
   first_asked: string
   registry: ScreenwalkQuestionTarget
+  /** For `registry: "purposes"`: the purpose the answer's list is tagged with (`PURPOSE_KINDS` of the registration). */
+  purpose?: "follow-up" | "talking-circle" | "review-reference" | "edit-cut" | "unfinished"
   /** The question, as the model reads it after the common opening. */
   question: string
 }
@@ -89,8 +91,41 @@ export const SCREENWALK_QUESTIONS: readonly ScreenwalkQuestion[] = [
     type: "follow-ups",
     asks: "The follow-ups and open work named in the video",
     first_asked: "review 6 (2026-11-19)",
-    registry: "observations",
-    question: `List the work the video names as still to do: follow-ups, next steps, promises, things left unfinished. For each, say who is to do it when the video says so, and what it waits on.`,
+    registry: "purposes",
+    purpose: "follow-up",
+    question: `List the work the video names as still to do: follow-ups, next steps, promises, things left unfinished. For each, say who is to do it when the video says so, and what it waits on, and whether an agent could take it on its own.`,
+  },
+  {
+    type: "unfinished",
+    asks: "The stretches where the speaker starts preparing something and does not finish it",
+    first_asked: "Guillaume, 2026-11-20, for the registration's purpose lists",
+    registry: "purposes",
+    purpose: "unfinished",
+    question: `Find the stretches where the speaker talks at length about something they start to prepare, design or decide, and leave it unfinished: they move on, are interrupted, or say they will come back to it. Give each stretch from where they begin on it to where they leave it, say in a few words what they were preparing, how far they got, and what they said about it, so the stretch can be handed on to be finished.`,
+  },
+  {
+    type: "circle-topics",
+    asks: "The stretches that could open a talking circle",
+    first_asked: "Guillaume, 2026-11-20, for the registration's purpose lists",
+    registry: "purposes",
+    purpose: "talking-circle",
+    question: `Find the stretches that raise something better talked through with other people than decided alone: a question of values or relations, a disagreement, a doubt the speaker voices, a choice that affects others. For each, give the topic as a question a circle could hold, and who it concerns when the video says so.`,
+  },
+  {
+    type: "review-references",
+    asks: "The stretches a future review or future work would cite",
+    first_asked: "Guillaume, 2026-11-20, for the registration's purpose lists",
+    registry: "purposes",
+    purpose: "review-reference",
+    question: `Find the stretches a later review, report or piece of work would cite as evidence: a decision stated, a result shown on screen, a definition given, a source read out, a demonstration that works or fails. For each, say what it is evidence of, in one sentence.`,
+  },
+  {
+    type: "edit-cuts",
+    asks: "The stretches worth cutting for an edited video",
+    first_asked: "Guillaume, 2026-11-20, for the registration's purpose lists",
+    registry: "purposes",
+    purpose: "edit-cut",
+    question: `Find the stretches that would hold on their own in an edited video: a clear explanation, a moment of discovery, a demonstration, a strong statement. Give each with clean in and out points at the start and end of sentences, and say what the cut would be used for. Leave out stretches of waiting, typing or silence.`,
   },
   {
     type: "contributors",
@@ -211,7 +246,7 @@ export async function saveScreenwalkQuestion(
     text,
     labels: [SCREENWALK_QUESTION_LABEL],
     tags: ["miadi", "screenwalk", "blue"],
-    config: { kind: "screenwalk-question", type, asks: q.asks, registry: q.registry, first_asked: q.first_asked, model: "a model that watches the video (Gemini in the first runs)", responsibility: "blue" },
+    config: { kind: "screenwalk-question", type, asks: q.asks, registry: q.registry, ...(q.purpose ? { purpose: q.purpose } : {}), first_asked: q.first_asked, model: "a model that watches the video (Gemini in the first runs)", responsibility: "blue" },
     commitMessage: `${by}${options.note ? `: ${options.note}` : ""}`.slice(0, 500),
   })
   return { type, name: made.name, version: made.version, address: screenwalkQuestionAddress(type, made.version) }
