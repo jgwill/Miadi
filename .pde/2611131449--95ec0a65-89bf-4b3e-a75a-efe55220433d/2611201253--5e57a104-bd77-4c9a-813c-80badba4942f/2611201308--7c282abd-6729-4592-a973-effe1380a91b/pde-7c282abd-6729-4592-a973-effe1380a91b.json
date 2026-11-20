@@ -1,0 +1,400 @@
+{
+  "id": "7c282abd-6729-4592-a973-effe1380a91b",
+  "timestamp": "2026-11-20T18:08:54.767Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Guillaume, 2026-11-20, later the same day (to the factory mail seat, session c06e9b53), after reading the page \"Mail presence loop\" (https://claude.ai/artifact/63z5FrgAfEfVrCr6UR1anT) and jgwill/Miadi#1067\n\nI saved the two diagrams and the explanation. There's a lot of things that make sense. Would be important if it's not just me, but any human participant that fits my profile. And obviously my responsibilities and my role in the factory, which obviously I'm the creator of it, but at a more deeper level, there's a question of, you know, how do we ask for attentions? How do we decide what needs human attention, and how could we self-evolve? Not just this systems, but many of the systems, and how also could we evolve a decision model? Or maybe it's called a deterministic policy, which basically describes the decision model that you follow to make your decision as we progress. Or it's what the observer twice a day is actually using. So it feels like I'm drawing an important additional elements for revising the issue and any RISE framework specifications that helps do this whole representation.\n",
+  "result": {
+    "primary": {
+      "action": "revise",
+      "target": "jgwill/Miadi#1067 and the RISE specifications that represent it, so they cover attention for any participant who fits Guillaume's profile and role, how the factory decides what needs a person, how many systems evolve and not only the mail seat, and a decision model (or deterministic policy) that the twice-daily observer follows and that changes over time [changed since prior version: the prior version opened the issue and explained it; this version widens its scope and asks for specifications]",
+      "urgency": "session",
+      "confidence": 0.8
+    },
+    "secondary": [
+      {
+        "action": "widen",
+        "target": "[changed] the issue's subject from Guillaume alone to any human participant who fits his profile, with his responsibilities and his role as the factory's creator stated",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "define",
+        "target": "[new] how the factory asks a person for attention: the form and the channel of an attention request",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.75
+      },
+      {
+        "action": "define",
+        "target": "[new] how the factory decides what needs human attention and what it resolves without a person",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "generalize",
+        "target": "[changed] self-evolution from the mail seat to many of the factory's systems (receptions, drafts, missions, witness passes)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "specify",
+        "target": "[new] the decision model the agent and the twice-daily observer follow, and how it evolves as work progresses, building on what exists: the DMDF rispec (smcraft#33), Jev's read gate, the choose-worker ledger with confirm and override, and the judged drafts scheduler (jgwill/Miadi#1025)",
+        "implicit": false,
+        "dependency": "read what already holds decision models and attention",
+        "confidence": 0.75
+      },
+      {
+        "action": "offer",
+        "target": "[new] both names, decision model and deterministic policy, each with what it means, without choosing one, since a name he floats is discussed before it is used",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.65
+      },
+      {
+        "action": "read",
+        "target": "[new] what records a person's profile and role: PERMISSION_CATALOG, the person on the wheel, connector preferences, and the held research participant role (jgwill/Miadi#976)",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.65
+      },
+      {
+        "action": "name",
+        "target": "[changed] the academic fields the new elements add to those on the page (candidates to test: attention-aware systems and interruption management, value of information, decision modelling notation, policies learned from human feedback, double-loop learning, role-based access control)",
+        "implicit": true,
+        "dependency": "define how the factory decides what needs human attention",
+        "confidence": 0.6
+      },
+      {
+        "action": "write",
+        "target": "[new] a RISE specification under rispecs/ for attention requests and the evolving decision model, or a revision of the existing rispec that already covers part of it, loading the rise-framework skill first",
+        "implicit": false,
+        "dependency": "revise jgwill/Miadi#1067",
+        "confidence": 0.75
+      },
+      {
+        "action": "include",
+        "target": "[new] the page's two diagrams, which Guillaume saved, in the revised issue or the specification",
+        "implicit": true,
+        "dependency": "revise jgwill/Miadi#1067",
+        "confidence": 0.45
+      },
+      {
+        "action": "commit",
+        "target": "[new] the specification with a reference to jgwill/Miadi#1067, then push",
+        "implicit": true,
+        "dependency": "write the RISE specification",
+        "confidence": 0.75
+      },
+      {
+        "action": "tell",
+        "target": "[unchanged] Guillaume where the revised issue and the specification are, on the issue and by email to jeanguillaume@jgwill.com",
+        "implicit": true,
+        "dependency": "commit the specification",
+        "confidence": 0.65
+      },
+      {
+        "action": "hold",
+        "target": "[unchanged] the deep research foundation, its release through @miadi/foundations and the new episode, since this message is not the go",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.8
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "jgwill/Miadi#1067",
+        "The page 'Mail presence loop' (claude.ai artifact 63z5FrgAfEfVrCr6UR1anT)",
+        ".pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/ (prior decomposition 5e57a104)",
+        "/etc/claude-code/llms-rise-framework.txt",
+        "rispecs/ in jgwill/Miadi (existing specifications)",
+        "/a/src/Miadi/rispecs/miadi-code/miadi-agent/ARCHITECTURE_MAPE-K.md",
+        "DMDF rispec 85 on its smcraft#33 branch",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-witness/scripts/read-gate.mjs",
+        "/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-witness/scripts/choose-worker.mjs",
+        "~/.miadi/decisions/worker-choice.jsonl",
+        "Episode 564 (miadi-chronicle://564) jev-study-261026.md",
+        "lib/community/permissions.ts",
+        ".mia/attention-placement-260920/",
+        "jgwill/Miadi#1025, jgwill/Miadi#976, jgwill/Miadi#993",
+        "skills/miadi-factory-mail/SKILL.md"
+      ],
+      "tools_required": [
+        "rise-framework skill",
+        "structural-issue-authoring skill",
+        "gh issue view and gh issue edit",
+        "A reader for the claude.ai artifact page",
+        "Read",
+        "Write",
+        "git with pathspec commits",
+        "reply_mail.py through the factory mailbox"
+      ],
+      "assumptions": [
+        "The page's two diagrams and its explanation make sense to Guillaume",
+        "Any human participant who fits Guillaume's profile should be served by the same loop",
+        "Guillaume's role in the factory is its creator, with responsibilities beyond that title",
+        "The factory needs a way to ask for attention and to decide what needs it",
+        "Self-evolution applies to many of the factory's systems, not only this one",
+        "The decision model may also be called a deterministic policy",
+        "The twice-daily observer follows such a decision model",
+        "These elements belong in jgwill/Miadi#1067 and in RISE specifications",
+        "This message does not give the go for the foundation, its release or the episode"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "Refinement decomposition beside the prior one under .pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/",
+        "rispecs/<name>/ RISE specification for attention requests and the evolving decision model"
+      ],
+      "updates": [
+        "jgwill/Miadi#1067 body (profile and role, attention requests, many systems, decision model)",
+        "An existing rispec, if one already covers decisions or observation"
+      ],
+      "communications": [
+        "Revised jgwill/Miadi#1067",
+        "Email to jeanguillaume@jgwill.com naming the revised issue and the specification"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Changed since the prior version: the subject widens from Guillaume to any participant who fits his profile, from the mail seat to many systems, and gains an evolving decision model the observer follows",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "The factory asks a person for attention in a known form, decides what needs a person, and resolves the rest",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "The decision model the observer follows is written down and changes through recorded decisions",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "A RISE specification represents the whole loop so other systems can adopt it",
+          "confidence": 0.7,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read jgwill/Miadi#1067 and the page as Guillaume read them",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Read what already holds decision models and attention: DMDF (smcraft#33), Jev's read gate, the choose-worker ledger, the judged drafts scheduler, the MAPE-K spec, .mia/attention-placement-260920/",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Read what records a person's profile and role",
+          "confidence": 0.65,
+          "implicit": true
+        },
+        {
+          "text": "Name the academic fields the new elements add",
+          "confidence": 0.6,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Resolved from the prior version: the 'something to comprehend' is the page and jgwill/Miadi#1067, delivery outside the chat worked (he read both), and the academic fields were given on the page",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Offer decision model and deterministic policy as names without choosing",
+          "confidence": 0.65,
+          "implicit": true
+        },
+        {
+          "text": "Check the specification keeps observed facts apart from proposals and names an owner for every decision",
+          "confidence": 0.65,
+          "implicit": true
+        },
+        {
+          "text": "Keep the foundation, its release and the episode held until the go",
+          "confidence": 0.8,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Revise jgwill/Miadi#1067",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Write the RISE specification",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Commit and push the specification with the issue reference",
+          "confidence": 0.75,
+          "implicit": true
+        },
+        {
+          "text": "Tell Guillaume where both are, on the issue and by email",
+          "confidence": 0.65,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Save Guillaume's later 2026-11-20 words verbatim as a refinement of PDE 5e57a104",
+        "direction": "east",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Name what changed since the prior version: from Guillaume to any participant who fits his profile, from the mail seat to many systems, and an evolving decision model or policy the observer follows",
+        "direction": "east",
+        "dependency": "Save Guillaume's later 2026-11-20 words verbatim as a refinement of PDE 5e57a104",
+        "completed": false
+      },
+      {
+        "text": "Read jgwill/Miadi#1067 and the Mail presence loop page as Guillaume read them",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read what already holds decision models and attention: the DMDF rispec (smcraft#33), Jev's read gate, the choose-worker ledger with confirm and override, the judged drafts scheduler, the MAPE-K spec, .mia/attention-placement-260920/",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read what records a person's profile and role: PERMISSION_CATALOG, the person on the wheel, connector preferences, the held research participant role (jgwill/Miadi#976)",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Load the rise-framework skill and list the rispecs that already cover attention, decisions or observation",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "State the four questions the revision answers: how the factory asks for attention, how it decides what needs a person, how many systems evolve, how the decision model evolves",
+        "direction": "east",
+        "dependency": "Name what changed since the prior version: from Guillaume to any participant who fits his profile, from the mail seat to many systems, and an evolving decision model or policy the observer follows",
+        "completed": false
+      },
+      {
+        "text": "Name the academic fields the new elements add to those on the page",
+        "direction": "south",
+        "dependency": "State the four questions the revision answers: how the factory asks for attention, how it decides what needs a person, how many systems evolve, how the decision model evolves",
+        "completed": false
+      },
+      {
+        "text": "Offer decision model and deterministic policy as names, each with its meaning, without choosing",
+        "direction": "west",
+        "dependency": "State the four questions the revision answers: how the factory asks for attention, how it decides what needs a person, how many systems evolve, how the decision model evolves",
+        "completed": false
+      },
+      {
+        "text": "Revise jgwill/Miadi#1067 with participants by profile and role, factory-wide attention, and the decision model the observer follows and how it changes",
+        "direction": "north",
+        "dependency": "State the four questions the revision answers: how the factory asks for attention, how it decides what needs a person, how many systems evolve, how the decision model evolves",
+        "completed": false
+      },
+      {
+        "text": "Write the RISE specification for attention requests and the evolving decision model, or revise the rispec that already covers part of it",
+        "direction": "north",
+        "dependency": "Load the rise-framework skill and list the rispecs that already cover attention, decisions or observation",
+        "completed": false
+      },
+      {
+        "text": "Check the specification keeps observed facts apart from proposals and names an owner for every decision",
+        "direction": "west",
+        "dependency": "Write the RISE specification for attention requests and the evolving decision model, or revise the rispec that already covers part of it",
+        "completed": false
+      },
+      {
+        "text": "Commit the specification with a reference to jgwill/Miadi#1067 and push",
+        "direction": "north",
+        "dependency": "Check the specification keeps observed facts apart from proposals and names an owner for every decision",
+        "completed": false
+      },
+      {
+        "text": "Tell Guillaume where the revised issue and the specification are, on the issue and by email to jeanguillaume@jgwill.com",
+        "direction": "north",
+        "dependency": "Commit the specification with a reference to jgwill/Miadi#1067 and push",
+        "completed": false
+      },
+      {
+        "text": "Keep the foundation, its release and the new episode held until Guillaume gives the go",
+        "direction": "west",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Record this refinement for Episode 565 (miadi-chronicle://565) and commit it in its PDE folder",
+        "direction": "west",
+        "dependency": "Name what changed since the prior version: from Guillaume to any participant who fits his profile, from the mail seat to many systems, and an evolving decision model or policy the observer follows",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "[new] any human participant that fits my profile",
+        "suggestion": "Name what a profile is here: a permission set, a role on the wheel, standing preferences, or all three"
+      },
+      {
+        "text": "[new] my responsibilities and my role in the factory, which obviously I'm the creator of it",
+        "suggestion": "List the responsibilities that make a person receive an attention request, apart from the creator title"
+      },
+      {
+        "text": "[new] how do we ask for attentions?",
+        "suggestion": "Name candidate forms (email, a mission card, a drafts reader page) and which one a person answers in"
+      },
+      {
+        "text": "[new] a decision model? Or maybe it's called a deterministic policy",
+        "suggestion": "Keep both names open and say that Jev's scores are not deterministic, so a deterministic policy would be fixed rules and bars around Jev's scores"
+      },
+      {
+        "text": "[new] Not just this systems, but many of the systems",
+        "suggestion": "Decide whether jgwill/Miadi#1067 holds the general loop or a new issue does, with #1067 as its first case"
+      },
+      {
+        "text": "[new] any RISE framework specifications that helps do this whole representation",
+        "suggestion": "Check rispecs/ and the DMDF rispec (smcraft#33) first, then write a new rispec only for what none covers"
+      },
+      {
+        "text": "[new] I saved the two diagrams and the explanation",
+        "suggestion": "Ask whether the diagrams should go into the issue or the specification, or stay with him"
+      },
+      {
+        "text": "[still open] observed twice a day by another agent",
+        "suggestion": "Name the observer agent, its hours and its input once the decision model is specified"
+      },
+      {
+        "text": "[still open] we open a new team channel session on this aspect",
+        "suggestion": "Decide after the specification whether the mail agent becomes its own team in the kit"
+      },
+      {
+        "text": "[still open] when I'm going to give you the go",
+        "suggestion": "Treat this message as not the go, and keep the foundation, its release and the episode held"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611201308--7c282abd-6729-4592-a973-effe1380a91b",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/2611201253--5e57a104-bd77-4c9a-813c-80badba4942f/2611201308--7c282abd-6729-4592-a973-effe1380a91b",
+  "parent_pde_id": "5e57a104-bd77-4c9a-813c-80badba4942f",
+  "child_kind": "refinement"
+}

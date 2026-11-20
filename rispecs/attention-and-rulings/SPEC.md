@@ -1,0 +1,141 @@
+# Asking for attention, and decision models that learn from rulings
+
+Proposed 2026-11-20 by Mia, the factory mail seat, from Guillaume's words of that day (both passages are in jgwill/Miadi#1067). Nothing here is built. The first case is the factory's mail presence. The specification is written for every system that needs a person.
+
+Guillaume, 2026-11-20: "how do we ask for attentions? How do we decide what needs human attention, and how could we self-evolve? Not just this systems, but many of the systems, and how also could we evolve a decision model? Or maybe it's called a deterministic policy, which basically describes the decision model that you follow to make your decision as we progress." And: "it's not just me, but any human participant that fits my profile."
+
+## Desired outcome
+
+- **One way to ask.** Every system in the factory that needs a person asks in one shape. That covers the mail seat, its observer, the drafts judge, the UI gate, the advance gate, an episode's Attention and the connector's approvals.
+- **To a profile.** It asks the people whose permissions and seats fit the ask, never one name.
+- **From a published decision model.** What the system decides alone, what it sends to engineering, and what it asks a person, follow the system's decision model (a `.dmdf.json`, rispec 85 in jgwill/smcraft, jgwill/smcraft#33). The model holds the judgments it reads, the deterministic policy (tables and bars) and the person's ruling as a decision of its own.
+- **Answers that teach.** Every answer is a ruling, recorded against that model.
+- **Models that move.** Rulings accumulate per question. On a stated rule, a person who fits the profile moves a bar or a rule. A kind of item then passes from "asks a person" to "resolved by itself", or back again.
+- **The observer is one of these systems.** It reads twice a day and has its own model.
+
+## Current reality
+
+See `01-current-reality.md`:
+- The factory asks for attention in one place, Episode Attention, which held 46 open items on 2026-11-20. Nothing carries those items to a person.
+- The mail seat asks in a conversation nobody reads.
+- Only one role exists. Permissions are given one person at a time, and Guillaume holds them all.
+- Four systems decide with four policy shapes. One calibration rule is written down (the UI gate's) and has never run.
+
+## Structural tension
+
+Each system asks in its own place, to Guillaume or to nobody, and keeps its bars as constants. So only one person can answer, the questions accumulate, and no answer makes any system more able to decide alone.
+
+The desired state reverses each part. Asks reach every person whose profile fits. Each system says by which model it asks. And the answers move that model, under a rule everyone can read.
+
+## 1. The ask
+
+One record for every system, extending Episode Attention's item. Episode Attention keeps its fields: `id`, `question`, `unlocks`, `asked`, `state`, `answer`, `answered_at` and `depth`. The ask adds:
+
+| field | holds |
+|---|---|
+| `asked_by` | the system and its decision model, by address and version (`miadi-capability://…`, the `.dmdf.json` and its `settings.version`) |
+| `why` | the trace that sent it here: the rule that fired, the judgment and the bar. Example: "rule 1: noul `outward` 0.83 ≥ ask_at 0.6" |
+| `options` | the outcomes a ruling may choose, when the model names them (approve, approve with changes, request revision, decline, or the model's own) |
+| `for` | the profile (section 2), never a name |
+| `by_when` | optional, a date or a planned meeting (`rispecs/factory-calendar/`) |
+| `from` | where it was raised: an episode, a mail uid, a ledger line, a session |
+
+An ask lives where its subject lives. An episode's ask lives in the episode. The mail seat's ask lives in the mail seat's ledger, with the uid it concerns. One read gathers them all, as `/api/chronicle/attention` already does for episodes.
+
+## 2. Who is asked: a profile
+
+- A profile is what an answer requires: permissions (`address_episode_attention`, `tend_fire`, the steward permissions), a seat (facilitator of a circle), or a word-owner relation (a name, an outward act).
+- The ask names the profile. Every person who holds it sees the ask and may answer. The ruling carries the name of the person who answered.
+- A profile used often becomes a role in `MIADI_ROLE_PERMISSIONS`, so a person can be given it at once in /admin.
+- Who may rule on a kind of item is itself a rule of the model, visible on its drawing. Today every profile resolves to Guillaume. A second participant who is given a profile begins to receive the asks that fit it, with nothing else changed.
+
+## 3. What needs a person: the deterministic policy
+
+**Two names, both kept.** Guillaume floated both, and naming is his.
+- A **decision model** is the whole: the judgments a system reads, the policy that turns them into an outcome, and the person's ruling as a decision of its own.
+- A **deterministic policy** is the part of it that is fixed rules and bars. Jev's scores are judgments, not deterministic. The policy around them is: given the same scores and facts, it always gives the same outcome. That is what makes it replayable against rulings.
+
+Every system that asks publishes its decision model in the format of rispec 85. All of them share three outcomes:
+- **resolve**: act within the system's delegation, and record it;
+- **engineering**: prepare an issue or a mission draft, and record it;
+- **ask**: raise an ask (section 1) for a profile.
+
+Judgments are Jev's typed questions, each with its criterion (rispec 85 0.2 requires one). Tables and bars turn them into an outcome. One rule stands above every bar: a held word always asks. That covers a name, a deletion, an act that reaches people outside the factory, money, and another person's repository. It is the person decision of rispec 85, and no bar or ruling count can remove it.
+
+## 4. The observer, twice a day
+
+The observer is a system with its own model, not a person's substitute.
+- It reads the ledgers of the systems it watches: the mail seat's ledger, the asks, the receptions and the mail facts.
+- It applies their models where the systems did not, and groups the open asks by profile.
+- It writes one attention artifact per profile, as a page and an email: what each profile is asked, why, and what an answer unlocks.
+
+It runs twice a day, at hours set in its own model. It answers nothing itself and never raises the authority of an ask.
+
+## 5. Rulings, and how a model moves
+
+- **One ledger shape.** Every answer is one line in the deciding system's ledger, in rispec 85's shape. It names the model and version, the item or run, the outcome chosen, the person who chose it, their words verbatim and the time.
+- **Single loop.** The ruling settles its item.
+- **Double loop.** The model replays its rulings: what would its policy have chosen on the same judgments? This is rispec 85's `replayLedger`, which changes nothing. When a question's rulings meet the model's calibration rule, the system proposes a change: a bar, a rule, or a delegation entry. A person who fits the model's own profile accepts or declines it. On acceptance:
+  - the model's version moves;
+  - `set_by` names that person;
+  - `calibrated_from` names the rulings.
+- **The default calibration rule** is the one the UI gate already states: twenty rulings on the question, and the lowest cut that agreed with the persons 95% of the time.
+- **It moves both ways.** Rulings that disagree with a bar propose more asks, not fewer.
+- **Held words never move.**
+
+## 6. Many systems, one practice
+
+| system | today | what this specification gives it |
+|---|---|---|
+| mail seat | asks in its conversation; delegation is one standing word | a ledger, asks by profile, a model for "reply, engineering, ask"; its standing words become delegation entries in that model |
+| observer | does not exist | a model, two passes a day, one artifact per profile |
+| Episode Attention | 46 open items, answered by whoever holds the permission | `asked_by`, `why`, `for`; the observer carries its asks to profiles |
+| drafts judge | `BAR = 0.8` in code, dry run | its bar in a model, its decisions as rulings, the default calibration rule |
+| UI gate | `fail_at: null`, its rule unrun, 0 rulings | its rule runs; `fail_at` is proposed from rulings |
+| advance gate | constants in a script, a ruling ledger | its model in rispec 85's format; its 8 rulings counted |
+| connector approvals | four decisions on approval pages | each decision recorded as a ruling against the request's model |
+
+## Creative advancement scenarios
+
+**Creative Advancement Scenario**: A correspondent the mail seat has no delegation for
+
+**User Intent**: Guillaume wants the factory to answer the people who work with him, without each answer waiting on his word.
+**Current Reality**: Cosmo asks to be kept informed (factory mail uid 106). The mail seat has a standing word for Jerry only, so it drafts a reply and holds it in its conversation (D12).
+**Natural Progression Steps**:
+  1. The mail seat's model reads "a correspondent with no delegation entry" and raises an ask for the profile that holds mail delegation, giving the reason and the draft.
+  2. The observer's evening pass puts it in that profile's artifact.
+  3. Guillaume answers "yes, a standing correspondent for the specs and the episodes". The ruling is recorded.
+  4. The mail seat proposes a delegation entry for Cosmo, and Guillaume accepts it.
+**Achieved Outcome**: The next time Cosmo writes, the mail seat answers within the entry, and records that it did.
+**Supporting Features**: The ask's shape; profiles; the mail seat's model; rulings that propose a delegation entry.
+
+**Creative Advancement Scenario**: A policy that earns its bar
+
+**User Intent**: Guillaume wants the UI gate to stop asking about what it now judges as he would.
+**Current Reality**: The gate's three Jev questions look and never fail. `fail_at` is null, and no ruling is recorded.
+**Natural Progression Steps**:
+  1. Each look becomes an ask for the profile that rules on interfaces.
+  2. Each answer is recorded with `--rule`.
+  3. At twenty rulings on a question, the gate replays them and proposes the lowest cut that agreed 95% of the time.
+  4. A person of the profile accepts it, and `fail_at` is set with their name and the rulings it came from.
+**Achieved Outcome**: The gate fails what it can judge, and asks only about the rest.
+**Supporting Features**: Rulings in one ledger shape; the replay; the default calibration rule.
+
+**Creative Advancement Scenario**: A second person who fits the profile
+
+**User Intent**: Guillaume wants the factory's asks answered by more people than him.
+**Current Reality**: Every profile resolves to Guillaume.
+**Natural Progression Steps**:
+  1. Stacy is given `address_episode_attention`.
+  2. The observer's next pass gives her an artifact with the episode asks her profile answers.
+  3. Her ruling settles an item like his would. Her name is on it, and it counts in the calibration like his.
+**Achieved Outcome**: The 46 open items no longer wait on one person.
+**Supporting Features**: Profiles; one artifact per profile; rulings carrying the name of whoever answered.
+
+## Decisions this specification waits on (AD1 to AD5)
+
+- **AD1.** The ask: extend Episode Attention's item, as recommended here, or a separate record.
+- **AD2.** Profiles: named roles added to `MIADI_ROLE_PERMISSIONS` (a mail steward, an interface reviewer), or permissions listed on each ask.
+- **AD3.** The calibration rule: the UI gate's (twenty rulings, 95%) as the factory's default, or one rule per system.
+- **AD4.** Which systems publish their model first. This is also jgwill/smcraft#33 Q4, and Episode 564's open attention item.
+- **AD5.** The observer: its two hours, and the first systems it reads (the recommendation is the mail seat and Episode Attention).
