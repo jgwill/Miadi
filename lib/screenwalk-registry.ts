@@ -97,7 +97,12 @@ export function listRegistrations(root = chronicleRoot()): FoundRegistration[] {
 }
 
 export function findRegistration(id: string, root = chronicleRoot()): FoundRegistration | null {
-  const wanted = id.trim().toLowerCase().replace(/^miadi-screenwalk:(\/\/)?/, "").replace(/^screenwalk-/, "")
+  // A route hands its segment still percent-encoded: `miadi-screenwalk%3A2611200743-001` for the address form.
+  let raw = id
+  try {
+    raw = decodeURIComponent(id)
+  } catch {}
+  const wanted = raw.trim().toLowerCase().replace(/^miadi-screenwalk:(\/\/)?/, "").replace(/^screenwalk-/, "")
   if (!isRegistrationId(wanted)) return null
   return listRegistrations(root).find((r) => r.record.screenwalk === wanted) ?? null
 }
