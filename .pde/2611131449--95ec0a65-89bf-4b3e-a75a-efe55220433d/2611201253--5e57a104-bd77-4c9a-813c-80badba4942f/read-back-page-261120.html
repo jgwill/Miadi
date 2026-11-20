@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mail presence loop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a proposal read by one person on a phone, then decided
+   IDEA the factory's mail desk, drawn as the loop it is missing
+   PICTURE the loop: seven stations, solid where they exist, dashed where they do not
+   COLOUR Miadi ground #151515, gold only for links, green for what exists, faint dashes for what is missing
+   TYPE Nunito for words, JetBrains Mono for ids and addresses
+   LAYOUT title and ask across the top, the loop full width beneath; sections in one column of 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#151515);--panel:light-dark(#f4f4f2,#1c1c1c);--card:light-dark(#ececea,#242424);--line:light-dark(#c9c9c6,#404040);--ink:light-dark(#151515,#f9f9f9);--dim:light-dark(#3a3a3a,#d0d0d0);--faint:light-dark(#5e5e5e,#959595);--gold:light-dark(#7a5a00,#d4a843);--live:light-dark(#1e7a43,#6cc28a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Nunito',system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.col{max-width:760px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px;font-weight:800}
+p{margin:0 0 12px}
+.ask{font-size:18px;color:var(--dim);max-width:760px}
+a{color:var(--gold);text-decoration-thickness:1px;text-underline-offset:3px}
+code,.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
+.fig{position:relative;min-height:440px;margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px;color:var(--faint);font-size:14px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:12px;border-radius:4px;border:2px solid var(--live)}
+.sw.miss{border:2px dashed var(--faint)}
+blockquote{margin:0;padding:14px 16px;background:var(--panel);border-left:3px solid var(--line);border-radius:0 10px 10px 0;color:var(--dim)}
+blockquote p:last-child{margin:0}
+.cards{display:grid;gap:10px;margin-top:6px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.c b.code{font-family:'JetBrains Mono',ui-monospace,monospace;color:var(--ink);margin-right:8px}
+.c .w{color:var(--faint);font-size:14px;margin-top:4px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--faint);font-weight:600;font-size:14px}
+.ok{color:var(--live);font-weight:700;white-space:nowrap}
+.no{color:var(--faint);font-weight:700;white-space:nowrap}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px}
+.note{color:var(--faint);font-size:14px}
+section+section{border-top:1px solid var(--line)}
+@media(max-width:600px){.fig{min-height:660px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;color:var(--faint);font-size:12px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>The factory's mail presence needs a loop that reaches you</h1>
+<p class="ask">You said you never read the mail seat's conversation, so anything I ask there waits with nobody acting on it. This page shows what I heard, what has been waiting, the fields that study this kind of interface, and what happens after your go. Nothing beyond the issue is started.</p>
+<div class="fig" id="loop" role="img" aria-label="The loop: mail arrives, the mail seat reads and replies, its output goes to a ledger, an observer reads it twice a day, an attention page sorts it into three piles, Guillaume answers, and his answers change how the mail seat works. The first two stations and Guillaume exist; the ledger, the observer, the attention page and the return path do not."><svg id="loopsvg"></svg></div>
+<div class="key"><span><i class="sw"></i>exists today</span><span><i class="sw miss"></i>missing</span><span class="mono">issue: <a id="issue" href="https://github.com/jgwill/Miadi/issues/1067">jgwill/Miadi#1067</a></span></div>
+</div></section>
+
+<section class="band"><div class="wrap col">
+<h2>Your words, 20 November</h2>
+<blockquote>
+<p>Just for the sake of this recording here, you know, you are outputting things in the chat. And basically, you know, if there are anything important in here that needs my attention, I'm never looking at this conversation. So I don't know how we plan to actually ensure that this whole layer of email communication and potential help that you would need either from other agents or from another layer that would go over the output and communicate basically with the engineering team, or at least it would be another level of interaction to enhance this whole capability that you have to interface with email, but also help the factory evolve based on your output. That could be something that you think about in future steps. Either, you know, we talk about it a little bit here, or we open a new team channel session on this aspect of your are the mail management agent. So basically you're monitoring, you have a script, you have a mission, you have a different purpose that most of the sessions, you know, you're the only session that checks the email and start replying. So it's a complex amount of work, what is given to you. So when you output, for example, questions, I'm expecting that you're outputting things like that for a while, and there was nothing to go over these questions and do some work. I'm not saying I should be real time, but you know, before we get to a really amazing functional aspect of having a loop that closes the cycle, you know, of what needs attention, what could be resolved by itself, where do we need human in the loop to interact with. Basically, you can imagine yourself as your output would be observed twice a day by another agent, and there would be something created, and the human would interact with that content, and then there would be a self-evolution that would occur, and it would lead to have something more and more functional for you to deliver your work.</p>
+<p>Please create something for me to comprehend what we're talking about. And if we did not create a new chronicle to support such work, you know, it's a different type of agent. You probably started working on it, but I don't know if we created an episode that the purpose is to have a presence at the email level, which you are the first session to actually do that. So it includes so many aspects and so probably new research foundation, really simple ones here that probably in the factory we distribute, factory foundations, and basically I'm suspecting that we don't have this type of agent or the academic fields that touches such way of interfacing. So first you could hear what I just talked about, fill it inside of a new issue, and then just give me the academic field that touches and explain this type of interface, because it's different, you know, interacting with email and the whole factory, and it should include something that's going to help me overview if you're understanding also what we talked about. So you're going to try to explain in academic terms after that what we are trying to achieve with this. And when I'm going to give you the go after that, it's going to help you go on with the cycle of creating the deep research foundation, distribute the new foundation that we have. You will create the new episode as a result of that. And yeah, we'll basically be capable of viewing how we will be capable of getting you all the support and everything that you need around to do your work.</p>
+</blockquote>
+</div></section>
+
+<section class="band"><div class="wrap col">
+<h2>What I heard, for you to confirm or correct</h2>
+<div class="cards" id="heard"></div>
+</div></section>
+
+<section class="band"><div class="wrap col">
+<h2>What has been waiting in the chat, with nobody acting on it</h2>
+<p>Every item below was written in the mail seat's conversation between 15 and 20 November, as a decision or a question for you. None reached you anywhere else, and none has an answer. This is the problem in one table.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>code</th><th>written</th><th>what waits</th></tr></thead><tbody id="waiting"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap col">
+<h2>The loop, station by station</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>station</th><th>today</th><th>what it holds or lacks</th></tr></thead><tbody id="stations"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<div class="col"><h2>The academic fields this interface touches</h2>
+<p>An agent that lives in a mailbox on behalf of an organization, whose output a second agent reviews on a schedule, and whose practice changes from a person's answers, sits where these fields meet. The works are named from memory. The foundation checks each against its source before any is cited.</p></div>
+<div class="fields" id="fields"></div>
+</div></section>
+
+<section class="band"><div class="wrap col">
+<h2>In academic terms</h2>
+<p>We are building a <b>mixed-initiative communication agent</b> that inhabits email as a coordination medium on behalf of an organization. It receives, authenticates and answers correspondence within an explicit delegation: today one standing word, later a permission and a decision model.</p>
+<p>Its output is subjected to <b>periodic reflective review</b> by a second agent. That review is a monitor, analyse and plan cycle in the sense of autonomic computing, run in batches twice a day rather than continuously. It turns the output into one <b>attention artifact</b> that sorts each item into three kinds: what the system resolves itself, what goes to engineering as an issue or mission, and what needs a human's judgment.</p>
+<p>The human answers <b>asynchronously</b>, on the artifact. Those answers do two jobs:
+</p>
+<ul>
+<li>They settle the open items. This is <b>single-loop learning</b>.</li>
+<li>They become the knowledge base for revising the agent's governing rules, which are its skill, its prompts and its decision model. This is <b>double-loop learning</b>.</li>
+</ul>
+<p>The outcome is an agent whose <b>autonomy is adjusted by earned trust</b>: as rulings accumulate, kinds of correspondence move from "needs a human" to "resolved by itself". The human's attention is spent where only the human can decide.</p>
+</div></section>
+
+<section class="band"><div class="wrap col">
+<h2>After your go</h2>
+<div class="cards" id="after"></div>
+<p class="note">Until then: the issue holds your words and this plan, and the mail seat keeps answering Jerry under your standing word.</p>
+</div></section>
+
+<script>
+{
+const heard=[
+["H1","A service records every email that arrives, and other sessions also send from the factory, but I am the only session that reads what arrives and replies. My purpose is different from most sessions: I monitor, I have scripts, and I have a standing mission."],
+["H2","My output lands in this conversation, which you do not read. So the questions and decisions I write there wait with nobody acting on them."],
+["H3","You want a loop that closes: a second agent reads my output twice a day and makes something you interact with. It sorts what needs attention, what resolves itself, and where a human is needed. It does not have to be real time."],
+["H4","Your interactions feed back into how I work. That self-evolution makes the mail seat more and more capable of its work."],
+["H5","This is a new kind of agent, a presence at the email level, and no episode holds it yet. It needs its own foundation, distributed through the factory's foundations, and its own episode, and perhaps its own team channel session."]];
+const waiting=[
+["D10","15 Nov","DKIM and DMARC for jgwill.com, so mail from your domain passes the sender check on a signature and not on SPF alone"],
+["D11","15 Nov","The development screenwalk and the development diary's safe title, which the screenwalk-names skill and the episode-video prompt do not know yet"],
+["D12","16 Nov","Whether to send the factory's review of Cosmo's Q1 folder intention, and whether Cosmo becomes a standing correspondent like Jerry"],
+["D14","18 Nov","One test event written to the factory's calendar over CalDAV, then removed, which settles the calendar spec's road"],
+["CD1 to CD6","18 Nov","The calendar spec's six choices: event address, road, organizer, the planned field upstream, the mail gate, the fact names"],
+["Q1 to Q9","19 Nov","The decision model's PR jgwill/smcraft#33: its name, scope, system membership and six more questions; the merge waits on them"],
+["Q12 to Q14","20 Nov","Prototype walks: a tester account with few rights, a lasting address, and whether a walk becomes a step before a merge"],
+["HB1 to HB8","15 Nov","Lane B's held items for the mail service: the receptions package name, the service names, and six more"]];
+const stations=[
+["Mail arrives","ok","mail.received in the event ledger, from a service, since 15 Nov (jgwill/Miadi#1024)"],
+["Sender checked","ok","Gmail's verdict read on every message, and a reply is refused to an unauthenticated sender (jgwill/Miadi#1015)"],
+["Expected answers","ok","Receptions record an answer someone prepared for, such as Gérico's on the handle"],
+["Mail seat replies","ok","On your standing word for Jerry, and on your own emails that ask for the factory's feedback"],
+["Output ledger","no","Missing. The output is chat. Each item should be written to a file, typed as done, needs a person, needs engineering, or question"],
+["Observer, twice a day","no","Missing for this seat. Its parts exist elsewhere: the T3 witness team's plugin reads other sessions (drafts-witness, held-steers), miadi-hooks-interpret digest reads any session, and the drafts judge runs on a timer"],
+["Attention page","no","Missing. One page or one email you open on your phone, with three piles and an answer beside each item"],
+["Your answer returns","no","Missing. Your answer has no path back to the seat, other than typing into this conversation"],
+["Evolution","no","Missing. Your rulings would revise the seat's skill, prompts and decision model, the way rulings calibrate bars in Episode 564's decision model"]];
+const fields=[
+["Email as a habitat","Computer-mediated communication and personal information management","How people live in email: it is a task list, an archive and a coordination tool at once. The mail seat is an agent living in that habitat for an organization.","Whittaker and Sidner (1996); Ducheneaut and Bellotti (2001), e-mail as habitat; Bellotti and others (2003), taking email to task"],
+["Awareness and articulation work","Computer-supported cooperative work (CSCW)","The work of keeping cooperative work coordinated: knowing what others did, and carrying things between people and tools. The ledger and the attention page are awareness devices.","Schmidt and Bannon (1992); Dourish and Bellotti (1992); Strauss (1985) on articulation work"],
+["Mixed initiative and adjustable autonomy","Human-computer interaction, human factors","Who acts, when, and how the share of autonomy changes with trust. The factory's packet delegation-and-adjustable-autonomy already holds this field.","Horvitz (1999); Parasuraman, Sheridan and Wickens (2000)"],
+["Monitor, analyse, plan, execute","Autonomic computing","A system that observes itself, analyses, plans and acts over shared knowledge. The twice-daily observer is this loop with a human in its plan step. The factory has a MAPE-K architecture spec for its agents.","Kephart and Chess (2003); rispecs/miadi-code/miadi-agent/ARCHITECTURE_MAPE-K.md"],
+["Single and double loop learning","Organizational learning, reflective practice","Fixing a reply is single-loop learning. Changing the rules that produced it is double-loop. Reviewing twice a day is reflection on action. The packet self-improving-agent-loops already cites Argyris.","Argyris and Schön (1978); Schön (1983)"],
+["Attention and interruption","Cognitive ergonomics, HCI","When and how a person should be asked. Reading mail in batches instead of continuously is studied directly, and that is your twice-a-day rhythm.","McFarlane and Latorella (2002); Kushlev and Dunn (2015); Mark and others (2016) on email batching"],
+["Self-improving agent loops","Machine learning, language agents","An agent that revises its own instructions from feedback. The new part is that the feedback here is a person's ruling, not a model's self-critique.","Shinn and others (2023), Reflexion; Madaan and others (2023), Self-Refine"],
+["Relational accountability","Indigenous research methodology","A reply is a relationship kept, and a correspondent is a relation. This is the frame the factory already uses for its teachings and its reviews.","Wilson (2008), Research Is Ceremony"]];
+const after=[
+["G1","Deep research foundation","A short foundations/ packet on the fields above, each work checked at its source, and related to the three packets the factory already has. Released in @miadi/foundations so every host carries it."],
+["G2","The episode","A new episode for the factory's presence at the email level, with this page, the issue, the foundation and the mail skill as what it holds. The title is yours; a proposal comes with the go."],
+["G3","The loop's first specification","The ledger's item types, the observer's twice-daily pass, the attention page and the return path, written as a proposed spec before anything is built."],
+["G4","Where it is worked on","Here, or a new team channel session for the mail presence, as you said. My recommendation: a new session for G3, briefed from the episode, so this seat keeps answering mail."]];
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+document.getElementById('heard').innerHTML=heard.map(([c,t])=>`<div class="c"><b class="code">${c}</b>${esc(t)}</div>`).join('');
+document.getElementById('waiting').innerHTML=waiting.map(([c,d,t])=>`<tr><td data-l="code" class="mono">${c}</td><td data-l="written" style="white-space:nowrap">${d}</td><td data-l="what waits">${esc(t)}</td></tr>`).join('');
+document.getElementById('stations').innerHTML=stations.map(([s,k,t])=>`<tr><td data-l="station"><b>${s}</b></td><td data-l="today" class="${k}">${k==='ok'?'exists':'missing'}</td><td data-l="what it holds or lacks">${esc(t)}</td></tr>`).join('');
+document.getElementById('fields').innerHTML=fields.map(([n,f,w,r],i)=>`<div class="c"><b class="code">A${i+1}</b><b>${n}</b><div class="w">${f}</div><p style="margin:8px 0 6px">${esc(w)}</p><div class="w">${esc(r)}</div></div>`).join('');
+document.getElementById('after').innerHTML=after.map(([c,t,w])=>`<div class="c"><b class="code">${c}</b><b>${t}</b><p style="margin:6px 0 0">${esc(w)}</p></div>`).join('');
+const nodes=[["Mail arrives","service, sender checked",1],["Mail seat","reads, replies, asks",1],["Output ledger","each item typed",0],["Observer","twice a day",0],["Attention page","three piles",0],["Guillaume","answers on his phone",1],["Return, evolve","rulings change the seat",0]];
+const edges=[[0,1,"arrives"],[1,2,"writes"],[2,3,"reads"],[3,4,"sorts"],[4,5,"shows"],[5,6,"answers"],[6,1,"changes"]];
+const s=document.getElementById('loopsvg');const box=document.getElementById('loop');
+const draw=()=>{const W=box.clientWidth,H=box.clientHeight;const cs=getComputedStyle(document.body);const live=cs.getPropertyValue('--live').trim()||'#6cc28a';
+const narrow=W<560;const bw=narrow?Math.min(W-120,240):150,bh=50;let pos;
+if(narrow){const top=24,gap=(H-48-bh)/(nodes.length-1);pos=nodes.map((_,i)=>[24+bw/2,top+bh/2+i*gap]);}
+else{const cy=H/2,cx=W*0.58,rx=W*0.38-bw/2,ry=H/2-bh/2-24;pos=[[24+bw/2,cy]];for(let k=0;k<6;k++){const a=Math.PI+Math.PI*2*k/6;pos.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)])}}
+let o=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs><g style="color:var(--faint)">`;
+const edgeAt=(a,b)=>{const[x1,y1]=a,[x2,y2]=b;const dx=x2-x1,dy=y2-y1;const tx=Math.abs(dx)>1e-6?(bw/2+6)/Math.abs(dx):1e9,ty=Math.abs(dy)>1e-6?(bh/2+6)/Math.abs(dy):1e9;const t=Math.min(tx,ty);return[x1+dx*t,y1+dy*t,x2-dx*t,y2-dy*t]};
+edges.forEach(([i,j,label])=>{const dash=(nodes[i][2]&&nodes[j][2])?'':' stroke-dasharray="5 4"';
+if(narrow&&j<i){const xr=24+bw+28;const[a,b]=pos[i],[c,d]=pos[j];o+=`<path d="M${a+bw/2+4},${b} H${xr} V${d} H${c+bw/2+8}" fill="none" stroke="currentColor"${dash} marker-end="url(#ah)"/><text x="${xr+6}" y="${(b+d)/2}" font-size="13" fill="currentColor" writing-mode="vertical-rl">${label}</text>`;return}
+const[x1,y1,x2,y2]=edgeAt(pos[i],pos[j]);
+o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor"${dash} marker-end="url(#ah)"/>`;
+if(narrow){o+=`<text x="${24+bw/2+10}" y="${(y1+y2)/2+4}" font-size="13" fill="currentColor">${label}</text>`}
+else{const mx=(x1+x2)/2,my=(y1+y2)/2;o+=`<text x="${mx}" y="${my-6}" font-size="13" text-anchor="middle" fill="currentColor" style="paint-order:stroke;stroke:var(--panel);stroke-width:5px">${label}</text>`}});
+o+=`</g>`;
+nodes.forEach(([t,sub,ok],i)=>{const[x,y]=pos[i];o+=`<g><rect x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" rx="10" fill="var(--card)" stroke="${ok?live:'var(--faint)'}" stroke-width="2"${ok?'':' stroke-dasharray="6 4"'}/><text x="${x}" y="${y-4}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">${t}</text><text x="${x}" y="${y+14}" text-anchor="middle" font-size="12" fill="var(--faint)">${sub}</text></g>`});
+s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o};
+const ro=new ResizeObserver(draw);ro.observe(box);
+}
+</script>
+</body>
+</html>
