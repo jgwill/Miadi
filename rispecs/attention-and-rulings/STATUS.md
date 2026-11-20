@@ -19,3 +19,4 @@ Nothing. Proposed 2026-11-20 for jgwill/Miadi#1067.
 - One ruling ledger shape across systems.
 - The observer and its artifact per profile.
 - The calibration proposal and its acceptance.
+- The mail seat's engineering traces (T1), its turns in ceremonies (T2), its prompts in the ceremony store (T3), and the plugin set for a new factory (T4).

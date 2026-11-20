@@ -95,6 +95,20 @@ It runs twice a day, at hours set in its own model. It answers nothing itself an
 | advance gate | constants in a script, a ruling ledger | its model in rispec 85's format; its 8 rulings counted |
 | connector approvals | four decisions on approval pages | each decision recorded as a ruling against the request's model |
 
+## 7. Traces, the ceremony's view, and prompts
+
+Guillaume, commenting on the page "Mail presence loop", 2026-11-20: "if we want to review the whole system I evolve, we'll need trace". He added that tracing from a ceremony's perspective is "a completely different way of actually seeing things relationally". And he asked for prompts "with variables ... stored adequately inside of the ceremony prompt management system". He does not want to be consulted on the details, so the choices below are made and can be revised.
+
+- **T1. The engineering trace.** It is kept in the engineering domain's LangFuse project (`ENG_LANGFUSE_*`), as miadiRun missions already keep theirs in `@miadi/llmops`'s record shape.
+  - One LangFuse session per correspondence: the mail thread, whose id is already the `trace_id` of its `mail.received` facts (`mail-thread:<id>`).
+  - One trace per arrival: one email, by uid, and everything the seat did for it.
+  - Each step is a typed observation: received; sender checked; decided (model, version, judgment, rule, outcome); drafted; sent, held or asked; and later the ruling.
+
+  Follow-ups stay in the same session, so the observer and the replay read a correspondence whole. A trace is addressed as `miadi-tracing:eng/trace/<id>`.
+- **T2. The ceremony's view.** It is not a second copy of the spans. It lives on the wheel, where relations already live. When a correspondence belongs to a ceremony (a talking circle, a handle, an episode's Root Circle), the seat's act becomes a turn or a diary entry in that ceremony. It is written in words, from the seat's own voice, and names the trace's address. A ceremony may span several sessions and correspondences, and it shows who was answered and what was kept. The spans show how.
+- **T3. Prompts.** Every text the seat and the observer send to a model becomes a versioned prompt with variables in the ceremony domain's prompt store (`CEREMONY_LANGFUSE_*`): the reply draft, the decision model's Jev questions, the observer's pass and the attention artifact. Its folder follows the outcome of the Q1 folder question (`miadi/` with one folder per area was proposed). A ruling that revises a prompt makes a new version with `set_by`, so prompts evolve by rulings like bars do.
+- **T4. A new factory.** These prompts form a set that a plugin can install. On a host whose ceremony prompt store is not set up, the plugin guides the person to create it, then uploads the set, so a new factory starts with an agent able to keep its mail. This is kept for later, in jgwill/miadi-orchestration-kit, where plugins live.
+
 ## Creative advancement scenarios
 
 **Creative Advancement Scenario**: A correspondent the mail seat has no delegation for
