@@ -106,6 +106,13 @@ const SURFACES: DocsSurface[] = [
 
   // — Act II — film-media as knowledge practice —
   {
+    href: "/docs/cli",
+    label: "CLI",
+    desc: "The terminal commands exposed by recently published packages: miadi-chronicle and mct, inquiry-weave, repomap, hooks, the factory runner and more. One page per command line, usage transcribed from each package's own help.",
+    accent: "emerald",
+    group: "factory",
+  },
+  {
     href: "/docs/webweave",
     label: "Webweave",
     desc: "The terminal↔Simplenote bridge. Simplenote publishes no API, so the Python package drives real Chrome and treats a note as if there were one; @miadi/webweave is the typed boundary in front of it, wrapping the one verb that is proven.",
