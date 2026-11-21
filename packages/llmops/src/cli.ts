@@ -8,6 +8,8 @@
  *   llmops env <domain> -- <command>...                        run a command as that domain's client
  *   llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]
  *                                                              the prompt that names an episode video
+ *   llmops screenwalk-questions [--type t] [--render values.json] [--save --by <who> [--note text]]
+ *                                                              the prompts a screenwalk is questioned with
  */
 
 import { spawnSync } from "node:child_process"
@@ -16,6 +18,7 @@ import { parseAddress } from "./address.js"
 import { domainKeyStates, initUserTracingEnv, langfuseEnvFor, loadTracingEnv, tooOpen, tracingEnvFiles, userTracingEnvFile } from "./keys.js"
 import { resolveSessionRef } from "./rehydrate.js"
 import { DEFAULT_EPISODE_VIDEO_TEMPLATE, currentEpisodeVideoTemplate, renderEpisodeVideoPrompt, saveEpisodeVideoTemplate, type EpisodeVideoValues } from "./episode-video.js"
+import { SCREENWALK_QUESTIONS, currentScreenwalkQuestions, renderScreenwalkQuestion, saveScreenwalkQuestion, type ScreenwalkQuestionValues } from "./screenwalk-questions.js"
 import { DOMAINS, type Domain } from "./vocabulary.js"
 
 const USAGE = [
@@ -24,6 +27,7 @@ const USAGE = [
   "       llmops domains [--check] [--init]",
   "       llmops env <creative|ceremony|eng> -- <command>...",
   "       llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]",
+  "       llmops screenwalk-questions [--type t] [--render values.json] [--save --by <who> [--note text]]",
 ].join("\n")
 
 function flag(args: string[], name: string): string | undefined {
@@ -104,6 +108,33 @@ async function episodeVideo(args: string[]): Promise<number> {
   return 0
 }
 
+async function screenwalkQuestions(args: string[]): Promise<number> {
+  const env = loadTracingEnv()
+  const only = flag(args, "--type")
+  const types = only ? [only] : SCREENWALK_QUESTIONS.map((q) => q.type)
+  if (only && !SCREENWALK_QUESTIONS.some((q) => q.type === only)) {
+    console.error(`llmops: no screenwalk question of type ${only}; types: ${SCREENWALK_QUESTIONS.map((q) => q.type).join(", ")}`)
+    return 2
+  }
+  if (args.includes("--save")) {
+    const by = flag(args, "--by")
+    if (!by) {
+      console.error("llmops: --save needs --by <who>")
+      return 2
+    }
+    for (const type of types) console.log(JSON.stringify(await saveScreenwalkQuestion(type, by, { env, note: flag(args, "--note") })))
+    return 0
+  }
+  const values = flag(args, "--render")
+  const filled = values ? (JSON.parse(readFileSync(values, "utf8")) as ScreenwalkQuestionValues) : null
+  for (const q of await currentScreenwalkQuestions({ env })) {
+    if (!types.includes(q.type)) continue
+    console.error(`llmops: ${q.name} ${q.version === null ? "built-in" : `v${q.version}`}${q.note ? ` (${q.note})` : ""}`)
+    console.log(`## ${q.type}\n\n${filled ? renderScreenwalkQuestion(q.text, filled) : q.text}`)
+  }
+  return 0
+}
+
 async function main(argv: string[]): Promise<number> {
   const [command, ...args] = argv
   if (command === "address" && args.length > 0) {
@@ -126,6 +157,7 @@ async function main(argv: string[]): Promise<number> {
   if (command === "domains") return domains(args)
   if (command === "env") return runAs(args)
   if (command === "episode-video") return episodeVideo(args)
+  if (command === "screenwalk-questions") return screenwalkQuestions(args)
   console.error(USAGE)
   return 2
 }
