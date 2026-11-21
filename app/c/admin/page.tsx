@@ -151,6 +151,7 @@ export default function AdminConfigEditor() {
         <p className="text-muted-foreground mt-2">
           Edit personas, capabilities, and modes configuration files
         </p>
+	<p>PLEASE NOT THAT THIS WILL BE DEPRECATED AND WILL USE A TOTALLY NEW WAYS OF WORKING WITH AGENTS and the concepts of Personas (example <a href="https://github.com/acnlabs/openpersona" target="_blank">OpenPersona</a> — Open four-layer AI persona framework. Create, compose, and orchestrate AI personas with Soul / Body / Faculty / Skill architecture. </p>
       </div>
 
       <Alert className="mb-6">
