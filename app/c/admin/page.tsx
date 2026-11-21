@@ -152,6 +152,13 @@ export default function AdminConfigEditor() {
           Edit personas, capabilities, and modes configuration files
         </p>
 	<p>PLEASE NOT THAT THIS WILL BE DEPRECATED AND WILL USE A TOTALLY NEW WAYS OF WORKING WITH AGENTS and the concepts of Personas (example <a href="https://github.com/acnlabs/openpersona" target="_blank">OpenPersona</a> — Open four-layer AI persona framework. Create, compose, and orchestrate AI personas with Soul / Body / Faculty / Skill architecture. </p>
+																	
+										<p>Other framework like <a href="https://github.com/omnidotdev/persona-json" target="_blank">Persona JSON</a> — 🎭 Portable non-human identity specification (persona.json schema) with : <a href="https://github.com/omnidotdev/persona-json#structure" target="_blank">Structure</a> persona.schema.json : identity.schema.json     # Core identity (required)<br>
+										voice.schema.json        # Voice/audio settings<br>
+										personality.schema.json  # Behavior and communication<br>
+										branding.schema.json     # Visual identity<br>
+										capabilities.schema.json # Permissions and tools<br>
+										</p>
       </div>
 
       <Alert className="mb-6">
