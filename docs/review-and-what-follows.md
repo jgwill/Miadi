@@ -2,7 +2,7 @@
 
 This page defines what a review is in the factory's screenwalk workflow, what happens in the steps after a review, and how each part is used across the workflow. Every agent and person working on a screenwalk works from these words.
 
-Written on 2026-11-20 at Guillaume's request, relayed by Iggy. It describes the screenwalk registration as built on branch `feat/screenwalk-registration-261120` (jgwill/Miadi#1016), which is not yet merged or running on :3335. It merges with that branch.
+Written on 2026-11-20 at Guillaume's request, relayed by Iggy. It describes the screenwalk registration merged in jgwill/Miadi#1072 (jgwill/Miadi#1016), in production at /screenwalks since 2026-11-21.
 
 Each definition names the source it rests on, by the codes in [Sources](#sources). Where two sources use a term differently, the page says so under **Two uses** and does not choose between them. What no source settles is listed under [Open](#open).
 
@@ -261,7 +261,7 @@ No source read defines "community packages" (S11 says the same, its Q3). The bri
 
 | code | source |
 |---|---|
-| S1 | `packages/episodic-memory-schema/src/screenwalk-registration.ts`, branch `feat/screenwalk-registration-261120` (jgwill/Miadi#1016) |
+| S1 | `packages/episodic-memory-schema/src/screenwalk-registration.ts`, merged in jgwill/Miadi#1072 (jgwill/Miadi#1016) |
 | S2 | `packages/llmops/src/screenwalk-questions.ts`, same branch |
 | S3 | `app/api/screenwalks/registrations/` doors, `app/screenwalks/` pages, `lib/screenwalk-registry.ts`, `lib/community/permissions.ts`, same branch |
 | S4 | `packages/review-service/app/`: `lib/review.ts`, `lib/db.ts`, `lib/review-editors.ts`, `components/review-manager-editor.tsx` |
