@@ -100,7 +100,7 @@ export function ShootClient({ initialView, initialOptions }: { initialView: Shoo
           response = await authenticatedFetch(jobUrl(job.job_id, false), { cache: "no-store" }).catch(() => null)
         }
         const body = response ? await response.json().catch(() => ({})) : {}
-        if (stopped) return
+        if (stopped) break
         const state = typeof body.state === "string" ? body.state : job.state
         const failure = body.job?.failure ? [body.job.failure.reason, body.job.failure.message].filter(Boolean).join(": ") : null
         setLive((prev) => ({
