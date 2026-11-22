@@ -96,7 +96,7 @@ The service layer moves into `@miadi/pde-core` under a `./fs` subpath: `fs-store
 
 ## E — Exportation
 
-- `packages/pde-core`, `packages/pde-ui` as workspace packages, consumed by the app as `workspace:*`. Publishing them on npm under these names waits for Guillaume's word on the names (D2).
+- `packages/pde-core`, `packages/pde-ui` as workspace packages, consumed by the app as `workspace:*`. D2 answered by Guillaume on 2026-11-22 ("yes publish"): both are on npm at 0.1.0.
 - `app/pde/[uuid]/page.tsx` draws from `PdeReading`; `app/pde/layout.tsx` imports `@miadi/pde-ui/styles.css`.
 - `rispecs/pde/STATUS.md` records each part as it lands.
 
