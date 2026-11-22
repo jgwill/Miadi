@@ -728,6 +728,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     const onWalk = (event: Event) => {
       const detail = (event as CustomEvent<WalkDetail>).detail
       if (!detail || detail.episode !== episode || !detail.reply?.steps?.length) return
+      setSelected(null)
+      setPanel(false)
       document.getElementById("diagrams")?.scrollIntoView({ behavior: "smooth", block: "start" })
       void present(replyTour(episode, detail.reply), { voice: herVoice, origin: "Mia" })
     }
@@ -1046,7 +1048,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
           const tour = live ? companionTour(live, COMPANION_BASE, answer.author.name) : saved ? replyTour(episode, saved) : null
           if (!tour) return
           return () => {
-            if (narrow) setSelected(null)
+            setSelected(null)
             tour.steps = tour.steps.map((s) => s.audio ? { ...s, audio: withEpisode(s.audio, episode) } : s)
             void present(tour, { voice: herVoice, origin: answer.author.name })
           }
