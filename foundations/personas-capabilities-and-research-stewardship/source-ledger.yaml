@@ -1,0 +1,530 @@
+meta:
+  packet: personas-capabilities-and-research-stewardship
+  generated: 2026-11-22
+  method: deep-research-foundations (six lanes, L1 to L4 and L6 external, L5 local; lead seat Claude Opus 5.5, lanes Claude Sonnet 5.5)
+  verification_status: mixed
+  checked_at_commit: 136e9c13
+  tracking: jgwill/miadi-orchestration-kit#167, jgwill/Miadi#679
+  held_by: miadi-chronicle:574 (draws-its-methodology-from)
+  counts:
+    L1: {listed: 17, verified: 17}
+    L2: {listed: 22, verified: 18}
+    L3: {listed: 17, verified: 17}
+    L4: {listed: 21, verified: 17}
+    L6: {listed: 16, verified: 13}
+    external_total: {listed: 93, verified: 82}
+  notes: >
+    verified true means the lane opened the page, text or abstract on 2026-11-22 and it supports the
+    claim the lane makes from it. Partial and abstract-only reads are noted per source. The lane file
+    named in detail holds the claim and its finding code. L5 sources are local files read at
+    checked_at_commit. Spot checks by the lead seat on 2026-11-22: L3-S8 (Zheng et al. abstract, 162
+    roles, 2,410 questions, no improvement), L2-S2 (CRediT "The same role can be assigned to multiple
+    individuals"), L6-S10 (Wilson pp. 33 and 35 quotations in text/pp32-44.md). All three hold.
+sources:
+  - id: L1-S1
+    field: persona-specifications
+    title: "https://github.com/acnlabs/openpersona (README, 5 layer specs, input schema, CHANGELOG, API metadata)"
+    ref: "https://github.com/acnlabs/openpersona (README, 5 layer specs, input schema, CHANGELOG, API metadata)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S2
+    field: persona-specifications
+    title: "https://github.com/omnidotdev/persona-json (README, all schemas, examples, commits, licence)"
+    ref: "https://github.com/omnidotdev/persona-json (README, all schemas, examples, commits, licence)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S3
+    field: persona-specifications
+    title: "https://github.com/a2aproject/A2A (`specification/a2a.proto`, README, docs, releases)"
+    ref: "https://github.com/a2aproject/A2A (`specification/a2a.proto`, README, docs, releases)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S4
+    field: persona-specifications
+    title: "https://github.com/agentskills/agentskills (specification, GOVERNANCE, MAINTAINERS, licence)"
+    ref: "https://github.com/agentskills/agentskills (specification, GOVERNANCE, MAINTAINERS, licence)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S5
+    field: persona-specifications
+    title: "https://agentskills.io (overview. Client list did not render)"
+    ref: "https://agentskills.io (overview. Client list did not render)"
+    verified: true
+    note: "partial"
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S6
+    field: persona-specifications
+    title: "https://github.com/malfoyslastname/character-card-spec-v2 (`spec_v2.md`)"
+    ref: "https://github.com/malfoyslastname/character-card-spec-v2 (`spec_v2.md`)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S7
+    field: persona-specifications
+    title: "https://github.com/kwaroran/character-card-spec-v3 (`SPEC_V3.md`)"
+    ref: "https://github.com/kwaroran/character-card-spec-v3 (`SPEC_V3.md`)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S8
+    field: persona-specifications
+    title: "https://docs.letta.com/guides/core-concepts/memory/memory-blocks"
+    ref: "https://docs.letta.com/guides/core-concepts/memory/memory-blocks"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S9
+    field: persona-specifications
+    title: "https://github.com/letta-ai/letta (metadata, releases only)"
+    ref: "https://github.com/letta-ai/letta (metadata, releases only)"
+    verified: true
+    note: "partial"
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S10
+    field: persona-specifications
+    title: "https://github.com/letta-ai/agent-file (README)"
+    ref: "https://github.com/letta-ai/agent-file (README)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S11
+    field: persona-specifications
+    title: "https://github.com/crewAIInc/crewAI (`agent/core.py`, `base_agent.py`, `agents.yaml` template)"
+    ref: "https://github.com/crewAIInc/crewAI (`agent/core.py`, `base_agent.py`, `agents.yaml` template)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S12
+    field: persona-specifications
+    title: "https://github.com/openai/openai-agents-python (`src/agents/agent.py`, releases)"
+    ref: "https://github.com/openai/openai-agents-python (`src/agents/agent.py`, releases)"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S13
+    field: persona-specifications
+    title: "https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/declarative-agent-manifest-1.6"
+    ref: "https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/declarative-agent-manifest-1.6"
+    verified: true
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S14
+    field: persona-specifications
+    title: "https://code.claude.com/docs/en/sub-agents (first 100,000 of 115,219 characters)"
+    ref: "https://code.claude.com/docs/en/sub-agents (first 100,000 of 115,219 characters)"
+    verified: true
+    note: "partial"
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S15
+    field: persona-specifications
+    title: "https://github.com/oracle/agent-spec (README, metadata)"
+    ref: "https://github.com/oracle/agent-spec (README, metadata)"
+    verified: true
+    note: "partial"
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S16
+    field: persona-specifications
+    title: "https://github.com/agntcy/oasf (README, metadata)"
+    ref: "https://github.com/agntcy/oasf (README, metadata)"
+    verified: true
+    note: "partial"
+    detail: lanes/L1-persona-specifications.md
+  - id: L1-S17
+    field: persona-specifications
+    title: "https://github.com/SillyTavern/SillyTavern (code search hit `src/character-card-parser.js`, metadata)"
+    ref: "https://github.com/SillyTavern/SillyTavern (code search hit `src/character-card-parser.js`, metadata)"
+    verified: true
+    note: "partial"
+    detail: lanes/L1-persona-specifications.md
+  - id: L2-S1
+    field: roles-responsibility-stewardship
+    title: "NISO CRediT terms and definitions list"
+    ref: "https://groups.niso.org/higherlogic/ws/public/download/31067/CRediT_Taxonomy_Terms_and_Definitions_list/latest"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S2
+    field: roles-responsibility-stewardship
+    title: "CRediT implementation guidance"
+    ref: "https://credit.niso.org/implementing-credit/"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S3
+    field: roles-responsibility-stewardship
+    title: "ANSI/NISO Z39.104-2022"
+    ref: "doi:10.3789/ansi.niso.z39.104-2022 https://www.niso.org/publications/z39104-2022-credit"
+    verified: true
+    note: "page and Crossref record"
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S4
+    field: roles-responsibility-stewardship
+    title: "Brand et al. 2015, Learned Publishing 28(2)"
+    ref: "doi:10.1087/20150211"
+    verified: true
+    note: "abstract only, publisher blocked"
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S5
+    field: roles-responsibility-stewardship
+    title: "Responsibility assignment matrix, Wikipedia"
+    ref: "https://en.wikipedia.org/wiki/Responsibility_assignment_matrix"
+    verified: true
+    note: "secondary"
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S6
+    field: roles-responsibility-stewardship
+    title: "PMBOK Guide 5th and 7th editions, PMI RACI blog"
+    ref: "https://www.pmi.org/blog/stakeholder-management-raci"
+    verified: false
+    note: "cited via S5, blog blocked"
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S7
+    field: roles-responsibility-stewardship
+    title: "Ferraiolo et al. 2001, ACM TISSEC 4(3)"
+    ref: "doi:10.1145/501978.501980 https://www.profsandhu.com/cs6393_s20/FSetal-2001.pdf"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S8
+    field: roles-responsibility-stewardship
+    title: "NIST RBAC FAQ"
+    ref: "https://csrc.nist.gov/projects/role-based-access-control/faqs https://csrc.nist.gov/projects/role-based-access-control"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S9
+    field: roles-responsibility-stewardship
+    title: "Sandhu et al. 1996, IEEE Computer 29(2)"
+    ref: "doi:10.1109/2.485845"
+    verified: false
+    note: "record confirmed, text not readable"
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S10
+    field: roles-responsibility-stewardship
+    title: "ANSI INCITS 359-2004, revised 2012. No URL"
+    ref: "no URL"
+    verified: false
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S11
+    field: roles-responsibility-stewardship
+    title: "Dennis and Van Horn 1966, CACM 9(3)"
+    ref: "doi:10.1145/365230.365252 https://cs.ucf.edu/courses/cop6614/fall2005/dennis-vanhorn.pdf"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S12
+    field: roles-responsibility-stewardship
+    title: "Miller 2006, Robust Composition, Johns Hopkins PhD thesis. Copy at"
+    ref: "https://lispmeister.github.io/file/2011/06/6365052-robust-composition-mark.s.miller-thesis.pdf"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S13
+    field: roles-responsibility-stewardship
+    title: "PROV-O, W3C Recommendation 2013-04-30"
+    ref: "https://www.w3.org/TR/prov-o/"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S14
+    field: roles-responsibility-stewardship
+    title: "PROV-DM, W3C Recommendation"
+    ref: "https://www.w3.org/TR/prov-dm/"
+    verified: true
+    note: "sections 2, 5, 6 read"
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S15
+    field: roles-responsibility-stewardship
+    title: "Data Steward, GCcollab wiki, citing DMBOK2 pp. 76-77"
+    ref: "https://wiki.gccollab.ca/Data_Steward"
+    verified: true
+    note: "secondary"
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S16
+    field: roles-responsibility-stewardship
+    title: "DAMA-DMBOK2 (2017)"
+    ref: "https://www.dama.org/cpages/body-of-knowledge"
+    verified: false
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S17
+    field: roles-responsibility-stewardship
+    title: "Wilkinson et al. 2016, Scientific Data 3"
+    ref: "doi:10.1038/sdata.2016.18 https://pmc.ncbi.nlm.nih.gov/articles/PMC4792175/"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S18
+    field: roles-responsibility-stewardship
+    title: "Carroll et al. 2020, Data Science Journal 19(1):43"
+    ref: "doi:10.5334/dsj-2020-043"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S19
+    field: roles-responsibility-stewardship
+    title: "FNIGC, The First Nations Principles of OCAP, brochure 2022"
+    ref: "https://fnigc.ca/wp-content/uploads/2022/10/OCAP_Brochure_20220927_web.pdf"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S20
+    field: roles-responsibility-stewardship
+    title: "FNIGC, OCAP: The Path to First Nations Information Governance, 2014"
+    ref: "https://fnigc.ca/wp-content/uploads/2020/09/5776c4ee9387f966e6771aa93a04f389_ocap_path_to_fn_information_governance_en_final.pdf"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S21
+    field: roles-responsibility-stewardship
+    title: "Biddle 1986, Annual Review of Sociology 12:67-92"
+    ref: "doi:10.1146/annurev.so.12.080186.000435"
+    verified: true
+    note: "abstract only, publisher blocked"
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L2-S22
+    field: roles-responsibility-stewardship
+    title: "Jackson and Schuler 1985, OBHDP 36:16-78"
+    ref: "doi:10.1016/0749-5978(85)90020-2 https://www.smlr.rutgers.edu/sites/default/files/Documents/Faculty-Staff-Docs/AMetaAnalysisandConceptualCritique.pdf"
+    verified: true
+    detail: lanes/L2-roles-responsibility-stewardship.md
+  - id: L3-S1
+    field: multi-persona-llm-evidence
+    title: "arXiv 2303.17760"
+    ref: "https://arxiv.org/abs/2303.17760"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S2
+    field: multi-persona-llm-evidence
+    title: "arXiv 2308.00352"
+    ref: "https://arxiv.org/abs/2308.00352"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S3
+    field: multi-persona-llm-evidence
+    title: "arXiv 2307.07924"
+    ref: "https://arxiv.org/abs/2307.07924"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S4
+    field: multi-persona-llm-evidence
+    title: "arXiv 2307.05300"
+    ref: "https://arxiv.org/abs/2307.05300"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S5
+    field: multi-persona-llm-evidence
+    title: "arXiv 2402.14207"
+    ref: "https://arxiv.org/abs/2402.14207"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S6
+    field: multi-persona-llm-evidence
+    title: "arXiv 2408.15232"
+    ref: "https://arxiv.org/abs/2408.15232"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S7
+    field: multi-persona-llm-evidence
+    title: "arXiv 2305.14325, PMLR v235"
+    ref: "https://proceedings.mlr.press/v235/du24e.html"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S8
+    field: multi-persona-llm-evidence
+    title: "arXiv 2311.10054"
+    ref: "https://arxiv.org/abs/2311.10054"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S9
+    field: multi-persona-llm-evidence
+    title: "arXiv 2406.01171"
+    ref: "https://arxiv.org/abs/2406.01171"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S10
+    field: multi-persona-llm-evidence
+    title: "arXiv 2404.18231"
+    ref: "https://arxiv.org/abs/2404.18231"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S11
+    field: multi-persona-llm-evidence
+    title: "arXiv 2402.10962"
+    ref: "https://arxiv.org/abs/2402.10962"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S12
+    field: multi-persona-llm-evidence
+    title: "none"
+    ref: "https://www.anthropic.com/engineering/multi-agent-research-system"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S13
+    field: multi-persona-llm-evidence
+    title: "arXiv 2311.04892"
+    ref: "https://arxiv.org/abs/2311.04892"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S14
+    field: multi-persona-llm-evidence
+    title: "arXiv 2402.10811"
+    ref: "https://arxiv.org/abs/2402.10811"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S15
+    field: multi-persona-llm-evidence
+    title: "arXiv 2308.07702"
+    ref: "https://arxiv.org/abs/2308.07702"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S16
+    field: multi-persona-llm-evidence
+    title: "arXiv 2503.13657"
+    ref: "https://arxiv.org/abs/2503.13657"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L3-S17
+    field: multi-persona-llm-evidence
+    title: "arXiv 2311.17371"
+    ref: "https://arxiv.org/abs/2311.17371"
+    verified: true
+    detail: lanes/L3-multi-persona-llm-evidence.md
+  - id: L4-S1
+    field: method-revision-and-living-review
+    title: "Elliott et al. 2014, Living systematic reviews, PLoS Med"
+    ref: "doi:10.1371/journal.pmed.1001603"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S2
+    field: method-revision-and-living-review
+    title: "Elliott et al. 2017, Living systematic review 1, J Clin Epidemiol"
+    ref: "doi:10.1016/j.jclinepi.2017.08.010"
+    verified: true
+    note: "abstract only"
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S3
+    field: method-revision-and-living-review
+    title: "Page et al. 2021, PRISMA 2020, BMJ"
+    ref: "doi:10.1136/bmj.n71"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S4
+    field: method-revision-and-living-review
+    title: "Moher et al. 2015, PRISMA-P, Syst Rev"
+    ref: "doi:10.1186/2046-4053-4-1"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S5
+    field: method-revision-and-living-review
+    title: "PROSPERO, Registering a review (May 2016)"
+    ref: "https://www.crd.york.ac.uk/prospero/documents/Registering%20a%20review%20on%20PROSPERO.pdf"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S6
+    field: method-revision-and-living-review
+    title: "OSF Help, Welcome to Registrations"
+    ref: "https://help.osf.io/article/330-welcome-to-registrations"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S7
+    field: method-revision-and-living-review
+    title: "Nosek et al. 2018, The preregistration revolution, PNAS"
+    ref: "doi:10.1073/pnas.1708274114"
+    verified: true
+    note: "abstract only"
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S8
+    field: method-revision-and-living-review
+    title: "Cochrane Handbook v6.5, Ch. IV Updating a review"
+    ref: "https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-iv"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S9
+    field: method-revision-and-living-review
+    title: "Cochrane Handbook v6.5, Ch. I Starting a review"
+    ref: "https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-i"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S10
+    field: method-revision-and-living-review
+    title: "Cochrane, Guidance for living systematic reviews v1.0, Dec 2019"
+    ref: "https://resources.cochrane.org/sites/default/files/uploads/inline-files/Transform/201912_LSR_Revised_Guidance.pdf"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S11
+    field: method-revision-and-living-review
+    title: "Murad et al. 2023, Proposed triggers for retiring a living systematic review"
+    ref: "doi:10.1136/bmjebm-2022-112100"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S12
+    field: method-revision-and-living-review
+    title: "Teytelman et al. 2016, Protocols.io, PLOS Biol"
+    ref: "doi:10.1371/journal.pbio.1002538"
+    verified: true
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S13
+    field: method-revision-and-living-review
+    title: "protocols.io help: copy-fork-version, merge-request"
+    ref: "https://www.protocols.io/help/ongoing-research-work/copy-fork-version"
+    verified: false
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S14
+    field: method-revision-and-living-review
+    title: "Argyris and Schön 1978, Organizational Learning (book)"
+    ref: "no DOI given"
+    verified: false
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S15
+    field: method-revision-and-living-review
+    title: "Argyris 1977, Double loop learning in organizations, HBR"
+    ref: "https://hbr.org/1977/09/double-loop-learning-in-organizations"
+    verified: false
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S16
+    field: method-revision-and-living-review
+    title: "Finlay 2002, \"Outing\" the researcher, Qual Health Res"
+    ref: "doi:10.1177/104973202129120052"
+    verified: true
+    note: "abstract only"
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S17
+    field: method-revision-and-living-review
+    title: "Kunz and Rittel 1970, Issues as elements of information systems"
+    ref: "https://escholarship.org/uc/item/5cj786v8"
+    verified: true
+    note: "scanned"
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S18
+    field: method-revision-and-living-review
+    title: "MacLean et al. 1991, Questions, Options, and Criteria, HCI"
+    ref: "doi:10.1207/s15327051hci0603&4_2"
+    verified: false
+    note: "secondary summary only"
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S19
+    field: method-revision-and-living-review
+    title: "Silagy et al. 2002, Publishing protocols of systematic reviews, JAMA"
+    ref: "doi:10.1001/jama.287.21.2831"
+    verified: true
+    note: "abstract only"
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S20
+    field: method-revision-and-living-review
+    title: "Kirkham, Altman, Williamson 2010, Bias due to changes in specified outcomes, PLoS ONE"
+    ref: "doi:10.1371/journal.pone.0009810"
+    verified: true
+    note: "abstract only"
+    detail: lanes/L4-method-revision-and-living-review.md
+  - id: L4-S21
+    field: method-revision-and-living-review
+    title: "Standvoss et al. 2022, Taking shortcuts, bioRxiv preprint"
+    ref: "doi:10.1101/2022.08.08.503174"
+    verified: true
+    note: "preprint"
+    detail: lanes/L4-method-revision-and-living-review.md
+  - {id: L6-S1, field: discussion-and-intent, title: "Clark & Brennan 1991, Grounding in communication", ref: "doi:10.1037/10096-006", page: "127-149 (approximate)", verified: true, detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S2, field: discussion-and-intent, title: "Star & Griesemer 1989, Institutional ecology, translations and boundary objects, Social Studies of Science 19(3)", ref: "doi:10.1177/030631289019003001", page: "387, 393", verified: true, detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S3, field: discussion-and-intent, title: "Miller 2019, Explanation in artificial intelligence: insights from the social sciences, Artificial Intelligence 267", ref: "doi:10.1016/j.artint.2018.07.007 arXiv:1706.07269v3", page: "arXiv 6, 49-54", verified: true, detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S4, field: discussion-and-intent, title: "Toulmin, The Uses of Argument, updated ed., Cambridge UP 2003", ref: "excerpt at iphils.uj.edu.pl; ISBN not checked", page: "89-93", verified: true, note: "excerpt", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S5, field: discussion-and-intent, title: "Amershi et al. 2019, Guidelines for Human-AI Interaction, CHI", ref: "doi:10.1145/3290605.3300233", page: "G1, G2", verified: true, detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S6, field: discussion-and-intent, title: "Feng et al. 2020, doc2dial, EMNLP", ref: "doi:10.18653/v1/2020.emnlp-main.652", page: "8118-8128", verified: true, note: "abstract", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S7, field: discussion-and-intent, title: "Liu, Zhang & Liang 2023, Evaluating verifiability in generative search engines, Findings of EMNLP", ref: "doi:10.18653/v1/2023.findings-emnlp.467", verified: true, note: "abstract", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S8, field: discussion-and-intent, title: "Rashkin et al. 2023, Measuring attribution in natural language generation models, Computational Linguistics 49(4)", ref: "doi:10.1162/coli_a_00486 arXiv:2112.12870", page: "777-840", verified: true, note: "arXiv abstract", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S9, field: discussion-and-intent, title: "Ding et al. 2025, trust in citations, AAAI", ref: "arXiv:2501.01303", verified: true, note: "abstract", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S10, field: discussion-and-intent, title: "Wilson 2008, Research Is Ceremony: Indigenous Research Methods, Fernwood", ref: "ISBN 978-1-55266-281-6; Guillaume's study, miadisabelle/Etuaptmumk-RSM sources/wilson-2008-research-is-ceremony/", page: "32-44 as page text (text/pp32-44.md); 56, 60-61, 69, 132, 137 through the study INDEX.md and LEDGER.md", verified: true, detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S11, field: discussion-and-intent, title: "Kovach 2010, Conversational method in Indigenous research, First Peoples Child & Family Review 5(1)", ref: "https://fpcfr.com/index.php/FPCFR/article/view/172", page: "40-48", verified: true, detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S12, field: discussion-and-intent, title: "Kovach 2009, Indigenous Methodologies", ref: "ISBN not confirmed", verified: false, note: "not opened", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S13, field: discussion-and-intent, title: "Smith, Decolonizing Methodologies", ref: "not confirmed", verified: false, note: "not opened", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S14, field: discussion-and-intent, title: "Bartlett, Marshall & Marshall 2012, Two-Eyed Seeing, Journal of Environmental Studies and Sciences 2(4)", ref: "doi:10.1007/s13412-012-0086-8", page: "331-340", verified: true, note: "abstract only", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S15, field: discussion-and-intent, title: "Creswell, Research Design", ref: "not confirmed", verified: false, note: "not opened", detail: lanes/L6-discussion-and-intent.md}
+  - {id: L6-S16, field: discussion-and-intent, title: "Jhangiani et al., Research Methods in Psychology, LibreTexts, CC BY-NC-SA 4.0", ref: "https://socialsci.libretexts.org", page: "section 2.4", verified: true, detail: lanes/L6-discussion-and-intent.md}
+  - {id: L5-data, field: local-factory-context, kind: local, title: "data/personas.json, capabilities.json, modes.json, GlyphMap.json and their .backup files", ref: "jgwill/Miadi data/", verified: true, detail: lanes/L5-local-factory-context.md}
+  - {id: L5-readers, field: local-factory-context, kind: local, title: "lib/data-cache.ts, lib/factory-agents.ts, app/api/{agent-info,admin/config/*,factory/agents,glyph-map,cues/detect,capabilities/resolve,cache,session/start}, packages/voice/src/personas.ts", ref: "jgwill/Miadi", verified: true, detail: lanes/L5-local-factory-context.md}
+  - {id: L5-agent-system-specs, field: local-factory-context, kind: local, title: "rispecs/edgehub-ava/agent-system README, STATUS, 01 to 03", ref: "jgwill/Miadi rispecs/edgehub-ava/agent-system/", verified: true, detail: lanes/L5-local-factory-context.md}
+  - {id: L5-issue-679, field: local-factory-context, kind: issue, title: "miadi endpoints deprecation 260920", ref: "jgwill/Miadi#679", verified: true, detail: lanes/L5-local-factory-context.md}
+  - {id: L5-skill-copies, field: local-factory-context, kind: local, title: "four copies of deep-research-foundations (kit, Miadi skills/, packages/foundations/skills/, ~/.agents/skills/)", ref: "md5 and diff, 2026-11-22", verified: true, detail: lanes/L5-local-factory-context.md}
+  - {id: L5-teams, field: local-factory-context, kind: local, title: "teams/README.md and teams/teams.json", ref: "jgwill/miadi-orchestration-kit", verified: true, detail: lanes/L5-local-factory-context.md}
+  - {id: L5-external-research-contributor, field: local-factory-context, kind: packet, title: "external-research-contributor README", ref: "miadi-foundation:external-research-contributor", verified: true, detail: lanes/L5-local-factory-context.md}
