@@ -3,11 +3,12 @@
 import { useState, type ReactNode } from "react"
 import {
   Check, ChevronDown, ChevronRight, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
-  Terminal, type LucideIcon,
+  Terminal, Users, type LucideIcon,
 } from "lucide-react"
 import { parseTmuxUri, tmuxCitation } from "@/app/chronicle/lib/dsl"
 import { copyText } from "./copy-chip"
-import { DomainBadge, ConfidenceBar, domainColor } from "./domain-badge"
+import { DomainBadge, domainColor, domainSignal } from "./domain-badge"
+import { HOW_FOUND, type TeamAssignment, type TeamsAnswer } from "./team-badge"
 import { AgentStateChip } from "./session-frame"
 import type { FrameAgent } from "@/lib/tide-session-frame"
 import { paneTitle } from "@/lib/tide-pane-identity"
@@ -46,6 +47,14 @@ export const PANE_CARD_CSS = `
 .tide-card__act[aria-expanded="true"] { color: #d4a843; border-color: #d4a84355; }
 .tide-card__act:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
 .tide-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tide-card__team {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%;
+  padding: 2px 8px; border-radius: 999px; border: 1px solid #404040; background: #242424;
+  font-family: monospace; font-size: 11px; color: #f0f0f0;
+}
+.tide-card__team-id { flex: 0 0 auto; font-weight: 600; }
+.tide-card__team-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d0d0d0; }
+.tide-card__team.is-none { border-style: dashed; background: transparent; color: #959595; }
 .tide-card__facts {
   display: flex; flex-direction: column; gap: 4px; margin: 2px 0 8px; padding: 8px 10px;
   background: #161616; border: 1px solid #2a2a2a; border-radius: 8px; cursor: default;
@@ -185,17 +194,54 @@ function Fact({ icon: Icon, name, children, title }: { icon: LucideIcon; name: s
   )
 }
 
+/** A session's team as `/api/tide/teams` resolved it, or null when the answer has not come (or names no session). */
+export function paneTeam(pane: Pick<PaneData, "session_name">, teams: TeamsAnswer | null | undefined): TeamAssignment | null {
+  const session = pane.session_name?.trim()
+  if (!session || !teams) return null
+  return teams.sessions[session] ?? { id: "unassigned", name: null, source: "no rule matched" }
+}
+
+/**
+ * The team the session works for (the orchestration kit's teams/teams.json,
+ * resolved by lib/factory-teams.ts). Shown, not chosen, here: the card opens
+ * the inspector, whose team pill moves the session to another team.
+ */
+function TeamChip({ team }: { team: TeamAssignment }) {
+  const assigned = team.id !== "unassigned"
+  const how = HOW_FOUND[team.source] ?? team.source
+  return (
+    <span
+      className={assigned ? "tide-card__team" : "tide-card__team is-none"}
+      title={`Team: ${assigned ? `${team.id} ${team.name ?? ""}`.trim() : "none"} (${how}). Open the session to change it.`}
+      translate="no"
+    >
+      <Users size={12} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+      {assigned ? (
+        <>
+          <span className="tide-card__team-id">{team.id}</span>
+          {team.name && <span className="tide-card__team-name">{team.name}</span>}
+        </>
+      ) : (
+        "no team"
+      )}
+    </span>
+  )
+}
+
 export function PaneCard({
   pane,
   selected,
   onClick,
   origin,
+  team,
 }: {
   pane: PaneData
   selected?: boolean
   onClick?: () => void
   /** Account and host of the tmux server, for the session's `miadi-tmux:` address. */
   origin?: TmuxOrigin | null
+  /** The session's team; null while `/api/tide/teams` has not answered. */
+  team?: TeamAssignment | null
 }) {
   const [open, setOpen] = useState(false)
   const color = domainColor(pane.domain_id)
@@ -273,7 +319,16 @@ export function PaneCard({
         <div className="tide-card__facts" onClick={e => e.stopPropagation()}>
           <Fact icon={Hash} name="pane" title="tmux pane id — the address steering targets">{pane.tmux_pane}</Fact>
           <Fact icon={Cpu} name="pid">{pane.pid}</Fact>
-          <Fact icon={Gauge} name="domain">{`${pane.domain_id ?? "unknown"} · ${pane.domain_confidence}`}</Fact>
+          {team && (
+            <Fact icon={Users} name="team">
+              {team.id === "unassigned"
+                ? `none · ${HOW_FOUND[team.source] ?? team.source}`
+                : `${team.id}${team.name ? ` ${team.name}` : ""} · ${HOW_FOUND[team.source] ?? team.source}`}
+            </Fact>
+          )}
+          <Fact icon={Gauge} name="domain">
+            {[pane.domain_id ?? "unknown", `${pane.domain_confidence}%`, domainSignal(pane.domain_confidence)].filter(Boolean).join(" · ")}
+          </Fact>
           {pane.captured_at && <Fact icon={Clock} name="seen" title={pane.captured_at}>{seenAt(pane.captured_at)}</Fact>}
           {pane.recent_commands.length > 1 && (
             <Fact icon={Terminal} name="recent" title={pane.recent_commands.join("\n")}>
@@ -285,42 +340,45 @@ export function PaneCard({
       )}
 
       {/* The bottom line reads like a row: state first (ACTIVE, what the agent
-          is doing, drift), then the domain, then how sure it is; the chevron
-          alone holds the right edge. */}
-      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 6, columnGap: 10 }}>
-        {pane.is_active && (
-          <span style={{
-            display: "inline-flex", alignItems: "center", gap: 4,
-            fontSize: 10, padding: "1px 7px", borderRadius: 999,
-            background: "#6cc28a1f", border: "1px solid #6cc28a80", color: LIVE,
-            fontFamily: "monospace", letterSpacing: ".08em", flexShrink: 0,
-          }}>
-            <CircleDot size={10} strokeWidth={2.2} aria-hidden style={{ flex: "0 0 auto" }} />
-            ACTIVE
-          </span>
-        )}
-        <AgentStateChip agent={pane.agent} />
-        {drift && (
-          <span
-            title={drift.title}
-            style={{
-              fontSize: 9, padding: "1px 6px", borderRadius: 999,
-              background: `${drift.color}18`, border: `1px solid ${drift.color}55`,
-              color: drift.color, fontFamily: "monospace", flexShrink: 0,
-            }}
-          >
-            {drift.label}
-          </span>
-        )}
-        <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
-        <ConfidenceBar value={pane.domain_confidence} />
+          is doing, drift), then where the session belongs (its team, its
+          domain); the chevron alone holds the right edge. How sure tide is of
+          the domain is in the details. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 6, columnGap: 10, flex: "1 1 auto", minWidth: 0 }}>
+          {pane.is_active && (
+            <span style={{
+              display: "inline-flex", alignItems: "center", gap: 4,
+              fontSize: 10, padding: "1px 7px", borderRadius: 999,
+              background: "#6cc28a1f", border: "1px solid #6cc28a80", color: LIVE,
+              fontFamily: "monospace", letterSpacing: ".08em", flexShrink: 0,
+            }}>
+              <CircleDot size={10} strokeWidth={2.2} aria-hidden style={{ flex: "0 0 auto" }} />
+              ACTIVE
+            </span>
+          )}
+          <AgentStateChip agent={pane.agent} />
+          {drift && (
+            <span
+              title={drift.title}
+              style={{
+                fontSize: 9, padding: "1px 6px", borderRadius: 999,
+                background: `${drift.color}18`, border: `1px solid ${drift.color}55`,
+                color: drift.color, fontFamily: "monospace", flexShrink: 0,
+              }}
+            >
+              {drift.label}
+            </span>
+          )}
+          {team && <TeamChip team={team} />}
+          <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
+        </div>
         {onClick && (
           <Chevron
             size={15}
             strokeWidth={1.9}
             aria-hidden
             color={selected ? GOLD : FAINT}
-            style={{ flex: "0 0 auto", marginLeft: "auto" }}
+            style={{ flex: "0 0 auto" }}
           />
         )}
       </div>
@@ -341,11 +399,13 @@ export function PaneGrid({
   selectedPane,
   onSelect,
   origin,
+  teams,
 }: {
   panes: PaneData[]
   selectedPane?: string
   onSelect: (pane: PaneData) => void
   origin?: TmuxOrigin | null
+  teams?: TeamsAnswer | null
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -356,6 +416,7 @@ export function PaneGrid({
           selected={selectedPane === p.tmux_pane}
           onClick={() => onSelect(p)}
           origin={origin}
+          team={paneTeam(p, teams)}
         />
       ))}
     </div>
@@ -368,12 +429,14 @@ export function DomainGroup({
   selectedPane,
   onSelect,
   origin,
+  teams,
 }: {
   domainId: string | null
   panes: PaneData[]
   selectedPane?: string
   onSelect: (pane: PaneData) => void
   origin?: TmuxOrigin | null
+  teams?: TeamsAnswer | null
 }) {
   const color = domainColor(domainId)
   const label = domainId ?? "unknown"
@@ -385,7 +448,7 @@ export function DomainGroup({
         <span style={{ fontFamily: "monospace", fontSize: 13, color, fontWeight: 600 }}>{label}</span>
         <span style={{ fontFamily: "monospace", fontSize: 11, color: "#555" }}>{panes.length} panes</span>
       </div>
-      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} />
+      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} teams={teams} />
     </div>
   )
 }

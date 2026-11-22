@@ -37,7 +37,7 @@ export interface TeamsAnswer {
   sessions: Record<string, TeamAssignment>
 }
 
-const HOW_FOUND: Record<string, string> = {
+export const HOW_FOUND: Record<string, string> = {
   declared: "declared on this session",
   session: "listed in the team's sessions",
   folder: "its folder belongs to the team",

@@ -229,6 +229,21 @@ test("a chosen domain chip still narrows the search, unknown included", () => {
   assert.equal(isGroupVisible("gaia", narrowed), false)
 })
 
+console.log("\npaneSearchText with a team")
+
+test("finds a pane by its team's id and name", () => {
+  const text = paneSearchText(pane({ session_name: "mctgo-2611220428-x" }), { id: "T8", name: "Software development" })
+  assert.ok(text.includes("t8"))
+  assert.ok(text.includes("software development"))
+})
+
+test("an unassigned team adds no words", () => {
+  assert.equal(
+    paneSearchText(pane(), { id: "unassigned", name: null }),
+    paneSearchText(pane()),
+  )
+})
+
 console.log("\ndayStamp")
 
 test("spells the day yyMMdd, the stamp session names start with", () => {

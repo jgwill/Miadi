@@ -1159,7 +1159,7 @@ export default function TideLivePage() {
     // so what remains is always "these panes, in these domains".
     .map(([id, panes]): [string, PaneData[]] => [
       id,
-      needle ? panes.filter(p => paneSearchText(p).includes(needle)) : panes,
+      needle ? panes.filter(p => paneSearchText(p, teams?.sessions[p.session_name ?? ""]).includes(needle)) : panes,
     ])
     .filter(([, panes]) => panes.length > 0)
 
@@ -1640,6 +1640,7 @@ export default function TideLivePage() {
               panes={panes}
               selectedPane={selected?.kind === "tmux" ? selected.pane.tmux_pane : undefined}
               origin={health?.origin ?? null}
+              teams={teams}
               onSelect={p =>
                 setSelected(prev =>
                   prev?.kind === "tmux" && prev.pane.tmux_pane === p.tmux_pane

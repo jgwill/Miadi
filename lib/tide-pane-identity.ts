@@ -53,9 +53,12 @@ export interface SearchablePane extends PaneNames {
  * habits they already have — pasting a path, typing "%22" off a voice card —
  * and a find box that only matched the new field would break both.
  */
-export function paneSearchText(pane: SearchablePane): string {
+export function paneSearchText(pane: SearchablePane, team?: { id: string; name: string | null } | null): string {
   return [
     pane.tmux_pane,
+    // The session's team, so "t8" or "software development" finds the team's panes.
+    team && team.id !== "unassigned" ? team.id : null,
+    team?.name,
     pane.session_name,
     pane.window_name,
     pane.cwd,
