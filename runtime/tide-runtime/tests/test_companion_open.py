@@ -412,3 +412,33 @@ def test_cli_companion_open_run_refusal_exits_4_and_writes_nothing(tmp_path: Pat
     assert "archive refused" in result.output
     check.assert_not_called()
     assert not (state / "sessions.db").exists()
+
+
+def test_a_seat_opens_on_a_model_and_in_code_mode_when_asked(tmp_path: Path) -> None:
+    """jgwill/Miadi#1082: the cockpit and the episode room open Mia on Fable 5.2 in Code Mode."""
+    plan = _plan(tmp_path, FakeTmux(), model="claude-fable-5-2", code_mode=True)
+    assert plan.state == CREATE
+    assert plan.launch == ("export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1; "
+                           "miacompanionyolo -n episode-339-mia-companion --model claude-fable-5-2; "
+                           "unset CLAUDE_CODE_EXPERIMENTAL_CODE_MODE")
+    assert "--model claude-fable-5-2" in plan.commands[0] and "CODE_MODE=1" in plan.commands[0]
+    (tmp_path / "again").mkdir()
+    (tmp_path / "plain").mkdir()
+    relaunch = _plan(tmp_path / "again", _existing("bash"), agent_of=lambda pid: None, model="claude-fable-5-2",
+                     last_agent=lambda s, w, p: {"state": "exited", "session_id": "4ae4c17d-73ac"})
+    assert relaunch.launch == "miacompanionyolo --resume 4ae4c17d-73ac -n episode-339-mia-companion --model claude-fable-5-2"
+    assert _plan(tmp_path / "plain", FakeTmux()).launch == "miacompanionyolo -n episode-339-mia-companion"
+
+
+def test_a_model_is_an_id_never_text_a_shell_would_run() -> None:
+    from tide_runtime.companion import validate_model
+    assert validate_model("claude-fable-5-2") == "claude-fable-5-2"
+    assert validate_model("") is None and validate_model(None) is None
+    for bad in ("claude-fable-5-2; rm -rf ~", "$(id)", "fable", "claude-Fable-5-2", "claude-fable-5-2 --x"):
+        with pytest.raises(ValueError):
+            validate_model(bad)
+
+
+def test_the_cli_refuses_a_model_that_is_not_an_id(tmp_path: Path) -> None:
+    result = CliRunner().invoke(main, ["companion", "open", "--episode", "339", "--model", "x; id"])
+    assert result.exit_code == 2 and "not a model id" in result.output
