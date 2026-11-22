@@ -459,6 +459,8 @@ export function planNewSession(
     sessionId?: string | null
     /** Exported for the agent alone, so its binding line names the mission (MIADI_RUN_MISSION). */
     agentEnv?: Record<string, string>
+    /** Claude Code's `--model`, appended to the launch (jgwill/Miadi#1081). */
+    model?: string | null
   },
 ): NewSessionPlan {
   if (catalog.error) throw new Error(`No teams list (${catalog.error}${catalog.file ? `: ${catalog.file}` : ""}). Name it with MIADI_TEAMS_FILE or MIADI_ORCHESTRATION_KIT_ROOT.`)
@@ -478,12 +480,17 @@ export function planNewSession(
   ]
   const launch = options.launch?.trim() || null
   const primerFile = options.primerFile ?? null
+  const model = options.model?.trim() || null
+  if (model && !launch) throw new Error("--model needs an agent: leave out --no-launch.")
+  if (model && options.name === false) throw new Error("--model is a Claude Code launch flag; an agent started with --no-name is not Claude Code.")
+  if (model && !/^[A-Za-z0-9][A-Za-z0-9._:\[\]-]*$/.test(model)) throw new Error(`Not a model id: ${JSON.stringify(model)}`)
   if (!launch && (options.remote || primerFile)) throw new Error("Remote Control and a primer prompt need an agent: leave out --no-launch.")
   let agent: string | null = null
   if (launch) {
     const words = [launch]
     if (options.name !== false) words.push("-n", shellQuote(options.session))
     if (options.remote) words.push("--remote-control", shellQuote(options.session))
+    if (model) words.push("--model", shellQuote(model))
     if (options.sessionId && options.name !== false) {
       if (!UUID.test(options.sessionId)) throw new Error(`Not a session id: ${JSON.stringify(options.sessionId)}`)
       words.push("--session-id", options.sessionId)
@@ -561,6 +568,7 @@ export interface NewSessionChoices {
   name?: boolean
   primer?: string | null
   agentEnv?: Record<string, string>
+  model?: string | null
   /** Take the id a `mctgo` draft in this shell or tmux session was given. Only the draft's own line should: the browser's form says false. */
   draft?: boolean
 }
@@ -588,6 +596,7 @@ export function planChoices(catalog: TeamsCatalog, choices: NewSessionChoices, e
     primerFile: primer !== null ? primerPath(primersDir(env), choices.session, now) : null,
     sessionId,
     agentEnv: choices.agentEnv,
+    model: choices.model,
   })
   return { plan, primer }
 }
@@ -903,7 +912,7 @@ export const TEAMS_USAGE = `miadi-chronicle teams                       every te
 miadi-chronicle teams <id>                  one team: its rules, its live sessions, its README section
 miadi-chronicle teams list                  every team in two or three lines: what it is for, in its own words
 miadi-chronicle teams new <id> <session> ["primer prompt"] [--cwd <dir>] [--launch <command> | --no-launch]
-                          [--remote] [--prompt <text> | --prompt-file <file>]
+                          [--model <id>] [--env NAME=value]... [--remote] [--prompt <text> | --prompt-file <file>]
                           [--mission <prompt>.v<N> --authorized-by <who>] [--no-name] [-a | -d] [--dry-run]
 
 A team is a group of agent sessions with a human lead and an agent lead, named
@@ -928,6 +937,8 @@ new        Start a tmux session on a team, with an agent in it:
   --launch <command>    what starts the agent, run in an interactive shell so
                         aliases work (default: $MIADI_TEAM_LAUNCH, else claude)
   --no-launch           a shell alone, no agent
+  --env NAME=value      exported for the agent alone and unset after it exits;
+                        repeat it (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1)
   -a, --attach          attach once it starts (the default; it wins over an earlier -d)
   -d, --detached        do not attach: the session starts and you stay here
   --dry-run             print the commands, run nothing
@@ -944,6 +955,8 @@ new        Start a tmux session on a team, with an agent in it:
   -n <session>          always: the agent is named after its tmux session, as
                         /rename would (--no-name leaves it out, for an agent
                         that is not Claude Code)
+  --model <id>          --model <id>: the model the agent starts on
+                        (claude-fable-5-2)
   --remote              --remote-control <session>: open the session to Remote
                         Control, as /remote-control would, so the Claude app
                         on a phone can take it
@@ -1043,9 +1056,21 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
     let authorizedBy: string | null = null
     let json = false
     let expect: string | null = null
+    let model: string | null = null
+    const userEnv: Record<string, string> = {}
     for (let index = 1; index < argv.length; index++) {
       const arg = argv[index]!
       if (arg === "--cwd") cwd = path.resolve(expandHome(argv[++index] ?? ""))
+      else if (arg === "--model") model = argv[++index] ?? ""
+      else if (arg === "--env") {
+        const pair = argv[++index] ?? ""
+        const eq = pair.indexOf("=")
+        if (eq < 1) {
+          io.err(`--env takes NAME=value, got ${JSON.stringify(pair)}\n`)
+          return 2
+        }
+        userEnv[pair.slice(0, eq)] = pair.slice(eq + 1)
+      }
       else if (arg === "--launch") launch = argv[++index] ?? ""
       else if (arg === "--no-launch") launch = null
       else if (arg === "--no-name") name = false
@@ -1093,8 +1118,8 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       } else if (authorizedBy !== null) throw new Error("--authorized-by goes with --mission.")
       else if (promptFile === "-") primer = io.stdin !== undefined ? io.stdin : fs.readFileSync(0, "utf8")
       else primer = promptFile !== null ? fs.readFileSync(path.resolve(io.cwd ?? process.cwd(), promptFile), "utf8") : prompt ?? (words || null)
-      const agentEnv: Record<string, string> = mission ? { MIADI_RUN_MISSION: mission.id, ...(env.MIADI_RUN_HOME?.trim() ? { MIADI_RUN_HOME: env.MIADI_RUN_HOME.trim() } : {}) } : {}
-      ;({ plan } = planChoices(catalog, { team: positional[0]!, session: positional[1]!, cwd, launch, name, remote, primer, agentEnv }, env))
+      const agentEnv: Record<string, string> = { ...userEnv, ...(mission ? { MIADI_RUN_MISSION: mission.id, ...(env.MIADI_RUN_HOME?.trim() ? { MIADI_RUN_HOME: env.MIADI_RUN_HOME.trim() } : {}) } : {}) }
+      ;({ plan } = planChoices(catalog, { team: positional[0]!, session: positional[1]!, cwd, launch, name, remote, primer, agentEnv, model }, env))
     } catch (error) {
       if (json) return refused((error as Error).message)
       io.err(`${(error as Error).message}\n`)
