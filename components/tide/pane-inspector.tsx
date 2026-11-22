@@ -8,7 +8,7 @@ import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
-import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleX, CornerDownLeft, Ellipsis, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
+import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleX, CornerDownLeft, Ellipsis, Keyboard, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
@@ -999,10 +999,13 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   })()
 
   const session = target.kind === "tmux" ? (resolved?.session_name ?? target.pane.session_name ?? null) : null
-  const sendLabel = steerLoading ? "Sending" : "Send"
+  // With the Enter switch off the text is typed into the pane and not submitted: the button says so
+  // (Guillaume, 2026-11-22, Q3 of jgwill/Miadi#1082).
+  const sendLabel = steerLoading ? (submitEnter ? "Sending" : "Typing") : submitEnter ? "Send" : "Type"
   // A phone's placeholder fits one line: the bar already names the pane.
   // The bar already names the pane, so the placeholder keeps to one line beside Send (critic U10, jgwill/Miadi#1048).
-  const placeholder = keyboard ? "Message…  Enter sends · Shift+Enter adds a line" : "Message…"
+  // The words follow the switch, as the button does: with Enter off, Enter types the text in and submits nothing.
+  const placeholder = keyboard ? `Message…  Enter ${submitEnter ? "sends" : "types it in"} · Shift+Enter adds a line` : "Message…"
   const reading = peekLoading || dialogueLoading
   const readAgain = () => { loadPeek(); if (view === "dialogue" || dialogueError) loadDialogue() }
   // The frame reads the dialogue when there is one, else the agent the pane list knew;
@@ -1406,9 +1409,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               className="tide-send tide-inspector__tap"
               data-ready={message.trim() && !overCap ? "yes" : "no"}
               title={overCap ? `Too long to send: ${(message.length - cap).toLocaleString("en-US")} characters over the ${cap.toLocaleString("en-US")} a pane takes` : submitEnter ? "Send the text, then press Enter" : "Type the text into the pane without Enter"}
-              aria-label={submitEnter ? "Send and press Enter" : "Send without Enter"}
+              aria-label={submitEnter ? "Send and press Enter" : "Type into the pane, without Enter"}
             >
-              {steerLoading ? <LoaderCircle size={16} aria-hidden className="tide-spin" /> : <Send size={16} aria-hidden />}
+              {steerLoading ? <LoaderCircle size={16} aria-hidden className="tide-spin" /> : submitEnter ? <Send size={16} aria-hidden /> : <Keyboard size={16} aria-hidden />}
               {sendLabel}
             </button>
           </div>
