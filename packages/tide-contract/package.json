@@ -1,6 +1,6 @@
 {
   "name": "@miadi/tide-contract",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Schema-first Tide API contract shared by Miadi and the IronSilk tide runtime.",
   "license": "MIT",
   "publishConfig": {

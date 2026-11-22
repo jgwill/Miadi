@@ -1,6 +1,6 @@
 {
   "name": "@miadi/companion-ui",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "A companion seat in an episode, as React: the conversation a person held with the seat (their takes, its replies, each with its playback), and the opener that plans and opens the seat for an episode. Data and a transport in, intent out. No component holds a URL, a token or a chronicle root; ./node reads takes and replies from the files the companion writes.",
   "license": "MIT",
   "publishConfig": {
