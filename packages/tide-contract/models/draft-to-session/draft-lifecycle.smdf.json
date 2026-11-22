@@ -239,7 +239,7 @@
     },
     {
      "name": "Launching",
-     "description": "Sent: its line ran and the session it names is starting. The cockpit's Drafts tab shows it with a spinning glyph and reads the list every 10 s instead of every 60 s, so the session it becomes appears within moments.",
+     "description": "Sent: its line ran and the session it names is starting. The cockpit's Drafts tab shows it with a spinning glyph and reads the list every 10 s instead of every 60 s, so the session it becomes appears within moments. The daemon takes its pane snapshot as soon as tmux creates the session and again on the send and on started (ironsilk 0.9.83+), and the cockpit reads its pane list every 5 s while a draft launches (jgwill/Miadi#1082): the new session is listed in about 12 s, not after the daemon's 60 s interval.",
      "notes": "jgwill/Miadi#1080: before ironsilk 0.9.83 a line finished between two observations (a quote closed, a few words added) was not matched and the draft went to Cleared while its session started: draft:d05e3cce0b77, 2026-11-22, the session this model was made in.",
      "transitions": [
       {

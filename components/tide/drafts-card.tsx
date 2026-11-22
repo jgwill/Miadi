@@ -394,7 +394,7 @@ function Draft({
             title={`Open its pane in the cockpit: ${host}`}
             onClick={() => {
               setError(null)
-              if (!onOpenPane(host)) setError(`${host} is not in the cockpit's pane list now. Refresh, or the session has closed.`)
+              if (!onOpenPane(host)) setError(`${host} is not in the pane list read so far. It is being read again: press once more in a few seconds, unless the session has closed.`)
             }}
           >
             <SquareTerminal {...ICON} />
@@ -1246,8 +1246,8 @@ export function DraftsCard({
   onHosts?: (hosts: Record<string, HostedDraft[]>) => void
   /** The drafts that became each session, so the card of a session a draft started leads back to it. */
   onStarts?: (starts: Record<string, HostedDraft[]>) => void
-  /** How many drafts became their session while the cockpit watched, in the last FRESH_MS: the tab says so. */
-  onBecame?: (fresh: number) => void
+  /** The sessions drafts became while the cockpit watched, in the last FRESH_MS: the tab counts them, the page waits for them. */
+  onBecame?: (sessions: string[]) => void
   /** Show a session's pane in the cockpit; false when the list has no such session. */
   onOpenPane?: (session: string) => boolean
   /** The draft a pane card asked to see, and a counter so the same draft can be asked again. */
@@ -1320,12 +1320,14 @@ export function DraftsCard({
     const timer = setInterval(() => setClock(Date.now()), 30_000)
     return () => clearInterval(timer)
   }, [freshNow.length])
-  useEffect(() => {
-    onBecame?.(freshNow.length)
-  }, [freshNow.length, onBecame])
 
   const drafts = answer?.drafts ?? []
   const became = answer?.became ?? []
+  const freshSessions = became.filter((d) => freshNow.includes(d.id) && d.started_session).map((d) => d.started_session as string)
+  const freshKey = freshSessions.join("\n")
+  useEffect(() => {
+    onBecame?.(freshKey ? freshKey.split("\n") : [])
+  }, [freshKey, onBecame])
   const starts = useMemo(() => draftsByStartedSession(became), [became])
   const startsKey = JSON.stringify(starts)
   useEffect(() => {

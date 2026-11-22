@@ -32,7 +32,7 @@ const {
   projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
   canFlagReady, canRunNow, runRequest, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf,
   reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, draftHostSession, draftsBySession,
-  draftsByStartedSession, cockpitSessionHref, BECAME_KEEP_MS,
+  draftsByStartedSession, cockpitSessionHref, BECAME_KEEP_MS, paneListBehind,
 } = await import(
   pathToFileURL(join(outDir, "tide-drafts.js")).href
 )
@@ -396,6 +396,15 @@ test("the drafts that became each session, and the cockpit's link to it", () => 
   ])
   assert.deepEqual(by, { "t8-a": [{ id: "a1", state: "started", kind: "mctgo" }] })
   assert.equal(cockpitSessionHref("t8-a b"), "/tide?mux=tmux&session=t8-a%20b")
+})
+
+test("the pane list is behind while a draft launches, or a session it just became is not listed (#1082)", () => {
+  const hosts = { "mctgo-2611220609": [{ id: "a1", state: "launching", kind: "mctgo" }] }
+  assert.equal(paneListBehind(hosts, [], new Set()), true)
+  const parked = { "mctgo-2611220609": [{ id: "a1", state: "parked", kind: "mctgo" }] }
+  assert.equal(paneListBehind(parked, ["t8-x"], new Set()), true)
+  assert.equal(paneListBehind(parked, ["t8-x"], new Set(["t8-x"])), false, "listed: nothing to wait for")
+  assert.equal(paneListBehind(parked, [], new Set()), false, "an older start, closed since, does not keep the cockpit reading")
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

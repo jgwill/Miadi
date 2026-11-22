@@ -456,3 +456,18 @@ export function draftsByStartedSession(cards: readonly Pick<DraftCard, "id" | "s
 export function cockpitSessionHref(session: string): string {
   return `/tide?mux=tmux&session=${encodeURIComponent(session)}`
 }
+
+/**
+ * Whether the cockpit's pane list is behind a draft (jgwill/Miadi#1082): a draft is launching, so a
+ * session is being created, or a draft just became a session the list does not hold yet. While it
+ * is, the cockpit reads the list again every few seconds instead of every 30.
+ */
+export function paneListBehind(
+  hosts: Readonly<Record<string, readonly Pick<HostedDraft, "state">[]>>,
+  justBecame: readonly string[],
+  listed: ReadonlySet<string>,
+): boolean {
+  if (Object.values(hosts).some((list) => list.some((d) => d.state === "launching"))) return true
+  // Only the sessions drafts just became: an older one that has closed is never listed again.
+  return justBecame.some((session) => !listed.has(session))
+}

@@ -16,7 +16,7 @@ import { TeamStart, TEAM_START_CSS } from "@/components/tide/team-start"
 import { useSessionMissions } from "@/components/tide/mission-badge"
 import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
 import { PopMenu } from "@/components/tide/pop-menu"
-import type { HostedDraft } from "@/lib/tide-drafts"
+import { paneListBehind, type HostedDraft } from "@/lib/tide-drafts"
 import { EMPTY_VIEW, readCockpitTab, readInspectorView, writeCockpitTab, writeInspectorView, type CockpitTab, type InspectorView } from "@/lib/tide-view-url"
 
 /**
@@ -344,6 +344,8 @@ type TideFetchResult<T> =
 const TIDE_FETCH_TIMEOUT_MS = 25_000
 /** The pane list is read again this often while the page is in view (jgwill/Miadi#1031). */
 const LIVE_CONTEXT_MS = 30_000
+/** While the list is behind a draft that launches or just became a session (jgwill/Miadi#1082). */
+const SOON_MS = 5_000
 
 /** The gateway statuses: the server behind the cockpit did not answer, whatever the route. */
 const GATEWAY_STATUS: Record<number, string> = { 502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout" }
@@ -704,15 +706,23 @@ function useVisibleViewport(active: boolean) {
       if (!touch.matches || !(el instanceof HTMLElement) || !el.closest(".tide-detail, .tide-inspector")) return false
       return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit"].includes(el.type))
     }
+    // The visual viewport's height last seen with nothing focused, at this width: the keyboard is
+    // down when a focused field's viewport is back to it (iOS's key that puts the keyboard away
+    // keeps the field focused, and the composer's row stayed hidden, Guillaume 2026-11-22).
+    let baseline: { width: number; height: number } | null = null
     let frame = 0
     const apply = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
+        const typing = typingNow()
+        if (baseline && baseline.width !== window.innerWidth) baseline = null
+        if (!typing) baseline = { width: window.innerWidth, height: vv.height }
         const room = chromeRoom({
           innerHeight: window.innerHeight,
           screenHeight: window.screen.height,
           vvHeight: vv.height,
-          typing: typingNow(),
+          vvBaseline: baseline?.height,
+          typing,
           ios,
           standalone,
         })
@@ -824,7 +834,8 @@ export default function TideLivePage() {
   // Drafts armed to send at a moment. With the card behind a tab, the tab has to say so.
   const [draftsArmed, setDraftsArmed] = useState(0)
   // Drafts that became their session while the cockpit watched (jgwill/Miadi#1080): the tab says so from any tab.
-  const [draftsBecame, setDraftsBecame] = useState(0)
+  const [becameSessions, setBecameSessions] = useState<string[]>([])
+  const draftsBecame = becameSessions.length
   const onDraftCount = useCallback((count: number, armed: number) => {
     setDraftCount(count)
     setDraftsArmed(armed)
@@ -1126,15 +1137,8 @@ export default function TideLivePage() {
     return () => watch.disconnect()
   }, [])
 
-  // One read at a time: the live refresh below skips a turn while a read is still out.
-  const contextInFlight = useRef(false)
-  const loadContext = useCallback(async (quiet = false) => {
-    if (quiet && contextInFlight.current) return
-    contextInFlight.current = true
-    if (!quiet) {
-      setLoading(true)
-      setError(null)
-    }
+  // Health, herdr, the live terminal inventory and the teams: read beside the pane list, never awaited.
+  const loadRest = useCallback(() => {
     // Health and context refresh together: the operator always sees which
     // transport served this snapshot. Health never blocks the context view.
     tideFetch<HealthData>("/api/tide/health").then(r => {
@@ -1183,6 +1187,18 @@ export default function TideLivePage() {
       }
     })
     loadTeams()
+  }, [loadTeams])
+
+  // One read at a time: the live refresh below skips a turn while a read is still out.
+  const contextInFlight = useRef(false)
+  const loadContext = useCallback(async (quiet = false, panesOnly = false) => {
+    if (quiet && contextInFlight.current) return
+    contextInFlight.current = true
+    if (!quiet) {
+      setLoading(true)
+      setError(null)
+    }
+    if (!panesOnly) loadRest()
     const r = await tideFetch<ContextSnapshot>("/api/tide/context")
     if (r.ok && isContextSnapshot(r.data)) {
       setSnapshots(prev => ({ current: r.data, previous: prev.current }))
@@ -1194,7 +1210,7 @@ export default function TideLivePage() {
     }
     contextInFlight.current = false
     setLoading(false)
-  }, [loadTeams])
+  }, [loadRest])
 
   useEffect(() => { loadContext() }, [loadContext])
 
@@ -1223,7 +1239,11 @@ export default function TideLivePage() {
   const openDraftPane = (session: string): boolean => {
     const inSession = driftPanes.filter(p => p.session_name === session)
     const pane = inSession.find(p => p.is_active) ?? inSession[0]
-    if (!pane) return false
+    if (!pane) {
+      // A session seconds old may not be in the list read so far: read it again now.
+      void loadContext(true, true)
+      return false
+    }
     chooseTab("panes")
     setQuery("")
     setSelected({ kind: "tmux", pane })
@@ -1242,6 +1262,20 @@ export default function TideLivePage() {
     // On a phone or in full screen the pane's sheet covers the tab: it closes, as for a new session.
     if (paneView.current.full || window.matchMedia("(max-width: 760px)").matches) setSelected(null)
   }
+
+  // A draft launching, or a session a draft just became that the list does not hold yet: the list is
+  // read every SOON_MS instead of LIVE_CONTEXT_MS, and at once when a draft becomes its session (#1082).
+  const listedSessions = new Set(driftPanes.map(p => p.session_name).filter((s): s is string => Boolean(s)))
+  const behind = paneListBehind(draftHosts, becameSessions, listedSessions)
+  // The pane list alone: health, herdr and the slow terminal inventory keep their 30 s, so they never stack.
+  useEffect(() => {
+    if (!behind) return
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void loadContext(true, true) }, SOON_MS)
+    return () => clearInterval(timer)
+  }, [behind, loadContext])
+  useEffect(() => {
+    if (draftsBecame > 0) void loadContext(true, true)
+  }, [draftsBecame, loadContext])
 
   // Panes per domain, counted from the list itself so it agrees with the tab and the group headings.
   const paneCounts = driftPanes.reduce<Record<string, number>>((counts, t) => {
@@ -1460,7 +1494,7 @@ export default function TideLivePage() {
             onCount={onDraftCount}
             onHosts={setDraftHosts}
             onStarts={setDraftStarts}
-            onBecame={setDraftsBecame}
+            onBecame={setBecameSessions}
             onOpenPane={openDraftPane}
             focus={draftFocus}
           />
