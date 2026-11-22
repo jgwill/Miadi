@@ -25,7 +25,7 @@ export const runtime = "nodejs"
  * this host may launch, and the host. `folders` is the same list as paths, and its first is what
  * the form is filled with. Gate: the reader tier, as /api/tide/teams.
  *
- * POST takes { team, session, cwd, launch, model, remote, prompt } as JSON and answers `mct new`'s plan: `ready`
+ * POST takes { team, session, cwd, launch, model, remote, code_mode, prompt } as JSON and answers `mct new`'s plan: `ready`
  * with its `fingerprint`, or `refused` with its `reason`. The page shows the plan, and the same
  * body with `run` and `expect` starts it: `started` with the pane, or `changed` with the new plan
  * when it is no longer the one shown. `launch` is a name GET offered or null for a shell alone,
@@ -156,6 +156,7 @@ export async function POST(req: NextRequest) {
       cwd: body.cwd,
       launch: launchWithModel(body.launch, body.model),
       remote: body.remote,
+      codeMode: body.codeMode,
       prompt: body.prompt,
       run: body.run,
       expect: body.expect,

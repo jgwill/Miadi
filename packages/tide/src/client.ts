@@ -486,6 +486,10 @@ export interface CompanionOpenOptions {
   seat?: string
   /** The person's word to rename the existing session `-arch-<yyMMddHHmm>` and open a new one. */
   archive?: boolean
+  /** The model the seat's agent starts on, `claude-<family>-<version>` (ironsilk ≥ 0.9.85). */
+  model?: string
+  /** Start the seat's agent in Code Mode, CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 (ironsilk ≥ 0.9.85). */
+  codeMode?: boolean
   /** Act instead of returning the plan. */
   run?: boolean
   timeoutMs?: number
@@ -517,9 +521,14 @@ export async function openCompanion(opts: CompanionOpenOptions): Promise<TideCom
       throw new TideError(`companion ${name} must be letters, digits, '.', '_' or '-': ${JSON.stringify(value)}`)
     }
   }
+  if (opts.model !== undefined && !/^claude-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(opts.model)) {
+    throw new TideError(`companion model must be a model id such as claude-fable-5-2: ${JSON.stringify(opts.model)}`)
+  }
   const args = ["companion", "open", "--episode", opts.episode, "--format", "json"]
   if (opts.seat) args.push("--seat", opts.seat)
   if (opts.archive) args.push("--archive")
+  if (opts.model) args.push("--model", opts.model)
+  if (opts.codeMode) args.push("--code-mode")
   if (opts.run) args.push("--run")
   const bin = await resolveTideBin()
   const timeoutMs = opts.timeoutMs ?? (opts.run ? 420_000 : 30_000)
@@ -1177,6 +1186,11 @@ export interface TeamSessionOptions extends TideRunOptions {
   /** A name `teamStartChoices` offers, or null for a shell alone. */
   launch: string | null
   remote?: boolean
+  /**
+   * Code Mode: `--env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --no-remote` (chronicle-tui ≥ 0.27.1).
+   * It does not start with Remote Control, so `remote` is ignored while it is on.
+   */
+  codeMode?: boolean
   /** The first prompt, pasted once the agent is ready. */
   prompt?: string | null
   /** Start it; without this the answer is the plan. */
@@ -1251,7 +1265,8 @@ export function startTeamSession(opts: TeamSessionOptions): Promise<TeamSessionA
   const args = ["new", opts.team, opts.session, "--cwd", opts.cwd, "--json"]
   if (opts.launch === null) args.push("--no-launch")
   else args.push("--launch", opts.launch)
-  if (opts.remote && opts.launch !== null) args.push("--remote")
+  if (opts.codeMode && opts.launch !== null) args.push("--env", "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1", "--no-remote")
+  else if (opts.remote && opts.launch !== null) args.push("--remote")
   const prompt = opts.launch !== null && opts.prompt ? opts.prompt : undefined
   if (prompt !== undefined) args.push("--prompt-file", "-")
   if (!opts.run) args.push("--dry-run")

@@ -38,6 +38,17 @@ export function launchWithModel(launch: string | null, model: string | null): st
   return `${launch} --model ${model}`
 }
 
+/**
+ * Code Mode: Claude Code works with its tools through code (jgwill/Miadi#1082). `mct new --env`
+ * exports it for the agent alone, and it does not start with Remote Control (chronicle-tui 0.27.1).
+ */
+export const CODE_MODE_ENV = "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"
+
+/** Whether a plan `mct new` answered starts its agent in Code Mode: its command exports the variable. */
+export function planInCodeMode(commands: readonly string[] | undefined): boolean {
+  return (commands ?? []).some((c) => c.includes(`export ${CODE_MODE_ENV}=1;`))
+}
+
 /** The most a first prompt may hold, in bytes. */
 export const PRIMER_MAX = 100_000
 
@@ -75,10 +86,12 @@ export interface StartValues {
   /** A model of `SESSION_MODELS`, or "" for the launcher's own. */
   model: string
   remote: boolean
+  /** Code Mode for the agent; Remote Control is off while it is on. */
+  codeMode: boolean
   prompt: string
 }
 
-export const EMPTY_START: StartValues = { team: null, typed: "", folder: "", folderTouched: false, launch: "", model: "", remote: true, prompt: "" }
+export const EMPTY_START: StartValues = { team: null, typed: "", folder: "", folderTouched: false, launch: "", model: "", remote: true, codeMode: false, prompt: "" }
 
 /** The same values on another team: its prefix on the name, its first folder unless one was chosen. */
 export function retargetStart(values: StartValues, team: { id: string; folders: readonly string[] }): StartValues {
@@ -96,6 +109,8 @@ export interface TeamSessionBody {
   /** A model of `SESSION_MODELS`, or null for the launcher's own. */
   model: string | null
   remote: boolean
+  /** Start the agent in Code Mode (CODE_MODE_ENV=1), without Remote Control. */
+  codeMode: boolean
   prompt: string | null
   run: boolean
   expect?: string
@@ -125,6 +140,9 @@ export function parseTeamSessionBody(raw: unknown, launches: readonly string[]):
   const modelAsked = !(b.model === null || b.model === undefined || b.model === "")
   if (modelAsked && model === null) return { error: `A model is one of ${SESSION_MODELS.map((m) => m.id).join(", ")}, or the launcher's own.` }
   if (model !== null && launch === null) return { error: "A model needs an agent: a shell alone starts none." }
+  const codeMode = b.code_mode === true
+  if (codeMode && launch === null) return { error: "Code Mode needs an agent: a shell alone starts none." }
+  if (codeMode && b.remote === true) return { error: "Code Mode does not start with Remote Control: turn one of them off." }
   const prompt = typeof b.prompt === "string" && b.prompt.trim() ? b.prompt : null
   if (prompt !== null && new TextEncoder().encode(prompt).length > PRIMER_MAX) return { error: `The first prompt is longer than ${PRIMER_MAX} bytes.` }
   const run = b.run === true
@@ -132,7 +150,7 @@ export function parseTeamSessionBody(raw: unknown, launches: readonly string[]):
   if (run && !expect) return { error: "A start names the plan that was shown: expect, its fingerprint." }
   const prepared = b.prepared === null || b.prepared === undefined ? null : text(b.prepared)
   if (prepared !== null && !PREPARED_ID.test(prepared)) return { error: "prepared must be the id of a prepared session." }
-  return { body: { team, session, cwd, launch, model, remote: b.remote === true, prompt, run, expect, prepared } }
+  return { body: { team, session, cwd, launch, model, remote: b.remote === true, codeMode, prompt, run, expect, prepared } }
 }
 
 /** Where a person lands once a session has started: its pane in the cockpit, the inventory read live. */

@@ -143,6 +143,8 @@ export function startValuesOf(record: Pick<PreparedSession, "team" | "session" |
     launch: record.launch === null ? SHELL_ALONE : offered ? record.launch : "",
     model: record.launch !== null && isSessionModel(record.model) ? record.model : "",
     remote: record.remote,
+    // A prepared record does not carry Code Mode (jgwill/Miadi#1082): the person turns it on in the form.
+    codeMode: false,
     prompt: record.prompt ?? "",
   }
 }
