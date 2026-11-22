@@ -8,6 +8,7 @@ import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, da
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
+import { ink } from "@/lib/ui-ink"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
 import { CompanionGlyphs, CompanionOpener, useFactoryAgents } from "@/components/tide/companion-opener"
 import type { TeamsAnswer } from "@/components/tide/team-badge"
@@ -173,13 +174,16 @@ const TIDE_PAGE_CSS = `
      full width on its own line and the clear button keeps a 44px target. 16px
      on the input is the iOS rule — anything smaller and Safari zooms the page
      on focus, which on this surface means losing the list you were searching. */
+  /* Line one: FIND at the left, the domain counts at the right. Line two: the
+     field, the match count with its clear, and the today button at the end. */
   .tide-find { flex-wrap: wrap; row-gap: 6px; margin-bottom: 10px; }
-  .tide-find__input { flex: 1 1 100%; order: 2; min-height: 44px; font-size: 16px; }
   .tide-find__label { order: 1; }
-  .tide-find__today { order: 1; flex: 0 0 auto; width: 44px; height: 44px; }
-  .tide-find__clear { order: 3; min-height: 44px; margin-left: auto; }
+  .tide-find__input { flex: 1 1 0; order: 3; min-height: 44px; font-size: 16px; }
+  .tide-find__clear { order: 3; min-height: 44px; padding: 0 10px; }
+  .tide-find__today { order: 3; width: 44px; height: 44px; }
   .tide-chiprail__summary { display: none; }
-  .tide-find__summary { display: block; order: 1; flex: 1 1 auto; min-width: 0; }
+  .tide-find__summary { display: block; order: 1; flex: 0 1 auto; min-width: 0; margin-left: auto; }
+  .tide-find::after { content: ""; order: 2; flex: 0 0 100%; height: 0; }
 
   .tide-herdr { margin-top: 16px; }
   .tide-herdr__head { margin-bottom: 8px; padding-top: 10px; flex-wrap: wrap; row-gap: 2px; }
@@ -527,6 +531,8 @@ function TransportBadge({ health }: { health: HealthData | null }) {
   )
 }
 
+const PAGE_GROUND = "#0e0e0e"
+
 function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
   const entries = Object.entries(summary ?? {}).sort((a, b) => b[1] - a[1])
   const total = entries.reduce((s, [, n]) => s + n, 0)
@@ -540,14 +546,16 @@ function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
                 and without touching the desktop reading: at any width past
                 ~730px the pixel term always wins, so the 160px scale is
                 unchanged there. */}
+            {/* Through ink(): a domain colour is data and must still read on the page's ground.
+                "unknown" is a muted solid grey, never an opacity, which halves contrast. */}
             <div
               className="tide-summary__bar"
               style={{
                 width: `min(${Math.max(24, (count / total) * 160)}px, 22vw)`,
-                background: color, opacity: id === "unknown" ? 0.3 : 1,
+                background: id === "unknown" ? "#5c5c5c" : ink(color, PAGE_GROUND, 3),
               }}
             />
-            <span style={{ fontFamily: "monospace", fontSize: 11, color, whiteSpace: "nowrap" }}>
+            <span style={{ fontFamily: "monospace", fontSize: 11, color: id === "unknown" ? "#959595" : ink(color, PAGE_GROUND), whiteSpace: "nowrap" }}>
               {id} <span style={{ color: "#959595" }}>{count}</span>
             </span>
           </div>
@@ -1420,19 +1428,6 @@ export default function TideLivePage() {
                 spellCheck={false}
                 className="tide-find__input"
               />
-              {/* Today's sessions in one press: session names carry a yyMMddHHmm
-                  stamp, so today's yyMMdd ("261122") finds every one started today. */}
-              <button
-                type="button"
-                // No focus after: on a phone that would raise the keyboard over the results it found.
-                onClick={() => setQuery(dayStamp())}
-                className="miadi-press tide-find__today"
-                title={`Find today's sessions (${dayStamp()})`}
-                aria-label={`Find today's sessions, ${dayStamp()}`}
-                aria-pressed={needle === dayStamp()}
-              >
-                <CalendarDays size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
-              </button>
               {needle && (
                 <button
                   type="button"
@@ -1447,6 +1442,27 @@ export default function TideLivePage() {
                   <X size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
                 </button>
               )}
+              {/* Today's sessions in one press: session names carry a yyMMddHHmm
+                  stamp, so today's yyMMdd ("261122") finds every one started today.
+                  Last in the row, so the match count appearing never moves it from
+                  under the finger. A second press clears it. */}
+              {(() => {
+                const today = dayStamp()
+                const on = needle === today
+                return (
+                  <button
+                    type="button"
+                    // No focus after: on a phone that would raise the keyboard over the results it found.
+                    onClick={() => setQuery(on ? "" : today)}
+                    className="miadi-press tide-find__today"
+                    title={on ? `Clear today's sessions (${today})` : `Find today's sessions (${today})`}
+                    aria-label={on ? `Clear today's sessions, ${today}` : `Find today's sessions, ${today}`}
+                    aria-pressed={on}
+                  >
+                    <CalendarDays size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                  </button>
+                )
+              })()}
             </div>
           )}
 

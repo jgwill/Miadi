@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from "react"
 import {
-  AppWindow, Check, ChevronDown, ChevronRight, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
-  PanelsTopLeft, Terminal, type LucideIcon,
+  Check, ChevronDown, ChevronRight, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
+  Terminal, type LucideIcon,
 } from "lucide-react"
 import { parseTmuxUri, tmuxCitation } from "@/app/chronicle/lib/dsl"
 import { copyText } from "./copy-chip"
@@ -20,6 +20,7 @@ export { paneTitle, paneSearchText, herdrPaneSearchText, withPaneTitles } from "
 export type PaneDrift = "new" | "moved" | "stale"
 
 const LIVE = "#6cc28a"
+const GOLD = "#d4a843"
 const FAILED = "#ff7b72"
 const FAINT = "#959595"
 
@@ -216,9 +217,10 @@ export function PaneCard({
         background: selected ? "#2a2a2a" : "#1e1e1e",
         // Longhand sides only — mixing `border` shorthand with `borderLeft`
         // triggers React's shorthand/non-shorthand rerender warning.
-        borderTop: `1px solid ${selected || open ? color : "#333"}`,
-        borderRight: `1px solid ${selected || open ? color : "#333"}`,
-        borderBottom: `1px solid ${selected || open ? color : "#333"}`,
+        // Open details turn the border gold, the unfold's colour; the domain keeps the left stripe.
+        borderTop: `1px solid ${open ? GOLD : selected ? color : "#333"}`,
+        borderRight: `1px solid ${open ? GOLD : selected ? color : "#333"}`,
+        borderBottom: `1px solid ${open ? GOLD : selected ? color : "#333"}`,
         borderLeft: `3px solid ${color}`,
         borderRadius: 8,
         cursor: onClick ? "pointer" : "default",
@@ -270,8 +272,6 @@ export function PaneCard({
       {open && (
         <div className="tide-card__facts" onClick={e => e.stopPropagation()}>
           <Fact icon={Hash} name="pane" title="tmux pane id — the address steering targets">{pane.tmux_pane}</Fact>
-          {pane.session_name && <Fact icon={AppWindow} name="session">{pane.session_name}</Fact>}
-          {pane.window_name && <Fact icon={PanelsTopLeft} name="window">{pane.window_name}</Fact>}
           <Fact icon={Cpu} name="pid">{pane.pid}</Fact>
           <Fact icon={Gauge} name="domain">{`${pane.domain_id ?? "unknown"} · ${pane.domain_confidence}`}</Fact>
           {pane.captured_at && <Fact icon={Clock} name="seen" title={pane.captured_at}>{seenAt(pane.captured_at)}</Fact>}
@@ -284,49 +284,45 @@ export function PaneCard({
         </div>
       )}
 
-      {/* The bottom line holds the state: what the agent is doing, the domain,
-          ACTIVE and how sure the domain is. */}
+      {/* The bottom line reads like a row: state first (ACTIVE, what the agent
+          is doing, drift), then the domain, then how sure it is; the chevron
+          alone holds the right edge. */}
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 6, columnGap: 10 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <AgentStateChip agent={pane.agent} />
-          <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
-        </span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginLeft: "auto", flexShrink: 0 }}>
-          {drift && (
-            <span
-              title={drift.title}
-              style={{
-                fontSize: 9, padding: "1px 6px", borderRadius: 999,
-                background: `${drift.color}18`, border: `1px solid ${drift.color}55`,
-                color: drift.color, fontFamily: "monospace", flexShrink: 0,
-              }}
-            >
-              {drift.label}
-            </span>
-          )}
-          {/* ACTIVE is the one state a phone reader scans for: a lit dot and the word. */}
-          {pane.is_active && (
-            <span style={{
-              display: "inline-flex", alignItems: "center", gap: 4,
-              fontSize: 10, padding: "1px 7px", borderRadius: 999,
-              background: "#4a9e5c26", border: "1px solid #4a9e5c80", color: "#63c077",
-              fontFamily: "monospace", letterSpacing: ".08em", flexShrink: 0,
-            }}>
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#4a9e5c", flexShrink: 0 }} />
-              ACTIVE
-            </span>
-          )}
-          <ConfidenceBar value={pane.domain_confidence} />
-          {onClick && (
-            <Chevron
-              size={15}
-              strokeWidth={1.9}
-              aria-hidden
-              color={selected ? "#d4a843" : FAINT}
-              style={{ flex: "0 0 auto" }}
-            />
-          )}
-        </span>
+        {pane.is_active && (
+          <span style={{
+            display: "inline-flex", alignItems: "center", gap: 4,
+            fontSize: 10, padding: "1px 7px", borderRadius: 999,
+            background: "#6cc28a1f", border: "1px solid #6cc28a80", color: LIVE,
+            fontFamily: "monospace", letterSpacing: ".08em", flexShrink: 0,
+          }}>
+            <CircleDot size={10} strokeWidth={2.2} aria-hidden style={{ flex: "0 0 auto" }} />
+            ACTIVE
+          </span>
+        )}
+        <AgentStateChip agent={pane.agent} />
+        {drift && (
+          <span
+            title={drift.title}
+            style={{
+              fontSize: 9, padding: "1px 6px", borderRadius: 999,
+              background: `${drift.color}18`, border: `1px solid ${drift.color}55`,
+              color: drift.color, fontFamily: "monospace", flexShrink: 0,
+            }}
+          >
+            {drift.label}
+          </span>
+        )}
+        <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
+        <ConfidenceBar value={pane.domain_confidence} />
+        {onClick && (
+          <Chevron
+            size={15}
+            strokeWidth={1.9}
+            aria-hidden
+            color={selected ? GOLD : FAINT}
+            style={{ flex: "0 0 auto", marginLeft: "auto" }}
+          />
+        )}
       </div>
     </div>
   )
