@@ -1,0 +1,94 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "53973b5a-682b-43e5-8ed9-6a243289bb33",
+  "engine": "claude",
+  "model": "opus",
+  "yolo": true,
+  "resumed_session": "7280e852-6a87-43f5-94b5-f08d33ff3d8a",
+  "generated_at": "2026-11-22T13:05:25.962Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: reshape → how agents run miaco decompose and how a person reads the result: each .pde steered with --yolo until its easy ambiguities are resolved, shown through reusable PDE packages in @app/pde, and opened as a milestone whose first commit is this decomposition.\n\nRead the working directory and /a/src/mia-code/miaco, /opt/iaip, /workspace/repos/jgwill/medicine-wheel: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): Which existing .pde folders get re-steered (suggested: Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners)\n- `ambiguities[1]` (ambiguity): reusable PDE packages: number and names (suggested: Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing)\n- `ambiguities[2]` (ambiguity): T1, T2 or T3 handle (suggested: Propose one with its reason on the issue and launch it only after Guillaume chooses)\n- `actionStack[16]` (action): Run scripts/ops/miadi-delivery.sh so :3335 and the global miaco CLIs carry the new version\n- `actionStack[18]` (action): Re-steer with --yolo only the existing .pde folders this session's lineage owns\n- `actionStack[22]` (action): Pass the UI gate and miadi-ui-critic on /pde with wide and phone shots\n- `actionStack[25]` (action): Record what each step resolved back into the milestone .pde and commit it with the issue reference\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "Which existing .pde folders get re-steered (suggested: Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners)",
+      "status": "author",
+      "question": "Should the settle pass run on the 165 existing .pde folders (97 in Miadi-18, 43 in ~/workspace/.pde, 25 in episode folders), or only on new decompositions and this milestone's?",
+      "evidence": [
+        ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122075400.json (still held for the author)",
+        "8e755639 (every other folder waits on this question)"
+      ]
+    },
+    {
+      "ref": "ambiguities[1]",
+      "section": "ambiguity",
+      "text": "reusable PDE packages: number and names (suggested: Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing)",
+      "status": "author",
+      "question": "Do you accept @miadi/pde-core and @miadi/pde-ui as the names to publish on npm (D2 in rispecs/pde/04)?",
+      "evidence": [
+        "packages/pde-core/package.json:2",
+        "278303ed (D1 and D2 stay held)"
+      ]
+    },
+    {
+      "ref": "ambiguities[2]",
+      "section": "ambiguity",
+      "text": "T1, T2 or T3 handle (suggested: Propose one with its reason on the issue and launch it only after Guillaume chooses)",
+      "status": "author",
+      "question": "Should the T2 seat proposed in rispecs/pde/06 (PDE lifecycle state machine and ERD with stateloom, T3 reading at each phase's close) be started now with the command given there?",
+      "evidence": [
+        "rispecs/pde/06-pde-observing-seat.rispec.md:27",
+        "rispecs/pde/06-pde-observing-seat.rispec.md:57"
+      ]
+    },
+    {
+      "ref": "actionStack[16]",
+      "section": "action",
+      "text": "Run scripts/ops/miadi-delivery.sh so :3335 and the global miaco CLIs carry the new version",
+      "status": "settled",
+      "answer": "Done. `miadi-delivery.sh --only globals` put miaco 0.21.0 on gaia mia, gaia jgi and ilex, and :3335 was rebuilt in prod. The BUILD_ID dates from 07:58 today, after 728568a3, and /pde/<uuid> answers 200.",
+      "evidence": [
+        "8e755639",
+        "/a/src/Miadi-18/.next/BUILD_ID (11-22 07:58)",
+        "miaco --version → 0.21.0",
+        "curl http://127.0.0.1:3335/pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33 → 200"
+      ]
+    },
+    {
+      "ref": "actionStack[18]",
+      "section": "action",
+      "text": "Re-steer with --yolo only the existing .pde folders this session's lineage owns",
+      "status": "settled",
+      "answer": "Done. This session's lineage owns one decomposition, the milestone's own, and it has been settled twice with --yolo. Every other folder waits on ambiguities[0].",
+      "evidence": [
+        "8e755639",
+        ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122062550.json",
+        ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122075400.json"
+      ]
+    },
+    {
+      "ref": "actionStack[22]",
+      "section": "action",
+      "text": "Pass the UI gate and miadi-ui-critic on /pde with wide and phone shots",
+      "status": "settled",
+      "answer": "Done. The UI gate passed as ui-gate-20261122124658-f02761 with 14 fresh shots, and critic pass 3 rated nothing as breaking. /pde was walked on the production build at 1280 and 400 in both themes.",
+      "evidence": [
+        "8e755639",
+        "/a/src/Miadi-18/.mia/pde-reading-261122/critic-3.md",
+        "/a/src/Miadi-18/.mia/pde-reading-261122/walk.mjs"
+      ]
+    },
+    {
+      "ref": "actionStack[25]",
+      "section": "action",
+      "text": "Record what each step resolved back into the milestone .pde and commit it with the issue reference",
+      "status": "settled",
+      "answer": "Done for every step committed so far. 3ff141ec recorded the first settle run, and 8e755639 recorded the steps through 278303ed with the issue reference. The loop recurs after each new step, so this run needs its own commit.",
+      "evidence": [
+        "3ff141ec",
+        "8e755639",
+        "git log -- .pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33"
+      ]
+    }
+  ]
+}

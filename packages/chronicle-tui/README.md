@@ -94,7 +94,17 @@ interactive shell, so aliases work, and the pane keeps a shell after it
 exits. It attaches (inside tmux, it switches to the session) unless `-d`, and
 never touches a session that already exists (`-a` attaches even after an
 earlier `-d`, so a wrapper that defaults to `-d` can be overridden). The launch
-is `--launch`, else `MIADI_TEAM_LAUNCH`, else `claude`.
+is `--launch`, else `MIADI_TEAM_LAUNCH`, else `claude`. `--model <id>` appends
+Claude Code's `--model`, and each `--env NAME=value` is exported for the agent
+alone and unset when it exits:
+
+```bash
+mctgo T2 t2-pde-lifecycle --cwd <episode> --model claude-fable-5-2 \
+  --env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --no-remote --prompt-file brief.md
+```
+
+Code Mode does not start with Remote Control, so `--env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`
+with `--remote` is refused. `--no-remote` wins over the `--remote` that `mctgo` passes first.
 
 Three options make a session ready for the Claude app on a phone without
 anyone waiting at the terminal. The agent starts with `-n <session>`, what

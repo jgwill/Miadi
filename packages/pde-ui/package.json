@@ -1,0 +1,71 @@
+{
+  "name": "@miadi/pde-ui",
+  "version": "0.1.0",
+  "description": "The reusable cards of a prompt decomposition, in the order a person reads it: the primary intent, the questions only the author can answer, the four-direction wheel with the selected direction's items, secondary intents, what the work needs and makes, what evidence settled, and the actions with what is done. React over @miadi/pde-core, one stylesheet over the host's tokens and the medicine wheel's.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "style": "./styles.css",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./styles.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "styles.css",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/pde-ui"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "pde",
+    "prompt-decomposition",
+    "react",
+    "medicine-wheel"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
+  },
+  "dependencies": {
+    "@miadi/pde-core": "workspace:^"
+  },
+  "peerDependencies": {
+    "lucide-react": ">=0.400.0",
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "lucide-react": "^0.454.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5.4.0"
+  }
+}

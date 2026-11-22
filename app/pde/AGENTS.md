@@ -20,13 +20,15 @@ Two distinct surfaces with different purposes. Dashboard is a lightweight list v
 - The reader-token requirement is not environment-dependent — do not add a dev bypass to `/api/pde/`
 - `/pde/workbench` is a destination route in `components/site-chrome.tsx` (like `/tide`): no navbar, own titlebar, own way out
 - `DecompositionCard` is the canonical display unit — do not inline decomposition rendering in the list page
+- `/pde/<uuid>` draws the decomposition from `@miadi/pde-ui`'s `PdeReading` (`packages/pde-ui`, over `@miadi/pde-core`); its stylesheet is imported in `layout.tsx`. Change the reading in the package, specified in `rispecs/pde/04-pde-reading-packages.rispec.md`, never inline here. The page keeps only fetching, links, provenance, the request, the folder's files and structural validation (jgwill/Miadi#1081)
 
 ## Key Files
 
 - `page.tsx` — Dashboard list view
 - `workbench/page.tsx` — Workbench server component
 - `workbench/workbench.css` — Workbench-scoped styles (Newsreader, JetBrains Mono vars)
-- `@/components/pde/decomposition-card.tsx` — Decomposition card component
+- `@/components/pde/decomposition-card.tsx` — Decomposition card component (the list)
+- `packages/pde-ui`, `packages/pde-core` — the reading of one decomposition; lineage and phases in `skills/miadi-pde-lineage`
 - `@/lib/pde-types.ts` — `PdeSummary` and related types
 
 ## Pitfalls

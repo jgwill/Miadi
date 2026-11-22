@@ -1,0 +1,48 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "53973b5a-682b-43e5-8ed9-6a243289bb33",
+  "engine": "claude",
+  "model": "opus",
+  "yolo": true,
+  "resumed_session": "7280e852-6a87-43f5-94b5-f08d33ff3d8a",
+  "generated_at": "2026-11-22T14:00:57.902Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: reshape → how agents run miaco decompose and how a person reads the result: each .pde steered with --yolo until its easy ambiguities are resolved, shown through reusable PDE packages in @app/pde, and opened as a milestone whose first commit is this decomposition.\n\nRead the working directory and /a/src/mia-code/miaco, /opt/iaip, /workspace/repos/jgwill/medicine-wheel: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): Which existing .pde folders get re-steered (suggested: Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners)\n- `ambiguities[1]` (ambiguity): reusable PDE packages: number and names (suggested: Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing)\n- `ambiguities[2]` (ambiguity): T1, T2 or T3 handle (suggested: Propose one with its reason on the issue and launch it only after Guillaume chooses)\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "Which existing .pde folders get re-steered (suggested: Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners)",
+      "status": "settled",
+      "answer": "Guillaume chose new decompositions only. The settle pass runs on new decompositions, and on an older folder only when its owner reopens it. The 165 existing folders are not re-settled in bulk.",
+      "evidence": [
+        "prompt: \"use your recommendations just with new ones\" (Guillaume, 2026-11-22)"
+      ]
+    },
+    {
+      "ref": "ambiguities[1]",
+      "section": "ambiguity",
+      "text": "reusable PDE packages: number and names (suggested: Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing)",
+      "status": "settled",
+      "answer": "There are two packages, @miadi/pde-core and @miadi/pde-ui. Guillaume approved the names, and both are on npm at 0.1.0.",
+      "evidence": [
+        "prompt: \"yes publish\" (Guillaume, 2026-11-22)",
+        "npm view @miadi/pde-core version → 0.1.0",
+        "npm view @miadi/pde-ui version → 0.1.0",
+        "728568a3"
+      ]
+    },
+    {
+      "ref": "ambiguities[2]",
+      "section": "ambiguity",
+      "text": "T1, T2 or T3 handle (suggested: Propose one with its reason on the issue and launch it only after Guillaume chooses)",
+      "status": "settled",
+      "answer": "Guillaume chose T2. The seat t2-pde-lifecycle-ep1004-2611220856 runs in Episode 1004, with its brief in that episode's missions folder.",
+      "evidence": [
+        "prompt: \"yes we could start T2\" (Guillaume, 2026-11-22)",
+        "/srv/miadi/episodes/miadi-chronicle/2026-11-22-episode-1004-a-decomposition-settles-itself-and-the-factory-draws-what-it-did/missions/t2-pde-lifecycle-brief.md",
+        "tmux has-session -t =t2-pde-lifecycle-ep1004-2611220856 → running",
+        "rispecs/pde/06-pde-observing-seat.rispec.md:27"
+      ]
+    }
+  ]
+}

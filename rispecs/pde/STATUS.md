@@ -86,6 +86,20 @@ touching any of them, correct the header from the filesystem before trusting it.
 
 ---
 
+## The reading milestone (jgwill/Miadi#1081), opened 2026-11-22
+
+| Spec | State |
+|---|---|
+| [04-pde-reading-packages.rispec.md](./04-pde-reading-packages.rispec.md) | ✅ Phase 1 built 2026-11-22: `packages/pde-core` and `packages/pde-ui` 0.1.0 (workspace; npm publish waits on D2), `/pde/<uuid>` drawn from `PdeReading`, walked at 1280 and 400 in both themes, three critic passes (`.mia/pde-reading-261122/`). D1 held; D2 answered, both published at 0.1.0. §Phase 2 not started |
+| [05-pde-lineages-and-phases.rispec.md](./05-pde-lineages-and-phases.rispec.md) | 📋 Phases 2 and 3: service layer and miaco's core into `packages/`, then into `@medicine-wheel/prompt-decomposition` (D3 held) |
+| [06-pde-observing-seat.rispec.md](./06-pde-observing-seat.rispec.md) | 📋 Ready, not started: the T2 seat waits on Guillaume's go and his approval of the episode; its drafted system is in Episode 1004's `diagrams/`; D4 held |
+| [pde.kin.md](./pde.kin.md) | the folder's kin file |
+| jgwill/mia-code `rispecs/miaco/decompose-settle.rispec.md` | ✅ mia-co 0.21.0 (jgwill/mia-code#99): `decompose settle`, `run --settle`, `run --yolo`; this repository depends on it, the global CLIs on gaia and ilex run it |
+
+The milestone's own decomposition, `.pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/`, is revised at each step and shows what is done.
+
+---
+
 ## What would move the dispatch pack off ⬜
 
 In order, and each independently useful:

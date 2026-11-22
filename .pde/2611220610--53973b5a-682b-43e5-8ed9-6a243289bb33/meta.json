@@ -1,0 +1,42 @@
+{
+  "schema_version": 10,
+  "root_pde_id": "53973b5a-682b-43e5-8ed9-6a243289bb33",
+  "provenance": {
+    "repository": "jgwill/Miadi",
+    "issueNumber": 1081,
+    "issueUrl": "https://github.com/jgwill/Miadi/issues/1081",
+    "kind": "milestone-opening"
+  },
+  "origin": {
+    "user": "mia",
+    "host": "gaia",
+    "platform": "linux",
+    "miaco_version": "0.20.14",
+    "git": {
+      "commit": "0c4922851bfe3e02a6d3d02f9a108e63a8c58969",
+      "branch": "main",
+      "dirty": true
+    },
+    "invoked_by": {
+      "kind": "agent",
+      "evidence": [
+        "env:CLAUDECODE",
+        "env:CLAUDE_CODE_ENTRYPOINT",
+        "no-tty:stdin"
+      ]
+    }
+  },
+  "engine": "claude",
+  "model": "opus",
+  "add_dirs": [
+    "/a/src/mia-code/miaco",
+    "/opt/iaip",
+    "/workspace/repos/jgwill/medicine-wheel"
+  ],
+  "session_id": "7280e852-6a87-43f5-94b5-f08d33ff3d8a",
+  "session_id_source": "engine",
+  "strategy": "standard",
+  "strategy_pass_count": 1,
+  "created_at": "2026-11-22T11:10:12.306Z",
+  "updated_at": "2026-11-22T14:00:57.865Z"
+}

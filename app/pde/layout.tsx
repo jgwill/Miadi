@@ -1,6 +1,8 @@
 import { AccessDoor } from "@/components/community/access-door"
 // Imported where the door renders: a sheet only the withheld page imports is preloaded and never used.
 import "./workbench/workbench.css"
+// The reading of one decomposition (/pde/<uuid>) is drawn from @miadi/pde-ui (rispecs/pde/04).
+import "@miadi/pde-ui/styles.css"
 import type { Metadata } from "next"
 import { pageTitle } from "@/lib/page-title"
 
