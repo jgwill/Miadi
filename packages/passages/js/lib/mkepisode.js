@@ -20,14 +20,16 @@
  */
 
 const path = require("node:path")
-const { rename, rm, rmdir, writeFile } = require("node:fs/promises")
+const { readdir, rename, rm, rmdir, writeFile } = require("node:fs/promises")
 const { lstatSync } = require("node:fs")
 const { pathToFileURL } = require("node:url")
 
 const USAGE = `Usage: mkepisode -n <number> -t <title> -g <goal> -r <reference> [-r <reference> ...]
 
 Flags:
-  -n, --number <int>       required positive integer episode identity
+  -n, --number <int>       required positive integer episode identity; a new one continues
+                           the chronicle's sequence (the highest number below 999, plus one)
+  --out-of-sequence        on the person's word: mint a number that does not continue it
   -t, --title <text>       required title; kebab-case is preserved as the slug,
                            anything else is normalized to a kebab-case slug
   -g, --goal <text>        required desired result the episode advances
@@ -151,6 +153,9 @@ function parseArgs(argv) {
       case "--adopt":
         parsed.adopt = true
         break
+      case "--out-of-sequence":
+        parsed.outOfSequence = true
+        break
       case "--status":
         parsed.status = valueOf(index, token)
         index += 1
@@ -184,7 +189,28 @@ function validate(parsed) {
   if (slug === "") throw new MkepisodeUsageError(`title '${title}' yields an empty slug`)
   const status = (parsed.status ?? "vessel").trim()
   if (status === "") throw new MkepisodeUsageError("--status must be non-empty")
-  return { number, title, goal, references, slug, status, adopt: parsed.adopt === true }
+  return { number, title, goal, references, slug, status, adopt: parsed.adopt === true, outOfSequence: parsed.outOfSequence === true }
+}
+
+/**
+ * Why a new episode's number does not continue the chronicle's sequence, or null when it does
+ * (jgwill/Miadi#1083). The sequence is @miadi/inquiry-weave's (≥ 0.19.1): the highest number
+ * below its ceiling (999), plus one. On 2026-11-22 an agent minted Episode 1004 while the
+ * sequence stood at 579: a number at or above the ceiling, or one that skips past the next, is
+ * refused unless the person asked for it (--out-of-sequence). A free number below the next
+ * stays allowed, and an empty chronicle starts anywhere. An inquiry-weave without the sequence
+ * leaves the check to the person, as before.
+ */
+async function outOfSequence(weave, chronicleRoot, number) {
+  if (typeof weave.episodeSequence !== "function" || typeof weave.episodeNumbersOf !== "function") return null
+  const sequence = weave.episodeSequence(weave.episodeNumbersOf(await readdir(chronicleRoot).catch(() => [])))
+  const why =
+    number >= sequence.ceiling
+      ? `episode ${number} is at or above ${sequence.ceiling}, where the chronicle's sequence never continues`
+      : sequence.end > 0 && number > sequence.next
+        ? `episode ${number} skips past the sequence`
+        : null
+  return why && `${why}: under ${chronicleRoot} it ends at ${sequence.end}, so the next episode is ${sequence.next}. Mint ${sequence.next}, or pass --out-of-sequence on the person's word (jgwill/Miadi#1083)`
 }
 
 function describeError(error) {
@@ -411,6 +437,8 @@ async function runMkepisode(argv, options = {}) {
         { encoding: "utf8", flag: "wx" },
       )
     } else {
+      const refused = vessel.outOfSequence ? null : await outOfSequence(weave, chronicleRoot, vessel.number)
+      if (refused) throw new MkepisodeError(refused)
       date = localDateStamp(now())
       identity = await weave.scaffoldEpisode(chronicleRoot, {
         number: vessel.number,

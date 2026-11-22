@@ -678,3 +678,26 @@ test("--adopt never deletes a stray temp file it did not write", async (t) => {
   assert.equal(result.code, 0)
   assert.equal(await readFile(stray, "utf8"), "someone else's in-flight write\n")
 })
+
+
+// jgwill/Miadi#1083: Episode 1004 was minted while the sequence stood at 579.
+test("a new episode continues the sequence: above 999 or past the next is refused unless asked", async (t) => {
+  const roots = await makeRoots()
+  t.after(roots.cleanup)
+  for (const name of ["2026-11-20-episode-579-last", "2026-10-01-episode-999-block", "2026-11-20-episode-1003-block"]) {
+    await mkdir(join(roots.chronicleRoot, name))
+  }
+  const mint = (n, ...extra) => run(["-n", String(n), "-t", `t${n}`, "-g", "g", "-r", "r", "--chronicle-root", roots.chronicleRoot, "--no-register", ...extra])
+  const before = await readdir(roots.chronicleRoot)
+
+  const high = await mint(1004)
+  assert.notEqual(high.code, 0)
+  assert.match(high.stderr, /1004 is at or above 999.*ends at 579, so the next episode is 580/s)
+  const jump = await mint(600)
+  assert.notEqual(jump.code, 0)
+  assert.match(jump.stderr, /600 skips past the sequence.*next episode is 580/s)
+  assert.deepEqual(await readdir(roots.chronicleRoot), before, "nothing was created")
+
+  assert.equal((await mint(580)).code, 0)
+  assert.equal((await mint(1004, "--out-of-sequence")).code, 0, "the person's word mints it")
+})
