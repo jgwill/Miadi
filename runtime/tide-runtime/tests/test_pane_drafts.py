@@ -1125,3 +1125,15 @@ def test_words_added_before_enter_count_only_on_the_last_command_naming_the_same
     # A shell draft is matched exactly, never by its start.
     assert line_that_ran(f"{P}ls -la\n{P}\n", "ls", PROMPT) is None
     assert ran_on_screen(f"{P}ls\n{P}\n", "ls", PROMPT)
+
+
+def test_a_send_or_a_start_wakes_the_context_and_tmux_hooks_name_the_session_events(monkeypatch) -> None:
+    from tide_runtime.pane_drafts import CONTEXT_EVENTS, SESSION_HOOKS, install_wake_hooks, wakes_context
+    assert wakes_context([{"event_type": "tide.draft.parked"}, {"event_type": "tide.draft.started"}])
+    assert not wakes_context([{"event_type": "tide.draft.parked"}, {"event_type": "tide.draft.versioned"}])
+    assert "tide.draft.sent" in CONTEXT_EVENTS
+    calls: list[tuple[str, ...]] = []
+    monkeypatch.setattr(pane_drafts, "_tmux", lambda *args, **kw: calls.append(args) or "")
+    install_wake_hooks(pane_drafts.Path("/tmp/x y/context-wake"), SESSION_HOOKS, 62)
+    assert [c[2] for c in calls] == ["session-created[62]", "session-closed[62]"]
+    assert "'/tmp/x y/context-wake'" in calls[0][3]

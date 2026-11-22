@@ -646,15 +646,38 @@ class ContextEngine:
     # Continuous collection
     # ------------------------------------------------------------------
 
-    async def start_continuous(self, interval: float = 5.0) -> None:
-        """Background polling loop. Runs until task is cancelled."""
+    async def start_continuous(self, interval: float = 5.0, wake: asyncio.Event | None = None,
+                               wake_file: Path | None = None) -> None:
+        """Background polling loop. Runs until task is cancelled.
+
+        With ``wake`` or ``wake_file``, a snapshot is also taken within a second of ``wake`` being
+        set or ``wake_file`` being touched, and never twice in the same second. The daemon sets
+        ``wake`` when a draft is sent or starts its session, and tmux touches ``wake_file`` when a
+        session is created or closed: a session a draft started is listed in seconds, not at the
+        next interval (60 s on gaia, jgwill/Miadi#1082)."""
+        import time
+
         while True:
+            looked = time.time()
             try:
                 self.take_snapshot()
             except Exception as exc:  # noqa: BLE001
                 import sys
                 print(f"[context_engine] collection error: {exc}", file=sys.stderr)
-            await asyncio.sleep(interval)
+            if wake is None and wake_file is None:
+                await asyncio.sleep(interval)
+                continue
+            for _ in range(max(int(interval), 1)):
+                await asyncio.sleep(1.0)
+                if wake is not None and wake.is_set():
+                    wake.clear()
+                    break
+                if wake_file is not None:
+                    try:
+                        if wake_file.stat().st_mtime > looked:
+                            break
+                    except OSError:
+                        pass
 
     def ingest_external_match(self, match: "DomainMatch") -> None:
         """Accept a DomainMatch from an external source (e.g. Zellij bridge).

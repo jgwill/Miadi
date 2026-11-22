@@ -450,3 +450,31 @@ def test_collect_terminal_snapshot_ignores_blank_lines_from_tmux(
     with patch("tide_runtime.context_engine.subprocess.run") as run:
         run.return_value = _FakeCompleted("\n  \n\n")
         assert engine.collect_terminal_snapshot() == []
+
+
+def test_a_wake_takes_the_snapshot_at_once_instead_of_at_the_interval(tmp_path) -> None:
+    """jgwill/Miadi#1082: the daemon runs at a 60 s interval; a session a draft started must not wait for it."""
+    import asyncio
+    import time
+
+    engine = ContextEngine.__new__(ContextEngine)
+    taken: list[float] = []
+    engine.take_snapshot = lambda: taken.append(time.monotonic())  # type: ignore[method-assign]
+    wake_file = tmp_path / "context-wake"
+
+    async def scenario() -> None:
+        wake = asyncio.Event()
+        task = asyncio.create_task(engine.start_continuous(60.0, wake=wake, wake_file=wake_file))
+        await asyncio.sleep(0.2)
+        assert len(taken) == 1
+        wake.set()  # a draft was sent or started
+        await asyncio.sleep(1.3)
+        assert len(taken) == 2
+        wake_file.touch()  # tmux: a session was created or closed
+        await asyncio.sleep(1.3)
+        assert len(taken) == 3
+        await asyncio.sleep(1.2)
+        assert len(taken) == 3, "no wake, no snapshot before the interval"
+        task.cancel()
+
+    asyncio.run(scenario())

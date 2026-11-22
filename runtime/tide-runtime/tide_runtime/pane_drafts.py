@@ -829,10 +829,22 @@ WAKE_HOOKS = ("client-focus-out", "client-session-changed", "client-detached")
 WAKE_HOOK_INDEX = 61
 
 
-def install_wake_hooks(wake: Path) -> None:
+# A session created or closed: the context snapshot is taken again at once (jgwill/Miadi#1082).
+SESSION_HOOKS = ("session-created", "session-closed")
+SESSION_HOOK_INDEX = 62
+# The draft events after which the cockpit's list of panes is out of date: a session is starting or started.
+CONTEXT_EVENTS = frozenset({"tide.draft.sent", "tide.draft.started", "tide.draft.unstarted"})
+
+
+def install_wake_hooks(wake: Path, hooks: tuple[str, ...] = WAKE_HOOKS, index: int = WAKE_HOOK_INDEX) -> None:
     command = f"run-shell -b {shlex.quote('touch ' + shlex.quote(str(wake)))}"
-    for hook in WAKE_HOOKS:
-        _tmux("set-hook", "-g", f"{hook}[{WAKE_HOOK_INDEX}]", command)
+    for hook in hooks:
+        _tmux("set-hook", "-g", f"{hook}[{index}]", command)
+
+
+def wakes_context(events: list[dict]) -> bool:
+    """Whether these draft events mean a session is starting or started: the context snapshot is out of date."""
+    return any(event.get("event_type") in CONTEXT_EVENTS for event in events)
 
 
 DRAFT_ID_ENV = "MIADI_DRAFT_SESSION_ID"
