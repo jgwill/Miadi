@@ -215,7 +215,10 @@
         "skills that you wouldn't relate inside of the .claude/skills using symb link: The skill is written under skills/ and symlinked into .claude/skills/. Spec 05 names it skills/miadi-pde-lineage. (settled from https://github.com/jgwill/Miadi/issues/1081 (Desired State 6), rispecs/pde/05-pde-lineages-and-phases.rispec.md:53)",
         "/a/mia-code/miaco: /a/mia-code/miaco means /a/src/mia-code/miaco. That checkout is the mia-co package, and the settle pass was committed there. (settled from /a/src/mia-code/miaco/package.json:2, jgwill/mia-code 9cbd1fd)",
         "pnpm-lock.yaml and tsconfig.json are already modified in the worktree by other work: Both diffs belong to other work. pnpm-lock.yaml bumps react-resizable-panels from 4.24.0 to 4.24.1, and tsconfig.json adds the .next-teachings-261118 type paths. The repo's Git Discipline requires a pathspec commit, and the lockfile hunk for mia-co can be staged on its own. (settled from git diff -- pnpm-lock.yaml tsconfig.json, AGENTS.md (Git Discipline))",
-        "absorbing miaco into medicine-wheel decompose: This milestone keeps the medicine wheel to a RISE spec. Spec 05 places it in phases 2 and 3 (into @medicine-wheel/prompt-decomposition), holds the package name and home as D3, and leaves the direction vocabulary to jgwill/medicine-wheel#113. (settled from rispecs/pde/05-pde-lineages-and-phases.rispec.md:40, rispecs/pde/05-pde-lineages-and-phases.rispec.md:48, 771eede3)"
+        "absorbing miaco into medicine-wheel decompose: This milestone keeps the medicine wheel to a RISE spec. Spec 05 places it in phases 2 and 3 (into @medicine-wheel/prompt-decomposition), holds the package name and home as D3, and leaves the direction vocabulary to jgwill/medicine-wheel#113. (settled from rispecs/pde/05-pde-lineages-and-phases.rispec.md:40, rispecs/pde/05-pde-lineages-and-phases.rispec.md:48, 771eede3)",
+        "Which existing .pde folders get re-steered: Guillaume chose new decompositions only. The settle pass runs on new decompositions, and on an older folder only when its owner reopens it. The 165 existing folders are not re-settled in bulk. (settled from prompt: \"use your recommendations just with new ones\" (Guillaume, 2026-11-22))",
+        "reusable PDE packages: number and names: There are two packages, @miadi/pde-core and @miadi/pde-ui. Guillaume approved the names, and both are on npm at 0.1.0. (settled from prompt: \"yes publish\" (Guillaume, 2026-11-22), npm view @miadi/pde-core version → 0.1.0, npm view @miadi/pde-ui version → 0.1.0, 728568a3)",
+        "T1, T2 or T3 handle: Guillaume chose T2. The seat t2-pde-lifecycle-ep1004-2611220856 runs in Episode 1004, with its brief in that episode's missions folder. (settled from prompt: \"yes we could start T2\" (Guillaume, 2026-11-22), /srv/miadi/episodes/miadi-chronicle/2026-11-22-episode-1004-a-decomposition-settles-itself-and-the-factory-draws-what-it-did/missions/t2-pde-lifecycle-brief.md, tmux has-session -t =t2-pde-lifecycle-ep1004-2611220856 → running, rispecs/pde/06-pde-observing-seat.rispec.md:27)"
       ]
     },
     "outputs": {
@@ -660,26 +663,7 @@
         ]
       }
     ],
-    "ambiguities": [
-      {
-        "text": "Which existing .pde folders get re-steered",
-        "suggestion": "Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners",
-        "owner": "author",
-        "question": "Should the settle pass run on the 165 existing .pde folders (97 in Miadi-18, 43 in ~/workspace/.pde, 25 in episode folders), or only on new decompositions and this milestone's?"
-      },
-      {
-        "text": "reusable PDE packages: number and names",
-        "suggestion": "Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing",
-        "owner": "author",
-        "question": "Do you accept @miadi/pde-core and @miadi/pde-ui as the names to publish on npm (D2 in rispecs/pde/04)?"
-      },
-      {
-        "text": "T1, T2 or T3 handle",
-        "suggestion": "Propose one with its reason on the issue and launch it only after Guillaume chooses",
-        "owner": "author",
-        "question": "Should the T2 seat proposed in rispecs/pde/06 (PDE lifecycle state machine and ERD with stateloom, T3 reading at each phase's close) be started now with the command given there?"
-      }
-    ]
+    "ambiguities": []
   },
   "options": {
     "extractImplicit": true,
@@ -691,12 +675,13 @@
     "runs": [
       "settlements/261122062550.json",
       "settlements/261122075400.json",
-      "settlements/261122080525.json"
+      "settlements/261122080525.json",
+      "settlements/261122090057.json"
     ],
-    "settled_at": "2026-11-22T13:05:25.962Z",
+    "settled_at": "2026-11-22T14:00:57.902Z",
     "counts": {
-      "settled": 36,
-      "author": 3,
+      "settled": 39,
+      "author": 0,
       "open": 0
     },
     "items": [
@@ -742,11 +727,10 @@
         "ref": "ambiguities[0]",
         "section": "ambiguity",
         "text": "Which existing .pde folders get re-steered (suggested: Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners)",
-        "status": "author",
-        "question": "Should the settle pass run on the 165 existing .pde folders (97 in Miadi-18, 43 in ~/workspace/.pde, 25 in episode folders), or only on new decompositions and this milestone's?",
+        "status": "settled",
+        "answer": "Guillaume chose new decompositions only. The settle pass runs on new decompositions, and on an older folder only when its owner reopens it. The 165 existing folders are not re-settled in bulk.",
         "evidence": [
-          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122075400.json (still held for the author)",
-          "8e755639 (every other folder waits on this question)"
+          "prompt: \"use your recommendations just with new ones\" (Guillaume, 2026-11-22)"
         ]
       },
       {
@@ -764,11 +748,13 @@
         "ref": "ambiguities[1]",
         "section": "ambiguity",
         "text": "reusable PDE packages: number and names (suggested: Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing)",
-        "status": "author",
-        "question": "Do you accept @miadi/pde-core and @miadi/pde-ui as the names to publish on npm (D2 in rispecs/pde/04)?",
+        "status": "settled",
+        "answer": "There are two packages, @miadi/pde-core and @miadi/pde-ui. Guillaume approved the names, and both are on npm at 0.1.0.",
         "evidence": [
-          "packages/pde-core/package.json:2",
-          "278303ed (D1 and D2 stay held)"
+          "prompt: \"yes publish\" (Guillaume, 2026-11-22)",
+          "npm view @miadi/pde-core version → 0.1.0",
+          "npm view @miadi/pde-ui version → 0.1.0",
+          "728568a3"
         ]
       },
       {
@@ -808,11 +794,13 @@
         "ref": "ambiguities[2]",
         "section": "ambiguity",
         "text": "T1, T2 or T3 handle (suggested: Propose one with its reason on the issue and launch it only after Guillaume chooses)",
-        "status": "author",
-        "question": "Should the T2 seat proposed in rispecs/pde/06 (PDE lifecycle state machine and ERD with stateloom, T3 reading at each phase's close) be started now with the command given there?",
+        "status": "settled",
+        "answer": "Guillaume chose T2. The seat t2-pde-lifecycle-ep1004-2611220856 runs in Episode 1004, with its brief in that episode's missions folder.",
         "evidence": [
-          "rispecs/pde/06-pde-observing-seat.rispec.md:27",
-          "rispecs/pde/06-pde-observing-seat.rispec.md:57"
+          "prompt: \"yes we could start T2\" (Guillaume, 2026-11-22)",
+          "/srv/miadi/episodes/miadi-chronicle/2026-11-22-episode-1004-a-decomposition-settles-itself-and-the-factory-draws-what-it-did/missions/t2-pde-lifecycle-brief.md",
+          "tmux has-session -t =t2-pde-lifecycle-ep1004-2611220856 → running",
+          "rispecs/pde/06-pde-observing-seat.rispec.md:27"
         ]
       },
       {
