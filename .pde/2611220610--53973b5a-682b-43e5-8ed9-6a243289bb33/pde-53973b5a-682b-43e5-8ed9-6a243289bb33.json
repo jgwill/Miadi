@@ -519,19 +519,33 @@
         "text": "Run the --yolo pass on this milestone's .pde and check which ambiguities it resolved and which it held for a person",
         "direction": "west",
         "dependency": "Implement the --yolo steering pass that resolves ambiguities and easy questions and rewrites the .pde in place",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "3ff141ec",
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122062550.json",
+          "/etc/claude-code/skills/pde-vessel-ceremony/SKILL.md:41"
+        ]
       },
       {
         "text": "Publish the new mia-co version and verify it on the npm registry",
         "direction": "north",
         "dependency": "Run the --yolo pass on this milestone's .pde and check which ambiguities it resolved and which it held for a person",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "jgwill/mia-code 7d8363a",
+          "npm view mia-co version → 0.21.0"
+        ]
       },
       {
         "text": "Bump mia-co in package.json and pnpm-lock.yaml and commit with the issue reference",
         "direction": "north",
         "dependency": "Publish the new mia-co version and verify it on the npm registry",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "728568a3",
+          "package.json:164",
+          "git diff pnpm-lock.yaml"
+        ]
       },
       {
         "text": "Run scripts/ops/miadi-delivery.sh so :3335 and the global miaco CLIs carry the new version",
@@ -543,7 +557,12 @@
         "text": "Update the pde-vessel-ceremony skill so agents run the --yolo pass right after decompose",
         "direction": "north",
         "dependency": "Publish the new mia-co version and verify it on the npm registry",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "/etc/claude-code 877df93",
+          "/etc/claude-code/skills/pde-vessel-ceremony/SKILL.md:10",
+          "git -C /etc/claude-code status -sb → main...origin/main"
+        ]
       },
       {
         "text": "Re-steer with --yolo only the existing .pde folders this session's lineage owns",
@@ -565,13 +584,24 @@
         "text": "Build the PDE package(s) under packages/ with direction cards grounded in the chosen foundations",
         "direction": "north",
         "dependency": "Commit a RISE spec for reusable PDE packages (model, service layer, UI cards) in jgwill/Miadi, separate from code",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "728568a3",
+          "packages/pde-core/src/index.ts",
+          "packages/pde-ui/src/components.tsx",
+          "278303ed"
+        ]
       },
       {
         "text": "Refactor app/pde to consume the PDE package(s) and commit with the issue reference",
         "direction": "north",
         "dependency": "Build the PDE package(s) under packages/ with direction cards grounded in the chosen foundations",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "728568a3",
+          "app/pde/[uuid]/page.tsx",
+          "app/pde/layout.tsx"
+        ]
       },
       {
         "text": "Pass the UI gate and miadi-ui-critic on /pde with wide and phone shots",
@@ -594,7 +624,13 @@
         "text": "Write PDE maintenance skills under skills/ and symlink each into .claude/skills",
         "direction": "north",
         "dependency": "Draft RISE specs for later phases: miaco absorbed into packages/, the milestone decomposition chain as a consumer, then consolidation into medicine-wheel decompose",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "f0954a48",
+          "skills/miadi-pde-lineage/SKILL.md",
+          ".claude/skills/miadi-pde-lineage -> ../../skills/miadi-pde-lineage",
+          "AGENTS.md (Repo skills index)"
+        ]
       },
       {
         "text": "Record what each step resolved back into the milestone .pde and commit it with the issue reference",
@@ -632,13 +668,14 @@
   "pde_dir": "/a/src/Miadi-18/.pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33",
   "settlement": {
     "runs": [
-      "settlements/261122062550.json"
+      "settlements/261122062550.json",
+      "settlements/261122075400.json"
     ],
-    "settled_at": "2026-11-22T11:25:50.277Z",
+    "settled_at": "2026-11-22T12:54:00.728Z",
     "counts": {
-      "settled": 25,
+      "settled": 32,
       "author": 3,
-      "open": 11
+      "open": 4
     },
     "items": [
       {
@@ -680,14 +717,14 @@
         ]
       },
       {
-        "ref": "ambiguities[3]",
+        "ref": "ambiguities[0]",
         "section": "ambiguity",
         "text": "Which existing .pde folders get re-steered (suggested: Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners)",
         "status": "author",
         "question": "Should the settle pass run on the 165 existing .pde folders (97 in Miadi-18, 43 in ~/workspace/.pde, 25 in episode folders), or only on new decompositions and this milestone's?",
         "evidence": [
-          "https://github.com/jgwill/Miadi/issues/1081 (Context: 97, 43, 25)",
-          "prompt: \"it is not really the full point of what I want to work on\""
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122062550.json (held for the author)",
+          "https://github.com/jgwill/Miadi/issues/1081 (Context: 97, 43, 25)"
         ]
       },
       {
@@ -702,14 +739,15 @@
         ]
       },
       {
-        "ref": "ambiguities[5]",
+        "ref": "ambiguities[1]",
         "section": "ambiguity",
         "text": "reusable PDE packages: number and names (suggested: Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing)",
         "status": "author",
         "question": "Do you accept @miadi/pde-core and @miadi/pde-ui as the names to publish on npm (D2 in rispecs/pde/04)?",
         "evidence": [
+          "packages/pde-core/package.json:2",
           "rispecs/pde/04-pde-reading-packages.rispec.md (E — Exportation)",
-          "packages/pde-core/package.json:2"
+          "278303ed (D1 and D2 stay held)"
         ]
       },
       {
@@ -746,7 +784,7 @@
         ]
       },
       {
-        "ref": "ambiguities[9]",
+        "ref": "ambiguities[2]",
         "section": "ambiguity",
         "text": "T1, T2 or T3 handle (suggested: Propose one with its reason on the issue and launch it only after Guillaume chooses)",
         "status": "author",
@@ -930,22 +968,36 @@
         "ref": "actionStack[13]",
         "section": "action",
         "text": "Run the --yolo pass on this milestone's .pde and check which ambiguities it resolved and which it held for a person",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. The first settle run on the milestone's decomposition settled 25 of 39 items from evidence and held 3 questions for Guillaume. The run is kept in settlements/.",
+        "evidence": [
+          "3ff141ec",
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122062550.json",
+          "/etc/claude-code/skills/pde-vessel-ceremony/SKILL.md:41"
+        ]
       },
       {
         "ref": "actionStack[14]",
         "section": "action",
         "text": "Publish the new mia-co version and verify it on the npm registry",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. mia-co 0.21.0 was released, and the registry answers 0.21.0.",
+        "evidence": [
+          "jgwill/mia-code 7d8363a",
+          "npm view mia-co version → 0.21.0"
+        ]
       },
       {
         "ref": "actionStack[15]",
         "section": "action",
         "text": "Bump mia-co in package.json and pnpm-lock.yaml and commit with the issue reference",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. package.json depends on mia-co ^0.21.0, and the commit's lockfile change covers only that bump and the two workspace packages. The pnpm-lock.yaml change still in the worktree is the unrelated react-resizable-panels 4.24.1 bump.",
+        "evidence": [
+          "728568a3",
+          "package.json:164",
+          "git diff pnpm-lock.yaml"
+        ]
       },
       {
         "ref": "actionStack[16]",
@@ -958,8 +1010,13 @@
         "ref": "actionStack[17]",
         "section": "action",
         "text": "Update the pde-vessel-ceremony skill so agents run the --yolo pass right after decompose",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done and pushed. pde-vessel-ceremony now tells agents to decompose with --yolo, or to run `miaco decompose settle` before anyone reads the PDE and after each committed step.",
+        "evidence": [
+          "/etc/claude-code 877df93",
+          "/etc/claude-code/skills/pde-vessel-ceremony/SKILL.md:10",
+          "git -C /etc/claude-code status -sb → main...origin/main"
+        ]
       },
       {
         "ref": "actionStack[18]",
@@ -983,15 +1040,26 @@
         "ref": "actionStack[20]",
         "section": "action",
         "text": "Build the PDE package(s) under packages/ with direction cards grounded in the chosen foundations",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. @miadi/pde-core (model, normalizer, vocabulary, settlement reading, with tests) and @miadi/pde-ui (PdeReading and its cards in spec 04's reading order) are committed as 0.1.0 workspace packages.",
+        "evidence": [
+          "728568a3",
+          "packages/pde-core/src/index.ts",
+          "packages/pde-ui/src/components.tsx",
+          "278303ed"
+        ]
       },
       {
         "ref": "actionStack[21]",
         "section": "action",
         "text": "Refactor app/pde to consume the PDE package(s) and commit with the issue reference",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. app/pde/[uuid]/page.tsx draws from PdeReading, and app/pde/layout.tsx imports the package stylesheet. The commit references #1081.",
+        "evidence": [
+          "728568a3",
+          "app/pde/[uuid]/page.tsx",
+          "app/pde/layout.tsx"
+        ]
       },
       {
         "ref": "actionStack[22]",
@@ -1016,8 +1084,14 @@
         "ref": "actionStack[24]",
         "section": "action",
         "text": "Write PDE maintenance skills under skills/ and symlink each into .claude/skills",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. skills/miadi-pde-lineage/SKILL.md is committed, symlinked as .claude/skills/miadi-pde-lineage, and indexed in AGENTS.md.",
+        "evidence": [
+          "f0954a48",
+          "skills/miadi-pde-lineage/SKILL.md",
+          ".claude/skills/miadi-pde-lineage -> ../../skills/miadi-pde-lineage",
+          "AGENTS.md (Repo skills index)"
+        ]
       },
       {
         "ref": "actionStack[25]",
