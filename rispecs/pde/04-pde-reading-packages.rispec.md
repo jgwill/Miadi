@@ -52,10 +52,10 @@ One stylesheet, `@miadi/pde-ui/styles.css`, classes prefixed `pde-`. Colours res
 | `AuthorQuestions` | `readSettlement` | the questions that are the person's, each with the flag it came from; nothing when there are none |
 | `PrimaryIntentCard` | `primary` | action, target, urgency, confidence meter |
 | `SecondaryIntentsCard` | `secondary` | each intent, its implicit mark, its dependency, its confidence |
-| `ContextCard` | `context` | files needed, tools required, assumptions (a settled flag reads here with its evidence) |
+| `ContextCard` | `context` | files needed, tools required, the decomposition's own assumptions (a settled flag is not repeated here: it reads once, in `SettlementCard`) |
 | `OutputsCard` | `outputs` | artifacts, updates, communications |
 | `ActionStackCard` | `actionStack` | each action with its state glyph (`CircleCheck` done, `CircleDashed` open), its direction's colour, its dependency, the evidence of a done one |
-| `SettlementCard` | `readSettlement` | settled from evidence and still open, with the run that settled them |
+| `SettlementCard` | `readSettlement` | the flags settled from evidence (answer and evidence) and those still open, with the runs; a done action's evidence reads in `ActionStackCard` only. A record never settled shows its flags and the command that settles them |
 | `PdeReading` | `StoredDecomposition` | all of the above in the reading order: primary, questions for the author, wheel, intents and context and outputs, actions, settlement |
 
 The Miadi signature holds (`skills/miadi-ui-signature`): every control an icon with a label, every state a glyph, a direction colour only where a direction is meant, contrast measured, 400 px without overflow.
@@ -102,6 +102,6 @@ The service layer moves into `@miadi/pde-core` under a `./fs` subpath: `fs-store
 
 ## Acceptance
 
-- `/pde/2611220610--…` of jgwill/Miadi#1081's decomposition, after its settle run, shows the author's questions above the wheel, the wheel opened on east, and settled flags among the assumptions with their evidence.
+- `/pde/53973b5a-682b-43e5-8ed9-6a243289bb33` (jgwill/Miadi#1081's decomposition), after its settle run, shows the author's questions above the wheel, the wheel opened on east, and each settled flag once, with its evidence.
 - A record written by miaco 0.14 (no settlement, no `owner`) renders without error and shows its flags as not yet settled.
 - UI gate passes with shots at 1280 and 400; the critic rates nothing `breaks`.
