@@ -478,3 +478,23 @@ def test_a_wake_takes_the_snapshot_at_once_instead_of_at_the_interval(tmp_path) 
         task.cancel()
 
     asyncio.run(scenario())
+
+
+def test_the_snapshot_leaves_the_event_loop_free_while_it_runs() -> None:
+    """A snapshot of 8 to 11 s held the daemon's socket for that long (gaia, 2026-11-22)."""
+    import asyncio
+    import time
+
+    engine = ContextEngine.__new__(ContextEngine)
+    engine.take_snapshot = lambda: time.sleep(0.6)  # type: ignore[method-assign]
+
+    async def scenario() -> float:
+        started = time.monotonic()
+        task = asyncio.create_task(engine.start_continuous(60.0, wake=asyncio.Event()))
+        await asyncio.sleep(0.05)  # the snapshot starts here
+        await asyncio.sleep(0.05)  # the socket's turn, during the snapshot
+        waited = time.monotonic() - started
+        task.cancel()
+        return waited
+
+    assert asyncio.run(scenario()) < 0.3

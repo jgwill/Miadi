@@ -654,13 +654,17 @@ class ContextEngine:
         set or ``wake_file`` being touched, and never twice in the same second. The daemon sets
         ``wake`` when a draft is sent or starts its session, and tmux touches ``wake_file`` when a
         session is created or closed: a session a draft started is listed in seconds, not at the
-        next interval (60 s on gaia, jgwill/Miadi#1082)."""
+        next interval (60 s on gaia, jgwill/Miadi#1082).
+
+        The snapshot runs in a worker thread: with 228 panes it takes 8 to 11 s on gaia, and in the
+        event loop it held the daemon's socket and its drafts observation for that long. It only
+        replaces ``_latest_snapshot`` when done, and each write opens its own sqlite connection."""
         import time
 
         while True:
             looked = time.time()
             try:
-                self.take_snapshot()
+                await asyncio.to_thread(self.take_snapshot)
             except Exception as exc:  # noqa: BLE001
                 import sys
                 print(f"[context_engine] collection error: {exc}", file=sys.stderr)
