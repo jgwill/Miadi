@@ -56,7 +56,7 @@ Each phase ends with: `rispecs/pde/STATUS.md` updated, the capability rows updat
 
 ## The episode and the drawings
 
-Episode 1004 (miadi-chronicle://1004) holds the milestone: its decomposition (`pdes:`), the four specs (`rispecs:`), lineage to Episodes 44, 45, 549, 22 and 23, and `diagrams/pde-milestone.sysdf.json`, the system the T2 seat works from: the decomposition's ERD, the PdeLifecycle machine and three scenarios as they ran. A change to how a decomposition lives is drawn there first.
+The milestone's episode is proposed, not minted: Guillaume approves its title, content and number first (2026-11-22). Its drawings wait in `$MIADI_CHRONICLE_ROOT/_staging_for_new_episodes/the-decomposition-that-settled-itself-261122/`: `diagrams/pde-milestone.sysdf.json`, the system the T2 seat works from (the decomposition's ERD, the PdeLifecycle machine, three scenarios as they ran), and `missions/t2-pde-lifecycle-brief.md`. A change to how a decomposition lives is drawn there first. An Episode 1004 minted early that day was retired (chronicle 66d495d8); the next number continues the sequence below 999 (jgwill/Miadi#1083).
 
 ## Held, with whom
 
