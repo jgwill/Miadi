@@ -119,6 +119,10 @@ class NavigatorDaemon:
             store_path=self._config.context_log_path.parent,
         )
         self._audit = AuditLogger()
+        # Set when a draft is sent or starts its session: the engine takes its snapshot at once.
+        self._context_wake = asyncio.Event()
+        # Touched by tmux when a session is created or closed (pane_drafts.SESSION_HOOKS).
+        self._context_wake_file = get_config_dir() / "context-wake"
 
     # ------------------------------------------------------------------
     # PID management — single-instance enforcement
@@ -352,8 +356,12 @@ class NavigatorDaemon:
                 if started != hooked:  # hooks live on the tmux server and go with it
                     store.root.mkdir(parents=True, exist_ok=True, mode=0o700)
                     await asyncio.to_thread(pane_drafts.install_wake_hooks, wake)
+                    await asyncio.to_thread(pane_drafts.install_wake_hooks, self._context_wake_file,
+                                            pane_drafts.SESSION_HOOKS, pane_drafts.SESSION_HOOK_INDEX)
                     hooked = started
-                await asyncio.to_thread(pane_drafts.observe, store, server_started=started)
+                events = await asyncio.to_thread(pane_drafts.observe, store, server_started=started)
+                if pane_drafts.wakes_context(events):
+                    self._context_wake.set()
                 await asyncio.to_thread(pane_drafts.due, store, server_started=started)
             except Exception as error:
                 self._audit.log_daemon_event("drafts.error", error=f"{type(error).__name__}: {error}")
@@ -414,7 +422,8 @@ class NavigatorDaemon:
             server = await self._start_socket_server()
             async with server:
                 engine_task = asyncio.create_task(
-                    self._engine.start_continuous(interval)
+                    self._engine.start_continuous(interval, wake=self._context_wake,
+                                                  wake_file=self._context_wake_file)
                 )
                 server_task = asyncio.create_task(server.serve_forever())
                 clock_task = asyncio.create_task(self._run_clock())

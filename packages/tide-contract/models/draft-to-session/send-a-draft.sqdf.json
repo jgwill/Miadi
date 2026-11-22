@@ -1,0 +1,173 @@
+{
+ "settings": {
+  "namespace": "miadi.tide.drafts",
+  "name": "SendADraft",
+  "description": "Guillaume drafts a session in its own tmux session, speaking the words through /tide, sends it, and walks from the draft to the session it became and back to the draft's page. The case is 2026-11-22: draft:d05e3cce0b77 in mctgo-2611220609-t8-webcockpit-tide-draft2session-events-2611220609 became t8-webcockpit-tide-draft2session-events-2611220609, the session that made this model (jgwill/Miadi#1080).",
+  "notes": "Message 6 is where the case went wrong before ironsilk 0.9.83: the quote was closed and Enter pressed within one observation, the line that ran differed from the draft by that quote, and tide recorded DraftCleared. The alt fragment is the session that never starts. Message 10 is jgwill/Miadi#1082: the daemon's 60 s interval no longer decides when the cockpit sees the new session; a tmux hook and the draft's send wake the snapshot, which runs off the daemon's event loop (0.9.84), and the cockpit reads its pane list every 5 s while a draft launches."
+ },
+ "participants": [
+  {
+   "name": "Guillaume",
+   "actor": "Guillaume"
+  },
+  {
+   "name": "DraftingPane",
+   "service": "tmux session mctgo-<stamp>-<session>",
+   "holds": [
+    "TmuxSession"
+   ]
+  },
+  {
+   "name": "Tide",
+   "service": "tide daemon (ironsilk), tide drafts observe",
+   "object": "draft",
+   "holds": [
+    "Draft",
+    "DraftEvent"
+   ]
+  },
+  {
+   "name": "Mct",
+   "service": "mct new (@miadi/chronicle-tui)"
+  },
+  {
+   "name": "NewSession",
+   "service": "the tmux session the draft names",
+   "holds": [
+    "AgentSession"
+   ]
+  },
+  {
+   "name": "Cockpit",
+   "service": "/tide, Drafts and Panes tabs",
+   "holds": [
+    "CockpitRow"
+   ]
+  },
+  {
+   "name": "Page",
+   "service": "/drafts/<id>",
+   "holds": [
+    "DraftPage"
+   ]
+  }
+ ],
+ "messages": [
+  {
+   "from": "Guillaume",
+   "to": "DraftingPane",
+   "label": "speaks mctgo T8 <session> \"I was into …",
+   "event": "DraftOpened"
+  },
+  {
+   "from": "Tide",
+   "to": "Tide",
+   "label": "20 s without a change: parked, its words v1",
+   "event": "DraftParked",
+   "carries": "DraftEvent"
+  },
+  {
+   "from": "Tide",
+   "to": "Tide",
+   "label": "the changed words become a version",
+   "event": "DraftVersioned"
+  },
+  {
+   "from": "Guillaume",
+   "to": "DraftingPane",
+   "label": "adds words",
+   "event": "DraftResumed",
+   "state": "Typing"
+  },
+  {
+   "from": "Tide",
+   "to": "Tide",
+   "label": "parked again",
+   "event": "DraftParked"
+  },
+  {
+   "from": "Guillaume",
+   "to": "DraftingPane",
+   "label": "closes the quote and presses Enter, within one observation"
+  },
+  {
+   "from": "DraftingPane",
+   "to": "Mct",
+   "label": "mctgo runs mct new on T8, with the planned session id"
+  },
+  {
+   "from": "Mct",
+   "to": "NewSession",
+   "label": "tmux new-session, the agent starts named after it",
+   "carries": "AgentSession"
+  },
+  {
+   "from": "Tide",
+   "to": "Tide",
+   "label": "the last command is the draft with its quote closed: sent",
+   "event": "DraftSent",
+   "state": "Launching"
+  },
+  {
+   "from": "Tide",
+   "to": "Cockpit",
+   "label": "the snapshot is taken at once: tmux session-created, then the send (ironsilk 0.9.83+), listed in about 12 s"
+  },
+  {
+   "from": "Tide",
+   "to": "NewSession",
+   "label": "finds its agent by the planned id",
+   "event": "DraftStarted",
+   "carries": "Draft",
+   "state": "Started"
+  },
+  {
+   "from": "Tide",
+   "to": "Cockpit",
+   "label": "the list gives the draft under became, every 10 s while it launched",
+   "carries": "CockpitRow"
+  },
+  {
+   "from": "Cockpit",
+   "to": "Guillaume",
+   "label": "row: became <session>, now, gold-bordered"
+  },
+  {
+   "from": "Guillaume",
+   "to": "Cockpit",
+   "label": "SquareTerminal: the pane of the session it became"
+  },
+  {
+   "from": "Cockpit",
+   "to": "Guillaume",
+   "label": "that session's card: from draft <id>"
+  },
+  {
+   "from": "Guillaume",
+   "to": "Page",
+   "label": "ArrowUpRight: the draft's page, The session it became",
+   "carries": "DraftPage"
+  }
+ ],
+ "fragments": [
+  {
+   "kind": "alt",
+   "label": "the session never starts",
+   "after": 10,
+   "messages": [
+    {
+     "from": "Tide",
+     "to": "Tide",
+     "label": "600 s and no agent: parked again with its words",
+     "event": "DraftUnstarted",
+     "state": "Parked"
+    },
+    {
+     "from": "Cockpit",
+     "to": "Guillaume",
+     "label": "the draft is back under Drafts, restorable"
+    }
+   ]
+  }
+ ]
+}

@@ -19,20 +19,30 @@ export function domainColor(id: string | null): string {
   return DOMAIN_COLORS[id] ?? "#5a9ec6"
 }
 
+/**
+ * How tide found a pane's domain, in words, from its confidence. The runtime's
+ * signal names (PATH_PREFIX, TMUX_NAME…) were printed on every pill; they say
+ * how a guess was made, which a person rarely needs, so they live in the
+ * tooltip and the card's details now.
+ */
+export function domainSignal(confidence: number | undefined): string | null {
+  if (confidence === undefined) return null
+  if (confidence >= 100) return "declared"
+  if (confidence >= 90) return "from the tmux name"
+  if (confidence >= 80) return "from the git remote"
+  if (confidence >= 70) return "from the folder path"
+  if (confidence >= 50) return "a guess"
+  return null
+}
+
 export function DomainBadge({ domainId, confidence }: { domainId: string | null; confidence?: number }) {
   const color = domainColor(domainId)
   const label = domainId ?? "no domain"
-  const sig =
-    confidence === undefined ? null :
-    confidence >= 100 ? "EXPLICIT" :
-    confidence >= 90 ? "TMUX_NAME" :
-    confidence >= 80 ? "GIT_REMOTE" :
-    confidence >= 70 ? "PATH_PREFIX" :
-    confidence >= 50 ? "HEURISTIC" : null
+  const sig = domainSignal(confidence)
 
   return (
     <span
-      title={confidence !== undefined ? `${label} · ${confidence}${sig ? ` · ${sig}` : ""}` : label}
+      title={confidence !== undefined ? `domain ${label} · ${confidence}${sig ? ` · ${sig}` : ""}` : `domain ${label}`}
       style={{
         display: "inline-flex", alignItems: "center", gap: 5,
         padding: "2px 8px", borderRadius: 999,
@@ -42,7 +52,6 @@ export function DomainBadge({ domainId, confidence }: { domainId: string | null;
     >
       <span style={{ width: 6, height: 6, borderRadius: "50%", background: ink(color, GROUND, 3), flexShrink: 0 }} />
       <span style={{ color: ink(color, GROUND) }}>{label}</span>
-      {sig && <span style={{ color: "#8a8a8a", fontSize: 9 }}>{sig}</span>}
     </span>
   )
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://miadi.dev/schemas/tide-draft-events.schema.json",
   "title": "tide draft events",
-  "description": "One line of <MIADI_HOME>/drafts/events.jsonl. Catalog 0.1.0, MiadiEventEnvelope 0.1.0.",
+  "description": "One line of <MIADI_HOME>/drafts/events.jsonl. Catalog 0.1.1, MiadiEventEnvelope 0.1.0.",
   "type": "object",
   "required": [
     "id",
@@ -1188,6 +1188,10 @@
             "labels": {
               "type": "object",
               "description": "What a `mctgo` draft is about (D1, ironsilk 0.9.53): `paths`, `packages`, `repositories`, `addresses`, `issues`, `capabilities` (string arrays, each omitted when empty) and `team`. `capabilities` holds the `miadi-capability://` addresses its paths and packages name in the capability map of each repository it touches (jgwill/Miadi#1023). Labels, never sentences."
+            },
+            "started_session": {
+              "type": "string",
+              "description": "The tmux session the agent was found in (ironsilk 0.9.83): the name `target_session` takes once a `$(tlid)` in it ran. The cockpit's way from the draft to the session it became (jgwill/Miadi#1080)."
             },
             "agent_kind": {
               "type": "string",

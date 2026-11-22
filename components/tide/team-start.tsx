@@ -31,6 +31,7 @@ import {
   CircleDashed,
   CircleDot,
   CircleSlash,
+  Code,
   Cpu,
   EyeOff,
   FolderOpen,
@@ -54,7 +55,7 @@ import {
 import type { TeamSessionAnswer } from "@miadi/tide"
 import { actorName, startValuesOf, type PreparedRow, type PreparedSession } from "@/lib/tide-prepared"
 import type { StartPlace } from "@/lib/tide-start-places"
-import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, retargetStart, sessionMinute, startedHref, withMinute, type StartValues } from "@/lib/tide-team-session"
+import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, planInCodeMode, retargetStart, sessionMinute, startedHref, withMinute, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
 import { useTideIdentity } from "./use-tide-identity"
 import { mountedPath } from "@/lib/public-mount"
@@ -630,12 +631,15 @@ function StartForm({
   const prefix = `${team.id.toLowerCase()}-`
   // Fixed when the form opens: a name that moved with the clock would change the plan on screen.
   const [minute] = useState(() => sessionMinute())
-  const { typed, folder, remote, prompt } = values
+  const { typed, folder, prompt } = values
+  const codeMode = values.codeMode === true
+  // Code Mode does not start with Remote Control (chronicle-tui 0.27.1): while it is on, Remote Control is off.
+  const remote = values.remote && !codeMode
   const launch = values.launch || (choices.launches[0]?.launch ?? SHELL)
   const set = (patch: Partial<StartValues>) => onValues((v) => ({ ...v, ...patch }))
   const [step, setStep] = useState<Step>({ kind: "idle" })
   const [readAgain, setReadAgain] = useState(0)
-  // The folder, the agent, the model and Remote Control: open on a wide screen for a session typed by hand,
+  // The folder, the agent, the model, Code Mode and Remote Control: open on a wide screen for a session typed by hand,
   // folded into their facts on a phone and for a prepared session, whose reader is there for the name, the prompt and the plan.
   const [more, setMore] = useState(() => !from && typeof window !== "undefined" && !window.matchMedia("(max-width: 760px)").matches)
   // The places this team works in, unfolded under the folder to choose one.
@@ -663,7 +667,7 @@ function StartForm({
   const session = named ? withMinute(typed, minute) : ""
   const agent = launch === SHELL ? null : launch
   const model = agent !== null && SESSION_MODELS.some((m) => m.id === values.model) ? values.model : null
-  const body = { team: team.id, session, cwd: folder.trim(), launch: agent, model, remote: agent !== null && remote, prompt: agent !== null && prompt.trim() ? prompt : null }
+  const body = { team: team.id, session, cwd: folder.trim(), launch: agent, model, remote: agent !== null && remote, code_mode: agent !== null && codeMode, prompt: agent !== null && prompt.trim() ? prompt : null }
   const key = JSON.stringify(body)
   const ready = Boolean(session && body.cwd)
 
@@ -729,7 +733,7 @@ function StartForm({
   }, [noFolder, folder])
   const modelName = SESSION_MODELS.find((m) => m.id === model)?.name ?? null
   // The folded fields as facts, in the words the fields themselves use.
-  const facts = [`folder ${folder.trim() || "none yet"}`, agent ?? "a shell alone", ...(agent !== null ? [modelName ?? OWN_MODEL, `Remote Control ${remote ? "on" : "off"}`] : [])]
+  const facts = [`folder ${folder.trim() || "none yet"}`, agent ?? "a shell alone", ...(agent !== null ? [modelName ?? OWN_MODEL, ...(codeMode ? ["Code Mode"] : []), `Remote Control ${remote ? "on" : "off"}`] : [])]
 
   return (
     <div className="tide-new__form" data-tide-new-form="">
@@ -771,13 +775,13 @@ function StartForm({
         className="tide-new__more miadi-press"
         aria-expanded={more}
         aria-controls="tide-new-more"
-        aria-label={more ? "Fold the folder, the agent, the model and Remote Control" : `${facts.join(", ")}. Change the folder, the agent, the model or Remote Control.`}
-        title={more ? "Fold the folder, the agent, the model and Remote Control" : "Change the folder, the agent, the model or Remote Control"}
+        aria-label={more ? "Fold the folder, the agent, the model and Remote Control" : `${facts.join(", ")}. Change the folder, the agent, the model, Code Mode or Remote Control.`}
+        title={more ? "Fold the folder, the agent, the model and Remote Control" : "Change the folder, the agent, the model, Code Mode or Remote Control"}
         onClick={() => setMore((m) => !m)}
       >
         <SlidersHorizontal {...ICON} />
         {more ? (
-          <span className="tide-new__more-word">The folder, the agent, the model and Remote Control</span>
+          <span className="tide-new__more-word">The folder, the agent, the model, Code Mode and Remote Control</span>
         ) : (
           <span className="tide-new__more-facts" data-tide-new-facts="">
             <span className="tide-new__more-folder">
@@ -920,9 +924,16 @@ function StartForm({
               <ChevronDown {...ICON} className="tide-new__end tide-new__caret" />
             </div>
           </Field>
-          <button type="button" role="switch" aria-checked={remote} className="tide-new__switch miadi-press" onClick={() => set({ remote: !remote })}>
+          <button type="button" role="switch" aria-checked={codeMode} className="tide-new__switch miadi-press" onClick={() => set({ codeMode: !codeMode })}>
+            <Code {...ICON} />
+            <span className="tide-new__switch-word">Code Mode: the agent works with its tools through code, without Remote Control</span>
+            <span className="tide-new__switch-state">
+              {codeMode ? <ToggleRight size={20} strokeWidth={1.9} aria-hidden /> : <ToggleLeft size={20} strokeWidth={1.9} aria-hidden />}
+            </span>
+          </button>
+          <button type="button" role="switch" aria-checked={remote} aria-disabled={codeMode} disabled={codeMode} className="tide-new__switch miadi-press" onClick={() => set({ remote: !remote })} title={codeMode ? "Code Mode does not start with Remote Control" : undefined}>
             <Smartphone {...ICON} />
-            <span className="tide-new__switch-word">Remote Control: the Claude app on a phone can take it</span>
+            <span className="tide-new__switch-word">{codeMode ? "Remote Control: off while Code Mode is on" : "Remote Control: the Claude app on a phone can take it"}</span>
             <span className="tide-new__switch-state">
               {remote ? <ToggleRight size={20} strokeWidth={1.9} aria-hidden /> : <ToggleLeft size={20} strokeWidth={1.9} aria-hidden />}
             </span>
@@ -977,6 +988,11 @@ function StartForm({
                   ) : (
                     `on ${OWN_MODEL}`
                   )}
+                </Line>
+              )}
+              {shown.agent && planInCodeMode(shown.commands) && (
+                <Line icon={Code}>
+                  in Code Mode, <span className="tide-new__mono">CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1</span> for this agent alone, without Remote Control
                 </Line>
               )}
               {shown.remote && <Line icon={Smartphone}>Remote Control is on: the Claude app on a phone can take it.</Line>}

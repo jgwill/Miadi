@@ -26,6 +26,11 @@ export interface ViewportReading {
   vvHeight: number
   /** A text field in the cockpit has focus on a touch screen. */
   typing: boolean
+  /**
+   * window.visualViewport.height last seen with no field focused, at this width; undefined when
+   * not seen yet. A focused field whose viewport is back to it has its keyboard put away.
+   */
+  vvBaseline?: number
   /** An iPhone or iPad browser (all of them are WebKit). */
   ios: boolean
   /** Opened from the home screen: no browser bars at all. */
@@ -50,7 +55,11 @@ export const KEYBOARD_MIN_PX = 120
 export const TOP_BAR_MIN_PX = 100
 
 export function chromeRoom(r: ViewportReading): ChromeRoom {
-  const keyboard = r.typing || r.innerHeight - r.vvHeight > KEYBOARD_MIN_PX
+  // iOS's key that puts the keyboard away keeps the field focused: the visual viewport is back to
+  // its height with nothing focused, and the keyboard is down although a field has focus
+  // (Guillaume, 2026-11-22: the composer's Enter row stayed hidden under no keyboard).
+  const putAway = r.typing && r.vvBaseline !== undefined && r.vvBaseline - r.vvHeight < KEYBOARD_MIN_PX
+  const keyboard = (r.typing && !putAway) || r.innerHeight - r.vvHeight > KEYBOARD_MIN_PX
   if (keyboard) return { keyboard, bottom: "none" }
   const tabBar = r.ios && !r.standalone && r.screenHeight - r.innerHeight < TOP_BAR_MIN_PX
   return { keyboard, bottom: tabBar ? "tab-bar" : "none" }

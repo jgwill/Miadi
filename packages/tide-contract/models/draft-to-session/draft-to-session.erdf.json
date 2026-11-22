@@ -1,0 +1,249 @@
+{
+ "settings": {
+  "namespace": "miadi.tide.drafts",
+  "name": "DraftToSessionData",
+  "description": "What a draft is related to, from the pane it is typed in to the session it becomes and the pages that show it (jgwill/Miadi#1080). Drawn from pane_drafts.py (Draft, public()), @miadi/tide-contract (TideDraftEvent), lib/tide-drafts.ts (DraftCard) and lib/tide-draft-readers.ts (ReaderDraft)."
+ },
+ "entities": [
+  {
+   "name": "Draft",
+   "description": "One draft tide holds in <MIADI_HOME>/drafts/drafts.json (0600): `tide drafts list --json --all` gives it without its words.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string(12)",
+     "key": "pk",
+     "description": "12 hex; draft:<id> is its subject"
+    },
+    {
+     "name": "state",
+     "type": "string(12)",
+     "stateOf": "DraftLifecycle",
+     "description": "the state DraftLifecycle is in"
+    },
+    {
+     "name": "kind",
+     "type": "string(8)",
+     "description": "mctgo, agent or shell"
+    },
+    {
+     "name": "pane",
+     "type": "string(200)",
+     "references": "TmuxSession.name",
+     "description": "<session>:<window>.<pane> it is typed in; its author's alone"
+    },
+    {
+     "name": "team",
+     "type": "string(8)",
+     "nullable": true
+    },
+    {
+     "name": "target_session",
+     "type": "string(200)",
+     "nullable": true,
+     "description": "the session its mctgo line names, maybe with $(tlid) still in it"
+    },
+    {
+     "name": "session_id",
+     "type": "string(36)",
+     "nullable": true,
+     "description": "the agent id mctdraft planned before the send"
+    },
+    {
+     "name": "version",
+     "type": "int"
+    },
+    {
+     "name": "sent_at",
+     "type": "datetime",
+     "nullable": true,
+     "description": "when its line ran (ironsilk 0.9.83 in the list)"
+    },
+    {
+     "name": "started_at",
+     "type": "datetime",
+     "nullable": true
+    },
+    {
+     "name": "started_session",
+     "type": "string(200)",
+     "references": "TmuxSession.name",
+     "nullable": true,
+     "description": "the tmux session its agent was found in: the session it became"
+    },
+    {
+     "name": "started_session_id",
+     "type": "string(36)",
+     "references": "AgentSession.session_id",
+     "nullable": true
+    }
+   ]
+  },
+  {
+   "name": "DraftEvent",
+   "description": "One line of <MIADI_HOME>/drafts/events.jsonl, a TideDraftEvent: labels only, except versioned.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string(40)",
+     "key": "pk",
+     "description": "tdev:<epoch ms>:<hex>"
+    },
+    {
+     "name": "event_type",
+     "type": "string(32)",
+     "description": "tide.draft.<name>: a DraftLifecycle event"
+    },
+    {
+     "name": "subject",
+     "type": "string(18)",
+     "references": "Draft.id",
+     "description": "draft:<id>"
+    },
+    {
+     "name": "causation_id",
+     "type": "string(40)",
+     "references": "DraftEvent.id",
+     "nullable": true,
+     "description": "started and unstarted name the sent event"
+    },
+    {
+     "name": "occurred_at",
+     "type": "datetime"
+    }
+   ]
+  },
+  {
+   "name": "TmuxSession",
+   "description": "A tmux session on the host: the one a draft is typed in (mctgo-<stamp>-…), and the one it starts. The cockpit opens either with /tide?mux=tmux&session=<name>.",
+   "attributes": [
+    {
+     "name": "name",
+     "type": "string(200)",
+     "key": "pk"
+    },
+    {
+     "name": "team",
+     "type": "string(8)",
+     "nullable": true,
+     "description": "its @miadi-team, declared by mct new"
+    }
+   ]
+  },
+  {
+   "name": "AgentSession",
+   "description": "The agent running in the session a draft started: a Claude Code session id, as the binding line records it.",
+   "attributes": [
+    {
+     "name": "session_id",
+     "type": "string(36)",
+     "key": "pk"
+    },
+    {
+     "name": "tmux_session",
+     "type": "string(200)",
+     "references": "TmuxSession.name"
+    },
+    {
+     "name": "kind",
+     "type": "string(16)",
+     "description": "claude, codex, …"
+    }
+   ]
+  },
+  {
+   "name": "DraftPage",
+   "description": "/drafts/<id>: the draft as a person it is shown to reads it (ReaderDraft), and its author's preview. Shows 'The session it became' once started.",
+   "attributes": [
+    {
+     "name": "draft",
+     "type": "string(12)",
+     "key": "pk",
+     "references": "Draft.id"
+    },
+    {
+     "name": "started_session",
+     "type": "string(200)",
+     "references": "TmuxSession.name",
+     "nullable": true
+    }
+   ]
+  },
+  {
+   "name": "CockpitRow",
+   "description": "The draft's row in the /tide Drafts tab: under the drafts being prepared while open, under 'Became sessions, last 24 h' once started (DraftListing.drafts, DraftListing.became).",
+   "attributes": [
+    {
+     "name": "draft",
+     "type": "string(12)",
+     "key": "pk",
+     "references": "Draft.id"
+    },
+    {
+     "name": "section",
+     "type": "string(10)",
+     "description": "drafts or became"
+    },
+    {
+     "name": "fresh",
+     "type": "bool",
+     "description": "it became its session while this cockpit watched"
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "from": "Draft",
+   "to": "DraftEvent",
+   "cardinality": "1:N",
+   "label": "is told by"
+  },
+  {
+   "from": "DraftEvent",
+   "to": "DraftEvent",
+   "cardinality": "1:N",
+   "label": "causes",
+   "description": "sent causes started or unstarted"
+  },
+  {
+   "from": "TmuxSession",
+   "to": "Draft",
+   "cardinality": "1:N",
+   "label": "holds at its prompt",
+   "description": "Draft.pane"
+  },
+  {
+   "from": "Draft",
+   "to": "TmuxSession",
+   "cardinality": "N:1",
+   "label": "became",
+   "description": "Draft.started_session, once started"
+  },
+  {
+   "from": "Draft",
+   "to": "AgentSession",
+   "cardinality": "N:1",
+   "label": "started",
+   "description": "Draft.started_session_id"
+  },
+  {
+   "from": "TmuxSession",
+   "to": "AgentSession",
+   "cardinality": "1:N",
+   "label": "runs"
+  },
+  {
+   "from": "Draft",
+   "to": "DraftPage",
+   "cardinality": "1:1",
+   "label": "is read on"
+  },
+  {
+   "from": "Draft",
+   "to": "CockpitRow",
+   "cardinality": "1:1",
+   "label": "is listed as"
+  }
+ ]
+}

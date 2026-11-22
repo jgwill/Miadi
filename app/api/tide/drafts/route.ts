@@ -37,7 +37,8 @@ export async function GET(req: NextRequest) {
 
   let raws: unknown[]
   try {
-    raws = await listDrafts()
+    // --all: the drafts that became a session in the last day are listed too, as `became`.
+    raws = await listDrafts({ all: true })
   } catch (err) {
     const message = err instanceof Error ? err.message : "tide drafts list failed"
     return json({ error: message }, err instanceof TideError ? 502 : 500)

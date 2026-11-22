@@ -67,6 +67,15 @@ agent's session id before it is sent (``MIADI_DRAFT_SESSION_ID`` in its tmux ses
 ``session_id``, and ``started`` finds the agent by it before trying the name (Episode 548, D7). That is the event a subscriber waiting
 for a session to start reads.
 
+The session a ``mctgo`` line is drafted in is on the team the line names. ``mct new`` declares the
+team on the session it starts (the tmux option ``@miadi-team``), but the drafting session
+(``mctgo-<yyMMddHHmm>``, made by ``mctdraft``) had none, so every reader of teams (the cockpit,
+the binding line) called it "no team" while its line said ``T8``. An observation now declares
+the line's team on its drafting session when the session has no team, and says who did in
+``@miadi-team-from`` (``tide draft <id> <team>``). It never replaces a team a person declared: it
+changes only a team it declared itself, when the line's team changes. A ``mctgo`` line typed in
+any other session declares nothing, because that session already works for its own team.
+
 The store (``<state>/drafts/drafts.json``, mode 0600) holds the words, because they are
 typed back exactly. Each change of state is one line in ``<state>/drafts/events.jsonl``, in
 the MiadiEventEnvelope shape (``tide.draft.<state>``). These events carry no words: the pane,
@@ -119,6 +128,11 @@ SCREEN_LINES = 200
 SENT_SEARCH_LINES = 5000
 EVENT_SCHEMA_VERSION = "0.1.0"
 DRAFT_SESSION = re.compile(r"^mctgo-\d{10}$")
+# A session made to draft a mctgo line in, or one renamed from it: the session whose team a line declares.
+DRAFTING_SESSION = re.compile(r"^mctgo-\d{10}(?:-[\w+~.-]*)?$")
+TEAM_ID = re.compile(r"^[A-Za-z][\w-]{0,31}$")
+TEAM_OPTION = "@miadi-team"
+TEAM_FROM_OPTION = "@miadi-team-from"
 # Wrappers that start a session on a team: their first two words are the team and the session.
 TEAM_COMMANDS = {"mctgo", "mctsh"}
 _VALUE_OPTIONS = {"--mission", "--authorized-by", "--cwd", "--launch", "--prompt", "--prompt-file"}
@@ -252,15 +266,34 @@ def complete_line(text: str, prompt: re.Pattern[str] | None = None) -> tuple[str
 
 def ran_on_screen(screen: str, text: str, prompt: re.Pattern[str]) -> bool:
     """Whether ``text`` is on the screen as a command that ran: after a prompt that is not the last one."""
+    return line_that_ran(screen, text, prompt) is not None
+
+
+def line_that_ran(screen: str, text: str, prompt: re.Pattern[str]) -> str | None:
+    """The first line of the command that ran from ``text``, as the screen shows it, or None.
+
+    The person can finish the line between two observations and press Enter: close the quote
+    tide would close, or add words at its end. The quote closed counts on any earlier prompt.
+    Added words count only on the most recent command, still naming the session the draft
+    names, and not interrupted (``^C``). draft:d05e3cce0b77 (2026-11-22) had its quote closed
+    and Enter pressed within one observation: it was recorded ``cleared`` while its session
+    started, and the cockpit lost the way from the draft to that session."""
     first = text.split("\n", 1)[0]
     if not first.strip():
-        return False
+        return None
+    completed = complete_line(text, prompt)[0].split("\n", 1)[0]
     lines = _screen_lines(screen)
-    prompts = [index for index, line in enumerate(lines) if prompt.match(line)]
-    for index in prompts[:-1]:
-        if lines[index][prompt.match(lines[index]).end():] == first:  # type: ignore[union-attr]
-            return True
-    return False
+    ran = [lines[index][prompt.match(lines[index]).end():]  # type: ignore[union-attr]
+           for index, line in enumerate(lines) if prompt.match(line)][:-1]
+    for line in (first, completed):
+        if line in ran:
+            return line
+    target = team_target(text)
+    last = ran[-1] if ran else ""
+    if (target and target["session"] and last.startswith(first) and not last.rstrip().endswith("^C")
+            and team_target(last) == target):
+        return last
+    return None
 
 
 def team_target(text: str) -> dict | None:
@@ -478,6 +511,7 @@ class Draft:
     sent_event: str = ""
     started_at: float = 0.0
     started_session_id: str = ""
+    started_session: str = ""  # the tmux session its agent was found in: the name, once ``$(tlid)`` ran
     version: int = 0
     version_digest: str = ""
     session_id: str = ""  # the agent's id chosen before the send (MIADI_DRAFT_SESSION_ID, D7)
@@ -491,6 +525,7 @@ class Draft:
     sent_at: float = 0.0  # when its line ran: the start window counts from here (D11)
     box: str = ""  # the agent whose input box holds it ("claude"), "" for a shell prompt
     agent_session_id: str = ""  # that agent's session: a restore types the words back into it
+    declared_team: str = ""  # the team of its line already declared on its drafting session (or left to a person's)
 
     @property
     def address(self) -> str:
@@ -664,6 +699,58 @@ def _tmux(*args: str, timeout: float = 5.0) -> str:
     return result.stdout
 
 
+def session_team(session: str) -> tuple[str, str] | None:
+    """The team declared on a tmux session and who declared it, ``("", "")`` when none, None when tmux
+    could not say."""
+    try:
+        value = _tmux("show-options", "-qv", "-t", f"={session}:", TEAM_OPTION).strip()
+        owner = _tmux("show-options", "-qv", "-t", f"={session}:", TEAM_FROM_OPTION).strip()
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return None
+    return value, owner
+
+
+def declare_session_team(session: str, team: str, by: str) -> None:
+    """Declare ``team`` on a tmux session, the way ``mct new`` does, and say who did."""
+    _tmux("set-option", "-t", f"={session}:", TEAM_OPTION, team)
+    _tmux("set-option", "-t", f"={session}:", TEAM_FROM_OPTION, by)
+
+
+def _declared_by_tide(value: str, owner: str) -> bool:
+    """The session's team is one tide declared from a draft, and nobody has changed it since."""
+    words = owner.split()
+    return len(words) == 4 and words[:2] == ["tide", "draft"] and words[3] == value
+
+
+def _declare_draft_teams(drafts: list["Draft"], started: float,
+                         read_team: Callable[[str], tuple[str, str] | None],
+                         declare: Callable[[str, str, str], None]) -> None:
+    """Each open mctgo line's team, declared on the drafting session that holds it (see the module's text)."""
+    for draft in drafts:
+        if draft.server_started != started or draft.state not in OPEN_STATES or draft.box:
+            continue
+        target = draft.target
+        if not target or target["command"] not in TEAM_COMMANDS:
+            continue
+        team = target["team"]
+        if draft.declared_team == team or not TEAM_ID.match(team) or not DRAFTING_SESSION.match(draft.session):
+            continue
+        current = read_team(draft.session)
+        if current is None:
+            continue  # tmux could not say: the next observation asks again
+        value, owner = current
+        if value == team:
+            draft.declared_team = team
+            continue
+        if not value or _declared_by_tide(value, owner):
+            try:
+                declare(draft.session, team, f"tide draft {draft.id} {team}")
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                continue
+        # A person's team stays: the line's team is recorded as handled, so it is not asked again.
+        draft.declared_team = team
+
+
 def tmux_server_started() -> float:
     return float(_tmux("display-message", "-p", "#{start_time}").strip() or 0)
 
@@ -742,10 +829,22 @@ WAKE_HOOKS = ("client-focus-out", "client-session-changed", "client-detached")
 WAKE_HOOK_INDEX = 61
 
 
-def install_wake_hooks(wake: Path) -> None:
+# A session created or closed: the context snapshot is taken again at once (jgwill/Miadi#1082).
+SESSION_HOOKS = ("session-created", "session-closed")
+SESSION_HOOK_INDEX = 62
+# The draft events after which the cockpit's list of panes is out of date: a session is starting or started.
+CONTEXT_EVENTS = frozenset({"tide.draft.sent", "tide.draft.started", "tide.draft.unstarted"})
+
+
+def install_wake_hooks(wake: Path, hooks: tuple[str, ...] = WAKE_HOOKS, index: int = WAKE_HOOK_INDEX) -> None:
     command = f"run-shell -b {shlex.quote('touch ' + shlex.quote(str(wake)))}"
-    for hook in WAKE_HOOKS:
-        _tmux("set-hook", "-g", f"{hook}[{WAKE_HOOK_INDEX}]", command)
+    for hook in hooks:
+        _tmux("set-hook", "-g", f"{hook}[{index}]", command)
+
+
+def wakes_context(events: list[dict]) -> bool:
+    """Whether these draft events mean a session is starting or started: the context snapshot is out of date."""
+    return any(event.get("event_type") in CONTEXT_EVENTS for event in events)
 
 
 DRAFT_ID_ENV = "MIADI_DRAFT_SESSION_ID"
@@ -928,6 +1027,8 @@ def observe(
     session_id_of: Callable[[PaneView], str] = draft_session_id,
     read_box: Callable[[str], str | None] | None = None,
     agent_session_of: Callable[[PaneView], str] | None = None,
+    read_team: Callable[[str], tuple[str, str] | None] = session_team,
+    declare_team: Callable[[str, str, str], None] = declare_session_team,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
@@ -984,7 +1085,11 @@ def observe(
                         history = read_screen(pane_id, SENT_SEARCH_LINES)
                     except (OSError, RuntimeError, subprocess.SubprocessError):
                         history = screen
-                    if ran_on_screen(history, draft.text, prompt):
+                    ran = line_that_ran(history, draft.text, prompt)
+                    if ran is not None:
+                        first = draft.text.split("\n", 1)[0]
+                        if ran != first:  # finished after the last observation: the words that ran are the version
+                            draft.text, draft.changed_at = ran + draft.text[len(first):], now
                         events += _send(store, draft, now)
                     else:
                         events += _close(store, draft, "cleared", now)
@@ -1024,6 +1129,7 @@ def observe(
                 if draft.server_started < started and draft.state in OPEN_STATES \
                         and now - draft.seen_at > KEEP_CLOSED_SECONDS:
                     events += _close(store, draft, "expired", now, reason="never restored")
+        _declare_draft_teams(drafts, started, read_team, declare_team)
         events += _started(store, drafts, panes, started, now, agent_for)
         drafts[:] = [d for d in drafts if d.state in OPEN_STATES or now - d.closed_at < KEEP_CLOSED_SECONDS]
     return events
@@ -1050,6 +1156,7 @@ def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView],
         agent_for = lambda view: resolver.agent_for(view.pane_pid, view.session, view.window, view.pane)  # noqa: E731
     for draft in pending:
         by_id = by_name = None
+        seat = ""  # the tmux session the agent runs in: the cockpit's way from the draft to it
         for view in panes.values():
             named = _names_session(draft.target["session"], view, draft.sent_at)  # type: ignore[index]
             if not (named or draft.session_id):
@@ -1061,17 +1168,17 @@ def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView],
             if not (isinstance(agent, dict) and agent.get("state") == "running" and agent.get("session_id")):
                 continue
             if draft.session_id and agent["session_id"] == draft.session_id:
-                by_id = agent
+                by_id, seat = agent, view.session
                 break
             if named and by_name is None:
-                by_name = agent
+                by_name, seat = agent, view.session
         agent = by_id or by_name
         if agent is None:
             continue
-        draft.started_at, draft.started_session_id = now, str(agent["session_id"])
+        draft.started_at, draft.started_session_id, draft.started_session = now, str(agent["session_id"]), seat
         draft.state, draft.closed_at, draft.reason = "started", now, ""
         events.append(store.emit(draft, "started", now, causation_id=draft.sent_event or None,
-                                 session_id=draft.started_session_id,
+                                 session_id=draft.started_session_id, started_session=seat or None,
                                  agent_kind=str(agent.get("kind") or "claude"),
                                  matched_by="session_id" if by_id else "name",
                                  planned_session_id=draft.session_id if draft.session_id and not by_id else None))
@@ -1601,6 +1708,10 @@ def public(draft: Draft) -> dict:
         "opened_at": iso(draft.opened_at),
         "changed_at": iso(draft.changed_at),
         "closed_at": iso(draft.closed_at),
+        "sent_at": iso(draft.sent_at),
+        "started_at": iso(draft.started_at),
+        "started_session": draft.started_session or None,
+        "started_session_id": draft.started_session_id or None,
     }
 
 

@@ -25,7 +25,7 @@ try {
   execSync(`npx tsc ${tscArgs}`, { cwd: repoRoot, stdio: "inherit" })
 }
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
-const { EMPTY_START, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX, SESSION_MODELS, isSessionModel, launchWithModel } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
+const { EMPTY_START, parseTeamSessionBody, retargetStart, sessionMinute, startedHref, teamFolders, withMinute, PRIMER_MAX, SESSION_MODELS, isSessionModel, launchWithModel, planInCodeMode, CODE_MODE_ENV } = await import(pathToFileURL(join(outDir, "tide-team-session.js")).href)
 
 let passed = 0
 let failed = 0
@@ -46,7 +46,7 @@ const good = { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "m
 const parsed = (over) => parseTeamSessionBody({ ...good, ...over }, LAUNCHES)
 
 test("a plan's body is read as given", () => {
-  assert.deepEqual(parsed({}).body, { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "miadia2", model: null, remote: true, prompt: "Read this.", run: false, expect: undefined, prepared: null })
+  assert.deepEqual(parsed({}).body, { team: "T1", session: "t1-x-2611051907", cwd: "/a/src", launch: "miadia2", model: null, remote: true, codeMode: false, prompt: "Read this.", run: false, expect: undefined, prepared: null })
 })
 
 // jgwill/Miadi#1022
@@ -142,6 +142,22 @@ test("another team keeps what was typed: the name's prefix moves, a chosen folde
   assert.equal(retargetStart({ ...t1, typed: "my-own-name" }, { id: "T2", folders: [] }).typed, "my-own-name")
   const chosen = { ...t1, folder: "/mine", folderTouched: true }
   assert.equal(retargetStart(chosen, { id: "T2", folders: ["/x"] }).folder, "/mine")
+})
+
+// jgwill/Miadi#1082
+test("Code Mode is a yes or no for an agent, never with Remote Control", () => {
+  assert.equal(parsed({ remote: false, code_mode: true }).body.codeMode, true)
+  for (const no of [undefined, false, "true", 1, "1"]) assert.equal(parsed({ remote: false, code_mode: no }).body.codeMode, false, JSON.stringify(no))
+  assert.match(parsed({ remote: true, code_mode: true }).error, /Code Mode does not start with Remote Control/)
+  assert.match(parsed({ launch: null, remote: false, code_mode: true }).error, /Code Mode needs an agent/)
+  assert.equal(EMPTY_START.codeMode, false)
+})
+
+test("a plan is in Code Mode when its command exports the variable for the agent", () => {
+  const cmd = "tmux respawn-pane -k -t =s: -c /a '/bin/bash -ic '\\''export " + CODE_MODE_ENV + "=1; miadia2 -n s; unset " + CODE_MODE_ENV + "; exec /bin/bash -i'\\'''"
+  assert.equal(planInCodeMode(["tmux new-session -d -s s -c /a", cmd]), true)
+  assert.equal(planInCodeMode(["tmux respawn-pane -k -t =s: '/bin/bash -ic miadia2 -n s'"]), false)
+  assert.equal(planInCodeMode(undefined), false)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

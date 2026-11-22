@@ -94,6 +94,15 @@ export interface DraftCard {
   session_id?: string | null
   /** Author only: why the draft is in its state (`out of view`). */
   reason?: string | null
+  /** When its line ran, ISO UTC; null until it was sent (ironsilk ≥ 0.9.83). */
+  sent_at: string | null
+  /** When tide found the agent of the session it started, ISO UTC; null until it started. */
+  started_at: string | null
+  /**
+   * The tmux session the draft became: where tide found its agent (ironsilk ≥ 0.9.83), else
+   * the session it names, once it started and that name holds no `$(…)`. Null before.
+   */
+  started_session: string | null
 }
 
 /** Address schemes an observer may open without a seat. */
@@ -151,6 +160,15 @@ function labelsFor(raw: unknown, reach: DraftReach, openable: ReadonlySet<string
   return out
 }
 
+/** A tmux session name the cockpit can open: no `$(…)` left to run in it. */
+const TMUX_SESSION = /^[A-Za-z0-9_][A-Za-z0-9_+~.-]{0,199}$/
+
+function startedSession(d: Record<string, unknown>): string | null {
+  if (str(d.state) !== "started") return null
+  const named = str(d.started_session) ?? str(d.target_session)
+  return named && TMUX_SESSION.test(named) ? named : null
+}
+
 /**
  * One draft for one reader. `openable` holds the ceremony and circle addresses an
  * observer is seated in; the author's projection ignores it. Null for a row with no id.
@@ -176,6 +194,10 @@ export function projectDraft(raw: unknown, reach: DraftReach, openable: Readonly
     opened_at: str(d.opened_at),
     changed_at: str(d.changed_at),
     completion: Array.isArray(d.completion) ? d.completion.filter((c): c is string => typeof c === "string" && c.length <= 80) : [],
+    sent_at: str(d.sent_at),
+    // Before ironsilk 0.9.83 a started draft carries no started_at: it closed when it started.
+    started_at: str(d.started_at) ?? (str(d.state) === "started" ? str(d.closed_at) : null),
+    started_session: startedSession(d),
   }
   if (reach === "author") {
     card.pane = str(d.pane) ?? ""
@@ -192,26 +214,53 @@ export interface DraftListing {
   shell: boolean
   /** Author only: how many open shell drafts tide holds, for the toggle. */
   shell_count?: number
+  /**
+   * The mctgo drafts that became a session in the last day (`tide.draft.started`), the
+   * newest first: the way from a sent draft to the session it started (jgwill/Miadi#1080).
+   * Apart from `drafts`, which holds the ones still being prepared.
+   */
+  became: DraftCard[]
 }
+
+/** The states tide keeps a draft open in (pane_drafts.py OPEN_STATES). */
+export const OPEN_DRAFT_STATES: ReadonlySet<string> = new Set(["typing", "parked", "restored", "restoring", "ready", "launching"])
+/** How long a draft that became a session stays in the listing's `became`. */
+export const BECAME_KEEP_MS = 24 * 3600 * 1000
 
 /**
  * The listing for one reader: mctgo drafts, and the shell ones when the author
- * asked for them. Most recently changed first.
+ * asked for them. Most recently changed first. `raws` may hold closed drafts
+ * (`tide drafts list --all`): only the open ones are listed as drafts, and the
+ * mctgo ones started within `BECAME_KEEP_MS` of `now` as `became`.
  */
 export function projectDrafts(
   raws: readonly unknown[],
-  options: { reach: DraftReach; shell?: boolean; openable?: ReadonlySet<string> },
+  options: { reach: DraftReach; shell?: boolean; openable?: ReadonlySet<string>; now?: number },
 ): DraftListing {
   const { reach } = options
+  const now = options.now ?? Date.now()
   const shell = reach === "author" && options.shell === true
   const kindOf = (raw: unknown) => (raw as { kind?: unknown } | null)?.kind
-  const drafts = raws
+  // A row without a state is read as open, as the listing without --all gave only open drafts.
+  const stateOf = (raw: unknown) => (raw as { state?: unknown } | null)?.state
+  const open = raws.filter((raw) => typeof stateOf(raw) !== "string" || OPEN_DRAFT_STATES.has(stateOf(raw) as string))
+  const drafts = open
     .filter((raw) => kindOf(raw) === "mctgo" || (shell && kindOf(raw) === "shell"))
     .map((raw) => projectDraft(raw, reach, options.openable))
     .filter((c): c is DraftCard => c !== null)
     .sort((a, b) => (b.changed_at ?? "").localeCompare(a.changed_at ?? ""))
-  const listing: DraftListing = { drafts, reach, shell }
-  if (reach === "author") listing.shell_count = raws.filter((raw) => kindOf(raw) === "shell").length
+  // Before ironsilk 0.9.83 a started draft carries no started_at: its closing is the start.
+  const startedAt = (raw: unknown) => {
+    const r = raw as { started_at?: unknown; closed_at?: unknown }
+    return Date.parse(typeof r.started_at === "string" ? r.started_at : typeof r.closed_at === "string" ? r.closed_at : "")
+  }
+  const became = raws
+    .filter((raw) => kindOf(raw) === "mctgo" && stateOf(raw) === "started" && now - startedAt(raw) <= BECAME_KEEP_MS)
+    .map((raw) => projectDraft(raw, reach, options.openable))
+    .filter((c): c is DraftCard => c !== null)
+    .sort((a, b) => becameAt(b).localeCompare(becameAt(a)))
+  const listing: DraftListing = { drafts, reach, shell, became }
+  if (reach === "author") listing.shell_count = open.filter((raw) => kindOf(raw) === "shell").length
   return listing
 }
 
@@ -351,4 +400,74 @@ export function draftAuthorOf(source: { setting?: string | null; personEnv?: str
   if (setting) return PERSON_ID.test(setting) ? setting : null
   const line = /^\s*(?:export\s+)?MIADI_ACCOUNT_PERSON\s*=\s*["']?([^"'\s#]+)/m.exec(source.personEnv ?? "")
   return line && PERSON_ID.test(line[1]) ? line[1] : null
+}
+
+/**
+ * The tmux session whose prompt holds a draft: the session part of its pane
+ * address (`<session>:<window>.<pane>`). The pane is its author's alone, so a
+ * reader who is not the author gets null, and the cockpit offers them no way
+ * to the pane.
+ */
+export function draftHostSession(card: Pick<DraftCard, "pane">): string | null {
+  const pane = card.pane?.trim()
+  if (!pane) return null
+  const colon = pane.lastIndexOf(":")
+  const session = colon > 0 ? pane.slice(0, colon) : pane
+  return /^[A-Za-z0-9_][A-Za-z0-9_+~.-]{0,199}$/.test(session) ? session : null
+}
+
+/** One draft a session's card shows. */
+export interface HostedDraft {
+  id: string
+  state: string
+  kind: string
+}
+
+/** The drafts of a listing by the session that holds them, in the listing's order. */
+export function draftsBySession(cards: readonly Pick<DraftCard, "id" | "state" | "kind" | "pane">[]): Record<string, HostedDraft[]> {
+  const out: Record<string, HostedDraft[]> = {}
+  for (const card of cards) {
+    const session = draftHostSession(card)
+    if (!session) continue
+    ;(out[session] ??= []).push({ id: card.id, state: card.state, kind: card.kind })
+  }
+  return out
+}
+
+/** When a draft became its session: `started_at`, else when it last changed. */
+export function becameAt(card: Pick<DraftCard, "started_at" | "changed_at">): string {
+  return card.started_at ?? card.changed_at ?? ""
+}
+
+/**
+ * The drafts that became each tmux session, newest first, so the card of a session a
+ * draft started can lead back to that draft (jgwill/Miadi#1080).
+ */
+export function draftsByStartedSession(cards: readonly Pick<DraftCard, "id" | "state" | "kind" | "started_session">[]): Record<string, HostedDraft[]> {
+  const out: Record<string, HostedDraft[]> = {}
+  for (const card of cards) {
+    if (!card.started_session) continue
+    ;(out[card.started_session] ??= []).push({ id: card.id, state: card.state, kind: card.kind })
+  }
+  return out
+}
+
+/** The cockpit open on a tmux session's active pane: the deep link /tide already reads. */
+export function cockpitSessionHref(session: string): string {
+  return `/tide?mux=tmux&session=${encodeURIComponent(session)}`
+}
+
+/**
+ * Whether the cockpit's pane list is behind a draft (jgwill/Miadi#1082): a draft is launching, so a
+ * session is being created, or a draft just became a session the list does not hold yet. While it
+ * is, the cockpit reads the list again every few seconds instead of every 30.
+ */
+export function paneListBehind(
+  hosts: Readonly<Record<string, readonly Pick<HostedDraft, "state">[]>>,
+  justBecame: readonly string[],
+  listed: ReadonlySet<string>,
+): boolean {
+  if (Object.values(hosts).some((list) => list.some((d) => d.state === "launching"))) return true
+  // Only the sessions drafts just became: an older one that has closed is never listed again.
+  return justBecame.some((session) => !listed.has(session))
 }

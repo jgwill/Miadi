@@ -1,0 +1,40 @@
+stateDiagram-v2
+    [*] --> EmptyPrompt
+    EmptyPrompt --> Typing : DraftOpened
+    Preparing --> Launching : DraftSent [draft.kind == 'mctgo' and draft.target_session]
+    Preparing --> Sent : DraftSent [not (draft.kind == 'mctgo' and draft.target_session)]
+    Preparing --> Cleared : DraftCleared
+    Preparing --> Abandoned : DraftAbandoned
+    Preparing --> Withdrawn : DraftWithdrawn
+    Preparing --> Expired : DraftExpired
+    Preparing --> Dismissed : DraftDismissed
+    Preparing --> Restored : DraftRestored
+    Launching --> Started : DraftStarted
+    Launching --> Parked : DraftUnstarted
+    Launching --> Launching : DraftVersioned (stays)
+    Launching --> Launching : DraftRestored (stays)
+    Closed --> Parked : DraftReopened
+    Started --> [*]
+    state Preparing {
+        [*] --> Typing
+        Typing --> Parked : DraftParked
+        Typing --> Ready : DraftReadied
+        Parked --> Typing : DraftResumed
+        Parked --> Parked : DraftVersioned (stays)
+        Parked --> Ready : DraftReadied
+        Restored --> Typing : DraftResumed
+        Restored --> Parked : DraftParked
+        Restored --> Ready : DraftReadied
+        Ready --> Typing : DraftUnreadied
+        Ready --> Ready : DraftDue (stays)
+        Ready --> Ready : DraftRun (stays)
+        Ready --> Ready : DraftScheduled (stays)
+    }
+    state Closed {
+        [*] --> Sent
+        Cleared
+        Abandoned
+        Withdrawn
+        Expired
+        Dismissed
+    }

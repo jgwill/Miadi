@@ -380,15 +380,37 @@ def archive_name_for(session: str, now: datetime | None = None) -> str:
     return f"{session}-arch-{stamp}"
 
 
+# Code Mode: Claude Code works with its tools through code. It is exported for the seat's agent
+# alone and unset after it exits, as `mct new --env` does (jgwill/Miadi#1082).
+CODE_MODE_ENV = "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"
+# A model id the launcher passes to Claude Code: written on a command line a shell runs, so a
+# pattern and never free text (the cockpit offers a fixed list, lib/tide-team-session.ts).
+_MODEL_ID = re.compile(r"^claude-[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def validate_model(model: str | None) -> str | None:
+    if model is None or model == "":
+        return None
+    if not _MODEL_ID.match(model):
+        raise ValueError(f"not a model id: {model!r} (claude-<family>-<version>, e.g. claude-fable-5-2)")
+    return model
+
+
 def launch_line(seat: CompanionSeat, session: str, add_dirs: list[Path] | None = None,
-                resume: str | None = None) -> str:
+                resume: str | None = None, *, model: str | None = None, code_mode: bool = False) -> str:
     words = [seat.launcher]
     if resume:
         words += ["--resume", resume]
     words += ["-n", session]
+    if validate_model(model):
+        words += ["--model", model]  # type: ignore[list-item]
     for directory in add_dirs or []:
         words += ["--add-dir", str(directory)]
-    return shlex.join(words)
+    line = shlex.join(words)
+    if code_mode:
+        # The alias stays the command's first word, so bash expands it; the variable goes with the agent alone.
+        line = f"export {CODE_MODE_ENV}=1; {line}; unset {CODE_MODE_ENV}"
+    return line
 
 
 def pane_command(launch: str) -> str:
@@ -404,6 +426,8 @@ def build_companion_plan(
     brief: Path | None = None,
     archive: bool = False,
     source_command: str = "",
+    model: str | None = None,
+    code_mode: bool = False,
     tmux: Tmux | None = None,
     agent_of: Callable[[int], dict | None] | None = None,
     last_agent: Callable[[str, int, int], dict | None] | None = None,
@@ -418,7 +442,7 @@ def build_companion_plan(
     last_agent = last_agent or last_agent_in_pane
     presence = presence or listener_presence
     session = seat.session_name(episode.number)
-    launch = launch_line(seat, session, add_dirs)
+    launch = launch_line(seat, session, add_dirs, model=model, code_mode=code_mode)
     starter = build_starter_prompt(
         episode, seat, brief=brief,
         last_commit=(last_commit or _last_commit)(episode.path),
@@ -481,7 +505,8 @@ def build_companion_plan(
     if previous and previous.get("session_id"):
         plan.agent = previous
         plan.state = REARM_RELAUNCH
-        plan.launch = launch_line(seat, session, add_dirs, resume=previous["session_id"])
+        plan.launch = launch_line(seat, session, add_dirs, resume=previous["session_id"], model=model,
+                                  code_mode=code_mode)
         plan.commands = [
             f"type {plan.launch} + Enter into {pane['pane_id']}",
             f"wait until {seat.key}'s agent is idle",
@@ -528,10 +553,15 @@ def format_companion_plan(plan: CompanionPlan) -> str:
 
 
 def source_command_for_companion(episode: str, seat: str, *, add_dirs: list[Path], brief: Path | None,
-                                 archive: bool, fmt: str, run: bool) -> str:
+                                 archive: bool, fmt: str, run: bool, model: str | None = None,
+                                 code_mode: bool = False) -> str:
     parts = ["tide", "companion", "open", "--episode", shlex.quote(episode)]
     if seat != DEFAULT_SEAT:
         parts += ["--seat", seat]
+    if model:
+        parts += ["--model", shlex.quote(model)]
+    if code_mode:
+        parts.append("--code-mode")
     for directory in add_dirs:
         parts += ["--add-dir", shlex.quote(str(directory))]
     if brief is not None:

@@ -534,7 +534,7 @@ export function sanitizeSecrets(text: string): string {
 /** The `MiadiEventEnvelope` version the draft events follow. */
 export const TIDE_DRAFT_EVENT_SCHEMA_VERSION = "0.1.0"
 /** Version of the catalog below. It moves when an event or a payload field is added or changed. */
-export const TIDE_DRAFT_CATALOG_VERSION = "0.1.0"
+export const TIDE_DRAFT_CATALOG_VERSION = "0.1.1"
 export const TIDE_DRAFT_EVENT_NAMESPACE = "tide.draft"
 export const TIDE_DRAFT_EVENTS_SCHEMA_ID = "https://miadi.dev/schemas/tide-draft-events.schema.json"
 
@@ -682,6 +682,7 @@ export const TIDE_DRAFT_EVENT_CATALOG = {
     payload: {
       ...draftFields,
       session_id: { type: "string", required: true, description: "The agent's session id." },
+      started_session: { type: "string", description: "The tmux session the agent was found in (ironsilk 0.9.83): the name `target_session` takes once a `$(tlid)` in it ran. The cockpit's way from the draft to the session it became (jgwill/Miadi#1080)." },
       agent_kind: { type: "string", required: true, description: "The agent program: claude, codex, …" },
       matched_by: { type: "string", description: "How the session was found: `session_id` (the draft's own id) or `name` (ironsilk 0.9.58)." },
       planned_session_id: { type: "string", description: "The id the draft carried, when the session was found by name and its agent has another id." },

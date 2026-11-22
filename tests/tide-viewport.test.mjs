@@ -80,6 +80,16 @@ test("Android: keyboard or not, nothing floats over the page", () => {
   assert.deepEqual(chromeRoom({ ...android, typing: true }), { keyboard: true, bottom: "none" })
 })
 
+test("a focused field whose keyboard was put away is not the keyboard (iOS hide-keyboard key)", () => {
+  const typing = { innerHeight: 600, screenHeight: 844, ios: true, standalone: false, typing: true }
+  // Keyboard up: the viewport is ~330px under its height with nothing focused, the heights alone say nothing.
+  assert.equal(chromeRoom({ ...typing, vvHeight: 420, vvBaseline: 750 }).keyboard, true)
+  // Put away, the field still focused: the viewport is back to that height.
+  assert.equal(chromeRoom({ ...typing, vvHeight: 745, vvBaseline: 750 }).keyboard, false)
+  // No height seen without focus yet: the focused field decides, as before.
+  assert.equal(chromeRoom({ ...typing, vvHeight: 745 }).keyboard, true)
+})
+
 test("isIOS: iPhone yes, iPad-as-Mac only with touch, Android no", () => {
   assert.equal(isIOS(SAFARI_26), true)
   assert.equal(isIOS(IPAD_AS_MAC, 5), true)

@@ -36,6 +36,7 @@ import {
   RefreshCw,
   RotateCw,
   Send,
+  SquareTerminal,
   TriangleAlert,
   UserRound,
   X,
@@ -45,7 +46,7 @@ import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView 
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { FONT_MONO, FONT_SANS, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
-import { changedAgo } from "@/lib/tide-drafts"
+import { changedAgo, cockpitSessionHref } from "@/lib/tide-drafts"
 import type { ReaderDraft, ReaderRequest } from "@/lib/tide-draft-readers"
 
 const AppLink = Link as unknown as LinkLike
@@ -102,8 +103,10 @@ a.draft-reader__row { text-decoration: none; }
 /** A draft's state as a glyph: it waits, is armed to start, has gone, or was taken back. */
 const STATE_GLYPH: Record<string, { icon: LucideIcon; color: string; words: string }> = {
   ready: { icon: AlarmClock, color: PALETTE.accent, words: "ready to start" },
-  launching: { icon: AlarmClock, color: PALETTE.accent, words: "starting" },
-  sent: { icon: CircleCheck, color: PALETTE.textDim, words: "sent: its session started" },
+  launching: { icon: LoaderCircle, color: PALETTE.textDim, words: "sent: its session is starting" },
+  sent: { icon: CircleCheck, color: PALETTE.textDim, words: "sent" },
+  // tide.draft.started: the session it names runs an agent (jgwill/Miadi#1080).
+  started: { icon: CircleCheck, color: PALETTE.textDim, words: "sent: it became its session" },
   withdrawn: { icon: Ban, color: PALETTE.faint, words: "withdrawn by its author" },
   cleared: { icon: Ban, color: PALETTE.faint, words: "set down, not sent" },
   abandoned: { icon: Ban, color: PALETTE.faint, words: "set down, not sent" },
@@ -274,16 +277,47 @@ export default function DraftReaderPage() {
           <section className="draft-reader__card" aria-label="The draft">
             <div className="draft-reader__label">The draft</div>
             <div className="draft-reader__row miadi-row" title={draft.target_session ?? undefined}>
-              <Glyph {...ICON} color={glyph.color} />
+              <Glyph {...ICON} color={glyph.color} className={draft.state === "launching" ? "draft-reader__spin" : undefined} />
               {draft.team && <span className="draft-reader__team">{draft.team}</span>}
               <span className="draft-reader__session">{draft.target_session ?? "a session not named yet"}</span>
             </div>
             <div className="draft-reader__facts miadi-facts">
               <span>{glyph.words}</span>
               {draft.preparing && <span>v{draft.version}</span>}
-              {changedAgo(draft.changed_at) && <span>changed {changedAgo(draft.changed_at)}</span>}
+              {draft.started_at ? (
+                <span>started {changedAgo(draft.started_at)}</span>
+              ) : (
+                changedAgo(draft.changed_at) && <span>changed {changedAgo(draft.changed_at)}</span>
+              )}
               {moment && <span>{moment}</span>}
             </div>
+          </section>
+        )}
+
+        {/* The session the draft became (tide.draft.started, jgwill/Miadi#1080). Its author opens
+            it in the cockpit; a reader it is shown to reads its name. */}
+        {draft?.started_session && (
+          <section className="draft-reader__card" aria-label="The session it became">
+            <div className="draft-reader__label">The session it became</div>
+            {answer?.preview ? (
+              <Link
+                className="draft-reader__row miadi-row miadi-press"
+                href={cockpitSessionHref(draft.started_session)}
+                aria-label={`Open session ${draft.started_session} in the cockpit`}
+                title={`Open ${draft.started_session} in the cockpit`}
+              >
+                <SquareTerminal {...ICON} color={PALETTE.faint} />
+                <span className="draft-reader__session draft-reader__gold">{draft.started_session}</span>
+                <span className="draft-reader__go-mark">
+                  <ArrowUpRight {...ICON} />
+                </span>
+              </Link>
+            ) : (
+              <div className="draft-reader__row miadi-row" title={draft.started_session}>
+                <SquareTerminal {...ICON} color={PALETTE.faint} />
+                <span className="draft-reader__session">{draft.started_session}</span>
+              </div>
+            )}
           </section>
         )}
 
@@ -319,8 +353,8 @@ export default function DraftReaderPage() {
 
         {draft && !draft.preparing && (
           <div className="draft-reader__fact">
-            <Ban {...ICON} />
-            <span>It is no longer being prepared, so what it touched is not shown.</span>
+            {draft.started_session ? <CircleCheck {...ICON} /> : <Ban {...ICON} />}
+            <span>{draft.started_session ? "It became its session, so what it touched is not shown here." : "It is no longer being prepared, so what it touched is not shown."}</span>
           </div>
         )}
 

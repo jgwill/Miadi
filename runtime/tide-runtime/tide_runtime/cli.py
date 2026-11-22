@@ -2036,6 +2036,10 @@ def companion() -> None:
               help="A handoff the starter prompt asks the seat to read first.")
 @click.option("--archive", is_flag=True, default=False,
               help="On the person's word: rename the existing session -arch-<yyMMddHHmm> and open a new one.")
+@click.option("--model", default=None,
+              help="The model the seat's agent starts on (claude-fable-5-2); default the launcher's own.")
+@click.option("--code-mode", is_flag=True, default=False,
+              help="Start the seat's agent in Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1), for it alone.")
 @click.option("--format", "fmt", default="text", type=click.Choice(["text", "json"]))
 @click.option("--ready-timeout", default=120.0, show_default=True, type=float,
               help="Seconds to wait for the seat's prompt before typing anything.")
@@ -2049,6 +2053,8 @@ def companion_open(
     add_dirs: tuple[Path, ...],
     brief: Path | None,
     archive: bool,
+    model: str | None,
+    code_mode: bool,
     fmt: str,
     ready_timeout: float,
     run_it: bool,
@@ -2064,10 +2070,15 @@ def companion_open(
         format_companion_plan,
         resolve_episode,
         source_command_for_companion,
+        validate_model,
     )
 
     cfg: NavigatorConfig = ctx.obj["config"]
     seat = COMPANION_SEATS[seat_key]
+    try:
+        model = validate_model(model)
+    except ValueError as exc:
+        raise click.UsageError(str(exc)) from exc
     resolved_dirs = [directory.expanduser().resolve() for directory in add_dirs]
     brief_path = brief.expanduser().resolve() if brief else None
     try:
@@ -2080,9 +2091,11 @@ def companion_open(
         add_dirs=resolved_dirs,
         brief=brief_path,
         archive=archive,
+        model=model,
+        code_mode=code_mode,
         source_command=source_command_for_companion(
             episode_ref, seat_key, add_dirs=resolved_dirs, brief=brief_path,
-            archive=archive, fmt=fmt, run=run_it,
+            archive=archive, fmt=fmt, run=run_it, model=model, code_mode=code_mode,
         ),
     )
 

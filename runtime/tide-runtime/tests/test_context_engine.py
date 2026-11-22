@@ -450,3 +450,51 @@ def test_collect_terminal_snapshot_ignores_blank_lines_from_tmux(
     with patch("tide_runtime.context_engine.subprocess.run") as run:
         run.return_value = _FakeCompleted("\n  \n\n")
         assert engine.collect_terminal_snapshot() == []
+
+
+def test_a_wake_takes_the_snapshot_at_once_instead_of_at_the_interval(tmp_path) -> None:
+    """jgwill/Miadi#1082: the daemon runs at a 60 s interval; a session a draft started must not wait for it."""
+    import asyncio
+    import time
+
+    engine = ContextEngine.__new__(ContextEngine)
+    taken: list[float] = []
+    engine.take_snapshot = lambda: taken.append(time.monotonic())  # type: ignore[method-assign]
+    wake_file = tmp_path / "context-wake"
+
+    async def scenario() -> None:
+        wake = asyncio.Event()
+        task = asyncio.create_task(engine.start_continuous(60.0, wake=wake, wake_file=wake_file))
+        await asyncio.sleep(0.2)
+        assert len(taken) == 1
+        wake.set()  # a draft was sent or started
+        await asyncio.sleep(1.3)
+        assert len(taken) == 2
+        wake_file.touch()  # tmux: a session was created or closed
+        await asyncio.sleep(1.3)
+        assert len(taken) == 3
+        await asyncio.sleep(1.2)
+        assert len(taken) == 3, "no wake, no snapshot before the interval"
+        task.cancel()
+
+    asyncio.run(scenario())
+
+
+def test_the_snapshot_leaves_the_event_loop_free_while_it_runs() -> None:
+    """A snapshot of 8 to 11 s held the daemon's socket for that long (gaia, 2026-11-22)."""
+    import asyncio
+    import time
+
+    engine = ContextEngine.__new__(ContextEngine)
+    engine.take_snapshot = lambda: time.sleep(0.6)  # type: ignore[method-assign]
+
+    async def scenario() -> float:
+        started = time.monotonic()
+        task = asyncio.create_task(engine.start_continuous(60.0, wake=asyncio.Event()))
+        await asyncio.sleep(0.05)  # the snapshot starts here
+        await asyncio.sleep(0.05)  # the socket's turn, during the snapshot
+        waited = time.monotonic() - started
+        task.cancel()
+        return waited
+
+    assert asyncio.run(scenario()) < 0.3

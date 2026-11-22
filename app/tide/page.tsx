@@ -1,19 +1,22 @@
 "use client"
 
-import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { AlarmClock, AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, TriangleAlert, type LucideIcon } from "lucide-react"
+import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleCheck, CircleDashed, Clock, History as HistoryIcon, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
-import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
+import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
+import { ink } from "@/lib/ui-ink"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
 import { CompanionGlyphs, CompanionOpener, useFactoryAgents } from "@/components/tide/companion-opener"
 import type { TeamsAnswer } from "@/components/tide/team-badge"
 import { TeamStart, TEAM_START_CSS } from "@/components/tide/team-start"
 import { useSessionMissions } from "@/components/tide/mission-badge"
 import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
+import { PopMenu } from "@/components/tide/pop-menu"
+import { paneListBehind, type HostedDraft } from "@/lib/tide-drafts"
 import { EMPTY_VIEW, readCockpitTab, readInspectorView, writeCockpitTab, writeInspectorView, type CockpitTab, type InspectorView } from "@/lib/tide-view-url"
 
 /**
@@ -44,6 +47,13 @@ const TIDE_PAGE_CSS = `
 .tide-head__name { font-family: monospace; font-size: 14px; font-weight: 700; }
 .tide-head__spacer { flex: 1; }
 .tide-head__ts { font-family: monospace; font-size: 11px; color: #959595; }
+.tide-status__button { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 6px; border: 0; border-radius: 6px; color: #959595; font: inherit; cursor: pointer; white-space: nowrap; }
+.tide-status__button[aria-expanded="true"] { color: #d4a843; }
+.tide-status__button:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
+.tide-status__age { color: #d0d0d0; }
+.tide-status { display: flex; flex-direction: column; gap: 8px; padding: 2px; font-family: system-ui, sans-serif; font-size: 12.5px; line-height: 1.45; color: #d0d0d0; white-space: normal; }
+.tide-status__line { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: start; }
+.tide-status__line > svg { margin-top: 2px; color: #959595; }
 .tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid #404040; color: #d0d0d0; border-radius: 8px; cursor: pointer; }
 .tide-head__refresh:disabled { cursor: default; }
 .tide-panel-fault { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0 16px; padding: 14px 16px; border: 1px solid #5a1a1a; border-radius: 10px; background: #221515; color: #f0d8d4; font-size: 13px; line-height: 1.55; }
@@ -63,15 +73,18 @@ const TIDE_PAGE_CSS = `
 .tide-tab[aria-selected="true"] { color: #d4a843; border-bottom-color: #d4a843; }
 .tide-tab__count { font-family: monospace; font-size: 11px; color: #959595; }
 .tide-tab__armed { display: inline-flex; align-items: center; gap: 3px; font-family: monospace; font-size: 11px; color: #d4a843; }
+.tide-tab__became { display: inline-flex; align-items: center; gap: 3px; font-family: monospace; font-size: 11px; color: #6cc28a; }
 
 .tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
 .tide-fault { margin: 8px 24px; padding: 8px 12px; border-radius: 8px; font-family: monospace; font-size: 12px; }
 
-.tide-summary { padding: 12px 24px; border-bottom: 1px solid #1a1a1a; }
 .tide-summary__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tide-summary__bar { height: 6px; border-radius: 3px; flex-shrink: 0; }
 
 .tide-chiprail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+/* The domain counts, at the right end of the chip row. */
+.tide-chiprail__summary { margin-left: auto; padding-left: 8px; min-width: 0; flex: 0 1 auto; }
+.tide-find__summary { display: none; }
 
 .tide-chip { flex: 0 0 auto; display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-family: monospace; font-size: 11px; white-space: nowrap; }
 
@@ -92,10 +105,17 @@ const TIDE_PAGE_CSS = `
 .tide-find__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .tide-find__input:focus { outline: none; border-color: #d4a84360; background: #1a1a1a; }
 .tide-find__clear {
-  flex-shrink: 0; background: #1a1a1a; border: 1px solid #333; color: #959595;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+  background: #1a1a1a; border: 1px solid #333; color: #959595;
   border-radius: 999px; padding: 5px 12px; cursor: pointer;
   font-family: monospace; font-size: 11px; white-space: nowrap;
 }
+.tide-find__today {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; border: 1px solid #2a2a2a; border-radius: 8px; color: #d0d0d0;
+}
+.tide-find__today[aria-pressed="true"] { color: #d4a843; border-color: #d4a84380; }
+.tide-find__today:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
 
 .tide-herdr { margin-top: 24px; }
 .tide-herdr__head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid #1a1a1a; }
@@ -149,7 +169,6 @@ const TIDE_PAGE_CSS = `
   .tide-banner { margin: 10px 12px; }
   .tide-fault { margin: 6px 12px; }
 
-  .tide-summary { padding: 8px 12px; }
   .tide-summary__row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .tide-summary__row::-webkit-scrollbar { display: none; }
   .tide-summary__bar { height: 4px; }
@@ -165,10 +184,16 @@ const TIDE_PAGE_CSS = `
      full width on its own line and the clear button keeps a 44px target. 16px
      on the input is the iOS rule — anything smaller and Safari zooms the page
      on focus, which on this surface means losing the list you were searching. */
+  /* Line one: FIND at the left, the domain counts at the right. Line two: the
+     field, the match count with its clear, and the today button at the end. */
   .tide-find { flex-wrap: wrap; row-gap: 6px; margin-bottom: 10px; }
-  .tide-find__input { flex: 1 1 100%; order: 2; min-height: 44px; font-size: 16px; }
   .tide-find__label { order: 1; }
-  .tide-find__clear { order: 3; min-height: 44px; margin-left: auto; }
+  .tide-find__input { flex: 1 1 0; order: 3; min-height: 44px; font-size: 16px; }
+  .tide-find__clear { order: 3; min-height: 44px; padding: 0 10px; }
+  .tide-find__today { order: 3; width: 44px; height: 44px; }
+  .tide-chiprail__summary { display: none; }
+  .tide-find__summary { display: block; order: 1; flex: 0 1 auto; min-width: 0; margin-left: auto; }
+  .tide-find::after { content: ""; order: 2; flex: 0 0 100%; height: 0; }
 
   .tide-herdr { margin-top: 16px; }
   .tide-herdr__head { margin-bottom: 8px; padding-top: 10px; flex-wrap: wrap; row-gap: 2px; }
@@ -319,6 +344,8 @@ type TideFetchResult<T> =
 const TIDE_FETCH_TIMEOUT_MS = 25_000
 /** The pane list is read again this often while the page is in view (jgwill/Miadi#1031). */
 const LIVE_CONTEXT_MS = 30_000
+/** While the list is behind a draft that launches or just became a session (jgwill/Miadi#1082). */
+const SOON_MS = 5_000
 
 /** The gateway statuses: the server behind the cockpit did not answer, whatever the route. */
 const GATEWAY_STATUS: Record<number, string> = { 502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout" }
@@ -417,6 +444,74 @@ function readTerminalsMeta(h: Headers, rows: number): TerminalsMeta | null {
   }
 }
 
+/**
+ * The header's clock, and the status behind it. The cached-inventory notice was a
+ * three-line banner over the list on every arrival, saying what a person rarely
+ * needs first. The clock now carries it: a History glyph while the tmux list is
+ * a cached read (its age beside it once that is ten minutes or more), and a tap
+ * opens what the banner said, one fact per line. A cache is still never silent:
+ * the glyph is there whenever the list is not fresh.
+ */
+function StatusClock({ snapshotAt, meta, health }: { snapshotAt: string; meta: TerminalsMeta | null; health: HealthData | null }) {
+  const cached = meta?.freshness === "stale"
+  const old = cached && meta.ageMs >= 10 * 60_000
+  const Glyph = cached ? HistoryIcon : Clock
+  const said = cached
+    ? `tmux list cached, collected ${ageWords(meta.ageMs)}: open the cockpit's status`
+    : "Open the cockpit's status"
+  return (
+    <PopMenu
+      buttonClassName="tide-status__button miadi-press"
+      title={said}
+      ariaLabel={said}
+      align="end"
+      label={
+        <>
+          <Glyph size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: cached ? "#d0d0d0" : "#959595" }} />
+          {new Date(snapshotAt).toLocaleTimeString()}
+          {old && <span className="tide-status__age">{ageWords(meta.ageMs)}</span>}
+        </>
+      }
+    >
+      {() => (
+        <div className="tide-status">
+          <div className="tide-status__line">
+            <Clock size={14} strokeWidth={1.9} aria-hidden />
+            <span>Context read at {new Date(snapshotAt).toLocaleTimeString()}</span>
+          </div>
+          {meta && (
+            <div className="tide-status__line">
+              <Rows3 size={14} strokeWidth={1.9} aria-hidden />
+              <span>
+                tmux list: {meta.panes} pane{meta.panes === 1 ? "" : "s"}, collected {ageWords(meta.ageMs)}
+                {meta.collectionMs !== null ? ` in ${(meta.collectionMs / 1000).toFixed(0)} s` : ""}
+              </span>
+            </div>
+          )}
+          {cached && (
+            <div className="tide-status__line">
+              <HistoryIcon size={14} strokeWidth={1.9} aria-hidden />
+              <span>
+                A cached copy. Every claim about a pane, &ldquo;not here&rdquo; included, is as old as it. A newer read
+                runs behind the page; reload to pick it up.
+              </span>
+            </div>
+          )}
+          {health?.transport && (
+            <div className="tide-status__line">
+              <Radio size={14} strokeWidth={1.9} aria-hidden />
+              <span>
+                {health.transport.effective === "socket" ? "tide daemon on its socket" : "tide CLI fallback"}
+                {health.daemon?.error ? `: ${health.daemon.error}` : ""}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+    </PopMenu>
+  )
+}
+
 /** "just now" / "4m ago" — an age a person reads, not a millisecond count. */
 function ageWords(ms: number): string {
   if (ms < 45_000) return "just now"
@@ -472,6 +567,8 @@ interface HealthData {
     socketAvailable: boolean
   }
   daemon: { pinged: boolean; ok: boolean; error: string | null }
+  /** Whose tmux server, on which host: the session address's other two parts. Absent from older servers. */
+  origin?: { account: string; host: string } | null
   timestamp: string
 }
 
@@ -514,6 +611,8 @@ function TransportBadge({ health }: { health: HealthData | null }) {
   )
 }
 
+const PAGE_GROUND = "#0e0e0e"
+
 function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
   const entries = Object.entries(summary ?? {}).sort((a, b) => b[1] - a[1])
   const total = entries.reduce((s, [, n]) => s + n, 0)
@@ -527,14 +626,16 @@ function DomainSummaryBar({ summary }: { summary: Record<string, number> }) {
                 and without touching the desktop reading: at any width past
                 ~730px the pixel term always wins, so the 160px scale is
                 unchanged there. */}
+            {/* Through ink(): a domain colour is data and must still read on the page's ground.
+                "unknown" is a muted solid grey, never an opacity, which halves contrast. */}
             <div
               className="tide-summary__bar"
               style={{
                 width: `min(${Math.max(24, (count / total) * 160)}px, 22vw)`,
-                background: color, opacity: id === "unknown" ? 0.3 : 1,
+                background: id === "unknown" ? "#5c5c5c" : ink(color, PAGE_GROUND, 3),
               }}
             />
-            <span style={{ fontFamily: "monospace", fontSize: 11, color, whiteSpace: "nowrap" }}>
+            <span style={{ fontFamily: "monospace", fontSize: 11, color: id === "unknown" ? "#959595" : ink(color, PAGE_GROUND), whiteSpace: "nowrap" }}>
               {id} <span style={{ color: "#959595" }}>{count}</span>
             </span>
           </div>
@@ -605,15 +706,23 @@ function useVisibleViewport(active: boolean) {
       if (!touch.matches || !(el instanceof HTMLElement) || !el.closest(".tide-detail, .tide-inspector")) return false
       return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit"].includes(el.type))
     }
+    // The visual viewport's height last seen with nothing focused, at this width: the keyboard is
+    // down when a focused field's viewport is back to it (iOS's key that puts the keyboard away
+    // keeps the field focused, and the composer's row stayed hidden, Guillaume 2026-11-22).
+    let baseline: { width: number; height: number } | null = null
     let frame = 0
     const apply = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
+        const typing = typingNow()
+        if (baseline && baseline.width !== window.innerWidth) baseline = null
+        if (!typing) baseline = { width: window.innerWidth, height: vv.height }
         const room = chromeRoom({
           innerHeight: window.innerHeight,
           screenHeight: window.screen.height,
           vvHeight: vv.height,
-          typing: typingNow(),
+          vvBaseline: baseline?.height,
+          typing,
           ios,
           standalone,
         })
@@ -724,11 +833,26 @@ export default function TideLivePage() {
   const [draftCount, setDraftCount] = useState<number | null>(null)
   // Drafts armed to send at a moment. With the card behind a tab, the tab has to say so.
   const [draftsArmed, setDraftsArmed] = useState(0)
+  // Drafts that became their session while the cockpit watched (jgwill/Miadi#1080): the tab says so from any tab.
+  const [becameSessions, setBecameSessions] = useState<string[]>([])
+  const draftsBecame = becameSessions.length
   const onDraftCount = useCallback((count: number, armed: number) => {
     setDraftCount(count)
     setDraftsArmed(armed)
   }, [])
   const [draftsReload, setDraftsReload] = useState(0)
+  // Which tmux session holds which draft (the Drafts tab's listing), so a pane card can say so,
+  // and the draft a card asked to see there (Episode 548: from the draft to its pane and back).
+  const [draftHosts, setDraftHosts] = useState<Record<string, HostedDraft[]>>({})
+  // Which session each recent draft became (tide.draft.started, jgwill/Miadi#1080), so the card of
+  // that session leads back to the draft. One map for the cards: a session's drafts, then what it came from.
+  const [draftStarts, setDraftStarts] = useState<Record<string, HostedDraft[]>>({})
+  const sessionDrafts = useMemo(() => {
+    const out: Record<string, HostedDraft[]> = { ...draftHosts }
+    for (const [session, list] of Object.entries(draftStarts)) out[session] = [...(out[session] ?? []), ...list]
+    return out
+  }, [draftHosts, draftStarts])
+  const [draftFocus, setDraftFocus] = useState<{ id: string; n: number } | null>(null)
   // Each tab keeps where it was: a short tab shrinks the page, and the list would lose its place.
   const tabScroll = useRef<Partial<Record<CockpitTab, number>>>({})
   const chooseTab = useCallback((next: CockpitTab) => {
@@ -1013,15 +1137,8 @@ export default function TideLivePage() {
     return () => watch.disconnect()
   }, [])
 
-  // One read at a time: the live refresh below skips a turn while a read is still out.
-  const contextInFlight = useRef(false)
-  const loadContext = useCallback(async (quiet = false) => {
-    if (quiet && contextInFlight.current) return
-    contextInFlight.current = true
-    if (!quiet) {
-      setLoading(true)
-      setError(null)
-    }
+  // Health, herdr, the live terminal inventory and the teams: read beside the pane list, never awaited.
+  const loadRest = useCallback(() => {
     // Health and context refresh together: the operator always sees which
     // transport served this snapshot. Health never blocks the context view.
     tideFetch<HealthData>("/api/tide/health").then(r => {
@@ -1070,6 +1187,18 @@ export default function TideLivePage() {
       }
     })
     loadTeams()
+  }, [loadTeams])
+
+  // One read at a time: the live refresh below skips a turn while a read is still out.
+  const contextInFlight = useRef(false)
+  const loadContext = useCallback(async (quiet = false, panesOnly = false) => {
+    if (quiet && contextInFlight.current) return
+    contextInFlight.current = true
+    if (!quiet) {
+      setLoading(true)
+      setError(null)
+    }
+    if (!panesOnly) loadRest()
     const r = await tideFetch<ContextSnapshot>("/api/tide/context")
     if (r.ok && isContextSnapshot(r.data)) {
       setSnapshots(prev => ({ current: r.data, previous: prev.current }))
@@ -1081,7 +1210,7 @@ export default function TideLivePage() {
     }
     contextInFlight.current = false
     setLoading(false)
-  }, [loadTeams])
+  }, [loadRest])
 
   useEffect(() => { loadContext() }, [loadContext])
 
@@ -1105,6 +1234,55 @@ export default function TideLivePage() {
   // Titles are grafted AFTER drift is computed: drift compares cwd/domain/pid,
   // and a pane that merely learned its own name has not moved.
   const driftPanes = withPaneTitles(panesWithDrift(snapshot, previousSnapshot), terminals)
+
+  /** From a draft to the pane whose prompt holds it: the Panes tab, that pane open, its card in view. */
+  const openDraftPane = (session: string): boolean => {
+    const inSession = driftPanes.filter(p => p.session_name === session)
+    const pane = inSession.find(p => p.is_active) ?? inSession[0]
+    if (!pane) {
+      // A session seconds old may not be in the list read so far: read it again now.
+      void loadContext(true, true)
+      return false
+    }
+    chooseTab("panes")
+    setQuery("")
+    setSelected({ kind: "tmux", pane })
+    // After the tab has put back its own scroll.
+    window.setTimeout(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      document.querySelector(`.tide-card[data-pane="${CSS.escape(pane.tmux_pane)}"]`)
+        ?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+    }, 60)
+    return true
+  }
+  /** From a pane to the draft its prompt holds: the Drafts tab, that draft unfolded and in view. */
+  const openDraft = (id: string) => {
+    chooseTab("drafts")
+    setDraftFocus(prev => ({ id, n: (prev?.n ?? 0) + 1 }))
+    // On a phone or in full screen the pane's sheet covers the tab: it closes, as for a new session.
+    if (paneView.current.full || window.matchMedia("(max-width: 760px)").matches) setSelected(null)
+  }
+
+  // A draft launching, or a session a draft just became that the list does not hold yet: the list is
+  // read every SOON_MS instead of LIVE_CONTEXT_MS, and at once when a draft becomes its session (#1082).
+  const listedSessions = new Set(driftPanes.map(p => p.session_name).filter((s): s is string => Boolean(s)))
+  const behind = paneListBehind(draftHosts, becameSessions, listedSessions)
+  // The pane list alone: health, herdr and the slow terminal inventory keep their 30 s, so they never stack.
+  useEffect(() => {
+    if (!behind) return
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void loadContext(true, true) }, SOON_MS)
+    return () => clearInterval(timer)
+  }, [behind, loadContext])
+  useEffect(() => {
+    if (draftsBecame > 0) void loadContext(true, true)
+  }, [draftsBecame, loadContext])
+
+  // Panes per domain, counted from the list itself so it agrees with the tab and the group headings.
+  const paneCounts = driftPanes.reduce<Record<string, number>>((counts, t) => {
+    const id = t.domain_id ?? "unknown"
+    counts[id] = (counts[id] ?? 0) + 1
+    return counts
+  }, {})
 
   // What the operator typed into the find box, normalised once for both lists.
   const needle = query.trim().toLowerCase()
@@ -1131,7 +1309,7 @@ export default function TideLivePage() {
     // so what remains is always "these panes, in these domains".
     .map(([id, panes]): [string, PaneData[]] => [
       id,
-      needle ? panes.filter(p => paneSearchText(p).includes(needle)) : panes,
+      needle ? panes.filter(p => paneSearchText(p, teams?.sessions[p.session_name ?? ""]).includes(needle)) : panes,
     ])
     .filter(([, panes]) => panes.length > 0)
 
@@ -1219,6 +1397,12 @@ export default function TideLivePage() {
                     {draftsArmed}
                   </span>
                 )}
+                {id === "drafts" && draftsBecame > 0 && (
+                  <span className="tide-tab__became" title={`${draftsBecame} became ${draftsBecame === 1 ? "its session" : "their sessions"} just now`} aria-label={`${draftsBecame} became ${draftsBecame === 1 ? "a session" : "sessions"} just now`}>
+                    <CircleCheck size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                    {draftsBecame}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -1227,7 +1411,7 @@ export default function TideLivePage() {
         <TransportBadge health={health} />
         {snapshot && (
           <span className="tide-head__ts">
-            {new Date(snapshot.timestamp).toLocaleTimeString()}
+            <StatusClock snapshotAt={snapshot.timestamp} meta={terminalsMeta} health={health} />
           </span>
         )}
         <button
@@ -1287,42 +1471,6 @@ export default function TideLivePage() {
         </div>
       ))}
 
-      {/* THE THIRD STATE. `terminalsFault` covers "unavailable" in red above and
-          a fresh inventory needs no notice, but a CACHED one does: every claim
-          the cockpit makes about a tmux pane — including "that pane is not
-          here" — is only as current as this snapshot. Saying the age is what
-          keeps a cache from becoming the quiet lie the 500 already was. */}
-      {terminalsMeta?.freshness === "stale" && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="tide-fault"
-          style={{ background: "#141a20", border: "1px solid #24384a", color: "#8fb0c8" }}
-        >
-          tmux inventory is cached — {terminalsMeta.panes} pane
-          {terminalsMeta.panes === 1 ? "" : "s"}, collected {ageWords(terminalsMeta.ageMs)}
-          {terminalsMeta.collectionMs !== null
-            ? ` (it took ${(terminalsMeta.collectionMs / 1000).toFixed(0)}s)`
-            : ""}
-          . A refresh is running behind this page; reload to pick it up.
-        </div>
-      )}
-
-      {/* Domain summary bar */}
-      {/* Counted from the panes the list shows, so it agrees with the tab and the group headings.
-          `domain_summary` also counts desktop windows, which nothing here lists. */}
-      {snapshot && tab === "panes" && (
-        <div className="tide-summary">
-          <DomainSummaryBar
-            summary={driftPanes.reduce<Record<string, number>>((counts, t) => {
-              const id = t.domain_id ?? "unknown"
-              counts[id] = (counts[id] ?? 0) + 1
-              return counts
-            }, {})}
-          />
-        </div>
-      )}
-
       {/* Layout comes from CSS custom properties rather than a literal
           `gridTemplateColumns`, so the 760px block can collapse to one column
           without an inline style to out-shout. */}
@@ -1340,7 +1488,16 @@ export default function TideLivePage() {
         <div className="tide-list">
 
           {/* Sessions being prepared, and the author's way to withdraw one (jgwill/Miadi#691). */}
-          <DraftsCard active={tab === "drafts"} reload={draftsReload} onCount={onDraftCount} />
+          <DraftsCard
+            active={tab === "drafts"}
+            reload={draftsReload}
+            onCount={onDraftCount}
+            onHosts={setDraftHosts}
+            onStarts={setDraftStarts}
+            onBecame={setBecameSessions}
+            onOpenPane={openDraftPane}
+            focus={draftFocus}
+          />
 
           {/* A session on a team, started from here (jgwill/Miadi#936). */}
           <TeamStart active={tab === "new"} team={newTeam} onTeam={setNewTeam} prepared={newPrepared} onPrepared={setNewPrepared} />
@@ -1379,6 +1536,14 @@ export default function TideLivePage() {
                   color: "#959595", border: "1px solid #2a2a2a",
                 }}
               >{showUnknown ? "hide" : "show"} unknown</button>
+              {/* The domain counts sit in the room the chips leave on their
+                  right, instead of a line of their own above them. Counted from
+                  the panes the list shows, so they agree with the tab and the
+                  group headings; `domain_summary` also counts desktop windows,
+                  which nothing here lists. */}
+              <span className="tide-chiprail__summary">
+                <DomainSummaryBar summary={paneCounts} />
+              </span>
             </div>
           )}
 
@@ -1392,6 +1557,11 @@ export default function TideLivePage() {
           {snapshot && (
             <div className="tide-find">
               <label className="tide-find__label" htmlFor="tide-find">find</label>
+              {/* On a phone the chip row scrolls sideways and the counts would
+                  sit past its end, so there they take the free line beside FIND. */}
+              <span className="tide-find__summary">
+                <DomainSummaryBar summary={paneCounts} />
+              </span>
               <input
                 id="tide-find"
                 type="search"
@@ -1412,9 +1582,31 @@ export default function TideLivePage() {
                   {/* The count is the honesty: a filtered list that does not say
                       it is filtered is how a live pane reads as a gone pane. */}
                   {tmuxMatchCount + herdrMatchCount} match
-                  {tmuxMatchCount + herdrMatchCount === 1 ? "" : "es"} · clear ✕
+                  {tmuxMatchCount + herdrMatchCount === 1 ? "" : "es"}
+                  <X size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
                 </button>
               )}
+              {/* Today's sessions in one press: session names carry a yyMMddHHmm
+                  stamp, so today's yyMMdd ("261122") finds every one started today.
+                  Last in the row, so the match count appearing never moves it from
+                  under the finger. A second press clears it. */}
+              {(() => {
+                const today = dayStamp()
+                const on = needle === today
+                return (
+                  <button
+                    type="button"
+                    // No focus after: on a phone that would raise the keyboard over the results it found.
+                    onClick={() => setQuery(on ? "" : today)}
+                    className="miadi-press tide-find__today"
+                    title={on ? `Clear today's sessions (${today})` : `Find today's sessions (${today})`}
+                    aria-label={on ? `Clear today's sessions, ${today}` : `Find today's sessions, ${today}`}
+                    aria-pressed={on}
+                  >
+                    <CalendarDays size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                  </button>
+                )
+              })()}
             </div>
           )}
 
@@ -1591,6 +1783,10 @@ export default function TideLivePage() {
               domainId={id === "unknown" ? null : id}
               panes={panes}
               selectedPane={selected?.kind === "tmux" ? selected.pane.tmux_pane : undefined}
+              origin={health?.origin ?? null}
+              teams={teams}
+              draftHosts={sessionDrafts}
+              onOpenDraft={openDraft}
               onSelect={p =>
                 setSelected(prev =>
                   prev?.kind === "tmux" && prev.pane.tmux_pane === p.tmux_pane
@@ -1656,6 +1852,8 @@ export default function TideLivePage() {
               onToggleList={() => setListCollapsed(v => !v)}
               initialView={linkedView && linkedView.pane === selectedKey ? linkedView.view : null}
               onViewChange={onPaneView}
+              draftHosts={sessionDrafts}
+              onOpenDraft={openDraft}
             />
           </DragSheet>
         )}

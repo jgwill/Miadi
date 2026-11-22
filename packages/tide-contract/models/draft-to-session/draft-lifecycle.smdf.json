@@ -1,0 +1,310 @@
+{
+ "stateMachine": {
+  "settings": {
+   "namespace": "miadi.tide.drafts",
+   "name": "DraftLifecycle",
+   "asynchronous": false,
+   "objects": [
+    {
+     "instance": "draft",
+     "class": "Draft"
+    }
+   ],
+   "notes": "From a line typed at a shell prompt to the session it starts, as tide observes it and the /tide cockpit shows it (jgwill/Miadi#1080). Each event is one tide.draft.* event of @miadi/tide-contract's TIDE_DRAFT_EVENT_CATALOG, named Draft<Name>; each state is one state tide gives a draft (runtime/tide-runtime/tide_runtime/pane_drafts.py), capitalised. packages/tide-contract/test/draft-model.test.ts fails when the catalog, the runtime and this machine stop naming the same things. Episode 548 (miadi-chronicle://548) holds the earlier drawing, diagrams/session-draft.smdf.json, which this one continues beside the code."
+  },
+  "events": [
+   {
+    "name": "Observe",
+    "feeder": "tide drafts observe (the tide daemon, every 20 s, and a hook on the pane)",
+    "events": [
+     {
+      "id": "DraftOpened",
+      "description": "tide.draft.opened: text appeared at a shell prompt."
+     },
+     {
+      "id": "DraftParked",
+      "description": "tide.draft.parked: unchanged for the idle time, or its pane is out of view."
+     },
+     {
+      "id": "DraftResumed",
+      "description": "tide.draft.resumed: the person types again."
+     },
+     {
+      "id": "DraftVersioned",
+      "description": "tide.draft.versioned: a mctgo draft's changed text became a version; the only event carrying the words."
+     },
+     {
+      "id": "DraftSent",
+      "description": "tide.draft.sent: the line ran. tide matches the screen's last commands against the draft: as observed, with the quote closed that tide would close, or with words added at its end on the last command, still naming the same session (ironsilk 0.9.83, draft:d05e3cce0b77)."
+     },
+     {
+      "id": "DraftStarted",
+      "description": "tide.draft.started: the session the sent mctgo draft names runs an agent, found by the draft's planned session id or by its name. Carries session_id and started_session, the tmux session it became."
+     },
+     {
+      "id": "DraftUnstarted",
+      "description": "tide.draft.unstarted: no session started within 600 s of the send."
+     },
+     {
+      "id": "DraftCleared",
+      "description": "tide.draft.cleared: the prompt is empty and no command that ran matches the draft."
+     },
+     {
+      "id": "DraftAbandoned",
+      "description": "tide.draft.abandoned: its pane closed, its agent left, or it duplicated another draft."
+     },
+     {
+      "id": "DraftExpired",
+      "description": "tide.draft.expired: a draft of an earlier tmux server waited 7 days unrestored."
+     },
+     {
+      "id": "DraftDismissed",
+      "description": "tide.draft.dismissed: a line tide typed itself, never a person's draft."
+     },
+     {
+      "id": "DraftDue",
+      "description": "tide.draft.due: a ready draft's moment arrived; tide pressed Enter or held."
+     },
+     {
+      "id": "DraftScheduled",
+      "description": "tide.draft.scheduled: the factory judged a draft flagged judged; a run follows a yes."
+     }
+    ]
+   },
+   {
+    "name": "Restore",
+    "feeder": "tide drafts restore (after the tmux server started again)",
+    "events": [
+     {
+      "id": "DraftRestored",
+      "description": "tide.draft.restored: the restore typed the draft back at its prompt, without Enter."
+     }
+    ]
+   },
+   {
+    "name": "Person",
+    "feeder": "the /tide cockpit (Drafts tab) and the tide drafts CLI",
+    "events": [
+     {
+      "id": "DraftReadied",
+      "description": "tide.draft.readied: the person flagged the text ready, at a time or judged."
+     },
+     {
+      "id": "DraftUnreadied",
+      "description": "tide.draft.unreadied: the flag ended, by the person or because the text changed."
+     },
+     {
+      "id": "DraftRun",
+      "description": "tide.draft.run: Run now, from the cockpit's Play: tide pressed Enter once or held."
+     },
+     {
+      "id": "DraftWithdrawn",
+      "description": "tide.draft.withdrawn: the person decided it will not be sent."
+     },
+     {
+      "id": "DraftReopened",
+      "description": "tide.draft.reopened: a wrong closure undone; the draft is parked again."
+     }
+    ]
+   }
+  ],
+  "state": {
+   "name": "Root",
+   "states": [
+    {
+     "name": "EmptyPrompt",
+     "description": "A shell prompt with nothing typed: no draft yet.",
+     "transitions": [
+      {
+       "event": "DraftOpened",
+       "nextState": "Typing"
+      }
+     ]
+    },
+    {
+     "name": "Preparing",
+     "description": "The draft is at its prompt, unsent: the cockpit lists it under Drafts (components/tide/drafts-card.tsx, Draft) and the card of the session that holds it carries a dashed 'draft' chip (components/tide/pane-card.tsx, DraftChip). Its page /drafts/<id> shows its relations to the people it is shown to.",
+     "transitions": [
+      {
+       "event": "DraftSent",
+       "nextState": "Launching",
+       "condition": "draft.kind == 'mctgo' and draft.target_session",
+       "description": "A mctgo line naming its session: kept for a restore until that session starts (Episode 548 D11)."
+      },
+      {
+       "event": "DraftSent",
+       "nextState": "Sent",
+       "condition": "not (draft.kind == 'mctgo' and draft.target_session)",
+       "description": "Any other line closes on Enter."
+      },
+      {
+       "event": "DraftCleared",
+       "nextState": "Cleared"
+      },
+      {
+       "event": "DraftAbandoned",
+       "nextState": "Abandoned"
+      },
+      {
+       "event": "DraftWithdrawn",
+       "nextState": "Withdrawn"
+      },
+      {
+       "event": "DraftExpired",
+       "nextState": "Expired"
+      },
+      {
+       "event": "DraftDismissed",
+       "nextState": "Dismissed"
+      },
+      {
+       "event": "DraftRestored",
+       "nextState": "Restored"
+      }
+     ],
+     "states": [
+      {
+       "name": "Typing",
+       "description": "The text changed within the idle time and its pane is in view.",
+       "transitions": [
+        {
+         "event": "DraftParked",
+         "nextState": "Parked"
+        },
+        {
+         "event": "DraftReadied",
+         "nextState": "Ready"
+        }
+       ]
+      },
+      {
+       "name": "Parked",
+       "description": "Unchanged for the idle time, or out of view. A mctgo draft's changed text becomes a version here.",
+       "transitions": [
+        {
+         "event": "DraftResumed",
+         "nextState": "Typing"
+        },
+        {
+         "event": "DraftVersioned",
+         "description": "internal: a version, the state stays"
+        },
+        {
+         "event": "DraftReadied",
+         "nextState": "Ready"
+        }
+       ]
+      },
+      {
+       "name": "Restored",
+       "description": "The restore typed it back after the tmux server started again (it passes through restoring while the restore claims it, which no event marks).",
+       "transitions": [
+        {
+         "event": "DraftResumed",
+         "nextState": "Typing"
+        },
+        {
+         "event": "DraftParked",
+         "nextState": "Parked"
+        },
+        {
+         "event": "DraftReadied",
+         "nextState": "Ready"
+        }
+       ]
+      },
+      {
+       "name": "Ready",
+       "description": "Flagged ready, at a moment or judged: consent for this text by its digest. Enter is pressed by tide (due, run), and the observation that follows records the send.",
+       "transitions": [
+        {
+         "event": "DraftUnreadied",
+         "nextState": "Typing"
+        },
+        {
+         "event": "DraftDue",
+         "description": "internal: Enter pressed or held, the send is observed next"
+        },
+        {
+         "event": "DraftRun",
+         "description": "internal: Run now"
+        },
+        {
+         "event": "DraftScheduled",
+         "description": "internal: judged; a run follows a yes"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Launching",
+     "description": "Sent: its line ran and the session it names is starting. The cockpit's Drafts tab shows it with a spinning glyph and reads the list every 10 s instead of every 60 s, so the session it becomes appears within moments. The daemon takes its pane snapshot as soon as tmux creates the session and again on the send and on started (ironsilk 0.9.83+), and the cockpit reads its pane list every 5 s while a draft launches (jgwill/Miadi#1082): the new session is listed in about 12 s, not after the daemon's 60 s interval.",
+     "notes": "jgwill/Miadi#1080: before ironsilk 0.9.83 a line finished between two observations (a quote closed, a few words added) was not matched and the draft went to Cleared while its session started: draft:d05e3cce0b77, 2026-11-22, the session this model was made in.",
+     "transitions": [
+      {
+       "event": "DraftStarted",
+       "nextState": "Started"
+      },
+      {
+       "event": "DraftUnstarted",
+       "nextState": "Parked",
+       "description": "no session within 600 s: parked again with its words, restorable"
+      },
+      {
+       "event": "DraftVersioned",
+       "description": "internal: the words that ran are the version"
+      },
+      {
+       "event": "DraftRestored",
+       "description": "internal: typed back after a crash"
+      }
+     ]
+    },
+    {
+     "name": "Started",
+     "kind": "final",
+     "description": "The draft became its session. The cockpit lists it under 'Became sessions, last 24 h' (drafts-card.tsx, Became): its row names the session, opens that session's pane (SquareTerminal) and the draft's page (ArrowUpRight); its unfold leads back to the pane it was drafted in. The card of the session it became carries 'from draft <id>' (pane-card.tsx, DraftChip), which opens the draft in Drafts. /drafts/<id> shows 'The session it became', a link to /tide?mux=tmux&session=<name> for its author.",
+     "notes": "Seen live while the cockpit watched, the row is gold-bordered and says so: the event, not only the record."
+    },
+    {
+     "name": "Closed",
+     "description": "The draft ended without becoming a session. tide keeps it 7 days; `tide drafts reopen <id>` undoes a wrong closure.",
+     "transitions": [
+      {
+       "event": "DraftReopened",
+       "nextState": "Parked",
+       "description": "tide drafts reopen <id>: the closure was wrong; the draft is parked again under its own id."
+      }
+     ],
+     "states": [
+      {
+       "name": "Sent",
+       "description": "A line that starts no session ran (a shell draft). Closed."
+      },
+      {
+       "name": "Cleared",
+       "description": "The prompt is empty and the draft did not run. Closed."
+      },
+      {
+       "name": "Abandoned",
+       "description": "Its pane closed, or its agent left. Closed."
+      },
+      {
+       "name": "Withdrawn",
+       "description": "The person decided it will not be sent. Closed; the same words are not reopened until they change."
+      },
+      {
+       "name": "Expired",
+       "description": "Never restored within 7 days. Closed."
+      },
+      {
+       "name": "Dismissed",
+       "description": "A line tide typed itself. Closed."
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

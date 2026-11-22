@@ -53,9 +53,12 @@ export interface SearchablePane extends PaneNames {
  * habits they already have — pasting a path, typing "%22" off a voice card —
  * and a find box that only matched the new field would break both.
  */
-export function paneSearchText(pane: SearchablePane): string {
+export function paneSearchText(pane: SearchablePane, team?: { id: string; name: string | null } | null): string {
   return [
     pane.tmux_pane,
+    // The session's team, so "t8" or "software development" finds the team's panes.
+    team && team.id !== "unassigned" ? team.id : null,
+    team?.name,
     pane.session_name,
     pane.window_name,
     pane.cwd,
@@ -166,4 +169,15 @@ export function isGroupVisible(groupId: string, state: GroupVisibility): boolean
   if (state.domainFilter && groupId !== state.domainFilter) return false
   if (groupId === "unknown" && !state.showUnknown && !state.needle) return false
   return true
+}
+
+/**
+ * The day as tmux session names spell it: `yyMMdd`, local time ("261122" for
+ * 2026-11-22). Session names carry a `yyMMddHHmm` stamp
+ * (`mctgo-2611220428-t8-…`), so this prefix finds every session started that
+ * day. The cockpit's search puts it in the find field with one press.
+ */
+export function dayStamp(date: Date = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${two(date.getFullYear() % 100)}${two(date.getMonth() + 1)}${two(date.getDate())}`
 }

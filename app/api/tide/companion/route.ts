@@ -2,6 +2,7 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
 import { openCompanion, TideError } from "@miadi/tide"
+import { isSessionModel, SESSION_MODELS } from "@/lib/tide-team-session"
 
 /**
  * Open an episode's companion seat from the cockpit (jgwill/Miadi#714).
@@ -11,6 +12,8 @@ import { openCompanion, TideError } from "@miadi/tide"
  *   seat      companion seat key, default "mia"        optional
  *   archive   the person's word to rename the existing optional, default false
  *             session -arch-<yyMMddHHmm> and open a new one
+ *   model     a model of SESSION_MODELS                 optional, default the launcher's own
+ *   codeMode  start the agent in Code Mode               optional, default false
  *   run       act; without it the answer is the plan    optional, default false
  *
  * The cockpit always asks without `run` first and shows the plan, then sends the
@@ -61,7 +64,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  let body: { episode?: unknown; seat?: unknown; archive?: unknown; run?: unknown }
+  let body: { episode?: unknown; seat?: unknown; archive?: unknown; run?: unknown; model?: unknown; codeMode?: unknown }
   try { body = await req.json() } catch { return NextResponse.json({ error: "invalid JSON" }, { status: 400 }) }
 
   const episode = typeof body.episode === "number" ? String(body.episode) : body.episode
@@ -71,12 +74,19 @@ export async function POST(req: NextRequest) {
   if (body.seat !== undefined && typeof body.seat !== "string") {
     return NextResponse.json({ error: "seat must be a string" }, { status: 400 })
   }
+  // A model of the fixed list the cockpit offers (lib/tide-team-session.ts), or the launcher's own (jgwill/Miadi#1082).
+  const model = body.model === undefined || body.model === null || body.model === "" ? undefined : body.model
+  if (model !== undefined && !isSessionModel(model)) {
+    return NextResponse.json({ error: `model is one of ${SESSION_MODELS.map((m) => m.id).join(", ")}, or absent for the launcher's own` }, { status: 400 })
+  }
 
   try {
     const result = await openCompanion({
       episode: episode.trim(),
       seat: body.seat as string | undefined,
       archive: body.archive === true,
+      model,
+      codeMode: body.codeMode === true,
       run: body.run === true,
     })
     if (result.exitCode === 2 && !result.plan) {

@@ -108,7 +108,7 @@ test("whoever prepared it withdraws it, or an admin it is shown to", () => {
 
 test("the form is filled from a record, and a launcher this host no longer offers becomes the host's first", () => {
   const record = { ...good, id: "0".repeat(32) }
-  assert.deepEqual(rules.startValuesOf(record, LAUNCHES), { team: "T2", typed: "t2-jerry-handle-events", folder: "/srv/miadi/episodes", folderTouched: true, launch: "miadia2", model: "claude-fable-5-2", remote: true, prompt: good.prompt })
+  assert.deepEqual(rules.startValuesOf(record, LAUNCHES), { team: "T2", typed: "t2-jerry-handle-events", folder: "/srv/miadi/episodes", folderTouched: true, launch: "miadia2", model: "claude-fable-5-2", remote: true, codeMode: false, prompt: good.prompt })
   assert.equal(rules.startValuesOf({ ...record, launch: "gone" }, LAUNCHES).launch, "")
   assert.equal(rules.startValuesOf({ ...record, launch: null, model: null, prompt: null }, LAUNCHES).launch, "__shell__")
   assert.equal(rules.startValuesOf({ ...record, model: "x; id" }, LAUNCHES).model, "")

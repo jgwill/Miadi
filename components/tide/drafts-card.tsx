@@ -31,6 +31,7 @@ import {
   ChevronUp,
   CircleCheck,
   CircleDashed,
+  CircleDot,
   CircleEllipsis,
   CircleSlash,
   Copy,
@@ -47,6 +48,8 @@ import {
   Quote,
   Scale,
   ScrollText,
+  SquareTerminal,
+  Terminal,
   ToggleLeft,
   ToggleRight,
   Trash2,
@@ -57,7 +60,8 @@ import {
 } from "lucide-react"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
-import { canFlagReady, canRunNow, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
+import { becameAt, canFlagReady, canRunNow, changedAgo, cockpitSessionHref, draftHostSession, draftsBySession, draftsByStartedSession, nextMoment, windowWords, type DraftCard, type DraftListing, type HostedDraft } from "@/lib/tide-drafts"
+import { readerPath } from "@/lib/tide-draft-readers"
 import type { AuthorRequest, DraftShowing, ImplicationRequest, ReadersSummary } from "@/lib/tide-draft-readers"
 import { preparedHref } from "@/lib/tide-prepared"
 import { copyText } from "@/components/tide/copy-chip"
@@ -98,6 +102,15 @@ export const DRAFTS_CARD_CSS = `
 .tide-draft__facts { font-family: monospace; font-size: 11.5px; color: #959595; overflow-wrap: anywhere; }
 .tide-draft__act { display: flex; flex-direction: column; gap: 8px; padding: 9px 10px 11px; border-top: 1px solid #404040; background: #1c1c1c; }
 .tide-draft__choices { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* A draft that became a session (jgwill/Miadi#1080): one row, the session it started is what it now is. */
+.tide-drafts__section-head { display: flex; align-items: center; gap: 7px; min-height: 30px; margin-top: 6px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #959595; }
+/* It became its session while the cockpit watched: the live colour, until the row is unfolded. */
+.tide-draft[data-fresh="true"]:not([data-open="true"]) { border-color: #6cc28a; }
+.tide-draft__became { flex: 0 0 auto; font-size: 11.5px; color: #959595; }
+/* Under the row, its action in the row's action column: 3px from the right edge. */
+.tide-draft__event { padding: 0 3px 6px 10px; }
+.tide-draft__fact.tide-draft__fact-action { display: flex; align-items: center; gap: 8px; }
+.tide-draft__fact.tide-draft__fact-action > span { flex: 1 1 auto; min-width: 0; }
 .tide-draft__fact { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: start; font-size: 12.5px; line-height: 1.45; color: #d0d0d0; }
 .tide-draft__fact > svg { margin-top: 1px; color: #959595; }
 .tide-draft__fact[data-warn="true"], .tide-draft__fact[data-warn="true"] > svg { color: #ff7b72; }
@@ -150,6 +163,10 @@ a.tide-draft__chip:hover { border-color: #d4a843; }
   .tide-draft__time, .tide-draft__reason, .tide-draft__select { font-size: 16px; }
   /* Two drafts of one name: on a phone the id takes the age's place, and the age is in the unfold. */
   .tide-draft__id + .tide-draft__when { display: none; }
+  /* Up to four 34px actions left the name a 100px column on a phone: the name takes the
+     first line whole, the actions line up at the right under it. */
+  .tide-draft__row { flex-wrap: wrap; row-gap: 2px; justify-content: flex-end; }
+  .tide-draft__open { flex: 1 1 100%; }
 }
 `
 
@@ -157,7 +174,11 @@ a.tide-draft__chip:hover { border-color: #d4a843; }
 const STATE_GLYPH: Record<string, { icon: LucideIcon; color: string }> = {
   // Parked, typing or restored: a draft awaiting a decision, the signature's CircleDashed.
   ready: { icon: AlarmClock, color: "#d4a843" },
+  // Sent, its session not running yet (Episode 548 D11): working.
+  launching: { icon: LoaderCircle, color: "#d0d0d0" },
   sent: { icon: CircleCheck, color: "#d0d0d0" },
+  // Its session runs an agent: the draft is complete, it became that session (jgwill/Miadi#1080).
+  started: { icon: CircleCheck, color: "#d0d0d0" },
   withdrawn: { icon: Ban, color: "#959595" },
 }
 const stateGlyph = (state: string) => STATE_GLYPH[state] ?? { icon: CircleDashed, color: "#959595" }
@@ -239,6 +260,8 @@ function Draft({
   canRead,
   readers,
   onChanged,
+  onOpenPane,
+  focus,
 }: {
   card: DraftCard
   /** Another draft has the same name, so this row needs its id to be told apart. */
@@ -251,9 +274,22 @@ function Draft({
   /** Its author's alone: how many people this draft is shown to and how many of their questions wait. */
   readers?: ReadersSummary
   onChanged: (id: string, notice: string, gone: boolean) => void
+  /** Show the pane that holds the draft in the cockpit; false when the cockpit's list has no such session. */
+  onOpenPane?: (session: string) => boolean
+  /** Set when a pane card sent the person here: each new value unfolds this draft and brings it into view. */
+  focus?: number
 }) {
   const [mode, setMode] = useState<Mode>(null)
   const [open, setOpen] = useState(false)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const host = draftHostSession(card)
+  useEffect(() => {
+    if (!focus) return
+    setOpen(true)
+    // globalThis: this component names its moment window `window`.
+    const reduce = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches
+    rowRef.current?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+  }, [focus])
   const [reason, setReason] = useState("")
   const [time, setTime] = useState("")
   const [busy, setBusy] = useState(false)
@@ -317,7 +353,7 @@ function Draft({
   const glyph = stateGlyph(card.state)
   const Glyph = glyph.icon
   return (
-    <div className="tide-draft miadi-row" data-draft={card.id} data-open={open ? "true" : undefined} data-acting={mode ? "true" : undefined}>
+    <div ref={rowRef} className="tide-draft miadi-row" data-draft={card.id} data-open={open ? "true" : undefined} data-acting={mode ? "true" : undefined}>
       <div className="tide-draft__row">
         <button
           type="button"
@@ -328,7 +364,7 @@ function Draft({
           title={name}
           onClick={() => setOpen((v) => !v)}
         >
-          <Glyph {...ICON} color={glyph.color} />
+          <Glyph {...ICON} color={glyph.color} className={card.state === "launching" ? "tide-drafts__spin" : undefined} />
           {readers && readers.asks > 0 ? (
             <span className="tide-draft__mark" data-asks="true" title={`${readers.asks} ${readers.asks === 1 ? "question waits" : "questions wait"} for your decision`}>
               <MessageCircleQuestion size={15} strokeWidth={1.9} aria-hidden="true" style={{ flex: "0 0 auto" }} />
@@ -348,6 +384,22 @@ function Draft({
           </span>
           {open ? <ChevronUp {...ICON} className="tide-draft__chevron" /> : <ChevronDown {...ICON} className="tide-draft__chevron" />}
         </button>
+        {/* The way to the pane whose prompt holds the draft, where the cockpit reads and
+            steers it. Its author's alone: no one else is told which pane it is. */}
+        {host && onOpenPane && (
+          <button
+            type="button"
+            className="tide-drafts__icon miadi-press"
+            aria-label={`Open the pane that holds draft ${short}, in session ${host}`}
+            title={`Open its pane in the cockpit: ${host}`}
+            onClick={() => {
+              setError(null)
+              if (!onOpenPane(host)) setError(`${host} is not in the pane list read so far. It is being read again: press once more in a few seconds, unless the session has closed.`)
+            }}
+          >
+            <SquareTerminal {...ICON} />
+          </button>
+        )}
         {canRun && canRunNow(card) && (
           <button
             type="button"
@@ -1036,13 +1088,182 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
   )
 }
 
-export function DraftsCard({ active = true, reload = 0, onCount }: { active?: boolean; /** Each new value reads the drafts again: the header's refresh. */ reload?: number; onCount?: (count: number, armed: number) => void }) {
+/** How long a draft that became its session while the cockpit watched is shown as that event. */
+const FRESH_MS = 10 * 60 * 1000
+
+/** "12:03" in the reader's clock, from an ISO time; "" when it does not parse. */
+function clockWords(iso: string | null): string {
+  const at = iso ? new Date(iso) : null
+  return at && Number.isFinite(at.getTime()) ? at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+}
+
+/**
+ * A draft that became a session (`tide.draft.started`, jgwill/Miadi#1080): the row says which
+ * session it is now, leads to that session's pane in the cockpit, and to the draft's own page.
+ * Its unfold says when it was sent and started, and leads back to the pane it was drafted in.
+ */
+function Became({
+  card,
+  fresh,
+  canRead,
+  onOpenPane,
+  focus,
+}: {
+  card: DraftCard
+  /** It became its session while this cockpit watched: the event, not only the record. */
+  fresh: boolean
+  /** The author, whose preview /drafts/<id> is. */
+  canRead: boolean
+  onOpenPane?: (session: string) => boolean
+  focus?: number
+}) {
+  const [open, setOpen] = useState(false)
+  // The session a press could not find in the cockpit's pane list: its address opens it once the list is read.
+  const [missing, setMissing] = useState<string | null>(null)
+  const rowRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!focus) return
+    setOpen(true)
+    const reduce = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches
+    rowRef.current?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+  }, [focus])
+  const short = card.id.slice(0, 8)
+  const session = card.started_session
+  const host = draftHostSession(card)
+  const when = changedAgo(becameAt(card))
+  const started = clockWords(card.started_at)
+  const glyph = stateGlyph("started")
+  const Glyph = glyph.icon
+  const openPane = (name: string) => setMissing(onOpenPane?.(name) ? null : name)
+  // Not in the list read so far: the list may still be loading, or the session closed.
+  const notice = missing && (
+    <div className="tide-draft__fact tide-draft__fact-action tide-draft__event" data-warn="true" role="alert">
+      <TriangleAlert {...ICON} />
+      <span>
+        <span className="tide-draft__mono">{missing}</span> is not in the pane list read so far. Its address opens it once the list is read, unless it has closed.
+      </span>
+      <a className="tide-drafts__icon miadi-press" href={cockpitSessionHref(missing)} aria-label={`Open ${missing} by its address in the cockpit`} title={`Open ${missing} by its address`}>
+        <SquareTerminal {...ICON} />
+      </a>
+    </div>
+  )
+  return (
+    <div ref={rowRef} className="tide-draft miadi-row" data-draft={card.id} data-became="true" data-fresh={fresh ? "true" : undefined} data-open={open ? "true" : undefined}>
+      <div className="tide-draft__row">
+        <button
+          type="button"
+          className="tide-draft__open miadi-press"
+          aria-expanded={open}
+          aria-controls={open ? `draft-unfold-${card.id}` : undefined}
+          aria-label={`Draft ${short} became session ${session ?? card.target_session ?? ""} ${when}: ${open ? "close its details" : "open its details"}`}
+          title={`Draft ${card.id} became ${session ?? card.target_session ?? "its session"}`}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <Glyph {...ICON} color={glyph.color} />
+          {card.team && <span className="tide-draft__team">{card.team}</span>}
+          <span className="tide-draft__name">{session ?? card.target_session ?? "a session not named"}</span>
+          <span className="tide-draft__when" title={started ? `started ${started}` : undefined}>{when}</span>
+          {open ? <ChevronUp {...ICON} className="tide-draft__chevron" /> : <ChevronDown {...ICON} className="tide-draft__chevron" />}
+        </button>
+        {session && onOpenPane && (
+          <button
+            type="button"
+            className="tide-drafts__icon miadi-press"
+            aria-label={`Open session ${session}, which draft ${short} became, in the cockpit`}
+            title={`Open the session it became: ${session}`}
+            onClick={() => openPane(session)}
+          >
+            <SquareTerminal {...ICON} />
+          </button>
+        )}
+        {canRead && (
+          <a
+            className="tide-drafts__icon miadi-press"
+            href={readerPath(card.id)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open the page of draft ${short}, as a reader it is shown to sees it`}
+            title="The draft's page: what a reader sees, with the session it became"
+          >
+            <ArrowUpRight {...ICON} />
+          </a>
+        )}
+      </div>
+      {fresh && (
+        <div className="tide-draft__fact tide-draft__event" role="status">
+          <CircleDot {...ICON} color="#6cc28a" />
+          <span>Sent while you watched: its session runs an agent.</span>
+        </div>
+      )}
+      {open && (
+        <div className="tide-draft__unfold" id={`draft-unfold-${card.id}`}>
+          <div className="tide-draft__facts miadi-facts">
+            <span>draft {short}</span>
+            {card.version > 0 && <span>v{card.version}</span>}
+            {card.sent_at && <span>sent {clockWords(card.sent_at)}</span>}
+            {card.started_at && <span>started {clockWords(card.started_at)}</span>}
+            {card.session_short && <span title={card.session_id ?? undefined}>agent {card.session_short}</span>}
+          </div>
+          {host && onOpenPane && (
+            <div className="tide-draft__fact tide-draft__fact-action">
+              <Terminal {...ICON} />
+              <span>
+                Drafted in <span className="tide-draft__mono">{host}</span>
+              </span>
+              <button
+                type="button"
+                className="tide-drafts__icon miadi-press"
+                aria-label={`Open the pane draft ${short} was written in: ${host}`}
+                title={`Open the pane it was drafted in: ${host}`}
+                onClick={() => openPane(host)}
+              >
+                <SquareTerminal {...ICON} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {notice}
+    </div>
+  )
+}
+
+export function DraftsCard({
+  active = true,
+  reload = 0,
+  onCount,
+  onHosts,
+  onStarts,
+  onBecame,
+  onOpenPane,
+  focus,
+}: {
+  active?: boolean
+  /** Each new value reads the drafts again: the header's refresh. */
+  reload?: number
+  onCount?: (count: number, armed: number) => void
+  /** The listed drafts by the tmux session that holds them, so each pane card can say it holds one. */
+  onHosts?: (hosts: Record<string, HostedDraft[]>) => void
+  /** The drafts that became each session, so the card of a session a draft started leads back to it. */
+  onStarts?: (starts: Record<string, HostedDraft[]>) => void
+  /** The sessions drafts became while the cockpit watched, in the last FRESH_MS: the tab counts them, the page waits for them. */
+  onBecame?: (sessions: string[]) => void
+  /** Show a session's pane in the cockpit; false when the list has no such session. */
+  onOpenPane?: (session: string) => boolean
+  /** The draft a pane card asked to see, and a counter so the same draft can be asked again. */
+  focus?: { id: string; n: number } | null
+}) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shell, setShell] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [views, setViews] = useState<ReadonlyMap<string, ReferenceView>>(() => new Map())
+  // The drafts that became a session while this cockpit was open, with when it was seen, and the
+  // ones listed open last time. The event shows for FRESH_MS, then the row is a record like the others.
+  const [fresh, setFresh] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const [clock, setClock] = useState(() => Date.now())
+  const lastOpen = useRef<string[]>([])
   // Each address is asked once; one that resolves to nothing stays a plain chip.
   const asked = useRef(new Set<string>())
 
@@ -1055,7 +1276,22 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
         setError(body?.error || body?.message || `drafts answered ${res.status}`)
         return
       }
-      setAnswer(body as Answer)
+      const next = body as Answer
+      // A draft this cockpit listed as being prepared, now listed as became: tide.draft.started
+      // arrived while the person watched. Its row says so until the page is left.
+      const preparing = new Set(lastOpen.current)
+      // Only one that started within FRESH_MS: a tab hidden while it started reads it later, not "while you watched".
+      const now = Date.now()
+      const arrived = (next.became ?? [])
+        .filter((d) => preparing.has(d.id) && now - Date.parse(becameAt(d)) < FRESH_MS)
+        .map((d) => d.id)
+      if (arrived.length) {
+        const at = now
+        setFresh((prev) => new Map([...prev, ...arrived.map((id) => [id, at] as const)]))
+        setClock(at)
+      }
+      lastOpen.current = next.drafts.map((d) => d.id)
+      setAnswer({ ...next, became: next.became ?? [] })
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : "drafts could not be read")
@@ -1064,16 +1300,41 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
     }
   }, [shell])
 
+  // A sent draft waits for its session (launching): the list is read every 10 s until it starts,
+  // so the session it became shows within moments, not within a minute.
+  const launching = (answer?.drafts ?? []).some((d) => d.state === "launching")
   useEffect(() => {
     void load()
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load()
-    }, 60_000)
-    return () => clearInterval(timer)
     // `reload` is the header's refresh.
   }, [load, reload])
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load()
+    }, launching ? 10_000 : 60_000)
+    return () => clearInterval(timer)
+  }, [load, launching])
+  // The event ends after FRESH_MS: a clock that ticks only while one shows.
+  const freshNow = [...fresh].filter(([, at]) => clock - at < FRESH_MS).map(([id]) => id)
+  useEffect(() => {
+    if (freshNow.length === 0) return
+    const timer = setInterval(() => setClock(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [freshNow.length])
 
   const drafts = answer?.drafts ?? []
+  const became = answer?.became ?? []
+  const freshSessions = became.filter((d) => freshNow.includes(d.id) && d.started_session).map((d) => d.started_session as string)
+  const freshKey = freshSessions.join("\n")
+  useEffect(() => {
+    onBecame?.(freshKey ? freshKey.split("\n") : [])
+  }, [freshKey, onBecame])
+  const starts = useMemo(() => draftsByStartedSession(became), [became])
+  const startsKey = JSON.stringify(starts)
+  useEffect(() => {
+    if (answer) onStarts?.(starts)
+    // `starts` is new on every listing; its key says whether it changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answer, startsKey, onStarts])
   const twins = useMemo(() => {
     const seen = new Map<string, number>()
     for (const d of answer?.drafts ?? []) seen.set(draftName(d), (seen.get(draftName(d)) ?? 0) + 1)
@@ -1086,6 +1347,14 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
   useEffect(() => {
     if (answer) onCount?.(count, armed)
   }, [answer, count, armed, onCount])
+  // The page is told only when which session holds which draft changes, for the same reason.
+  const hosts = useMemo(() => draftsBySession(drafts), [drafts])
+  const hostsKey = JSON.stringify(hosts)
+  useEffect(() => {
+    if (answer) onHosts?.(hosts)
+    // `hosts` is new on every listing; its key says whether it changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answer, hostsKey, onHosts])
 
   const addresses = useMemo(
     () => [...new Set((answer?.drafts ?? []).flatMap((d) => [...(d.labels.addresses ?? []), ...(d.labels.capabilities ?? [])]))],
@@ -1145,6 +1414,32 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
           </button>
         </div>
       )}
+      {/* First: a draft that just became its session leaves the list below, and the person
+          editing drafts sees where it went without scrolling past every draft. */}
+      {became.length > 0 && (
+        <>
+          <h3 className="tide-drafts__section-head">
+            <CircleCheck {...ICON} />
+            Became sessions, last 24 h
+          </h3>
+          {became.map((card) => (
+            <Became
+              key={card.id}
+              card={card}
+              fresh={freshNow.includes(card.id)}
+              canRead={answer?.words === true}
+              onOpenPane={onOpenPane}
+              focus={focus?.id === card.id ? focus.n : undefined}
+            />
+          ))}
+        </>
+      )}
+      {became.length > 0 && drafts.length > 0 && (
+        <h3 className="tide-drafts__section-head">
+          <CircleDashed {...ICON} />
+          Being prepared
+        </h3>
+      )}
       {answer && drafts.length === 0 && (
         <div className="tide-drafts__note">
           <CircleDashed {...ICON} color="#959595" />
@@ -1163,6 +1458,8 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
           canRead={answer?.words === true}
           readers={answer?.readers?.[card.id]}
           onChanged={onChanged}
+          onOpenPane={onOpenPane}
+          focus={focus?.id === card.id ? focus.n : undefined}
         />
       ))}
     </section>

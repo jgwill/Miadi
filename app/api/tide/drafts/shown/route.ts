@@ -57,6 +57,8 @@ const gone = (id: string, at: string): ReaderDraft => ({
   send_at: null,
   scheduler: null,
   labels: {},
+  started_session: null,
+  started_at: null,
 })
 
 export async function GET(req: NextRequest) {

@@ -1,0 +1,26 @@
+{
+ "settings": {
+  "namespace": "miadi.tide.drafts",
+  "name": "DraftToSession",
+  "description": "From a draft to the session it starts: the draft's lifecycle as tide records it, the entities it relates, and Guillaume's walk through the cockpit from one to the other (jgwill/Miadi#1080).",
+  "notes": "Why it exists: Guillaume, 2026-11-22, asked that sending a draft lead in the cockpit to the session it became and back, and that a state machine in the factory represent that passage, close to the code, so later work can open it, discuss it and implement from it. Where it lives: packages/tide-contract/models/, because @miadi/tide-contract holds the tide.draft.* catalog the machine's events are and the contract the runtime and the cockpit share. What is decided: one machine event per catalog event, one machine state per runtime state, both checked by test/draft-model.test.ts. What is open: whether the cockpit's navigation (Drafts row, Became row, session card, draft page) becomes a machine of its own; today it is the scenario's last five messages and the CockpitRow entity."
+ },
+ "members": [
+  {
+   "path": "draft-to-session.erdf.json"
+  },
+  {
+   "path": "draft-lifecycle.smdf.json"
+  },
+  {
+   "path": "send-a-draft.sqdf.json"
+  }
+ ],
+ "actors": [
+  {
+   "name": "Guillaume",
+   "kind": "person",
+   "description": "drafts the session, sends it, and follows it in the cockpit"
+  }
+ ]
+}

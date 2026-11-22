@@ -16,7 +16,7 @@ from tide_runtime.pane_drafts import (DraftStore, PaneView, _names_session, comp
                                       draft_capabilities, draft_labels, in_view, machine_lines, run,
                                       claim, due, mark_restored, observe, public, ready, release, reopen, unready,
                                       withdraw,
-                                      prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
+                                      line_that_ran, prompt_pattern, ran_on_screen, team_target, wait_for_prompt,
                                       waiting)
 
 PROMPT = prompt_pattern()
@@ -488,7 +488,8 @@ def test_the_list_gives_tide_what_it_shows_without_the_words(tmp_path) -> None:
     view = public(draft)
     assert set(view) == {"id", "subject", "state", "kind", "pane", "team", "target_session", "session_id", "labels", "completion",
                          "version", "chars", "in_view", "reason", "send_at", "scheduler", "window_seconds",
-                         "opened_at", "changed_at", "closed_at"}
+                         "opened_at", "changed_at", "closed_at", "sent_at", "started_at", "started_session",
+                         "started_session_id"}
     assert (view["team"], view["target_session"], view["session_id"], view["version"]) == (
         "T5", "t5-tide-multi-user-support-registration-in", sid, 1)
     assert "tlid" not in json.dumps(view) and view["labels"]["team"] == "T5"
@@ -1011,3 +1012,128 @@ def test_a_run_sends_only_what_the_person_was_shown_and_only_a_line_naming_a_ses
         raise AssertionError("ran a draft naming no session")
     except LookupError as error:
         assert "names no session mctgo can start" in str(error)
+
+
+class _Tmux:
+    """Session options as tmux holds them, for the team a drafting session is declared on."""
+
+    def __init__(self, **teams: tuple[str, str]) -> None:
+        self.options = {session: {"@miadi-team": value, "@miadi-team-from": owner} for session, (value, owner) in teams.items()}
+        self.writes: list[tuple[str, str, str]] = []
+        self.reads = 0
+
+    def read(self, session: str) -> tuple[str, str] | None:
+        self.reads += 1
+        o = self.options.get(session, {})
+        return o.get("@miadi-team", ""), o.get("@miadi-team-from", "")
+
+    def declare(self, session: str, team: str, by: str) -> None:
+        self.writes.append((session, team, by))
+        self.options[session] = {"@miadi-team": team, "@miadi-team-from": by}
+
+
+def test_a_mctgo_line_declares_its_team_on_the_drafting_session(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    (draft,) = store.read()
+    assert tmux.writes == [("mctgo-2610300833", "T5", f"tide draft {draft.id} T5")]
+    assert draft.declared_team == "T5"
+    # Declared once: the next observations ask tmux nothing more.
+    reads = tmux.reads
+    _observe(store, {"%1": f"{P}{MCTGO} more\n"}, {"%1": _view()}, now=1060.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert tmux.reads == reads and len(tmux.writes) == 1
+
+
+def test_a_team_a_person_declared_stays(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux(**{"mctgo-2610300833": ("T3", "")})
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert tmux.writes == []
+    assert tmux.options["mctgo-2610300833"]["@miadi-team"] == "T3"
+
+
+def test_the_team_tide_declared_follows_the_line(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    other = MCTGO.replace(" T5 t5-", " T8 t8-", 1)
+    _observe(store, {"%1": f"{P}{other}\n"}, {"%1": _view()}, now=1010.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert [w[1] for w in tmux.writes] == ["T5", "T8"]
+    assert tmux.options["mctgo-2610300833"]["@miadi-team"] == "T8"
+
+
+def test_a_person_who_changed_tides_team_keeps_theirs(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    tmux.options["mctgo-2610300833"]["@miadi-team"] = "T1"  # the cockpit's team pill, on a person's word
+    other = MCTGO.replace(" T5 t5-", " T8 t8-", 1)
+    _observe(store, {"%1": f"{P}{other}\n"}, {"%1": _view()}, now=1010.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert len(tmux.writes) == 1 and tmux.options["mctgo-2610300833"]["@miadi-team"] == "T1"
+
+
+def test_a_mctgo_line_in_a_session_of_another_kind_declares_nothing(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view(session="t2-kafka-broker")}, now=1000.0,
+             read_team=tmux.read, declare_team=tmux.declare)
+    assert tmux.writes == [] and tmux.reads == 0
+
+
+def test_a_shell_line_declares_nothing(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}git status\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert tmux.writes == [] and tmux.reads == 0
+
+
+def test_tmux_that_cannot_say_is_asked_again(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=lambda s: None, declare_team=tmux.declare)
+    assert store.read()[0].declared_team == "" and tmux.writes == []
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1010.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert [w[1] for w in tmux.writes] == ["T5"]
+
+
+def test_a_line_finished_between_two_observations_is_sent_and_its_session_found(tmp_path) -> None:
+    """draft:d05e3cce0b77 (2026-11-22): the person closed the quote and pressed Enter within one
+    observation. The line that ran was the draft and a quote, and tide recorded ``cleared``."""
+    store = DraftStore(tmp_path)
+    sid = "1a80f0c3-e76d-4947-b07e-04cbdbac3c50"
+    given = lambda view: sid  # noqa: E731
+    typed = 'mctgo T8 t8-webcockpit-2611220609 "I was into the drafting session'
+    pane = {"%1": _view(session="mctgo-2611220609")}
+    _observe(store, {"%1": f"{P}{typed}\n"}, pane, now=1.0, session_id_of=given)
+    ran = f'{P}{typed}"\nt8-webcockpit-2611220609 is on T8\n{P}\n'
+    events = _observe(store, {"%1": ran}, pane, now=2.0, session_id_of=given, agent_for=lambda view: None)
+    assert [e["event_type"] for e in events] == ["tide.draft.versioned", "tide.draft.sent"]
+    assert events[0]["payload"]["text"] == typed + '"'
+    seat = PaneView("t8-webcockpit-2611220609", 0, 0, "%7", "claude", "/w", False, pane_pid=42)
+    agents = {"%7": {"kind": "claude", "state": "running", "session_id": sid}}
+    (started,) = _observe(store, {"%1": f"{P}\n"}, {**pane, "%7": seat}, now=3.0, session_id_of=given,
+                          agent_for=lambda view: agents.get(view.pane_id))
+    assert (started["payload"]["started_session"], started["payload"]["matched_by"]) == ("t8-webcockpit-2611220609", "session_id")
+    (draft,) = store.read()
+    view = public(draft)
+    assert (view["state"], view["started_session"], view["started_session_id"]) == ("started", "t8-webcockpit-2611220609", sid)
+    assert view["sent_at"] and view["started_at"]
+
+
+def test_words_added_before_enter_count_only_on_the_last_command_naming_the_same_session() -> None:
+    typed = "mctgo T8 t8-a-2611220609 'go"
+    extended = f"{P}{typed} further'\nok\n{P}\n"
+    assert line_that_ran(extended, typed, PROMPT) == typed + " further'"
+    # Interrupted: not a send.
+    assert line_that_ran(f"{P}{typed} further^C\n{P}\n", typed, PROMPT) is None
+    # Another session named: not this draft's line.
+    assert line_that_ran(f"{P}mctgo T8 t8-b-2611220609 'go further'\n{P}\n", "mctgo T8 t8-b 'go", PROMPT) is None
+    # A shell draft is matched exactly, never by its start.
+    assert line_that_ran(f"{P}ls -la\n{P}\n", "ls", PROMPT) is None
+    assert ran_on_screen(f"{P}ls\n{P}\n", "ls", PROMPT)
+
+
+def test_a_send_or_a_start_wakes_the_context_and_tmux_hooks_name_the_session_events(monkeypatch) -> None:
+    from tide_runtime.pane_drafts import CONTEXT_EVENTS, SESSION_HOOKS, install_wake_hooks, wakes_context
+    assert wakes_context([{"event_type": "tide.draft.parked"}, {"event_type": "tide.draft.started"}])
+    assert not wakes_context([{"event_type": "tide.draft.parked"}, {"event_type": "tide.draft.versioned"}])
+    assert "tide.draft.sent" in CONTEXT_EVENTS
+    calls: list[tuple[str, ...]] = []
+    monkeypatch.setattr(pane_drafts, "_tmux", lambda *args, **kw: calls.append(args) or "")
+    install_wake_hooks(pane_drafts.Path("/tmp/x y/context-wake"), SESSION_HOOKS, 62)
+    assert [c[2] for c in calls] == ["session-created[62]", "session-closed[62]"]
+    assert "'/tmp/x y/context-wake'" in calls[0][3]

@@ -12,6 +12,8 @@ export type CompanionPlan = {
   seat?: { key?: string; plugin?: string; listener?: string; launcher?: string; session_pattern?: string }
   state?: string
   session?: string
+  /** The line that starts the seat's agent: its launcher, model and Code Mode (jgwill/Miadi#1082). */
+  launch?: string
   archive_name?: string | null
   commands?: string[]
   starter_prompt?: string
@@ -37,8 +39,18 @@ export interface CompanionOpenRequest {
   seat?: string
   /** The person's word to rename the existing session and open a new one. */
   archive?: boolean
+  /** The model the seat's agent starts on; absent for the launcher's own (jgwill/Miadi#1082). */
+  model?: string
+  /** Start the seat's agent in Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1). */
+  codeMode?: boolean
   /** Act on the plan; without it the answer is the plan. */
   run?: boolean
+}
+
+/** A model a host offers the seat to start on: its id, written on the launch line, and its name. */
+export interface CompanionModel {
+  id: string
+  name: string
 }
 
 /** How the opener reaches tide. A refusal is an answer with `status` and `error`, never a throw. */
@@ -122,4 +134,17 @@ export function sayFault(a: CompanionAnswer): string {
 /** The tmux session tide names for a seat: `episode-<N>-<seat>-companion`. */
 export function companionSessionName(episodeNumber: number | string, seat = "mia"): string {
   return `episode-${episodeNumber}-${seat}-companion`
+}
+
+/** States in which tide starts the seat's agent, so its model and Code Mode apply. */
+export const STARTS_AGENT: readonly string[] = ["create", "archive-then-create", "re-arm: relaunch with --resume", "re-arm: launch in the existing shell"]
+
+/** "on Fable 5.2, in Code Mode", read from the plan's launch line; "" when it names neither. */
+export function sayLaunch(plan: CompanionPlan, models: readonly CompanionModel[] = []): string {
+  if (!plan.launch || !STARTS_AGENT.includes(plan.state ?? "")) return ""
+  // The id ends at a space or at the `;` that unsets Code Mode after it.
+  const id = /(?:^|\s)--model\s+([^\s;]+)/.exec(plan.launch)?.[1]
+  const name = id ? (models.find((m) => m.id === id)?.name ?? id) : null
+  const code = plan.launch.includes("CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1")
+  return [name ? `on ${name}` : "", code ? "in Code Mode" : ""].filter(Boolean).join(", ")
 }
