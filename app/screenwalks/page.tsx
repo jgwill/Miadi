@@ -102,7 +102,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
 
       <Link href="/screenwalks/names" className={`miadi-press ${ROW_CLASS}`} style={{ ...ROW, color: PALETTE.text, margin: "0 0 12px", textDecoration: "none" }}>
         <Ear aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>names as heard</span>
+        <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>names as heard</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0 }}>
           {all.reduce((n, r) => n + r.detail.names.unsettled, 0)} not settled, across every registration
         </span>
@@ -185,7 +185,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                     )}
                     {(r.coverage || r.detail.notices > 0 || r.detail.resupply.open > 0) && (
                       <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", fontSize: 13, gap: 12, minWidth: 0 }}>
-                        {r.coverage && <CoverageGlyph level={r.coverage} />}
+                        {r.coverage && <CoverageGlyph level={r.coverage} short />}
                         {r.detail.notices > 0 && (
                           <span title="Notices to read first, above its lists" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", gap: 4 }}>
                             <Megaphone aria-hidden size={14} strokeWidth={1.9} style={ICON} />
@@ -205,9 +205,9 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                       <Fact label="round">{r.round}</Fact>
                       <Fact label="kept by">{episodeAddress(r.episode_number, r.episode)}</Fact>
                       {r.video.duration && <Fact label="video length">{r.video.duration}</Fact>}
-                      <Fact label="transcript">{r.transcript === "stored" ? "stored" : "none yet"}</Fact>
-                      <Fact label="not yet checked by a person">{r.counts.unverified}</Fact>
-                      {r.detail.routing.awaiting + r.detail.routing.routed + r.detail.routing.held > 0 && <Fact label="awaiting a routing decision">{r.detail.routing.awaiting}</Fact>}
+                      {r.transcript === "stored" && <Fact label="transcript">stored</Fact>}
+                      <Fact label="unchecked">{r.counts.unverified}</Fact>
+                      {r.detail.routing.awaiting + r.detail.routing.routed + r.detail.routing.held > 0 && <Fact label="awaiting routing">{r.detail.routing.awaiting}</Fact>}
                       {r.detail.routing.routed > 0 && <Fact label="routed">{r.detail.routing.routed}</Fact>}
                       {r.counts.testimonies > 0 && <Fact label="recordings">{r.counts.testimonies}</Fact>}
                     </span>

@@ -277,6 +277,15 @@ test("a migration moves a list's whole-list caution into a notice that names the
   assert.throws(() => migrateRegistration(walk(), { note: "v2", notices: [{ id: "x", kind: "caution", list: "unfinished", from_list_note: true }] }, { by: "Mia", at }), refused("invalid"))
 })
 
+test("a migration moves a list's note that it repeats another answer into the duplicate mark", () => {
+  let base = walk()
+  base = { ...base, purposes: base.purposes.map((l) => (l.id === "edit-cuts" ? { ...l, note: "CAUTION: identical to the review references" } : l)) }
+  const r = migrateRegistration(base, { note: "v2", duplicates: [{ list: "edit-cuts", of: "review-references", extent: "identical", from_list_note: true }] }, { by: "Mia", at })
+  const cuts = r.purposes.find((l) => l.id === "edit-cuts")
+  assert.equal(cuts.duplicate_of.note, "CAUTION: identical to the review references")
+  assert.equal(cuts.note, undefined)
+})
+
 test("the brief leads with what to read first, then relations and names", () => {
   let r = addNotice(walk(), { id: "correction", kind: "correction", text: "Consent is in place", by: "Guillaume", at })
   r = addRelation(r, { id: "reviews", kind: "reviews", target: "miadi-screenwalk:2611211121-x", by: "Iggy", at })

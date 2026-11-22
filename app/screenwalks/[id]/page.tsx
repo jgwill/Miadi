@@ -10,7 +10,6 @@ import {
   Bot,
   ChevronRight,
   Library,
-  Signpost,
   CircleSlash,
   Clapperboard,
   FileText,
@@ -82,7 +81,7 @@ import {
 } from "../components"
 import { CopyAddress, DecisionPanel, ProposeAgain } from "./act"
 import { CopyText, RouteSegment, SeekButton, TranscriptForm, VerifyItem, VideoPlayer } from "./media"
-import { AlsoAt, Moments, NamesAsHeard, PromptStateGlyph, ReadFirst, Readings, Relations, RoutingGlyph, SegmentFields, Topics } from "./nonlinear"
+import { AlsoAt, itemAnchor, Moments, NamesAsHeard, PromptStateGlyph, ReadFirst, Readings, Relations, RoutingGlyph, SegmentFields, Topics } from "./nonlinear"
 
 export const metadata: Metadata = { title: pageTitle("Screenwalk registration") }
 export const dynamic = "force-dynamic"
@@ -469,7 +468,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
             <Sub icon={<ListOrdered aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Segments, in order</Sub>
             <ul style={LIST}>
               {k.segments.map((s, i) => (
-                <li key={`${s.start}-${s.label}`} style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                <li key={`${s.start}-${s.label}`} id={itemAnchor(`segments/${i}`)} style={{ display: "grid", gap: 2, minWidth: 0, scrollMarginTop: 80 }}>
                   <span style={LINE}>
                     <span style={GLYPH_CELL}>
                       <VerificationGlyph verification={s.verification} by={s.verified?.by} />
@@ -534,7 +533,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
             <Sub icon={<BookMarked aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Sources cited or named</Sub>
             <ul style={LIST}>
               {k.sources.map((s, i) => (
-                <li key={s.citation} style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                <li key={s.citation} id={itemAnchor(`sources/${i}`)} style={{ display: "grid", gap: 2, minWidth: 0, scrollMarginTop: 80 }}>
                   <span style={LINE}>
                     <span style={GLYPH_CELL}>
                       <VerificationGlyph verification={s.verification} by={s.verified?.by} />
@@ -554,7 +553,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
             <Sub icon={<HelpCircle aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Questions the video asks or leaves open</Sub>
             <ul style={LIST}>
               {k.questions.map((q, i) => (
-                <li key={q.text} style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                <li key={q.text} id={itemAnchor(`questions/${i}`)} style={{ display: "grid", gap: 2, minWidth: 0, scrollMarginTop: 80 }}>
                   <span style={LINE}>
                     <span style={GLYPH_CELL}>
                       <VerificationGlyph verification={q.verification} by={q.verified?.by} />
@@ -711,8 +710,8 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                       </p>
                     ))}
                   {l.note && (
-                    <p role="note" style={{ ...BODY, alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6 }}>
-                      <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
+                    <p role="note" style={{ ...BODY, alignItems: "flex-start", display: "flex", fontSize: 14, gap: 6 }}>
+                      <Info aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 2 }} />
                       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{l.note}</span>
                     </p>
                   )}
@@ -720,7 +719,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                     {l.segments.map((sg) => {
                       const moment = segmentMoment(r, sg)
                       return (
-                        <li key={sg.id} style={{ borderTop: `1px solid ${PALETTE.borderSubtle}`, display: "grid", gap: 4, minWidth: 0, paddingTop: 6 }}>
+                        <li key={sg.id} id={itemAnchor(`${l.id}/${sg.id}`)} style={{ borderTop: `1px solid ${PALETTE.borderSubtle}`, display: "grid", gap: 4, minWidth: 0, paddingTop: 6, scrollMarginTop: 80 }}>
                           <span style={LINE}>
                             <span style={GLYPH_CELL}>
                               <VerificationGlyph verification={sg.verification} by={sg.verified?.by} />
@@ -731,13 +730,6 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                             {checker && sg.verification !== "verified" && (
                               <VerifyItem id={r.screenwalk} revision={r.revision} target={{ part: "purpose", list: l.id, segment: sg.id }} what={sg.label} transcriptStored={transcriptStored} />
                             )}
-                            {sg.routes.length > 0 && (
-                              <span title={`Sent ${sg.routes.length === 1 ? "once" : `${sg.routes.length} times`}`} style={{ ...GLYPH_CELL, color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12, gap: 3 }}>
-                                <Signpost aria-hidden size={15} strokeWidth={1.9} style={ICON} />
-                                {sg.routes.length}
-                                <span className="sr-only">{sg.routes.length === 1 ? "route" : "routes"} recorded</span>
-                              </span>
-                            )}
                             {(rights.steward || rights.reviewer) && <RouteSegment id={r.screenwalk} revision={r.revision} list={l.id} segment={sg.id} what={sg.label} moment={moment} />}
                           </span>
                           {sg.unfinished && l.purpose !== "unfinished" && (
@@ -747,10 +739,10 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                             </span>
                           )}
                           {sg.note && <span style={{ ...BODY, fontSize: 13 }}>{sg.note}</span>}
-                          <SegmentFields segment={sg} siblings="" />
-                          <AlsoAt placements={sg.placements} video={r.video} />
+                          <SegmentFields segment={sg} purpose={l.purpose} record={r} />
+                          <AlsoAt placements={sg.placements} video={r.video} indent={46} />
                           <span style={{ alignItems: "center", display: "flex", fontFamily: FONT_MONO, fontSize: 12, gap: 8, minWidth: 0 }}>
-                            <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>moment</span>
+                            <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>{sg.id} · moment</span>
                             <span title={moment} style={{ color: PALETTE.textDim, direction: "rtl", flex: "1 1 auto", minWidth: 0, overflow: "hidden", textAlign: "left", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {`\u200E${moment}\u200E`}
                             </span>

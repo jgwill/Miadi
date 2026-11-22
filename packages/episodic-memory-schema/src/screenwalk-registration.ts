@@ -1717,7 +1717,8 @@ export interface MigrationPlan {
   coverage?: { level: CoverageLevel; note?: string }
   prompts?: { type: string; state?: PromptState; set?: string; attempts?: number; covers?: TimeRange; note?: string }[]
   placements?: { ref: string; placement: unknown }[]
-  duplicates?: { list: string; of: string; extent: "identical" | "partial"; note?: string; same?: { segment: string; as: string }[] }[]
+  /** `from_list_note: true` makes the list's note the duplicate mark's words, moving it out of the note. */
+  duplicates?: { list: string; of: string; extent: "identical" | "partial"; note?: string; from_list_note?: boolean; same?: { segment: string; as: string }[] }[]
   lists?: { list: string; purpose: PurposeKind }[]
   segments?: { list: string; segment: string; owner?: { name: string; by?: string }; left_open?: string; strip?: string[] }[]
   drop_observations?: number[]
@@ -1783,7 +1784,17 @@ export function migrateRegistration(record: ScreenwalkRegistration, plan: Migrat
   for (const x of plan.names ?? []) r = addHeardName(r, stamp(x))
   for (const x of plan.resupply ?? []) r = requestResupply(r, stamp(x))
   for (const x of plan.prompts ?? []) r = setPromptState(r, x)
-  for (const x of plan.duplicates ?? []) r = markDuplicate(r, { ...x, by, at })
+  for (const x of plan.duplicates ?? []) {
+    if (!x.from_list_note) {
+      r = markDuplicate(r, { ...x, by, at })
+      continue
+    }
+    // The list's note says it repeats another answer: it becomes the duplicate mark's words and leaves the note.
+    const source = r.purposes.find((l) => l.id === x.list)
+    if (!source?.note) throw new RegistrationError("invalid", `The plan moves the note of list "${x.list}" into its duplicate mark; that list has no note.`)
+    r = markDuplicate(r, { ...x, note: source.note, by, at })
+    r = { ...r, purposes: r.purposes.map((l) => (l.id === source.id ? (({ note: _moved, ...rest }) => rest)(l) : l)) }
+  }
   if (plan.coverage) r = setCoverage(r, { ...plan.coverage, by, at })
   const history = [...(record.schema_history ?? []), { from: SCREENWALK_REGISTRATION_SCHEMA_V1, to: SCREENWALK_REGISTRATION_SCHEMA, at, by, note }]
   return { ...r, schema_history: history, revision: record.revision + 1, status: registrationStatus(r.rounds) }

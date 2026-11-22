@@ -6,7 +6,7 @@
 // what it will do before it runs. The door: POST /api/screenwalks/registrations/<id>. jgwill/Miadi#1016.
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { BadgeCheck, Check, ClipboardCheck, Copy, FileText, LoaderCircle, MonitorPlay, NotebookPen, TriangleAlert, X } from "lucide-react"
+import { BadgeCheck, Check, CirclePause, ClipboardCheck, Copy, FileText, LoaderCircle, MonitorPlay, NotebookPen, TriangleAlert, X } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 
 const ICON = { flex: "0 0 auto" } as const
@@ -318,9 +318,15 @@ export function RouteSegment({ id, revision, list, segment, what, moment }: { id
       </button>
       {open && (
         <span style={{ ...UNFOLD, flexBasis: "100%" }}>
-          <span style={{ color: PALETTE.text, fontSize: 14 }}>
-            “{what}” is sent on its own, as the moment <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{moment}</span>. This records where it went, under your name, and commits it to the chronicle. It does not start anything: delegate, open the circle or file the follow-up first, then record it here.
-          </span>
+          {kind === "hold" ? (
+            <span style={{ color: PALETTE.text, fontSize: 14 }}>
+              “{what}” is held: it is not routed now, on purpose, and stops waiting for a routing decision. This is recorded under your name and committed to the chronicle. Routing it later replaces the hold.
+            </span>
+          ) : (
+            <span style={{ color: PALETTE.text, fontSize: 14 }}>
+              “{what}” is sent on its own, as the moment <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{moment}</span>. This records where it went, under your name, and commits it to the chronicle. It does not start anything: delegate, open the circle or file the follow-up first, then record it here.
+            </span>
+          )}
           <label style={LABEL}>
             Where it went
             <select value={kind} onChange={(e) => setKind(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }}>
@@ -331,29 +337,27 @@ export function RouteSegment({ id, revision, list, segment, what, moment }: { id
               ))}
             </select>
           </label>
-          {kind === "hold" ? (
-            <span style={{ color: PALETTE.textDim, fontSize: 14 }}>It is marked held, not awaiting a decision any more, until someone records where it went.</span>
-          ) : (
+          {kind === "hold" ? null : (
             <label style={LABEL}>
               Its address
               <input value={ref} placeholder={chosen.hint} onChange={(e) => setRef(e.target.value)} style={{ ...field, fontFamily: FONT_MONO, letterSpacing: "normal", textTransform: "none" }} />
             </label>
           )}
           <label style={LABEL}>
-            A note, if you want one
+            {kind === "hold" ? "Why it is held, if you want to say" : "A note, if you want one"}
             <input value={note} onChange={(e) => setNote(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }} />
           </label>
           {error && <Warning>{error}</Warning>}
           <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button type="button" disabled={busy || (kind !== "hold" && !ref.trim())} onClick={route} className="miadi-press" style={busy || (kind !== "hold" && !ref.trim()) ? { ...button(false), borderColor: PALETTE.muted2, color: PALETTE.faint } : button(true)}>
-              {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <NotebookPen aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
-              Record it
+              {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : kind === "hold" ? <CirclePause aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <NotebookPen aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+              {kind === "hold" ? "Hold it" : "Record it"}
             </button>
             <button type="button" onClick={() => setOpen(false)} className="miadi-press" style={button(false)}>
               <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
               Close
             </button>
-            {!ref.trim() && <span style={{ color: PALETTE.faint, fontSize: 13 }}>Give the address of what took it.</span>}
+            {kind !== "hold" && !ref.trim() && <span style={{ color: PALETTE.faint, fontSize: 13 }}>Give the address of what took it.</span>}
           </span>
         </span>
       )}

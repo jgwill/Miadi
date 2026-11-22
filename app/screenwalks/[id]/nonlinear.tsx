@@ -6,8 +6,17 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import {
+  ArrowDownToLine,
+  ArrowRightFromLine,
   ArrowUpRight,
+  BatteryFull,
+  BatteryLow,
+  BatteryMedium,
+  BookOpen,
   ChevronRight,
+  Eye,
+  GitCompareArrows,
+  Signpost,
   CircleAlert,
   CircleCheck,
   CircleDashed,
@@ -19,7 +28,6 @@ import {
   DoorOpen,
   Ear,
   FilePenLine,
-  Link2,
   Megaphone,
   NotebookText,
   Repeat1,
@@ -27,9 +35,6 @@ import {
   RotateCcw,
   Scale,
   ScanLine,
-  SignalHigh,
-  SignalLow,
-  SignalMedium,
   TriangleAlert,
   Waypoints,
 } from "lucide-react"
@@ -46,6 +51,7 @@ import {
   type NoticeKind,
   type Placement,
   type PromptState,
+  type PurposeKind,
   type PurposeSegment,
   type RegistrationRelation,
   type ScreenwalkRegistration,
@@ -76,18 +82,37 @@ function Sub({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 const NOTICE_ICON: Record<NoticeKind, typeof Megaphone> = { correction: FilePenLine, caution: TriangleAlert, round: Scale, scope: Crosshair, coverage: ScanLine }
 const NOTICE_WORDS: Record<NoticeKind, string> = { correction: "Correction", caution: "Caution", round: "Round", scope: "Scope", coverage: "Questioning" }
 
-const COVERAGE_ICON: Record<CoverageLevel, typeof SignalLow> = { thin: SignalLow, partial: SignalMedium, complete: SignalHigh }
+const COVERAGE_ICON: Record<CoverageLevel, typeof BatteryLow> = { thin: BatteryLow, partial: BatteryMedium, complete: BatteryFull }
+const COVERAGE_SHORT: Record<CoverageLevel, string> = { thin: "Thin questioning", partial: "Partial questioning", complete: "Complete questioning" }
 
-/** How far the questioning reaches: a glyph and its words. Thin is said in the warning colour. */
-export function CoverageGlyph({ level, words = true }: { level: CoverageLevel; words?: boolean }) {
+/** How far the questioning reaches: a glyph and its words, the definition in full or short (`note` then rides in `title`). Thin is said in the warning colour. */
+export function CoverageGlyph({ level, short = false, note }: { level: CoverageLevel; short?: boolean; note?: string }) {
   const Icon = COVERAGE_ICON[level]
-  const label = COVERAGE_LABEL[level]
+  const label = short ? COVERAGE_SHORT[level] : COVERAGE_LABEL[level]
   return (
-    <span title={label} style={{ alignItems: "center", color: level === "thin" ? SOUTH_INK : PALETTE.textDim, display: "inline-flex", gap: 5 }}>
-      <Icon aria-hidden size={15} strokeWidth={1.9} style={ICON} />
-      {words ? <span>{label}</span> : <span className="sr-only">{label}</span>}
+    <span title={`${COVERAGE_LABEL[level]}${note ? `. ${note}` : ""}`} style={{ alignItems: "center", color: level === "thin" ? SOUTH_INK : PALETTE.textDim, display: "inline-flex", gap: 5 }}>
+      <Icon aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+      <span>{label}</span>
     </span>
   )
+}
+
+/** An item ref in words a reader can match on the page: `fu-5 in Follow-ups`, `question 1`, `reading 4`. */
+export function refWords(ref: string, record?: Pick<ScreenwalkRegistration, "purposes">): string {
+  const [part, rest, third] = ref.split("/")
+  const n = Number(rest)
+  const knowledge: Record<string, string> = { segments: "segment", aspects: "aspect", sources: "source", questions: "question", observations: "reading" }
+  if (knowledge[part] && Number.isInteger(n) && rest !== undefined) return `${knowledge[part]} ${n + 1}`
+  if (knowledge[part] && rest === undefined) return `the ${part === "observations" ? "readings" : part}`
+  if (part === "segmentations" && third !== undefined) return `segment ${Number(third) + 1} of ${rest}`
+  if (rest === undefined) return part
+  const label = record?.purposes.find((l) => l.id === part)?.label
+  return `${rest}${label ? ` in ${label}` : ""}`
+}
+
+/** The page anchor of an item: purpose items and knowledge items have one each. */
+export function itemAnchor(ref: string): string {
+  return `item-${ref.replace(/[^a-z0-9-]+/gi, "-")}`
 }
 
 const PROMPT_WORDS: Record<PromptState, string> = { answered: "answered", failed: "failed, no answer", "re-asked": "answered when asked again", truncated: "answer stops mid-way", repeats: "repeats another answer", "not-asked": "not asked" }
@@ -121,31 +146,39 @@ export function ReadFirst({ record }: { record: ScreenwalkRegistration }) {
         Read first
       </h2>
       {record.coverage && (
-        <p style={{ ...BODY, alignItems: "flex-start", display: "flex", flexWrap: "wrap", gap: 6 }}>
+        <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
           <CoverageGlyph level={record.coverage.level} />
-          {record.coverage.note && <span style={{ flex: "1 1 240px", minWidth: 0 }}>{record.coverage.note}</span>}
-        </p>
+          {record.coverage.note && <span style={{ ...BODY, fontSize: 14, paddingLeft: 21 }}>{record.coverage.note}</span>}
+        </div>
       )}
       {notices.map((n) => {
         const Icon = NOTICE_ICON[n.kind]
         const warn = n.kind === "correction" || n.kind === "caution"
+        // A notice whose words already open with its kind ("Correction by …", "CAUTION: …") is not labelled twice.
+        const labelled = !new RegExp(`^${NOTICE_WORDS[n.kind]}\\b`, "i").test(n.text)
         return (
           <div key={n.id} role="note" style={{ alignItems: "flex-start", display: "flex", gap: 8, minWidth: 0 }}>
             <Icon aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: warn ? SOUTH_INK : PALETTE.textDim, marginTop: 3 }} />
             <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
               <span style={{ color: PALETTE.text, fontSize: 14, lineHeight: 1.55, overflowWrap: "anywhere" }}>
-                <span style={{ color: warn ? SOUTH_INK : PALETTE.textDim, fontWeight: 700 }}>{NOTICE_WORDS[n.kind]}{n.list ? ` on the list ${n.list}` : ""}: </span>
+                {(labelled || n.list) && (
+                  <span style={{ color: warn ? SOUTH_INK : PALETTE.textDim, fontWeight: 700 }}>
+                    {labelled ? NOTICE_WORDS[n.kind] : ""}
+                    {n.list ? `${labelled ? " on" : "On"} the list ${record.purposes.find((l) => l.id === n.list)?.label ?? n.list}` : ""}:{" "}
+                  </span>
+                )}
                 {n.text}
               </span>
               <span className="miadi-facts" style={FACTS}>
                 <Fact label="by">{shortName(n.by)}</Fact>
                 <Fact label="on">{day(n.at)}</Fact>
-                {n.list && (
-                  <a href={`#purpose-${n.list}`} className="miadi-press" style={{ color: PALETTE.accent, textDecoration: "none" }}>
-                    go to the list
-                  </a>
-                )}
               </span>
+              {n.list && (
+                <a href={`#purpose-${n.list}`} className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 13, gap: 6, minHeight: 34, textDecoration: "none" }}>
+                  <ArrowDownToLine aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+                  Go to the list
+                </a>
+              )}
             </span>
           </div>
         )
@@ -155,12 +188,12 @@ export function ReadFirst({ record }: { record: ScreenwalkRegistration }) {
           <RotateCcw aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 3 }} />
           <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
             <span style={{ color: PALETTE.text, fontSize: 14, lineHeight: 1.55, overflowWrap: "anywhere" }}>
-              <span style={{ color: PALETTE.textDim, fontWeight: 700 }}>Asked again of the questioning{q.from ? ` (${q.from})` : ""}: </span>
+              <span style={{ color: PALETTE.textDim, fontWeight: 700 }}>{q.from ?? "Iggy"} to ask again: </span>
               {q.ask}
             </span>
             <span className="miadi-facts" style={FACTS}>
-              {q.sets?.length ? <Fact label="sets">{q.sets.join(", ")}</Fact> : null}
-              <Fact label="asked by">{shortName(q.by)}</Fact>
+              {q.sets?.length ? <Fact label="in">{q.sets.join(", ")}</Fact> : null}
+              <Fact label="requested by">{shortName(q.by)}</Fact>
               <Fact label="on">{day(q.at)}</Fact>
             </span>
           </span>
@@ -181,11 +214,14 @@ function targetHref(target: string): string | null {
   return /^https?:\/\//.test(target) ? target : null
 }
 
-function RelationRow({ words, target, label, note, title }: { words: string; target: string; label?: string; note?: string; title: string }) {
+const RELATION_ICON: Record<RegistrationRelation["kind"], typeof Eye> = { reviews: Eye, continues: ArrowRightFromLine, correlates: GitCompareArrows, subject: BookOpen }
+
+function RelationRow({ kind, words, target, label, note, title }: { kind: RegistrationRelation["kind"]; words: string; target: string; label?: string; note?: string; title: string }) {
   const href = targetHref(target)
+  const Icon = RELATION_ICON[kind]
   const inner = (
     <>
-      <Link2 aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+      <Icon aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
       <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>{words}</span>
       <span style={{ color: href ? PALETTE.accent : PALETTE.textDim, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
         {target}
@@ -214,12 +250,12 @@ function RelationRow({ words, target, label, note, title }: { words: string; tar
 export function Relations({ record, inward }: { record: ScreenwalkRegistration; inward: { from: string; relation: RegistrationRelation; words: string }[] }) {
   if (!record.relations.length && !inward.length) return null
   return (
-    <div aria-label="Relations">
+    <div role="group" aria-label="Relations">
       {record.relations.map((x) => (
-        <RelationRow key={x.id} words={RELATION_WORDS[x.kind].out} target={x.target} label={x.label} note={x.note} title={`This walk ${RELATION_WORDS[x.kind].out} ${x.target}, recorded by ${x.by} on ${day(x.at)}`} />
+        <RelationRow key={x.id} kind={x.kind} words={RELATION_WORDS[x.kind].out} target={x.target} label={x.label} note={x.note} title={`This walk ${RELATION_WORDS[x.kind].out} ${x.target}, recorded by ${x.by} on ${day(x.at)}`} />
       ))}
       {inward.map((x) => (
-        <RelationRow key={`${x.from}-${x.relation.id}`} words={x.words} target={`miadi-screenwalk:${x.from}`} note={x.relation.note} title={`miadi-screenwalk:${x.from} ${RELATION_WORDS[x.relation.kind].out} this walk`} />
+        <RelationRow key={`${x.from}-${x.relation.id}`} kind={x.relation.kind} words={x.words} target={`miadi-screenwalk:${x.from}`} note={x.relation.note} title={`miadi-screenwalk:${x.from} ${RELATION_WORDS[x.relation.kind].out} this walk`} />
       ))}
     </div>
   )
@@ -246,10 +282,10 @@ export function PlacementChip({ p, video }: { p: Placement; video: ScreenwalkReg
 }
 
 /** The extra timeframes of an item, one line. Nothing when it has none. */
-export function AlsoAt({ placements, video }: { placements?: Placement[]; video: ScreenwalkRegistration["video"] }) {
+export function AlsoAt({ placements, video, indent = 23 }: { placements?: Placement[]; video: ScreenwalkRegistration["video"]; indent?: number }) {
   if (!placements?.length) return null
   return (
-    <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, paddingLeft: 42 }}>
+    <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, paddingLeft: indent }}>
       <span style={{ color: PALETTE.faint, fontSize: 12 }}>also placed at</span>
       {placements.map((p, i) => (
         <PlacementChip key={i} p={p} video={video} />
@@ -263,9 +299,9 @@ export function RoutingGlyph({ segment, repeats }: { segment: PurposeSegment; re
   const state = routingState(segment)
   if (repeats && state === "awaiting") {
     return (
-      <span title="Repeats another item: routed with it" style={{ ...GLYPH_CELL, color: PALETTE.faint }}>
-        <Repeat2 aria-hidden size={15} strokeWidth={1.9} style={ICON} />
-        <span className="sr-only">repeats another item</span>
+      <span title="Repeats another item: decide on the item it repeats" style={{ ...GLYPH_CELL, color: PALETTE.faint }}>
+        <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+        <span className="sr-only">repeats another item; decide on the item it repeats</span>
       </span>
     )
   }
@@ -285,39 +321,46 @@ export function RoutingGlyph({ segment, repeats }: { segment: PurposeSegment; re
       </span>
     )
   }
-  return null
+  const times = segment.routes.length
+  return (
+    <span title={`Routed ${times === 1 ? "once" : `${times} times`}`} style={{ ...GLYPH_CELL, color: PALETTE.textDim }}>
+      <Signpost aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+      <span className="sr-only">routed {times === 1 ? "once" : `${times} times`}</span>
+    </span>
+  )
 }
 
 /** An item's owner and what it leaves open, as their own lines. */
-export function SegmentFields({ segment, siblings }: { segment: PurposeSegment; siblings: string }) {
+export function SegmentFields({ segment, purpose, record, indent = 46 }: { segment: PurposeSegment; purpose: PurposeKind; record: ScreenwalkRegistration; indent?: number }) {
+  // An owner is asked of a follow-up and what is left open of a stretch not finished: unknown is said, not left out.
+  const wantsOwner = purpose === "follow-up"
+  const wantsOpen = purpose === "unfinished" || !!segment.unfinished
   return (
     <>
-      {segment.owner && (
-        <span className="miadi-facts" style={{ ...FACTS, paddingLeft: 42 }}>
-          <Fact label="belongs to" title={segment.owner.by ? `as ${segment.owner.by} names it` : undefined}>
-            {segment.owner.name}
-            {segment.owner.by ? ` (per ${segment.owner.by})` : ""}
+      {(segment.owner || wantsOwner) && (
+        <span className="miadi-facts" style={{ ...FACTS, paddingLeft: indent }}>
+          <Fact label="belongs to" title={segment.owner?.by ? `as ${segment.owner.by} names it` : undefined}>
+            {segment.owner ? `${segment.owner.name}${segment.owner.by ? ` (per ${segment.owner.by})` : ""}` : "not recorded"}
           </Fact>
         </span>
       )}
-      {segment.left_open && (
-        <span style={{ ...BODY, alignItems: "flex-start", display: "flex", fontSize: 13, gap: 6, paddingLeft: 42 }}>
+      {(segment.left_open || wantsOpen) && (
+        <span style={{ ...BODY, alignItems: "flex-start", display: "flex", fontSize: 13, gap: 6, paddingLeft: indent }}>
           <DoorOpen aria-hidden size={14} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 3 }} />
           <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
             <span style={{ color: PALETTE.text }}>Left open: </span>
-            {segment.left_open}
+            {segment.left_open ?? <span style={{ color: PALETTE.faint }}>not recorded</span>}
           </span>
         </span>
       )}
       {segment.same_as && (
-        <span style={{ ...BODY, alignItems: "center", display: "flex", fontSize: 13, gap: 6, paddingLeft: 42 }}>
+        <span style={{ ...BODY, alignItems: "center", display: "flex", fontSize: 13, gap: 6, paddingLeft: indent }}>
           <Repeat2 aria-hidden size={14} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.faint }} />
           <span>
             the same as{" "}
-            <a href={`#purpose-${segment.same_as.split("/")[0]}`} className="miadi-press" style={{ color: PALETTE.accent, fontFamily: FONT_MONO, fontSize: 12, textDecoration: "none" }}>
-              {segment.same_as}
+            <a href={`#${itemAnchor(segment.same_as)}`} className="miadi-press" style={{ color: PALETTE.accent, textDecoration: "none" }}>
+              {refWords(segment.same_as, record)}
             </a>
-            {siblings ? `, ${siblings}` : ""}
           </span>
         </span>
       )}
@@ -349,7 +392,7 @@ export function NamesAsHeard({ record, canSettle }: { record: ScreenwalkRegistra
             </span>
             <span style={{ ...WORDS, display: "grid", gap: 2 }}>
               <span>
-                <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>“{n.heard}”</span>
+                <span>“{n.heard}”</span>
                 <span style={{ color: PALETTE.textDim }}> heard; </span>
                 {n.confirmed ? (
                   <span>settled as {n.confirmed.name}</span>
@@ -366,7 +409,7 @@ export function NamesAsHeard({ record, canSettle }: { record: ScreenwalkRegistra
                 <span>{STATE_WORDS[n.state]}</span>
                 {n.likely_by && !n.confirmed && <Fact label="likely name read by">{shortName(n.likely_by)}</Fact>}
                 {n.confirmed && <Fact label="by">{shortName(n.confirmed.by)} on {day(n.confirmed.at)}</Fact>}
-                {n.where?.length ? <Fact label="heard in">{n.where.join(", ")}</Fact> : null}
+                {n.where?.length ? <Fact label="heard in">{n.where.map((w) => refWords(w, record)).join(", ")}</Fact> : null}
               </span>
             </span>
             {canSettle && n.state === "unconfirmed" && <SettleName id={record.screenwalk} revision={record.revision} name={n.id} heard={n.heard} likely={n.likely} />}
@@ -395,7 +438,11 @@ export function Topics({ record }: { record: ScreenwalkRegistration }) {
               {t.placements.map((p, i) => (
                 <li key={i} style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
                   <PlacementChip p={p} video={record.video} />
-                  {p.ref && <span style={SET}>{p.ref}</span>}
+                  {p.ref && (
+                    <a href={`#${itemAnchor(p.ref)}`} className="miadi-press" style={{ color: PALETTE.accent, fontSize: 12, textDecoration: "none" }}>
+                      {refWords(p.ref, record)}
+                    </a>
+                  )}
                   {p.note && <span style={{ color: PALETTE.textDim, fontSize: 13, minWidth: 0, overflowWrap: "anywhere" }}>{p.note}</span>}
                 </li>
               ))}
@@ -460,9 +507,11 @@ export function Readings({ record }: { record: ScreenwalkRegistration }) {
         </summary>
         <ul style={{ ...LIST, gap: 8, marginTop: 8 }}>
           {obs.map((o, i) => (
-            <li key={i} style={{ display: "grid", gap: 2, minWidth: 0 }}>
+            <li key={i} id={itemAnchor(`observations/${i}`)} style={{ display: "grid", gap: 2, minWidth: 0, scrollMarginTop: 80 }}>
               <span style={LINE}>
-                <span style={{ ...SET, alignItems: "center", display: "inline-flex", minHeight: 34, minWidth: 88 }}>{o.kind}</span>
+                <span style={{ ...SET, alignItems: "center", display: "inline-flex", minHeight: 34, minWidth: 88 }}>
+                  {i + 1}. {o.kind}
+                </span>
                 {o.at && <SeekButton at={o.at} />}
                 <span style={{ ...WORDS, color: o.kind === "caution" ? PALETTE.text : PALETTE.textDim }}>{o.text}</span>
               </span>
