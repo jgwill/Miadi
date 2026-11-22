@@ -203,6 +203,12 @@ importers:
       '@miadi/ncp-wampum-bridge':
         specifier: ^0.1.1
         version: 0.1.1(@miadi/ncp-story-studio@0.8.1(@neondatabase/serverless@1.0.2)(react@19.2.8))(@miadi/wampum-narrative-engine@0.1.1)
+      '@miadi/pde-core':
+        specifier: workspace:*
+        version: link:packages/pde-core
+      '@miadi/pde-ui':
+        specifier: workspace:*
+        version: link:packages/pde-ui
       '@miadi/reference-ui':
         specifier: workspace:*
         version: link:packages/reference-ui
@@ -432,8 +438,8 @@ importers:
         specifier: latest
         version: 12.3.0
       mia-co:
-        specifier: ^0.20.14
-        version: 0.20.14(@cfworker/json-schema@4.1.6)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
+        specifier: ^0.21.0
+        version: 0.21.0(@cfworker/json-schema@4.1.6)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1)
       next:
         specifier: ^16.4.1
         version: 16.4.5(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.58.2)(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -1347,6 +1353,41 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.1
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/pde-core:
+    dependencies:
+      '@medicine-wheel/ontology-core':
+        specifier: ^0.27.16
+        version: 0.27.16
+    devDependencies:
+      typescript:
+        specifier: ^5.4.0
+        version: 5.9.3
+
+  packages/pde-ui:
+    dependencies:
+      '@miadi/pde-core':
+        specifier: workspace:^
+        version: link:../pde-core
+    devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.2.3(@types/react@19.2.17)
+      lucide-react:
+        specifier: ^0.454.0
+        version: 0.454.0(react@19.3.0)
+      react:
+        specifier: ^19
+        version: 19.3.0
+      react-dom:
+        specifier: ^19
+        version: 19.3.0(react@19.3.0)
       typescript:
         specifier: ^5.4.0
         version: 5.9.3
@@ -7377,8 +7418,8 @@ packages:
     resolution: {integrity: sha512-iclAHeNqNm68zFtnZ0e+1L2yUIdvzNoauKU4WBA3VvH/vPFieF7qfRlwUZU+DA9P9bPXIS90ulxoUoCH23sV2w==}
     engines: {node: '>= 0.6'}
 
-  mia-co@0.20.14:
-    resolution: {integrity: sha512-xscJBrP5CmAIko7CKHJ0Sm32dHBLdq4j9Ijkm1pwg8//yJ368gDBYfr1ElL5IP+QjbA7CSztTkcamo2lsOmd0g==}
+  mia-co@0.21.0:
+    resolution: {integrity: sha512-zv/kxcp3YdDEB1grWl2joz1Rfksl+VtaFJnY+Ufw8IlyzQLCvpLrMwQxDJvBiXWNXuBhR+KQEOcTb5472qE51A==}
     hasBin: true
 
   micromark-core-commonmark@2.0.3:
@@ -16474,6 +16515,10 @@ snapshots:
     dependencies:
       react: 19.2.8
 
+  lucide-react@0.454.0(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+
   lucide-react@0.475.0(react@19.3.0):
     dependencies:
       react: 19.3.0
@@ -16714,7 +16759,7 @@ snapshots:
 
   methods@1.1.2: {}
 
-  mia-co@0.20.14(@cfworker/json-schema@4.1.6)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
+  mia-co@0.21.0(@cfworker/json-schema@4.1.6)(@opentelemetry/core@2.11.0(@opentelemetry/api@1.9.1))(@opentelemetry/sdk-trace-base@2.11.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)(ws@8.21.1):
     dependencies:
       '@miadi/musical-composition-to-episode': 0.3.11
       '@miadi/transcription': 0.3.6
