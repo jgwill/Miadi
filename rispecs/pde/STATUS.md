@@ -90,11 +90,11 @@ touching any of them, correct the header from the filesystem before trusting it.
 
 | Spec | State |
 |---|---|
-| [04-pde-reading-packages.rispec.md](./04-pde-reading-packages.rispec.md) | 📋 Phase 1: `@miadi/pde-core`, `@miadi/pde-ui`, `/pde/<uuid>` drawn from them, directions named by vocabulary (D1, D2 held) |
+| [04-pde-reading-packages.rispec.md](./04-pde-reading-packages.rispec.md) | ✅ Phase 1 built 2026-11-22: `packages/pde-core` and `packages/pde-ui` 0.1.0 (workspace; npm publish waits on D2), `/pde/<uuid>` drawn from `PdeReading`, walked at 1280 and 400 in both themes, three critic passes (`.mia/pde-reading-261122/`). D1 held. §Phase 2 not started |
 | [05-pde-lineages-and-phases.rispec.md](./05-pde-lineages-and-phases.rispec.md) | 📋 Phases 2 and 3: service layer and miaco's core into `packages/`, then into `@medicine-wheel/prompt-decomposition` (D3 held) |
 | [06-pde-observing-seat.rispec.md](./06-pde-observing-seat.rispec.md) | 📋 A T2 seat draws the PDE lifecycle and ERD with stateloom and proposes `pde.*` events; T3 reads at each phase's close (D4 held) |
 | [pde.kin.md](./pde.kin.md) | the folder's kin file |
-| jgwill/mia-code `rispecs/miaco/decompose-settle.rispec.md` | 📋 the settle pass these specs read (jgwill/mia-code#99) |
+| jgwill/mia-code `rispecs/miaco/decompose-settle.rispec.md` | ✅ mia-co 0.21.0 (jgwill/mia-code#99): `decompose settle`, `run --settle`, `run --yolo`; this repository depends on it, the global CLIs on gaia and ilex run it |
 
 The milestone's own decomposition, `.pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/`, is revised at each step and shows what is done.
 
