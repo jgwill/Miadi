@@ -459,6 +459,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   const [boardSize, setBoardSize] = useState({ width: 0, height: 0 })
   const [captionHeight, setCaptionHeight] = useState(0)
   const board = useRef<HTMLDivElement>(null)
+  const boardControls = useRef<HTMLDivElement>(null)
   const selectedMark = marks.find((m) => m.id === selected) ?? null
   const markedReplies = useMarkedReplies(COMPANION_BASE, writer.mayWrite ? episode : null, selectedMark?.id ?? null, selectedMark?.replies?.length ?? 0)
   const marksRef = useRef(marksByFile)
@@ -764,13 +765,15 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     void present(replyTour(episode, walk), { voice: herVoice, origin: "Mia", autoplay: false })
   }, [walk, episode, present, herVoice])
 
-  // What the step lights here, fitted above the caption.
+  // Fit what the step lights above the caption and, on narrow boards, below the controls.
   const litHere = lit && lit.file === drawing?.file ? lit : null
   const litBoxes = useMemo(() => (litHere?.spotlight?.length ? boxesOf(boxes, litHere.spotlight) : []), [boxes, litHere])
-  const fitted = useRef(-1)
+  const fitted = useRef("")
   const refit = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
-    if (!litHere || fitted.current === litHere.nonce) return
+    if (!litHere) return
+    const frameKey = `${litHere.nonce}:${boardSize.width}:${boardSize.height}`
+    if (fitted.current === frameKey) return
     const targets = [...litBoxes, ...(litHere.region ? [litHere.region] : [])]
     if (!targets.length) return
     const fit = (): boolean => {
@@ -778,16 +781,20 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
       if (!rect?.width) return false
       const caption = board.current?.querySelector(".slc-stage-caption")?.getBoundingClientRect()
       const covered = caption ? Math.max(0, rect.bottom - caption.top + 8) : 0
-      setViewport(fitToBoxes(targets, rect.width, Math.max(rect.height * 0.4, rect.height - covered), { padding: 32, maxScale: 1 }))
+      const toolbar = narrow ? boardControls.current?.getBoundingClientRect() : null
+      const top = toolbar ? Math.max(0, toolbar.bottom - rect.top + 8) : 0
+      const height = Math.max(1, Math.max(rect.height * 0.4, rect.height - covered) - top)
+      const frame = fitToBoxes(targets, rect.width, height, { padding: narrow ? 24 : 32, maxScale: 1 })
+      setViewport({ ...frame, y: frame.y + top })
       return true
     }
     if (!fit()) return
-    fitted.current = litHere.nonce
+    fitted.current = frameKey
     // Again once the caption has its height. Not cleared when the boxes are recomputed under
     // it (a drawing that just opened settles a moment later), only when the board goes.
     if (refit.current) clearTimeout(refit.current)
     refit.current = setTimeout(fit, 480)
-  }, [litHere, litBoxes])
+  }, [litHere, litBoxes, narrow, boardSize])
   useEffect(() => () => {
     if (refit.current) clearTimeout(refit.current)
   }, [])
@@ -1255,7 +1262,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
           </div>
         )}
 
-        <div style={controls}>
+        <div ref={boardControls} style={controls}>
           {writer.mayWrite && (
             <button
               type="button"
