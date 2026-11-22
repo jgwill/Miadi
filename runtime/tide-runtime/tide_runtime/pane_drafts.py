@@ -67,6 +67,15 @@ agent's session id before it is sent (``MIADI_DRAFT_SESSION_ID`` in its tmux ses
 ``session_id``, and ``started`` finds the agent by it before trying the name (Episode 548, D7). That is the event a subscriber waiting
 for a session to start reads.
 
+The session a ``mctgo`` line is drafted in is on the team the line names. ``mct new`` declares the
+team on the session it starts (the tmux option ``@miadi-team``), but the drafting session
+(``mctgo-<yyMMddHHmm>``, made by ``mctdraft``) had none, so every reader of teams (the cockpit,
+the binding line) called it "no team" while its line said ``T8``. An observation now declares
+the line's team on its drafting session when the session has no team, and says who did in
+``@miadi-team-from`` (``tide draft <id> <team>``). It never replaces a team a person declared: it
+changes only a team it declared itself, when the line's team changes. A ``mctgo`` line typed in
+any other session declares nothing, because that session already works for its own team.
+
 The store (``<state>/drafts/drafts.json``, mode 0600) holds the words, because they are
 typed back exactly. Each change of state is one line in ``<state>/drafts/events.jsonl``, in
 the MiadiEventEnvelope shape (``tide.draft.<state>``). These events carry no words: the pane,
@@ -119,6 +128,11 @@ SCREEN_LINES = 200
 SENT_SEARCH_LINES = 5000
 EVENT_SCHEMA_VERSION = "0.1.0"
 DRAFT_SESSION = re.compile(r"^mctgo-\d{10}$")
+# A session made to draft a mctgo line in, or one renamed from it: the session whose team a line declares.
+DRAFTING_SESSION = re.compile(r"^mctgo-\d{10}(?:-[\w+~.-]*)?$")
+TEAM_ID = re.compile(r"^[A-Za-z][\w-]{0,31}$")
+TEAM_OPTION = "@miadi-team"
+TEAM_FROM_OPTION = "@miadi-team-from"
 # Wrappers that start a session on a team: their first two words are the team and the session.
 TEAM_COMMANDS = {"mctgo", "mctsh"}
 _VALUE_OPTIONS = {"--mission", "--authorized-by", "--cwd", "--launch", "--prompt", "--prompt-file"}
@@ -491,6 +505,7 @@ class Draft:
     sent_at: float = 0.0  # when its line ran: the start window counts from here (D11)
     box: str = ""  # the agent whose input box holds it ("claude"), "" for a shell prompt
     agent_session_id: str = ""  # that agent's session: a restore types the words back into it
+    declared_team: str = ""  # the team of its line already declared on its drafting session (or left to a person's)
 
     @property
     def address(self) -> str:
@@ -662,6 +677,58 @@ def _tmux(*args: str, timeout: float = 5.0) -> str:
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or f"tmux {args[0]} failed")
     return result.stdout
+
+
+def session_team(session: str) -> tuple[str, str] | None:
+    """The team declared on a tmux session and who declared it, ``("", "")`` when none, None when tmux
+    could not say."""
+    try:
+        value = _tmux("show-options", "-qv", "-t", f"={session}:", TEAM_OPTION).strip()
+        owner = _tmux("show-options", "-qv", "-t", f"={session}:", TEAM_FROM_OPTION).strip()
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        return None
+    return value, owner
+
+
+def declare_session_team(session: str, team: str, by: str) -> None:
+    """Declare ``team`` on a tmux session, the way ``mct new`` does, and say who did."""
+    _tmux("set-option", "-t", f"={session}:", TEAM_OPTION, team)
+    _tmux("set-option", "-t", f"={session}:", TEAM_FROM_OPTION, by)
+
+
+def _declared_by_tide(value: str, owner: str) -> bool:
+    """The session's team is one tide declared from a draft, and nobody has changed it since."""
+    words = owner.split()
+    return len(words) == 4 and words[:2] == ["tide", "draft"] and words[3] == value
+
+
+def _declare_draft_teams(drafts: list["Draft"], started: float,
+                         read_team: Callable[[str], tuple[str, str] | None],
+                         declare: Callable[[str, str, str], None]) -> None:
+    """Each open mctgo line's team, declared on the drafting session that holds it (see the module's text)."""
+    for draft in drafts:
+        if draft.server_started != started or draft.state not in OPEN_STATES or draft.box:
+            continue
+        target = draft.target
+        if not target or target["command"] not in TEAM_COMMANDS:
+            continue
+        team = target["team"]
+        if draft.declared_team == team or not TEAM_ID.match(team) or not DRAFTING_SESSION.match(draft.session):
+            continue
+        current = read_team(draft.session)
+        if current is None:
+            continue  # tmux could not say: the next observation asks again
+        value, owner = current
+        if value == team:
+            draft.declared_team = team
+            continue
+        if not value or _declared_by_tide(value, owner):
+            try:
+                declare(draft.session, team, f"tide draft {draft.id} {team}")
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                continue
+        # A person's team stays: the line's team is recorded as handled, so it is not asked again.
+        draft.declared_team = team
 
 
 def tmux_server_started() -> float:
@@ -928,6 +995,8 @@ def observe(
     session_id_of: Callable[[PaneView], str] = draft_session_id,
     read_box: Callable[[str], str | None] | None = None,
     agent_session_of: Callable[[PaneView], str] | None = None,
+    read_team: Callable[[str], tuple[str, str] | None] = session_team,
+    declare_team: Callable[[str, str, str], None] = declare_session_team,
 ) -> list[dict]:
     """Read the draft at every shell prompt of the running tmux server and record what changed.
 
@@ -1024,6 +1093,7 @@ def observe(
                 if draft.server_started < started and draft.state in OPEN_STATES \
                         and now - draft.seen_at > KEEP_CLOSED_SECONDS:
                     events += _close(store, draft, "expired", now, reason="never restored")
+        _declare_draft_teams(drafts, started, read_team, declare_team)
         events += _started(store, drafts, panes, started, now, agent_for)
         drafts[:] = [d for d in drafts if d.state in OPEN_STATES or now - d.closed_at < KEEP_CLOSED_SECONDS]
     return events

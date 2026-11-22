@@ -327,6 +327,13 @@ of the pane at its address, without Enter, once the pane shows an empty prompt, 
 the session when the tmux save missed it. The prompt is `user@host:path$ ` with optional `(env)`
 prefixes; set `TIDE_PROMPT_PATTERN` (a Python regex) for another.
 
+The drafting session is on the team its `mctgo` line names. When the line names a team and the
+session (`mctgo-<yyMMddHHmm>`, or a name that starts so) has none, an observation declares it
+with tmux's `@miadi-team`, the option `mct new` sets, and writes `@miadi-team-from` as
+`tide draft <id> <team>`. The cockpit and the binding line then show the team instead of "no
+team". A team a person declared is never replaced; tide changes only its own, when the line's
+team changes. A `mctgo` line typed in any other session declares nothing.
+
 ### Clock (delayed resolution)
 
 ```bash

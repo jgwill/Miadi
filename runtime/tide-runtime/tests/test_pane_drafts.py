@@ -1011,3 +1011,79 @@ def test_a_run_sends_only_what_the_person_was_shown_and_only_a_line_naming_a_ses
         raise AssertionError("ran a draft naming no session")
     except LookupError as error:
         assert "names no session mctgo can start" in str(error)
+
+
+class _Tmux:
+    """Session options as tmux holds them, for the team a drafting session is declared on."""
+
+    def __init__(self, **teams: tuple[str, str]) -> None:
+        self.options = {session: {"@miadi-team": value, "@miadi-team-from": owner} for session, (value, owner) in teams.items()}
+        self.writes: list[tuple[str, str, str]] = []
+        self.reads = 0
+
+    def read(self, session: str) -> tuple[str, str] | None:
+        self.reads += 1
+        o = self.options.get(session, {})
+        return o.get("@miadi-team", ""), o.get("@miadi-team-from", "")
+
+    def declare(self, session: str, team: str, by: str) -> None:
+        self.writes.append((session, team, by))
+        self.options[session] = {"@miadi-team": team, "@miadi-team-from": by}
+
+
+def test_a_mctgo_line_declares_its_team_on_the_drafting_session(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    (draft,) = store.read()
+    assert tmux.writes == [("mctgo-2610300833", "T5", f"tide draft {draft.id} T5")]
+    assert draft.declared_team == "T5"
+    # Declared once: the next observations ask tmux nothing more.
+    reads = tmux.reads
+    _observe(store, {"%1": f"{P}{MCTGO} more\n"}, {"%1": _view()}, now=1060.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert tmux.reads == reads and len(tmux.writes) == 1
+
+
+def test_a_team_a_person_declared_stays(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux(**{"mctgo-2610300833": ("T3", "")})
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert tmux.writes == []
+    assert tmux.options["mctgo-2610300833"]["@miadi-team"] == "T3"
+
+
+def test_the_team_tide_declared_follows_the_line(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    other = MCTGO.replace(" T5 t5-", " T8 t8-", 1)
+    _observe(store, {"%1": f"{P}{other}\n"}, {"%1": _view()}, now=1010.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert [w[1] for w in tmux.writes] == ["T5", "T8"]
+    assert tmux.options["mctgo-2610300833"]["@miadi-team"] == "T8"
+
+
+def test_a_person_who_changed_tides_team_keeps_theirs(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    tmux.options["mctgo-2610300833"]["@miadi-team"] = "T1"  # the cockpit's team pill, on a person's word
+    other = MCTGO.replace(" T5 t5-", " T8 t8-", 1)
+    _observe(store, {"%1": f"{P}{other}\n"}, {"%1": _view()}, now=1010.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert len(tmux.writes) == 1 and tmux.options["mctgo-2610300833"]["@miadi-team"] == "T1"
+
+
+def test_a_mctgo_line_in_a_session_of_another_kind_declares_nothing(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view(session="t2-kafka-broker")}, now=1000.0,
+             read_team=tmux.read, declare_team=tmux.declare)
+    assert tmux.writes == [] and tmux.reads == 0
+
+
+def test_a_shell_line_declares_nothing(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}git status\n"}, {"%1": _view()}, now=1000.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert tmux.writes == [] and tmux.reads == 0
+
+
+def test_tmux_that_cannot_say_is_asked_again(tmp_path) -> None:
+    store, tmux = DraftStore(tmp_path, instance="gaia"), _Tmux()
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1000.0, read_team=lambda s: None, declare_team=tmux.declare)
+    assert store.read()[0].declared_team == "" and tmux.writes == []
+    _observe(store, {"%1": f"{P}{MCTGO}\n"}, {"%1": _view()}, now=1010.0, read_team=tmux.read, declare_team=tmux.declare)
+    assert [w[1] for w in tmux.writes] == ["T5"]
