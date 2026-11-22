@@ -33,9 +33,6 @@ import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
  *   writes, and the thread, since it carries the person's takes (lib/episodeCompanion.ts
  *   keeps takes for a writer only).
  *
- * The room's own step voice (`replies/<id>/steps/<n>/audio`, read from the companion's
- * files on this host) answers before this route, with `?episode=` as before.
- *
  * Bodies and audio stream both ways (a take is minutes of audio; a voice is played by
  * byte range).
  */

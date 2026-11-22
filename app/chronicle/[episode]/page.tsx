@@ -225,7 +225,14 @@ export default async function EpisodeRoomPage({
     mayReachLoom || value === undefined ? value : (JSON.parse(JSON.stringify(value).split(`${chronicleRoot()}/`).join("")) as T)
   const walkParam = (await searchParams)?.walk
   const walkId = Array.isArray(walkParam) ? walkParam[0] : walkParam
-  const walk = walkId ? readCompanionReplies(companionRepliesDir(), episode).find((r) => r.id === walkId && r.steps?.length) : undefined
+  const replies = readCompanionReplies(companionRepliesDir(), episode)
+  const walk = walkId ? replies.find((reply) => reply.id === walkId && reply.steps?.length) : undefined
+  const visibleMarked = new Set(thread.turns.flatMap((turn) => turn.kind === "mark" ? turn.voiced : []))
+  const markedWalks = replies.flatMap((reply) =>
+    visibleMarked.has(reply.id) && reply.mark && reply.steps?.length
+      ? [{ id: reply.id, at: reply.at, text: reply.text, mark: reply.mark, steps: reply.steps }]
+      : [],
+  )
   // A mark opened from the conversation page (`?mark=<id>`): its drawing opens on its thread.
   const markParam = (await searchParams)?.mark
   const markId = Array.isArray(markParam) ? markParam[0] : markParam
@@ -242,7 +249,8 @@ export default async function EpisodeRoomPage({
         // Whether a Mia seat listens here, so a mark says whether it will be heard; the
         // board asks again while it is open (/api/chronicle/companion/presence).
         presence,
-        ...(walk ? { walk: { id: walk.id, at: walk.at, steps: walk.steps! } } : {}),
+        ...(walk?.steps ? { walk: { id: walk.id, at: walk.at, steps: walk.steps } } : {}),
+        markedWalks,
         ...(markOn && markId ? { mark: { file: markOn.file, id: markId } } : {}),
       }
     : undefined

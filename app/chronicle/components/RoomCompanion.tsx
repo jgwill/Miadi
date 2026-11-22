@@ -117,6 +117,7 @@ export function RoomCompanion({ episode, stage, context, open, onOpenChange, nar
   })
   const recRef = useRef<RecorderSnapshot>(IDLE)
   const playingRef = useRef<string | null>(null)
+  const playSequence = useRef(0)
   const queue = useRef<CompanionReply[]>([])
   /** The reply stopped because the person pressed Record: its sequence goes on after the take. */
   const heldForTake = useRef(false)
@@ -141,6 +142,7 @@ export function RoomCompanion({ episode, stage, context, open, onOpenChange, nar
   const playRef = useRef<(reply: CompanionReply, from?: number) => Promise<void>>(async () => {})
   const play = useCallback(
     async (reply: CompanionReply, from = 0) => {
+      const sequence = ++playSequence.current
       setPlaying(reply.id)
       setUnheard((u) => u.filter((id) => id !== reply.id))
       // A reply that walks the diagram needs the board: on a phone the dock folds to its button.
@@ -151,7 +153,7 @@ export function RoomCompanion({ episode, stage, context, open, onOpenChange, nar
       tour.steps = tour.steps.map((s) => (s.audio ? { ...s, audio: withEpisode(s.audio, episode) } : s))
       const done = await stageRef.current.present(tour, { voice, origin: WHO, from })
       // Another reply took the stage from this one: that play owns what follows.
-      if (playingRef.current !== reply.id) return
+      if (sequence !== playSequence.current || playingRef.current !== reply.id) return
       setPlaying(null)
       if (heldForTake.current) return
       if (!done) {

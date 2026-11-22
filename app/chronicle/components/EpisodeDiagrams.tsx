@@ -62,7 +62,7 @@ import {
   type MarkDraft,
   type Viewport,
 } from "@miadi/stateloom-canvas"
-import { autoLayout, browserDictation, browserVoice, takeContext, useStage, type StageShown } from "@miadi/stateloom-react"
+import { autoLayout, browserDictation, browserVoice, findMarkedReply, replyTour as companionTour, takeContext, useMarkedReplies, useStage, type StageShown } from "@miadi/stateloom-react"
 import {
   boxesOf,
   erdElementBoxes,
@@ -85,7 +85,7 @@ import {
 import type { CompanionPresence } from "../lib/companionPresence"
 import type { DrawingKind, EpisodeDrawing, EpisodeSystem } from "../lib/drawings"
 import { FONT_MONO, PALETTE } from "../lib/theme"
-import { RoomCompanion } from "./RoomCompanion"
+import { COMPANION_BASE, RoomCompanion, withEpisode } from "./RoomCompanion"
 
 /** The event the companion card sends to walk a reply on the board. */
 export const WALK_EVENT = "miadi:stateloom-walk"
@@ -94,6 +94,8 @@ export interface WalkDetail {
   episode: string
   reply: { id: string; at: string; steps: WalkStep[] }
 }
+
+export type MarkedWalk = WalkDetail["reply"] & { text: string; mark: { id: string; doc: string } }
 
 /** The event the companion card sends to open a mark on the board: its drawing, with its thread. */
 export const MARK_EVENT = "miadi:stateloom-mark"
@@ -129,6 +131,7 @@ export interface EpisodeDiagramsProps {
   places: StateloomPlaces
   /** A reply to walk, named by the page's `?walk=`: shown paused at its first step, ▶ plays it. */
   walk?: WalkDetail["reply"]
+  markedWalks?: MarkedWalk[]
   /** A mark to open, named by the page's `?mark=`: its drawing opens on its thread. */
   mark?: { file: string; id: string }
   /** Whether a Mia seat listens in this episode, as the server read it; the board asks again. */
@@ -399,7 +402,10 @@ function levelOf(root: StateDef | undefined, name: string): string[] | null {
 /** A step's drawing is one of this episode's: same path, or the same file in this episode's folder. */
 function drawingOf(drawings: EpisodeDrawing[], episode: string, doc: string | undefined): EpisodeDrawing | null {
   if (!doc) return null
-  return drawings.find((d) => d.path === doc || doc.endsWith(`/${episode}/diagrams/${d.file}`)) ?? null
+  return drawings.find((d) => {
+    const relative = `${episode}/diagrams/${d.file}`
+    return d.path === doc || doc === relative || doc.endsWith(`/${relative}`)
+  }) ?? null
 }
 
 interface Lit {
@@ -426,7 +432,7 @@ function replyTour(episode: string, reply: WalkDetail["reply"]): TourDefinition 
   }
 }
 
-export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark: markAtLoad, presence: presenceAtLoad, opener }: EpisodeDiagramsProps) {
+export function EpisodeDiagrams({ episode, drawings, systems, places, walk, markedWalks = [], mark: markAtLoad, presence: presenceAtLoad, opener }: EpisodeDiagramsProps) {
   const [active, setActive] = useState(
     markAtLoad && drawings.some((d) => d.file === markAtLoad.file) ? markAtLoad.file : (drawings[0]?.file ?? ""),
   )
@@ -453,6 +459,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   const [boardSize, setBoardSize] = useState({ width: 0, height: 0 })
   const [captionHeight, setCaptionHeight] = useState(0)
   const board = useRef<HTMLDivElement>(null)
+  const selectedMark = marks.find((m) => m.id === selected) ?? null
+  const markedReplies = useMarkedReplies(COMPANION_BASE, writer.mayWrite ? episode : null, selectedMark?.id ?? null, selectedMark?.replies?.length ?? 0)
   const marksRef = useRef(marksByFile)
   marksRef.current = marksByFile
   /** The thread open now: an answer arriving in it needs no notice. */
@@ -749,10 +757,8 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
 
   // Opened from the conversation page to walk one reply: shown paused, since a phone plays
   // a voice only after a tap. ▶ on the caption walks it.
-  const walked = useRef(false)
   useEffect(() => {
-    if (!walk?.steps?.length || walked.current) return
-    walked.current = true
+    if (!walk?.steps?.length) return
     void present(replyTour(episode, walk), { voice: herVoice, origin: "Mia", autoplay: false })
   }, [walk, episode, present, herVoice])
 
@@ -951,7 +957,6 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
   const counts = tally(marks)
   const forYou = forYouLabel(counts)
   const newHere = marks.filter((m) => isNewIn(drawing.file, m))
-  const selectedMark = marks.find((m) => m.id === selected) ?? null
   const loomHref = places.canvasUrl ? `${places.canvasUrl.replace(/\/$/, "")}/?doc=${encodeURIComponent(drawing.path)}` : null
   const systemOf = systems.find((s) => s.members.includes(drawing.file))
   const askButton = (presence === "away" && opener) || asking ? (
@@ -1035,6 +1040,17 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
     <>
       <MarkThread
         mark={selectedMark}
+        playReply={(answer) => {
+          const live = findMarkedReply(markedReplies, drawing.path, selectedMark.id, answer)
+          const saved = findMarkedReply(markedWalks, drawing.path, selectedMark.id, answer)
+          const tour = live ? companionTour(live, COMPANION_BASE, answer.author.name) : saved ? replyTour(episode, saved) : null
+          if (!tour) return
+          return () => {
+            if (narrow) setSelected(null)
+            tour.steps = tour.steps.map((s) => s.audio ? { ...s, audio: withEpisode(s.audio, episode) } : s)
+            void present(tour, { voice: herVoice, origin: answer.author.name })
+          }
+        }}
         number={marks.indexOf(selectedMark) + 1}
         listener={writer.mayWrite ? listener : null}
         busy={busy}
@@ -1312,6 +1328,7 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
             shown={stage.shown}
             playing={stage.playing}
             speaking={stage.speaking}
+            playbackError={stage.playbackError}
             voice={stage.ownVoice ? undefined : voiceOn}
             onToggleVoice={() => {
               const next = !voiceOn
@@ -1320,9 +1337,9 @@ export function EpisodeDiagrams({ episode, drawings, systems, places, walk, mark
             }}
             onPlay={stage.play}
             onPause={stage.pause}
-            onNext={stage.next}
-            onPrev={stage.prev}
-            onGoto={stage.goto}
+            onNext={stage.ownVoice ? () => stage.playFrom(stage.index + 1) : stage.next}
+            onPrev={stage.ownVoice ? () => stage.playFrom(stage.index - 1) : stage.prev}
+            onGoto={stage.ownVoice ? stage.playFrom : stage.goto}
             onClose={stage.dismiss}
             onAnswer={writer.mayWrite ? answer : undefined}
             theme={THEME}
