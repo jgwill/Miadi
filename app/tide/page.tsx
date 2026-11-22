@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleDashed, LayoutList, RotateCw, TriangleAlert, X, type LucideIcon } from "lucide-react"
+import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleDashed, Clock, History, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
@@ -15,6 +15,7 @@ import type { TeamsAnswer } from "@/components/tide/team-badge"
 import { TeamStart, TEAM_START_CSS } from "@/components/tide/team-start"
 import { useSessionMissions } from "@/components/tide/mission-badge"
 import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
+import { PopMenu } from "@/components/tide/pop-menu"
 import type { HostedDraft } from "@/lib/tide-drafts"
 import { EMPTY_VIEW, readCockpitTab, readInspectorView, writeCockpitTab, writeInspectorView, type CockpitTab, type InspectorView } from "@/lib/tide-view-url"
 
@@ -46,6 +47,13 @@ const TIDE_PAGE_CSS = `
 .tide-head__name { font-family: monospace; font-size: 14px; font-weight: 700; }
 .tide-head__spacer { flex: 1; }
 .tide-head__ts { font-family: monospace; font-size: 11px; color: #959595; }
+.tide-status__button { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 6px; border: 0; border-radius: 6px; color: #959595; font: inherit; cursor: pointer; white-space: nowrap; }
+.tide-status__button[aria-expanded="true"] { color: #d4a843; }
+.tide-status__button:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
+.tide-status__age { color: #d0d0d0; }
+.tide-status { display: flex; flex-direction: column; gap: 8px; padding: 2px; font-family: system-ui, sans-serif; font-size: 12.5px; line-height: 1.45; color: #d0d0d0; white-space: normal; }
+.tide-status__line { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; align-items: start; }
+.tide-status__line > svg { margin-top: 2px; color: #959595; }
 .tide-head__refresh { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid #404040; color: #d0d0d0; border-radius: 8px; cursor: pointer; }
 .tide-head__refresh:disabled { cursor: default; }
 .tide-panel-fault { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0 16px; padding: 14px 16px; border: 1px solid #5a1a1a; border-radius: 10px; background: #221515; color: #f0d8d4; font-size: 13px; line-height: 1.55; }
@@ -431,6 +439,74 @@ function readTerminalsMeta(h: Headers, rows: number): TerminalsMeta | null {
     collectionMs: num("x-tide-collection-ms"),
     panes: num("x-tide-inventory-panes") ?? rows,
   }
+}
+
+/**
+ * The header's clock, and the status behind it. The cached-inventory notice was a
+ * three-line banner over the list on every arrival, saying what a person rarely
+ * needs first. The clock now carries it: a History glyph while the tmux list is
+ * a cached read (its age beside it once that is ten minutes or more), and a tap
+ * opens what the banner said, one fact per line. A cache is still never silent:
+ * the glyph is there whenever the list is not fresh.
+ */
+function StatusClock({ snapshotAt, meta, health }: { snapshotAt: string; meta: TerminalsMeta | null; health: HealthData | null }) {
+  const cached = meta?.freshness === "stale"
+  const old = cached && meta.ageMs >= 10 * 60_000
+  const Glyph = cached ? History : Clock
+  const said = cached
+    ? `tmux list cached, collected ${ageWords(meta.ageMs)}: open the cockpit's status`
+    : "Open the cockpit's status"
+  return (
+    <PopMenu
+      buttonClassName="tide-status__button miadi-press"
+      title={said}
+      ariaLabel={said}
+      align="end"
+      label={
+        <>
+          <Glyph size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: cached ? "#d0d0d0" : "#959595" }} />
+          {new Date(snapshotAt).toLocaleTimeString()}
+          {old && <span className="tide-status__age">{ageWords(meta.ageMs)}</span>}
+        </>
+      }
+    >
+      {() => (
+        <div className="tide-status">
+          <div className="tide-status__line">
+            <Clock size={14} strokeWidth={1.9} aria-hidden />
+            <span>Context read at {new Date(snapshotAt).toLocaleTimeString()}</span>
+          </div>
+          {meta && (
+            <div className="tide-status__line">
+              <Rows3 size={14} strokeWidth={1.9} aria-hidden />
+              <span>
+                tmux list: {meta.panes} pane{meta.panes === 1 ? "" : "s"}, collected {ageWords(meta.ageMs)}
+                {meta.collectionMs !== null ? ` in ${(meta.collectionMs / 1000).toFixed(0)} s` : ""}
+              </span>
+            </div>
+          )}
+          {cached && (
+            <div className="tide-status__line">
+              <History size={14} strokeWidth={1.9} aria-hidden />
+              <span>
+                A cached copy. Every claim about a pane, &ldquo;not here&rdquo; included, is as old as it. A newer read
+                runs behind the page; reload to pick it up.
+              </span>
+            </div>
+          )}
+          {health?.transport && (
+            <div className="tide-status__line">
+              <Radio size={14} strokeWidth={1.9} aria-hidden />
+              <span>
+                {health.transport.effective === "socket" ? "tide daemon on its socket" : "tide CLI fallback"}
+                {health.daemon?.error ? `: ${health.daemon.error}` : ""}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+    </PopMenu>
+  )
 }
 
 /** "just now" / "4m ago" — an age a person reads, not a millisecond count. */
@@ -1282,7 +1358,7 @@ export default function TideLivePage() {
         <TransportBadge health={health} />
         {snapshot && (
           <span className="tide-head__ts">
-            {new Date(snapshot.timestamp).toLocaleTimeString()}
+            <StatusClock snapshotAt={snapshot.timestamp} meta={terminalsMeta} health={health} />
           </span>
         )}
         <button
@@ -1341,27 +1417,6 @@ export default function TideLivePage() {
           {f.message}
         </div>
       ))}
-
-      {/* THE THIRD STATE. `terminalsFault` covers "unavailable" in red above and
-          a fresh inventory needs no notice, but a CACHED one does: every claim
-          the cockpit makes about a tmux pane — including "that pane is not
-          here" — is only as current as this snapshot. Saying the age is what
-          keeps a cache from becoming the quiet lie the 500 already was. */}
-      {terminalsMeta?.freshness === "stale" && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="tide-fault"
-          style={{ background: "#141a20", border: "1px solid #24384a", color: "#8fb0c8" }}
-        >
-          tmux inventory is cached — {terminalsMeta.panes} pane
-          {terminalsMeta.panes === 1 ? "" : "s"}, collected {ageWords(terminalsMeta.ageMs)}
-          {terminalsMeta.collectionMs !== null
-            ? ` (it took ${(terminalsMeta.collectionMs / 1000).toFixed(0)}s)`
-            : ""}
-          . A refresh is running behind this page; reload to pick it up.
-        </div>
-      )}
 
       {/* Layout comes from CSS custom properties rather than a literal
           `gridTemplateColumns`, so the 760px block can collapse to one column
