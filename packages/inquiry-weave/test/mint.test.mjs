@@ -11,6 +11,10 @@ import {
   checkEpisodeNumber,
   chronicleWheelUrl,
   episodeDoorStatus,
+  episodeNumbersOf,
+  episodeSequence,
+  EPISODE_SEQUENCE_CEILING,
+  episodeSequenceCeiling,
   EpisodeServiceError,
   landEpisode,
   mintEpisode,
@@ -110,6 +114,25 @@ test("a number seen on disk, on origin, or on the wheel is taken; allocation is 
   const allocation = await previewAllocation(ctx, { skipFetch: true })
   assert.equal(allocation.next, 547)
   assert.equal(allocation.max, 546)
+  assert.equal(allocation.sequenceEnd, 546)
+  assert.deepEqual(allocation.beyond, [])
+})
+
+test("the next number continues the main sequence below 999; the block above stays taken and is never continued (jgwill/Miadi#1083)", () => {
+  // 2026-11-22: the sequence stood at 579, 999-1003 sat above it, and max+1 minted 1004.
+  const numbers = [1, 2, 3, 44, 45, 170, 241, 354, 543, 549, 570, 575, 579, 999, 1000, 1001, 1002, 1003]
+  const s = episodeSequence(numbers, 999)
+  assert.equal(s.next, 580)
+  assert.equal(s.end, 579)
+  assert.equal(s.max, 1003)
+  assert.deepEqual(s.beyond, [999, 1000, 1001, 1002, 1003])
+  // Jumps inside the sequence are ordinary, and holes are never filled.
+  assert.equal(episodeSequence([1, 2, 170, 241, 354], 999).next, 355)
+  assert.equal(episodeSequence([], 999).next, 1)
+  assert.deepEqual(episodeNumbersOf(["2026-11-19-episode-579-a", "2026-11-20-episode-1003-b", "_staging"]), [579, 1003])
+  assert.equal(EPISODE_SEQUENCE_CEILING, 999)
+  assert.equal(episodeSequenceCeiling({ MIADI_EPISODE_SEQUENCE_CEILING: "2000" }), 2000)
+  assert.equal(episodeSequenceCeiling({}), 999)
 })
 
 test("allocation refuses when the wheel does not answer; an explicit number still says what it could not see", async (t) => {

@@ -160,14 +160,54 @@ export function missingManifestRemedy(episodeDir: string): string {
   )
 }
 
-/** Max existing episode number + 1 — the only safe rule given wild duplicates. */
-export async function allocateEpisodeNumber(chronicleRoot: string): Promise<number> {
-  let max = 0
-  for (const name of await listEpisodeDirs(chronicleRoot)) {
+/**
+ * The chronicle's sequence lives below this number. 999 to 1003 (2026-10-01 to 2026-11-20)
+ * were minted above it while the sequence stood at 579; they stay taken, and they never set
+ * the next number. Earned 2026-11-22: max+1 minted Episode 1004 where Guillaume expected 580
+ * (jgwill/Miadi#1083). A jump inside the sequence is ordinary (170 to 241, 354 to 543), so the
+ * boundary is a number, not a gap. `MIADI_EPISODE_SEQUENCE_CEILING` moves it.
+ */
+export const EPISODE_SEQUENCE_CEILING = 999
+
+export function episodeSequenceCeiling(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = Number(env.MIADI_EPISODE_SEQUENCE_CEILING)
+  return Number.isInteger(raw) && raw > 1 ? raw : EPISODE_SEQUENCE_CEILING
+}
+
+export interface EpisodeSequence {
+  /** The highest number below the ceiling: the sequence's last episode. */
+  end: number
+  /** The highest number anywhere, below or above the ceiling. */
+  max: number
+  /** Numbers at or above the ceiling: a separate block, taken, never continued. */
+  beyond: number[]
+  /** end + 1: continues the sequence, never fills a hole. */
+  next: number
+  ceiling: number
+}
+
+/** The sequence the episode numbers form below the ceiling, and the number that continues it. */
+export function episodeSequence(numbers: Iterable<number>, ceiling: number = episodeSequenceCeiling()): EpisodeSequence {
+  const sorted = [...new Set([...numbers].filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b)
+  const below = sorted.filter((n) => n < ceiling)
+  const end = below.length ? below[below.length - 1]! : 0
+  const max = sorted.length ? sorted[sorted.length - 1]! : 0
+  return { end, max, beyond: sorted.filter((n) => n >= ceiling), next: end + 1, ceiling }
+}
+
+/** The episode numbers in these names (`…-episode-<N>-…`). */
+export function episodeNumbersOf(names: Iterable<string>): number[] {
+  const numbers: number[] = []
+  for (const name of names) {
     const match = EPISODE_NUMBER_PATTERN.exec(name)
-    if (match) max = Math.max(max, Number(match[1]))
+    if (match) numbers.push(Number(match[1]))
   }
-  return max + 1
+  return numbers
+}
+
+/** The number that continues the main sequence on disk (see `episodeSequence`). */
+export async function allocateEpisodeNumber(chronicleRoot: string): Promise<number> {
+  return episodeSequence(episodeNumbersOf(await listEpisodeDirs(chronicleRoot))).next
 }
 
 export interface ScaffoldEpisodeOptions {

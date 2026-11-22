@@ -29,6 +29,8 @@ import {
 import { projectLineageEdge, type LineageEdgeOutcome } from "./lineage-edge.js"
 import { resolveMwUrl, resolveEnv, type WeaveEnv } from "./env.js"
 import {
+  episodeNumbersOf,
+  episodeSequence,
   hasEpisodeManifest,
   localDateStamp,
   missingManifestRemedy,
@@ -395,16 +397,7 @@ function numberPattern(number: number): RegExp {
   return new RegExp(`-episode-0*${number}-`)
 }
 
-const EPISODE_NUMBER = /episode-(\d+)/
 
-function maxNumber(names: Iterable<string>): number {
-  let max = 0
-  for (const name of names) {
-    const match = EPISODE_NUMBER.exec(name)
-    if (match) max = Math.max(max, Number(match[1]))
-  }
-  return max
-}
 
 /**
  * Is `number` free everywhere the chronicle is known? Fetches origin first
@@ -445,14 +438,20 @@ export async function checkEpisodeNumber(
 export interface AllocationPreview {
   next: number
   max: number
+  /** The last number of the main sequence; `next` continues it. */
+  sequenceEnd: number
+  /** Numbers at or above EPISODE_SEQUENCE_CEILING: taken, never continued. */
+  beyond: number[]
   observed: string
   originAnswered: boolean
   wheelAnswered: boolean
 }
 
 /**
- * max(disk ∪ origin/main ∪ wheel) + 1. Never fills a hole. Refuses when the
- * wheel does not answer: an allocation blind to the wheel is the #584 defect.
+ * The number that continues the main sequence over disk ∪ origin/main ∪ wheel: the highest
+ * number below EPISODE_SEQUENCE_CEILING (999), plus one. The block at or above it (999–1003)
+ * stays taken and never sets the number (jgwill/Miadi#1083). Never fills a hole. Refuses when the wheel does not answer: an
+ * allocation blind to the wheel is the #584 defect.
  */
 export async function previewAllocation(
   context: EpisodeDoorContext,
@@ -467,12 +466,24 @@ export async function previewAllocation(
       `cannot allocate a number while the wheel does not answer (${known.wheelObserved}); pass an explicit number or retry`,
     )
   }
-  const max = maxNumber([...known.disk, ...known.origin, ...known.wheel])
+  const sequence = episodeSequence(episodeNumbersOf([...known.disk, ...known.origin, ...known.wheel]))
+  const beyond = sequence.beyond.length
+    ? `; ${sequence.beyond.length} at or above ${sequence.ceiling} (${sequence.beyond[0]}${sequence.beyond.length > 1 ? `–${sequence.beyond[sequence.beyond.length - 1]}` : ""}) not continued`
+    : ""
+  if (sequence.next >= sequence.ceiling) {
+    throw new EpisodeServiceError(
+      "number_unverifiable",
+      `the sequence has reached ${sequence.ceiling - 1}, its ceiling; pass an explicit number, or move MIADI_EPISODE_SEQUENCE_CEILING`,
+    )
+  }
   return {
-    next: max + 1,
-    max,
+    next: sequence.next,
+    max: sequence.max,
+    sequenceEnd: sequence.end,
+    beyond: sequence.beyond,
     observed:
-      `max ${max} over ${known.disk.length} disk names, ${known.origin.length} origin/main names, ${known.wheel.length} wheel cards` +
+      `sequence ends at ${sequence.end} (max ${sequence.max}) over ${known.disk.length} disk names, ${known.origin.length} origin/main names, ${known.wheel.length} wheel cards` +
+      beyond +
       (known.originAnswered ? "" : `; origin unreadable (${known.originObserved})`),
     originAnswered: known.originAnswered,
     wheelAnswered: known.wheelAnswered,
