@@ -352,3 +352,35 @@ export function draftAuthorOf(source: { setting?: string | null; personEnv?: str
   const line = /^\s*(?:export\s+)?MIADI_ACCOUNT_PERSON\s*=\s*["']?([^"'\s#]+)/m.exec(source.personEnv ?? "")
   return line && PERSON_ID.test(line[1]) ? line[1] : null
 }
+
+/**
+ * The tmux session whose prompt holds a draft: the session part of its pane
+ * address (`<session>:<window>.<pane>`). The pane is its author's alone, so a
+ * reader who is not the author gets null, and the cockpit offers them no way
+ * to the pane.
+ */
+export function draftHostSession(card: Pick<DraftCard, "pane">): string | null {
+  const pane = card.pane?.trim()
+  if (!pane) return null
+  const colon = pane.lastIndexOf(":")
+  const session = colon > 0 ? pane.slice(0, colon) : pane
+  return /^[A-Za-z0-9_][A-Za-z0-9_+~.-]{0,199}$/.test(session) ? session : null
+}
+
+/** One draft a session's card shows. */
+export interface HostedDraft {
+  id: string
+  state: string
+  kind: string
+}
+
+/** The drafts of a listing by the session that holds them, in the listing's order. */
+export function draftsBySession(cards: readonly Pick<DraftCard, "id" | "state" | "kind" | "pane">[]): Record<string, HostedDraft[]> {
+  const out: Record<string, HostedDraft[]> = {}
+  for (const card of cards) {
+    const session = draftHostSession(card)
+    if (!session) continue
+    ;(out[session] ??= []).push({ id: card.id, state: card.state, kind: card.kind })
+  }
+  return out
+}

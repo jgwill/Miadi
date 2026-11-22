@@ -31,7 +31,7 @@ writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 const {
   projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
   canFlagReady, canRunNow, runRequest, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf,
-  reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION,
+  reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, draftHostSession, draftsBySession,
 } = await import(
   pathToFileURL(join(outDir, "tide-drafts.js")).href
 )
@@ -313,6 +313,34 @@ test("draftAuthorOf: the setting wins, else the account's own person (#887), els
   assert.equal(draftAuthorOf({ setting: "Guillaume", personEnv }), null, "a setting that is not a person id names nobody")
   assert.equal(draftAuthorOf({ personEnv: "MIADI_ACCOUNT_PERSON=\n" }), null)
   assert.equal(draftAuthorOf({}), null)
+})
+
+console.log("\ndraftHostSession / draftsBySession")
+
+test("the host session is the pane address before its window", () => {
+  assert.equal(draftHostSession({ pane: "mctgo-2611220428:0.0" }), "mctgo-2611220428")
+  assert.equal(draftHostSession({ pane: "t8-tmp-2611220420:1.2" }), "t8-tmp-2611220420")
+})
+
+test("a reader who is not the author has no pane, so no host", () => {
+  assert.equal(draftHostSession({}), null)
+  assert.equal(draftHostSession({ pane: "" }), null)
+})
+
+test("a pane address that is not a session name gives no host", () => {
+  assert.equal(draftHostSession({ pane: "-bad:0.0" }), null)
+  assert.equal(draftHostSession({ pane: "a b:0.0" }), null)
+})
+
+test("groups drafts by the session that holds them", () => {
+  const by = draftsBySession([
+    { id: "a1", state: "parked", kind: "mctgo", pane: "mctgo-2611220428:0.0" },
+    { id: "b2", state: "ready", kind: "mctgo", pane: "mctgo-2611220428:0.1" },
+    { id: "c3", state: "typing", kind: "shell", pane: "t8-x:0.0" },
+    { id: "d4", state: "parked", kind: "mctgo" },
+  ])
+  assert.deepEqual(Object.keys(by).sort(), ["mctgo-2611220428", "t8-x"])
+  assert.deepEqual(by["mctgo-2611220428"].map((d) => d.id), ["a1", "b2"])
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

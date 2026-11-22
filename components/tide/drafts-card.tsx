@@ -47,6 +47,7 @@ import {
   Quote,
   Scale,
   ScrollText,
+  SquareTerminal,
   ToggleLeft,
   ToggleRight,
   Trash2,
@@ -57,7 +58,7 @@ import {
 } from "lucide-react"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
-import { canFlagReady, canRunNow, changedAgo, nextMoment, windowWords, type DraftCard, type DraftListing } from "@/lib/tide-drafts"
+import { canFlagReady, canRunNow, changedAgo, draftHostSession, draftsBySession, nextMoment, windowWords, type DraftCard, type DraftListing, type HostedDraft } from "@/lib/tide-drafts"
 import type { AuthorRequest, DraftShowing, ImplicationRequest, ReadersSummary } from "@/lib/tide-draft-readers"
 import { preparedHref } from "@/lib/tide-prepared"
 import { copyText } from "@/components/tide/copy-chip"
@@ -150,6 +151,10 @@ a.tide-draft__chip:hover { border-color: #d4a843; }
   .tide-draft__time, .tide-draft__reason, .tide-draft__select { font-size: 16px; }
   /* Two drafts of one name: on a phone the id takes the age's place, and the age is in the unfold. */
   .tide-draft__id + .tide-draft__when { display: none; }
+  /* Up to four 34px actions left the name a 100px column on a phone: the name takes the
+     first line whole, the actions line up at the right under it. */
+  .tide-draft__row { flex-wrap: wrap; row-gap: 2px; justify-content: flex-end; }
+  .tide-draft__open { flex: 1 1 100%; }
 }
 `
 
@@ -239,6 +244,8 @@ function Draft({
   canRead,
   readers,
   onChanged,
+  onOpenPane,
+  focus,
 }: {
   card: DraftCard
   /** Another draft has the same name, so this row needs its id to be told apart. */
@@ -251,9 +258,22 @@ function Draft({
   /** Its author's alone: how many people this draft is shown to and how many of their questions wait. */
   readers?: ReadersSummary
   onChanged: (id: string, notice: string, gone: boolean) => void
+  /** Show the pane that holds the draft in the cockpit; false when the cockpit's list has no such session. */
+  onOpenPane?: (session: string) => boolean
+  /** Set when a pane card sent the person here: each new value unfolds this draft and brings it into view. */
+  focus?: number
 }) {
   const [mode, setMode] = useState<Mode>(null)
   const [open, setOpen] = useState(false)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const host = draftHostSession(card)
+  useEffect(() => {
+    if (!focus) return
+    setOpen(true)
+    // globalThis: this component names its moment window `window`.
+    const reduce = globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches
+    rowRef.current?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+  }, [focus])
   const [reason, setReason] = useState("")
   const [time, setTime] = useState("")
   const [busy, setBusy] = useState(false)
@@ -317,7 +337,7 @@ function Draft({
   const glyph = stateGlyph(card.state)
   const Glyph = glyph.icon
   return (
-    <div className="tide-draft miadi-row" data-draft={card.id} data-open={open ? "true" : undefined} data-acting={mode ? "true" : undefined}>
+    <div ref={rowRef} className="tide-draft miadi-row" data-draft={card.id} data-open={open ? "true" : undefined} data-acting={mode ? "true" : undefined}>
       <div className="tide-draft__row">
         <button
           type="button"
@@ -348,6 +368,22 @@ function Draft({
           </span>
           {open ? <ChevronUp {...ICON} className="tide-draft__chevron" /> : <ChevronDown {...ICON} className="tide-draft__chevron" />}
         </button>
+        {/* The way to the pane whose prompt holds the draft, where the cockpit reads and
+            steers it. Its author's alone: no one else is told which pane it is. */}
+        {host && onOpenPane && (
+          <button
+            type="button"
+            className="tide-drafts__icon miadi-press"
+            aria-label={`Open the pane that holds draft ${short}, in session ${host}`}
+            title={`Open its pane in the cockpit: ${host}`}
+            onClick={() => {
+              setError(null)
+              if (!onOpenPane(host)) setError(`${host} is not in the cockpit's pane list now. Refresh, or the session has closed.`)
+            }}
+          >
+            <SquareTerminal {...ICON} />
+          </button>
+        )}
         {canRun && canRunNow(card) && (
           <button
             type="button"
@@ -1036,7 +1072,25 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
   )
 }
 
-export function DraftsCard({ active = true, reload = 0, onCount }: { active?: boolean; /** Each new value reads the drafts again: the header's refresh. */ reload?: number; onCount?: (count: number, armed: number) => void }) {
+export function DraftsCard({
+  active = true,
+  reload = 0,
+  onCount,
+  onHosts,
+  onOpenPane,
+  focus,
+}: {
+  active?: boolean
+  /** Each new value reads the drafts again: the header's refresh. */
+  reload?: number
+  onCount?: (count: number, armed: number) => void
+  /** The listed drafts by the tmux session that holds them, so each pane card can say it holds one. */
+  onHosts?: (hosts: Record<string, HostedDraft[]>) => void
+  /** Show a session's pane in the cockpit; false when the list has no such session. */
+  onOpenPane?: (session: string) => boolean
+  /** The draft a pane card asked to see, and a counter so the same draft can be asked again. */
+  focus?: { id: string; n: number } | null
+}) {
   const [answer, setAnswer] = useState<Answer | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [shell, setShell] = useState(false)
@@ -1086,6 +1140,14 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
   useEffect(() => {
     if (answer) onCount?.(count, armed)
   }, [answer, count, armed, onCount])
+  // The page is told only when which session holds which draft changes, for the same reason.
+  const hosts = useMemo(() => draftsBySession(drafts), [drafts])
+  const hostsKey = JSON.stringify(hosts)
+  useEffect(() => {
+    if (answer) onHosts?.(hosts)
+    // `hosts` is new on every listing; its key says whether it changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answer, hostsKey, onHosts])
 
   const addresses = useMemo(
     () => [...new Set((answer?.drafts ?? []).flatMap((d) => [...(d.labels.addresses ?? []), ...(d.labels.capabilities ?? [])]))],
@@ -1163,6 +1225,8 @@ export function DraftsCard({ active = true, reload = 0, onCount }: { active?: bo
           canRead={answer?.words === true}
           readers={answer?.readers?.[card.id]}
           onChanged={onChanged}
+          onOpenPane={onOpenPane}
+          focus={focus?.id === card.id ? focus.n : undefined}
         />
       ))}
     </section>

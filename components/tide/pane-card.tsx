@@ -2,13 +2,14 @@
 
 import { useState, type ReactNode } from "react"
 import {
-  Check, ChevronDown, ChevronRight, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
+  Check, ChevronDown, ChevronRight, CircleDashed, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
   Terminal, Users, type LucideIcon,
 } from "lucide-react"
 import { parseTmuxUri, tmuxCitation } from "@/app/chronicle/lib/dsl"
 import { copyText } from "./copy-chip"
 import { DomainBadge, domainColor, domainSignal } from "./domain-badge"
 import { HOW_FOUND, type TeamAssignment, type TeamsAnswer } from "./team-badge"
+import type { HostedDraft } from "@/lib/tide-drafts"
 import { AgentStateChip } from "./session-frame"
 import type { FrameAgent } from "@/lib/tide-session-frame"
 import { paneTitle } from "@/lib/tide-pane-identity"
@@ -55,6 +56,14 @@ export const PANE_CARD_CSS = `
 .tide-card__team-id { flex: 0 0 auto; font-weight: 600; }
 .tide-card__team-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d0d0d0; }
 .tide-card__team.is-none { border-style: dashed; background: transparent; color: #959595; }
+.tide-card__draft {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 22px;
+  padding: 1px 8px; border-radius: 999px; border: 1px dashed #959595;
+  font-family: monospace; font-size: 11px; color: #d0d0d0; cursor: pointer;
+}
+.tide-card__draft:hover { color: #e8c471; border-color: #d4a843; }
+.tide-card__draft:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
+.tide-card__draft-state { color: #959595; }
 .tide-card__facts {
   display: flex; flex-direction: column; gap: 4px; margin: 2px 0 8px; padding: 8px 10px;
   background: #161616; border: 1px solid #2a2a2a; border-radius: 8px; cursor: default;
@@ -78,6 +87,7 @@ export const PANE_CARD_CSS = `
   }
   .tide-group { margin-bottom: 14px; }
   .tide-card__act { width: 34px; height: 34px; }
+  .tide-card__draft { min-height: 34px; padding: 0 10px; }
   .tide-group__head { margin-bottom: 6px; }
 }
 `
@@ -228,12 +238,45 @@ function TeamChip({ team }: { team: TeamAssignment }) {
   )
 }
 
+/**
+ * This session's prompt holds a draft (Episode 548): a label that is also the
+ * way to it, the Drafts tab unfolded at that draft. Drafts are listed to their
+ * author with their pane, so only the author sees this on a card.
+ */
+export function DraftChip({ drafts, onOpen, compact = false }: { drafts: HostedDraft[]; onOpen: (id: string) => void; /** Without the state word, where the bar is short of room. */ compact?: boolean }) {
+  const first = drafts[0]
+  if (!first) return null
+  const many = drafts.length > 1
+  const label = many
+    ? `This session holds ${drafts.length} drafts: open the first, ${first.id.slice(0, 8)} (${first.state}), in Drafts`
+    : `This session holds draft ${first.id.slice(0, 8)} (${first.state}): open it in Drafts`
+  return (
+    <button
+      type="button"
+      className="miadi-press tide-card__draft"
+      title={label}
+      aria-label={label}
+      onClick={e => {
+        e.stopPropagation()
+        onOpen(first.id)
+      }}
+      onKeyDown={e => e.stopPropagation()}
+    >
+      <CircleDashed size={12} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+      {many ? `${drafts.length} drafts` : "draft"}
+      {!compact && <span className="tide-card__draft-state">{first.state}</span>}
+    </button>
+  )
+}
+
 export function PaneCard({
   pane,
   selected,
   onClick,
   origin,
   team,
+  drafts,
+  onOpenDraft,
 }: {
   pane: PaneData
   selected?: boolean
@@ -242,6 +285,9 @@ export function PaneCard({
   origin?: TmuxOrigin | null
   /** The session's team; null while `/api/tide/teams` has not answered. */
   team?: TeamAssignment | null
+  /** Drafts whose prompt is in this session, and the way to one in the Drafts tab. */
+  drafts?: HostedDraft[]
+  onOpenDraft?: (id: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const color = domainColor(pane.domain_id)
@@ -259,6 +305,7 @@ export function PaneCard({
     <div
       onClick={onClick}
       className="tide-card"
+      data-pane={pane.tmux_pane}
       style={{
         background: selected ? "#2a2a2a" : "#1e1e1e",
         // Longhand sides only — mixing `border` shorthand with `borderLeft`
@@ -369,6 +416,7 @@ export function PaneCard({
               {drift.label}
             </span>
           )}
+          {drafts && drafts.length > 0 && onOpenDraft && <DraftChip drafts={drafts} onOpen={onOpenDraft} />}
           {team && <TeamChip team={team} />}
           <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
         </div>
@@ -400,12 +448,16 @@ export function PaneGrid({
   onSelect,
   origin,
   teams,
+  draftHosts,
+  onOpenDraft,
 }: {
   panes: PaneData[]
   selectedPane?: string
   onSelect: (pane: PaneData) => void
   origin?: TmuxOrigin | null
   teams?: TeamsAnswer | null
+  draftHosts?: Record<string, HostedDraft[]>
+  onOpenDraft?: (id: string) => void
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -417,6 +469,8 @@ export function PaneGrid({
           onClick={() => onSelect(p)}
           origin={origin}
           team={paneTeam(p, teams)}
+          drafts={p.session_name ? draftHosts?.[p.session_name] : undefined}
+          onOpenDraft={onOpenDraft}
         />
       ))}
     </div>
@@ -430,6 +484,8 @@ export function DomainGroup({
   onSelect,
   origin,
   teams,
+  draftHosts,
+  onOpenDraft,
 }: {
   domainId: string | null
   panes: PaneData[]
@@ -437,6 +493,8 @@ export function DomainGroup({
   onSelect: (pane: PaneData) => void
   origin?: TmuxOrigin | null
   teams?: TeamsAnswer | null
+  draftHosts?: Record<string, HostedDraft[]>
+  onOpenDraft?: (id: string) => void
 }) {
   const color = domainColor(domainId)
   const label = domainId ?? "unknown"
@@ -448,7 +506,7 @@ export function DomainGroup({
         <span style={{ fontFamily: "monospace", fontSize: 13, color, fontWeight: 600 }}>{label}</span>
         <span style={{ fontFamily: "monospace", fontSize: 11, color: "#555" }}>{panes.length} panes</span>
       </div>
-      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} teams={teams} />
+      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} teams={teams} draftHosts={draftHosts} onOpenDraft={onOpenDraft} />
     </div>
   )
 }

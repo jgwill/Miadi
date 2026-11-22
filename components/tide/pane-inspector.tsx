@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo, useDeferredValue, type CSSProperties } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
-import { HERDR_ACCENT, paneTitle } from "./pane-card"
+import { DraftChip, HERDR_ACCENT, paneTitle } from "./pane-card"
+import type { HostedDraft } from "@/lib/tide-drafts"
 import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
@@ -445,9 +446,12 @@ export interface PaneInspectorProps {
   initialView?: InspectorView | null
   /** Full screen, annotating and the reply part in focus, each time one changes, so the page keeps them in its URL. */
   onViewChange?: (view: InspectorView) => void
+  /** The drafts each tmux session holds (the Drafts tab's listing), and the way to one there. */
+  draftHosts?: Record<string, HostedDraft[]>
+  onOpenDraft?: (id: string) => void
 }
 
-export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange }: PaneInspectorProps) {
+export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -1060,6 +1064,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         )}
         {target.kind === "tmux" && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} onNewSession={onNewSession} />}
         {target.kind === "tmux" && <MissionBadge session={session} missions={missions} />}
+        {/* This session's prompt holds a draft: said here too, and the way back to it in Drafts. */}
+        {target.kind === "tmux" && session && onOpenDraft && (draftHosts?.[session]?.length ?? 0) > 0 && (
+          <DraftChip drafts={draftHosts![session]!} onOpen={onOpenDraft} compact />
+        )}
         {target.kind === "tmux" && (
           <span className="tide-inspector__domain">
             <DomainBadge domainId={target.pane.domain_id} confidence={target.pane.domain_confidence} />

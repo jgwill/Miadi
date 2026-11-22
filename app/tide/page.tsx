@@ -15,6 +15,7 @@ import type { TeamsAnswer } from "@/components/tide/team-badge"
 import { TeamStart, TEAM_START_CSS } from "@/components/tide/team-start"
 import { useSessionMissions } from "@/components/tide/mission-badge"
 import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
+import type { HostedDraft } from "@/lib/tide-drafts"
 import { EMPTY_VIEW, readCockpitTab, readInspectorView, writeCockpitTab, writeInspectorView, type CockpitTab, type InspectorView } from "@/lib/tide-view-url"
 
 /**
@@ -750,6 +751,10 @@ export default function TideLivePage() {
     setDraftsArmed(armed)
   }, [])
   const [draftsReload, setDraftsReload] = useState(0)
+  // Which tmux session holds which draft (the Drafts tab's listing), so a pane card can say so,
+  // and the draft a card asked to see there (Episode 548: from the draft to its pane and back).
+  const [draftHosts, setDraftHosts] = useState<Record<string, HostedDraft[]>>({})
+  const [draftFocus, setDraftFocus] = useState<{ id: string; n: number } | null>(null)
   // Each tab keeps where it was: a short tab shrinks the page, and the list would lose its place.
   const tabScroll = useRef<Partial<Record<CockpitTab, number>>>({})
   const chooseTab = useCallback((next: CockpitTab) => {
@@ -1127,6 +1132,28 @@ export default function TideLivePage() {
   // and a pane that merely learned its own name has not moved.
   const driftPanes = withPaneTitles(panesWithDrift(snapshot, previousSnapshot), terminals)
 
+  /** From a draft to the pane whose prompt holds it: the Panes tab, that pane open, its card in view. */
+  const openDraftPane = (session: string): boolean => {
+    const inSession = driftPanes.filter(p => p.session_name === session)
+    const pane = inSession.find(p => p.is_active) ?? inSession[0]
+    if (!pane) return false
+    chooseTab("panes")
+    setQuery("")
+    setSelected({ kind: "tmux", pane })
+    // After the tab has put back its own scroll.
+    window.setTimeout(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      document.querySelector(`.tide-card[data-pane="${CSS.escape(pane.tmux_pane)}"]`)
+        ?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+    }, 60)
+    return true
+  }
+  /** From a pane to the draft its prompt holds: the Drafts tab, that draft unfolded and in view. */
+  const openDraft = (id: string) => {
+    chooseTab("drafts")
+    setDraftFocus(prev => ({ id, n: (prev?.n ?? 0) + 1 }))
+  }
+
   // Panes per domain, counted from the list itself so it agrees with the tab and the group headings.
   const paneCounts = driftPanes.reduce<Record<string, number>>((counts, t) => {
     const id = t.domain_id ?? "unknown"
@@ -1353,7 +1380,14 @@ export default function TideLivePage() {
         <div className="tide-list">
 
           {/* Sessions being prepared, and the author's way to withdraw one (jgwill/Miadi#691). */}
-          <DraftsCard active={tab === "drafts"} reload={draftsReload} onCount={onDraftCount} />
+          <DraftsCard
+            active={tab === "drafts"}
+            reload={draftsReload}
+            onCount={onDraftCount}
+            onHosts={setDraftHosts}
+            onOpenPane={openDraftPane}
+            focus={draftFocus}
+          />
 
           {/* A session on a team, started from here (jgwill/Miadi#936). */}
           <TeamStart active={tab === "new"} team={newTeam} onTeam={setNewTeam} prepared={newPrepared} onPrepared={setNewPrepared} />
@@ -1641,6 +1675,8 @@ export default function TideLivePage() {
               selectedPane={selected?.kind === "tmux" ? selected.pane.tmux_pane : undefined}
               origin={health?.origin ?? null}
               teams={teams}
+              draftHosts={draftHosts}
+              onOpenDraft={openDraft}
               onSelect={p =>
                 setSelected(prev =>
                   prev?.kind === "tmux" && prev.pane.tmux_pane === p.tmux_pane
@@ -1706,6 +1742,8 @@ export default function TideLivePage() {
               onToggleList={() => setListCollapsed(v => !v)}
               initialView={linkedView && linkedView.pane === selectedKey ? linkedView.view : null}
               onViewChange={onPaneView}
+              draftHosts={draftHosts}
+              onOpenDraft={openDraft}
             />
           </DragSheet>
         )}
