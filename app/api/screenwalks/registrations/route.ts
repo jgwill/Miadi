@@ -1,4 +1,6 @@
-// GET  /api/screenwalks/registrations[?status=<status>]   the screenwalk registrations this person may see
+// GET  /api/screenwalks/registrations[?status=<status>][&name=<words>][&coverage=thin|partial|complete]
+//                                                          the screenwalk registrations this person may see; `name`
+//                                                          keeps those holding a name heard, likely or settled as it
 // POST /api/screenwalks/registrations                       register an uploaded screenwalk with the names proposed for it
 //   { screenwalk, episode, video: { url, uploaded_title, duration?, published_at?, channel?, badges?, uploaded_description?, captions? },
 //     proposal: { safe_title?, title?, description? }, submit?, basis?, knowledge?, stages?, editing?,
@@ -24,7 +26,7 @@ import {
   saveRegistration,
   syncScreenwalkRecord,
 } from "@/lib/screenwalk-registry"
-import { isRegistrationStatus, registerScreenwalk } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
+import { COVERAGE_LEVELS, isRegistrationStatus, nameMatches, registerScreenwalk } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -33,12 +35,18 @@ export async function GET(request: Request) {
   const identity = await identityOf(request).catch(() => null)
   if (!identity) return noStore({ error: "unauthorized", message: "Sign in first." }, 401)
   const rights = await globalRights(identity)
-  const status = new URL(request.url).searchParams.get("status")
+  const query = new URL(request.url).searchParams
+  const status = query.get("status")
+  const name = query.get("name")?.trim().slice(0, 100) || null
+  const coverage = query.get("coverage")
   if (status && !isRegistrationStatus(status)) return noStore({ error: "bad_request", message: "status is proposed, needs_review, approved, approved_with_changes or rejected." }, 400)
+  if (coverage && !(COVERAGE_LEVELS as readonly string[]).includes(coverage)) return noStore({ error: "bad_request", message: "coverage is thin, partial or complete." }, 400)
   const visible = listRegistrations()
     .map((found) => ({ found, rights: rightsFor(rights, found.episodeFolder) }))
     .filter(({ rights: r }) => r.steward || r.reviewer)
     .filter(({ found }) => !status || found.record.status === status)
+    .filter(({ found }) => !name || found.record.names.some((n) => nameMatches(n, name)))
+    .filter(({ found }) => !coverage || found.record.coverage?.level === coverage)
   if (!visible.length && !rights.steward && !rights.reviewer && !rights.facilitates.size) {
     return noStore({ error: "forbidden", message: "Screenwalk registrations are seen by their stewards and reviewers." }, 403)
   }

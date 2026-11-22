@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowUpRight, ChevronRight, Clapperboard, Inbox, List, Search } from "lucide-react"
+import { ArrowUpRight, ChevronRight, Clapperboard, Ear, Inbox, List, Megaphone, RotateCcw, Search } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
@@ -9,6 +9,7 @@ import { currentIdentity } from "@/lib/session"
 import { globalRights, listRegistrations, registrationSummary, rightsFor } from "@/lib/screenwalk-registry"
 import { REGISTRATION_STATUS_LABEL, isRegistrationStatus, type RegistrationStatus } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
 import { BODY, day, episodeAddress, FACTS, ICON, registrationHref, RegistryShell, ROW, ROW_CLASS, SECTION, SectionTitle, StatusGlyph } from "./components"
+import { CoverageGlyph } from "./[id]/nonlinear"
 
 export const metadata: Metadata = { title: pageTitle("Screenwalks") }
 export const dynamic = "force-dynamic"
@@ -99,6 +100,17 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
       <p style={{ ...BODY, fontSize: 13, margin: 0 }}>Approving writes the safe title and the title to the screenwalk&apos;s record in its episode. Nothing here writes to YouTube.</p>
       </details>
 
+      <Link href="/screenwalks/names" className={`miadi-press ${ROW_CLASS}`} style={{ ...ROW, color: PALETTE.text, margin: "0 0 12px", textDecoration: "none" }}>
+        <Ear aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>names as heard</span>
+        <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0 }}>
+          {all.reduce((n, r) => n + r.detail.names.unsettled, 0)} not settled, across every registration
+        </span>
+        <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
+          <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
+        </span>
+      </Link>
+
       <form action="/screenwalks" method="get" role="search" style={{ alignItems: "center", display: "flex", gap: 8, margin: "0 0 10px" }}>
         {status && <input type="hidden" name="status" value={status} />}
         <label style={{ flex: "1 1 auto", minWidth: 0 }}>
@@ -171,13 +183,32 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                         {names}
                       </span>
                     )}
+                    {(r.coverage || r.detail.notices > 0 || r.detail.resupply.open > 0) && (
+                      <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", fontSize: 13, gap: 12, minWidth: 0 }}>
+                        {r.coverage && <CoverageGlyph level={r.coverage} />}
+                        {r.detail.notices > 0 && (
+                          <span title="Notices to read first, above its lists" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", gap: 4 }}>
+                            <Megaphone aria-hidden size={14} strokeWidth={1.9} style={ICON} />
+                            {r.detail.notices} to read first
+                          </span>
+                        )}
+                        {r.detail.resupply.open > 0 && (
+                          <span title="Structured data asked again of the questioning" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", gap: 4 }}>
+                            <RotateCcw aria-hidden size={14} strokeWidth={1.9} style={ICON} />
+                            {r.detail.resupply.open} asked again
+                          </span>
+                        )}
+                      </span>
+                    )}
                     <span className="miadi-facts" style={FACTS}>
                       <Fact label="registered">{day(r.registered.at)}</Fact>
                       <Fact label="round">{r.round}</Fact>
                       <Fact label="kept by">{episodeAddress(r.episode_number, r.episode)}</Fact>
                       {r.video.duration && <Fact label="video length">{r.video.duration}</Fact>}
                       <Fact label="transcript">{r.transcript === "stored" ? "stored" : "none yet"}</Fact>
-                      <Fact label="items not yet checked by a person">{r.counts.unverified}</Fact>
+                      <Fact label="not yet checked by a person">{r.counts.unverified}</Fact>
+                      {r.detail.routing.awaiting + r.detail.routing.routed + r.detail.routing.held > 0 && <Fact label="awaiting a routing decision">{r.detail.routing.awaiting}</Fact>}
+                      {r.detail.routing.routed > 0 && <Fact label="routed">{r.detail.routing.routed}</Fact>}
                       {r.counts.testimonies > 0 && <Fact label="recordings">{r.counts.testimonies}</Fact>}
                     </span>
                   </Link>

@@ -267,6 +267,16 @@ test("a migration plan applies as one change, moves exact words into fields, and
   assert.deepEqual(toScreenwalkRegistration(JSON.parse(JSON.stringify(r))), r)
 })
 
+test("a migration moves a list's whole-list caution into a notice that names the list, word for word", () => {
+  let base = walk()
+  base = { ...base, purposes: base.purposes.map((l) => (l.id === "follow-ups" ? { ...l, note: "CAUTION: anchored at 0:03" } : l)) }
+  const r = migrateRegistration(base, { note: "v2", notices: [{ id: "anchored", kind: "caution", list: "follow-ups", from_list_note: true }] }, { by: "Mia", at })
+  assert.equal(r.notices[0].text, "CAUTION: anchored at 0:03")
+  assert.equal(r.notices[0].list, "follow-ups")
+  assert.equal(r.purposes[0].note, undefined)
+  assert.throws(() => migrateRegistration(walk(), { note: "v2", notices: [{ id: "x", kind: "caution", list: "unfinished", from_list_note: true }] }, { by: "Mia", at }), refused("invalid"))
+})
+
 test("the brief leads with what to read first, then relations and names", () => {
   let r = addNotice(walk(), { id: "correction", kind: "correction", text: "Consent is in place", by: "Guillaume", at })
   r = addRelation(r, { id: "reviews", kind: "reviews", target: "miadi-screenwalk:2611211121-x", by: "Iggy", at })

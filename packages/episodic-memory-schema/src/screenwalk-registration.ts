@@ -1707,6 +1707,7 @@ export function markSupplied(record: ScreenwalkRegistration, input: { id: string
  */
 export interface MigrationPlan {
   note: string
+  /** A notice with `from_list_note: true` and a `list` takes that list's note as its words, and the list's note moves into it. */
   notices?: unknown[]
   relations?: unknown[]
   names?: unknown[]
@@ -1766,7 +1767,18 @@ export function migrateRegistration(record: ScreenwalkRegistration, plan: Migrat
   for (const x of plan.segmentations ?? []) r = addSegmentation(r, stamp(x))
   for (const x of plan.placements ?? []) r = addPlacement(r, x)
   for (const x of plan.topics ?? []) r = addTopic(r, stamp(x))
-  for (const x of plan.notices ?? []) r = addNotice(r, stamp(x))
+  for (const x of plan.notices ?? []) {
+    const o = obj(x) ?? {}
+    if (o.from_list_note !== true) {
+      r = addNotice(r, stamp(x))
+      continue
+    }
+    // A caution over a whole list moves from the list's note into a notice that names the list, word for word.
+    const source = r.purposes.find((l) => l.id === o.list)
+    if (!source?.note) throw new RegistrationError("invalid", `The plan moves the note of list "${String(o.list)}" into a notice; that list has no note.`)
+    r = addNotice(r, stamp({ ...o, text: source.note }))
+    r = { ...r, purposes: r.purposes.map((l) => (l.id === source.id ? (({ note: _moved, ...rest }) => rest)(l) : l)) }
+  }
   for (const x of plan.relations ?? []) r = addRelation(r, stamp(x))
   for (const x of plan.names ?? []) r = addHeardName(r, stamp(x))
   for (const x of plan.resupply ?? []) r = requestResupply(r, stamp(x))
