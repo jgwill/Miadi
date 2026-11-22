@@ -266,15 +266,34 @@ def complete_line(text: str, prompt: re.Pattern[str] | None = None) -> tuple[str
 
 def ran_on_screen(screen: str, text: str, prompt: re.Pattern[str]) -> bool:
     """Whether ``text`` is on the screen as a command that ran: after a prompt that is not the last one."""
+    return line_that_ran(screen, text, prompt) is not None
+
+
+def line_that_ran(screen: str, text: str, prompt: re.Pattern[str]) -> str | None:
+    """The first line of the command that ran from ``text``, as the screen shows it, or None.
+
+    The person can finish the line between two observations and press Enter: close the quote
+    tide would close, or add words at its end. The quote closed counts on any earlier prompt.
+    Added words count only on the most recent command, still naming the session the draft
+    names, and not interrupted (``^C``). draft:d05e3cce0b77 (2026-11-22) had its quote closed
+    and Enter pressed within one observation: it was recorded ``cleared`` while its session
+    started, and the cockpit lost the way from the draft to that session."""
     first = text.split("\n", 1)[0]
     if not first.strip():
-        return False
+        return None
+    completed = complete_line(text, prompt)[0].split("\n", 1)[0]
     lines = _screen_lines(screen)
-    prompts = [index for index, line in enumerate(lines) if prompt.match(line)]
-    for index in prompts[:-1]:
-        if lines[index][prompt.match(lines[index]).end():] == first:  # type: ignore[union-attr]
-            return True
-    return False
+    ran = [lines[index][prompt.match(lines[index]).end():]  # type: ignore[union-attr]
+           for index, line in enumerate(lines) if prompt.match(line)][:-1]
+    for line in (first, completed):
+        if line in ran:
+            return line
+    target = team_target(text)
+    last = ran[-1] if ran else ""
+    if (target and target["session"] and last.startswith(first) and not last.rstrip().endswith("^C")
+            and team_target(last) == target):
+        return last
+    return None
 
 
 def team_target(text: str) -> dict | None:
@@ -492,6 +511,7 @@ class Draft:
     sent_event: str = ""
     started_at: float = 0.0
     started_session_id: str = ""
+    started_session: str = ""  # the tmux session its agent was found in: the name, once ``$(tlid)`` ran
     version: int = 0
     version_digest: str = ""
     session_id: str = ""  # the agent's id chosen before the send (MIADI_DRAFT_SESSION_ID, D7)
@@ -1053,7 +1073,11 @@ def observe(
                         history = read_screen(pane_id, SENT_SEARCH_LINES)
                     except (OSError, RuntimeError, subprocess.SubprocessError):
                         history = screen
-                    if ran_on_screen(history, draft.text, prompt):
+                    ran = line_that_ran(history, draft.text, prompt)
+                    if ran is not None:
+                        first = draft.text.split("\n", 1)[0]
+                        if ran != first:  # finished after the last observation: the words that ran are the version
+                            draft.text, draft.changed_at = ran + draft.text[len(first):], now
                         events += _send(store, draft, now)
                     else:
                         events += _close(store, draft, "cleared", now)
@@ -1120,6 +1144,7 @@ def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView],
         agent_for = lambda view: resolver.agent_for(view.pane_pid, view.session, view.window, view.pane)  # noqa: E731
     for draft in pending:
         by_id = by_name = None
+        seat = ""  # the tmux session the agent runs in: the cockpit's way from the draft to it
         for view in panes.values():
             named = _names_session(draft.target["session"], view, draft.sent_at)  # type: ignore[index]
             if not (named or draft.session_id):
@@ -1131,17 +1156,17 @@ def _started(store: DraftStore, drafts: list[Draft], panes: dict[str, PaneView],
             if not (isinstance(agent, dict) and agent.get("state") == "running" and agent.get("session_id")):
                 continue
             if draft.session_id and agent["session_id"] == draft.session_id:
-                by_id = agent
+                by_id, seat = agent, view.session
                 break
             if named and by_name is None:
-                by_name = agent
+                by_name, seat = agent, view.session
         agent = by_id or by_name
         if agent is None:
             continue
-        draft.started_at, draft.started_session_id = now, str(agent["session_id"])
+        draft.started_at, draft.started_session_id, draft.started_session = now, str(agent["session_id"]), seat
         draft.state, draft.closed_at, draft.reason = "started", now, ""
         events.append(store.emit(draft, "started", now, causation_id=draft.sent_event or None,
-                                 session_id=draft.started_session_id,
+                                 session_id=draft.started_session_id, started_session=seat or None,
                                  agent_kind=str(agent.get("kind") or "claude"),
                                  matched_by="session_id" if by_id else "name",
                                  planned_session_id=draft.session_id if draft.session_id and not by_id else None))
@@ -1671,6 +1696,10 @@ def public(draft: Draft) -> dict:
         "opened_at": iso(draft.opened_at),
         "changed_at": iso(draft.changed_at),
         "closed_at": iso(draft.closed_at),
+        "sent_at": iso(draft.sent_at),
+        "started_at": iso(draft.started_at),
+        "started_session": draft.started_session or None,
+        "started_session_id": draft.started_session_id or None,
     }
 
 
