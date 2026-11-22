@@ -551,7 +551,13 @@
         "text": "Run scripts/ops/miadi-delivery.sh so :3335 and the global miaco CLIs carry the new version",
         "direction": "north",
         "dependency": "Bump mia-co in package.json and pnpm-lock.yaml and commit with the issue reference",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "8e755639",
+          "/a/src/Miadi-18/.next/BUILD_ID (11-22 07:58)",
+          "miaco --version → 0.21.0",
+          "curl http://127.0.0.1:3335/pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33 → 200"
+        ]
       },
       {
         "text": "Update the pde-vessel-ceremony skill so agents run the --yolo pass right after decompose",
@@ -568,7 +574,12 @@
         "text": "Re-steer with --yolo only the existing .pde folders this session's lineage owns",
         "direction": "north",
         "dependency": "Run scripts/ops/miadi-delivery.sh so :3335 and the global miaco CLIs carry the new version",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "8e755639",
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122062550.json",
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122075400.json"
+        ]
       },
       {
         "text": "Commit a RISE spec for reusable PDE packages (model, service layer, UI cards) in jgwill/Miadi, separate from code",
@@ -607,7 +618,12 @@
         "text": "Pass the UI gate and miadi-ui-critic on /pde with wide and phone shots",
         "direction": "west",
         "dependency": "Refactor app/pde to consume the PDE package(s) and commit with the issue reference",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "8e755639",
+          "/a/src/Miadi-18/.mia/pde-reading-261122/critic-3.md",
+          "/a/src/Miadi-18/.mia/pde-reading-261122/walk.mjs"
+        ]
       },
       {
         "text": "Draft RISE specs for later phases: miaco absorbed into packages/, the milestone decomposition chain as a consumer, then consolidation into medicine-wheel decompose",
@@ -636,7 +652,12 @@
         "text": "Record what each step resolved back into the milestone .pde and commit it with the issue reference",
         "direction": "west",
         "dependency": "Pass the UI gate and miadi-ui-critic on /pde with wide and phone shots",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "3ff141ec",
+          "8e755639",
+          "git log -- .pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33"
+        ]
       }
     ],
     "ambiguities": [
@@ -669,13 +690,14 @@
   "settlement": {
     "runs": [
       "settlements/261122062550.json",
-      "settlements/261122075400.json"
+      "settlements/261122075400.json",
+      "settlements/261122080525.json"
     ],
-    "settled_at": "2026-11-22T12:54:00.728Z",
+    "settled_at": "2026-11-22T13:05:25.962Z",
     "counts": {
-      "settled": 32,
+      "settled": 36,
       "author": 3,
-      "open": 4
+      "open": 0
     },
     "items": [
       {
@@ -723,8 +745,8 @@
         "status": "author",
         "question": "Should the settle pass run on the 165 existing .pde folders (97 in Miadi-18, 43 in ~/workspace/.pde, 25 in episode folders), or only on new decompositions and this milestone's?",
         "evidence": [
-          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122062550.json (held for the author)",
-          "https://github.com/jgwill/Miadi/issues/1081 (Context: 97, 43, 25)"
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122075400.json (still held for the author)",
+          "8e755639 (every other folder waits on this question)"
         ]
       },
       {
@@ -746,7 +768,6 @@
         "question": "Do you accept @miadi/pde-core and @miadi/pde-ui as the names to publish on npm (D2 in rispecs/pde/04)?",
         "evidence": [
           "packages/pde-core/package.json:2",
-          "rispecs/pde/04-pde-reading-packages.rispec.md (E — Exportation)",
           "278303ed (D1 and D2 stay held)"
         ]
       },
@@ -1003,8 +1024,14 @@
         "ref": "actionStack[16]",
         "section": "action",
         "text": "Run scripts/ops/miadi-delivery.sh so :3335 and the global miaco CLIs carry the new version",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. `miadi-delivery.sh --only globals` put miaco 0.21.0 on gaia mia, gaia jgi and ilex, and :3335 was rebuilt in prod. The BUILD_ID dates from 07:58 today, after 728568a3, and /pde/<uuid> answers 200.",
+        "evidence": [
+          "8e755639",
+          "/a/src/Miadi-18/.next/BUILD_ID (11-22 07:58)",
+          "miaco --version → 0.21.0",
+          "curl http://127.0.0.1:3335/pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33 → 200"
+        ]
       },
       {
         "ref": "actionStack[17]",
@@ -1022,8 +1049,13 @@
         "ref": "actionStack[18]",
         "section": "action",
         "text": "Re-steer with --yolo only the existing .pde folders this session's lineage owns",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. This session's lineage owns one decomposition, the milestone's own, and it has been settled twice with --yolo. Every other folder waits on ambiguities[0].",
+        "evidence": [
+          "8e755639",
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122062550.json",
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/settlements/261122075400.json"
+        ]
       },
       {
         "ref": "actionStack[19]",
@@ -1065,8 +1097,13 @@
         "ref": "actionStack[22]",
         "section": "action",
         "text": "Pass the UI gate and miadi-ui-critic on /pde with wide and phone shots",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. The UI gate passed as ui-gate-20261122124658-f02761 with 14 fresh shots, and critic pass 3 rated nothing as breaking. /pde was walked on the production build at 1280 and 400 in both themes.",
+        "evidence": [
+          "8e755639",
+          "/a/src/Miadi-18/.mia/pde-reading-261122/critic-3.md",
+          "/a/src/Miadi-18/.mia/pde-reading-261122/walk.mjs"
+        ]
       },
       {
         "ref": "actionStack[23]",
@@ -1097,8 +1134,13 @@
         "ref": "actionStack[25]",
         "section": "action",
         "text": "Record what each step resolved back into the milestone .pde and commit it with the issue reference",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done for every step committed so far. 3ff141ec recorded the first settle run, and 8e755639 recorded the steps through 278303ed with the issue reference. The loop recurs after each new step, so this run needs its own commit.",
+        "evidence": [
+          "3ff141ec",
+          "8e755639",
+          "git log -- .pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33"
+        ]
       }
     ]
   }
