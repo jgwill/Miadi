@@ -99,9 +99,12 @@ Claude Code's `--model`, and each `--env NAME=value` is exported for the agent
 alone and unset when it exits:
 
 ```bash
-mct new T2 t2-pde-lifecycle --cwd <episode> --model claude-fable-5-2 \
-  --env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --remote -d --prompt-file brief.md
+mctgo T2 t2-pde-lifecycle --cwd <episode> --model claude-fable-5-2 \
+  --env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --no-remote --prompt-file brief.md
 ```
+
+Code Mode does not start with Remote Control, so `--env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`
+with `--remote` is refused. `--no-remote` wins over the `--remote` that `mctgo` passes first.
 
 Three options make a session ready for the Claude app on a phone without
 anyone waiting at the terminal. The agent starts with `-n <session>`, what

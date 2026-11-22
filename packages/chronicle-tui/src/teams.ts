@@ -484,6 +484,11 @@ export function planNewSession(
   if (model && !launch) throw new Error("--model needs an agent: leave out --no-launch.")
   if (model && options.name === false) throw new Error("--model is a Claude Code launch flag; an agent started with --no-name is not Claude Code.")
   if (model && !/^[A-Za-z0-9][A-Za-z0-9._:\[\]-]*$/.test(model)) throw new Error(`Not a model id: ${JSON.stringify(model)}`)
+  // Claude Code starts Code Mode only without Remote Control (measured 2026-11-22, jgwill/Miadi#1081):
+  // refuse the pair instead of starting a seat that silently runs without the mode it was asked for.
+  if (options.remote && options.agentEnv?.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE) {
+    throw new Error("Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE) does not start with Remote Control: add --no-remote (mctgo turns Remote Control on).")
+  }
   if (!launch && (options.remote || primerFile)) throw new Error("Remote Control and a primer prompt need an agent: leave out --no-launch.")
   let agent: string | null = null
   if (launch) {
@@ -912,7 +917,7 @@ export const TEAMS_USAGE = `miadi-chronicle teams                       every te
 miadi-chronicle teams <id>                  one team: its rules, its live sessions, its README section
 miadi-chronicle teams list                  every team in two or three lines: what it is for, in its own words
 miadi-chronicle teams new <id> <session> ["primer prompt"] [--cwd <dir>] [--launch <command> | --no-launch]
-                          [--model <id>] [--env NAME=value]... [--remote] [--prompt <text> | --prompt-file <file>]
+                          [--model <id>] [--env NAME=value]... [--remote | --no-remote] [--prompt <text> | --prompt-file <file>]
                           [--mission <prompt>.v<N> --authorized-by <who>] [--no-name] [-a | -d] [--dry-run]
 
 A team is a group of agent sessions with a human lead and an agent lead, named
@@ -957,6 +962,8 @@ new        Start a tmux session on a team, with an agent in it:
                         that is not Claude Code)
   --model <id>          --model <id>: the model the agent starts on
                         (claude-fable-5-2)
+  --no-remote           no Remote Control, even after --remote (mctgo passes --remote
+                        first): Code Mode, CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1, needs it
   --remote              --remote-control <session>: open the session to Remote
                         Control, as /remote-control would, so the Claude app
                         on a phone can take it
@@ -1075,6 +1082,7 @@ export async function teamsMain(argv: string[], io: TeamsIO): Promise<number> {
       else if (arg === "--no-launch") launch = null
       else if (arg === "--no-name") name = false
       else if (arg === "--remote") remote = true
+      else if (arg === "--no-remote") remote = false
       else if (arg === "--prompt") prompt = argv[++index] ?? ""
       else if (arg === "--prompt-file") promptFile = argv[++index] ?? ""
       else if (arg === "--mission") missionId = argv[++index] ?? ""

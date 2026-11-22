@@ -107,12 +107,15 @@ test("on the road: named after the session, open to Remote Control, and the prim
 })
 
 test("a seat can start on a model and with its own environment, the way the T2 seat of jgwill/Miadi#1081 did", () => {
-  const plan = planNewSession(catalog, { team: "T2", session: "t2-pde", cwd: "/w", launch: "miadia2", shell: "bash", remote: true, model: "claude-fable-5-2", agentEnv: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" } })
+  const plan = planNewSession(catalog, { team: "T2", session: "t2-pde", cwd: "/w", launch: "miadia2", shell: "bash", remote: true, model: "claude-fable-5-2", agentEnv: { MIADI_EXAMPLE: "1" } })
   assert.equal(plan.agent, "miadia2 -n t2-pde --remote-control t2-pde --model claude-fable-5-2")
-  assert.equal(plan.commands[2][7], "bash -ic 'export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1; miadia2 -n t2-pde --remote-control t2-pde --model claude-fable-5-2; unset CLAUDE_CODE_EXPERIMENTAL_CODE_MODE; exec bash -i'")
+  assert.equal(plan.commands[2][7], "bash -ic 'export MIADI_EXAMPLE=1; miadia2 -n t2-pde --remote-control t2-pde --model claude-fable-5-2; unset MIADI_EXAMPLE; exec bash -i'")
   assert.throws(() => planNewSession(catalog, { team: "T2", session: "s", cwd: "/", launch: null, model: "claude-fable-5-2" }), /needs an agent/)
   assert.throws(() => planNewSession(catalog, { team: "T2", session: "s", cwd: "/", launch: "codex", name: false, model: "x" }), /Claude Code launch flag/)
   assert.throws(() => planNewSession(catalog, { team: "T2", session: "s", cwd: "/", launch: "claude", model: "x; rm -rf /" }), /Not a model id/)
+  // Code Mode does not start with Remote Control: the pair is refused, --no-remote is the way.
+  assert.throws(() => planNewSession(catalog, { team: "T2", session: "s", cwd: "/", launch: "miadia2", remote: true, agentEnv: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" } }), /--no-remote/)
+  assert.equal(planNewSession(catalog, { team: "T2", session: "s", cwd: "/", launch: "miadia2", shell: "bash", remote: false, model: "claude-fable-5-2", agentEnv: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" } }).agent, "miadia2 -n s --model claude-fable-5-2")
 })
 
 test("an agent has started in a session when its binding line says so, after the session began", () => {
