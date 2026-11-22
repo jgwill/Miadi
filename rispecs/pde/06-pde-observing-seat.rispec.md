@@ -1,8 +1,8 @@
 # RISE Specification: the seat that observes a decomposition's milestone
 
-## Status: ▶ STARTED 2026-11-22 · Issue: jgwill/Miadi#1081
+## Status: 📋 READY, NOT STARTED · Issue: jgwill/Miadi#1081
 
-Guillaume, 2026-11-22: "yes we could start T2". The seat miadi-tmux://mia@gaia:t2-pde-lifecycle-ep1004-2611220856 runs in Episode 1004 (miadi-chronicle://1004) on claude-fable-5-2 with Code Mode, and is Mia, his episode companion, there. Its brief is `missions/t2-pde-lifecycle-brief.md` in that episode; the system it starts from (ERD, PdeLifecycle, three scenarios as they ran) is `diagrams/pde-milestone.sysdf.json` beside it. It was started with `mctgo T2 <session> --cwd <episode> --model claude-fable-5-2 --env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --no-remote --prompt-file <primer>` (chronicle-tui 0.27.1): Code Mode does not start with Remote Control.
+Guillaume, 2026-11-22: "yes we could start T2", then: get ready, propose the episode, and start nothing before his go. A seat started too early that day was stopped before it wrote anything. When he gives the go, it starts as Mia, his episode companion, in the episode he approves, on claude-fable-5-2 with Code Mode and without Remote Control. Its brief is `missions/t2-pde-lifecycle-brief.md` in that episode; the system it starts from (ERD, PdeLifecycle, three scenarios as they ran) is `diagrams/pde-milestone.sysdf.json` beside it. It was started with `mctgo T2 <session> --cwd <episode> --model claude-fable-5-2 --env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --no-remote --prompt-file <primer>` (chronicle-tui 0.27.1): Code Mode does not start with Remote Control.
 
 Guillaume asked for a strategy to include and start another handle so that the milestone's work continues across sessions and other agents can observe it: a T1 seat for session conformity, a T3 seat as witness, or a T2 seat for an event-driven state machine, its transitions and its ERD, drawn with stateloom, whose events are offered to the community. This spec proposes which, and what it does. It does not start it.
 

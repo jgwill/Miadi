@@ -66,7 +66,7 @@ Episode 1004 (miadi-chronicle://1004) holds the milestone: its decomposition (`p
 | D2 | Answered 2026-11-22, "yes publish": both at 0.1.0 | `rispecs/pde/04` §Exportation |
 | D3 | Name and home of miaco's engine-neutral package | `rispecs/pde/05` §Phase 2 |
 | D4 | Which `pde.*` events leave the factory, and to whom | `rispecs/pde/06` |
-| — | Answered 2026-11-22, "yes we could start T2": miadi-tmux://mia@gaia:t2-pde-lifecycle-ep1004-2611220856 in Episode 1004 (miadi-chronicle://1004), started from `diagrams/pde-milestone.sysdf.json` there | `rispecs/pde/06` |
+| — | Answered 2026-11-22, "yes we could start T2", with: propose the episode and start nothing before his go. Ready, not started | `rispecs/pde/06` |
 | — | Answered 2026-11-22, "use your recommendations just with new ones": settle new decompositions; older ones only when their owners reopen them | the milestone's fourth settle run |
 
 An answer from Guillaume to any of these is recorded in the spec that holds it, then here.
