@@ -27,12 +27,17 @@ import {
   RegistrationError,
   SCREENWALK_REGISTRATION_FILE,
   SCREENWALK_TESTIMONY_FOLDER,
+  RELATION_WORDS,
   approvedNames,
   aspectsRepeatSegments,
   isRegistrationId,
+  nameMatches,
+  registrationCounts,
   uncheckedCount,
   toScreenwalkRegistration,
+  type HeardName,
   type RegistrationActor,
+  type RegistrationRelation,
   type ScreenwalkRegistration,
   type Testimony,
 } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
@@ -345,6 +350,10 @@ export function registrationSummary(found: FoundRegistration, rights: RegistryRi
     registered: r.registered,
     video: { url: r.video.url, uploaded_title: r.video.uploaded_title, duration: r.video.duration ?? null },
     transcript: r.knowledge.transcript.state,
+    schema: r.schema,
+    migrated: !!r.schema_history?.length,
+    coverage: r.coverage?.level ?? null,
+    detail: registrationCounts(r),
     counts: {
       segments: r.knowledge.segments.length,
       sources: r.knowledge.sources.length,
@@ -358,6 +367,26 @@ export function registrationSummary(found: FoundRegistration, rights: RegistryRi
 }
 
 export type RegistrationSummary = ReturnType<typeof registrationSummary>
+
+/** Relations other registrations hold toward this one (`miadi-screenwalk:<id>` as their target), in their words read inward. */
+export function relationsInto(all: FoundRegistration[], record: ScreenwalkRegistration): { from: string; relation: RegistrationRelation; words: string }[] {
+  const out: { from: string; relation: RegistrationRelation; words: string }[] = []
+  for (const other of all) {
+    if (other.record.screenwalk === record.screenwalk) continue
+    for (const relation of other.record.relations) {
+      if (relation.target.replace(/^miadi-screenwalk:(\/\/)?/, "") === record.screenwalk) out.push({ from: other.record.screenwalk, relation, words: RELATION_WORDS[relation.kind].in })
+    }
+  }
+  return out
+}
+
+/** Every name as heard across the registrations given, with where it sits, for one confirmation pass. */
+export function namesAcross(found: FoundRegistration[], options: { q?: string; state?: HeardName["state"] } = {}) {
+  return found
+    .flatMap((f) => f.record.names.map((name) => ({ screenwalk: f.record.screenwalk, episode_number: f.episodeNumber ?? null, revision: f.record.revision, name })))
+    .filter((x) => (!options.q || nameMatches(x.name, options.q)) && (!options.state || x.name.state === options.state))
+    .sort((a, b) => (a.name.likely ?? a.name.heard).localeCompare(b.name.likely ?? b.name.heard) || a.screenwalk.localeCompare(b.screenwalk))
+}
 
 /** The actor a request acts as: the signed-in person, or the agent the writer token names in the body. */
 export function actorOf(identity: Identity, agent?: unknown): RegistrationActor {

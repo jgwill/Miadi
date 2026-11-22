@@ -10,7 +10,26 @@
 //   { action: "purpose_segment", expected_revision, list, segment: { id, start, end, label, note?, unfinished? } }
 //   { action: "route", expected_revision, list, segment, kind, ref, note? }         where a segment was sent
 //   { action: "verify", …, part: "purpose", list, segment, against }                a purpose segment checked
-// GET …?format=brief&purpose=<list id> gives an agent the brief with that purpose's list only.
+// Version 2 (non-linear registration, Guillaume's ruling of 2026-11-21), each naming expected_revision:
+//   { action: "placement", ref, placement: { start, end, set, as_given?, note? } }   another timeframe for an item (steward)
+//   { action: "topic", topic: { id, label, placements, note? } }                     a topic with every placement (steward)
+//   { action: "topic_placement", topic, placement }                                 one more placement for a topic (steward)
+//   { action: "segmentation", segmentation: { id, label, set, segments, note? } }   another complete segmentation (steward)
+//   { action: "notice", notice: { id, kind, text, list? } }                         above the whole record or one list (steward)
+//   { action: "withdraw_notice", id, note? }                                         (steward)
+//   { action: "relate", relation: { id, kind, target, label?, note? } }              a typed link (steward)
+//   { action: "name", name: { id, heard, likely?, likely_by?, where?, note? } }      a name as heard (steward)
+//   { action: "settle_name", id, state: confirmed | corrected | as-heard, name? }     a person settles it (reviewer, as a person)
+//   { action: "duplicate", list, of, extent: identical | partial, note?, same? }      a list repeats another answer (steward)
+//   { action: "prompt_state", type, state?, set?, attempts?, covers?, note? }         what came of one question set (steward)
+//   { action: "coverage", level: thin | partial | complete, note? }                  (steward)
+//   { action: "segment_fields", list, segment, owner?: { name, by?, ref? }, left_open? } (steward)
+//   { action: "hold", list, segment, note? }                                         not routed now, on purpose (steward or reviewer)
+//   { action: "resupply", request: { id, ask, sets?, refs?, from? } }                asked again of the questioning (steward)
+//   { action: "supplied", id, note? }                                                (steward)
+//   { action: "migrate", plan }                                                      version 1 to 2, once, by a plan (steward)
+// GET …?format=brief&purpose=<list id> gives an agent the brief with that purpose's list only; ?format=moments the
+// moment index, one row per timeframe with everything that sits there.
 //
 // Deciding, verifying and storing a transcript are a person's, from the page under their own sign-in
 // (`screenwalk_review`, a steward, or a facilitator of a circle of the episode). Proposing and revising take
@@ -43,6 +62,25 @@ import {
   routePurposeSegment,
   verifyPurposeSegment,
   verifyKnowledge,
+  addHeardName,
+  addNotice,
+  addPlacement,
+  addRelation,
+  addSegmentation,
+  addTopic,
+  addTopicPlacement,
+  holdPurposeSegment,
+  markDuplicate,
+  markSupplied,
+  migrateRegistration,
+  momentIndex,
+  requestResupply,
+  setCoverage,
+  setPromptState,
+  setSegmentFields,
+  settleHeardName,
+  withdrawNotice,
+  type MigrationPlan,
   type ScreenwalkRegistration,
 } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
 
@@ -66,6 +104,7 @@ export async function GET(request: Request, { params }: Context) {
     if (purpose && !found.record.purposes.some((l) => l.id === purpose)) return noStore({ error: "not_found", message: `No purpose list "${purpose}" in this registration.` }, 404)
     return new Response(registrationBrief(found.record, purpose ? { purpose } : {}), { headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store" } })
   }
+  if (query.get("format") === "moments") return noStore({ screenwalk: found.record.screenwalk, revision: found.record.revision, moments: momentIndex(found.record) })
   return noStore({ registration: found.record, summary: registrationSummary(found, rights) })
 }
 
@@ -191,8 +230,124 @@ export async function POST(request: Request, { params }: Context) {
         subject = `screenwalk ${next.screenwalk}: ${list}/${segment} sent (${String(body.kind)}) by ${by.name}`
         break
       }
+      case "placement":
+      case "topic":
+      case "topic_placement":
+      case "segmentation":
+      case "notice":
+      case "withdraw_notice":
+      case "relate":
+      case "name":
+      case "duplicate":
+      case "prompt_state":
+      case "coverage":
+      case "segment_fields":
+      case "resupply":
+      case "supplied":
+      case "migrate": {
+        if (!rights.steward) return noStore({ error: "forbidden", message: "Structuring a registration takes the right to steward screenwalk registrations." }, 403)
+        const by = actorOf(identity, body.agent).name
+        const r = found.record
+        const one = (key: string) => ({ ...((body[key] ?? {}) as Record<string, unknown>), by, at })
+        switch (body.action) {
+          case "placement":
+            next = addPlacement(r, { ref: text(body.ref) ?? "", placement: body.placement, expectedRevision: expected })
+            subject = `screenwalk ${r.screenwalk}: another timeframe for ${text(body.ref)} by ${by}`
+            break
+          case "topic":
+            next = addTopic(r, one("topic"), expected)
+            subject = `screenwalk ${r.screenwalk}: topic ${next.topics[next.topics.length - 1].id} with ${next.topics[next.topics.length - 1].placements.length} placements, by ${by}`
+            break
+          case "topic_placement":
+            next = addTopicPlacement(r, { topic: text(body.topic) ?? "", placement: body.placement, expectedRevision: expected })
+            subject = `screenwalk ${r.screenwalk}: another placement for topic ${text(body.topic)} by ${by}`
+            break
+          case "segmentation":
+            next = addSegmentation(r, one("segmentation"), expected)
+            subject = `screenwalk ${r.screenwalk}: another segmentation by ${by}`
+            break
+          case "notice":
+            next = addNotice(r, one("notice"), expected)
+            subject = `screenwalk ${r.screenwalk}: a notice (${next.notices[next.notices.length - 1].kind}) by ${by}`
+            break
+          case "withdraw_notice":
+            next = withdrawNotice(r, { id: text(body.id) ?? "", by, at, ...(text(body.note) ? { note: text(body.note) } : {}), expectedRevision: expected })
+            subject = `screenwalk ${r.screenwalk}: notice ${text(body.id)} withdrawn by ${by}`
+            break
+          case "relate":
+            next = addRelation(r, one("relation"), expected)
+            subject = `screenwalk ${r.screenwalk}: ${next.relations[next.relations.length - 1].kind} ${next.relations[next.relations.length - 1].target}, by ${by}`
+            break
+          case "name":
+            next = addHeardName(r, one("name"), expected)
+            subject = `screenwalk ${r.screenwalk}: a name as heard, “${next.names[next.names.length - 1].heard}”, by ${by}`
+            break
+          case "duplicate":
+            next = markDuplicate(r, {
+              list: text(body.list) ?? "",
+              of: text(body.of) ?? "",
+              extent: body.extent === "identical" ? "identical" : "partial",
+              by,
+              at,
+              ...(text(body.note) ? { note: text(body.note) } : {}),
+              ...(Array.isArray(body.same) ? { same: body.same as { segment: string; as: string }[] } : {}),
+              expectedRevision: expected,
+            })
+            subject = `screenwalk ${r.screenwalk}: ${text(body.list)} marked as repeating ${text(body.of)} by ${by}`
+            break
+          case "prompt_state":
+            next = setPromptState(r, { ...(body as Record<string, never>), type: text(body.type) ?? "", expectedRevision: expected })
+            subject = `screenwalk ${r.screenwalk}: question set ${text(body.type)} ${text(body.state) ?? "described"} by ${by}`
+            break
+          case "coverage":
+            next = setCoverage(r, { level: body.level as never, ...(text(body.note) ? { note: text(body.note) } : {}), by, at, expectedRevision: expected })
+            subject = `screenwalk ${r.screenwalk}: coverage ${String(body.level)} by ${by}`
+            break
+          case "segment_fields":
+            next = setSegmentFields(r, {
+              list: text(body.list) ?? "",
+              segment: text(body.segment) ?? "",
+              ...(body.owner && typeof body.owner === "object" ? { owner: body.owner as { name: string } } : {}),
+              ...(text(body.left_open) ? { left_open: text(body.left_open) } : {}),
+              expectedRevision: expected,
+            })
+            subject = `screenwalk ${r.screenwalk}: owner or left-open of ${text(body.list)}/${text(body.segment)} by ${by}`
+            break
+          case "resupply":
+            next = requestResupply(r, one("request"), expected)
+            subject = `screenwalk ${r.screenwalk}: asked again of the questioning by ${by}`
+            break
+          case "supplied":
+            next = markSupplied(r, { id: text(body.id) ?? "", by, at, ...(text(body.note) ? { note: text(body.note) } : {}), expectedRevision: expected })
+            subject = `screenwalk ${r.screenwalk}: ${text(body.id)} supplied, by ${by}`
+            break
+          default:
+            next = migrateRegistration(r, (body.plan ?? {}) as MigrationPlan, { by, at, expectedRevision: expected })
+            subject = `screenwalk ${r.screenwalk}: migrated to ${next.schema} by ${by}`
+        }
+        break
+      }
+      case "settle_name": {
+        const notThePage = refusedAsNotThePage(request)
+        if (notThePage) return notThePage
+        if (!(rights.steward || rights.reviewer) || !rights.person) return noStore({ error: "forbidden", message: "Settling a name is a steward's or a reviewer's, signed in as a person." }, 403)
+        const state = body.state === "confirmed" || body.state === "corrected" || body.state === "as-heard" ? body.state : null
+        if (!state) return noStore({ error: "bad_request", message: "state is confirmed, corrected or as-heard." }, 400)
+        const by = actorOf(identity)
+        next = settleHeardName(found.record, { id: text(body.id) ?? "", state, ...(text(body.name) ? { name: text(body.name) } : {}), by, at, expectedRevision: expected })
+        const settled = next.names.find((n) => n.id === text(body.id))
+        subject = `screenwalk ${next.screenwalk}: “${settled?.heard}” settled as ${settled?.confirmed?.name} by ${by.name}`
+        break
+      }
+      case "hold": {
+        if (!(rights.steward || rights.reviewer)) return noStore({ error: "forbidden", message: "Holding a segment takes the right to review or steward screenwalk registrations." }, 403)
+        const by = actorOf(identity, body.agent)
+        next = holdPurposeSegment(found.record, { list: text(body.list) ?? "", segment: text(body.segment) ?? "", by: by.name, at, ...(text(body.note)?.trim() ? { note: text(body.note)!.trim().slice(0, 1000) } : {}), expectedRevision: expected })
+        subject = `screenwalk ${next.screenwalk}: ${text(body.list)}/${text(body.segment)} held, not routed now, by ${by.name}`
+        break
+      }
       default:
-        return noStore({ error: "bad_request", message: "Say what to do: decide, propose, revise, verify, transcript, purpose, purpose_segment or route." }, 400)
+        return noStore({ error: "bad_request", message: "Say what to do: decide, propose, revise, verify, transcript, purpose, purpose_segment, route, hold, settle_name, or a structuring act (placement, topic, topic_placement, segmentation, notice, withdraw_notice, relate, name, duplicate, prompt_state, coverage, segment_fields, resupply, supplied, migrate)." }, 400)
     }
     const file = saveRegistration(found.episodeDir, next, expected)
     const synced = syncScreenwalkRecord(found, next)

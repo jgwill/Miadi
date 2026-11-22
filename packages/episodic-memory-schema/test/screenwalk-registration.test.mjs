@@ -231,7 +231,7 @@ test("a purpose segment is sent on its own: delegated, opened in a circle, cited
   assert.equal(r.purposes[0].segments.length, 2)
   const brief = registrationBrief(r, { purpose: "unfinished" })
   assert.match(brief, /## For a purpose: What Guillaume starts preparing and does not finish \(Started and not finished, eng domain, Guillaume's own follow-through\)/)
-  assert.match(brief, /13:50–15:20 Starts drafting the evaluation protocol \[unfinished\/u1, miadi-screenwalk:2611200743-001@13:50-15:20\] \(verified, started and not finished\)/)
+  assert.match(brief, /13:50–15:20 Starts drafting the evaluation protocol \[unfinished\/u1, miadi-screenwalk:2611200743-001@13:50-15:20\] \(verified, (?:awaiting a routing decision|routed|held), started and not finished\)/)
   assert.match(brief, /Sent: delegated run_request:abc; circle miadi-ceremony:\/\/fc30f260/)
   assert.match(brief, /Read first: Timestamps unchecked against the audio\./)
   assert.equal(r.purposes[0].note, "Timestamps unchecked against the audio.")

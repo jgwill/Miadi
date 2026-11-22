@@ -10,11 +10,12 @@ import {
   Bot,
   ChevronRight,
   Library,
-  Signpost,
   CircleSlash,
   Clapperboard,
   FileText,
   Film,
+  Flag,
+  Repeat2,
   HelpCircle,
   History,
   Info,
@@ -38,7 +39,7 @@ import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { findRegistration, readTranscriptText, registryRights } from "@/lib/screenwalk-registry"
+import { findRegistration, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
 import {
   BLUE_STEPS,
   PURPOSE_LABEL,
@@ -47,8 +48,10 @@ import {
   approvedNames,
   openRound,
   registrationBrief,
+  registrationCounts,
+  purposeAnswered,
+  standingNotices,
   uncheckedCount,
-  verificationSummary,
   type NamesProposal,
   type PurposeKind,
   type ProposalRound,
@@ -78,6 +81,7 @@ import {
 } from "../components"
 import { CopyAddress, DecisionPanel, ProposeAgain } from "./act"
 import { CopyText, RouteSegment, SeekButton, TranscriptForm, VerifyItem, VideoPlayer } from "./media"
+import { AlsoAt, itemAnchor, Moments, NamesAsHeard, PromptStateGlyph, ReadFirst, Readings, Relations, RoutingGlyph, SegmentFields, Topics } from "./nonlinear"
 
 export const metadata: Metadata = { title: pageTitle("Screenwalk registration") }
 export const dynamic = "force-dynamic"
@@ -96,7 +100,7 @@ const BADGE_WORDS: Record<string, string> = { "made-with-ai": "YouTube shows “
 const shortName = (name: string) => name.replace(/\s*\(.*$/, "") || name
 
 /** One icon per purpose, none of them used for anything else on this page. */
-const PURPOSE_ICON: Record<PurposeKind, typeof Forward> = { "follow-up": Forward, "talking-circle": Users, "review-reference": Quote, "edit-cut": Scissors, unfinished: Hourglass, other: Shapes }
+const PURPOSE_ICON: Record<PurposeKind, typeof Forward> = { "follow-up": Forward, "talking-circle": Users, "review-reference": Quote, "edit-cut": Scissors, unfinished: Hourglass, "stated-purpose": Flag, other: Shapes }
 const DOMAIN_WORDS = { creative: "Creative", ceremony: "Ceremonial", eng: "Engineering" } as const
 const ROUTE_WORDS = { delegated: "delegated to", circle: "opened in", "follow-up": "set as follow-up", review: "cited by", work: "taken up by" } as const
 /** Where a route's address opens: a Miadi address through the chronicle's open door, `owner/repo#n` on GitHub, a URL as it is. */
@@ -232,8 +236,9 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
   const shownRound = approved?.round ?? last?.round
   const changed = approved?.decision.changes
   const k = r.knowledge
-  const v = verificationSummary(r)
+  const counts = registrationCounts(r)
   const unchecked = uncheckedCount(r)
+  const inward = relationsInto(listRegistrations(), r)
   const aspectsAreSegments = aspectsRepeatSegments(r)
   const mine = r.testimonies.filter((t) => t.by.id === identity.person.id && t.round === (open?.round ?? -1))
   const checker = rights.person && (rights.reviewer || rights.steward)
@@ -269,6 +274,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           {shortName(r.registered.by.name)} on {day(r.registered.at)}
         </Fact>
       </p>
+      <ReadFirst record={r} />
 
       <Link href={episodeHref(found.episodeNumber ?? null, found.episodeFolder)} className={`miadi-press ${ROW_CLASS}`} title={found.episodeFolder} style={{ ...ROW, color: PALETTE.text, marginBottom: 8, textDecoration: "none" }}>
         <Library aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
@@ -278,7 +284,8 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
         </span>
       </Link>
-      <a href={r.video.url} target="_blank" rel="noreferrer" className={`miadi-press ${ROW_CLASS}`} title={`Open ${r.video.uploaded_title} on YouTube, in a new tab`} style={{ ...ROW, color: PALETTE.text, textDecoration: "none" }}>
+      <Relations record={r} inward={inward} />
+      <a href={r.video.url} target="_blank" rel="noreferrer" className={`miadi-press ${ROW_CLASS}`} title={`Open ${r.video.uploaded_title} on YouTube, in a new tab`} style={{ ...ROW, color: PALETTE.text, marginTop: 8, textDecoration: "none" }}>
         <Film aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
         <span style={{ color: PALETTE.textDim, fontSize: 13 }}>on YouTube</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.video.uploaded_title}</span>
@@ -427,39 +434,78 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
         <p style={{ color: PALETTE.textDim, fontSize: 13, margin: "12px 0 2px" }}>Checked by a person so far</p>
         <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
           <Fact label="segments">
-            {v.segments.verified} of {v.segments.total}
+            {counts.checked.segments.checked} of {counts.checked.segments.total}
           </Fact>
-          {!aspectsAreSegments && (
+          {counts.checked.aspects && (
             <Fact label="aspects">
-              {v.aspects.verified} of {v.aspects.total}
+              {counts.checked.aspects.checked} of {counts.checked.aspects.total}
             </Fact>
           )}
           <Fact label="sources">
-            {v.sources.verified} of {v.sources.total}
+            {counts.checked.sources.checked} of {counts.checked.sources.total}
           </Fact>
           <Fact label="questions">
-            {v.questions.verified} of {v.questions.total}
+            {counts.checked.questions.checked} of {counts.checked.questions.total}
           </Fact>
-          <Fact label="not yet checked">{unchecked}</Fact>
+          <Fact label="purpose items">
+            {counts.checked.purpose_items.checked} of {counts.checked.purpose_items.total}
+          </Fact>
         </p>
+        {r.purposes.length > 0 && (
+          <>
+            <p style={{ color: PALETTE.textDim, fontSize: 13, margin: "8px 0 2px" }}>Routing of the purpose items</p>
+            <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
+              <Fact label="awaiting a decision">{counts.routing.awaiting}</Fact>
+              <Fact label="routed">{counts.routing.routed}</Fact>
+              <Fact label="held">{counts.routing.held}</Fact>
+              {counts.routing.repeats > 0 && <Fact label="repeat another item">{counts.routing.repeats}</Fact>}
+            </p>
+          </>
+        )}
 
         {k.segments.length > 0 && (
           <>
             <Sub icon={<ListOrdered aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Segments, in order</Sub>
             <ul style={LIST}>
               {k.segments.map((s, i) => (
+                <li key={`${s.start}-${s.label}`} id={itemAnchor(`segments/${i}`)} style={{ display: "grid", gap: 2, minWidth: 0, scrollMarginTop: 80 }}>
+                  <span style={LINE}>
+                    <span style={GLYPH_CELL}>
+                      <VerificationGlyph verification={s.verification} by={s.verified?.by} />
+                    </span>
+                    <span style={{ alignItems: "center", color: PALETTE.faint, display: "inline-flex", flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, height: 34, minWidth: 18 }}>{i + 1}</span>
+                    <SeekButton at={s.start} end={s.end} />
+                    <span style={WORDS}>{s.label}</span>
+                    {verify("segments", i, `${s.start}–${s.end} ${s.label}`, s.verification === "verified")}
+                  </span>
+                  <AlsoAt placements={s.placements} video={r.video} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {(k.segmentations ?? []).map((g) => (
+          <div key={g.id}>
+            <Sub icon={<ListOrdered aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Segments, as {g.label} gave them</Sub>
+            <p className="miadi-facts" style={{ ...FACTS, marginBottom: 4 }}>
+              <Fact label="set">{g.set}</Fact>
+              <Fact label="by">{shortName(g.by)}</Fact>
+              <Fact label="on">{day(g.at)}</Fact>
+            </p>
+            {g.note && <p style={{ ...BODY, fontSize: 13, marginBottom: 4 }}>{g.note}</p>}
+            <ul style={LIST}>
+              {g.segments.map((s) => (
                 <li key={`${s.start}-${s.label}`} style={LINE}>
                   <span style={GLYPH_CELL}>
                     <VerificationGlyph verification={s.verification} by={s.verified?.by} />
                   </span>
                   <SeekButton at={s.start} end={s.end} />
                   <span style={WORDS}>{s.label}</span>
-                  {verify("segments", i, `${s.start}–${s.end} ${s.label}`, s.verification === "verified")}
                 </li>
               ))}
             </ul>
-          </>
-        )}
+          </div>
+        ))}
         {k.aspects.length > 0 && aspectsAreSegments && (
           <p style={{ ...NOTE, marginTop: 8 }}>
             <Sparkles aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
@@ -488,13 +534,17 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
             <Sub icon={<BookMarked aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Sources cited or named</Sub>
             <ul style={LIST}>
               {k.sources.map((s, i) => (
-                <li key={s.citation} style={LINE}>
-                  <span style={GLYPH_CELL}>
-                    <VerificationGlyph verification={s.verification} by={s.verified?.by} />
+                <li key={s.citation} id={itemAnchor(`sources/${i}`)} style={{ display: "grid", gap: 2, minWidth: 0, scrollMarginTop: 80 }}>
+                  <span style={LINE}>
+                    <span style={GLYPH_CELL}>
+                      <VerificationGlyph verification={s.verification} by={s.verified?.by} />
+                    </span>
+                    <span style={{ alignItems: "center", color: PALETTE.faint, display: "inline-flex", flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, height: 34, minWidth: 18 }}>{i + 1}</span>
+                    <span style={WORDS}>{s.citation}</span>
+                    {s.at && <SeekButton at={s.at} />}
+                    {verify("sources", i, s.citation, s.verification === "verified")}
                   </span>
-                  <span style={WORDS}>{s.citation}</span>
-                  {s.at && <SeekButton at={s.at} />}
-                  {verify("sources", i, s.citation, s.verification === "verified")}
+                  <AlsoAt placements={s.placements} video={r.video} />
                 </li>
               ))}
             </ul>
@@ -505,18 +555,26 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
             <Sub icon={<HelpCircle aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Questions the video asks or leaves open</Sub>
             <ul style={LIST}>
               {k.questions.map((q, i) => (
-                <li key={q.text} style={LINE}>
-                  <span style={GLYPH_CELL}>
-                    <VerificationGlyph verification={q.verification} by={q.verified?.by} />
+                <li key={q.text} id={itemAnchor(`questions/${i}`)} style={{ display: "grid", gap: 2, minWidth: 0, scrollMarginTop: 80 }}>
+                  <span style={LINE}>
+                    <span style={GLYPH_CELL}>
+                      <VerificationGlyph verification={q.verification} by={q.verified?.by} />
+                    </span>
+                    <span style={{ alignItems: "center", color: PALETTE.faint, display: "inline-flex", flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, height: 34, minWidth: 18 }}>{i + 1}</span>
+                    <span style={WORDS}>{q.text}</span>
+                    {q.at && <SeekButton at={q.at} />}
+                    {verify("questions", i, q.text, q.verification === "verified")}
                   </span>
-                  <span style={WORDS}>{q.text}</span>
-                  {q.at && <SeekButton at={q.at} />}
-                  {verify("questions", i, q.text, q.verification === "verified")}
+                  <AlsoAt placements={q.placements} video={r.video} />
                 </li>
               ))}
             </ul>
           </>
         )}
+        <Readings record={r} />
+        <NamesAsHeard record={r} canSettle={!!checker} />
+        <Topics record={r} />
+        <Moments record={r} />
         {k.prompts.length > 0 && (
           <>
             <Sub icon={<MessageSquareQuote aria-hidden size={15} strokeWidth={1.9} style={ICON} />}>Prompts the video was questioned with</Sub>
@@ -552,6 +610,19 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                       </span>
                       {p.address && <CopyAddress address={p.address} />}
                     </span>
+                    {(p.state || p.set || p.covers) && (
+                      <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0 }}>
+                        {p.set && <span style={{ color: PALETTE.faint, fontFamily: FONT_MONO, fontSize: 12 }}>{p.set}</span>}
+                        {p.state && <PromptStateGlyph state={p.state} attempts={p.attempts} />}
+                        {p.covers && (
+                          <span style={{ color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12 }}>
+                            reaches {p.covers.start}–{p.covers.end}
+                            {r.video.duration ? ` of ${r.video.duration}` : ""}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {p.note && <span style={{ color: PALETTE.textDim, fontSize: 13, overflowWrap: "anywhere" }}>{p.note}</span>}
                     {runs.size > 1 && <span style={{ color: PALETTE.faint, fontSize: 12 }}>{runWords(p)}</span>}
                   </li>
                 )
@@ -586,7 +657,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
       <section id="purposes" style={{ ...SECTION, scrollMarginTop: 80 }} aria-label="The video, cut for each purpose">
         <SectionTitle icon={<Shapes aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>The video, cut for each purpose</SectionTitle>
         <Explain>
-          One video is questioned for several purposes, and each purpose gets its own list of timeframes, so the same stretch can be a follow-up in one list and a circle topic in another. Each segment has its own address, the moment, and can be sent on its own: delegated to an agent, opened in a talking circle, set as a follow-up, or cited by a later review or work.
+          One video is questioned for several purposes, and each purpose gets its own list of timeframes, so the same stretch can be a follow-up in one list and a circle topic in another, and one item can sit at several times. A dashed circle marks an item awaiting a routing decision, a pause an item held on purpose, a signpost one routed. Each segment has its own address, the moment, and can be sent on its own: delegated to an agent, opened in a talking circle, set as a follow-up, or cited by a later review or work.
         </Explain>
         {r.purposes.length === 0 ? (
           <p style={BODY}>
@@ -619,9 +690,31 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                       </span>
                     </p>
                   )}
-                  {l.note && (
+                  {l.duplicate_of && (
                     <p role="note" style={{ ...BODY, alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6 }}>
-                      <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
+                      <Repeat2 aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
+                      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                        {(() => {
+                          const of = l.duplicate_of.of === "segments" ? "the segments" : (r.purposes.find((x) => x.id === l.duplicate_of!.of)?.label ?? l.duplicate_of.of)
+                          return purposeAnswered(l)
+                            ? `Part of this answer repeats ${of}: the items marked “the same as” repeat it, the others are its own.`
+                            : `This answer repeats ${of} wholly: “${PURPOSE_LABEL[l.purpose]}” was not answered by its own question.`
+                        })()}
+                        {l.duplicate_of.note ? ` ${l.duplicate_of.note}` : ""}
+                      </span>
+                    </p>
+                  )}
+                  {standingNotices(r)
+                    .filter((n) => n.list === l.id)
+                    .map((n) => (
+                      <p key={n.id} role="note" style={{ ...BODY, alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6 }}>
+                        <TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />
+                        <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{n.text}</span>
+                      </p>
+                    ))}
+                  {l.note && (
+                    <p role="note" style={{ ...BODY, alignItems: "flex-start", display: "flex", fontSize: 14, gap: 6 }}>
+                      <Info aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 2 }} />
                       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{l.note}</span>
                     </p>
                   )}
@@ -629,22 +722,16 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                     {l.segments.map((sg) => {
                       const moment = segmentMoment(r, sg)
                       return (
-                        <li key={sg.id} style={{ borderTop: `1px solid ${PALETTE.borderSubtle}`, display: "grid", gap: 4, minWidth: 0, paddingTop: 6 }}>
+                        <li key={sg.id} id={itemAnchor(`${l.id}/${sg.id}`)} style={{ borderTop: `1px solid ${PALETTE.borderSubtle}`, display: "grid", gap: 4, minWidth: 0, paddingTop: 6, scrollMarginTop: 80 }}>
                           <span style={LINE}>
                             <span style={GLYPH_CELL}>
                               <VerificationGlyph verification={sg.verification} by={sg.verified?.by} />
                             </span>
+                            <RoutingGlyph segment={sg} repeats={!purposeAnswered(l) || !!sg.same_as} />
                             <SeekButton at={sg.start} end={sg.end} />
                             <span style={WORDS}>{sg.label}</span>
                             {checker && sg.verification !== "verified" && (
                               <VerifyItem id={r.screenwalk} revision={r.revision} target={{ part: "purpose", list: l.id, segment: sg.id }} what={sg.label} transcriptStored={transcriptStored} />
-                            )}
-                            {sg.routes.length > 0 && (
-                              <span title={`Sent ${sg.routes.length === 1 ? "once" : `${sg.routes.length} times`}`} style={{ ...GLYPH_CELL, color: PALETTE.textDim, fontFamily: FONT_MONO, fontSize: 12, gap: 3 }}>
-                                <Signpost aria-hidden size={15} strokeWidth={1.9} style={ICON} />
-                                {sg.routes.length}
-                                <span className="sr-only">{sg.routes.length === 1 ? "route" : "routes"} recorded</span>
-                              </span>
                             )}
                             {(rights.steward || rights.reviewer) && <RouteSegment id={r.screenwalk} revision={r.revision} list={l.id} segment={sg.id} what={sg.label} moment={moment} />}
                           </span>
@@ -655,8 +742,10 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                             </span>
                           )}
                           {sg.note && <span style={{ ...BODY, fontSize: 13 }}>{sg.note}</span>}
+                          <SegmentFields segment={sg} purpose={l.purpose} record={r} />
+                          <AlsoAt placements={sg.placements} video={r.video} indent={46} />
                           <span style={{ alignItems: "center", display: "flex", fontFamily: FONT_MONO, fontSize: 12, gap: 8, minWidth: 0 }}>
-                            <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>moment</span>
+                            <span style={{ color: PALETTE.faint, flex: "0 0 auto" }}>{sg.id} · moment</span>
                             <span title={moment} style={{ color: PALETTE.textDim, direction: "rtl", flex: "1 1 auto", minWidth: 0, overflow: "hidden", textAlign: "left", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {`\u200E${moment}\u200E`}
                             </span>

@@ -27,11 +27,24 @@
  * vessel's `captures/` is outside the room, so a visitor never reads a proposal under review or a person's
  * recording. Recordings: `captures/screenwalk-<id>/testimony/`.
  *
+ * Version 2 (Guillaume's ruling of 2026-11-21: screenwalk work is non-linear) keeps every placement. An item may carry
+ * several timeframes (`placements`), each with the question set whose answer gave it; a topic that different answers
+ * place at different times keeps all of them (`topics`); a video may hold several complete segmentations
+ * (`segmentations`); and `momentIndex` shows the items that share one timeframe. Around the lists, a registration
+ * holds what concerns the whole record (`notices`), its typed links to other records (`relations`, with `subject`
+ * apart from the keeper episode), names as heard with the likely name (`names`), which question sets ran and how
+ * far they reach (`coverage`, each prompt's `state`), what a list or a segment repeats (`duplicate_of`, `same_as`),
+ * who a segment belongs to and what it leaves open (`owner`, `left_open`), whether it awaits a routing decision
+ * (`routingState`), and what is asked again of the questioning (`resupply`). A version 1 file reads as version 2
+ * with those parts empty; `migrateRegistration` fills them once, by a plan, and records it in `schema_history`.
+ *
  * Pure: no fs, no fetch, no clock and no random source. The caller passes `at` and ids. Self-contained (no
  * relative import), so a host can read this file from source. Ref: jgwill/Miadi#1016.
  */
 
-export const SCREENWALK_REGISTRATION_SCHEMA = "miadi.screenwalk-registration/1"
+export const SCREENWALK_REGISTRATION_SCHEMA = "miadi.screenwalk-registration/2"
+/** The first version, read as version 2 with its new parts empty. */
+export const SCREENWALK_REGISTRATION_SCHEMA_V1 = "miadi.screenwalk-registration/1"
 export const SCREENWALK_REGISTRATION_FILE = "registration.json"
 export const SCREENWALK_TESTIMONY_FOLDER = "testimony"
 
@@ -160,6 +173,8 @@ export interface Provenance {
 
 export interface Segment extends TimeRange, Provenance {
   label: string
+  /** Other timeframes given for it, each by the answer that gave it. */
+  placements?: Placement[]
 }
 
 export interface Aspect extends Provenance {
@@ -171,16 +186,72 @@ export interface SourceCited extends Provenance {
   citation: string
   /** Where in the video it is named, when known. */
   at?: string
+  placements?: Placement[]
 }
 
 export interface QuestionCarried extends Provenance {
   text: string
   at?: string
+  placements?: Placement[]
+}
+
+/** Anything else read from the video, as a plain line with its provenance. */
+export interface Observation extends Provenance {
+  kind: string
+  text: string
+  at?: string
+  placements?: Placement[]
+}
+
+/**
+ * One timeframe an answer gave for something. Its `set` is the question set whose answer gave it (`Set D`, `Set F
+ * Q1`, `naming pass`), so two answers that place one topic at two times are both kept. `start` and `end` are absent
+ * when the answer gave a time this video cannot have; `as_given` then keeps the answer's words (`118:29–120:42`).
+ */
+export interface Placement {
+  start?: string
+  end?: string
+  /** The time as the answer wrote it, when it differs from start–end. */
+  as_given?: string
+  set: string
+  /** The item of this registration it was read from: `follow-ups/fu-8`, `observations/3`, `segments/7`. */
+  ref?: string
+  note?: string
+}
+
+/** A topic that answers place at one or several timeframes. Every placement is kept; none is chosen over the others. */
+export interface Topic {
+  /** Unique in the registration: lowercase letters, digits, hyphens. */
+  id: string
+  label: string
+  placements: Placement[]
+  note?: string
+  by: string
+  at: string
+}
+
+/** A complete segmentation of the video beside the registration's own `segments`, given by another question set or run. */
+export interface Segmentation {
+  id: string
+  label: string
+  set: string
+  by: string
+  at: string
+  note?: string
+  segments: Segment[]
 }
 
 export interface TranscriptPart extends TimeRange, Provenance {
   text: string
 }
+
+/**
+ * What came of asking one question set. `answered`; `failed` (no answer); `re-asked` (answered after a failed
+ * attempt, `attempts` says how many); `truncated` (the answer stops mid-way); `repeats` (the answer repeats another
+ * answer, `note` says which); `not-asked`.
+ */
+export const PROMPT_STATES = ["answered", "failed", "re-asked", "truncated", "repeats", "not-asked"] as const
+export type PromptState = (typeof PROMPT_STATES)[number]
 
 /** One prompt the video was questioned with: its type, its address in prompt management, and the run. */
 export interface PromptUse {
@@ -194,6 +265,14 @@ export interface PromptUse {
   text_used: "verbatim" | "described"
   /** The run that used it: who, which model, which proposal round. */
   ran?: { by?: string; model?: string; at?: string; round?: number }
+  /** The question set's name in the run, as placements name it: `Set A`, `Set F Q1`. */
+  set?: string
+  /** What came of it. Absent: not recorded. */
+  state?: PromptState
+  attempts?: number
+  /** The stretch its answer reaches, when it stops before the end of the video. */
+  covers?: TimeRange
+  note?: string
 }
 
 export interface RegistrationTranscript {
@@ -216,7 +295,9 @@ export interface RegistrationKnowledge {
   questions: QuestionCarried[]
   prompts: PromptUse[]
   /** Anything else read from the video, as plain lines, each with its provenance. */
-  observations?: (Provenance & { kind: string; text: string; at?: string })[]
+  observations?: Observation[]
+  /** Other complete segmentations of the video, beside `segments`. */
+  segmentations?: Segmentation[]
 }
 
 export interface RegistrationStage {
@@ -247,9 +328,10 @@ export interface RegistrationEditing {
  * so each purpose gets its own list of timeframes. `follow-up`: work to set as a follow-up or delegate to an agent;
  * `talking-circle`: a topic to open in a talking circle; `review-reference`: a passage a future review or future work
  * cites; `edit-cut`: a part for the editor's timeline; `unfinished`: a stretch where the speaker talks at length and
- * starts preparing something without finishing it; `other`: a purpose the list names in its label.
+ * starts preparing something without finishing it; `stated-purpose`: a purpose the speaker states in his own words, the
+ * thing purpose-anchored questioning captures (version 2); `other`: a purpose the list names in its label.
  */
-export const PURPOSE_KINDS = ["follow-up", "talking-circle", "review-reference", "edit-cut", "unfinished", "other"] as const
+export const PURPOSE_KINDS = ["follow-up", "talking-circle", "review-reference", "edit-cut", "unfinished", "stated-purpose", "other"] as const
 export type PurposeKind = (typeof PURPOSE_KINDS)[number]
 
 export const PURPOSE_LABEL: Record<PurposeKind, string> = {
@@ -258,6 +340,7 @@ export const PURPOSE_LABEL: Record<PurposeKind, string> = {
   "review-reference": "Reference for a future review or future work",
   "edit-cut": "Cut for the editor",
   unfinished: "Started and not finished",
+  "stated-purpose": "The speaker's own stated purpose",
   other: "Other purpose",
 }
 
@@ -286,8 +369,21 @@ export interface PurposeSegment extends TimeRange, Provenance {
   note?: string
   /** The speaker starts something here and does not finish it. */
   unfinished?: boolean
+  /** Who it belongs to, as the answer or a person names them; `ref` is their address when known. */
+  owner?: { name: string; by?: string; ref?: string }
+  /** For something started and not finished: what is left open. */
+  left_open?: string
+  /** The item this one repeats, by its ref (`review-references/rr-1`, `segments/0`). */
+  same_as?: string
+  /** A person or agent decided not to route it now. Routing it later supersedes the hold. */
+  hold?: { by: string; at: string; note?: string }
+  /** Other timeframes given for it, each by the answer that gave it. */
+  placements?: Placement[]
   routes: SegmentRoute[]
 }
+
+/** Where a purpose segment stands in routing: sent somewhere, held on purpose, or awaiting a decision. */
+export type RoutingState = "routed" | "held" | "awaiting"
 
 /** One purpose's list of timeframes, tagged with the domain or perspective it fits, and the question that produced it. */
 export interface PurposeList {
@@ -302,6 +398,11 @@ export interface PurposeList {
   question?: { address?: string; asks: string }
   /** What a reader must know before using the list: a caution about how it was produced, its limits. */
   note?: string
+  /**
+   * The answer repeats another: `of` is a list id, or `segments` for the registration's segments. `identical`: the
+   * purpose was not answered at all; `partial`: some items repeat (each marked `same_as`), the others are its own.
+   */
+  duplicate_of?: { of: string; extent: "identical" | "partial"; by: string; at: string; note?: string }
   by: string
   at: string
   segments: PurposeSegment[]
@@ -320,6 +421,106 @@ export interface RegistrationVideo {
   uploaded_description?: string | null
   /** Captions the platform has: none, automatic, or provided. */
   captions?: "none" | "automatic" | "provided"
+}
+
+/**
+ * What concerns the whole record, shown above its lists: a correction to how the record was framed, a caution over a
+ * whole list (`list` names it), the state of a round, the scope the speaker set, or a limit of the questioning.
+ */
+export const NOTICE_KINDS = ["correction", "caution", "round", "scope", "coverage"] as const
+export type NoticeKind = (typeof NOTICE_KINDS)[number]
+
+export interface RegistrationNotice {
+  id: string
+  kind: NoticeKind
+  text: string
+  by: string
+  at: string
+  /** A purpose list's id when the notice concerns that list; absent for the whole record. */
+  list?: string
+  withdrawn?: { by: string; at: string; note?: string }
+}
+
+/**
+ * A typed link from this registration to another record. `reviews`: this walk reviews another walk; `continues`:
+ * it continues another walk's shoot; `correlates`: an external record that points at the same work (a Perplexity
+ * handle); `subject`: an episode, issue or work the walk is about, apart from the episode that keeps it.
+ */
+export const RELATION_KINDS = ["reviews", "continues", "correlates", "subject"] as const
+export type RelationKind = (typeof RELATION_KINDS)[number]
+export const RELATION_WORDS: Record<RelationKind, { out: string; in: string }> = {
+  reviews: { out: "reviews", in: "reviewed by" },
+  continues: { out: "continues the shoot of", in: "continued by" },
+  correlates: { out: "correlates with", in: "correlates with" },
+  subject: { out: "is about", in: "is the subject of" },
+}
+
+export interface RegistrationRelation {
+  id: string
+  kind: RelationKind
+  /** An address: `miadi-screenwalk:<id>`, `miadi-chronicle://<n>`, `owner/repo#n`, or the record's own handle. */
+  target: string
+  label?: string
+  note?: string
+  by: string
+  at: string
+}
+
+/**
+ * A name as the questioning heard it, with the name it most likely is. `unconfirmed` until a person says: `confirmed`
+ * (the likely name is right), `corrected` (another name is right) or `as-heard` (the name heard is right).
+ */
+export const NAME_STATES = ["unconfirmed", "confirmed", "corrected", "as-heard"] as const
+export type NameState = (typeof NAME_STATES)[number]
+
+export interface HeardName {
+  id: string
+  heard: string
+  likely?: string
+  /** Who read the likely name: Iggy's sheet, an agent, a person. */
+  likely_by?: string
+  /** Where it is heard: item refs (`follow-ups/fu-3`), or the parts it runs through. */
+  where?: string[]
+  note?: string
+  by: string
+  at: string
+  state: NameState
+  /** The name a person settled, with who and when. */
+  confirmed?: { by: string; at: string; name: string }
+}
+
+/**
+ * How far the questioning reaches. `thin`: the full question pack was not asked (a naming pass only); `partial`: the
+ * pack was asked and some answers failed, stop before the end or repeat another; `complete`: every set answered,
+ * across the whole video.
+ */
+export const COVERAGE_LEVELS = ["thin", "partial", "complete"] as const
+export type CoverageLevel = (typeof COVERAGE_LEVELS)[number]
+export const COVERAGE_LABEL: Record<CoverageLevel, string> = {
+  thin: "Thin: the full question pack was not asked",
+  partial: "Partial: some answers failed, stop early or repeat another",
+  complete: "Complete: every question set answered, across the whole video",
+}
+
+export interface RegistrationCoverage {
+  level: CoverageLevel
+  note?: string
+  by: string
+  at: string
+}
+
+/** Structured data asked again of the questioning: what to ask, which sets, what it concerns, and whether it came. */
+export interface ResupplyRequest {
+  id: string
+  ask: string
+  sets?: string[]
+  /** What it concerns: topic ids, item refs, list ids. */
+  refs?: string[]
+  /** Who is asked: Iggy, by default. */
+  from?: string
+  by: string
+  at: string
+  supplied?: { by: string; at: string; note?: string }
 }
 
 export interface ScreenwalkRegistration {
@@ -344,6 +545,15 @@ export interface ScreenwalkRegistration {
   knowledge: RegistrationKnowledge
   /** The video cut for several purposes: one list of timeframes per purpose. */
   purposes: PurposeList[]
+  /** What concerns the whole record, above its lists. */
+  notices: RegistrationNotice[]
+  relations: RegistrationRelation[]
+  names: HeardName[]
+  topics: Topic[]
+  coverage?: RegistrationCoverage
+  resupply: ResupplyRequest[]
+  /** Each change of schema version, by whom and with what plan. */
+  schema_history?: { from: string; to: string; at: string; by: string; note?: string }[]
   editing: RegistrationEditing
   /** Later steps keep their parts here, under their own key, until the schema names them. */
   extensions?: Record<string, unknown>
@@ -455,6 +665,44 @@ function toRange(raw: unknown): TimeRange | null {
   return isTimeRange(raw) ? { start: text((raw as TimeRange).start)!, end: text((raw as TimeRange).end)! } : null
 }
 
+/** A placement: a playable range, or the answer's words when its time cannot be one, always with its set. */
+export function toPlacement(raw: unknown): Placement | null {
+  const o = obj(raw)
+  const set = o && text(o.set, 120)
+  if (!o || !set) return null
+  const range = toRange(o)
+  const asGiven = text(o.as_given, 200)
+  if (!range && !asGiven) return null
+  const p: Placement = { ...(range ?? {}), set }
+  if (asGiven) p.as_given = asGiven
+  const ref = text(o.ref, 160)
+  if (ref) p.ref = ref
+  const note = text(o.note, 1000)
+  if (note) p.note = note
+  return p
+}
+
+function toPlacements(raw: unknown): Placement[] {
+  return list(raw).map(toPlacement).filter((x): x is Placement => x !== null)
+}
+
+/** Copies `placements` onto an item when there are any. */
+function withPlacements<T extends object>(item: T, raw: Record<string, unknown>): T & { placements?: Placement[] } {
+  const placements = toPlacements(raw.placements)
+  return placements.length ? { ...item, placements } : item
+}
+
+function toSegments(raw: unknown): Segment[] {
+  const segments: Segment[] = []
+  for (const s of list(raw)) {
+    const o = obj(s)
+    const range = toRange(o)
+    const label = o && text(o.label, 500)
+    if (o && range && label) segments.push(withPlacements({ ...range, label, ...toProvenance(o) }, o))
+  }
+  return segments
+}
+
 function toKnowledge(raw: unknown): RegistrationKnowledge {
   const r = obj(raw) ?? {}
   const t = obj(r.transcript) ?? {}
@@ -465,13 +713,7 @@ function toKnowledge(raw: unknown): RegistrationKnowledge {
     const words = o && text(o.text)
     if (o && range && words) parts.push({ ...range, text: words, ...toProvenance(o) })
   }
-  const segments: Segment[] = []
-  for (const s of list(r.segments)) {
-    const o = obj(s)
-    const range = toRange(o)
-    const label = o && text(o.label, 500)
-    if (o && range && label) segments.push({ ...range, label, ...toProvenance(o) })
-  }
+  const segments = toSegments(r.segments)
   const aspects: Aspect[] = []
   for (const a of list(r.aspects)) {
     const o = obj(a)
@@ -485,7 +727,7 @@ function toKnowledge(raw: unknown): RegistrationKnowledge {
     const citation = o && text(o.citation, 1000)
     if (!o || !citation) continue
     const at = text(o.at, 20)
-    sources.push({ citation, ...(at ? { at } : {}), ...toProvenance(o) })
+    sources.push(withPlacements({ citation, ...(at ? { at } : {}), ...toProvenance(o) }, o))
   }
   const questions: QuestionCarried[] = []
   for (const q of list(r.questions)) {
@@ -493,7 +735,7 @@ function toKnowledge(raw: unknown): RegistrationKnowledge {
     const words = o && text(o.text, 1000)
     if (!o || !words) continue
     const at = text(o.at, 20)
-    questions.push({ text: words, ...(at ? { at } : {}), ...toProvenance(o) })
+    questions.push(withPlacements({ text: words, ...(at ? { at } : {}), ...toProvenance(o) }, o))
   }
   const prompts: PromptUse[] = []
   for (const p of list(r.prompts)) {
@@ -514,16 +756,29 @@ function toKnowledge(raw: unknown): RegistrationKnowledge {
       if (typeof ran.round === "number" && Number.isSafeInteger(ran.round)) r2.round = ran.round
       use.ran = r2
     }
+    const set = text(o.set, 120)
+    if (set) use.set = set
+    if ((PROMPT_STATES as readonly string[]).includes(o.state as string)) use.state = o.state as PromptState
+    if (typeof o.attempts === "number" && Number.isSafeInteger(o.attempts) && o.attempts >= 1) use.attempts = o.attempts
+    const covers = toRange(o.covers)
+    if (covers) use.covers = covers
+    const pnote = text(o.note, 2000)
+    if (pnote) use.note = pnote
     prompts.push(use)
   }
-  const observations: NonNullable<RegistrationKnowledge["observations"]> = []
+  const observations: Observation[] = []
   for (const x of list(r.observations)) {
     const o = obj(x)
     const kind = o && text(o.kind, 80)
     const words = o && text(o.text, 2000)
     if (!o || !kind || !words) continue
     const at = text(o.at, 20)
-    observations.push({ kind, text: words, ...(at ? { at } : {}), ...toProvenance(o) })
+    observations.push(withPlacements({ kind, text: words, ...(at ? { at } : {}), ...toProvenance(o) }, o))
+  }
+  const segmentations: Segmentation[] = []
+  for (const x of list(r.segmentations)) {
+    const seg = toSegmentation(x)
+    if (seg && !segmentations.some((g) => g.id === seg.id)) segmentations.push(seg)
   }
   const transcript: RegistrationTranscript = { state: oneOf(["absent", "acquiring", "stored"] as const, t.state, parts.length ? "stored" : "absent"), parts }
   for (const k of ["source", "file", "by", "at"] as const) {
@@ -539,10 +794,29 @@ function toKnowledge(raw: unknown): RegistrationKnowledge {
     prompts,
   }
   if (observations.length) knowledge.observations = observations
+  if (segmentations.length) knowledge.segmentations = segmentations
   return knowledge
 }
 
+function toSegmentation(raw: unknown): Segmentation | null {
+  const o = obj(raw)
+  const id = o && text(o.id, 61)
+  const label = o && text(o.label, 300)
+  const set = o && text(o.set, 120)
+  const by = o && text(o.by, 200)
+  const at = o && text(o.at, 40)
+  if (!o || !id || !SLUG.test(id) || !label || !set || !by || !at) return null
+  const segments = toSegments(o.segments)
+  if (!segments.length) return null
+  const g: Segmentation = { id, label, set, by, at, segments }
+  const note = text(o.note, 2000)
+  if (note) g.note = note
+  return g
+}
+
 const SLUG = /^[a-z0-9][a-z0-9-]{0,60}$/
+/** The knowledge parts an item ref may name (`segments/3`); a purpose list may not take one of these as its id. */
+export const KNOWLEDGE_PARTS = ["segments", "aspects", "sources", "questions", "observations", "segmentations"] as const
 
 function toRoute(raw: unknown): SegmentRoute | null {
   const o = obj(raw)
@@ -564,6 +838,23 @@ function toPurposeSegment(raw: unknown): PurposeSegment | null {
   const note = text(o.note, 2000)
   if (note) seg.note = note
   if (o.unfinished === true) seg.unfinished = true
+  const owner = obj(o.owner)
+  const ownerName = owner && text(owner.name, 300)
+  if (owner && ownerName) {
+    seg.owner = { name: ownerName }
+    const ob = text(owner.by, 200)
+    if (ob) seg.owner.by = ob
+    const or = text(owner.ref, 300)
+    if (or) seg.owner.ref = or
+  }
+  const leftOpen = text(o.left_open, 2000)
+  if (leftOpen) seg.left_open = leftOpen
+  const sameAs = text(o.same_as, 160)
+  if (sameAs) seg.same_as = sameAs
+  const hold = obj(o.hold)
+  if (hold && text(hold.by, 200) && text(hold.at, 40)) seg.hold = { by: text(hold.by, 200)!, at: text(hold.at, 40)!, ...(text(hold.note, 1000) ? { note: text(hold.note, 1000) } : {}) }
+  const placements = toPlacements(o.placements)
+  if (placements.length) seg.placements = placements
   return seg
 }
 
@@ -575,7 +866,7 @@ function toPurposes(raw: unknown): PurposeList[] {
     const label = o && text(o.label, 200)
     const by = o && text(o.by, 200)
     const at = o && text(o.at, 40)
-    if (!o || !id || !SLUG.test(id) || !label || !by || !at || out.some((l) => l.id === id)) continue
+    if (!o || !id || !SLUG.test(id) || (KNOWLEDGE_PARTS as readonly string[]).includes(id) || !label || !by || !at || out.some((l) => l.id === id)) continue
     const purposeList: PurposeList = { id, purpose: oneOf(PURPOSE_KINDS, o.purpose, "other"), label, by, at, segments: [] }
     if ((PURPOSE_DOMAINS as readonly string[]).includes(o.domain as string)) purposeList.domain = o.domain as PurposeDomain
     const perspective = text(o.perspective, 300)
@@ -585,6 +876,12 @@ function toPurposes(raw: unknown): PurposeList[] {
     const q = obj(o.question)
     const asks = q && text(q.asks, 1000)
     if (q && asks) purposeList.question = { asks, ...(text(q.address, 300) ? { address: text(q.address, 300) } : {}) }
+    const dup = obj(o.duplicate_of)
+    if (dup && text(dup.of, 61) && text(dup.by, 200) && text(dup.at, 40)) {
+      purposeList.duplicate_of = { of: text(dup.of, 61)!, extent: dup.extent === "identical" ? "identical" : "partial", by: text(dup.by, 200)!, at: text(dup.at, 40)! }
+      const dn = text(dup.note, 1000)
+      if (dn) purposeList.duplicate_of.note = dn
+    }
     for (const s of list(o.segments)) {
       const seg = toPurposeSegment(s)
       if (seg && !purposeList.segments.some((x) => x.id === seg.id)) purposeList.segments.push(seg)
@@ -639,6 +936,111 @@ function toEditing(raw: unknown): RegistrationEditing {
   return editing
 }
 
+function toNotice(raw: unknown): RegistrationNotice | null {
+  const o = obj(raw)
+  const id = o && text(o.id, 61)
+  const words = o && text(o.text, 4000)
+  const by = o && text(o.by, 200)
+  const at = o && text(o.at, 40)
+  if (!o || !id || !SLUG.test(id) || !words || !by || !at || !(NOTICE_KINDS as readonly string[]).includes(o.kind as string)) return null
+  const n: RegistrationNotice = { id, kind: o.kind as NoticeKind, text: words, by, at }
+  const forList = text(o.list, 61)
+  if (forList) n.list = forList
+  const w = obj(o.withdrawn)
+  if (w && text(w.by, 200) && text(w.at, 40)) n.withdrawn = { by: text(w.by, 200)!, at: text(w.at, 40)!, ...(text(w.note, 1000) ? { note: text(w.note, 1000) } : {}) }
+  return n
+}
+
+function toRelation(raw: unknown): RegistrationRelation | null {
+  const o = obj(raw)
+  const id = o && text(o.id, 61)
+  const target = o && text(o.target, 300)
+  const by = o && text(o.by, 200)
+  const at = o && text(o.at, 40)
+  if (!o || !id || !SLUG.test(id) || !target || !by || !at || !(RELATION_KINDS as readonly string[]).includes(o.kind as string)) return null
+  const r: RegistrationRelation = { id, kind: o.kind as RelationKind, target, by, at }
+  const label = text(o.label, 300)
+  if (label) r.label = label
+  const note = text(o.note, 1000)
+  if (note) r.note = note
+  return r
+}
+
+function toHeardName(raw: unknown): HeardName | null {
+  const o = obj(raw)
+  const id = o && text(o.id, 61)
+  const heard = o && text(o.heard, 200)
+  const by = o && text(o.by, 200)
+  const at = o && text(o.at, 40)
+  if (!o || !id || !SLUG.test(id) || !heard || !by || !at) return null
+  const n: HeardName = { id, heard, by, at, state: oneOf(NAME_STATES, o.state, "unconfirmed") }
+  const likely = text(o.likely, 200)
+  if (likely) n.likely = likely
+  const likelyBy = text(o.likely_by, 200)
+  if (likelyBy) n.likely_by = likelyBy
+  const where = list(o.where).map((w) => text(w, 160)).filter((w): w is string => !!w)
+  if (where.length) n.where = where
+  const note = text(o.note, 1000)
+  if (note) n.note = note
+  const c = obj(o.confirmed)
+  if (n.state !== "unconfirmed" && c && text(c.by, 200) && text(c.at, 40) && text(c.name, 200)) n.confirmed = { by: text(c.by, 200)!, at: text(c.at, 40)!, name: text(c.name, 200)! }
+  else n.state = "unconfirmed"
+  return n
+}
+
+function toTopic(raw: unknown): Topic | null {
+  const o = obj(raw)
+  const id = o && text(o.id, 61)
+  const label = o && text(o.label, 300)
+  const by = o && text(o.by, 200)
+  const at = o && text(o.at, 40)
+  if (!o || !id || !SLUG.test(id) || !label || !by || !at) return null
+  const t: Topic = { id, label, placements: toPlacements(o.placements), by, at }
+  const note = text(o.note, 2000)
+  if (note) t.note = note
+  return t
+}
+
+function toResupply(raw: unknown): ResupplyRequest | null {
+  const o = obj(raw)
+  const id = o && text(o.id, 61)
+  const ask = o && text(o.ask, 2000)
+  const by = o && text(o.by, 200)
+  const at = o && text(o.at, 40)
+  if (!o || !id || !SLUG.test(id) || !ask || !by || !at) return null
+  const q: ResupplyRequest = { id, ask, by, at }
+  const sets = list(o.sets).map((x) => text(x, 120)).filter((x): x is string => !!x)
+  if (sets.length) q.sets = sets
+  const refs = list(o.refs).map((x) => text(x, 160)).filter((x): x is string => !!x)
+  if (refs.length) q.refs = refs
+  const from = text(o.from, 200)
+  if (from) q.from = from
+  const sp = obj(o.supplied)
+  if (sp && text(sp.by, 200) && text(sp.at, 40)) q.supplied = { by: text(sp.by, 200)!, at: text(sp.at, 40)!, ...(text(sp.note, 1000) ? { note: text(sp.note, 1000) } : {}) }
+  return q
+}
+
+function toCoverage(raw: unknown): RegistrationCoverage | undefined {
+  const o = obj(raw)
+  const by = o && text(o.by, 200)
+  const at = o && text(o.at, 40)
+  if (!o || !by || !at || !(COVERAGE_LEVELS as readonly string[]).includes(o.level as string)) return undefined
+  const c: RegistrationCoverage = { level: o.level as CoverageLevel, by, at }
+  const note = text(o.note, 2000)
+  if (note) c.note = note
+  return c
+}
+
+/** Items of one kind with unique ids, in order; a repeated id keeps the first. */
+function unique<T extends { id: string }>(raw: unknown, read: (x: unknown) => T | null): T[] {
+  const out: T[] = []
+  for (const x of list(raw)) {
+    const item = read(x)
+    if (item && !out.some((y) => y.id === item.id)) out.push(item)
+  }
+  return out
+}
+
 /** The status the rounds give: the latest round's state, or proposed / needs review while it is open. */
 export function registrationStatus(rounds: readonly ProposalRound[]): RegistrationStatus {
   const last = rounds[rounds.length - 1]
@@ -648,8 +1050,9 @@ export function registrationStatus(rounds: readonly ProposalRound[]): Registrati
 }
 
 /**
- * Tolerant reader for a `registration.json`. Null when it names no screenwalk, no episode, no video URL or no
- * registering actor. Unknown parts are dropped; `extensions` is kept as it is.
+ * Tolerant reader for a `registration.json`, version 1 or 2; it always returns version 2 (a version 1 file has its
+ * new parts empty). Null when it names no screenwalk, no episode, no video URL or no registering actor. Unknown parts
+ * are dropped; `extensions` is kept as it is.
  */
 export function toScreenwalkRegistration(raw: unknown): ScreenwalkRegistration | null {
   const r = obj(raw)
@@ -739,8 +1142,20 @@ export function toScreenwalkRegistration(raw: unknown): ScreenwalkRegistration |
     testimonies,
     knowledge: toKnowledge(r.knowledge),
     purposes: toPurposes(r.purposes),
+    notices: unique(r.notices, toNotice),
+    relations: unique(r.relations, toRelation),
+    names: unique(r.names, toHeardName),
+    topics: unique(r.topics, toTopic),
+    resupply: unique(r.resupply, toResupply),
     editing: toEditing(r.editing),
   }
+  const coverage = toCoverage(r.coverage)
+  if (coverage) record.coverage = coverage
+  const history = list(r.schema_history)
+    .map((x) => obj(x))
+    .filter((x): x is Record<string, unknown> => !!x && !!text(x.from) && !!text(x.to) && !!text(x.at) && !!text(x.by))
+    .map((x) => ({ from: text(x.from, 80)!, to: text(x.to, 80)!, at: text(x.at, 40)!, by: text(x.by, 200)!, ...(text(x.note, 4000) ? { note: text(x.note, 4000) } : {}) }))
+  if (history.length) record.schema_history = history
   const ext = obj(r.extensions)
   if (ext && Object.keys(ext).length) record.extensions = ext
   return record
@@ -1028,6 +1443,363 @@ export function verifyKnowledge(
   return next(record, { knowledge: { ...record.knowledge, [input.part]: updated } })
 }
 
+// ── version 2 acts: placements, topics, notices, relations, names, coverage, duplicates, routing ─────────────────
+
+/** What an item ref names: a knowledge item (`segments/3`, `sources/0`, `segmentations/<id>/2`) or a purpose segment (`<list>/<segment>`). */
+export type ItemRef =
+  | { part: "segments" | "aspects" | "sources" | "questions" | "observations"; index: number }
+  | { part: "segmentations"; segmentation: string; index: number }
+  | { part: "purpose"; list: string; segment: string }
+
+export function parseItemRef(ref: string): ItemRef | null {
+  const parts = ref.trim().split("/")
+  if (parts[0] === "segmentations" && parts.length === 3 && /^\d+$/.test(parts[2])) return { part: "segmentations", segmentation: parts[1], index: Number(parts[2]) }
+  if (parts.length !== 2) return null
+  if (["segments", "aspects", "sources", "questions", "observations"].includes(parts[0])) {
+    return /^\d+$/.test(parts[1]) ? { part: parts[0] as "segments", index: Number(parts[1]) } : null
+  }
+  return SLUG.test(parts[0]) && SLUG.test(parts[1]) ? { part: "purpose", list: parts[0], segment: parts[1] } : null
+}
+
+/** The item a ref names, with words for it, or null when the registration holds none. */
+export function itemAt(record: ScreenwalkRegistration, ref: string): { ref: string; words: string; item: Provenance & { placements?: Placement[] } } | null {
+  const r = parseItemRef(ref)
+  if (!r) return null
+  const k = record.knowledge
+  if (r.part === "purpose") {
+    const seg = record.purposes.find((l) => l.id === r.list)?.segments.find((x) => x.id === r.segment)
+    return seg ? { ref, words: seg.label, item: seg } : null
+  }
+  if (r.part === "segmentations") {
+    const seg = k.segmentations?.find((g) => g.id === r.segmentation)?.segments[r.index]
+    return seg ? { ref, words: seg.label, item: seg } : null
+  }
+  const items = (r.part === "observations" ? k.observations ?? [] : k[r.part]) as unknown as (Provenance & Record<string, unknown>)[]
+  const item = items[r.index]
+  if (!item) return null
+  const words = String(item.label ?? item.aspect ?? item.citation ?? item.text ?? "")
+  return { ref, words, item: item as Provenance & { placements?: Placement[] } }
+}
+
+/** Replace the item a ref names with what `change` makes of it. Throws when the ref names nothing. */
+function changeItem(record: ScreenwalkRegistration, ref: string, change: (item: Record<string, unknown>) => Record<string, unknown>): Partial<ScreenwalkRegistration> {
+  const r = parseItemRef(ref)
+  if (!r || !itemAt(record, ref)) throw new RegistrationError("invalid", `No item ${ref} in this registration.`)
+  const k = record.knowledge
+  if (r.part === "purpose") {
+    return { purposes: record.purposes.map((l) => (l.id !== r.list ? l : { ...l, segments: l.segments.map((x) => (x.id === r.segment ? (change(x as never) as never) : x)) })) }
+  }
+  if (r.part === "segmentations") {
+    return { knowledge: { ...k, segmentations: k.segmentations!.map((g) => (g.id !== r.segmentation ? g : { ...g, segments: g.segments.map((x, i) => (i === r.index ? (change(x as never) as never) : x)) })) } }
+  }
+  const key = r.part
+  const items = (key === "observations" ? k.observations ?? [] : k[key]) as unknown[]
+  return { knowledge: { ...k, [key]: items.map((x, i) => (i === r.index ? change(x as Record<string, unknown>) : x)) } }
+}
+
+function placementOrThrow(raw: unknown): Placement {
+  const p = toPlacement(raw)
+  if (!p) throw new RegistrationError("invalid", "A placement names its question set (`set`) and a start and end, or the answer's words for a time this video cannot have (`as_given`).")
+  return p
+}
+
+/** Another timeframe for an item, given by the answer of one question set. The item's own timeframe stays. */
+export function addPlacement(record: ScreenwalkRegistration, input: { ref: string; placement: unknown; expectedRevision?: number }): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const placement = placementOrThrow(input.placement)
+  return next(record, changeItem(record, input.ref, (item) => ({ ...item, placements: [...((item.placements as Placement[] | undefined) ?? []), placement] })))
+}
+
+function slugOrThrow(id: unknown, what: string): string {
+  const v = text(id, 61)
+  if (!v || !SLUG.test(v)) throw new RegistrationError("invalid", `${what} needs an id: lowercase letters, digits and hyphens.`)
+  return v
+}
+
+/** A topic with every placement the answers gave it. Its id is unique in the registration. */
+export function addTopic(record: ScreenwalkRegistration, raw: unknown, expectedRevision?: number): ScreenwalkRegistration {
+  guard(record, expectedRevision)
+  const topic = toTopic(raw)
+  if (!topic || !topic.placements.length) throw new RegistrationError("invalid", "A topic needs an id, a label, who and when, and at least one placement with its question set.")
+  if (record.topics.some((t) => t.id === topic.id)) throw new RegistrationError("conflict", `A topic "${topic.id}" is already held; add a placement to it instead.`)
+  for (const p of topic.placements) if (p.ref && !itemAt(record, p.ref)) throw new RegistrationError("invalid", `Topic placement names ${p.ref}, which this registration does not hold.`)
+  return next(record, { topics: [...record.topics, topic] })
+}
+
+/** One more placement for a topic. */
+export function addTopicPlacement(record: ScreenwalkRegistration, input: { topic: string; placement: unknown; expectedRevision?: number }): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  if (!record.topics.some((t) => t.id === input.topic)) throw new RegistrationError("invalid", `No topic "${input.topic}".`)
+  const placement = placementOrThrow(input.placement)
+  if (placement.ref && !itemAt(record, placement.ref)) throw new RegistrationError("invalid", `The placement names ${placement.ref}, which this registration does not hold.`)
+  return next(record, { topics: record.topics.map((t) => (t.id === input.topic ? { ...t, placements: [...t.placements, placement] } : t)) })
+}
+
+/** Another complete segmentation of the video, beside the registration's own segments. */
+export function addSegmentation(record: ScreenwalkRegistration, raw: unknown, expectedRevision?: number): ScreenwalkRegistration {
+  guard(record, expectedRevision)
+  const seg = toSegmentation(raw)
+  if (!seg) throw new RegistrationError("invalid", "A segmentation needs an id, a label, its question set, who and when, and segments with a start, an end and a label.")
+  if (record.knowledge.segmentations?.some((g) => g.id === seg.id)) throw new RegistrationError("conflict", `A segmentation "${seg.id}" is already held.`)
+  return next(record, { knowledge: { ...record.knowledge, segmentations: [...(record.knowledge.segmentations ?? []), seg] } })
+}
+
+/** A notice above the whole record, or above one list (`list`). */
+export function addNotice(record: ScreenwalkRegistration, raw: unknown, expectedRevision?: number): ScreenwalkRegistration {
+  guard(record, expectedRevision)
+  const notice = toNotice(raw)
+  if (!notice) throw new RegistrationError("invalid", `A notice needs an id, a kind (${NOTICE_KINDS.join(", ")}), its words, who and when.`)
+  if (record.notices.some((n) => n.id === notice.id)) throw new RegistrationError("conflict", `A notice "${notice.id}" is already held.`)
+  if (notice.list && !record.purposes.some((l) => l.id === notice.list)) throw new RegistrationError("invalid", `No purpose list "${notice.list}".`)
+  return next(record, { notices: [...record.notices, notice] })
+}
+
+/** Withdraw a notice: it stays in the record, marked withdrawn, and leaves the area above the lists. */
+export function withdrawNotice(record: ScreenwalkRegistration, input: { id: string; by: string; at: string; note?: string; expectedRevision?: number }): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const n = record.notices.find((x) => x.id === input.id)
+  if (!n) throw new RegistrationError("invalid", `No notice "${input.id}".`)
+  if (n.withdrawn) throw new RegistrationError("conflict", `Notice "${input.id}" is already withdrawn.`)
+  const note = text(input.note, 1000)
+  return next(record, { notices: record.notices.map((x) => (x.id === input.id ? { ...x, withdrawn: { by: input.by, at: input.at, ...(note ? { note } : {}) } } : x)) })
+}
+
+/** A typed link to another record. One relation of a kind per target. */
+export function addRelation(record: ScreenwalkRegistration, raw: unknown, expectedRevision?: number): ScreenwalkRegistration {
+  guard(record, expectedRevision)
+  const rel = toRelation(raw)
+  if (!rel) throw new RegistrationError("invalid", `A relation needs an id, a kind (${RELATION_KINDS.join(", ")}), a target address, who and when.`)
+  if (rel.target === record.reference) throw new RegistrationError("invalid", "A registration does not relate to itself.")
+  if (record.relations.some((x) => x.id === rel.id || (x.kind === rel.kind && x.target === rel.target))) throw new RegistrationError("conflict", "That relation is already held.")
+  return next(record, { relations: [...record.relations, rel] })
+}
+
+/** A name as heard, with its likely name when someone reads one. */
+export function addHeardName(record: ScreenwalkRegistration, raw: unknown, expectedRevision?: number): ScreenwalkRegistration {
+  guard(record, expectedRevision)
+  const o = obj(raw)
+  const name = toHeardName(o ? { ...o, state: "unconfirmed" } : raw)
+  if (!name) throw new RegistrationError("invalid", "A name as heard needs an id, the name heard, who and when.")
+  if (record.names.some((n) => n.id === name.id)) throw new RegistrationError("conflict", `A name "${name.id}" is already held.`)
+  return next(record, { names: [...record.names, name] })
+}
+
+/** A person settles a name: the likely name is right, another name is, or the name as heard is. */
+export function settleHeardName(
+  record: ScreenwalkRegistration,
+  input: { id: string; state: Exclude<NameState, "unconfirmed">; name?: string; by: RegistrationActor; at: string; expectedRevision?: number },
+): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  if (input.by.kind !== "person") throw new RegistrationError("invalid", "Settling a name is a person's.")
+  const n = record.names.find((x) => x.id === input.id)
+  if (!n) throw new RegistrationError("invalid", `No name "${input.id}".`)
+  const settled = input.state === "confirmed" ? n.likely : input.state === "as-heard" ? n.heard : text(input.name, 200)
+  if (!settled) throw new RegistrationError("invalid", input.state === "confirmed" ? "This name has no likely name to confirm; correct it with the right name." : "Give the right name.")
+  return next(record, { names: record.names.map((x) => (x.id === input.id ? { ...x, state: input.state, confirmed: { by: input.by.name, at: input.at, name: settled } } : x)) })
+}
+
+/** Mark a list as repeating another answer: wholly (`identical`) or in part, with the segments that repeat. */
+export function markDuplicate(
+  record: ScreenwalkRegistration,
+  input: { list: string; of: string; extent: "identical" | "partial"; by: string; at: string; note?: string; same?: { segment: string; as: string }[]; expectedRevision?: number },
+): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const target = record.purposes.find((l) => l.id === input.list)
+  if (!target) throw new RegistrationError("invalid", `No purpose list "${input.list}".`)
+  if (input.of !== "segments" && (input.of === input.list || !record.purposes.some((l) => l.id === input.of))) throw new RegistrationError("invalid", `"${input.of}" is not another list of this registration, nor its segments.`)
+  for (const s of input.same ?? []) {
+    if (!target.segments.some((x) => x.id === s.segment)) throw new RegistrationError("invalid", `No segment ${segmentRef(input.list, s.segment)}.`)
+    if (!itemAt(record, s.as)) throw new RegistrationError("invalid", `No item ${s.as} to be the same as.`)
+  }
+  const note = text(input.note, 1000)
+  const same = new Map((input.same ?? []).map((s) => [s.segment, s.as]))
+  const purposes = record.purposes.map((l) =>
+    l.id !== input.list
+      ? l
+      : {
+          ...l,
+          duplicate_of: { of: input.of, extent: input.extent, by: input.by, at: input.at, ...(note ? { note } : {}) },
+          segments: l.segments.map((x) => (same.has(x.id) ? { ...x, same_as: same.get(x.id)! } : x)),
+        },
+  )
+  return next(record, { purposes })
+}
+
+/** Record what came of asking one question set: its state, attempts, the stretch it reaches. */
+export function setPromptState(
+  record: ScreenwalkRegistration,
+  input: { type: string; state?: PromptState; set?: string; attempts?: number; covers?: TimeRange; note?: string; expectedRevision?: number },
+): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  if (!record.knowledge.prompts.some((p) => p.type === input.type)) throw new RegistrationError("invalid", `No prompt of type "${input.type}" was recorded for this video.`)
+  if (input.state && !(PROMPT_STATES as readonly string[]).includes(input.state)) throw new RegistrationError("invalid", `A prompt's state is one of ${PROMPT_STATES.join(", ")}.`)
+  if (input.covers && !isTimeRange(input.covers)) throw new RegistrationError("invalid", "covers is a start and an end.")
+  const prompts = record.knowledge.prompts.map((p) => {
+    if (p.type !== input.type) return p
+    const out: PromptUse = { ...p }
+    if (input.state) out.state = input.state
+    if (text(input.set, 120)) out.set = text(input.set, 120)
+    if (input.attempts !== undefined && Number.isSafeInteger(input.attempts) && input.attempts >= 1) out.attempts = input.attempts
+    if (input.covers) out.covers = { start: input.covers.start, end: input.covers.end }
+    if (text(input.note, 2000)) out.note = text(input.note, 2000)
+    return out
+  })
+  return next(record, { knowledge: { ...record.knowledge, prompts } })
+}
+
+/** How far the questioning reaches, as someone who read it judges. */
+export function setCoverage(record: ScreenwalkRegistration, input: { level: CoverageLevel; note?: string; by: string; at: string; expectedRevision?: number }): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const coverage = toCoverage(input)
+  if (!coverage) throw new RegistrationError("invalid", `Coverage is ${COVERAGE_LEVELS.join(", ")}, with who and when.`)
+  return next(record, { coverage })
+}
+
+/** Who a purpose segment belongs to, and what it leaves open. */
+export function setSegmentFields(
+  record: ScreenwalkRegistration,
+  input: { list: string; segment: string; owner?: { name: string; by?: string; ref?: string }; left_open?: string; expectedRevision?: number },
+): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const ownerName = input.owner && text(input.owner.name, 300)
+  const leftOpen = text(input.left_open, 2000)
+  if (!ownerName && !leftOpen) throw new RegistrationError("invalid", "Give the owner's name, what is left open, or both.")
+  return next(
+    record,
+    changeItem(record, segmentRef(input.list, input.segment), (item) => ({
+      ...item,
+      ...(ownerName ? { owner: { name: ownerName, ...(text(input.owner!.by, 200) ? { by: text(input.owner!.by, 200) } : {}), ...(text(input.owner!.ref, 300) ? { ref: text(input.owner!.ref, 300) } : {}) } } : {}),
+      ...(leftOpen ? { left_open: leftOpen } : {}),
+    })),
+  )
+}
+
+/** Decide not to route a purpose segment now. It reads `held` until it is routed. */
+export function holdPurposeSegment(record: ScreenwalkRegistration, input: { list: string; segment: string; by: string; at: string; note?: string; expectedRevision?: number }): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const note = text(input.note, 1000)
+  return next(record, changeItem(record, segmentRef(input.list, input.segment), (item) => ({ ...item, hold: { by: input.by, at: input.at, ...(note ? { note } : {}) } })))
+}
+
+/** Ask the questioning again for structured data. */
+export function requestResupply(record: ScreenwalkRegistration, raw: unknown, expectedRevision?: number): ScreenwalkRegistration {
+  guard(record, expectedRevision)
+  const q = toResupply(raw)
+  if (!q || q.supplied) throw new RegistrationError("invalid", "A re-supply request needs an id, what to ask, who and when.")
+  if (record.resupply.some((x) => x.id === q.id)) throw new RegistrationError("conflict", `A re-supply request "${q.id}" is already held.`)
+  return next(record, { resupply: [...record.resupply, q] })
+}
+
+/** Mark a re-supply request as supplied. */
+export function markSupplied(record: ScreenwalkRegistration, input: { id: string; by: string; at: string; note?: string; expectedRevision?: number }): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const q = record.resupply.find((x) => x.id === input.id)
+  if (!q) throw new RegistrationError("invalid", `No re-supply request "${input.id}".`)
+  if (q.supplied) throw new RegistrationError("conflict", `"${input.id}" is already supplied.`)
+  const note = text(input.note, 1000)
+  return next(record, { resupply: record.resupply.map((x) => (x.id === input.id ? { ...x, supplied: { by: input.by, at: input.at, ...(note ? { note } : {}) } } : x)) })
+}
+
+/**
+ * The plan that carries a version 1 record into version 2. Every part is optional. `segments[].strip` removes exact
+ * words from a segment's note once they are held as a field (an owner, what is left open, a second time); a word not
+ * found refuses the whole plan. `drop_observations` removes observations moved to `notices`, by index.
+ */
+export interface MigrationPlan {
+  note: string
+  /** A notice with `from_list_note: true` and a `list` takes that list's note as its words, and the list's note moves into it. */
+  notices?: unknown[]
+  relations?: unknown[]
+  names?: unknown[]
+  topics?: unknown[]
+  segmentations?: unknown[]
+  resupply?: unknown[]
+  coverage?: { level: CoverageLevel; note?: string }
+  prompts?: { type: string; state?: PromptState; set?: string; attempts?: number; covers?: TimeRange; note?: string }[]
+  placements?: { ref: string; placement: unknown }[]
+  /** `from_list_note: true` makes the list's note the duplicate mark's words, moving it out of the note. */
+  duplicates?: { list: string; of: string; extent: "identical" | "partial"; note?: string; from_list_note?: boolean; same?: { segment: string; as: string }[] }[]
+  lists?: { list: string; purpose: PurposeKind }[]
+  segments?: { list: string; segment: string; owner?: { name: string; by?: string }; left_open?: string; strip?: string[] }[]
+  drop_observations?: number[]
+}
+
+/**
+ * Carry a record into version 2 by a plan, as one change: one revision, one entry in `schema_history`. Refused once
+ * the record was migrated. Each part goes through the act that adds it, so a plan cannot write what an act refuses.
+ */
+export function migrateRegistration(record: ScreenwalkRegistration, plan: MigrationPlan, input: { by: string; at: string; expectedRevision?: number }): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  if (record.schema_history?.some((h) => h.to === SCREENWALK_REGISTRATION_SCHEMA)) throw new RegistrationError("conflict", `Screenwalk ${record.screenwalk} is already migrated to ${SCREENWALK_REGISTRATION_SCHEMA}.`)
+  const note = text(plan.note, 4000)
+  if (!note) throw new RegistrationError("invalid", "A migration plan says what it does (`note`).")
+  const { by, at } = input
+  const stamp = (x: unknown) => ({ by, at, ...(obj(x) ?? {}) })
+  let r = record
+  // Segment fields first: they edit notes the other parts do not touch.
+  for (const s of plan.segments ?? []) {
+    const ref = segmentRef(s.list, s.segment)
+    if (!itemAt(r, ref)) throw new RegistrationError("invalid", `The plan names ${ref}, which this registration does not hold.`)
+    r = { ...r, ...changeItem(r, ref, (item) => {
+      let words = typeof item.note === "string" ? item.note : ""
+      for (const piece of s.strip ?? []) {
+        if (!words.includes(piece)) throw new RegistrationError("invalid", `The plan strips "${piece.slice(0, 60)}" from ${ref}, whose note does not hold it.`)
+        words = words.replace(piece, " ").replace(/\s{2,}/g, " ").trim()
+      }
+      const out: Record<string, unknown> = { ...item }
+      if (words) out.note = words
+      else delete out.note
+      if (s.owner && text(s.owner.name, 300)) out.owner = { name: text(s.owner.name, 300), ...(text(s.owner.by, 200) ? { by: text(s.owner.by, 200) } : {}) }
+      if (text(s.left_open, 2000)) out.left_open = text(s.left_open, 2000)
+      return out
+    }) }
+  }
+  for (const l of plan.lists ?? []) {
+    if (!r.purposes.some((x) => x.id === l.list) || !(PURPOSE_KINDS as readonly string[]).includes(l.purpose)) throw new RegistrationError("invalid", `The plan gives list "${l.list}" the purpose "${l.purpose}".`)
+    r = { ...r, purposes: r.purposes.map((x) => (x.id === l.list ? { ...x, purpose: l.purpose } : x)) }
+  }
+  const drop = new Set(plan.drop_observations ?? [])
+  if (drop.size) {
+    const obs = r.knowledge.observations ?? []
+    for (const i of drop) if (!obs[i]) throw new RegistrationError("invalid", `The plan drops observation ${i}, which does not exist.`)
+    // Placements and refs to observations are added after the drop, against the new indexes.
+    r = { ...r, knowledge: { ...r.knowledge, observations: obs.filter((_, i) => !drop.has(i)) } }
+  }
+  for (const x of plan.segmentations ?? []) r = addSegmentation(r, stamp(x))
+  for (const x of plan.placements ?? []) r = addPlacement(r, x)
+  for (const x of plan.topics ?? []) r = addTopic(r, stamp(x))
+  for (const x of plan.notices ?? []) {
+    const o = obj(x) ?? {}
+    if (o.from_list_note !== true) {
+      r = addNotice(r, stamp(x))
+      continue
+    }
+    // A caution over a whole list moves from the list's note into a notice that names the list, word for word.
+    const source = r.purposes.find((l) => l.id === o.list)
+    if (!source?.note) throw new RegistrationError("invalid", `The plan moves the note of list "${String(o.list)}" into a notice; that list has no note.`)
+    r = addNotice(r, stamp({ ...o, text: source.note }))
+    r = { ...r, purposes: r.purposes.map((l) => (l.id === source.id ? (({ note: _moved, ...rest }) => rest)(l) : l)) }
+  }
+  for (const x of plan.relations ?? []) r = addRelation(r, stamp(x))
+  for (const x of plan.names ?? []) r = addHeardName(r, stamp(x))
+  for (const x of plan.resupply ?? []) r = requestResupply(r, stamp(x))
+  for (const x of plan.prompts ?? []) r = setPromptState(r, x)
+  for (const x of plan.duplicates ?? []) {
+    if (!x.from_list_note) {
+      r = markDuplicate(r, { ...x, by, at })
+      continue
+    }
+    // The list's note says it repeats another answer: it becomes the duplicate mark's words and leaves the note.
+    const source = r.purposes.find((l) => l.id === x.list)
+    if (!source?.note) throw new RegistrationError("invalid", `The plan moves the note of list "${x.list}" into its duplicate mark; that list has no note.`)
+    r = markDuplicate(r, { ...x, note: source.note, by, at })
+    r = { ...r, purposes: r.purposes.map((l) => (l.id === source.id ? (({ note: _moved, ...rest }) => rest)(l) : l)) }
+  }
+  if (plan.coverage) r = setCoverage(r, { ...plan.coverage, by, at })
+  const history = [...(record.schema_history ?? []), { from: SCREENWALK_REGISTRATION_SCHEMA_V1, to: SCREENWALK_REGISTRATION_SCHEMA, at, by, note }]
+  return { ...r, schema_history: history, revision: record.revision + 1, status: registrationStatus(r.rounds) }
+}
+
 // ── reading ──────────────────────────────────────────────────────────────────────────────────────
 
 /** The names as a person approved them (with their changes applied), or null while none is approved. */
@@ -1056,6 +1828,139 @@ export function verificationSummary(record: ScreenwalkRegistration): Record<"seg
   return { segments: count(k.segments), aspects: count(k.aspects), sources: count(k.sources), questions: count(k.questions) }
 }
 
+/** Where a purpose segment stands in routing. A route recorded makes it routed, whatever was held before. */
+export function routingState(segment: Pick<PurposeSegment, "routes" | "hold">): RoutingState {
+  return segment.routes.length ? "routed" : segment.hold ? "held" : "awaiting"
+}
+
+/** True when the list is an answer of its own: not marked as repeating another answer wholly. */
+export function purposeAnswered(list: Pick<PurposeList, "duplicate_of">): boolean {
+  return list.duplicate_of?.extent !== "identical"
+}
+
+/** The question set that produced a list, as its prompt names it (`Set B Q1`), or the list's label. */
+export function listSet(record: Pick<ScreenwalkRegistration, "knowledge">, list: Pick<PurposeList, "id" | "label" | "question">): string {
+  return record.knowledge.prompts.find((p) => p.type === list.id)?.set ?? list.question?.asks.split(":")[0]?.trim().slice(0, 60) ?? list.label
+}
+
+/** The set whose answer gave the registration's own segments. */
+export function segmentsSet(record: Pick<ScreenwalkRegistration, "knowledge">): string {
+  return record.knowledge.prompts.find((p) => p.type === "segments")?.set ?? "segments"
+}
+
+/** Every timeframe an item carries: its own, under the set that gave it, then the other placements. */
+export function placementsOf(item: { start?: string; end?: string; at?: string; placements?: Placement[] }, set: string, ref?: string): Placement[] {
+  const own: Placement[] = []
+  if (item.start && item.end) own.push({ start: item.start, end: item.end, set, ...(ref ? { ref } : {}) })
+  else if (item.at && clockSeconds(item.at) !== null) own.push({ start: item.at, end: item.at, set, ...(ref ? { ref } : {}) })
+  return [...own, ...(item.placements ?? [])]
+}
+
+/** True when a placement's start lies past the end of the video. */
+export function beyondVideo(video: Pick<RegistrationVideo, "duration">, placement: Pick<Placement, "start">): boolean {
+  const length = video.duration ? clockSeconds(video.duration) : null
+  const start = placement.start ? clockSeconds(placement.start) : null
+  return length !== null && start !== null && start > length
+}
+
+/** The topics whose placements do not all share one timeframe: where answers disagree, every one kept. */
+export function topicsPlacedApart(record: Pick<ScreenwalkRegistration, "topics">): Topic[] {
+  return record.topics.filter((t) => new Set(t.placements.map((p) => (p.start ? `${clockSeconds(p.start)}-${clockSeconds(p.end ?? p.start)}` : p.as_given))).size > 1)
+}
+
+export interface MomentEntry {
+  ref?: string
+  words: string
+  set: string
+  /** What the entry is: a segment, a purpose list's item, a topic, a source, a question, a reading. */
+  kind: "segment" | "purpose" | "topic" | "source" | "question" | "observation"
+  /** For a purpose item: its list's label. */
+  list?: string
+}
+
+export interface Moment {
+  start: string
+  end: string
+  entries: MomentEntry[]
+}
+
+/**
+ * Every timeframe the registration holds, one row per distinct timeframe, in the order of the video, with every item
+ * that sits there. Many parts share one timeframe; one item may sit at several. A placement without a playable time
+ * (an answer's impossible time) is left out; `topics` keeps it.
+ */
+export function momentIndex(record: ScreenwalkRegistration): Moment[] {
+  const k = record.knowledge
+  const rows = new Map<string, Moment & { a: number; b: number }>()
+  const seen = new Set<string>()
+  const put = (p: Placement, entry: MomentEntry) => {
+    if (!p.start) return
+    const a = clockSeconds(p.start)
+    const b = clockSeconds(p.end ?? p.start)
+    if (a === null || b === null) return
+    const key = `${a}-${b}`
+    const dedupe = `${key}|${entry.ref ?? entry.words}|${p.set}`
+    if (seen.has(dedupe)) return
+    seen.add(dedupe)
+    const row = rows.get(key) ?? { start: p.start, end: p.end ?? p.start, entries: [], a, b }
+    row.entries.push({ ...entry, set: p.set })
+    rows.set(key, row)
+  }
+  const ownSet = segmentsSet(record)
+  k.segments.forEach((s, i) => placementsOf(s, ownSet, `segments/${i}`).forEach((p) => put(p, { ref: `segments/${i}`, words: s.label, set: p.set, kind: "segment" })))
+  for (const g of k.segmentations ?? []) g.segments.forEach((s, i) => placementsOf(s, g.set).forEach((p) => put(p, { ref: `segmentations/${g.id}/${i}`, words: s.label, set: p.set, kind: "segment" })))
+  for (const l of record.purposes) {
+    const set = listSet(record, l)
+    for (const s of l.segments) placementsOf(s, set).forEach((p) => put(p, { ref: segmentRef(l.id, s.id), words: s.label, set: p.set, kind: "purpose", list: l.label }))
+  }
+  k.sources.forEach((s, i) => placementsOf(s, "sources").forEach((p) => put(p, { ref: `sources/${i}`, words: s.citation, set: p.set, kind: "source" })))
+  k.questions.forEach((q, i) => placementsOf(q, "questions").forEach((p) => put(p, { ref: `questions/${i}`, words: q.text, set: p.set, kind: "question" })))
+  ;(k.observations ?? []).forEach((o, i) => placementsOf(o, o.kind).forEach((p) => put(p, { ref: `observations/${i}`, words: o.text, set: p.set, kind: "observation" })))
+  for (const t of record.topics) for (const p of t.placements) if (!p.ref) put(p, { words: t.label, set: p.set, kind: "topic" })
+  return [...rows.values()].sort((x, y) => x.a - y.a || x.b - y.b).map(({ start, end, entries }) => ({ start, end, entries }))
+}
+
+/** The notices still standing, the whole record's first. */
+export function standingNotices(record: Pick<ScreenwalkRegistration, "notices">): RegistrationNotice[] {
+  return record.notices.filter((n) => !n.withdrawn).sort((a, b) => Number(!!a.list) - Number(!!b.list))
+}
+
+/** What a registration counts, each part apart: what a person checked, where routing stands, what is still asked. */
+export function registrationCounts(record: ScreenwalkRegistration) {
+  const k = record.knowledge
+  const part = (items: Provenance[]) => ({ checked: items.filter((i) => i.verification === "verified").length, total: items.length })
+  const routing = { awaiting: 0, routed: 0, held: 0, repeats: 0 }
+  for (const l of record.purposes) {
+    for (const s of l.segments) {
+      if (!purposeAnswered(l) || s.same_as) routing.repeats++
+      else routing[routingState(s)]++
+    }
+  }
+  return {
+    checked: {
+      segments: part([...k.segments, ...(k.segmentations ?? []).flatMap((g) => g.segments)]),
+      ...(aspectsRepeatSegments(record) ? {} : { aspects: part(k.aspects) }),
+      sources: part(k.sources),
+      questions: part(k.questions),
+      purpose_items: part(record.purposes.flatMap((l) => l.segments)),
+    },
+    routing,
+    names: { unsettled: record.names.filter((n) => n.state === "unconfirmed").length, total: record.names.length },
+    resupply: { open: record.resupply.filter((q) => !q.supplied).length, total: record.resupply.length },
+    notices: standingNotices(record).length,
+    topics_placed_apart: topicsPlacedApart(record).length,
+  }
+}
+
+/** True when a name, heard or likely or settled, matches the words (case and accents ignored). */
+export function nameMatches(name: Pick<HeardName, "heard" | "likely" | "confirmed">, words: string): boolean {
+  const fold = (v: string) => v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+  const q = fold(words.trim())
+  return !!q && [name.heard, name.likely, name.confirmed?.name].some((v) => v && fold(v).includes(q))
+}
+
+const placementWords = (p: Placement) => `${p.start ? (p.end && p.end !== p.start ? `${p.start}–${p.end}` : p.start) : `“${p.as_given}” (no playable time)`}${p.as_given && p.start ? ` (given as “${p.as_given}”)` : ""} by ${p.set}${p.ref ? ` [${p.ref}]` : ""}${p.note ? `: ${p.note}` : ""}`
+
 const mark = (p: Provenance) => (p.verification === "verified" ? "verified" : "unverified")
 
 /**
@@ -1075,13 +1980,41 @@ export function registrationBrief(record: ScreenwalkRegistration, options: { pur
     `- Kept by episode folder: ${record.episode}.`,
     `- Names: ${REGISTRATION_STATUS_LABEL[record.status]}${approved ? ` (round ${approved.round})` : open ? ` (round ${open.round})` : ""}. Use them as ${approved ? "approved" : "a proposal a person has not approved"}.`,
   ]
+  if (record.coverage) lines.push(`- Questioning: ${COVERAGE_LABEL[record.coverage.level]}${record.coverage.note ? `. ${record.coverage.note}` : ""}`)
   if (current.safe_title) lines.push(`- Safe title: ${current.safe_title}`)
   if (current.title) lines.push(`- Title: ${current.title}`)
   lines.push(`- Transcript: ${k.transcript.state}${k.transcript.source ? ` (${k.transcript.source})` : ""}${k.transcript.file ? `, in ${k.transcript.file}` : ""}. Items marked unverified come from a model that watched the video; check them against a transcript before quoting.`)
+  const notices = standingNotices(record)
+  const asked = record.resupply.filter((q) => !q.supplied)
+  if (notices.length || asked.length) {
+    lines.push("", "## Read first")
+    for (const n of notices) lines.push(`- ${n.kind}${n.list ? ` (list ${n.list})` : ""}: ${n.text} (${n.by}, ${n.at.slice(0, 10)})`)
+    for (const q of asked) lines.push(`- asked again of the questioning${q.sets?.length ? ` (${q.sets.join(", ")})` : ""}: ${q.ask}`)
+  }
+  if (record.relations.length) {
+    lines.push("", "## Relations")
+    for (const x of record.relations) lines.push(`- ${RELATION_WORDS[x.kind].out} ${x.target}${x.label ? ` (${x.label})` : ""}${x.note ? `: ${x.note}` : ""}`)
+  }
+  if (record.names.length) {
+    lines.push("", "## Names as heard")
+    for (const n of record.names) lines.push(`- “${n.heard}”${n.likely ? ` is likely ${n.likely}` : ", likely name unknown"} (${n.state === "unconfirmed" ? "not confirmed" : `${n.state}: ${n.confirmed?.name}`})${n.where?.length ? `, in ${n.where.join(", ")}` : ""}`)
+  }
   if (current.description) lines.push("", "## Description", "", current.description)
   if (k.segments.length) {
     lines.push("", "## Segments")
-    for (const s of k.segments) lines.push(`- ${s.start}–${s.end} ${s.label} (${mark(s)})`)
+    for (const s of k.segments) lines.push(`- ${s.start}–${s.end} ${s.label} (${mark(s)})${s.placements?.length ? `; also ${s.placements.map(placementWords).join("; ")}` : ""}`)
+  }
+  for (const g of k.segmentations ?? []) {
+    lines.push("", `## Segments, as ${g.label} gave them (${g.set})`)
+    if (g.note) lines.push(`Read first: ${g.note}`)
+    for (const s of g.segments) lines.push(`- ${s.start}–${s.end} ${s.label} (${mark(s)})`)
+  }
+  if (record.topics.length) {
+    lines.push("", "## Topics, every place the answers put them")
+    for (const t of record.topics) {
+      lines.push(`- ${t.label}${t.note ? ` (${t.note})` : ""}:`)
+      for (const p of t.placements) lines.push(`  - ${placementWords(p)}`)
+    }
   }
   if (k.aspects.length && aspectsRepeatSegments(record)) lines.push("", "The aspects treated are the segments above, one each.")
   else if (k.aspects.length) {
@@ -1100,18 +2033,31 @@ export function registrationBrief(record: ScreenwalkRegistration, options: { pur
     lines.push("", "## Transcript parts")
     for (const p of k.transcript.parts) lines.push(`- ${p.start}–${p.end} (${mark(p)}): ${p.text}`)
   }
+  if (k.observations?.length) {
+    lines.push("", "## Other readings")
+    for (const o of k.observations) lines.push(`- ${o.kind}${o.at ? ` at ${o.at}` : ""}: ${o.text} (${mark(o)})`)
+  }
   if (k.prompts.length) {
     lines.push("", "## Prompts the video was questioned with")
-    for (const p of k.prompts) lines.push(`- ${p.type}: ${p.asks}${p.address ? ` (${p.address})` : ""}${p.text_used === "described" ? "; the run's own words were not kept" : ""}`)
+    for (const p of k.prompts) lines.push(`- ${p.set ? `${p.set}, ` : ""}${p.type}: ${p.asks}${p.address ? ` (${p.address})` : ""}${p.text_used === "described" ? "; the run's own words were not kept" : ""}${p.state ? `. ${p.state}${p.attempts ? ` after ${p.attempts} attempts` : ""}` : ""}${p.covers ? `, reaching ${p.covers.start}–${p.covers.end}` : ""}${p.note ? `: ${p.note}` : ""}`)
   }
   const lists = options.purpose ? record.purposes.filter((l) => l.id === options.purpose) : record.purposes
   for (const l of lists) {
     lines.push("", `## For a purpose: ${l.label} (${PURPOSE_LABEL[l.purpose]}${l.domain ? `, ${l.domain} domain` : ""}${l.perspective ? `, ${l.perspective}` : ""})`)
     if (l.question) lines.push(`Questioned with: ${l.question.asks}${l.question.address ? ` (${l.question.address})` : ""}`)
+    if (l.duplicate_of) lines.push(`Repeats ${l.duplicate_of.of === "segments" ? "the segments" : `the list ${l.duplicate_of.of}`}${l.duplicate_of.extent === "identical" ? ", wholly: this purpose was not answered" : ", in part"}${l.duplicate_of.note ? `. ${l.duplicate_of.note}` : ""}`)
+    for (const n of standingNotices(record).filter((x) => x.list === l.id)) lines.push(`Read first: ${n.text}`)
     if (l.note) lines.push(`Read first: ${l.note}`)
     for (const sgm of l.segments) {
       const routes = sgm.routes.map((x) => `${x.kind} ${x.ref}`).join("; ")
-      lines.push(`- ${sgm.start}–${sgm.end} ${sgm.label} [${segmentRef(l.id, sgm.id)}, ${segmentMoment(record, sgm)}] (${mark(sgm)}${sgm.unfinished ? ", started and not finished" : ""})${sgm.note ? `: ${sgm.note}` : ""}${routes ? ` Sent: ${routes}.` : ""}`)
+      const state = routingState(sgm)
+      const fields = [
+        sgm.owner ? `owner: ${sgm.owner.name}${sgm.owner.by ? ` (per ${sgm.owner.by})` : ""}` : "",
+        sgm.left_open ? `left open: ${sgm.left_open}` : "",
+        sgm.same_as ? `same as ${sgm.same_as}` : "",
+        sgm.placements?.length ? `also ${sgm.placements.map(placementWords).join("; ")}` : "",
+      ].filter(Boolean)
+      lines.push(`- ${sgm.start}–${sgm.end} ${sgm.label} [${segmentRef(l.id, sgm.id)}, ${segmentMoment(record, sgm)}] (${mark(sgm)}, ${state === "awaiting" ? "awaiting a routing decision" : state}${sgm.unfinished ? ", started and not finished" : ""})${sgm.note ? `: ${sgm.note}` : ""}${fields.length ? ` ${fields.join("; ")}.` : ""}${routes ? ` Sent: ${routes}.` : ""}`)
     }
   }
   if (record.editing.cuts.length) {

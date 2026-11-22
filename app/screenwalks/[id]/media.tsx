@@ -6,7 +6,7 @@
 // what it will do before it runs. The door: POST /api/screenwalks/registrations/<id>. jgwill/Miadi#1016.
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Check, ClipboardCheck, Copy, FileText, LoaderCircle, MonitorPlay, NotebookPen, TriangleAlert, X } from "lucide-react"
+import { Check, CirclePause, ClipboardCheck, Copy, FileText, LoaderCircle, MonitorPlay, NotebookPen, SpellCheck, TriangleAlert, X } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 
 const ICON = { flex: "0 0 auto" } as const
@@ -279,6 +279,7 @@ const ROUTES: { kind: string; label: string; hint: string }[] = [
   { kind: "follow-up", label: "Set as a follow-up", hint: "owner/repo#n, or the follow-up's address" },
   { kind: "review", label: "Cited by a review", hint: "miadi-review://…" },
   { kind: "work", label: "Taken up by other work", hint: "an episode, an issue, a document" },
+  { kind: "hold", label: "Held: not routed now, on purpose", hint: "" },
 ]
 
 /** Record where one segment was sent: delegated, opened in a circle, set as a follow-up, cited by a review or other work. */
@@ -294,7 +295,7 @@ export function RouteSegment({ id, revision, list, segment, what, moment }: { id
   async function route() {
     setBusy(true)
     setError(null)
-    const refused = await act(id, { action: "route", expected_revision: revision, list, segment, kind, ref: ref.trim(), note: note.trim() })
+    const refused = await act(id, kind === "hold" ? { action: "hold", expected_revision: revision, list, segment, note: note.trim() } : { action: "route", expected_revision: revision, list, segment, kind, ref: ref.trim(), note: note.trim() })
     setBusy(false)
     if (refused && !refused.startsWith("Kept")) return setError(refused)
     setOpen(false)
@@ -317,9 +318,15 @@ export function RouteSegment({ id, revision, list, segment, what, moment }: { id
       </button>
       {open && (
         <span style={{ ...UNFOLD, flexBasis: "100%" }}>
-          <span style={{ color: PALETTE.text, fontSize: 14 }}>
-            “{what}” is sent on its own, as the moment <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{moment}</span>. This records where it went, under your name, and commits it to the chronicle. It does not start anything: delegate, open the circle or file the follow-up first, then record it here.
-          </span>
+          {kind === "hold" ? (
+            <span style={{ color: PALETTE.text, fontSize: 14 }}>
+              “{what}” is held: it is not routed now, on purpose, and stops waiting for a routing decision. This is recorded under your name and committed to the chronicle. Routing it later replaces the hold.
+            </span>
+          ) : (
+            <span style={{ color: PALETTE.text, fontSize: 14 }}>
+              “{what}” is sent on its own, as the moment <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{moment}</span>. This records where it went, under your name, and commits it to the chronicle. It does not start anything: delegate, open the circle or file the follow-up first, then record it here.
+            </span>
+          )}
           <label style={LABEL}>
             Where it went
             <select value={kind} onChange={(e) => setKind(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }}>
@@ -330,25 +337,97 @@ export function RouteSegment({ id, revision, list, segment, what, moment }: { id
               ))}
             </select>
           </label>
+          {kind === "hold" ? null : (
+            <label style={LABEL}>
+              Its address
+              <input value={ref} placeholder={chosen.hint} onChange={(e) => setRef(e.target.value)} style={{ ...field, fontFamily: FONT_MONO, letterSpacing: "normal", textTransform: "none" }} />
+            </label>
+          )}
           <label style={LABEL}>
-            Its address
-            <input value={ref} placeholder={chosen.hint} onChange={(e) => setRef(e.target.value)} style={{ ...field, fontFamily: FONT_MONO, letterSpacing: "normal", textTransform: "none" }} />
-          </label>
-          <label style={LABEL}>
-            A note, if you want one
+            {kind === "hold" ? "Why it is held, if you want to say" : "A note, if you want one"}
             <input value={note} onChange={(e) => setNote(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }} />
           </label>
           {error && <Warning>{error}</Warning>}
           <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <button type="button" disabled={busy || !ref.trim()} onClick={route} className="miadi-press" style={busy || !ref.trim() ? { ...button(false), borderColor: PALETTE.muted2, color: PALETTE.faint } : button(true)}>
-              {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <NotebookPen aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
-              Record it
+            <button type="button" disabled={busy || (kind !== "hold" && !ref.trim())} onClick={route} className="miadi-press" style={busy || (kind !== "hold" && !ref.trim()) ? { ...button(false), borderColor: PALETTE.muted2, color: PALETTE.faint } : button(true)}>
+              {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : kind === "hold" ? <CirclePause aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <NotebookPen aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+              {kind === "hold" ? "Hold it" : "Record it"}
             </button>
             <button type="button" onClick={() => setOpen(false)} className="miadi-press" style={button(false)}>
               <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
               Close
             </button>
-            {!ref.trim() && <span style={{ color: PALETTE.faint, fontSize: 13 }}>Give the address of what took it.</span>}
+            {kind !== "hold" && !ref.trim() && <span style={{ color: PALETTE.faint, fontSize: 13 }}>Give the address of what took it.</span>}
+          </span>
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * Settle a name as heard: the likely name is right, another name is, or the name as heard is. A person's act; it is
+ * recorded under their name with the name settled (version 2, names as heard).
+ */
+export function SettleName({ id, revision, name, heard, likely }: { id: string; revision: number; name: string; heard: string; likely?: string }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [state, setState] = useState<"confirmed" | "corrected" | "as-heard">(likely ? "confirmed" : "corrected")
+  const [right, setRight] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const settled = state === "confirmed" ? likely ?? "" : state === "as-heard" ? heard : right.trim()
+  async function settle() {
+    setBusy(true)
+    setError(null)
+    const refused = await act(id, { action: "settle_name", expected_revision: revision, id: name, state, ...(state === "corrected" ? { name: right.trim() } : {}) })
+    setBusy(false)
+    if (refused && !refused.startsWith("Kept")) return setError(refused)
+    setOpen(false)
+    router.refresh()
+  }
+  const choice = (value: typeof state, words: string, disabled = false) => (
+    <label style={{ alignItems: "center", color: disabled ? PALETTE.faint : PALETTE.text, cursor: disabled ? "default" : "pointer", display: "flex", fontSize: 14, gap: 8, minHeight: 34 }}>
+      <input type="radio" name={`settle-${name}`} checked={state === value} disabled={disabled} onChange={() => setState(value)} style={{ accentColor: PALETTE.accent, height: 18, width: 18 }} />
+      {words}
+    </label>
+  )
+  return (
+    <span style={{ display: "contents" }}>
+      <button
+        type="button"
+        className="miadi-press"
+        aria-expanded={open}
+        aria-label={open ? `Settle “${heard}”: close` : `Settle the name “${heard}”`}
+        title="Settle this name"
+        onClick={() => setOpen(!open)}
+        style={{ alignItems: "center", background: "transparent", border: `1px solid ${open ? PALETTE.accent : PALETTE.border}`, borderRadius: 8, color: PALETTE.text, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", fontSize: 13, gap: 6, height: 34, outlineColor: PALETTE.accent, padding: "0 10px" }}
+      >
+        <SpellCheck aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+        Settle
+      </button>
+      {open && (
+        <span style={{ ...UNFOLD, flexBasis: "100%", gridColumn: "1 / -1" }}>
+          <span style={{ color: PALETTE.text, fontSize: 14 }}>Which name is right where the questioning heard “{heard}”? It is recorded under your name and committed to the chronicle.</span>
+          {choice("confirmed", likely ? `The likely name, ${likely}` : "No likely name was read", !likely)}
+          {choice("as-heard", `The name as heard, ${heard}`)}
+          {choice("corrected", "Another name")}
+          {state === "corrected" && (
+            <label style={LABEL}>
+              The right name
+              <input value={right} onChange={(e) => setRight(e.target.value)} style={{ ...field, letterSpacing: "normal", textTransform: "none" }} />
+            </label>
+          )}
+          {error && <Warning>{error}</Warning>}
+          <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button type="button" disabled={busy || !settled} onClick={settle} className="miadi-press" style={busy || !settled ? { ...button(false), borderColor: PALETTE.muted2, color: PALETTE.faint } : button(true)}>
+              {busy ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <Check aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+              Settle as {settled || "…"}
+            </button>
+            <button type="button" onClick={() => setOpen(false)} className="miadi-press" style={button(false)}>
+              <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+              Close
+            </button>
           </span>
         </span>
       )}
