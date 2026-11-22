@@ -473,6 +473,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                     <span style={GLYPH_CELL}>
                       <VerificationGlyph verification={s.verification} by={s.verified?.by} />
                     </span>
+                    <span style={{ alignItems: "center", color: PALETTE.faint, display: "inline-flex", flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, height: 34, minWidth: 18 }}>{i + 1}</span>
                     <SeekButton at={s.start} end={s.end} />
                     <span style={WORDS}>{s.label}</span>
                     {verify("segments", i, `${s.start}–${s.end} ${s.label}`, s.verification === "verified")}
@@ -538,6 +539,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                     <span style={GLYPH_CELL}>
                       <VerificationGlyph verification={s.verification} by={s.verified?.by} />
                     </span>
+                    <span style={{ alignItems: "center", color: PALETTE.faint, display: "inline-flex", flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, height: 34, minWidth: 18 }}>{i + 1}</span>
                     <span style={WORDS}>{s.citation}</span>
                     {s.at && <SeekButton at={s.at} />}
                     {verify("sources", i, s.citation, s.verification === "verified")}
@@ -558,6 +560,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                     <span style={GLYPH_CELL}>
                       <VerificationGlyph verification={q.verification} by={q.verified?.by} />
                     </span>
+                    <span style={{ alignItems: "center", color: PALETTE.faint, display: "inline-flex", flex: "0 0 auto", fontFamily: FONT_MONO, fontSize: 12, height: 34, minWidth: 18 }}>{i + 1}</span>
                     <span style={WORDS}>{q.text}</span>
                     {q.at && <SeekButton at={q.at} />}
                     {verify("questions", i, q.text, q.verification === "verified")}

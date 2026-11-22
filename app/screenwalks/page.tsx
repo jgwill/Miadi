@@ -202,7 +202,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                     )}
                     <span className="miadi-facts" style={FACTS}>
                       <Fact label="registered">{day(r.registered.at)}</Fact>
-                      <Fact label="round">{r.round}</Fact>
+                      {r.round > 1 && <Fact label="round">{r.round}</Fact>}
                       <Fact label="kept by">{episodeAddress(r.episode_number, r.episode)}</Fact>
                       {r.video.duration && <Fact label="video length">{r.video.duration}</Fact>}
                       {r.transcript === "stored" && <Fact label="transcript">stored</Fact>}

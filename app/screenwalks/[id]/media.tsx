@@ -6,7 +6,7 @@
 // what it will do before it runs. The door: POST /api/screenwalks/registrations/<id>. jgwill/Miadi#1016.
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { BadgeCheck, Check, CirclePause, ClipboardCheck, Copy, FileText, LoaderCircle, MonitorPlay, NotebookPen, TriangleAlert, X } from "lucide-react"
+import { Check, CirclePause, ClipboardCheck, Copy, FileText, LoaderCircle, MonitorPlay, NotebookPen, SpellCheck, TriangleAlert, X } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 
 const ICON = { flex: "0 0 auto" } as const
@@ -401,9 +401,10 @@ export function SettleName({ id, revision, name, heard, likely }: { id: string; 
         aria-label={open ? `Settle “${heard}”: close` : `Settle the name “${heard}”`}
         title="Settle this name"
         onClick={() => setOpen(!open)}
-        style={{ alignItems: "center", background: "transparent", border: `1px solid ${open ? PALETTE.accent : "transparent"}`, borderRadius: 8, color: PALETTE.textDim, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", height: 34, justifyContent: "center", outlineColor: PALETTE.accent, width: 34 }}
+        style={{ alignItems: "center", background: "transparent", border: `1px solid ${open ? PALETTE.accent : PALETTE.border}`, borderRadius: 8, color: PALETTE.text, cursor: "pointer", display: "inline-flex", flex: "0 0 auto", fontSize: 13, gap: 6, height: 34, outlineColor: PALETTE.accent, padding: "0 10px" }}
       >
-        <BadgeCheck aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+        <SpellCheck aria-hidden size={15} strokeWidth={1.9} style={ICON} />
+        Settle
       </button>
       {open && (
         <span style={{ ...UNFOLD, flexBasis: "100%", gridColumn: "1 / -1" }}>

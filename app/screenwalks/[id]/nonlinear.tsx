@@ -155,7 +155,10 @@ export function ReadFirst({ record }: { record: ScreenwalkRegistration }) {
         const Icon = NOTICE_ICON[n.kind]
         const warn = n.kind === "correction" || n.kind === "caution"
         // A notice whose words already open with its kind ("Correction by …", "CAUTION: …") is not labelled twice.
-        const labelled = !new RegExp(`^${NOTICE_WORDS[n.kind]}\\b`, "i").test(n.text)
+        const labelled = !new RegExp(`^${NOTICE_WORDS[n.kind]}s?\\b`, "i").test(n.text)
+        // A long notice shows its opening and folds the rest, so the record's own content is not pushed a screen down.
+        const long = n.text.length > 360
+        const opening = long ? `${n.text.slice(0, n.text.lastIndexOf(" ", 300))} …` : n.text
         return (
           <div key={n.id} role="note" style={{ alignItems: "flex-start", display: "flex", gap: 8, minWidth: 0 }}>
             <Icon aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: warn ? SOUTH_INK : PALETTE.textDim, marginTop: 3 }} />
@@ -167,8 +170,17 @@ export function ReadFirst({ record }: { record: ScreenwalkRegistration }) {
                     {n.list ? `${labelled ? " on" : "On"} the list ${record.purposes.find((l) => l.id === n.list)?.label ?? n.list}` : ""}:{" "}
                   </span>
                 )}
-                {n.text}
+                {opening}
               </span>
+              {long && (
+                <details style={{ minWidth: 0 }}>
+                  <summary className="miadi-press screenwalk-summary" style={SUMMARY}>
+                    <ChevronRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+                    Read the whole {NOTICE_WORDS[n.kind].toLowerCase()}
+                  </summary>
+                  <p style={{ ...BODY, fontSize: 14, margin: "4px 0 0", overflowWrap: "anywhere" }}>{n.text}</p>
+                </details>
+              )}
               <span className="miadi-facts" style={FACTS}>
                 <Fact label="by">{shortName(n.by)}</Fact>
                 <Fact label="on">{day(n.at)}</Fact>
@@ -401,7 +413,7 @@ export function NamesAsHeard({ record, canSettle }: { record: ScreenwalkRegistra
                     likely <span style={{ color: PALETTE.text }}>{n.likely}</span>
                   </span>
                 ) : (
-                  <span style={{ color: PALETTE.textDim }}>likely name unknown</span>
+                  <span style={{ color: PALETTE.textDim }}>no likely name read</span>
                 )}
               </span>
               {n.note && <span style={{ color: PALETTE.textDim, fontSize: 13 }}>{n.note}</span>}
