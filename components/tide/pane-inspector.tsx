@@ -141,6 +141,8 @@ ${DIALOGUE_NAV_CSS}
 .tide-composer__spacer { flex: 1; }
 .tide-enter { flex-shrink: 0; height: 28px; padding: 0 9px; background: none; border: 1px solid #333; color: #8a8a8a; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; white-space: nowrap; }
 .tide-enter[aria-pressed="true"] { border-color: #d4a84380; color: #d4a843; background: #d4a84314; }
+/* The switch beside the text shows only while the phone keyboard hides the row under it. */
+.tide-enter--inline { display: none; }
 .tide-keys { display: inline-flex; gap: 4px; }
 .tide-key { min-width: 34px; height: 28px; padding: 0 8px; background: #101010; border: 1px solid #3a3a3a; color: #e0e0e0; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 14px; line-height: 1; }
 .tide-key:hover { border-color: #d4a84380; }
@@ -222,6 +224,8 @@ ${DIALOGUE_NAV_CSS}
   /* While typing, the composer is the text and Send: the keys and the menus
      wait under the keyboard, and the conversation keeps the room. */
   html[data-tide-keyboard] .tide-composer__row--sub { display: none; }
+  /* Its Enter switch comes up beside the text, as tall as the text box, the word under the icon. */
+  html[data-tide-keyboard] .tide-enter--inline { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 44px; min-width: 50px; padding: 0 6px; font-size: 11px; }
   /* < 16px in a focused field is what makes iOS Safari zoom the whole page.
      One line when empty, three at most as it grows, then it scrolls inside. */
   .tide-steer-input { font-size: 16px !important; min-height: 44px; max-height: calc(3 * 1.45em + 20px); }
@@ -1357,6 +1361,23 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         )}
         {!annotating && (
           <div className="tide-composer__row tide-composer__row--main">
+            {/* While the phone keyboard is up the row under the text steps aside, and with it the
+                Enter switch: this one stands in for it beside the text, and keeps the field
+                focused so the keyboard stays (Guillaume, 2026-11-22). */}
+            {maySubmit && (
+              <button
+                type="button"
+                className="tide-enter tide-enter--inline tide-inspector__tap miadi-press"
+                aria-pressed={wantEnter}
+                onMouseDown={e => e.preventDefault()}
+                onClick={() => setWantEnter(v => !v)}
+                title={wantEnter ? "Enter is pressed after the text, so the agent starts on it" : "The text is typed into the pane, not submitted"}
+                aria-label="Enter after the text"
+              >
+                {wantEnter ? <ToggleRight size={16} strokeWidth={1.9} aria-hidden /> : <ToggleLeft size={16} strokeWidth={1.9} aria-hidden />}
+                Enter
+              </button>
+            )}
             <span className="tide-steer-wrap">
             <textarea
               ref={steerInputRef}
@@ -1424,8 +1445,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               {maySubmit && (
                 <button
                   type="button"
-                  className="tide-enter tide-inspector__tap"
+                  className="tide-enter tide-inspector__tap miadi-press"
                   aria-pressed={wantEnter}
+                  aria-label="Enter after the text"
                   onClick={() => setWantEnter(v => !v)}
                   title={wantEnter ? "Enter is pressed after the text, so the agent starts on it" : "The text is typed into the pane, not submitted"}
                   style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
