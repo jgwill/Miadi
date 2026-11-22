@@ -48,8 +48,8 @@ One stylesheet, `@miadi/pde-ui/styles.css`, classes prefixed `pde-`. Colours res
 
 | component | reads | shows |
 |---|---|---|
-| `DirectionWheel` | `directions`, vocabulary | the compass, north at the top, each direction a button with its icon (`Sunrise`, `Flame`, `Waves`, `Snowflake`, the marks IAIP drew as emoji), name and item count, `aria-pressed`; beside it the selected direction's question and items, each with its confidence and its implicit mark. Opens on EAST. Arrow keys move sunwise |
-| `AuthorQuestions` | `readSettlement` | the questions that are the person's, each with the flag it came from; nothing when there are none |
+| `DirectionWheel` | `directions`, vocabulary | the compass, north at the top, each direction a radio with its icon (`Sunrise`, `Flame`, `Waves`, `Snowflake`, the marks IAIP drew as emoji), name and item count; beside it the selected direction's question and items, each with its confidence and its implicit mark. Opens on EAST, where the reading starts. The arrow keys move to the direction drawn on that side (the first critic pass found sunwise arrows contradict the drawing), Home returns east |
+| `AuthorQuestions` | `readSettlement` | the questions that are the person's, each with the flag it came from and the "awaiting a decision" glyph; when the host knows where answers go (the issue in the PDE's provenance), a row to it. Not gold: gold is only the link. Nothing when there are none |
 | `PrimaryIntentCard` | `primary` | action, target, urgency, confidence meter |
 | `SecondaryIntentsCard` | `secondary` | each intent, its implicit mark, its dependency, its confidence |
 | `ContextCard` | `context` | files needed, tools required, the decomposition's own assumptions (a settled flag is not repeated here: it reads once, in `SettlementCard`) |
