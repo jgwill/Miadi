@@ -228,6 +228,7 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 | `skills/miadi-annotation-ownership` | Tide, chronicle-tui marks, tan, or apt annotation work: trace the shared backend and avoid retired Gaia runtime paths |
 | `skills/deep-research-foundations` | creating or maintaining a `foundations/<topic>/` packet |
 | `skills/deep-research` | multi-agent research that produces a research document, not a quick lookup |
+| `skills/miadi-pde-lineage` | before changing miaco's decompose/settle, `@miadi/pde-core`, `@miadi/pde-ui`, `app/pde`, `lib/pde` or the milestone chain: the three decomposition lineages, the phases, the held decisions, the settle loop (jgwill/Miadi#1081) |
 | `skills/discrepancy-becomes-skill` | what was asked and what was done disagree: turn the discrepancy into a skill in the same turn |
 | `skills/software-development/swarm-conductor` | coordinating a multi-pane agent swarm across herdr and tmux |
 | `skills/software-development/miadi-python-typescript-parity-rise` | evolving a feature that has a Python parity route and a TypeScript app surface |
