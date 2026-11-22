@@ -12,8 +12,8 @@ Guillaume opened jgwill/Miadi#1081 on 2026-11-22 because decompositions were wri
 | part | home | state |
 |---|---|---|
 | the CLI that writes every `.pde/` folder | jgwill/mia-code `miaco/` (npm `mia-co`), specs in `rispecs/miaco/` | 0.21.0: `decompose settle`, `run --settle`, `run --yolo` (jgwill/mia-code#99) |
-| the reading model | `packages/pde-core` (`@miadi/pde-core`) | workspace only; names held (D2) |
-| the reading cards | `packages/pde-ui` (`@miadi/pde-ui`) | workspace only; names held (D2) |
+| the reading model | `packages/pde-core` (`@miadi/pde-core`) | on npm at 0.1.0 (D2 answered 2026-11-22) |
+| the reading cards | `packages/pde-ui` (`@miadi/pde-ui`) | on npm at 0.1.0 |
 | the page | `app/pde/[uuid]/page.tsx`, stylesheet imported in `app/pde/layout.tsx` | drawn from `PdeReading` |
 | the service layer | `lib/pde/` (fs-store, tree-reader, steers, steer-runner, ceremony-composer, redis-schema) | moves into `@miadi/pde-core/fs` in Phase 2 |
 | the first decomposer | `/opt/iaip/app/prompt-decomposer` | reference for the reading's shape only |
@@ -54,15 +54,19 @@ Every record so far was sorted by the `decomposition` vocabulary of `@medicine-w
 
 Each phase ends with: `rispecs/pde/STATUS.md` updated, the capability rows updated (`.miadi/capabilities.jsonl`), this skill revised, the milestone's decomposition settled again and committed.
 
+## The episode and the drawings
+
+Episode 1004 (miadi-chronicle://1004) holds the milestone: its decomposition (`pdes:`), the four specs (`rispecs:`), lineage to Episodes 44, 45, 549, 22 and 23, and `diagrams/pde-milestone.sysdf.json`, the system the T2 seat works from: the decomposition's ERD, the PdeLifecycle machine and three scenarios as they ran. A change to how a decomposition lives is drawn there first.
+
 ## Held, with whom
 
 | code | question | where |
 |---|---|---|
 | D1 | Should miaco sort by a Sunwise reading of the directions? | `rispecs/pde/04` §Directions, jgwill/medicine-wheel#113 |
-| D2 | Publish `@miadi/pde-core` and `@miadi/pde-ui` under these names? | `rispecs/pde/04` §Exportation |
+| D2 | Answered 2026-11-22, "yes publish": both at 0.1.0 | `rispecs/pde/04` §Exportation |
 | D3 | Name and home of miaco's engine-neutral package | `rispecs/pde/05` §Phase 2 |
 | D4 | Which `pde.*` events leave the factory, and to whom | `rispecs/pde/06` |
-| — | Start the T2 seat that draws the PDE lifecycle and ERD | `rispecs/pde/06` §How it starts |
-| — | Settle the 165 decompositions already on disk, or only new ones | the milestone's first settle run |
+| — | Answered 2026-11-22, "yes we could start T2": miadi-tmux://mia@gaia:t2-pde-lifecycle-ep1004-2611220856 in Episode 1004 (miadi-chronicle://1004), started from `diagrams/pde-milestone.sysdf.json` there | `rispecs/pde/06` |
+| — | Answered 2026-11-22, "use your recommendations just with new ones": settle new decompositions; older ones only when their owners reopen them | the milestone's fourth settle run |
 
 An answer from Guillaume to any of these is recorded in the spec that holds it, then here.

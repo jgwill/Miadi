@@ -8,5 +8,5 @@
 - The shapes follow what miaco writes: jgwill/mia-code `miaco/src/decompose.ts` and `src/settle.ts` (jgwill/mia-code#99). A change there comes first; this package follows.
 - Direction names come from `@medicine-wheel/ontology-core` `DIRECTION_VOCABULARIES.decomposition`. Do not write direction strings here; the west/north question is jgwill/medicine-wheel#113 and D1 of spec 04.
 - Consumers: `@miadi/pde-ui`, `app/pde/[uuid]/page.tsx`.
-- Not published on npm yet: the names wait for Guillaume's word (D2 of spec 04).
+- On npm since 0.1.0 (2026-11-22, Guillaume's "yes publish", D2 of spec 04). Publish with `pnpm publish` from the package folder, `@miadi/pde-core` first.
 - The lineage and phases, for the next instance: `skills/miadi-pde-lineage/SKILL.md`.
