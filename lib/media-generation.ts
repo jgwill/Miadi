@@ -203,6 +203,11 @@ function episodeJobs(episode: MediaEpisode): Located[] {
   })
 }
 
+/** Every job an episode keeps under media-generation/jobs/, for a page that lists them. */
+export function readJobRecords(episodeDir: string): JobRecord[] {
+  return episodeJobs({ name: path.basename(episodeDir), number: 0, dir: episodeDir }).map((l) => l.record)
+}
+
 /** The job a provider's own id names, among the jobs that provider ran. */
 export function findJobByProviderId(root: string, provider: string, providerJobId: string): Located | null {
   for (const episode of episodeFolders(root)) {
