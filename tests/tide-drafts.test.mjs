@@ -32,6 +32,7 @@ const {
   projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
   canFlagReady, canRunNow, runRequest, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf,
   reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, draftHostSession, draftsBySession,
+  draftsByStartedSession, cockpitSessionHref, BECAME_KEEP_MS,
 } = await import(
   pathToFileURL(join(outDir, "tide-drafts.js")).href
 )
@@ -341,6 +342,60 @@ test("groups drafts by the session that holds them", () => {
   ])
   assert.deepEqual(Object.keys(by).sort(), ["mctgo-2611220428", "t8-x"])
   assert.deepEqual(by["mctgo-2611220428"].map((d) => d.id), ["a1", "b2"])
+})
+
+console.log("\nbecame: from a sent draft to the session it started (jgwill/Miadi#1080)")
+
+const NOW = Date.parse("2026-11-22T12:00:00Z")
+const started = (over = {}) => mctgo({
+  id: "82e04bb615d9", state: "started", target_session: "t8-miaco-decompose-2611220428",
+  closed_at: "2026-11-22T11:03:02+00:00", sent_at: "2026-11-22T11:03:02+00:00", started_at: "2026-11-22T11:03:02+00:00",
+  started_session: "t8-miaco-decompose-2611220428", started_session_id: "b5b6549a-2cdf-42e9-a7bb-4a179aae3dfd", ...over,
+})
+
+test("a started draft leaves the drafts being prepared and is listed as became", () => {
+  const rows = [mctgo(), started(), mctgo({ id: "aaaaaaaaaaaa", state: "cleared" })]
+  const listing = projectDrafts(rows, { reach: "author", now: NOW })
+  assert.deepEqual(listing.drafts.map((d) => d.id), ["815c1c5433c0"])
+  assert.deepEqual(listing.became.map((d) => d.id), ["82e04bb615d9"])
+  const [card] = listing.became
+  assert.equal(card.started_session, "t8-miaco-decompose-2611220428")
+  assert.equal(card.started_at, "2026-11-22T11:03:02+00:00")
+  assert.ok(!JSON.stringify(listing).includes(WORDS))
+})
+
+test("an observer sees the session a draft became, never its pane", () => {
+  const [card] = projectDrafts([started()], { reach: "observer", now: NOW }).became
+  assert.equal(card.started_session, "t8-miaco-decompose-2611220428")
+  assert.equal(card.pane, undefined)
+  assert.equal(card.session_id, undefined)
+})
+
+test("became keeps a day, and a runtime without started_at counts from the closing", () => {
+  const old = started({ started_at: undefined, closed_at: new Date(NOW - BECAME_KEEP_MS - 1000).toISOString() })
+  assert.deepEqual(projectDrafts([old], { reach: "author", now: NOW }).became, [])
+  const kept = started({ started_at: undefined, started_session: undefined })
+  const [card] = projectDrafts([kept], { reach: "author", now: NOW }).became
+  assert.equal(card.started_session, "t8-miaco-decompose-2611220428", "the session it names, once started")
+  assert.equal(card.started_at, "2026-11-22T11:03:02+00:00", "its closing is when it started")
+})
+
+test("a name still holding $(tlid) is no session the cockpit can open", () => {
+  const [card] = projectDrafts([started({ started_session: undefined, target_session: "t5-x-$(tlid min)" })], { reach: "author", now: NOW }).became
+  assert.equal(card.started_session, null)
+})
+
+test("a draft not started has no started session, whatever tide names", () => {
+  assert.equal(projectDraft(mctgo({ started_session: "t8-x" }), "author").started_session, null)
+})
+
+test("the drafts that became each session, and the cockpit's link to it", () => {
+  const by = draftsByStartedSession([
+    { id: "a1", state: "started", kind: "mctgo", started_session: "t8-a" },
+    { id: "b2", state: "started", kind: "mctgo", started_session: null },
+  ])
+  assert.deepEqual(by, { "t8-a": [{ id: "a1", state: "started", kind: "mctgo" }] })
+  assert.equal(cockpitSessionHref("t8-a b"), "/tide?mux=tmux&session=t8-a%20b")
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

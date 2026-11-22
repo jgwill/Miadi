@@ -174,6 +174,8 @@ test("the reader sees the draft by its relations, and nothing else of it", async
     scheduler: "judged",
     // The ceremony this reader is seated in, never the other one; a capability only when it is an address.
     labels: { addresses: ["miadi-chronicle://568", CEREMONY_SEATED], packages: ["@miadi/episode-ui"], capabilities: [CAPABILITY] },
+    started_session: null,
+    started_at: null,
   })
   assert.equal(seen.body.preview, false)
   assert.equal(seen.body.may_ask, true)
@@ -357,6 +359,10 @@ test("the rules, read directly", () => {
   assert.equal(rules.gateRead(r, "seat_reads", "x y", BY, "t").request.gate.decision_id, null)
   assert.equal(rules.readerDraft({ id: ID, kind: "shell", state: "parked" }), null)
   assert.equal(rules.readerDraft({ id: "zz", kind: "mctgo" }), null)
+  // A draft that started a session shows the session it became, and nothing it touched (jgwill/Miadi#1080).
+  const became = rules.readerDraft({ id: ID, kind: "mctgo", state: "started", target_session: "t8-x-2611220428",
+    started_session: "t8-x-2611220428", started_at: "2026-11-22T11:03:02+00:00", labels: { packages: ["@miadi/tide"] } })
+  assert.deepEqual([became.preparing, became.started_session, became.started_at, became.labels], [false, "t8-x-2611220428", "2026-11-22T11:03:02+00:00", {}])
   assert.deepEqual(rules.summarize({ draft: ID, shown_to: [{}, {}], requests: [r, { ...r, state: "approved" }, { ...r, state: "asked" }] }), { shown: 2, asks: 2 })
   assert.equal(rules.askRefusal({ draft: ID, shown_to: [{ person: READER.id }], requests: [] }, READER.id, { preparing: true }), null)
 })

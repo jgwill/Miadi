@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleDashed, Clock, History, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
+import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleCheck, CircleDashed, Clock, History as HistoryIcon, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
@@ -73,6 +73,7 @@ const TIDE_PAGE_CSS = `
 .tide-tab[aria-selected="true"] { color: #d4a843; border-bottom-color: #d4a843; }
 .tide-tab__count { font-family: monospace; font-size: 11px; color: #959595; }
 .tide-tab__armed { display: inline-flex; align-items: center; gap: 3px; font-family: monospace; font-size: 11px; color: #d4a843; }
+.tide-tab__became { display: inline-flex; align-items: center; gap: 3px; font-family: monospace; font-size: 11px; color: #6cc28a; }
 
 .tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
 .tide-fault { margin: 8px 24px; padding: 8px 12px; border-radius: 8px; font-family: monospace; font-size: 12px; }
@@ -452,7 +453,7 @@ function readTerminalsMeta(h: Headers, rows: number): TerminalsMeta | null {
 function StatusClock({ snapshotAt, meta, health }: { snapshotAt: string; meta: TerminalsMeta | null; health: HealthData | null }) {
   const cached = meta?.freshness === "stale"
   const old = cached && meta.ageMs >= 10 * 60_000
-  const Glyph = cached ? History : Clock
+  const Glyph = cached ? HistoryIcon : Clock
   const said = cached
     ? `tmux list cached, collected ${ageWords(meta.ageMs)}: open the cockpit's status`
     : "Open the cockpit's status"
@@ -487,7 +488,7 @@ function StatusClock({ snapshotAt, meta, health }: { snapshotAt: string; meta: T
           )}
           {cached && (
             <div className="tide-status__line">
-              <History size={14} strokeWidth={1.9} aria-hidden />
+              <HistoryIcon size={14} strokeWidth={1.9} aria-hidden />
               <span>
                 A cached copy. Every claim about a pane, &ldquo;not here&rdquo; included, is as old as it. A newer read
                 runs behind the page; reload to pick it up.
@@ -822,6 +823,8 @@ export default function TideLivePage() {
   const [draftCount, setDraftCount] = useState<number | null>(null)
   // Drafts armed to send at a moment. With the card behind a tab, the tab has to say so.
   const [draftsArmed, setDraftsArmed] = useState(0)
+  // Drafts that became their session while the cockpit watched (jgwill/Miadi#1080): the tab says so from any tab.
+  const [draftsBecame, setDraftsBecame] = useState(0)
   const onDraftCount = useCallback((count: number, armed: number) => {
     setDraftCount(count)
     setDraftsArmed(armed)
@@ -830,6 +833,14 @@ export default function TideLivePage() {
   // Which tmux session holds which draft (the Drafts tab's listing), so a pane card can say so,
   // and the draft a card asked to see there (Episode 548: from the draft to its pane and back).
   const [draftHosts, setDraftHosts] = useState<Record<string, HostedDraft[]>>({})
+  // Which session each recent draft became (tide.draft.started, jgwill/Miadi#1080), so the card of
+  // that session leads back to the draft. One map for the cards: a session's drafts, then what it came from.
+  const [draftStarts, setDraftStarts] = useState<Record<string, HostedDraft[]>>({})
+  const sessionDrafts = useMemo(() => {
+    const out: Record<string, HostedDraft[]> = { ...draftHosts }
+    for (const [session, list] of Object.entries(draftStarts)) out[session] = [...(out[session] ?? []), ...list]
+    return out
+  }, [draftHosts, draftStarts])
   const [draftFocus, setDraftFocus] = useState<{ id: string; n: number } | null>(null)
   // Each tab keeps where it was: a short tab shrinks the page, and the list would lose its place.
   const tabScroll = useRef<Partial<Record<CockpitTab, number>>>({})
@@ -1228,6 +1239,8 @@ export default function TideLivePage() {
   const openDraft = (id: string) => {
     chooseTab("drafts")
     setDraftFocus(prev => ({ id, n: (prev?.n ?? 0) + 1 }))
+    // On a phone or in full screen the pane's sheet covers the tab: it closes, as for a new session.
+    if (paneView.current.full || window.matchMedia("(max-width: 760px)").matches) setSelected(null)
   }
 
   // Panes per domain, counted from the list itself so it agrees with the tab and the group headings.
@@ -1350,6 +1363,12 @@ export default function TideLivePage() {
                     {draftsArmed}
                   </span>
                 )}
+                {id === "drafts" && draftsBecame > 0 && (
+                  <span className="tide-tab__became" title={`${draftsBecame} became ${draftsBecame === 1 ? "its session" : "their sessions"} just now`} aria-label={`${draftsBecame} became ${draftsBecame === 1 ? "a session" : "sessions"} just now`}>
+                    <CircleCheck size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                    {draftsBecame}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -1440,6 +1459,8 @@ export default function TideLivePage() {
             reload={draftsReload}
             onCount={onDraftCount}
             onHosts={setDraftHosts}
+            onStarts={setDraftStarts}
+            onBecame={setDraftsBecame}
             onOpenPane={openDraftPane}
             focus={draftFocus}
           />
@@ -1730,7 +1751,7 @@ export default function TideLivePage() {
               selectedPane={selected?.kind === "tmux" ? selected.pane.tmux_pane : undefined}
               origin={health?.origin ?? null}
               teams={teams}
-              draftHosts={draftHosts}
+              draftHosts={sessionDrafts}
               onOpenDraft={openDraft}
               onSelect={p =>
                 setSelected(prev =>
@@ -1797,7 +1818,7 @@ export default function TideLivePage() {
               onToggleList={() => setListCollapsed(v => !v)}
               initialView={linkedView && linkedView.pane === selectedKey ? linkedView.view : null}
               onViewChange={onPaneView}
-              draftHosts={draftHosts}
+              draftHosts={sessionDrafts}
               onOpenDraft={openDraft}
             />
           </DragSheet>

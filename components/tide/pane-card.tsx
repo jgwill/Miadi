@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 import {
-  Check, ChevronDown, ChevronRight, CircleDashed, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
+  Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
   Terminal, Users, type LucideIcon,
 } from "lucide-react"
 import { parseTmuxUri, tmuxCitation } from "@/app/chronicle/lib/dsl"
@@ -59,11 +59,13 @@ export const PANE_CARD_CSS = `
 .tide-card__draft {
   display: inline-flex; align-items: center; gap: 5px; min-height: 22px;
   padding: 1px 8px; border-radius: 999px; border: 1px dashed #959595;
-  font-family: monospace; font-size: 11px; color: #d0d0d0; cursor: pointer;
+  font-family: monospace; font-size: 11px; color: #d0d0d0; cursor: pointer; white-space: nowrap;
 }
 .tide-card__draft:hover { color: #e8c471; border-color: #d4a843; }
 .tide-card__draft:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
 .tide-card__draft-state { color: #959595; }
+/* A session a draft became: a fact about it, so a solid ring, not a draft's dashed one. */
+.tide-card__draft--from { border-style: solid; border-color: #6a6a6a; }
 .tide-card__facts {
   display: flex; flex-direction: column; gap: 4px; margin: 2px 0 8px; padding: 8px 10px;
   background: #161616; border: 1px solid #2a2a2a; border-radius: 8px; cursor: default;
@@ -244,6 +246,34 @@ function TeamChip({ team }: { team: TeamAssignment }) {
  * author with their pane, so only the author sees this on a card.
  */
 export function DraftChip({ drafts, onOpen, compact = false }: { drafts: HostedDraft[]; onOpen: (id: string) => void; /** Without the state word, where the bar is short of room. */ compact?: boolean }) {
+  // A started draft is the one this session came from (tide.draft.started, jgwill/Miadi#1080).
+  const from = drafts.find(d => d.state === "started")
+  const held = drafts.filter(d => d.state !== "started")
+  return (
+    <>
+      {held.length > 0 && <HeldDraftChip drafts={held} onOpen={onOpen} compact={compact} />}
+      {from && (
+        <button
+          type="button"
+          className="miadi-press tide-card__draft tide-card__draft--from"
+          title={`This session started from draft ${from.id.slice(0, 8)}: open it in Drafts`}
+          aria-label={`This session started from draft ${from.id.slice(0, 8)}: open it in Drafts`}
+          onClick={e => {
+            e.stopPropagation()
+            onOpen(from.id)
+          }}
+          onKeyDown={e => e.stopPropagation()}
+        >
+          <CircleCheck size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+          {/* In the sheet's bar the session's name needs the room: one word, as the held draft's chip. */}
+          {compact ? "draft" : "from draft"}
+        </button>
+      )}
+    </>
+  )
+}
+
+function HeldDraftChip({ drafts, onOpen, compact }: { drafts: HostedDraft[]; onOpen: (id: string) => void; compact: boolean }) {
   const first = drafts[0]
   if (!first) return null
   const many = drafts.length > 1

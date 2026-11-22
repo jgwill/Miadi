@@ -105,6 +105,9 @@ export interface ReaderDraft {
   send_at: string | null
   scheduler: string | null
   labels: { addresses?: string[]; packages?: string[]; capabilities?: string[] }
+  /** The tmux session the draft became once it started, and when (jgwill/Miadi#1080). Null before. */
+  started_session: string | null
+  started_at: string | null
 }
 
 /**
@@ -135,6 +138,8 @@ export function readerDraft(raw: unknown, openable: ReadonlySet<string> = new Se
     send_at: preparing ? card.send_at : null,
     scheduler: preparing ? card.scheduler : null,
     labels,
+    started_session: card.started_session,
+    started_at: card.started_at,
   }
 }
 
