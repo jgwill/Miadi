@@ -167,3 +167,14 @@ export function isGroupVisible(groupId: string, state: GroupVisibility): boolean
   if (groupId === "unknown" && !state.showUnknown && !state.needle) return false
   return true
 }
+
+/**
+ * The day as tmux session names spell it: `yyMMdd`, local time ("261122" for
+ * 2026-11-22). Session names carry a `yyMMddHHmm` stamp
+ * (`mctgo-2611220428-t8-…`), so this prefix finds every session started that
+ * day. The cockpit's search puts it in the find field with one press.
+ */
+export function dayStamp(date: Date = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${two(date.getFullYear() % 100)}${two(date.getMonth() + 1)}${two(date.getDate())}`
+}

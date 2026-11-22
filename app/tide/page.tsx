@@ -2,9 +2,9 @@
 
 import { useState, useCallback, useEffect, useRef, type CSSProperties } from "react"
 import Link from "next/link"
-import { AlarmClock, AppWindow, ArrowLeft, CircleDashed, LayoutList, RotateCw, TriangleAlert, type LucideIcon } from "lucide-react"
+import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleDashed, LayoutList, RotateCw, TriangleAlert, X, type LucideIcon } from "lucide-react"
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
-import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } from "@/lib/tide-pane-identity"
+import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
 import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
@@ -67,11 +67,13 @@ const TIDE_PAGE_CSS = `
 .tide-banner { margin: 16px 24px; padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; }
 .tide-fault { margin: 8px 24px; padding: 8px 12px; border-radius: 8px; font-family: monospace; font-size: 12px; }
 
-.tide-summary { padding: 12px 24px; border-bottom: 1px solid #1a1a1a; }
 .tide-summary__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tide-summary__bar { height: 6px; border-radius: 3px; flex-shrink: 0; }
 
 .tide-chiprail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+/* The domain counts, at the right end of the chip row. */
+.tide-chiprail__summary { margin-left: auto; padding-left: 8px; min-width: 0; flex: 0 1 auto; }
+.tide-find__summary { display: none; }
 
 .tide-chip { flex: 0 0 auto; display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; cursor: pointer; font-family: monospace; font-size: 11px; white-space: nowrap; }
 
@@ -92,10 +94,17 @@ const TIDE_PAGE_CSS = `
 .tide-find__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .tide-find__input:focus { outline: none; border-color: #d4a84360; background: #1a1a1a; }
 .tide-find__clear {
-  flex-shrink: 0; background: #1a1a1a; border: 1px solid #333; color: #959595;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+  background: #1a1a1a; border: 1px solid #333; color: #959595;
   border-radius: 999px; padding: 5px 12px; cursor: pointer;
   font-family: monospace; font-size: 11px; white-space: nowrap;
 }
+.tide-find__today {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; border: 1px solid #2a2a2a; border-radius: 8px; color: #d0d0d0;
+}
+.tide-find__today[aria-pressed="true"] { color: #d4a843; border-color: #d4a84380; }
+.tide-find__today:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
 
 .tide-herdr { margin-top: 24px; }
 .tide-herdr__head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid #1a1a1a; }
@@ -149,7 +158,6 @@ const TIDE_PAGE_CSS = `
   .tide-banner { margin: 10px 12px; }
   .tide-fault { margin: 6px 12px; }
 
-  .tide-summary { padding: 8px 12px; }
   .tide-summary__row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .tide-summary__row::-webkit-scrollbar { display: none; }
   .tide-summary__bar { height: 4px; }
@@ -168,7 +176,10 @@ const TIDE_PAGE_CSS = `
   .tide-find { flex-wrap: wrap; row-gap: 6px; margin-bottom: 10px; }
   .tide-find__input { flex: 1 1 100%; order: 2; min-height: 44px; font-size: 16px; }
   .tide-find__label { order: 1; }
+  .tide-find__today { order: 1; flex: 0 0 auto; width: 44px; height: 44px; }
   .tide-find__clear { order: 3; min-height: 44px; margin-left: auto; }
+  .tide-chiprail__summary { display: none; }
+  .tide-find__summary { display: block; order: 1; flex: 1 1 auto; min-width: 0; }
 
   .tide-herdr { margin-top: 16px; }
   .tide-herdr__head { margin-bottom: 8px; padding-top: 10px; flex-wrap: wrap; row-gap: 2px; }
@@ -472,6 +483,8 @@ interface HealthData {
     socketAvailable: boolean
   }
   daemon: { pinged: boolean; ok: boolean; error: string | null }
+  /** Whose tmux server, on which host: the session address's other two parts. Absent from older servers. */
+  origin?: { account: string; host: string } | null
   timestamp: string
 }
 
@@ -1106,6 +1119,13 @@ export default function TideLivePage() {
   // and a pane that merely learned its own name has not moved.
   const driftPanes = withPaneTitles(panesWithDrift(snapshot, previousSnapshot), terminals)
 
+  // Panes per domain, counted from the list itself so it agrees with the tab and the group headings.
+  const paneCounts = driftPanes.reduce<Record<string, number>>((counts, t) => {
+    const id = t.domain_id ?? "unknown"
+    counts[id] = (counts[id] ?? 0) + 1
+    return counts
+  }, {})
+
   // What the operator typed into the find box, normalised once for both lists.
   const needle = query.trim().toLowerCase()
 
@@ -1308,21 +1328,6 @@ export default function TideLivePage() {
         </div>
       )}
 
-      {/* Domain summary bar */}
-      {/* Counted from the panes the list shows, so it agrees with the tab and the group headings.
-          `domain_summary` also counts desktop windows, which nothing here lists. */}
-      {snapshot && tab === "panes" && (
-        <div className="tide-summary">
-          <DomainSummaryBar
-            summary={driftPanes.reduce<Record<string, number>>((counts, t) => {
-              const id = t.domain_id ?? "unknown"
-              counts[id] = (counts[id] ?? 0) + 1
-              return counts
-            }, {})}
-          />
-        </div>
-      )}
-
       {/* Layout comes from CSS custom properties rather than a literal
           `gridTemplateColumns`, so the 760px block can collapse to one column
           without an inline style to out-shout. */}
@@ -1379,6 +1384,14 @@ export default function TideLivePage() {
                   color: "#959595", border: "1px solid #2a2a2a",
                 }}
               >{showUnknown ? "hide" : "show"} unknown</button>
+              {/* The domain counts sit in the room the chips leave on their
+                  right, instead of a line of their own above them. Counted from
+                  the panes the list shows, so they agree with the tab and the
+                  group headings; `domain_summary` also counts desktop windows,
+                  which nothing here lists. */}
+              <span className="tide-chiprail__summary">
+                <DomainSummaryBar summary={paneCounts} />
+              </span>
             </div>
           )}
 
@@ -1392,6 +1405,11 @@ export default function TideLivePage() {
           {snapshot && (
             <div className="tide-find">
               <label className="tide-find__label" htmlFor="tide-find">find</label>
+              {/* On a phone the chip row scrolls sideways and the counts would
+                  sit past its end, so there they take the free line beside FIND. */}
+              <span className="tide-find__summary">
+                <DomainSummaryBar summary={paneCounts} />
+              </span>
               <input
                 id="tide-find"
                 type="search"
@@ -1402,6 +1420,19 @@ export default function TideLivePage() {
                 spellCheck={false}
                 className="tide-find__input"
               />
+              {/* Today's sessions in one press: session names carry a yyMMddHHmm
+                  stamp, so today's yyMMdd ("261122") finds every one started today. */}
+              <button
+                type="button"
+                // No focus after: on a phone that would raise the keyboard over the results it found.
+                onClick={() => setQuery(dayStamp())}
+                className="miadi-press tide-find__today"
+                title={`Find today's sessions (${dayStamp()})`}
+                aria-label={`Find today's sessions, ${dayStamp()}`}
+                aria-pressed={needle === dayStamp()}
+              >
+                <CalendarDays size={16} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+              </button>
               {needle && (
                 <button
                   type="button"
@@ -1412,7 +1443,8 @@ export default function TideLivePage() {
                   {/* The count is the honesty: a filtered list that does not say
                       it is filtered is how a live pane reads as a gone pane. */}
                   {tmuxMatchCount + herdrMatchCount} match
-                  {tmuxMatchCount + herdrMatchCount === 1 ? "" : "es"} · clear ✕
+                  {tmuxMatchCount + herdrMatchCount === 1 ? "" : "es"}
+                  <X size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
                 </button>
               )}
             </div>
@@ -1591,6 +1623,7 @@ export default function TideLivePage() {
               domainId={id === "unknown" ? null : id}
               panes={panes}
               selectedPane={selected?.kind === "tmux" ? selected.pane.tmux_pane : undefined}
+              origin={health?.origin ?? null}
               onSelect={p =>
                 setSelected(prev =>
                   prev?.kind === "tmux" && prev.pane.tmux_pane === p.tmux_pane

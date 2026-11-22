@@ -1,5 +1,12 @@
 "use client"
 
+import { useState, type ReactNode } from "react"
+import {
+  AppWindow, Check, ChevronDown, ChevronRight, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
+  PanelsTopLeft, Terminal, type LucideIcon,
+} from "lucide-react"
+import { parseTmuxUri, tmuxCitation } from "@/app/chronicle/lib/dsl"
+import { copyText } from "./copy-chip"
 import { DomainBadge, ConfidenceBar, domainColor } from "./domain-badge"
 import { AgentStateChip } from "./session-frame"
 import type { FrameAgent } from "@/lib/tide-session-frame"
@@ -11,6 +18,10 @@ import { paneTitle } from "@/lib/tide-pane-identity"
 export { paneTitle, paneSearchText, herdrPaneSearchText, withPaneTitles } from "@/lib/tide-pane-identity"
 
 export type PaneDrift = "new" | "moved" | "stale"
+
+const LIVE = "#6cc28a"
+const FAILED = "#ff7b72"
+const FAINT = "#959595"
 
 /**
  * Mobile rules for the pane cards, injected ONCE by app/tide/page.tsx — the only
@@ -24,6 +35,24 @@ export const PANE_CARD_CSS = `
 .tide-card { padding: 10px 12px; }
 .tide-group { margin-bottom: 20px; }
 .tide-group__head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tide-card__acts { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; margin: -2px -4px 0 0; }
+.tide-card__act {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 7px;
+  color: #959595;
+}
+.tide-card__act:hover { color: #e8c471; }
+.tide-card__act[aria-expanded="true"] { color: #d4a843; border-color: #d4a84355; }
+.tide-card__act:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
+.tide-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tide-card__facts {
+  display: flex; flex-direction: column; gap: 4px; margin: 2px 0 8px; padding: 8px 10px;
+  background: #161616; border: 1px solid #2a2a2a; border-radius: 8px; cursor: default;
+}
+.tide-card__fact { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-family: monospace; font-size: 11px; }
+.tide-card__fact > svg { align-self: center; }
+.tide-card__fact-name { flex: 0 0 56px; color: #959595; }
+.tide-card__fact-value { flex: 1 1 auto; min-width: 0; color: #d0d0d0; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .tide-card { padding: 8px 10px; }
   /* A cwd is the tallest thing on a phone card — three wrapped lines of
@@ -38,6 +67,7 @@ export const PANE_CARD_CSS = `
     -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;
   }
   .tide-group { margin-bottom: 14px; }
+  .tide-card__act { width: 34px; height: 34px; }
   .tide-group__head { margin-bottom: 6px; }
 }
 `
@@ -65,23 +95,118 @@ export interface PaneData {
   drift?: PaneDrift
 }
 
+/** Whose tmux server the cockpit reads, on which host (`/api/tide/health` `origin`). */
+export interface TmuxOrigin {
+  account: string
+  host: string
+}
+
+/**
+ * The session's address in the `@miadi/reference-ui` grammar, as a terminal
+ * links it: `miadi-tmux://<account>@<host>:<session>`. Null when the origin is
+ * unknown (an older server) or the parts are not an address the grammar reads
+ * back, so the card never offers to copy something that does not open.
+ */
+export function paneTmuxAddress(pane: Pick<PaneData, "session_name">, origin: TmuxOrigin | null | undefined): string | null {
+  const session = pane.session_name?.trim()
+  if (!origin || !session) return null
+  const citation = tmuxCitation({ account: origin.account, host: origin.host, session })
+  return parseTmuxUri(citation) ? citation : null
+}
+
+/** A card's discreet action: an icon, no fill until hovered, 28px (34px on a phone). */
+function CardAction({
+  label,
+  onPress,
+  expanded,
+  children,
+}: {
+  label: string
+  onPress: () => void
+  expanded?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      className="miadi-press tide-card__act"
+      title={label}
+      aria-label={label}
+      aria-expanded={expanded}
+      onClick={e => {
+        // The card itself opens the inspector; an action on it does only its own act.
+        e.stopPropagation()
+        onPress()
+      }}
+      onKeyDown={e => e.stopPropagation()}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** Copies the session's address, and says whether it did. */
+function CopyAddress({ address }: { address: string }) {
+  const [state, setState] = useState<"idle" | "done" | "failed">("idle")
+  const label =
+    state === "done" ? "Copied" :
+    state === "failed" ? "The clipboard refused the copy" :
+    `Copy ${address}`
+  return (
+    <CardAction
+      label={label}
+      onPress={async () => {
+        const ok = await copyText(address)
+        setState(ok ? "done" : "failed")
+        setTimeout(() => setState("idle"), ok ? 1600 : 2600)
+      }}
+    >
+      {state === "done" ? (
+        <Check size={15} strokeWidth={1.9} aria-hidden color={LIVE} style={{ flex: "0 0 auto" }} />
+      ) : state === "failed" ? (
+        <CircleSlash size={15} strokeWidth={1.9} aria-hidden color={FAILED} style={{ flex: "0 0 auto" }} />
+      ) : (
+        <Copy size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+      )}
+      <span className="tide-sr" aria-live="polite">{state === "done" ? "copied" : state === "failed" ? "copy blocked" : ""}</span>
+    </CardAction>
+  )
+}
+
+/** One fact in the card's unfold: an icon, a word for what it is, the value in mono. */
+function Fact({ icon: Icon, name, children, title }: { icon: LucideIcon; name: string; children: ReactNode; title?: string }) {
+  return (
+    <div className="tide-card__fact" title={title}>
+      <Icon size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: FAINT }} />
+      <span className="tide-card__fact-name">{name}</span>
+      <span className="tide-card__fact-value" translate="no">{children}</span>
+    </div>
+  )
+}
+
 export function PaneCard({
   pane,
   selected,
   onClick,
+  origin,
 }: {
   pane: PaneData
   selected?: boolean
   onClick?: () => void
+  /** Account and host of the tmux server, for the session's `miadi-tmux:` address. */
+  origin?: TmuxOrigin | null
 }) {
+  const [open, setOpen] = useState(false)
   const color = domainColor(pane.domain_id)
   const title = paneTitle(pane)
+  const address = paneTmuxAddress(pane, origin)
   const lastCmd = pane.recent_commands[pane.recent_commands.length - 1]
   const drift =
     pane.drift === "new" ? { label: "new", title: "New since last refresh", color: "#4a9e5c" } :
     pane.drift === "moved" ? { label: "~ moved", title: "Changed cwd/domain since last refresh", color: "#d4a843" } :
     pane.drift === "stale" ? { label: "fading", title: "Present in previous snapshot, missing now", color: "#686868" } :
     null
+  const Chevron = selected ? ChevronDown : ChevronRight
 
   return (
     <div
@@ -91,9 +216,9 @@ export function PaneCard({
         background: selected ? "#2a2a2a" : "#1e1e1e",
         // Longhand sides only — mixing `border` shorthand with `borderLeft`
         // triggers React's shorthand/non-shorthand rerender warning.
-        borderTop: `1px solid ${selected ? color : "#333"}`,
-        borderRight: `1px solid ${selected ? color : "#333"}`,
-        borderBottom: `1px solid ${selected ? color : "#333"}`,
+        borderTop: `1px solid ${selected || open ? color : "#333"}`,
+        borderRight: `1px solid ${selected || open ? color : "#333"}`,
+        borderBottom: `1px solid ${selected || open ? color : "#333"}`,
         borderLeft: `3px solid ${color}`,
         borderRadius: 8,
         cursor: onClick ? "pointer" : "default",
@@ -101,68 +226,34 @@ export function PaneCard({
         opacity: pane.drift === "stale" ? 0.35 : pane.domain_id ? 1 : 0.6,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-        {/* The NAME leads and the ADDRESS follows. Before this, the row opened
-            with "%22" — correct, unusable, and identical to "%23" one card down.
-            When no title is known the pane id keeps the lead slot rather than
-            leaving a hole, so an untitled pane looks exactly as it always did. */}
-        {title ? (
-          <>
-            <span
-              title={`session ${pane.session_name ?? "?"} · window ${pane.window_name ?? "?"}`}
-              translate="no"
-              style={{
-                fontFamily: "monospace", fontSize: 12, color: "#d4a843", fontWeight: 600,
-                // minWidth:0 is what lets a long title ellipsize instead of
-                // shoving ACTIVE and the confidence bar off a 390px screen.
-                flex: "0 1 auto", minWidth: 0,
-                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-              }}
-            >
-              {title}
-            </span>
-            <span
-              title="tmux pane id — the address steering targets"
-              translate="no"
-              style={{ fontFamily: "monospace", fontSize: 10, color: "#6c6c6c", flexShrink: 0 }}
-            >
-              {pane.tmux_pane}
-            </span>
-          </>
-        ) : (
-          <span translate="no" style={{ fontFamily: "monospace", fontSize: 12, color: "#d4a843", fontWeight: 600, flexShrink: 0 }}>
-            {pane.tmux_pane}
-          </span>
-        )}
-        {/* ACTIVE is the one state a phone reader scans for, and at 9px with no
-            mark it read as another grey chip. Lit dot + 10px is the whole
-            change — no new state, no new source of truth. */}
-        {pane.is_active && (
-          <span style={{
-            display: "inline-flex", alignItems: "center", gap: 4,
-            fontSize: 10, padding: "1px 7px", borderRadius: 999,
-            background: "#4a9e5c26", border: "1px solid #4a9e5c80", color: "#63c077",
-            fontFamily: "monospace", letterSpacing: ".08em", flexShrink: 0,
-          }}>
-            <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#4a9e5c", flexShrink: 0 }} />
-            ACTIVE
-          </span>
-        )}
-        {drift && (
-          <span
-            title={drift.title}
-            style={{
-              fontSize: 9, padding: "1px 6px", borderRadius: 999,
-              background: `${drift.color}18`, border: `1px solid ${drift.color}55`,
-              color: drift.color, fontFamily: "monospace", flexShrink: 0,
-            }}
+      {/* The top line is the session's whole name and nothing else but two
+          discreet actions. It used to share the line with the pane id, ACTIVE
+          and the confidence bar, which cut "mctgo-2611220428-t8-miadi…" to
+          "mctgo-2611220428-t8-mi…" on a phone: the part that tells two sessions
+          of the same minute apart. Those moved to the bottom line and the pane
+          id into the unfold. A name with no break point wraps anywhere. */}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 6, marginBottom: 5 }}>
+        <span
+          title={title ? `session ${pane.session_name ?? "?"} · window ${pane.window_name ?? "?"}` : "tmux pane id"}
+          translate="no"
+          style={{
+            fontFamily: "monospace", fontSize: 12, color: "#d4a843", fontWeight: 600,
+            flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere", lineHeight: 1.45,
+            paddingTop: 4,
+          }}
+        >
+          {title ?? pane.tmux_pane}
+        </span>
+        <span className="tide-card__acts">
+          <CardAction
+            label={open ? "Close the session's details" : "Show the session's details"}
+            expanded={open}
+            onPress={() => setOpen(v => !v)}
           >
-            {drift.label}
-          </span>
-        )}
-        <div style={{ marginLeft: "auto", flexShrink: 0 }}>
-          <ConfidenceBar value={pane.domain_confidence} />
-        </div>
+            <Info size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+          </CardAction>
+          {address && <CopyAddress address={address} />}
+        </span>
       </div>
 
       <div className="tide-card__cwd" title={pane.cwd} style={{ fontFamily: "monospace", fontSize: 11, color: "#d0d0d0", marginBottom: 4, wordBreak: "break-all" }}>
@@ -176,29 +267,89 @@ export function PaneCard({
         </div>
       )}
 
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      {open && (
+        <div className="tide-card__facts" onClick={e => e.stopPropagation()}>
+          <Fact icon={Hash} name="pane" title="tmux pane id — the address steering targets">{pane.tmux_pane}</Fact>
+          {pane.session_name && <Fact icon={AppWindow} name="session">{pane.session_name}</Fact>}
+          {pane.window_name && <Fact icon={PanelsTopLeft} name="window">{pane.window_name}</Fact>}
+          <Fact icon={Cpu} name="pid">{pane.pid}</Fact>
+          <Fact icon={Gauge} name="domain">{`${pane.domain_id ?? "unknown"} · ${pane.domain_confidence}`}</Fact>
+          {pane.captured_at && <Fact icon={Clock} name="seen" title={pane.captured_at}>{seenAt(pane.captured_at)}</Fact>}
+          {pane.recent_commands.length > 1 && (
+            <Fact icon={Terminal} name="recent" title={pane.recent_commands.join("\n")}>
+              {pane.recent_commands.slice(-3).reverse().join("  ·  ")}
+            </Fact>
+          )}
+          {address && <Fact icon={Link2} name="address" title={address}>{address}</Fact>}
+        </div>
+      )}
+
+      {/* The bottom line holds the state: what the agent is doing, the domain,
+          ACTIVE and how sure the domain is. */}
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", rowGap: 6, columnGap: 10 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <AgentStateChip agent={pane.agent} />
           <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
         </span>
-        {onClick && (
-          <span style={{ fontSize: 10, color: "#555", fontFamily: "monospace" }}>
-            {selected ? "↓ inspecting" : "→ inspect"}
-          </span>
-        )}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginLeft: "auto", flexShrink: 0 }}>
+          {drift && (
+            <span
+              title={drift.title}
+              style={{
+                fontSize: 9, padding: "1px 6px", borderRadius: 999,
+                background: `${drift.color}18`, border: `1px solid ${drift.color}55`,
+                color: drift.color, fontFamily: "monospace", flexShrink: 0,
+              }}
+            >
+              {drift.label}
+            </span>
+          )}
+          {/* ACTIVE is the one state a phone reader scans for: a lit dot and the word. */}
+          {pane.is_active && (
+            <span style={{
+              display: "inline-flex", alignItems: "center", gap: 4,
+              fontSize: 10, padding: "1px 7px", borderRadius: 999,
+              background: "#4a9e5c26", border: "1px solid #4a9e5c80", color: "#63c077",
+              fontFamily: "monospace", letterSpacing: ".08em", flexShrink: 0,
+            }}>
+              <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#4a9e5c", flexShrink: 0 }} />
+              ACTIVE
+            </span>
+          )}
+          <ConfidenceBar value={pane.domain_confidence} />
+          {onClick && (
+            <Chevron
+              size={15}
+              strokeWidth={1.9}
+              aria-hidden
+              color={selected ? "#d4a843" : FAINT}
+              style={{ flex: "0 0 auto" }}
+            />
+          )}
+        </span>
       </div>
     </div>
   )
+}
+
+/** "04:28:12", or the day too when it is not today. */
+function seenAt(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const sameDay = d.toDateString() === new Date().toDateString()
+  return sameDay ? d.toLocaleTimeString() : d.toLocaleString()
 }
 
 export function PaneGrid({
   panes,
   selectedPane,
   onSelect,
+  origin,
 }: {
   panes: PaneData[]
   selectedPane?: string
   onSelect: (pane: PaneData) => void
+  origin?: TmuxOrigin | null
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -208,6 +359,7 @@ export function PaneGrid({
           pane={p}
           selected={selectedPane === p.tmux_pane}
           onClick={() => onSelect(p)}
+          origin={origin}
         />
       ))}
     </div>
@@ -219,11 +371,13 @@ export function DomainGroup({
   panes,
   selectedPane,
   onSelect,
+  origin,
 }: {
   domainId: string | null
   panes: PaneData[]
   selectedPane?: string
   onSelect: (pane: PaneData) => void
+  origin?: TmuxOrigin | null
 }) {
   const color = domainColor(domainId)
   const label = domainId ?? "unknown"
@@ -235,7 +389,7 @@ export function DomainGroup({
         <span style={{ fontFamily: "monospace", fontSize: 13, color, fontWeight: 600 }}>{label}</span>
         <span style={{ fontFamily: "monospace", fontSize: 11, color: "#555" }}>{panes.length} panes</span>
       </div>
-      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} />
+      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} />
     </div>
   )
 }

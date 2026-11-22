@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { access, stat } from "node:fs/promises"
 import { constants as FS_CONST } from "node:fs"
 import { dirname, join } from "node:path"
+import { hostname, userInfo } from "node:os"
 import {
   daemonRequest,
   describeTransport,
@@ -234,6 +235,16 @@ export async function GET(request: Request) {
             ? new Date(enabledMs + ttl * 60_000).toISOString()
             : null,
         source: p.source,
+      }
+    })(),
+    // Whose tmux server the cockpit reads, on which host: the two parts a
+    // `miadi-tmux://<account>@<host>:<session>` address needs beside the
+    // session name, so a card can copy its session's address.
+    origin: (() => {
+      try {
+        return { account: userInfo().username, host: hostname().toLowerCase() }
+      } catch {
+        return null
       }
     })(),
     timestamp: new Date().toISOString(),

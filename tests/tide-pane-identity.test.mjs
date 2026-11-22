@@ -32,7 +32,7 @@ try {
 }
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
-const { paneTitle, paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible } = await import(
+const { paneTitle, paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } = await import(
   pathToFileURL(join(outDir, "tide-pane-identity.js")).href
 )
 
@@ -227,6 +227,21 @@ test("a chosen domain chip still narrows the search, unknown included", () => {
   assert.equal(isGroupVisible("miadi", narrowed), true)
   assert.equal(isGroupVisible("unknown", narrowed), false)
   assert.equal(isGroupVisible("gaia", narrowed), false)
+})
+
+console.log("\ndayStamp")
+
+test("spells the day yyMMdd, the stamp session names start with", () => {
+  assert.equal(dayStamp(new Date(2026, 10, 22, 4, 30)), "261122")
+})
+
+test("pads single-digit months and days", () => {
+  assert.equal(dayStamp(new Date(2027, 0, 5)), "270105")
+})
+
+test("finds a session started that day through paneSearchText", () => {
+  const p = pane({ session_name: "mctgo-2611220428-t8-miadi", window_name: "claude" })
+  assert.ok(paneSearchText(p).includes(dayStamp(new Date(2026, 10, 22))))
 })
 
 console.log(`\n${passed} passed, ${failed} failed\n`)
