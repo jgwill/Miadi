@@ -205,7 +205,17 @@
         "The medicine-wheel decompose is rarely used",
         "The milestone decomposition chain is an early prototype capability",
         "Skills symlinked into .claude/skills will let future instances follow the phases without the context being explained again",
-        "/a/mia-code/miaco refers to /a/src/mia-code/miaco"
+        "/a/mia-code/miaco refers to /a/src/mia-code/miaco",
+        "Another session (t8-miaco-decompose-fucking-unresolved-pde-2611220428) received this same prompt: That session is the one that wrote this milestone. It opened jgwill/Miadi#1081, committed the milestone's decomposition (session 7280e852, the one this pass resumes) and the specs. Only one session holds the milestone. (settled from 3d4a8aab, 771eede3, rispecs/pde/06-pde-observing-seat.rispec.md:21, https://github.com/jgwill/Miadi/issues/1081)",
+        "steered right away with --yolo: `--yolo` now exists on `miaco decompose run`. It bypasses the engine's permission prompts and implies `--settle`, a second pass in the same engine session right after the decomposition is saved. `miaco decompose settle --pde <uuid>` runs the pass on a decomposition already on disk. It is committed but not yet published: npm still shows 0.20.14. (settled from /a/src/mia-code/miaco/src/commands/decompose.ts:114, /a/src/mia-code/miaco/src/commands/decompose.ts:218, /a/src/mia-code/miaco/src/commands/decompose.ts:279, jgwill/mia-code 9cbd1fd)",
+        "ambiguities and easy to resolve questions: The settle spec defines the criterion. An item is `settled` when the request's words, a file or a commit answers it. It is `author` when only the person can answer, and then carries one plain question. Otherwise it stays `open`. Every run is kept in settlements/. (settled from /a/src/mia-code/rispecs/miaco/decompose-settle.rispec.md:48, /a/src/mia-code/rispecs/miaco/decompose-settle.rispec.md:49, jgwill/mia-code f4fccda)",
+        "the actual directions might not be fully appropriate: Spec 04 shows each direction in the vocabulary the record was sorted by, which is `decomposition` for every miaco record. It uses the wheel's colours and lucide icons, opens in the east and moves sunwise, and names the foundations behind each part of the reading. Whether miaco should sort by a Sunwise reading is held as D1 for Guillaume. (settled from rispecs/pde/04-pde-reading-packages.rispec.md (Directions, Foundations), 771eede3)",
+        "milestone but not treated inside the application: The milestone is one jgwill/Miadi issue, not an object in the application. jgwill/Miadi#1081 opens it with this message as its first message. (settled from prompt: \"we're not going to treat a milestone inside of the application but consider this whole input here as an attempt to read the milestone ... we will need a new issue\", https://github.com/jgwill/Miadi/issues/1081)",
+        "simulate going in steps: The steps are real edits and real commits, not a simulation. After each step the milestone's decomposition is settled again and committed with the issue reference, so the sequence of commits is the example. (settled from prompt: \"each of the steps that you envision the actual logic will do by itself you'll do it yourself\", https://github.com/jgwill/Miadi/issues/1081 (Action Steps, last item))",
+        "skills that you wouldn't relate inside of the .claude/skills using symb link: The skill is written under skills/ and symlinked into .claude/skills/. Spec 05 names it skills/miadi-pde-lineage. (settled from https://github.com/jgwill/Miadi/issues/1081 (Desired State 6), rispecs/pde/05-pde-lineages-and-phases.rispec.md:53)",
+        "/a/mia-code/miaco: /a/mia-code/miaco means /a/src/mia-code/miaco. That checkout is the mia-co package, and the settle pass was committed there. (settled from /a/src/mia-code/miaco/package.json:2, jgwill/mia-code 9cbd1fd)",
+        "pnpm-lock.yaml and tsconfig.json are already modified in the worktree by other work: Both diffs belong to other work. pnpm-lock.yaml bumps react-resizable-panels from 4.24.0 to 4.24.1, and tsconfig.json adds the .next-teachings-261118 type paths. The repo's Git Discipline requires a pathspec commit, and the lockfile hunk for mia-co can be staged on its own. (settled from git diff -- pnpm-lock.yaml tsconfig.json, AGENTS.md (Git Discipline))",
+        "absorbing miaco into medicine-wheel decompose: This milestone keeps the medicine wheel to a RISE spec. Spec 05 places it in phases 2 and 3 (into @medicine-wheel/prompt-decomposition), holds the package name and home as D3, and leaves the direction vocabulary to jgwill/medicine-wheel#113. (settled from rispecs/pde/05-pde-lineages-and-phases.rispec.md:40, rispecs/pde/05-pde-lineages-and-phases.rispec.md:48, 771eede3)"
       ]
     },
     "outputs": {
@@ -386,79 +396,124 @@
         "text": "Check whether session t8-miaco-decompose-fucking-unresolved-pde-2611220428 already holds this milestone's issue or .pde",
         "direction": "east",
         "dependency": null,
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "miadi-hooks-interpret digest b5b6549a-2cdf-42e9-a7bb-4a179aae3dfd",
+          "3d4a8aab"
+        ]
       },
       {
         "text": "Load pde-vessel-ceremony and write this prompt's decomposition into a .pde vessel in /a/src/Miadi-18/.pde",
         "direction": "east",
         "dependency": "Check whether session t8-miaco-decompose-fucking-unresolved-pde-2611220428 already holds this milestone's issue or .pde",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/meta.json",
+          "3d4a8aab"
+        ]
       },
       {
         "text": "Author a jgwill/Miadi issue that opens the milestone with this prompt as its first message and states what is not acceptable in current miaco decompose use",
         "direction": "north",
         "dependency": "Load pde-vessel-ceremony and write this prompt's decomposition into a .pde vessel in /a/src/Miadi-18/.pde",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "https://github.com/jgwill/Miadi/issues/1081"
+        ]
       },
       {
         "text": "Commit the initial .pde decomposition alone, referencing the new jgwill/Miadi issue",
         "direction": "north",
         "dependency": "Author a jgwill/Miadi issue that opens the milestone with this prompt as its first message and states what is not acceptable in current miaco decompose use",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "3d4a8aab"
+        ]
       },
       {
         "text": "Propose the continuity handle (T1 session conformity, T2 stateloom state machine and ERD for PDE events, or T3 witness) on the issue",
         "direction": "west",
         "dependency": "Commit the initial .pde decomposition alone, referencing the new jgwill/Miadi issue",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/pde/06-pde-observing-seat.rispec.md:27",
+          "771eede3"
+        ]
       },
       {
         "text": "Survey .pde folders in /a/src/Miadi-18, /home/mia/workspace/.pde and /srv/miadi/episodes/miadi-chronicle/*/.pde and list what makes them hard to read in /pde",
         "direction": "south",
         "dependency": null,
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "https://github.com/jgwill/Miadi/issues/1081 (Context)"
+        ]
       },
       {
         "text": "Read the miaco decompose source in /a/src/mia-code/miaco and list its current flags and output files",
         "direction": "south",
         "dependency": null,
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "https://github.com/jgwill/Miadi/issues/1081 (Context: miaco 0.20.14)"
+        ]
       },
       {
         "text": "Read the five IAIP screenshots and the /opt/iaip/app decomposition views",
         "direction": "south",
         "dependency": null,
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/pde/04-pde-reading-packages.rispec.md (Current reality: The first decomposer)"
+        ]
       },
       {
         "text": "Read app/pde pages and the fs-store that feeds them from .pde on disk",
         "direction": "south",
         "dependency": null,
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/pde/04-pde-reading-packages.rispec.md (Current reality: Where the reading lives)"
+        ]
       },
       {
         "text": "Choose the foundations packets that ground each of the four directions and note where the IAIP direction content does not fit",
         "direction": "south",
         "dependency": "Read the five IAIP screenshots and the /opt/iaip/app decomposition views",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/pde/04-pde-reading-packages.rispec.md (Foundations, Directions)"
+        ]
       },
       {
         "text": "Open a jgwill/mia-code issue for the --yolo steering pass",
         "direction": "north",
         "dependency": "Read the miaco decompose source in /a/src/mia-code/miaco and list its current flags and output files",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "https://github.com/jgwill/mia-code/issues/99"
+        ]
       },
       {
         "text": "Commit a RISE spec for the --yolo steering pass in jgwill/mia-code, separate from code",
         "direction": "north",
         "dependency": "Open a jgwill/mia-code issue for the --yolo steering pass",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "jgwill/mia-code f4fccda",
+          "/a/src/mia-code/rispecs/miaco/decompose-settle.rispec.md"
+        ]
       },
       {
         "text": "Implement the --yolo steering pass that resolves ambiguities and easy questions and rewrites the .pde in place",
         "direction": "north",
         "dependency": "Commit a RISE spec for the --yolo steering pass in jgwill/mia-code, separate from code",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "jgwill/mia-code 9cbd1fd",
+          "/a/src/mia-code/miaco/src/settle.ts",
+          "/a/src/mia-code/miaco/scripts/verify-decompose-settle-contract.mjs"
+        ]
       },
       {
         "text": "Run the --yolo pass on this milestone's .pde and check which ambiguities it resolved and which it held for a person",
@@ -500,7 +555,11 @@
         "text": "Commit a RISE spec for reusable PDE packages (model, service layer, UI cards) in jgwill/Miadi, separate from code",
         "direction": "north",
         "dependency": "Choose the foundations packets that ground each of the four directions and note where the IAIP direction content does not fit",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "771eede3",
+          "rispecs/pde/04-pde-reading-packages.rispec.md"
+        ]
       },
       {
         "text": "Build the PDE package(s) under packages/ with direction cards grounded in the chosen foundations",
@@ -524,7 +583,12 @@
         "text": "Draft RISE specs for later phases: miaco absorbed into packages/, the milestone decomposition chain as a consumer, then consolidation into medicine-wheel decompose",
         "direction": "north",
         "dependency": "Commit a RISE spec for reusable PDE packages (model, service layer, UI cards) in jgwill/Miadi, separate from code",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/pde/05-pde-lineages-and-phases.rispec.md:40",
+          "rispecs/pde/05-pde-lineages-and-phases.rispec.md:42",
+          "771eede3"
+        ]
       },
       {
         "text": "Write PDE maintenance skills under skills/ and symlink each into .claude/skills",
@@ -541,56 +605,22 @@
     ],
     "ambiguities": [
       {
-        "text": "Another session (t8-miaco-decompose-fucking-unresolved-pde-2611220428) received this same prompt",
-        "suggestion": "Read its digest with miadi-hooks-interpret before creating the issue, so only one session opens the milestone and writes its first commit"
-      },
-      {
-        "text": "steered right away with --yolo",
-        "suggestion": "Check whether --yolo already exists on miaco decompose run or a steer subcommand, and state whether it runs inside decompose or as a second pass"
-      },
-      {
-        "text": "ambiguities and easy to resolve questions",
-        "suggestion": "Define the criterion the model uses to resolve a question itself versus hold it for a person, and record both lists in the .pde"
-      },
-      {
         "text": "Which existing .pde folders get re-steered",
-        "suggestion": "Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners"
-      },
-      {
-        "text": "the actual directions might not be fully appropriate",
-        "suggestion": "Name the foundations packet that grounds each direction and write the adjusted meaning into the PDE package spec before building cards"
+        "suggestion": "Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners",
+        "owner": "author",
+        "question": "Should the settle pass run on the 165 existing .pde folders (97 in Miadi-18, 43 in ~/workspace/.pde, 25 in episode folders), or only on new decompositions and this milestone's?"
       },
       {
         "text": "reusable PDE packages: number and names",
-        "suggestion": "Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing"
-      },
-      {
-        "text": "milestone but not treated inside the application",
-        "suggestion": "Use one jgwill/Miadi issue as the milestone anchor and decide later whether a GitHub milestone is created for it"
-      },
-      {
-        "text": "simulate going in steps",
-        "suggestion": "Perform the real edits and commits step by step, and keep the sequence of .pde revisions as the self-evolution example"
-      },
-      {
-        "text": "skills that you wouldn't relate inside of the .claude/skills using symb link",
-        "suggestion": "Read as: write skills under skills/ and relate each into .claude/skills with a symlink"
+        "suggestion": "Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing",
+        "owner": "author",
+        "question": "Do you accept @miadi/pde-core and @miadi/pde-ui as the names to publish on npm (D2 in rispecs/pde/04)?"
       },
       {
         "text": "T1, T2 or T3 handle",
-        "suggestion": "Propose one with its reason on the issue and launch it only after Guillaume chooses"
-      },
-      {
-        "text": "/a/mia-code/miaco",
-        "suggestion": "Use /a/src/mia-code/miaco, the checkout listed in the working directories"
-      },
-      {
-        "text": "pnpm-lock.yaml and tsconfig.json are already modified in the worktree by other work",
-        "suggestion": "Commit the mia-co bump with a pathspec and check the lockfile diff holds only the bump before committing"
-      },
-      {
-        "text": "absorbing miaco into medicine-wheel decompose",
-        "suggestion": "Keep it to a RISE spec in this milestone; any jgwill/medicine-wheel change follows medicine-wheel-upstream-delivery with an issue in that repo first"
+        "suggestion": "Propose one with its reason on the issue and launch it only after Guillaume chooses",
+        "owner": "author",
+        "question": "Should the T2 seat proposed in rispecs/pde/06 (PDE lifecycle state machine and ERD with stateloom, T3 reading at each phase's close) be started now with the command given there?"
       }
     ]
   },
@@ -599,5 +629,403 @@
     "mapDependencies": true
   },
   "folder_name": "2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33",
-  "pde_dir": "/a/src/Miadi-18/.pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33"
+  "pde_dir": "/a/src/Miadi-18/.pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33",
+  "settlement": {
+    "runs": [
+      "settlements/261122062550.json"
+    ],
+    "settled_at": "2026-11-22T11:25:50.277Z",
+    "counts": {
+      "settled": 25,
+      "author": 3,
+      "open": 11
+    },
+    "items": [
+      {
+        "ref": "ambiguities[0]",
+        "section": "ambiguity",
+        "text": "Another session (t8-miaco-decompose-fucking-unresolved-pde-2611220428) received this same prompt (suggested: Read its digest with miadi-hooks-interpret before creating the issue, so only one session opens the milestone and writes its first commit)",
+        "status": "settled",
+        "answer": "That session is the one that wrote this milestone. It opened jgwill/Miadi#1081, committed the milestone's decomposition (session 7280e852, the one this pass resumes) and the specs. Only one session holds the milestone.",
+        "evidence": [
+          "3d4a8aab",
+          "771eede3",
+          "rispecs/pde/06-pde-observing-seat.rispec.md:21",
+          "https://github.com/jgwill/Miadi/issues/1081"
+        ]
+      },
+      {
+        "ref": "ambiguities[1]",
+        "section": "ambiguity",
+        "text": "steered right away with --yolo (suggested: Check whether --yolo already exists on miaco decompose run or a steer subcommand, and state whether it runs inside decompose or as a second pass)",
+        "status": "settled",
+        "answer": "`--yolo` now exists on `miaco decompose run`. It bypasses the engine's permission prompts and implies `--settle`, a second pass in the same engine session right after the decomposition is saved. `miaco decompose settle --pde <uuid>` runs the pass on a decomposition already on disk. It is committed but not yet published: npm still shows 0.20.14.",
+        "evidence": [
+          "/a/src/mia-code/miaco/src/commands/decompose.ts:114",
+          "/a/src/mia-code/miaco/src/commands/decompose.ts:218",
+          "/a/src/mia-code/miaco/src/commands/decompose.ts:279",
+          "jgwill/mia-code 9cbd1fd"
+        ]
+      },
+      {
+        "ref": "ambiguities[2]",
+        "section": "ambiguity",
+        "text": "ambiguities and easy to resolve questions (suggested: Define the criterion the model uses to resolve a question itself versus hold it for a person, and record both lists in the .pde)",
+        "status": "settled",
+        "answer": "The settle spec defines the criterion. An item is `settled` when the request's words, a file or a commit answers it. It is `author` when only the person can answer, and then carries one plain question. Otherwise it stays `open`. Every run is kept in settlements/.",
+        "evidence": [
+          "/a/src/mia-code/rispecs/miaco/decompose-settle.rispec.md:48",
+          "/a/src/mia-code/rispecs/miaco/decompose-settle.rispec.md:49",
+          "jgwill/mia-code f4fccda"
+        ]
+      },
+      {
+        "ref": "ambiguities[3]",
+        "section": "ambiguity",
+        "text": "Which existing .pde folders get re-steered (suggested: Re-steer only folders this session lineage created; folders written by other sessions or inside episodes are listed for their owners)",
+        "status": "author",
+        "question": "Should the settle pass run on the 165 existing .pde folders (97 in Miadi-18, 43 in ~/workspace/.pde, 25 in episode folders), or only on new decompositions and this milestone's?",
+        "evidence": [
+          "https://github.com/jgwill/Miadi/issues/1081 (Context: 97, 43, 25)",
+          "prompt: \"it is not really the full point of what I want to work on\""
+        ]
+      },
+      {
+        "ref": "ambiguities[4]",
+        "section": "ambiguity",
+        "text": "the actual directions might not be fully appropriate (suggested: Name the foundations packet that grounds each direction and write the adjusted meaning into the PDE package spec before building cards)",
+        "status": "settled",
+        "answer": "Spec 04 shows each direction in the vocabulary the record was sorted by, which is `decomposition` for every miaco record. It uses the wheel's colours and lucide icons, opens in the east and moves sunwise, and names the foundations behind each part of the reading. Whether miaco should sort by a Sunwise reading is held as D1 for Guillaume.",
+        "evidence": [
+          "rispecs/pde/04-pde-reading-packages.rispec.md (Directions, Foundations)",
+          "771eede3"
+        ]
+      },
+      {
+        "ref": "ambiguities[5]",
+        "section": "ambiguity",
+        "text": "reusable PDE packages: number and names (suggested: Propose one package or a core/service/ui split with candidate names on the issue and discuss naming before publishing)",
+        "status": "author",
+        "question": "Do you accept @miadi/pde-core and @miadi/pde-ui as the names to publish on npm (D2 in rispecs/pde/04)?",
+        "evidence": [
+          "rispecs/pde/04-pde-reading-packages.rispec.md (E — Exportation)",
+          "packages/pde-core/package.json:2"
+        ]
+      },
+      {
+        "ref": "ambiguities[6]",
+        "section": "ambiguity",
+        "text": "milestone but not treated inside the application (suggested: Use one jgwill/Miadi issue as the milestone anchor and decide later whether a GitHub milestone is created for it)",
+        "status": "settled",
+        "answer": "The milestone is one jgwill/Miadi issue, not an object in the application. jgwill/Miadi#1081 opens it with this message as its first message.",
+        "evidence": [
+          "prompt: \"we're not going to treat a milestone inside of the application but consider this whole input here as an attempt to read the milestone ... we will need a new issue\"",
+          "https://github.com/jgwill/Miadi/issues/1081"
+        ]
+      },
+      {
+        "ref": "ambiguities[7]",
+        "section": "ambiguity",
+        "text": "simulate going in steps (suggested: Perform the real edits and commits step by step, and keep the sequence of .pde revisions as the self-evolution example)",
+        "status": "settled",
+        "answer": "The steps are real edits and real commits, not a simulation. After each step the milestone's decomposition is settled again and committed with the issue reference, so the sequence of commits is the example.",
+        "evidence": [
+          "prompt: \"each of the steps that you envision the actual logic will do by itself you'll do it yourself\"",
+          "https://github.com/jgwill/Miadi/issues/1081 (Action Steps, last item)"
+        ]
+      },
+      {
+        "ref": "ambiguities[8]",
+        "section": "ambiguity",
+        "text": "skills that you wouldn't relate inside of the .claude/skills using symb link (suggested: Read as: write skills under skills/ and relate each into .claude/skills with a symlink)",
+        "status": "settled",
+        "answer": "The skill is written under skills/ and symlinked into .claude/skills/. Spec 05 names it skills/miadi-pde-lineage.",
+        "evidence": [
+          "https://github.com/jgwill/Miadi/issues/1081 (Desired State 6)",
+          "rispecs/pde/05-pde-lineages-and-phases.rispec.md:53"
+        ]
+      },
+      {
+        "ref": "ambiguities[9]",
+        "section": "ambiguity",
+        "text": "T1, T2 or T3 handle (suggested: Propose one with its reason on the issue and launch it only after Guillaume chooses)",
+        "status": "author",
+        "question": "Should the T2 seat proposed in rispecs/pde/06 (PDE lifecycle state machine and ERD with stateloom, T3 reading at each phase's close) be started now with the command given there?",
+        "evidence": [
+          "rispecs/pde/06-pde-observing-seat.rispec.md:27",
+          "rispecs/pde/06-pde-observing-seat.rispec.md:57"
+        ]
+      },
+      {
+        "ref": "ambiguities[10]",
+        "section": "ambiguity",
+        "text": "/a/mia-code/miaco (suggested: Use /a/src/mia-code/miaco, the checkout listed in the working directories)",
+        "status": "settled",
+        "answer": "/a/mia-code/miaco means /a/src/mia-code/miaco. That checkout is the mia-co package, and the settle pass was committed there.",
+        "evidence": [
+          "/a/src/mia-code/miaco/package.json:2",
+          "jgwill/mia-code 9cbd1fd"
+        ]
+      },
+      {
+        "ref": "ambiguities[11]",
+        "section": "ambiguity",
+        "text": "pnpm-lock.yaml and tsconfig.json are already modified in the worktree by other work (suggested: Commit the mia-co bump with a pathspec and check the lockfile diff holds only the bump before committing)",
+        "status": "settled",
+        "answer": "Both diffs belong to other work. pnpm-lock.yaml bumps react-resizable-panels from 4.24.0 to 4.24.1, and tsconfig.json adds the .next-teachings-261118 type paths. The repo's Git Discipline requires a pathspec commit, and the lockfile hunk for mia-co can be staged on its own.",
+        "evidence": [
+          "git diff -- pnpm-lock.yaml tsconfig.json",
+          "AGENTS.md (Git Discipline)"
+        ]
+      },
+      {
+        "ref": "ambiguities[12]",
+        "section": "ambiguity",
+        "text": "absorbing miaco into medicine-wheel decompose (suggested: Keep it to a RISE spec in this milestone; any jgwill/medicine-wheel change follows medicine-wheel-upstream-delivery with an issue in that repo first)",
+        "status": "settled",
+        "answer": "This milestone keeps the medicine wheel to a RISE spec. Spec 05 places it in phases 2 and 3 (into @medicine-wheel/prompt-decomposition), holds the package name and home as D3, and leaves the direction vocabulary to jgwill/medicine-wheel#113.",
+        "evidence": [
+          "rispecs/pde/05-pde-lineages-and-phases.rispec.md:40",
+          "rispecs/pde/05-pde-lineages-and-phases.rispec.md:48",
+          "771eede3"
+        ]
+      },
+      {
+        "ref": "actionStack[0]",
+        "section": "action",
+        "text": "Check whether session t8-miaco-decompose-fucking-unresolved-pde-2611220428 already holds this milestone's issue or .pde",
+        "status": "settled",
+        "answer": "Done. Its digest shows it authored jgwill/Miadi#1081, jgwill/mia-code#99 and the milestone decomposition.",
+        "evidence": [
+          "miadi-hooks-interpret digest b5b6549a-2cdf-42e9-a7bb-4a179aae3dfd",
+          "3d4a8aab"
+        ]
+      },
+      {
+        "ref": "actionStack[1]",
+        "section": "action",
+        "text": "Load pde-vessel-ceremony and write this prompt's decomposition into a .pde vessel in /a/src/Miadi-18/.pde",
+        "status": "settled",
+        "answer": "Done. The vessel is .pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/, with input-prompt.md, meta.json and pde-<uuid>.json/.md.",
+        "evidence": [
+          ".pde/2611220610--53973b5a-682b-43e5-8ed9-6a243289bb33/meta.json",
+          "3d4a8aab"
+        ]
+      },
+      {
+        "ref": "actionStack[2]",
+        "section": "action",
+        "text": "Author a jgwill/Miadi issue that opens the milestone with this prompt as its first message and states what is not acceptable in current miaco decompose use",
+        "status": "settled",
+        "answer": "Done. jgwill/Miadi#1081 opens the milestone with the message verbatim. Its Context and Structural Tension sections state what is not acceptable: flags left unanswered, and no separation between what is settled and what needs a person.",
+        "evidence": [
+          "https://github.com/jgwill/Miadi/issues/1081"
+        ]
+      },
+      {
+        "ref": "actionStack[3]",
+        "section": "action",
+        "text": "Commit the initial .pde decomposition alone, referencing the new jgwill/Miadi issue",
+        "status": "settled",
+        "answer": "Done. The commit holds only the four files of the decomposition and carries Ref: jgwill/Miadi#1081.",
+        "evidence": [
+          "3d4a8aab"
+        ]
+      },
+      {
+        "ref": "actionStack[4]",
+        "section": "action",
+        "text": "Propose the continuity handle (T1 session conformity, T2 stateloom state machine and ERD for PDE events, or T3 witness) on the issue",
+        "status": "settled",
+        "answer": "Done in spec 06, committed under #1081: a T2 seat, with T3 reading at each phase's close, and T1 already covered by the binding line. It is a spec, not a comment on the issue (the issue has 0 comments).",
+        "evidence": [
+          "rispecs/pde/06-pde-observing-seat.rispec.md:27",
+          "771eede3"
+        ]
+      },
+      {
+        "ref": "actionStack[5]",
+        "section": "action",
+        "text": "Survey .pde folders in /a/src/Miadi-18, /home/mia/workspace/.pde and /srv/miadi/episodes/miadi-chronicle/*/.pde and list what makes them hard to read in /pde",
+        "status": "settled",
+        "answer": "Done. The issue's Context counts 97, 43 and 25 folders and names the problem: each folder keeps the flags its engine raised, nothing answers them afterwards, and /pde shows the flags below the action stack.",
+        "evidence": [
+          "https://github.com/jgwill/Miadi/issues/1081 (Context)"
+        ]
+      },
+      {
+        "ref": "actionStack[6]",
+        "section": "action",
+        "text": "Read the miaco decompose source in /a/src/mia-code/miaco and list its current flags and output files",
+        "status": "settled",
+        "answer": "Done. The issue records that 0.20.14 had no --yolo on run, and that ambiguities could be answered only through the three-command memory chain.",
+        "evidence": [
+          "https://github.com/jgwill/Miadi/issues/1081 (Context: miaco 0.20.14)"
+        ]
+      },
+      {
+        "ref": "actionStack[7]",
+        "section": "action",
+        "text": "Read the five IAIP screenshots and the /opt/iaip/app decomposition views",
+        "status": "settled",
+        "answer": "Done. Spec 04 describes IAIP's /opt/iaip/app/prompt-decomposer: the compass, the selected direction's items beside it, and the four cards.",
+        "evidence": [
+          "rispecs/pde/04-pde-reading-packages.rispec.md (Current reality: The first decomposer)"
+        ]
+      },
+      {
+        "ref": "actionStack[8]",
+        "section": "action",
+        "text": "Read app/pde pages and the fs-store that feeds them from .pde on disk",
+        "status": "settled",
+        "answer": "Done. Spec 04 records app/pde/[uuid]/page.tsx at 424 lines, all inline, and lib/pde/fs-store.ts at 419 lines with the rest of the service layer.",
+        "evidence": [
+          "rispecs/pde/04-pde-reading-packages.rispec.md (Current reality: Where the reading lives)"
+        ]
+      },
+      {
+        "ref": "actionStack[9]",
+        "section": "action",
+        "text": "Choose the foundations packets that ground each of the four directions and note where the IAIP direction content does not fit",
+        "status": "settled",
+        "answer": "Done. Spec 04 maps the reading to the pragmatics, speech-act, phenomenology, hermeneutics and theory-of-mind teaching packets. Its directions table holds the west/north disagreement instead of settling it.",
+        "evidence": [
+          "rispecs/pde/04-pde-reading-packages.rispec.md (Foundations, Directions)"
+        ]
+      },
+      {
+        "ref": "actionStack[10]",
+        "section": "action",
+        "text": "Open a jgwill/mia-code issue for the --yolo steering pass",
+        "status": "settled",
+        "answer": "Done: jgwill/mia-code#99.",
+        "evidence": [
+          "https://github.com/jgwill/mia-code/issues/99"
+        ]
+      },
+      {
+        "ref": "actionStack[11]",
+        "section": "action",
+        "text": "Commit a RISE spec for the --yolo steering pass in jgwill/mia-code, separate from code",
+        "status": "settled",
+        "answer": "Done. The spec was committed with no code.",
+        "evidence": [
+          "jgwill/mia-code f4fccda",
+          "/a/src/mia-code/rispecs/miaco/decompose-settle.rispec.md"
+        ]
+      },
+      {
+        "ref": "actionStack[12]",
+        "section": "action",
+        "text": "Implement the --yolo steering pass that resolves ambiguities and easy questions and rewrites the .pde in place",
+        "status": "settled",
+        "answer": "Done. The commit adds src/settle.ts, settle and --settle/--yolo in decompose.ts, and a contract test run against a fake claude.",
+        "evidence": [
+          "jgwill/mia-code 9cbd1fd",
+          "/a/src/mia-code/miaco/src/settle.ts",
+          "/a/src/mia-code/miaco/scripts/verify-decompose-settle-contract.mjs"
+        ]
+      },
+      {
+        "ref": "actionStack[13]",
+        "section": "action",
+        "text": "Run the --yolo pass on this milestone's .pde and check which ambiguities it resolved and which it held for a person",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[14]",
+        "section": "action",
+        "text": "Publish the new mia-co version and verify it on the npm registry",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[15]",
+        "section": "action",
+        "text": "Bump mia-co in package.json and pnpm-lock.yaml and commit with the issue reference",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[16]",
+        "section": "action",
+        "text": "Run scripts/ops/miadi-delivery.sh so :3335 and the global miaco CLIs carry the new version",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[17]",
+        "section": "action",
+        "text": "Update the pde-vessel-ceremony skill so agents run the --yolo pass right after decompose",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[18]",
+        "section": "action",
+        "text": "Re-steer with --yolo only the existing .pde folders this session's lineage owns",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[19]",
+        "section": "action",
+        "text": "Commit a RISE spec for reusable PDE packages (model, service layer, UI cards) in jgwill/Miadi, separate from code",
+        "status": "settled",
+        "answer": "Done. Spec 04 for @miadi/pde-core and @miadi/pde-ui was committed as specs only, apart from code.",
+        "evidence": [
+          "771eede3",
+          "rispecs/pde/04-pde-reading-packages.rispec.md"
+        ]
+      },
+      {
+        "ref": "actionStack[20]",
+        "section": "action",
+        "text": "Build the PDE package(s) under packages/ with direction cards grounded in the chosen foundations",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[21]",
+        "section": "action",
+        "text": "Refactor app/pde to consume the PDE package(s) and commit with the issue reference",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[22]",
+        "section": "action",
+        "text": "Pass the UI gate and miadi-ui-critic on /pde with wide and phone shots",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[23]",
+        "section": "action",
+        "text": "Draft RISE specs for later phases: miaco absorbed into packages/, the milestone decomposition chain as a consumer, then consolidation into medicine-wheel decompose",
+        "status": "settled",
+        "answer": "Done. Spec 05 names phase 2 (service layer and miaco's engine-neutral core into packages/, the milestone chain as a consumer through @miadi/pde-core/fs) and phase 3 (into @medicine-wheel/prompt-decomposition).",
+        "evidence": [
+          "rispecs/pde/05-pde-lineages-and-phases.rispec.md:40",
+          "rispecs/pde/05-pde-lineages-and-phases.rispec.md:42",
+          "771eede3"
+        ]
+      },
+      {
+        "ref": "actionStack[24]",
+        "section": "action",
+        "text": "Write PDE maintenance skills under skills/ and symlink each into .claude/skills",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[25]",
+        "section": "action",
+        "text": "Record what each step resolved back into the milestone .pde and commit it with the issue reference",
+        "status": "open",
+        "evidence": []
+      }
+    ]
+  }
 }
