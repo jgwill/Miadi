@@ -151,3 +151,13 @@ test("a related card is named by its label, so a reading tool never shows a cut 
   const out = html(createElement(CompanionDialogue, { thread: withCard, initialTurns: 2 }))
   assert.match(out, new RegExp(`<a href="${href}"[^>]*aria-label="Cockpit review"[^>]*>Cockpit review</a>`))
 })
+
+test("the plan says the model and Code Mode a seat starts on (jgwill/Miadi#1082)", async () => {
+  const { sayLaunch } = await import("../dist/index.js")
+  const models = [{ id: "claude-fable-5-2", name: "Fable 5.2" }]
+  const launch = "export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1; miacompanionyolo -n episode-575-mia-companion --model claude-fable-5-2; unset CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"
+  assert.equal(sayLaunch({ state: "create", launch }, models), "on Fable 5.2, in Code Mode")
+  assert.equal(sayLaunch({ state: "re-arm: launch in the existing shell", launch: "miacompanionyolo -n s --model claude-opus-5-5" }, models), "on claude-opus-5-5")
+  assert.equal(sayLaunch({ state: "re-arm: already listening", launch }, models), "", "a seat that listens starts nothing")
+  assert.equal(sayLaunch({ state: "create", launch: "miacompanionyolo -n s" }, models), "")
+})

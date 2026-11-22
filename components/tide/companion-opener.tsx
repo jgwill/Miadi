@@ -17,6 +17,7 @@ import {
   type CompanionAgent,
   type CompanionPlan,
 } from "@miadi/companion-ui"
+import { SESSION_MODELS } from "@/lib/tide-team-session"
 
 const transport = httpCompanionTransport("/api/tide/companion")
 
@@ -50,5 +51,6 @@ export function CompanionGlyphs({ agents, open, onToggle }: { agents: CompanionA
 }
 
 export function CompanionOpener({ seat }: { seat: string }) {
-  return <Opener key={seat} transport={transport} seats={[seat]} paneHref={paneHref} style={{ margin: "10px 16px" }} />
+  // The models a session starts on, and with them Code Mode (jgwill/Miadi#1082).
+  return <Opener key={seat} transport={transport} seats={[seat]} paneHref={paneHref} models={SESSION_MODELS} style={{ margin: "10px 16px" }} />
 }

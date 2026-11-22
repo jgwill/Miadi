@@ -34,6 +34,7 @@ import type { CompanionFork } from "@miadi/companion-ui/node"
 import { episodeFileUrl } from "../lib/episodeImage"
 import type { HandoffView } from "../lib/handoff"
 import { CHRONICLE_THEME } from "@miadi/episode-ui/chronicle-theme"
+import { SESSION_MODELS } from "@/lib/tide-team-session"
 import { FONT_MONO, PALETTE } from "../lib/theme"
 import { MARK_EVENT, WALK_EVENT, type MarkDetail, type WalkDetail } from "./EpisodeDiagrams"
 import { EpisodeHandoff } from "./EpisodeHandoff"
@@ -117,6 +118,8 @@ const opener = (episode: string, seats: readonly string[], onOpened?: (plan: Com
     seats={seats}
     paneHref={paneHref}
     onOpened={onOpened}
+    // The models a session starts on, and with them Code Mode, as from the cockpit (jgwill/Miadi#1082).
+    models={SESSION_MODELS}
     theme={{ background: PALETTE.panelAlt, field: PALETTE.bg, text: PALETTE.textStrong, textDim: PALETTE.textDim2 }}
     style={{ fontSize: 12.5 }}
   />

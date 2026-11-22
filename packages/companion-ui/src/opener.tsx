@@ -19,9 +19,11 @@ import {
   LISTENING,
   NOTHING_TO_RUN,
   sayFault,
+  sayLaunch,
   sayPlan,
   seatLabel,
   type CompanionAnswer,
+  type CompanionModel,
   type CompanionPlan,
   type CompanionTransport,
 } from "./seat.js"
@@ -63,15 +65,25 @@ export interface CompanionOpenerProps {
   paneHref?: (plan: CompanionPlan) => string | null
   /** Told once the seat listens. */
   onOpened?: (plan: CompanionPlan) => void
+  /**
+   * The models the host offers the seat to start on (jgwill/Miadi#1082). With them the opener asks
+   * for a model and offers Code Mode; without them it opens the seat as the launcher starts it.
+   */
+  models?: readonly CompanionModel[]
   theme?: Partial<CompanionOpenerTheme>
   style?: CSSProperties
 }
 
-export function CompanionOpener({ transport, episode: fixedEpisode, seats = COMPANION_SEATS, paneHref, onOpened, theme, style }: CompanionOpenerProps) {
+export function CompanionOpener({ transport, episode: fixedEpisode, seats = COMPANION_SEATS, paneHref, onOpened, models, theme, style }: CompanionOpenerProps) {
   const t = { ...OPENER_THEME, ...theme }
   const [typed, setTyped] = useState("")
   const [seat, setSeat] = useState(seats[0] ?? "mia")
   const [archive, setArchive] = useState(false)
+  // "" is the launcher's own model. Both apply when the seat's agent is started, not to a seat that listens.
+  const [model, setModel] = useState("")
+  const [codeMode, setCodeMode] = useState(false)
+  const askOf = (m: string, c: boolean) => (models?.length ? { ...(m ? { model: m } : {}), ...(c ? { codeMode: true } : {}) } : {})
+  const launchAsk = askOf(model, codeMode)
   const [busy, setBusy] = useState<"plan" | "run" | null>(null)
   const [planned, setPlanned] = useState<{ key: string; answer: CompanionAnswer } | null>(null)
   const [ran, setRan] = useState<{ answer: CompanionAnswer; listening: boolean } | null>(null)
@@ -80,7 +92,7 @@ export function CompanionOpener({ transport, episode: fixedEpisode, seats = COMP
 
   const ep = (fixedEpisode ?? typed).trim()
   const who = seatLabel(seat)
-  const key = `${ep}|${seat}|${archive}`
+  const key = `${ep}|${seat}|${archive}|${model}|${codeMode}`
   const current = planned && planned.key === key ? planned.answer : null
   const plan = current?.plan ?? null
   const canRun = !!plan?.state && !NOTHING_TO_RUN.includes(plan.state) && busy === null && !ran
@@ -93,21 +105,23 @@ export function CompanionOpener({ transport, episode: fixedEpisode, seats = COMP
     return () => clearInterval(id)
   }, [busy])
 
-  async function askPlan(next: { seat?: string; archive?: boolean } = {}) {
+  async function askPlan(next: { seat?: string; archive?: boolean; model?: string; codeMode?: boolean } = {}) {
     const forSeat = next.seat ?? seat
     const forArchive = next.archive ?? archive
+    const forModel = next.model ?? model
+    const forCode = next.codeMode ?? codeMode
     if (!ep || busy) return
     setBusy("plan")
     setRan(null)
-    const answer = await transport.open({ episode: ep, seat: forSeat, archive: forArchive })
-    setPlanned({ key: `${ep}|${forSeat}|${forArchive}`, answer })
+    const answer = await transport.open({ episode: ep, seat: forSeat, archive: forArchive, ...askOf(forModel, forCode) })
+    setPlanned({ key: `${ep}|${forSeat}|${forArchive}|${forModel}|${forCode}`, answer })
     setBusy(null)
   }
 
   async function run() {
     if (!canRun) return
     const id = ++runId.current
-    const body = { episode: ep, seat, archive }
+    const body = { episode: ep, seat, archive, ...launchAsk }
     setBusy("run")
     setElapsed(0)
     const started = Date.now()
@@ -205,12 +219,32 @@ export function CompanionOpener({ transport, episode: fixedEpisode, seats = COMP
             {busy === "plan" ? "asking tide…" : busy === "run" ? `opening… ${elapsed}s` : "show plan ↵"}
           </button>
         )}
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: t.textDim, fontSize: 12 }}
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, color: t.textDim, fontSize: 12 }}
           title="Only on your word: rename the existing session -arch-<yyMMddHHmm> and open a new one">
-          <input type="checkbox" checked={archive} disabled={busy !== null}
+          <input type="checkbox" checked={archive} disabled={busy !== null} style={{ accentColor: t.accent, width: 18, height: 18 }}
             onChange={(e) => { setArchive(e.target.checked); void askPlan({ archive: e.target.checked }) }} />
           archive the existing session
         </label>
+        {models?.length ? (
+          <>
+            <select
+              aria-label="the model the seat starts on"
+              value={model}
+              disabled={busy !== null}
+              onChange={(e) => { setModel(e.target.value); setRan(null); if (planned) void askPlan({ model: e.target.value }) }}
+              style={{ minHeight: 40, maxWidth: "100%", background: t.field, color: t.text, border: `1px solid ${t.accent}88`, borderRadius: 6, fontFamily: t.mono }}
+            >
+              <option value="">the launcher's own model</option>
+              {models.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.id})</option>)}
+            </select>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 34, color: codeMode ? t.accent : t.textDim, fontSize: 12 }}
+              title="Code Mode: the agent works with its tools through code (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1, for this seat alone)">
+              <input type="checkbox" checked={codeMode} disabled={busy !== null} style={{ accentColor: t.accent, width: 18, height: 18 }}
+                onChange={(e) => { setCodeMode(e.target.checked); setRan(null); if (planned) void askPlan({ codeMode: e.target.checked }) }} />
+              Code Mode
+            </label>
+          </>
+        ) : null}
       </form>
 
       {busy === "run" && (
@@ -239,6 +273,9 @@ export function CompanionOpener({ transport, episode: fixedEpisode, seats = COMP
               <div style={{ color: openNow ? t.success : t.text, marginTop: 2 }}>
                 {openNow ? `${who} is listening in ${shownPlan.session}.` : sayPlan(shownPlan, seat)}
               </div>
+              {!openNow && sayLaunch(shownPlan, models) && (
+                <div style={{ color: t.accent, marginTop: 2 }}>{who} starts {sayLaunch(shownPlan, models)}.</div>
+              )}
               {pane && (
                 <a href={pane} style={{ display: "inline-block", marginTop: 6, color: t.accent, textDecoration: "underline" }}>
                   go to {shownPlan.session} →
