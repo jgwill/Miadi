@@ -37,4 +37,4 @@ Exit 0. Engine session `aa7acb92-efb2-4889-9076-66e1c4b7305d`.
 
 ## What changed after the run
 
-`miaco decompose settle --pde 1df1d471-604f-4253-bcd2-46ace4d8e19e` is run again when the session's work is committed, so the actions done since are checked off with their commits.
+`miaco decompose settle --pde 1df1d471-604f-4253-bcd2-46ace4d8e19e -m claude-fable-5-2 --yolo` was run again at 14:18 EST, after the specs, the script, the launchers, the ten issues and the pull request existed (`settlements/261123141849.json`, exit 0): **settled 44, for the author 2, open 14**. The 14 left open are the report's own parts (the table of ideas, the questions for Guillaume, the validation, the report), which are in the session's reply, and Jerry's assignment, which is held. `next-steps.md` in this folder holds the ordered steps, what each depends on, its foundations and the start lines.
