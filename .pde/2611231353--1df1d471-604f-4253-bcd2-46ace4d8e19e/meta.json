@@ -1,0 +1,42 @@
+{
+  "schema_version": 10,
+  "root_pde_id": "1df1d471-604f-4253-bcd2-46ace4d8e19e",
+  "child_kind": "milestone",
+  "provenance": {
+    "kind": "milestone"
+  },
+  "origin": {
+    "user": "mia",
+    "host": "eury",
+    "platform": "linux",
+    "miaco_version": "0.21.0",
+    "git": {
+      "commit": "d0fb4d7df1fce07bd3699a0b3c1b0d979c09b78d",
+      "branch": "main",
+      "dirty": true
+    },
+    "invoked_by": {
+      "kind": "agent",
+      "evidence": [
+        "env:CLAUDECODE",
+        "env:CLAUDE_CODE_ENTRYPOINT",
+        "no-tty:stdin"
+      ]
+    }
+  },
+  "engine": "claude",
+  "model": "claude-fable-5-2",
+  "add_dirs": [
+    "/workspace/repos/jgwill/smcraft",
+    "/workspace/repos/jgwill/llms-txt",
+    "/a/src/mia-code/miaco",
+    "/srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco",
+    "/workspace/repos/jgwill/miadi-orchestration-kit/rispecs"
+  ],
+  "session_id": "aa7acb92-efb2-4889-9076-66e1c4b7305d",
+  "session_id_source": "engine",
+  "strategy": "iterative-refinement",
+  "strategy_pass_count": 4,
+  "created_at": "2026-11-23T18:53:02.737Z",
+  "updated_at": "2026-11-23T19:00:48.904Z"
+}
