@@ -9,8 +9,13 @@
  *
  *   200 { state: "accepted", reference, job_state, take }        applied; a first success is kept as the episode's take
  *   200 { state: "duplicate", replay? }                          already applied, or the same signed delivery again: nothing changes
- *   200 { state: "conflict" } · 200 { state: "ignored" }          another end already stands · not a job of this factory
- *   401 unsigned, wrongly signed or stale · 400 not JSON · 413 over 64 KiB
+ *   200 { state: "conflict" }                                    another end already stands
+ *   200 { state: "recorded", event, canonical_event, ledger }    any other verified event: another type
+ *                                                                 (speech to text, agents, a test event) or
+ *                                                                 a generation no job holds, kept in the
+ *                                                                 factory event ledger (MIADI_EVENTS_DIR)
+ *                                                                 as `elevenlabs.<type>` for a later capability
+ *   401 unsigned, wrongly signed or stale · 400 not JSON · 413 over 1 MiB
  *   500 the take could not be kept; nothing was recorded, so a redelivery keeps it
  *
  * The URL is the provider's name on purpose: the route is the provider's door. The job and take
@@ -22,6 +27,7 @@ import { NextResponse } from "next/server"
 import { readCapped } from "@/lib/factory-review-ready"
 import { MAX_WEBHOOK_BYTES, receiveWebhook, webhookSecretSet } from "@/lib/media-generation"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
+import { eventsDir } from "@/lib/factory-events"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -38,6 +44,6 @@ export async function POST(request: Request) {
   request.headers.forEach((value, key) => {
     headers[key] = value
   })
-  const answer = await receiveWebhook({ rawBody: Buffer.from(body).toString("utf8"), headers }, { root: chronicleRoot() })
+  const answer = await receiveWebhook({ rawBody: Buffer.from(body).toString("utf8"), headers }, { root: chronicleRoot(), eventsDir: eventsDir() })
   return reply(answer.body, answer.status)
 }

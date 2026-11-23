@@ -329,6 +329,30 @@ test("a verified event for a generation no job holds, or of another type, is ans
   assert.equal(b.body.state, "ignored")
 })
 
+test("with the event folder given, every verified event no job takes is recorded once in the ledger", async () => {
+  const w = world()
+  const eventsDir = fs.mkdtempSync(path.join(os.tmpdir(), "media-gen-events-"))
+  const deps = { ...w.deps, eventsDir }
+  const stt = JSON.stringify({ type: "speech_to_text_transcription", event_timestamp: 1, data: { request_id: "r-1", transcription: { text: "bonjour" } } })
+  const a = await receiveWebhook({ rawBody: stt, headers: signed(stt) }, deps)
+  assert.equal(a.status, 200, JSON.stringify(a.body))
+  assert.equal(a.body.state, "recorded")
+  assert.equal(a.body.canonical_event, "elevenlabs.speech_to_text_transcription")
+  assert.equal(a.body.ledger, "accepted")
+  const again = await receiveWebhook({ rawBody: stt, headers: signed(stt) }, deps)
+  assert.equal(again.body.ledger, "duplicate", "a redelivery is recorded once")
+  const unknown = completedEvent().replace(/gen-1/g, "gen-elsewhere")
+  const b = await receiveWebhook({ rawBody: unknown, headers: signed(unknown) }, deps)
+  assert.equal(b.body.state, "recorded")
+  assert.equal(b.body.reason, "no job of this factory has that generation id")
+  const lines = fs.readFileSync(path.join(eventsDir, "ledger", "ledger.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l))
+  const facts = lines.filter((l) => l.envelope?.canonical_event)
+  assert.deepEqual([...new Set(facts.map((l) => l.envelope.canonical_event))].sort(), ["elevenlabs.flows_generation", "elevenlabs.speech_to_text_transcription"])
+  assert.equal(facts.find((l) => l.envelope.native_event === "speech_to_text_transcription").envelope.payload.body.data.transcription.text, "bonjour")
+  const unsigned = await receiveWebhook({ rawBody: stt, headers: { "content-type": "application/json" } }, deps)
+  assert.equal(unsigned.status, 401, "an unverified body is never recorded")
+})
+
 test("a clip made by hand is recorded as a manual job and kept once as a take", async () => {
   const w = world()
   const clip = { bytes: new Uint8Array([1, 2, 3, 4, 5]), mime_type: "video/mp4", filename: "mietta-opening.mp4" }

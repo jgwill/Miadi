@@ -47,11 +47,17 @@ import {
 } from "@miadi/media-generation"
 import { ELEVENLABS_SIGNATURE_HEADER, ELEVENLABS_WEBHOOK_SECRET_ENV, ElevenLabsMediaProvider } from "@miadi/media-generation-elevenlabs"
 import { parseEpisodeFolder } from "@miadi/episode-vessel"
+import { SCHEMA_VERSION, deriveServiceIdempotencyKey, type HookEventEnvelope } from "@miadi/hooks-core"
+import { JsonlLedger, receiveEnvelope } from "@miadi/hooks-gateway"
+import { randomUUID } from "node:crypto"
 
 export const JOB_SCHEMA = "miadi.media-generation-job.v1"
 export const TAKE_SCHEMA = "miadi.generated-take.v1"
-/** The largest webhook body read. A generation event is a few hundred bytes. */
-export const MAX_WEBHOOK_BYTES = 64 * 1024
+/**
+ * The largest webhook body read. A generation event is a few hundred bytes; the provider's other
+ * events (a speech-to-text transcript, a call's transcript) are recorded too and run larger.
+ */
+export const MAX_WEBHOOK_BYTES = 1024 * 1024
 /** The largest clip made by hand that may be uploaded. */
 export const MAX_CLIP_BYTES = 200 * 1024 * 1024
 /** How often a person may ask the provider where a job stands, per kind (ElevenLabs' own pace). */
@@ -106,6 +112,58 @@ export interface MediaDoorDeps {
   now?: () => Date
   /** Where job locks are held, outside git. */
   lockDir?: string
+  /**
+   * The factory's event folder (MIADI_EVENTS_DIR, lib/factory-events.ts). When given, every
+   * verified provider event that is not the end of one of this factory's jobs is recorded in its
+   * ledger as `<provider>.<event type>`, so a later capability can take it. Never defaulted, so a
+   * test never writes the host's ledger.
+   */
+  eventsDir?: string
+}
+
+/** The service a provider's recorded events are attributed to in the ledger. */
+const PROVIDER_EVENTS_CAPTURED_BY = "miadi-media-generation"
+
+/**
+ * A verified provider event no job of this factory takes, recorded in the event ledger before
+ * anything reacts to it. The fact is the signed body: its digest is the idempotency key, so a
+ * redelivery is recorded once. The body is kept whole (it is bounded by MAX_WEBHOOK_BYTES).
+ */
+async function recordProviderEvent(
+  provider: string,
+  rawBody: string,
+  eventsDir: string,
+  now: Date,
+  why: string,
+): Promise<{ event: string; canonical_event: string; ledger: "accepted" | "duplicate"; idempotency_key: string } | { error: string }> {
+  let parsed: Record<string, unknown>
+  try {
+    const value = JSON.parse(rawBody)
+    parsed = value && typeof value === "object" && !Array.isArray(value) ? value : { value }
+  } catch {
+    return { error: "the signed body is not JSON" }
+  }
+  const native = typeof parsed.type === "string" && /^[a-z0-9_.-]{1,80}$/i.test(parsed.type) ? parsed.type : "unknown"
+  const digest = sha256Hex(new TextEncoder().encode(rawBody))
+  const envelope: HookEventEnvelope = {
+    id: randomUUID(),
+    schema_version: SCHEMA_VERSION,
+    source: { kind: "service", service: provider },
+    native_event: native,
+    canonical_event: `${provider}.${native}`,
+    trace_id: `${provider}-event:${digest.slice(0, 32)}`,
+    captured_at: now.toISOString(),
+    captured_by: PROVIDER_EVENTS_CAPTURED_BY,
+    payload: { provider, type: native, why, body_sha256: digest, bytes: Buffer.byteLength(rawBody), body: parsed },
+    idempotency_key: deriveServiceIdempotencyKey({ service: provider, event: native, subject: digest }),
+  }
+  const received = await receiveEnvelope(envelope, {
+    ledger: new JsonlLedger(path.join(eventsDir, "ledger")),
+    publishers: [],
+    now: () => now.toISOString(),
+  })
+  if ("problems" in received) return { error: received.problems.join("; ") }
+  return { event: native, canonical_event: envelope.canonical_event, ledger: received.receipt.status, idempotency_key: envelope.idempotency_key }
 }
 
 export interface DoorAnswer {
@@ -649,7 +707,9 @@ function headerOf(headers: WebhookRequest["headers"], name: string): string | un
  * a first success kept as a take. Answers, as the factory's other receivers do:
  *
  *   503 no webhook secret on this host · 401 unsigned, wrongly signed or stale · 400 unreadable
- *   200 accepted | duplicate (a delivery already applied, or a replay of one) | conflict | ignored
+ *   200 accepted | duplicate (a delivery already applied, or a replay of one) | conflict
+ *   200 recorded: any other verified event (another type, or a generation no job holds), kept in
+ *       the event ledger when `eventsDir` is given · ignored when it is not
  *   500 the take could not be kept: nothing was recorded, so a redelivery keeps it
  */
 /** Whether this host can verify a webhook at all. */
@@ -681,8 +741,13 @@ export async function receiveWebhook(request: WebhookRequest, deps: MediaDoorDep
       if (result.reason === "unparseable") return refuse(400, "invalid_json", "The signed body is not JSON.")
       return refuse(401, "unverified", `The ${ELEVENLABS_SIGNATURE_HEADER} header does not verify this body: ${result.reason}.`)
     }
-    if ("ignored" in result) return answer(200, { state: "ignored", reason: "not the end of a generation" })
-    if ("unknown_job" in result) return answer(200, { state: "ignored", reason: "no job of this factory has that generation id" })
+    if ("ignored" in result || "unknown_job" in result) {
+      const reason = "ignored" in result ? "not the end of a generation" : "no job of this factory has that generation id"
+      if (!deps.eventsDir) return answer(200, { state: "ignored", reason })
+      const recorded = await recordProviderEvent(media.provider, request.rawBody, deps.eventsDir, now, reason)
+      if ("error" in recorded) return refuse(500, "event_not_recorded", `The event was verified but could not be recorded: ${recorded.error}. A redelivery records it.`)
+      return answer(200, { state: "recorded", reason, ...recorded })
+    }
     const located = held.located!
     const record = located.record
     const digest = sha256Hex(signature)
