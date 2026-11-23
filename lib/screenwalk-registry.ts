@@ -352,6 +352,8 @@ export function registrationSummary(found: FoundRegistration, rights: RegistryRi
     transcript: r.knowledge.transcript.state,
     schema: r.schema,
     migrated: !!r.schema_history?.length,
+    test: r.test === true,
+    amendments: r.amendments?.length ?? 0,
     coverage: r.coverage?.level ?? null,
     detail: registrationCounts(r),
     counts: {

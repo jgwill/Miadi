@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowUpRight, ChevronRight, Clapperboard, Ear, Inbox, List, Megaphone, RotateCcw, Search } from "lucide-react"
+import { ArrowUpRight, ChevronRight, Clapperboard, Ear, FilePlus2, FlaskConical, Inbox, List, Megaphone, RotateCcw, Search } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
@@ -100,6 +100,16 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
       <p style={{ ...BODY, fontSize: 13, margin: 0 }}>Approving writes the safe title and the title to the screenwalk&apos;s record in its episode. Nothing here writes to YouTube.</p>
       </details>
 
+      {rights.steward && rights.person && (
+        <Link href="/screenwalks/new" className={`miadi-press ${ROW_CLASS}`} style={{ ...ROW, color: PALETTE.text, margin: "0 0 8px", textDecoration: "none" }}>
+          <FilePlus2 aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+          <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>register</span>
+          <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0 }}>Register a screenwalk</span>
+          <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
+            <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
+          </span>
+        </Link>
+      )}
       <Link href="/screenwalks/names" className={`miadi-press ${ROW_CLASS}`} style={{ ...ROW, color: PALETTE.text, margin: "0 0 12px", textDecoration: "none" }}>
         <Ear aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
         <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>names as heard</span>
@@ -183,8 +193,14 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                         {names}
                       </span>
                     )}
-                    {(r.coverage || r.detail.notices > 0 || r.detail.resupply.open > 0) && (
+                    {(r.coverage || r.detail.notices > 0 || r.detail.resupply.open > 0 || r.test) && (
                       <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", fontSize: 13, gap: 12, minWidth: 0 }}>
+                        {r.test && (
+                          <span title="A test record of the entry door: the only kind the door removes" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", gap: 4 }}>
+                            <FlaskConical aria-hidden size={14} strokeWidth={1.9} style={ICON} />
+                            Test record
+                          </span>
+                        )}
                         {r.coverage && <CoverageGlyph level={r.coverage} short />}
                         {r.detail.notices > 0 && (
                           <span title="Notices to read first, above its lists" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", gap: 4 }}>

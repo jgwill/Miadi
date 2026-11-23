@@ -15,6 +15,8 @@ import {
   FileText,
   Film,
   Flag,
+  FlaskConical,
+  PencilLine,
   Repeat2,
   HelpCircle,
   History,
@@ -274,6 +276,12 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           {shortName(r.registered.by.name)} on {day(r.registered.at)}
         </Fact>
       </p>
+      {r.test && (
+        <p role="note" style={{ ...BODY, alignItems: "center", display: "flex", fontSize: 14, gap: 6, margin: "0 0 10px" }}>
+          <FlaskConical aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+          A test record of the registry&apos;s entry door, not a walk. The door removes it when the test is done.
+        </p>
+      )}
       <ReadFirst record={r} />
 
       <Link href={episodeHref(found.episodeNumber ?? null, found.episodeFolder)} className={`miadi-press ${ROW_CLASS}`} title={found.episodeFolder} style={{ ...ROW, color: PALETTE.text, marginBottom: 8, textDecoration: "none" }}>
@@ -338,6 +346,28 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
               <TestimonyPlayer key={t.id} id={r.screenwalk} t={t} />
             ))}
           </ul>
+        </section>
+      )}
+
+      {(r.amendments?.length ?? 0) > 0 && (
+        <section style={SECTION} aria-label="Amendments">
+          <SectionTitle icon={<PencilLine aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Amended through the entry door</SectionTitle>
+          <Explain>Each amendment replaced parts of this record, each whole, and said why. What a person did on the record was kept as it stood.</Explain>
+          <ol style={{ ...LIST, gap: 6 }}>
+            {[...r.amendments!].reverse().map((a, i) => (
+              <li key={i} style={{ ...CARD, display: "grid", gap: 4, minWidth: 0, padding: "8px 12px" }}>
+                <span className="miadi-facts" style={FACTS}>
+                  <Fact label="revision">{a.revision}</Fact>
+                  <Fact label="by" title={a.by}>
+                    {shortName(a.by)}
+                  </Fact>
+                  <Fact label="on">{day(a.at)}</Fact>
+                  <Fact label="replaced">{a.parts.join(", ")}</Fact>
+                </span>
+                <span style={{ ...BODY, fontSize: 13, overflowWrap: "anywhere" }}>{a.note}</span>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 
