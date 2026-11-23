@@ -298,7 +298,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
 
       <Link href={episodeHref(found.episodeNumber ?? null, found.episodeFolder)} className={`miadi-press ${ROW_CLASS}`} title={found.episodeFolder} style={{ ...ROW, color: PALETTE.text, marginBottom: 8, textDecoration: "none" }}>
         <Library aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>kept by episode</span>
+        <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13, whiteSpace: "nowrap" }}>kept by episode</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{episodeAddress(found.episodeNumber, found.episodeFolder)}</span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
@@ -307,7 +307,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
       <Relations record={r} inward={inward} />
       <a href={r.video.url} target="_blank" rel="noreferrer" className={`miadi-press ${ROW_CLASS}`} title={`Open ${r.video.uploaded_title} on YouTube, in a new tab`} style={{ ...ROW, color: PALETTE.text, marginTop: 8, textDecoration: "none" }}>
         <Film aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>on YouTube</span>
+        <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13, whiteSpace: "nowrap" }}>on YouTube</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.video.uploaded_title}</span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />

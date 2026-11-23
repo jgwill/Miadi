@@ -219,7 +219,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine, unchecked =
                     You emptied {emptied.map((f) => (f === "safe_title" ? "the safe title" : `the ${f}`)).join(" and ")}. An empty field keeps what was proposed; to drop a part, reject and say so.
                   </PlanLine>
                 )}
-                <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>The names with your changes become this screenwalk&apos;s names, and the change is {chronicle.committed}.</PlanLine>
+                <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>The names with your changes become this screenwalk&apos;s names. {written} The change is {chronicle.committed}.</PlanLine>
                 {evidence && <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>{evidence}</PlanLine>}
               </>
             )}
@@ -227,7 +227,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine, unchecked =
               <>
                 <PlanLine icon={<CircleSlash aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>Round {round} closes as rejected and stays in the history of this registration.</PlanLine>
                 <PlanLine icon={<RotateCcw aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>The names go back to be proposed again, as round {round + 1} of the same registration. Your words or your recording tell the next proposal what to change.</PlanLine>
-                <PlanLine icon={<FileClock aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Round {round + 1} appears on this page, and the list shows this registration under &quot;Rejected, waiting for a new proposal&quot; until it is proposed. Nobody is told automatically yet: the agent who proposes (Iggy) finds it in that list.</PlanLine>
+                <PlanLine icon={<FileClock aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>{test ? <>Round {round + 1} appears on this page. On the list this test record stays under &quot;Test records of the entry door, not walks&quot;, marked rejected.</> : <>Round {round + 1} appears on this page, and the list shows this registration under &quot;Rejected, waiting for a new proposal&quot; until it is proposed. Nobody is told automatically yet: the agent who proposes (Iggy) finds it in that list.</>}</PlanLine>
                 {!ready && !pending && <PlanLine icon={<Keyboard aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Write what to change below, or record it, and the confirm opens.</PlanLine>}
               </>
             )}
