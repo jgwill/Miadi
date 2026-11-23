@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowUpRight, ChevronRight, Clapperboard, Ear, Inbox, List, Megaphone, RotateCcw, Search } from "lucide-react"
+import { ArrowUpRight, ChevronRight, Clapperboard, Ear, FilePlus2, FlaskConical, Inbox, List, Megaphone, RotateCcw, Search } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
@@ -62,9 +62,13 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
     .map((found) => registrationSummary(found, rightsFor(rights, found.episodeFolder)))
     .filter((r) => r.rights.steward || r.rights.reviewer)
   const words = q.toLowerCase()
-  const matching = all.filter((r) => !words || [r.screenwalk, r.current.safe_title, r.current.title, r.video.uploaded_title, r.episode].some((x) => x?.toLowerCase().includes(words)))
+  const found = all.filter((r) => !words || [r.screenwalk, r.current.safe_title, r.current.title, r.video.uploaded_title, r.episode].some((x) => x?.toLowerCase().includes(words)))
+  // Test records of the entry door are not walks: they are counted apart and listed last, under their own heading.
+  const matching = found.filter((r) => !r.test)
+  const tests = found.filter((r) => r.test)
   const rows = matching.filter((r) => !status || r.status === status)
-  const groups = ORDER.map((s) => ({ status: s, rows: rows.filter((r) => r.status === s) })).filter((g) => g.rows.length)
+  const groups: { status: RegistrationStatus | null; rows: typeof rows }[] = ORDER.map((s) => ({ status: s, rows: rows.filter((r) => r.status === s) })).filter((g) => g.rows.length)
+  if (tests.length && !status) groups.push({ status: null, rows: tests })
   const href = (s: RegistrationStatus | null) => {
     const params = [s ? `status=${s}` : "", q ? `q=${encodeURIComponent(q)}` : ""].filter(Boolean).join("&")
     return `/screenwalks${params ? `?${params}` : ""}`
@@ -100,11 +104,21 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
       <p style={{ ...BODY, fontSize: 13, margin: 0 }}>Approving writes the safe title and the title to the screenwalk&apos;s record in its episode. Nothing here writes to YouTube.</p>
       </details>
 
+      {rights.steward && rights.person && (
+        <Link href="/screenwalks/new" className={`miadi-press ${ROW_CLASS}`} style={{ ...ROW, color: PALETTE.text, margin: "0 0 8px", textDecoration: "none" }}>
+          <FilePlus2 aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+          <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>entry</span>
+          <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0 }}>Register a screenwalk</span>
+          <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
+            <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
+          </span>
+        </Link>
+      )}
       <Link href="/screenwalks/names" className={`miadi-press ${ROW_CLASS}`} style={{ ...ROW, color: PALETTE.text, margin: "0 0 12px", textDecoration: "none" }}>
         <Ear aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
         <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>names as heard</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0 }}>
-          {all.reduce((n, r) => n + r.detail.names.unsettled, 0)} not settled, across every registration
+          {all.filter((r) => !r.test).reduce((n, r) => n + r.detail.names.unsettled, 0)} not settled, across the registrations of walks
         </span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
@@ -142,7 +156,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
       </nav>
       {status ? <p style={{ ...BODY, fontSize: 13, margin: "0 0 18px" }}>{`${REGISTRATION_STATUS_LABEL[status]}: ${STATE_MEANS[status]}.`}</p> : <div style={{ height: 12 }} />}
 
-      {!rows.length && (
+      {!groups.length && (
         <p style={{ ...BODY, alignItems: "center", display: "flex", gap: 8 }}>
           <Inbox aria-hidden size={16} strokeWidth={1.9} style={ICON} />
           {all.length
@@ -154,8 +168,10 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
       )}
 
       {groups.map((g, i) => (
-        <section key={g.status} style={i === 0 ? undefined : SECTION} aria-label={REGISTRATION_STATUS_LABEL[g.status]}>
-          <SectionTitle icon={<StatusGlyph status={g.status} size={14} words={false} />}>{REGISTRATION_STATUS_LABEL[g.status]}</SectionTitle>
+        <section key={g.status ?? "tests"} style={i === 0 ? undefined : SECTION} aria-label={g.status ? REGISTRATION_STATUS_LABEL[g.status] : "Test records"}>
+          <SectionTitle icon={g.status ? <StatusGlyph status={g.status} size={14} words={false} /> : <FlaskConical aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>
+            {g.status ? REGISTRATION_STATUS_LABEL[g.status] : "Test records of the entry door, not walks"}
+          </SectionTitle>
           {/* minmax(0, 1fr): a grid track never grows to a long title, so the row stays on a phone's screen. */}
           <ul style={{ display: "grid", gap: 8, gridTemplateColumns: "minmax(0, 1fr)", listStyle: "none", margin: 0, padding: 0 }}>
             {g.rows.map((r) => {
@@ -183,8 +199,15 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                         {names}
                       </span>
                     )}
+                    {r.test && (
+                      <span style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6, minWidth: 0 }}>
+                        <FlaskConical aria-hidden size={14} strokeWidth={1.9} style={ICON} />
+                        A test record of the entry door, not a walk. Its names: {REGISTRATION_STATUS_LABEL[r.status]}.
+                      </span>
+                    )}
                     {(r.coverage || r.detail.notices > 0 || r.detail.resupply.open > 0) && (
                       <span style={{ alignItems: "center", display: "flex", flexWrap: "wrap", fontSize: 13, gap: 12, minWidth: 0 }}>
+
                         {r.coverage && <CoverageGlyph level={r.coverage} short />}
                         {r.detail.notices > 0 && (
                           <span title="Notices to read first, above its lists" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", gap: 4 }}>

@@ -15,6 +15,8 @@ import {
   FileText,
   Film,
   Flag,
+  FlaskConical,
+  FileDiff,
   Repeat2,
   HelpCircle,
   History,
@@ -39,7 +41,7 @@ import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { findRegistration, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
+import { findRegistration, landingMode, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
 import {
   BLUE_STEPS,
   PURPOSE_LABEL,
@@ -81,6 +83,7 @@ import {
 } from "../components"
 import { CopyAddress, DecisionPanel, ProposeAgain } from "./act"
 import { CopyText, RouteSegment, SeekButton, TranscriptForm, VerifyItem, VideoPlayer } from "./media"
+import { LandingProvider } from "./landing"
 import { AlsoAt, itemAnchor, Moments, NamesAsHeard, PromptStateGlyph, ReadFirst, Readings, Relations, RoutingGlyph, SegmentFields, Topics } from "./nonlinear"
 
 export const metadata: Metadata = { title: pageTitle("Screenwalk registration") }
@@ -146,7 +149,10 @@ function Fact({ label, children, title }: { label: string; children: ReactNode; 
   )
 }
 
-function Names({ names, changed, uploadedTitle }: { names: NamesProposal; changed?: NamesProposal; uploadedTitle: string }) {
+/** Where each name goes for a test record of the entry door: nowhere outside this registration. */
+const TEST_GOES = "A test record: approving writes no screenwalk record to the episode, the name stays in this registration."
+
+function Names({ names, changed, uploadedTitle, test = false }: { names: NamesProposal; changed?: NamesProposal; uploadedTitle: string; test?: boolean }) {
   return (
     <dl style={{ display: "grid", gap: 12, margin: 0 }}>
       {(["safe_title", "title", "description"] as const).map((f) => {
@@ -160,7 +166,7 @@ function Names({ names, changed, uploadedTitle }: { names: NamesProposal; change
             <dd style={{ color: value ? PALETTE.text : PALETTE.faint, fontFamily: f === "safe_title" ? FONT_MONO : undefined, fontSize: f === "safe_title" ? 13 : 14, lineHeight: 1.55, margin: "2px 0 0", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
               {value ?? (f === "title" ? `None proposed. Approving as it is keeps the title the video was uploaded with, ${uploadedTitle}; give one with Approve with changes.` : "None proposed.")}
             </dd>
-            <dd style={{ color: PALETTE.faint, fontSize: 12, lineHeight: 1.45, margin: "2px 0 0" }}>{FIELD_GOES[f]}</dd>
+            <dd style={{ color: PALETTE.faint, fontSize: 12, lineHeight: 1.45, margin: "2px 0 0" }}>{test && f !== "description" ? TEST_GOES : FIELD_GOES[f]}</dd>
           </div>
         )
       })}
@@ -253,8 +259,16 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
   const verify = (part: "segments" | "aspects" | "sources" | "questions", index: number, what: string, verified: boolean) =>
     checker && !verified ? <VerifyItem id={r.screenwalk} revision={r.revision} target={{ part, index }} what={what} transcriptStored={transcriptStored} /> : null
 
+  const landing = landingMode()
   return (
     <RegistryShell>
+      <LandingProvider mode={landing}>
+      {landing !== "push" && (
+        <p role="note" style={{ ...BODY, alignItems: "flex-start", display: "flex", fontSize: 14, gap: 6, margin: "0 0 10px" }}>
+          <Info aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 2 }} />
+          {landing === "off" ? "This server does not land registry writes: what is done on this page is written here and not committed to the chronicle." : "This server commits registry writes without pushing them."}
+        </p>
+      )}
       <style>{"details[open] > summary.screenwalk-summary > svg:first-child { transform: rotate(90deg); } summary.screenwalk-summary::-webkit-details-marker { display: none; }"}</style>
       <p style={{ margin: "0 0 12px" }}>
         <Link href="/screenwalks" className="miadi-press" aria-label="Back to every screenwalk" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 34, textDecoration: "none" }}>
@@ -274,11 +288,17 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           {shortName(r.registered.by.name)} on {day(r.registered.at)}
         </Fact>
       </p>
+      {r.test && (
+        <p role="note" style={{ ...BODY, alignItems: "center", display: "flex", fontSize: 14, gap: 6, margin: "0 0 10px" }}>
+          <FlaskConical aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+          A test record of the registry&apos;s entry door, not a walk. The door removes it when the test is done.
+        </p>
+      )}
       <ReadFirst record={r} />
 
       <Link href={episodeHref(found.episodeNumber ?? null, found.episodeFolder)} className={`miadi-press ${ROW_CLASS}`} title={found.episodeFolder} style={{ ...ROW, color: PALETTE.text, marginBottom: 8, textDecoration: "none" }}>
         <Library aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>kept by episode</span>
+        <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13, whiteSpace: "nowrap" }}>kept by episode</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{episodeAddress(found.episodeNumber, found.episodeFolder)}</span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
@@ -287,7 +307,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
       <Relations record={r} inward={inward} />
       <a href={r.video.url} target="_blank" rel="noreferrer" className={`miadi-press ${ROW_CLASS}`} title={`Open ${r.video.uploaded_title} on YouTube, in a new tab`} style={{ ...ROW, color: PALETTE.text, marginTop: 8, textDecoration: "none" }}>
         <Film aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-        <span style={{ color: PALETTE.textDim, fontSize: 13 }}>on YouTube</span>
+        <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13, whiteSpace: "nowrap" }}>on YouTube</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.video.uploaded_title}</span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
@@ -314,7 +334,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           A screenwalk has three names. The safe title names its file and its records, the title is what viewers read on YouTube, and the description is what they read under the video. This page writes nothing to YouTube: putting approved names on the video is a separate step, done in YouTube Studio.
         </Explain>
         <div style={CARD}>
-          <Names names={shown} changed={changed} uploadedTitle={r.video.uploaded_title} />
+          <Names names={shown} changed={changed} uploadedTitle={r.video.uploaded_title} test={!!r.test} />
           {open && (
             <p style={{ ...BODY, color: PALETTE.faint, fontSize: 13, marginTop: 10 }}>
               Proposed by {shortName(open.by.name)} on {day(open.at)}. {open.submitted ? "It waits for a person's decision." : "It is still being written and is not yet submitted for review."}
@@ -322,7 +342,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           )}
         </div>
         {rights.reviewer && open?.submitted && (
-          <DecisionPanel id={r.screenwalk} revision={r.revision} round={open.round} proposal={open.proposal} mine={mine.map((t) => ({ id: t.id, kind: t.kind, at: t.at }))} unchecked={unchecked} transcript={transcriptStored} />
+          <DecisionPanel id={r.screenwalk} revision={r.revision} round={open.round} proposal={open.proposal} mine={mine.map((t) => ({ id: t.id, kind: t.kind, at: t.at }))} unchecked={unchecked} transcript={transcriptStored} test={!!r.test} />
         )}
         {rights.steward && !open && <ProposeAgain id={r.screenwalk} revision={r.revision} last={last?.proposal ?? {}} rejected={last?.state === "rejected"} />}
         {!rights.reviewer && open?.submitted && (
@@ -338,6 +358,28 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
               <TestimonyPlayer key={t.id} id={r.screenwalk} t={t} />
             ))}
           </ul>
+        </section>
+      )}
+
+      {(r.amendments?.length ?? 0) > 0 && (
+        <section style={SECTION} aria-label="Amendments">
+          <SectionTitle icon={<FileDiff aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Amended through the entry door</SectionTitle>
+          <Explain>Each amendment replaced parts of this record, each whole, and said why. What a person did on the record was kept as it stood.</Explain>
+          <ol style={{ ...LIST, gap: 6 }}>
+            {[...r.amendments!].reverse().map((a, i) => (
+              <li key={i} style={{ ...CARD, display: "grid", gap: 4, minWidth: 0, padding: "8px 12px" }}>
+                <span className="miadi-facts" style={FACTS}>
+                  <Fact label="revision">{a.revision}</Fact>
+                  <Fact label="by" title={a.by}>
+                    {shortName(a.by)}
+                  </Fact>
+                  <Fact label="on">{day(a.at)}</Fact>
+                  <Fact label="replaced">{a.parts.join(", ")}</Fact>
+                </span>
+                <span style={{ ...BODY, fontSize: 13, overflowWrap: "anywhere" }}>{a.note}</span>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 
@@ -842,6 +884,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           <p style={BODY}>No part of this video is chosen yet.</p>
         )}
       </section>
+      </LandingProvider>
     </RegistryShell>
   )
 }

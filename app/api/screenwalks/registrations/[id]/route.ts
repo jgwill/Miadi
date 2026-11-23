@@ -45,8 +45,11 @@ import {
   landRegistration,
   registrationErrorResponse,
   registrationSummary,
+  registrationAddresses,
   registryRights,
+  removeTestRegistration,
   saveRegistration,
+  stewardGate,
   storeTranscriptText,
   syncScreenwalkRecord,
 } from "@/lib/screenwalk-registry"
@@ -80,6 +83,8 @@ import {
   setSegmentFields,
   settleHeardName,
   withdrawNotice,
+  amendRegistration,
+  removalProblems,
   type MigrationPlan,
   type ScreenwalkRegistration,
 } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
@@ -356,4 +361,56 @@ export async function POST(request: Request, { params }: Context) {
   } catch (error) {
     return registrationErrorResponse(error)
   }
+}
+
+/** Control fields of an amendment; every other key is a part it replaces. */
+const AMEND_CONTROL = new Set(["expected_revision", "note", "agent", "dry_run"])
+
+/**
+ * The entry door's amend operation: replace parts of a registration, each whole, under the same validation as an
+ * entry. Names the revision read and says why (`note`). A person's acts on the record are kept exactly. One
+ * revision, logged in the record's `amendments`. `dry_run: true` writes nothing and answers with the result.
+ */
+export async function PATCH(request: Request, { params }: Context) {
+  const gate = await stewardGate(request)
+  if (gate.response) return gate.response
+  const found = findRegistration((await params).id)
+  if (!found) return noStore({ error: "not_found", message: "No screenwalk registration answers to that id. Create it with POST /api/screenwalks/registrations." }, 404)
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+  if (!body || typeof body !== "object" || Array.isArray(body)) return noStore({ error: "invalid", message: "The body is one JSON object: expected_revision, note, and the parts to replace.", problems: [{ path: "(the body)", problem: "must be a JSON object" }] }, 400)
+  const expected = Number(body.expected_revision)
+  if (!Number.isInteger(expected) || expected < 1) return noStore({ error: "invalid", message: "Name the revision you read: expected_revision.", problems: [{ path: "expected_revision", problem: `is required: the record is at revision ${found.record.revision}` }] }, 400)
+  const parts = Object.fromEntries(Object.entries(body).filter(([k]) => !AMEND_CONTROL.has(k)))
+  const by = actorOf(gate.identity, body.agent)
+  try {
+    const next = amendRegistration(found.record, { parts, note: typeof body.note === "string" ? body.note : "", by: by.name, at: new Date().toISOString(), expectedRevision: expected })
+    const where = registrationAddresses(request, next.screenwalk)
+    if (body.dry_run === true) return noStore({ dry_run: true, written: false, revision: next.revision, ...where, registration: next, brief: registrationBrief(next) })
+    const file = saveRegistration(found.episodeDir, next, expected)
+    const synced = next.test ? null : syncScreenwalkRecord(found, next)
+    const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name} (${Object.keys(parts).join(", ")})`)
+    return noStore({ amended: true, id: next.screenwalk, reference: next.reference, revision: next.revision, parts: Object.keys(parts), ...where, landing, registration: next })
+  } catch (error) {
+    return registrationErrorResponse(error)
+  }
+}
+
+/**
+ * The entry door's remove operation, for a test record only: named by its reference (`confirm`) at the revision read
+ * (`expected_revision`), in the query or the body. The registration of a real walk is never removed through the door.
+ */
+export async function DELETE(request: Request, { params }: Context) {
+  const gate = await stewardGate(request)
+  if (gate.response) return gate.response
+  const found = findRegistration((await params).id)
+  if (!found) return noStore({ error: "not_found", message: "No screenwalk registration answers to that id." }, 404)
+  const query = new URL(request.url).searchParams
+  const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>
+  const expected = Number(body.expected_revision ?? query.get("expected_revision"))
+  const confirm = String(body.confirm ?? query.get("confirm") ?? "")
+  const problems = removalProblems(found.record, { expectedRevision: Number.isInteger(expected) ? expected : undefined, confirm })
+  if (problems.length) return noStore({ error: found.record.test ? "invalid" : "forbidden", message: `Not removed: ${problems.map((p) => `${p.path} ${p.problem}`).join("; ")}.`, problems }, found.record.test ? 400 : 403)
+  const by = actorOf(gate.identity, body.agent)
+  const landing = await removeTestRegistration(found, `screenwalk ${found.record.screenwalk}: test record removed through the entry door by ${by.name}`)
+  return noStore({ removed: true, id: found.record.screenwalk, reference: found.record.reference, revision: found.record.revision, landing })
 }

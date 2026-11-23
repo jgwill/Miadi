@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Check, CirclePause, ClipboardCheck, Copy, FileText, LoaderCircle, MonitorPlay, NotebookPen, SpellCheck, TriangleAlert, X } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
+import { useChronicleWords } from "./landing"
 
 const ICON = { flex: "0 0 auto" } as const
 const SOUTH_INK = "var(--mw-south-ink, #ff7b72)"
@@ -141,6 +142,7 @@ export function SeekButton({ at, end }: { at: string; end?: string }) {
 export type VerifyTarget = { part: "segments" | "aspects" | "sources" | "questions"; index: number } | { part: "purpose"; list: string; segment: string }
 
 export function VerifyItem({ id, revision, target, what, transcriptStored }: { id: string; revision: number; target: VerifyTarget; what: string; transcriptStored: boolean }) {
+  const chronicle = useChronicleWords()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   // Empty until the person says what they checked: a default would record a check nobody made (critic U3).
@@ -172,7 +174,7 @@ export function VerifyItem({ id, revision, target, what, transcriptStored }: { i
       {open && (
         <span style={{ ...UNFOLD, flexBasis: "100%", gridColumn: "1 / -1" }}>
           <span style={{ color: PALETTE.text, fontSize: 14 }}>
-            You checked “{what}” and it holds. It is marked verified under your name, with what you checked it against, and the change is committed to the chronicle.
+            You checked “{what}” and it holds. It is marked verified under your name, with what you checked it against, and the change is {chronicle.committed}.
           </span>
           <label style={LABEL}>
             Checked against
@@ -198,6 +200,7 @@ export function VerifyItem({ id, revision, target, what, transcriptStored }: { i
 
 /** Store the video's transcript by pasting it, saying where it comes from. */
 export function TranscriptForm({ id, revision }: { id: string; revision: number }) {
+  const chronicle = useChronicleWords()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState("")
@@ -223,7 +226,7 @@ export function TranscriptForm({ id, revision }: { id: string; revision: number 
       {open && (
         <div style={UNFOLD}>
           <p style={{ color: PALETTE.text, fontSize: 14, lineHeight: 1.5, margin: 0 }}>
-            Paste the video&apos;s transcript: its YouTube captions, a model&apos;s transcription, or what you typed. It is kept in the episode beside this registration, under your name, and committed to the chronicle. Each item below can then be checked against it.
+            Paste the video&apos;s transcript: its YouTube captions, a model&apos;s transcription, or what you typed. It is kept in the episode beside this registration, under your name, and {chronicle.committed}. Each item below can then be checked against it.
           </p>
           <label style={LABEL}>
             Transcript
@@ -284,6 +287,7 @@ const ROUTES: { kind: string; label: string; hint: string }[] = [
 
 /** Record where one segment was sent: delegated, opened in a circle, set as a follow-up, cited by a review or other work. */
 export function RouteSegment({ id, revision, list, segment, what, moment }: { id: string; revision: number; list: string; segment: string; what: string; moment: string }) {
+  const chronicle = useChronicleWords()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState("delegated")
@@ -320,11 +324,11 @@ export function RouteSegment({ id, revision, list, segment, what, moment }: { id
         <span style={{ ...UNFOLD, flexBasis: "100%" }}>
           {kind === "hold" ? (
             <span style={{ color: PALETTE.text, fontSize: 14 }}>
-              “{what}” is held: it is not routed now, on purpose, and stops waiting for a routing decision. This is recorded under your name and committed to the chronicle. Routing it later replaces the hold.
+              “{what}” is held: it is not routed now, on purpose, and stops waiting for a routing decision. This is recorded under your name and {chronicle.committed}. Routing it later replaces the hold.
             </span>
           ) : (
             <span style={{ color: PALETTE.text, fontSize: 14 }}>
-              “{what}” is sent on its own, as the moment <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{moment}</span>. This records where it went, under your name, and commits it to the chronicle. It does not start anything: delegate, open the circle or file the follow-up first, then record it here.
+              “{what}” is sent on its own, as the moment <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{moment}</span>. This records where it went, under your name, and {chronicle.commits}. It does not start anything: delegate, open the circle or file the follow-up first, then record it here.
             </span>
           )}
           <label style={LABEL}>
@@ -370,6 +374,7 @@ export function RouteSegment({ id, revision, list, segment, what, moment }: { id
  * recorded under their name with the name settled (version 2, names as heard).
  */
 export function SettleName({ id, revision, name, heard, likely }: { id: string; revision: number; name: string; heard: string; likely?: string }) {
+  const chronicle = useChronicleWords()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<"confirmed" | "corrected" | "as-heard">(likely ? "confirmed" : "corrected")
@@ -408,7 +413,7 @@ export function SettleName({ id, revision, name, heard, likely }: { id: string; 
       </button>
       {open && (
         <span style={{ ...UNFOLD, flexBasis: "100%", gridColumn: "1 / -1" }}>
-          <span style={{ color: PALETTE.text, fontSize: 14 }}>Which name is right where the questioning heard “{heard}”? It is recorded under your name and committed to the chronicle.</span>
+          <span style={{ color: PALETTE.text, fontSize: 14 }}>Which name is right where the questioning heard “{heard}”? It is recorded under your name and {chronicle.committed}.</span>
           {choice("confirmed", likely ? `The likely name, ${likely}` : "No likely name was read", !likely)}
           {choice("as-heard", `The name as heard, ${heard}`)}
           {choice("corrected", "Another name")}

@@ -19,9 +19,9 @@ import fs from "node:fs"
 import path from "node:path"
 import { NextResponse } from "next/server"
 import { circleFromNode, membersOf } from "@medicine-wheel/community-identity"
-import { chronicleGitRoot, landPaths, preflightChronicle, withChronicleLock } from "@miadi/inquiry-weave"
+import { chronicleGitRoot, landPaths, observeGit, preflightChronicle, pushMain, withChronicleLock } from "@miadi/inquiry-weave"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
-import { may, type Identity } from "@/lib/identity"
+import { identityFromToken, may, presentedIdentityToken, type Identity } from "@/lib/identity"
 import { wheel } from "@/lib/wheel"
 import {
   RegistrationError,
@@ -151,6 +151,8 @@ export function saveRegistration(episodeDir: string, record: ScreenwalkRegistrat
  * approved them. Every other key of an existing record is kept as written. Returns the file when it changed.
  */
 export function syncScreenwalkRecord(found: Pick<FoundRegistration, "episodeDir" | "episodeFolder">, record: ScreenwalkRegistration): string | null {
+  // A test record leaves no screenwalk record in its episode, whatever act runs on it: its removal leaves nothing.
+  if (record.test) return null
   const file = path.join(screenwalkDir(found.episodeDir, record.screenwalk), "screenwalk.json")
   let before: string | null = null
   let current: Record<string, unknown> | null = null
@@ -352,6 +354,8 @@ export function registrationSummary(found: FoundRegistration, rights: RegistryRi
     transcript: r.knowledge.transcript.state,
     schema: r.schema,
     migrated: !!r.schema_history?.length,
+    test: r.test === true,
+    amendments: r.amendments?.length ?? 0,
     coverage: r.coverage?.level ?? null,
     detail: registrationCounts(r),
     counts: {
@@ -405,7 +409,98 @@ export function actorOf(identity: Identity, agent?: unknown): RegistrationActor 
 export function registrationErrorResponse(error: unknown) {
   const headers = { "cache-control": "no-store" }
   if (error instanceof RegistrationError) {
-    return NextResponse.json({ error: error.code, message: error.message }, { status: error.code === "conflict" || error.code === "not_open" ? 409 : 400, headers })
+    return NextResponse.json(
+      { error: error.code, message: error.message, ...(error.problems ? { problems: error.problems } : {}) },
+      { status: error.code === "conflict" || error.code === "not_open" ? 409 : 400, headers },
+    )
   }
   return NextResponse.json({ error: "failed", message: error instanceof Error ? error.message : String(error) }, { status: 500, headers })
+}
+
+// ── the entry door's guard, addresses and removal ────────────────────────────────────────────────────────────────
+
+const NO_STORE = { "cache-control": "no-store" }
+
+/**
+ * The entry door's guard (Guillaume's brief of 2026-11-22 evening, D2): a token, valid, whose person holds
+ * `screenwalk_steward`, or the factory's writer token. Each refusal names what is missing. A token from the sign-in
+ * cookie writes from the page only, so another site cannot write with a visitor's cookie; a script sends its token
+ * in a header.
+ */
+export async function stewardGate(request: Request): Promise<{ identity: Identity; global: Awaited<ReturnType<typeof globalRights>>; response?: undefined } | { response: NextResponse }> {
+  const token = presentedIdentityToken(request)
+  const needs = { permission: STEWARD, label: "Steward screenwalk registrations" }
+  if (!token) {
+    return { response: NextResponse.json({ error: "no_token", needs, message: "No token. Send a Miadi token as Authorization: Bearer <token> or in x-miadi-token, or sign in on the page; its person must hold screenwalk_steward (Steward screenwalk registrations)." }, { status: 401, headers: NO_STORE }) }
+  }
+  const identity = await identityFromToken(token).catch(() => null)
+  if (!identity) {
+    return { response: NextResponse.json({ error: "invalid_token", needs, message: "The token is not valid: it is unknown, revoked, or its person left the wheel. Make a token at /me." }, { status: 401, headers: NO_STORE }) }
+  }
+  const fromHeader = !!(request.headers.get("authorization") || request.headers.get("x-miadi-token"))
+  if (!fromHeader) {
+    const origin = request.headers.get("origin")
+    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host")
+    let sameHost = false
+    try {
+      sameHost = !!origin && !!host && new URL(origin).host === host
+    } catch {}
+    if (!sameHost) return { response: NextResponse.json({ error: "forbidden", needs, message: "A sign-in cookie writes from the page only. A script sends its token as Authorization: Bearer <token> or in x-miadi-token." }, { status: 403, headers: NO_STORE }) }
+  }
+  const global = await globalRights(identity)
+  if (!global.steward) {
+    return { response: NextResponse.json({ error: "forbidden", missing: STEWARD, needs, message: `${identity.person.name} does not hold screenwalk_steward (Steward screenwalk registrations). An admin gives it on /admin.` }, { status: 403, headers: NO_STORE }) }
+  }
+  return { identity, global }
+}
+
+/** Where a registration is read: its page, its brief (the read door), its record, on the public front when one is named. */
+export function registrationAddresses(request: Request, id: string) {
+  const forwarded = request.headers.get("x-forwarded-host")
+  const base = (process.env.MIADI_PUBLIC_URL || (forwarded ? `https://${forwarded}` : new URL(request.url).origin)).replace(/\/$/, "")
+  const enc = encodeURIComponent(id)
+  return {
+    page_url: `${base}/screenwalks/${enc}`,
+    brief_url: `${base}/api/screenwalks/registrations/${enc}?format=brief`,
+    record_url: `${base}/api/screenwalks/registrations/${enc}`,
+  }
+}
+
+/**
+ * Remove a test record and everything kept with it (its folder, `captures/screenwalk-<id>/`: the registration, any
+ * stored transcript), and land the removal: committed and pushed. A test record never has a screenwalk record in the
+ * episode (`syncScreenwalkRecord`), so its removal leaves the episode as it was.
+ */
+export async function removeTestRegistration(found: FoundRegistration, subject: string): Promise<Landing> {
+  if (!found.record.test) return { state: "owed", observed: "not a test record: nothing removed" }
+  const dir = path.dirname(found.file)
+  fs.rmSync(dir, { recursive: true, force: true })
+  const mode = (process.env.MIADI_SCREENWALK_LANDING || "push").trim().toLowerCase()
+  if (mode === "off") return { state: "written", observed: "MIADI_SCREENWALK_LANDING=off: removed, not committed" }
+  try {
+    const gitRoot = await chronicleGitRoot(chronicleRoot())
+    return await withChronicleLock(gitRoot, async () => {
+      const preflight = await preflightChronicle(gitRoot)
+      if (!preflight.ok) return { state: "owed", observed: preflight.message ?? "the chronicle checkout is not ready" } as Landing
+      const rel = path.relative(gitRoot, dir)
+      const tracked = await observeGit(gitRoot, ["ls-files", "--", rel])
+      if (!tracked.ok || !tracked.out.trim()) return { state: "written", observed: "nothing of it was ever committed: nothing to land" } as Landing
+      const removed = await observeGit(gitRoot, ["rm", "-r", "--quiet", "--cached", "--ignore-unmatch", "--", rel])
+      if (!removed.ok) return { state: "owed", observed: `git rm: ${removed.out}` } as Landing
+      const committed = await observeGit(gitRoot, ["commit", "--quiet", "-m", subject, "-m", "A test record of the screenwalk registry's entry door, removed through the door (jgwill/Miadi#1016).", "--", rel])
+      if (!committed.ok) return { state: "owed", observed: `git commit: ${committed.out}` } as Landing
+      const sha = await observeGit(gitRoot, ["rev-parse", "--short", "HEAD"])
+      if (mode === "commit") return { state: "committed", ...(sha.ok ? { sha: sha.out } : {}) } as Landing
+      const push = await pushMain(gitRoot)
+      return push.state === "pushed" ? ({ state: "landed", ...(sha.ok ? { sha: sha.out } : {}) } as Landing) : ({ state: "owed", observed: push.observed } as Landing)
+    })
+  } catch (error) {
+    return { state: "owed", observed: (error as Error).message }
+  }
+}
+
+/** How this server lands a registry write in the chronicle: pushed (the default), committed only, or written only. */
+export function landingMode(): "push" | "commit" | "off" {
+  const mode = (process.env.MIADI_SCREENWALK_LANDING || "push").trim().toLowerCase()
+  return mode === "off" ? "off" : mode === "commit" ? "commit" : "push"
 }

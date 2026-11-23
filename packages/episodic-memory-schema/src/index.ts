@@ -240,6 +240,13 @@ export {
   standingNotices,
   registrationCounts,
   nameMatches,
+  ENTRY_SPEC,
+  AMEND_PARTS,
+  entryProblems,
+  createFromEntry,
+  amendRegistration,
+  removalProblems,
+  entryDescription,
 } from "./screenwalk-registration.js"
 export type {
   RegistrationStatus,
@@ -297,6 +304,12 @@ export type {
   MigrationPlan,
   Moment,
   MomentEntry,
+  EntryProblem,
+  EntryField,
+  AmendPart,
+  AmendInput,
+  CreateEntryInput,
+  RegistrationAmendment,
 } from "./screenwalk-registration.js"
 
 /**
