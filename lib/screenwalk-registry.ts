@@ -151,6 +151,8 @@ export function saveRegistration(episodeDir: string, record: ScreenwalkRegistrat
  * approved them. Every other key of an existing record is kept as written. Returns the file when it changed.
  */
 export function syncScreenwalkRecord(found: Pick<FoundRegistration, "episodeDir" | "episodeFolder">, record: ScreenwalkRegistration): string | null {
+  // A test record leaves no screenwalk record in its episode, whatever act runs on it: its removal leaves nothing.
+  if (record.test) return null
   const file = path.join(screenwalkDir(found.episodeDir, record.screenwalk), "screenwalk.json")
   let before: string | null = null
   let current: Record<string, unknown> | null = null
@@ -464,13 +466,15 @@ export function registrationAddresses(request: Request, id: string) {
   }
 }
 
-/** Remove a test record's file and its folder when nothing else is in it, and land the removal: committed and pushed. */
+/**
+ * Remove a test record and everything kept with it (its folder, `captures/screenwalk-<id>/`: the registration, any
+ * stored transcript), and land the removal: committed and pushed. A test record never has a screenwalk record in the
+ * episode (`syncScreenwalkRecord`), so its removal leaves the episode as it was.
+ */
 export async function removeTestRegistration(found: FoundRegistration, subject: string): Promise<Landing> {
+  if (!found.record.test) return { state: "owed", observed: "not a test record: nothing removed" }
   const dir = path.dirname(found.file)
-  fs.rmSync(found.file)
-  try {
-    if (!fs.readdirSync(dir).length) fs.rmdirSync(dir)
-  } catch {}
+  fs.rmSync(dir, { recursive: true, force: true })
   const mode = (process.env.MIADI_SCREENWALK_LANDING || "push").trim().toLowerCase()
   if (mode === "off") return { state: "written", observed: "MIADI_SCREENWALK_LANDING=off: removed, not committed" }
   try {
@@ -478,10 +482,10 @@ export async function removeTestRegistration(found: FoundRegistration, subject: 
     return await withChronicleLock(gitRoot, async () => {
       const preflight = await preflightChronicle(gitRoot)
       if (!preflight.ok) return { state: "owed", observed: preflight.message ?? "the chronicle checkout is not ready" } as Landing
-      const rel = path.relative(gitRoot, found.file)
-      const tracked = await observeGit(gitRoot, ["ls-files", "--error-unmatch", "--", rel])
-      if (!tracked.ok) return { state: "written", observed: "the file was never committed: nothing to land" } as Landing
-      const removed = await observeGit(gitRoot, ["rm", "--quiet", "--cached", "--ignore-unmatch", "--", rel])
+      const rel = path.relative(gitRoot, dir)
+      const tracked = await observeGit(gitRoot, ["ls-files", "--", rel])
+      if (!tracked.ok || !tracked.out.trim()) return { state: "written", observed: "nothing of it was ever committed: nothing to land" } as Landing
+      const removed = await observeGit(gitRoot, ["rm", "-r", "--quiet", "--cached", "--ignore-unmatch", "--", rel])
       if (!removed.ok) return { state: "owed", observed: `git rm: ${removed.out}` } as Landing
       const committed = await observeGit(gitRoot, ["commit", "--quiet", "-m", subject, "-m", "A test record of the screenwalk registry's entry door, removed through the door (jgwill/Miadi#1016).", "--", rel])
       if (!committed.ok) return { state: "owed", observed: `git commit: ${committed.out}` } as Landing
@@ -493,4 +497,10 @@ export async function removeTestRegistration(found: FoundRegistration, subject: 
   } catch (error) {
     return { state: "owed", observed: (error as Error).message }
   }
+}
+
+/** How this server lands a registry write in the chronicle: pushed (the default), committed only, or written only. */
+export function landingMode(): "push" | "commit" | "off" {
+  const mode = (process.env.MIADI_SCREENWALK_LANDING || "push").trim().toLowerCase()
+  return mode === "off" ? "off" : mode === "commit" ? "commit" : "push"
 }

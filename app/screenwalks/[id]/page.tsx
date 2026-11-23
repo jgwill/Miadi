@@ -16,7 +16,7 @@ import {
   Film,
   Flag,
   FlaskConical,
-  PencilLine,
+  FileDiff,
   Repeat2,
   HelpCircle,
   History,
@@ -351,7 +351,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
 
       {(r.amendments?.length ?? 0) > 0 && (
         <section style={SECTION} aria-label="Amendments">
-          <SectionTitle icon={<PencilLine aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Amended through the entry door</SectionTitle>
+          <SectionTitle icon={<FileDiff aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Amended through the entry door</SectionTitle>
           <Explain>Each amendment replaced parts of this record, each whole, and said why. What a person did on the record was kept as it stood.</Explain>
           <ol style={{ ...LIST, gap: 6 }}>
             {[...r.amendments!].reverse().map((a, i) => (
