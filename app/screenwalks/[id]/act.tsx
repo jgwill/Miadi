@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Check, CircleSlash, Copy, FileClock, Keyboard, LoaderCircle, Mic, PenLine, RotateCcw, Send, Square, Tag, Trash2, TriangleAlert, Upload, Video, X } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
+import { useChronicleWords } from "./landing"
 
 type Names = { safe_title?: string; title?: string; description?: string }
 type Kept = { id: string; kind: "audio" | "video"; at: string }
@@ -106,8 +107,9 @@ const ACTS: { act: Act; label: string; Icon: typeof Check }[] = [
 
 /** Approve, approve with changes, or reject the open round. */
 export function DecisionPanel({ id, revision, round, proposal, mine, unchecked = 0, transcript = false, test = false }: { id: string; revision: number; round: number; proposal: Names; mine: Kept[]; unchecked?: number; transcript?: boolean; test?: boolean }) {
+  const chronicle = useChronicleWords()
   // Where approved names go: a walk's record in its episode; a test record of the entry door keeps them to itself.
-  const written = test ? "A test record keeps them in this registration only: nothing is written to the episode." : "The safe title and title are written to its record in the episode."
+  const written = test ? "A test record keeps them in this registration only: no screenwalk record is written to the episode." : "The safe title and title are written to its record in the episode."
   // What the names rest on, said in the plan of both approvals (critic U2): approving names checks nothing in the video.
   const evidence =
     unchecked > 0
@@ -202,7 +204,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine, unchecked =
             {open === "approve" && (
               <>
                 <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Round {round}&apos;s names become this screenwalk&apos;s names, as proposed. {written}</PlanLine>
-                <PlanLine icon={<FileClock aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Your name and the time are kept with the decision, and the change is committed to the chronicle.</PlanLine>
+                <PlanLine icon={<FileClock aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Your name and the time are kept with the decision, and the change is {chronicle.committed}.</PlanLine>
                 <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>There is no undo on this page. To change approved names later, a steward proposes them again as a new round, which waits for a decision like this one.</PlanLine>
                 {evidence && <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>{evidence}</PlanLine>}
               </>
@@ -217,7 +219,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine, unchecked =
                     You emptied {emptied.map((f) => (f === "safe_title" ? "the safe title" : `the ${f}`)).join(" and ")}. An empty field keeps what was proposed; to drop a part, reject and say so.
                   </PlanLine>
                 )}
-                <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>The names with your changes become this screenwalk&apos;s names, and the change is committed to the chronicle.</PlanLine>
+                <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>The names with your changes become this screenwalk&apos;s names, and the change is {chronicle.committed}.</PlanLine>
                 {evidence && <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>{evidence}</PlanLine>}
               </>
             )}
@@ -290,6 +292,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 /** Record oneself in audio or video about the open round, hear or see it back, then keep it or discard it. */
 export function TestimonyRecorder({ id, revision, round, inline = false, disabled = false, onKept, onPending }: { id: string; revision: number; round: number; inline?: boolean; disabled?: boolean; onKept?: (testimony: string) => void; onPending?: (pending: boolean) => void }) {
+  const chronicle = useChronicleWords()
   const router = useRouter()
   const [state, setState] = useState<"idle" | "recording" | "recorded">("idle")
   const [kind, setKind] = useState<"audio" | "video">("audio")
@@ -480,7 +483,7 @@ export function TestimonyRecorder({ id, revision, round, inline = false, disable
           {kind === "video" ? <video controls src={take.url} style={{ borderRadius: 8, maxHeight: 240, width: "100%" }} /> : <audio controls src={take.url} style={{ width: "100%" }} />}
           <ul style={{ display: "grid", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
             <PlanLine icon={<Upload aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>
-              Keeping it stores this {kind} recording ({clock(seconds)}, {take.blob.size < 1024 * 1024 ? `${Math.max(1, Math.round(take.blob.size / 1024))} KB` : `${(take.blob.size / 1024 / 1024).toFixed(1)} MB`}) in the episode with this registration, under your name, and commits it to the chronicle. People who may see this registration can play it.
+              Keeping it stores this {kind} recording ({clock(seconds)}, {take.blob.size < 1024 * 1024 ? `${Math.max(1, Math.round(take.blob.size / 1024))} KB` : `${(take.blob.size / 1024 / 1024).toFixed(1)} MB`}) in the episode with this registration, under your name, and {chronicle.commits}. People who may see this registration can play it.
             </PlanLine>
           </ul>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

@@ -144,7 +144,7 @@ export function EntryForm({ episode, landing }: { episode: string; landing: "pus
       try {
         const parsed = JSON.parse(json)
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { error: "The entry does not read as JSON: it is not one JSON object." }
-        return { entry: { ...parsed, ...(test ? { test: true } : {}) } }
+        return { entry: parsed }
       } catch (e) {
         return { error: `The entry does not read as JSON: ${(e as Error).message}` }
       }
@@ -291,6 +291,12 @@ export function EntryForm({ episode, landing }: { episode: string; landing: "pus
           </Field>
         </>
       )}
+      {whole ? (
+        <p style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 14, gap: 8, margin: 0, minHeight: 34 }}>
+          <FlaskConical aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+          {planTest ? "The entry says it is a test record (\"test\": true)." : "To make it a test record, give it \"test\": true."}
+        </p>
+      ) : (
       <label style={{ alignItems: "center", color: PALETTE.text, cursor: "pointer", display: "flex", fontSize: 14, gap: 8, minHeight: 34 }}>
         <input
           type="checkbox"
@@ -304,6 +310,7 @@ export function EntryForm({ episode, landing }: { episode: string; landing: "pus
         <FlaskConical aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
         A test record: shown as one, and the only kind the door removes
       </label>
+      )}
       {"error" in built && (!whole || json.trim()) ? <Warning>{built.error}</Warning> : null}
       <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <button type="button" className="miadi-press" disabled={!!busy || !current || created} onClick={() => run("check")} style={busy || !current || created ? off : button(false)}>

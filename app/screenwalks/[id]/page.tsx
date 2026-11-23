@@ -41,7 +41,7 @@ import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { findRegistration, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
+import { findRegistration, landingMode, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
 import {
   BLUE_STEPS,
   PURPOSE_LABEL,
@@ -83,6 +83,7 @@ import {
 } from "../components"
 import { CopyAddress, DecisionPanel, ProposeAgain } from "./act"
 import { CopyText, RouteSegment, SeekButton, TranscriptForm, VerifyItem, VideoPlayer } from "./media"
+import { LandingProvider } from "./landing"
 import { AlsoAt, itemAnchor, Moments, NamesAsHeard, PromptStateGlyph, ReadFirst, Readings, Relations, RoutingGlyph, SegmentFields, Topics } from "./nonlinear"
 
 export const metadata: Metadata = { title: pageTitle("Screenwalk registration") }
@@ -149,7 +150,7 @@ function Fact({ label, children, title }: { label: string; children: ReactNode; 
 }
 
 /** Where each name goes for a test record of the entry door: nowhere outside this registration. */
-const TEST_GOES = "A test record: approving writes nothing to the episode, the name stays in this registration."
+const TEST_GOES = "A test record: approving writes no screenwalk record to the episode, the name stays in this registration."
 
 function Names({ names, changed, uploadedTitle, test = false }: { names: NamesProposal; changed?: NamesProposal; uploadedTitle: string; test?: boolean }) {
   return (
@@ -258,8 +259,16 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
   const verify = (part: "segments" | "aspects" | "sources" | "questions", index: number, what: string, verified: boolean) =>
     checker && !verified ? <VerifyItem id={r.screenwalk} revision={r.revision} target={{ part, index }} what={what} transcriptStored={transcriptStored} /> : null
 
+  const landing = landingMode()
   return (
     <RegistryShell>
+      <LandingProvider mode={landing}>
+      {landing !== "push" && (
+        <p role="note" style={{ ...BODY, alignItems: "flex-start", display: "flex", fontSize: 14, gap: 6, margin: "0 0 10px" }}>
+          <Info aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, marginTop: 2 }} />
+          {landing === "off" ? "This server does not land registry writes: what is done on this page is written here and not committed to the chronicle." : "This server commits registry writes without pushing them."}
+        </p>
+      )}
       <style>{"details[open] > summary.screenwalk-summary > svg:first-child { transform: rotate(90deg); } summary.screenwalk-summary::-webkit-details-marker { display: none; }"}</style>
       <p style={{ margin: "0 0 12px" }}>
         <Link href="/screenwalks" className="miadi-press" aria-label="Back to every screenwalk" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 34, textDecoration: "none" }}>
@@ -875,6 +884,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           <p style={BODY}>No part of this video is chosen yet.</p>
         )}
       </section>
+      </LandingProvider>
     </RegistryShell>
   )
 }

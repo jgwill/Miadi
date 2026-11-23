@@ -118,7 +118,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
         <Ear aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
         <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>names as heard</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0 }}>
-          {all.filter((r) => !r.test).reduce((n, r) => n + r.detail.names.unsettled, 0)} not settled, across every registration
+          {all.filter((r) => !r.test).reduce((n, r) => n + r.detail.names.unsettled, 0)} not settled, across the registrations of walks
         </span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
@@ -202,7 +202,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                     {r.test && (
                       <span style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6, minWidth: 0 }}>
                         <FlaskConical aria-hidden size={14} strokeWidth={1.9} style={ICON} />
-                        A test record of the entry door, at {REGISTRATION_STATUS_LABEL[r.status].toLowerCase()}
+                        A test record of the entry door, not a walk. Its names: {REGISTRATION_STATUS_LABEL[r.status]}.
                       </span>
                     )}
                     {(r.coverage || r.detail.notices > 0 || r.detail.resupply.open > 0) && (

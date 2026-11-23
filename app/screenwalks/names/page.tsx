@@ -40,9 +40,10 @@ export default async function NamesAsHeardPage({ searchParams }: { searchParams:
   const identity = await currentIdentity()
   if (!identity) redirect(signInHref("/screenwalks/names"))
   const rights = await globalRights(identity)
+  // Test records of the entry door are not walks: their names are not for the confirmation pass.
   const visible = listRegistrations().filter((found) => {
     const r = rightsFor(rights, found.episodeFolder)
-    return r.steward || r.reviewer
+    return !found.record.test && (r.steward || r.reviewer)
   })
   const settles = (episodeFolder: string) => {
     const r = rightsFor(rights, episodeFolder)
