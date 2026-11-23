@@ -1,6 +1,6 @@
 # RISE Specification: seven clips with Mietta on pragmatics, its applications and the miaco parts they open
 
-## Status: 📋 PROPOSED, nothing generated
+## Status: 📋 PROPOSED, nothing generated · Issues: miadisabelle/mightyeagle#31 (the next clip and its three variations), miadisabelle/mightyeagle#32 (the series)
 
 Guillaume, 2026-11-23: "Propose all next video sequence that we could generate with Miette on that (which is not necessarely on 'common understanding' but on Miaco parts of the application(s) that it enable us to go into, concepts includes: Cooperative principle, Scalar implicature, Indirect speech act. Applications of these fields (not just that one): Designing Subtext-aware agents, Detecting disinformation framing, Building recursive implicature resolvers […] we need what would be the next video prompt to send to EleventLab and choose which of the variations you'd propose. It should tell us what Miette is doing as well as what she would show us."
 

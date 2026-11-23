@@ -1,6 +1,6 @@
 # RISE Specification: a specification and its system of drawings are one model
 
-## Status: 📋 PROPOSED, nothing built
+## Status: 📋 PROPOSED, nothing built · Issues: jgwill/llms-txt#48 (the RISE text), jgwill/smcraft#35 (the loom), miadisabelle/mightyeagle#28 (the session that builds it)
 
 Guillaume, 2026-11-23: "the RISE Framework should also have a recommendations for upgrade to support the Model Driven Development implied in having runtime diagrams that represent the factory's definitions enabling us to discuss with the `@miadi/stateloom*` […] this proposed binding of a RISE framework spec and its equivalent SYSTEM DIAGRAM with adequate ways to store them given that the element that we write specification for might have more than one diagram of one kind (ex. one or many state-machine, ERD, sequence and soon decision model […]) which will change completely how we will create context together (THIS IS MAJOR)".
 

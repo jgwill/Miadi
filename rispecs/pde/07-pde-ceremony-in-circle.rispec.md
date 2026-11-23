@@ -1,6 +1,6 @@
 # RISE Specification: a decomposition is a ceremony in a talking circle
 
-## Status: 📋 PROPOSED, nothing built
+## Status: 📋 PROPOSED, nothing built · Issues: jgwill/Miadi#1087 (the doors), jgwill/mia-code#100 (miaco's step), miadisabelle/mightyeagle#27 (the session that builds it)
 
 Guillaume, 2026-11-23: "You'll have to propose integration of a PDE ceremony with the actual ceremony of a talking circle with new specs because there's no relation the current endpoint that we have on the miadi.sanctuaireagentique.com (so that PDE are directly a CEREMONY within a talking circle."
 
