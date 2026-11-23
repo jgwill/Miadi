@@ -38,5 +38,12 @@
   "strategy": "iterative-refinement",
   "strategy_pass_count": 4,
   "created_at": "2026-11-23T18:53:02.737Z",
-  "updated_at": "2026-11-23T19:18:49.348Z"
+  "updated_at": "2026-11-23T19:25:39.539Z",
+  "children": [
+    {
+      "uuid": "f74bd839-eb4d-4aa7-a286-e5f1ca08c0eb",
+      "kind": "follow-up",
+      "created_at": "2026-11-23T19:25:39.469Z"
+    }
+  ]
 }

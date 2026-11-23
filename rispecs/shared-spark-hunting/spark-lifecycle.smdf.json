@@ -1,0 +1,155 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.Game",
+      "name": "SparkLifecycle",
+      "asynchronous": false,
+      "objects": [
+        {
+          "instance": "spark",
+          "class": "Spark"
+        }
+      ]
+    },
+    "events": [
+      {
+        "name": "Internal",
+        "events": [
+          {
+            "id": "TraceShown",
+            "description": "The agent that noticed a trace shows it to its own player, with its evidence, in a form the player can refuse."
+          },
+          {
+            "id": "OfferSpoken",
+            "description": "A player offers the spark in the circle, in their own words. Only a player offers."
+          },
+          {
+            "id": "TraceDropped",
+            "description": "The player it was shown to lets it go. Nothing is said in the circle."
+          },
+          {
+            "id": "SparkRecognized",
+            "description": "The other player says it lights for them too, in their own words."
+          },
+          {
+            "id": "SparkDeclined",
+            "description": "The other player says it is not for them. No reason is owed."
+          },
+          {
+            "id": "NotYetSaid",
+            "description": "The other player says not yet. The spark rests and can be offered again in a later round."
+          },
+          {
+            "id": "MakingStarted",
+            "description": "Both players have said what they give and what they keep."
+          },
+          {
+            "id": "ThingMade",
+            "description": "The one thing the spark asked for exists and is kept where the pair said."
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Noticed",
+          "kind": "normal",
+          "description": "An agent wrote a trace: a thing in its own player's house and a thing the other player opened seem to answer each other.",
+          "transitions": [
+            {
+              "event": "TraceShown",
+              "nextState": "BroughtHome"
+            }
+          ]
+        },
+        {
+          "name": "BroughtHome",
+          "kind": "normal",
+          "description": "Its own player has seen the trace. Nobody else has.",
+          "transitions": [
+            {
+              "event": "OfferSpoken",
+              "nextState": "Offered"
+            },
+            {
+              "event": "TraceDropped",
+              "nextState": "Dropped"
+            }
+          ]
+        },
+        {
+          "name": "Offered",
+          "kind": "normal",
+          "description": "Spoken in the circle by one player. It waits for the other.",
+          "transitions": [
+            {
+              "event": "SparkRecognized",
+              "nextState": "Shared"
+            },
+            {
+              "event": "SparkDeclined",
+              "nextState": "Declined"
+            },
+            {
+              "event": "NotYetSaid",
+              "nextState": "Resting"
+            }
+          ]
+        },
+        {
+          "name": "Resting",
+          "kind": "normal",
+          "description": "Not yet. It is kept, and nothing is made of it.",
+          "transitions": [
+            {
+              "event": "OfferSpoken",
+              "nextState": "Offered"
+            }
+          ]
+        },
+        {
+          "name": "Shared",
+          "kind": "normal",
+          "description": "Both players have said yes, each in their own words. Neither can reach this state alone.",
+          "transitions": [
+            {
+              "event": "MakingStarted",
+              "nextState": "Making"
+            }
+          ]
+        },
+        {
+          "name": "Making",
+          "kind": "normal",
+          "description": "The agents build the one thing, each in its own player's house.",
+          "transitions": [
+            {
+              "event": "ThingMade",
+              "nextState": "Made"
+            }
+          ]
+        },
+        {
+          "name": "Made",
+          "kind": "final",
+          "description": "The thing exists and carries both names.",
+          "transitions": []
+        },
+        {
+          "name": "Declined",
+          "kind": "final",
+          "description": "The other player said no. It is kept as said and not asked again.",
+          "transitions": []
+        },
+        {
+          "name": "Dropped",
+          "kind": "final",
+          "description": "Its own player let it go before it was offered.",
+          "transitions": []
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "f74bd839-eb4d-4aa7-a286-e5f1ca08c0eb",
+  "engine": "claude",
+  "model": "claude-fable-5-2",
+  "yolo": true,
+  "resumed_session": "aa7acb92-efb2-4889-9076-66e1c4b7305d",
+  "generated_at": "2026-11-23T19:28:16.735Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: specify → Shared Spark Hunting, a game within the Factory where two humans hunt for a Shared Spark with the help of their agents: one new issue and the game's specifications, with nothing executed by this decomposition.\n\nRead the working directory and /workspace/repos/jgwill/smcraft, /workspace/repos/jgwill/llms-txt, /a/src/mia-code/miaco, /srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco, /workspace/repos/jgwill/miadi-orchestration-kit/rispecs, /home/gmusic/salix/repos/assembly-emotion-render: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): \"Create a new issue for that as well\" (suggested: The repository is not named, and \"that\" can be the game alone or the game with the install. The parent put session and video issues in miadisabelle/mightyeagle and platform fixes in jgwill/Miadi. Confirm the repository, and that the issue is about the game only.)\n- `ambiguities[1]` (ambiguity): \"hunting for Shared Spark between two humans\" (suggested: The two humans can be Guillaume and Jerry, or any two people of the Factory. State whether the first specification is written for these two and generalized later, or for any pair from the start.)\n- `ambiguities[2]` (ambiguity): \"Shared Spark\" as the name of a game and of a screenwalk (suggested: The name is Jerry's, and he gave it once as an album and once as his house and label; Episode 257 (miadi-chronicle://257) still carries the album title. Ask Guillaume whether the game keeps a working name until Jerry has agreed to this use of his house's name.)\n- `ambiguities[3]` (ambiguity): \"hunting\" (suggested: What is hunted is not said: something already present in the two people's records that the agents find, or something the two make together. Nor is it said who declares a spark, whether both must agree, or what is done once one is found. The specification proposes one answer to each and marks it as a decision held for the two players.)\n- `ambiguities[4]` (ambiguity): \"Jerry is telling me to install the assembly emotion render\" and \"I'm just dropping it that to you\" (suggested: Where it is installed (Guillaume's machine, the mia account on eury, gaia), by whom and when are not said, and the second sentence suggests no action is asked. Treat the install as named only, and ask Guillaume whether he wants it prepared in the mia account after Jerry confirms.)\n- `ambiguities[5]` (ambiguity): \"it could be part of the Shared Spark Hunting\" (suggested: The render can be a tool the game uses, a thing the two people found together (a spark), or content of the screenwalk. Name the three readings in the specification and leave the choice to the two people.)\n- `ambiguities[6]` (ambiguity): \"it's going to help the generation of the video for the follow-up of this decomposition\" (suggested: The video can be clip 2D variation C, which needs a recording of Mietta's line, or a new video about this follow-up. The render clones a voice from a short recording, and its rule I2 asks the consent of the person whose voice it is. Ask whose voice Mietta's line would use.)\n- `ambiguities[7]` (ambiguity): \"the specifications for a game\" beside the older wish Miadi Factory as Game (suggested: It is not said whether Shared Spark Hunting is the game that is the entry point into the whole system (@miadi/game, Twine books) or one game inside it, nor how many specifications are meant. Propose one topic folder that names the older wish as a relative, and ask Guillaume which of the two it is.)\n- `ambiguities[8]` (ambiguity): \"With the help of our agents, of course\" (suggested: What an agent may do is open: propose a candidate spark, speak for its person, read the other person's sessions or files. The fourth open question of jgwill/Miadi#1085 (may one account show part of a transcript to another) is Jerry's. The specification states that an agent reads only its own person's house until both have agreed otherwise.)\n- `ambiguities[9]` (ambiguity): \"which is the name of the new screenwalk that I created from my big prompt\" (suggested: The screenwalk's address is not given. Ask for it only if the specification or the issue is to be registered on it.)\n- `ambiguities[10]` (ambiguity): \"So it's big\" (suggested: The size is stated and the phases are not. No foundations packet covers game design or game theory. Say whether a deep-research-foundations packet comes before the specification is taken past a proposal, and present the rest as phases.)\n- `actionStack[0]` (action): Receive the vision: a game within the Factory where two humans hunt for a Shared Spark with the help of their agents\n- `actionStack[1]` (action): Separate what is asked now (one issue and the specifications) from what is only named (the screenwalk, the install, the video)\n- `actionStack[2]` (action): Hold every use of Jerry's house name, his work and his voice tool until he has been talked with\n- `actionStack[3]` (action): Commit this follow-up decomposition with its input prompt as a child of 1df1d471 and push it\n- `actionStack[4]` (action): Read what Shared Spark means in Jerry's words and in Episode 257, and what has already passed between the two people\n- `actionStack[5]` (action): Read the older wish, Miadi Factory as Game, and what exists of it: @miadi/game, the Twine books, the review of academic fields\n- `actionStack[6]` (action): Read Gerico1007/assembly-emotion-render: what goes in, what comes out, its consent rule I2, and what it needs on eury\n- `actionStack[7]` (action): Name the foundations a game specification needs and does not have, and the existing packets it can cite\n- `actionStack[8]` (action): Define what counts as a Shared Spark, who says so, and what is done with it\n- `actionStack[9]` (action): Define who plays and what each person's agents may and may not do for them\n- `actionStack[10]` (action): List what must be talked over with Jerry before the game uses his house's name or his work\n- `actionStack[11]` (action): Write the game's specification in rispecs/ with its drawing beside it, standing on rispecs/pde/07 and rispecs/spec-system-binding\n- `actionStack[12]` (action): Validate the drawing with the stateloom checks\n- `actionStack[13]` (action): Commit and push the specification and its drawing\n- `actionStack[14]` (action): File one issue for the game, in five sections, related to the issues of the parent's work\n- `actionStack[15]` (action): Relate the emotion render to clip 2D variation C as a candidate source of Mietta's recorded line, under the consent its rule asks\n- `actionStack[16]` (action): List the questions only Guillaume can answer, each asked once\n- `actionStack[17]` (action): Verify the issue has the five sections and full owner/repo#number references, and that nothing was installed or sent to Jerry\n- `actionStack[18]` (action): Report what is asked and done, what is only named, and which parts advance the parent and which diverge\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "\"Create a new issue for that as well\" (suggested: The repository is not named, and \"that\" can be the game alone or the game with the install. The parent put session and video issues in miadisabelle/mightyeagle and platform fixes in jgwill/Miadi. Confirm the repository, and that the issue is about the game only.)",
+      "status": "settled",
+      "answer": "The issue is about the game: \"that\" follows \"a game within the factory\", and the install is only dropped in passing. \"As well\" places it with the issues of this work, which the request put in the fork miadisabelle/mightyeagle (#27 to #32).",
+      "evidence": [
+        "prompt: \"it could be new specifications where we will try to create a game within the factory. So it's big. Create a new issue for that as well\"",
+        "prompt: \"So basically, I'm just dropping it that to you\"",
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/input-prompt.md (\"you'd fill in an issue forecah of them in fork miadisabelle/mightyeagle\")",
+        "gh issue list -R miadisabelle/mightyeagle: #27 to #32, created 2026-11-23"
+      ]
+    },
+    {
+      "ref": "ambiguities[1]",
+      "section": "ambiguity",
+      "text": "\"hunting for Shared Spark between two humans\" (suggested: The two humans can be Guillaume and Jerry, or any two people of the Factory. State whether the first specification is written for these two and generalized later, or for any pair from the start.)",
+      "status": "settled",
+      "answer": "The request's words make it a game for two humans in general, with Guillaume among the hunters (\"we\"). Jerry's own account of Shared Spark is the story of two creators who share sparks; whether he plays is his to say and belongs to what is talked over with him.",
+      "evidence": [
+        "prompt: \"a game where we are hunting for Shared Spark between two humans\"",
+        "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/jerry-label-musical-belt-261114/jerry-answers-261114.md:89"
+      ]
+    },
+    {
+      "ref": "ambiguities[2]",
+      "section": "ambiguity",
+      "text": "\"Shared Spark\" as the name of a game and of a screenwalk (suggested: The name is Jerry's, and he gave it once as an album and once as his house and label; Episode 257 (miadi-chronicle://257) still carries the album title. Ask Guillaume whether the game keeps a working name until Jerry has agreed to this use of his house's name.)",
+      "status": "author",
+      "question": "Is the game filed and specified under the name Shared Spark Hunting now, or under a working name until Jerry has agreed to this use of his house's name?",
+      "evidence": [
+        "prompt: \"I named that Shared Spark Hunting\"",
+        "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/jerry-label-musical-belt-261114/jerry-answers-261114.md:88",
+        "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/jerry-label-musical-belt-261114/jerry-answers-261114.md:123",
+        "/srv/miadi/episodes/miadi-chronicle/2026-11-14-episode-257-shared-spark-the-album-of-two-creators-who-share-sparks",
+        "prompt: \"a follow-up to Jerry (A1) has not reached him; he is not assigned to any issue in the fork; he can read the fork\""
+      ]
+    },
+    {
+      "ref": "ambiguities[3]",
+      "section": "ambiguity",
+      "text": "\"hunting\" (suggested: What is hunted is not said: something already present in the two people's records that the agents find, or something the two make together. Nor is it said who declares a spark, whether both must agree, or what is done once one is found. The specification proposes one answer to each and marks it as a decision held for the two players.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[4]",
+      "section": "ambiguity",
+      "text": "\"Jerry is telling me to install the assembly emotion render\" and \"I'm just dropping it that to you\" (suggested: Where it is installed (Guillaume's machine, the mia account on eury, gaia), by whom and when are not said, and the second sentence suggests no action is asked. Treat the install as named only, and ask Guillaume whether he wants it prepared in the mia account after Jerry confirms.)",
+      "status": "settled",
+      "answer": "The install is not asked of this session: Jerry's instruction is addressed to Guillaume, and Guillaume says he is only dropping it here. Nothing is installed in the mia account.",
+      "evidence": [
+        "prompt: \"Jerry is telling me to install the assembly emotion render\"",
+        "prompt: \"So basically, I'm just dropping it that to you\"",
+        "ls /home/mia/*emotion* /home/mia/salix /usr/local/src/*emotion*: none exist",
+        "/home/gmusic/salix/repos/assembly-emotion-render/README.md:27"
+      ]
+    },
+    {
+      "ref": "ambiguities[5]",
+      "section": "ambiguity",
+      "text": "\"it could be part of the Shared Spark Hunting\" (suggested: The render can be a tool the game uses, a thing the two people found together (a spark), or content of the screenwalk. Name the three readings in the specification and leave the choice to the two people.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[6]",
+      "section": "ambiguity",
+      "text": "\"it's going to help the generation of the video for the follow-up of this decomposition\" (suggested: The video can be clip 2D variation C, which needs a recording of Mietta's line, or a new video about this follow-up. The render clones a voice from a short recording, and its rule I2 asks the consent of the person whose voice it is. Ask whose voice Mietta's line would use.)",
+      "status": "settled",
+      "answer": "The video is clip 2D variation C, the only shot that needs a recording of Mietta's line. Whose voice speaks it is already held for Guillaume and Jerry in the clip spec (H5) and as a step of miadisabelle/mightyeagle#31, and the render refuses a voice without its owner's consent.",
+      "evidence": [
+        "rispecs/media-generation/03-mietta-miaco-pragmatics-sequences.spec.md:78",
+        "rispecs/media-generation/03-mietta-miaco-pragmatics-sequences.spec.md:117",
+        "/home/gmusic/salix/repos/assembly-emotion-render/README.md:15-16",
+        "/home/gmusic/salix/repos/assembly-emotion-render/README.md:78-80",
+        "miadisabelle/mightyeagle#31 Action Steps: \"For C: say which voice speaks the line, and where its recording comes from\""
+      ]
+    },
+    {
+      "ref": "ambiguities[7]",
+      "section": "ambiguity",
+      "text": "\"the specifications for a game\" beside the older wish Miadi Factory as Game (suggested: It is not said whether Shared Spark Hunting is the game that is the entry point into the whole system (@miadi/game, Twine books) or one game inside it, nor how many specifications are meant. Propose one topic folder that names the older wish as a relative, and ask Guillaume which of the two it is.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[8]",
+      "section": "ambiguity",
+      "text": "\"With the help of our agents, of course\" (suggested: What an agent may do is open: propose a candidate spark, speak for its person, read the other person's sessions or files. The fourth open question of jgwill/Miadi#1085 (may one account show part of a transcript to another) is Jerry's. The specification states that an agent reads only its own person's house until both have agreed otherwise.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[9]",
+      "section": "ambiguity",
+      "text": "\"which is the name of the new screenwalk that I created from my big prompt\" (suggested: The screenwalk's address is not given. Ask for it only if the specification or the issue is to be registered on it.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[10]",
+      "section": "ambiguity",
+      "text": "\"So it's big\" (suggested: The size is stated and the phases are not. No foundations packet covers game design or game theory. Say whether a deep-research-foundations packet comes before the specification is taken past a proposal, and present the rest as phases.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[0]",
+      "section": "action",
+      "text": "Receive the vision: a game within the Factory where two humans hunt for a Shared Spark with the help of their agents",
+      "status": "settled",
+      "answer": "The vision is received and recorded: Guillaume's words are kept verbatim in the request, and the follow-up decomposition states it as its primary intent.",
+      "evidence": [
+        "prompt: \"the specifications for a game where we are hunting for Shared Spark between two humans. With the help of our agents, of course.\"",
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/2611231425--f74bd839-eb4d-4aa7-a286-e5f1ca08c0eb/pde-f74bd839-eb4d-4aa7-a286-e5f1ca08c0eb.md"
+      ]
+    },
+    {
+      "ref": "actionStack[1]",
+      "section": "action",
+      "text": "Separate what is asked now (one issue and the specifications) from what is only named (the screenwalk, the install, the video)",
+      "status": "settled",
+      "answer": "Done in the follow-up decomposition: asked now are one issue and the specifications. The screenwalk, the install of the emotion render and the video are only named.",
+      "evidence": [
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/2611231425--f74bd839-eb4d-4aa7-a286-e5f1ca08c0eb/pde-f74bd839-eb4d-4aa7-a286-e5f1ca08c0eb.md:14",
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/2611231425--f74bd839-eb4d-4aa7-a286-e5f1ca08c0eb/pde-f74bd839-eb4d-4aa7-a286-e5f1ca08c0eb.md:92",
+        "prompt: \"Create a new issue for that as well, and the specifications for a game\""
+      ]
+    },
+    {
+      "ref": "actionStack[2]",
+      "section": "action",
+      "text": "Hold every use of Jerry's house name, his work and his voice tool until he has been talked with",
+      "status": "settled",
+      "answer": "The hold is in force: no game issue or specification uses the name yet, the render is not installed in the mia account, and no issue is assigned to Gerico1007.",
+      "evidence": [
+        "gh issue list --search \"game in:title\" on jgwill/Miadi and miadisabelle/mightyeagle: none",
+        "ls rispecs/*game* rispecs/*spark* packages/*game*: none",
+        "ls /home/mia/*emotion* /home/mia/salix: none",
+        "gh issue list --assignee Gerico1007 on jgwill/Miadi and miadisabelle/mightyeagle: 0 each"
+      ]
+    },
+    {
+      "ref": "actionStack[3]",
+      "section": "action",
+      "text": "Commit this follow-up decomposition with its input prompt as a child of 1df1d471 and push it",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[4]",
+      "section": "action",
+      "text": "Read what Shared Spark means in Jerry's words and in Episode 257, and what has already passed between the two people",
+      "status": "settled",
+      "answer": "Done and recorded in the request's section 2: Jerry said album by phone on 2026-11-14 and house and label by email on 2026-11-15, Episode 257's folder still carries the album title, and four things have passed between the two people.",
+      "evidence": [
+        "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/jerry-label-musical-belt-261114/jerry-answers-261114.md:88-89",
+        "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/jerry-label-musical-belt-261114/jerry-answers-261114.md:123",
+        "/srv/miadi/episodes/miadi-chronicle/2026-11-14-episode-257-shared-spark-the-album-of-two-creators-who-share-sparks",
+        "prompt: \"What has already passed between the two people, each a thing one made and the other took up\""
+      ]
+    },
+    {
+      "ref": "actionStack[5]",
+      "section": "action",
+      "text": "Read the older wish, Miadi Factory as Game, and what exists of it: @miadi/game, the Twine books, the review of academic fields",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[6]",
+      "section": "action",
+      "text": "Read Gerico1007/assembly-emotion-render: what goes in, what comes out, its consent rule I2, and what it needs on eury",
+      "status": "settled",
+      "answer": "Done and recorded in the request's section 2, confirmed against the README: a tagged script in, a wav and a JSON record out, Chatterbox, rule I2 on consent, Python 3.11, uv and ffmpeg. One detail to carry: emotion tags work only with the English turbo engine, and the multilingual engine that speaks French has no tags and does not fit on a 4 GB GPU.",
+      "evidence": [
+        "/home/gmusic/salix/repos/assembly-emotion-render/README.md:1-8",
+        "/home/gmusic/salix/repos/assembly-emotion-render/README.md:15-16",
+        "/home/gmusic/salix/repos/assembly-emotion-render/README.md:22",
+        "/home/gmusic/salix/repos/assembly-emotion-render/README.md:27",
+        "/home/gmusic/salix/repos/assembly-emotion-render/README.md:113",
+        "05fb3c6"
+      ]
+    },
+    {
+      "ref": "actionStack[7]",
+      "section": "action",
+      "text": "Name the foundations a game specification needs and does not have, and the existing packets it can cite",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[8]",
+      "section": "action",
+      "text": "Define what counts as a Shared Spark, who says so, and what is done with it",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[9]",
+      "section": "action",
+      "text": "Define who plays and what each person's agents may and may not do for them",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[10]",
+      "section": "action",
+      "text": "List what must be talked over with Jerry before the game uses his house's name or his work",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[11]",
+      "section": "action",
+      "text": "Write the game's specification in rispecs/ with its drawing beside it, standing on rispecs/pde/07 and rispecs/spec-system-binding",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[12]",
+      "section": "action",
+      "text": "Validate the drawing with the stateloom checks",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[13]",
+      "section": "action",
+      "text": "Commit and push the specification and its drawing",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[14]",
+      "section": "action",
+      "text": "File one issue for the game, in five sections, related to the issues of the parent's work",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[15]",
+      "section": "action",
+      "text": "Relate the emotion render to clip 2D variation C as a candidate source of Mietta's recorded line, under the consent its rule asks",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[16]",
+      "section": "action",
+      "text": "List the questions only Guillaume can answer, each asked once",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[17]",
+      "section": "action",
+      "text": "Verify the issue has the five sections and full owner/repo#number references, and that nothing was installed or sent to Jerry",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[18]",
+      "section": "action",
+      "text": "Report what is asked and done, what is only named, and which parts advance the parent and which diverge",
+      "status": "open",
+      "evidence": []
+    }
+  ]
+}
