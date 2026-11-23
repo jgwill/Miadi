@@ -118,7 +118,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
         <Ear aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
         <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>names as heard</span>
         <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0 }}>
-          {all.reduce((n, r) => n + r.detail.names.unsettled, 0)} not settled, across every registration
+          {all.filter((r) => !r.test).reduce((n, r) => n + r.detail.names.unsettled, 0)} not settled, across every registration
         </span>
         <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
@@ -186,14 +186,7 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                   >
                     <span style={{ alignItems: "center", display: "flex", gap: 8, minWidth: 0, width: "100%" }}>
                       <span style={{ alignSelf: "flex-start", display: "inline-flex", paddingTop: 2 }}>
-                        {r.test ? (
-                          <span title="A test record of the entry door" style={{ display: "inline-flex" }}>
-                            <FlaskConical aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
-                            <span className="sr-only">test record</span>
-                          </span>
-                        ) : (
-                          <StatusGlyph status={r.status} words={false} />
-                        )}
+                        <StatusGlyph status={r.status} words={false} />
                       </span>
                       <span title={name} style={{ color: PALETTE.accent, flex: "1 1 auto", fontFamily: FONT_MONO, fontSize: 13, minWidth: 0, overflowWrap: "anywhere" }}>
                         {name}
@@ -204,6 +197,12 @@ export default async function ScreenwalksPage({ searchParams }: { searchParams: 
                       <span style={{ color: PALETTE.textDim, fontSize: 13, minWidth: 0, overflowWrap: "anywhere" }}>
                         {r.approved ? "approved: " : "proposed: "}
                         {names}
+                      </span>
+                    )}
+                    {r.test && (
+                      <span style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6, minWidth: 0 }}>
+                        <FlaskConical aria-hidden size={14} strokeWidth={1.9} style={ICON} />
+                        A test record of the entry door, at {REGISTRATION_STATUS_LABEL[r.status].toLowerCase()}
                       </span>
                     )}
                     {(r.coverage || r.detail.notices > 0 || r.detail.resupply.open > 0) && (

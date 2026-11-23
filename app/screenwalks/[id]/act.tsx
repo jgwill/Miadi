@@ -105,7 +105,9 @@ const ACTS: { act: Act; label: string; Icon: typeof Check }[] = [
 ]
 
 /** Approve, approve with changes, or reject the open round. */
-export function DecisionPanel({ id, revision, round, proposal, mine, unchecked = 0, transcript = false }: { id: string; revision: number; round: number; proposal: Names; mine: Kept[]; unchecked?: number; transcript?: boolean }) {
+export function DecisionPanel({ id, revision, round, proposal, mine, unchecked = 0, transcript = false, test = false }: { id: string; revision: number; round: number; proposal: Names; mine: Kept[]; unchecked?: number; transcript?: boolean; test?: boolean }) {
+  // Where approved names go: a walk's record in its episode; a test record of the entry door keeps them to itself.
+  const written = test ? "A test record keeps them in this registration only: nothing is written to the episode." : "The safe title and title are written to its record in the episode."
   // What the names rest on, said in the plan of both approvals (critic U2): approving names checks nothing in the video.
   const evidence =
     unchecked > 0
@@ -199,7 +201,7 @@ export function DecisionPanel({ id, revision, round, proposal, mine, unchecked =
           <ul style={{ display: "grid", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
             {open === "approve" && (
               <>
-                <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Round {round}&apos;s names become this screenwalk&apos;s names, as proposed. The safe title and title are written to its record in the episode.</PlanLine>
+                <PlanLine icon={<Tag aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Round {round}&apos;s names become this screenwalk&apos;s names, as proposed. {written}</PlanLine>
                 <PlanLine icon={<FileClock aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />}>Your name and the time are kept with the decision, and the change is committed to the chronicle.</PlanLine>
                 <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>There is no undo on this page. To change approved names later, a steward proposes them again as a new round, which waits for a decision like this one.</PlanLine>
                 {evidence && <PlanLine icon={<TriangleAlert aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: SOUTH_INK, marginTop: 2 }} />}>{evidence}</PlanLine>}

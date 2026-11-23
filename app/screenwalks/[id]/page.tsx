@@ -148,7 +148,10 @@ function Fact({ label, children, title }: { label: string; children: ReactNode; 
   )
 }
 
-function Names({ names, changed, uploadedTitle }: { names: NamesProposal; changed?: NamesProposal; uploadedTitle: string }) {
+/** Where each name goes for a test record of the entry door: nowhere outside this registration. */
+const TEST_GOES = "A test record: approving writes nothing to the episode, the name stays in this registration."
+
+function Names({ names, changed, uploadedTitle, test = false }: { names: NamesProposal; changed?: NamesProposal; uploadedTitle: string; test?: boolean }) {
   return (
     <dl style={{ display: "grid", gap: 12, margin: 0 }}>
       {(["safe_title", "title", "description"] as const).map((f) => {
@@ -162,7 +165,7 @@ function Names({ names, changed, uploadedTitle }: { names: NamesProposal; change
             <dd style={{ color: value ? PALETTE.text : PALETTE.faint, fontFamily: f === "safe_title" ? FONT_MONO : undefined, fontSize: f === "safe_title" ? 13 : 14, lineHeight: 1.55, margin: "2px 0 0", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
               {value ?? (f === "title" ? `None proposed. Approving as it is keeps the title the video was uploaded with, ${uploadedTitle}; give one with Approve with changes.` : "None proposed.")}
             </dd>
-            <dd style={{ color: PALETTE.faint, fontSize: 12, lineHeight: 1.45, margin: "2px 0 0" }}>{FIELD_GOES[f]}</dd>
+            <dd style={{ color: PALETTE.faint, fontSize: 12, lineHeight: 1.45, margin: "2px 0 0" }}>{test && f !== "description" ? TEST_GOES : FIELD_GOES[f]}</dd>
           </div>
         )
       })}
@@ -322,7 +325,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           A screenwalk has three names. The safe title names its file and its records, the title is what viewers read on YouTube, and the description is what they read under the video. This page writes nothing to YouTube: putting approved names on the video is a separate step, done in YouTube Studio.
         </Explain>
         <div style={CARD}>
-          <Names names={shown} changed={changed} uploadedTitle={r.video.uploaded_title} />
+          <Names names={shown} changed={changed} uploadedTitle={r.video.uploaded_title} test={!!r.test} />
           {open && (
             <p style={{ ...BODY, color: PALETTE.faint, fontSize: 13, marginTop: 10 }}>
               Proposed by {shortName(open.by.name)} on {day(open.at)}. {open.submitted ? "It waits for a person's decision." : "It is still being written and is not yet submitted for review."}
@@ -330,7 +333,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
           )}
         </div>
         {rights.reviewer && open?.submitted && (
-          <DecisionPanel id={r.screenwalk} revision={r.revision} round={open.round} proposal={open.proposal} mine={mine.map((t) => ({ id: t.id, kind: t.kind, at: t.at }))} unchecked={unchecked} transcript={transcriptStored} />
+          <DecisionPanel id={r.screenwalk} revision={r.revision} round={open.round} proposal={open.proposal} mine={mine.map((t) => ({ id: t.id, kind: t.kind, at: t.at }))} unchecked={unchecked} transcript={transcriptStored} test={!!r.test} />
         )}
         {rights.steward && !open && <ProposeAgain id={r.screenwalk} revision={r.revision} last={last?.proposal ?? {}} rejected={last?.state === "rejected"} />}
         {!rights.reviewer && open?.submitted && (

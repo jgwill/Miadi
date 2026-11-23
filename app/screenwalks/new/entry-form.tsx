@@ -193,7 +193,9 @@ export function EntryForm({ episode, landing }: { episode: string; landing: "pus
   const existing = answer?.status === 409 ? (answer.body.existing as Record<string, string> | undefined) : undefined
   const landed = answer?.body.landing as Landing | undefined
   const planned = "entry" in built ? built.entry : null
-  const planId = typeof planned?.screenwalk === "string" && planned.screenwalk.trim() ? planned.screenwalk.trim() : null
+  // The id as the door reads it: lower case, without a miadi-screenwalk: or screenwalk- prefix.
+  const planId = typeof planned?.screenwalk === "string" && planned.screenwalk.trim() ? planned.screenwalk.trim().toLowerCase().replace(/^miadi-screenwalk:(\/\/)?/, "").replace(/^screenwalk-/, "") : null
+  const planTest = planned?.test === true
   const planEpisode = typeof planned?.episode === "string" && planned.episode.trim() ? planned.episode.trim() : null
   const id = (answer?.body.id as string | undefined) ?? planId ?? ""
   const invalid = (path: string) => refused.has(path) || [...refused].some((p) => p.startsWith(`${path}.`))
@@ -235,7 +237,7 @@ export function EntryForm({ episode, landing }: { episode: string; landing: "pus
         <>
           <div style={GRID}>
             <Field label={LABELS.screenwalk}>
-              <input value={v.screenwalk} onChange={set("screenwalk")} aria-invalid={invalid("screenwalk")} placeholder="e.g. 2611221227" style={{ ...fieldFor("screenwalk"), fontFamily: FONT_MONO }} />
+              <input value={v.screenwalk} onChange={set("screenwalk")} aria-invalid={invalid("screenwalk") || !!existing} placeholder="e.g. 2611221227" style={{ ...(existing ? bad : fieldFor("screenwalk")), fontFamily: FONT_MONO }} />
             </Field>
             <Field label={LABELS.episode}>
               <input value={v.episode} onChange={set("episode")} aria-invalid={invalid("episode")} style={{ ...fieldFor("episode"), fontFamily: FONT_MONO }} />
@@ -323,7 +325,7 @@ export function EntryForm({ episode, landing }: { episode: string; landing: "pus
             {landing === "push" ? "It is committed and pushed to the chronicle." : landing === "commit" ? "It is committed to the chronicle, not pushed: this server commits only." : "It is written and not committed: this server does not land registry writes."}
           </PlanLine>
           <PlanLine icon={<UserRound aria-hidden size={16} strokeWidth={1.9} style={{ color: PALETTE.textDim }} />}>It is registered under your name, and its names wait for a person&apos;s review on its page.</PlanLine>
-          {test && <PlanLine icon={<FlaskConical aria-hidden size={16} strokeWidth={1.9} style={{ color: PALETTE.textDim }} />}>It is a test record, which the door removes when the test is done.</PlanLine>}
+          {planTest && <PlanLine icon={<FlaskConical aria-hidden size={16} strokeWidth={1.9} style={{ color: PALETTE.textDim }} />}>It is a test record, which the door removes when the test is done.</PlanLine>}
           <span style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <button type="button" className="miadi-press" disabled={!!busy} onClick={() => run("register")} style={busy ? off : button(true)}>
               {busy === "register" ? <LoaderCircle aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" /> : <FilePlus2 aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
@@ -350,7 +352,14 @@ export function EntryForm({ episode, landing }: { episode: string; landing: "pus
                   </span>
                 </p>
               ) : (
-                <Warning>{landed?.state === "committed" ? `Committed${landed.sha ? ` (${landed.sha})` : ""}, not pushed.` : `Written, not yet in the chronicle: ${landed?.observed ?? "no landing was reported"}.`}</Warning>
+                <Warning>
+                  {landed?.state === "committed"
+                    ? `Committed${landed.sha ? ` (${landed.sha})` : ""}, not pushed.`
+                    : /MIADI_SCREENWALK_LANDING=off/.test(landed?.observed ?? "")
+                      ? "Written, not in the chronicle: this server does not land registry writes."
+                      : "Written, not yet in the chronicle: the commit or the push did not go through. The record is kept; its landing is owed."}
+                  {landed?.observed && !/MIADI_SCREENWALK_LANDING=off/.test(landed.observed) ? <span style={{ ...MONO, color: PALETTE.faint, display: "block", fontSize: 12 }}>{landed.observed}</span> : null}
+                </Warning>
               )}
               <span style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                 <a href={`/screenwalks/${encodeURIComponent(id)}`} className="miadi-press" style={LINK}>
@@ -387,7 +396,9 @@ export function EntryForm({ episode, landing }: { episode: string; landing: "pus
           )}
           {existing && (
             <>
-              <Warning>{String(answer.body.message)}</Warning>
+              <Warning>
+                Screenwalk <span style={MONO}>{planId}</span> is already registered, at revision {String(existing.revision)}, in <span style={MONO}>{existing.episode}</span>. Nothing was written.
+              </Warning>
               <a href={existing.page_url} className="miadi-press" style={LINK}>
                 Open <span style={MONO}>{existing.reference}</span>
                 <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={ICON} />
