@@ -1,0 +1,519 @@
+{
+  "settings": {
+    "namespace": "Miadi.HooksInterpreter",
+    "name": "SessionHooksInterpretation",
+    "description": "The data @miadi/hooks-interpreter reads and states about an agent session: whose account it ran under on which host, under which names, which sessions it forked from or steered, which episodes it worked in, and which reply and state are its last. Drafted 2026-11-23 from the errors seen while tracing Jerry's seats on eury.",
+    "notes": "Drafted 2026-11-23 by Mia (eury, session c5fd34e5, tmux eury-t9-followup-t8-miette-261123A-2611231236) from errors seen while tracing Jerry's seats. Findings F1-F10 are in session-hooks-interpretation.spec.md. Two repositories write and read this data: the binding line is written by claude/miadi-session-observability (jgwill/miadi-orchestration-kit); it is read by @miadi/hooks-interpreter (jgwill/Miadi). Open: Q1 whether SessionRelation 'steered' is parsed from prompt text or recorded by the sender (agent-talk.mjs) at send time. Q2 whether Account is recorded by the hook (id -un) or derived from transcript_path."
+  },
+  "entities": [
+    {
+      "name": "Host",
+      "description": "A machine that runs agent sessions (eury, gaia, ilex).",
+      "attributes": [
+        {
+          "name": "host",
+          "type": "string",
+          "key": "pk",
+          "description": "The host name as the binding line writes it (eury)."
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "description": "A Unix user on one host (mia@eury, gmusic@eury). The owner of a session's transcript and of its tmux server. Today the binding line does not record it (F1).",
+      "attributes": [
+        {
+          "name": "account_id",
+          "type": "string",
+          "key": "pk",
+          "description": "<user>@<host>, e.g. gmusic@eury."
+        },
+        {
+          "name": "user",
+          "type": "string",
+          "description": "The Unix user name."
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "references": "Host.host"
+        }
+      ]
+    },
+    {
+      "name": "TerminalSession",
+      "description": "A tmux session, addressed miadi-tmux://<user>@<host>/<name>. The same name can exist under two accounts on one host (miette under mia and under gmusic on eury, F4).",
+      "attributes": [
+        {
+          "name": "address",
+          "type": "string",
+          "key": "pk",
+          "description": "miadi-tmux://<user>@<host>/<name>. Unique only with the account in it."
+        },
+        {
+          "name": "account_id",
+          "type": "string",
+          "references": "Account.account_id"
+        },
+        {
+          "name": "tmux_name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "AgentSession",
+      "description": "One Claude Code or Codex session, by its session id. Runs under one account, in panes of one or more terminal sessions over its life.",
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "agent",
+          "type": "string",
+          "description": "claude or codex."
+        },
+        {
+          "name": "account_id",
+          "type": "string",
+          "references": "Account.account_id",
+          "description": "Recorded at session start. Until then derived from transcript_path (/home/<user>/...) and marked as derived."
+        },
+        {
+          "name": "transcript_path",
+          "type": "string"
+        },
+        {
+          "name": "cwd",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "SessionName",
+      "description": "A name a session carried: its Claude name (-n, /rename) or the tmux name it ran under, with when it held it. A person may cite either (F3).",
+      "weak": true,
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "key": "pk",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "t8-miette-fork1-f24e5523-to-fix1 (claude) or t8-miette-fork1-f24e5523-to-fix-phone-2611141423 (tmux), for one session."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "claude_name or tmux_name."
+        },
+        {
+          "name": "since",
+          "type": "datetime"
+        },
+        {
+          "name": "until",
+          "type": "datetime",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "BindingRecord",
+      "description": "One line of terminal_bindings.jsonl: a session start, end or rename in a pane, with argv, source, declared episode and transcript path.",
+      "attributes": [
+        {
+          "name": "binding_id",
+          "type": "string",
+          "key": "pk",
+          "description": "Line offset in terminal_bindings.jsonl, or a hash of the line."
+        },
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "terminal_address",
+          "type": "string",
+          "references": "TerminalSession.address"
+        },
+        {
+          "name": "user",
+          "type": "string",
+          "description": "New field. Absent today: the binding line carries host but not the account (F1)."
+        },
+        {
+          "name": "event",
+          "type": "string",
+          "description": "session.start, session.end, session.rename."
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "description": "startup, resume or fork. With argv --resume <id> --fork-session, a fork is already recorded here (F2)."
+        },
+        {
+          "name": "argv",
+          "type": "json"
+        },
+        {
+          "name": "declared_episode",
+          "type": "string",
+          "nullable": true,
+          "description": "episode.id with source declared. On eury it named Episode 103 for sessions that worked in 564, 576, 057 and 257 (F5)."
+        },
+        {
+          "name": "at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "SessionRelation",
+      "description": "A directed relation between two agent sessions: forked_from, resumed_from, steered, handed_over_to. Carries how it is known (recorded in the binding, parsed from a prompt, inferred) and its evidence (F2).",
+      "attributes": [
+        {
+          "name": "relation_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "from_session_id",
+          "type": "uuid",
+          "references": "AgentSession.session_id",
+          "description": "The session that acts: the fork, the steering seat, the session handing over."
+        },
+        {
+          "name": "to_session_id",
+          "type": "uuid",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "forked_from, resumed_from, steered, handed_over_to."
+        },
+        {
+          "name": "known_by",
+          "type": "string",
+          "description": "recorded (binding argv/source), parsed (a seat-message prefix 'From <seat>, miadi-tmux://... (session <id>)'), inferred (a name such as fork1-<id8>)."
+        },
+        {
+          "name": "evidence_ref",
+          "type": "string",
+          "description": "The binding line, or the prompt seq that carries the steer."
+        },
+        {
+          "name": "at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Episode",
+      "description": "A Chronicle episode, addressed miadi-chronicle://<number>.",
+      "attributes": [
+        {
+          "name": "number",
+          "type": "int",
+          "key": "pk"
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "key": "uk",
+          "description": "<yyyy-mm-dd>-episode-<n>-<slug> under MIADI_CHRONICLE_ROOT."
+        }
+      ]
+    },
+    {
+      "name": "EpisodeLink",
+      "description": "A session's relation to an episode, with how it is known: declared in the environment, a file written in the episode folder, an address in a prompt, the inventory record. A declared episode the work never touched is shown as such (F5).",
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "key": "pk",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "episode_number",
+          "type": "int",
+          "key": "pk",
+          "references": "Episode.number"
+        },
+        {
+          "name": "known_by",
+          "type": "string",
+          "description": "cwd, mission, declared (MIADI_CHRONICLE_PROD_EPISODE), file_written, addressed_in_prompt, inventory."
+        },
+        {
+          "name": "evidence_ref",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "CaptureLedger",
+      "description": "One file of a session's capture (_claude_Stop.jsonl, _responses_progressive.jsonl, the transcript, a side ledger), with whether its records are timestamped and whether the reading account can open it (F9).",
+      "weak": true,
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "key": "pk",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "file",
+          "type": "string",
+          "key": "pk",
+          "description": "_claude_Stop.jsonl, _responses_progressive.jsonl, the transcript, a side ledger."
+        },
+        {
+          "name": "stamped",
+          "type": "bool",
+          "description": "Whether its records carry a producer timestamp. Claude Stop records do not."
+        },
+        {
+          "name": "owner_account_id",
+          "type": "string",
+          "references": "Account.account_id"
+        },
+        {
+          "name": "readable",
+          "type": "string",
+          "description": "read, absent, or not_readable_by:<user>. Today 'not readable' is printed as 'no transcript on this host' (F9)."
+        }
+      ]
+    },
+    {
+      "name": "Reply",
+      "description": "A main-thread assistant text of a session, from the Stop hook or the progressive ledger. The digest's last reply and search's newest reply must be the same record (F8).",
+      "attributes": [
+        {
+          "name": "reply_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "ledger",
+          "type": "string",
+          "description": "stop_hook or progressive."
+        },
+        {
+          "name": "at",
+          "type": "datetime",
+          "nullable": true
+        },
+        {
+          "name": "at_inferred",
+          "type": "bool"
+        },
+        {
+          "name": "closed_turn",
+          "type": "bool",
+          "description": "True when a Stop record matches it. A progressive reply with no Stop is a turn that ended without one."
+        }
+      ]
+    },
+    {
+      "name": "ToolRun",
+      "description": "A tool call opened by the session, with its outcome. A call left open by an interrupted turn is unresolved, not in flight (F7).",
+      "attributes": [
+        {
+          "name": "tool_use_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "description": "completed, failed, in_flight (opened after the newest reply), unresolved (opened before a later reply or stop and never closed)."
+        },
+        {
+          "name": "started_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "InventoryRecord",
+      "description": "The session's record in ~/workspace/.mino/session-inventory/, read as a dated snapshot.",
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "key": "pk",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "read_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "InterpretedState",
+      "description": "What the interpreter states about a session at one reading: its state, its last activity, its last reply, and the account, names, relations and episodes it prints. One reading for digest, join and search (F10).",
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "key": "pk",
+          "references": "AgentSession.session_id"
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "stateOf": "SessionInterpretation",
+          "description": "The state digest, join and search all print for the session."
+        },
+        {
+          "name": "last_activity_at",
+          "type": "datetime",
+          "description": "One value across commands. search printed 2026-11-23T14:49:42Z for f24e5523 while digest's window ended 2026-11-17T03:08:33Z (F10)."
+        },
+        {
+          "name": "last_reply_id",
+          "type": "string",
+          "references": "Reply.reply_id",
+          "nullable": true
+        },
+        {
+          "name": "unresolved_tools",
+          "type": "int"
+        },
+        {
+          "name": "read_at",
+          "type": "datetime"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "Host",
+      "to": "Account",
+      "cardinality": "1:N",
+      "label": "has"
+    },
+    {
+      "from": "Account",
+      "to": "TerminalSession",
+      "cardinality": "1:N",
+      "label": "owns"
+    },
+    {
+      "from": "Account",
+      "to": "AgentSession",
+      "cardinality": "1:N",
+      "label": "runs"
+    },
+    {
+      "from": "AgentSession",
+      "to": "SessionName",
+      "cardinality": "1:N",
+      "label": "is called"
+    },
+    {
+      "from": "AgentSession",
+      "to": "BindingRecord",
+      "cardinality": "1:N",
+      "label": "is bound by"
+    },
+    {
+      "from": "TerminalSession",
+      "to": "BindingRecord",
+      "cardinality": "1:N",
+      "label": "hosts the pane of"
+    },
+    {
+      "from": "AgentSession",
+      "to": "SessionRelation",
+      "cardinality": "1:N",
+      "label": "acts in (from)"
+    },
+    {
+      "from": "AgentSession",
+      "to": "SessionRelation",
+      "cardinality": "1:N",
+      "label": "is acted on in (to)"
+    },
+    {
+      "from": "AgentSession",
+      "to": "EpisodeLink",
+      "cardinality": "1:N",
+      "label": "works in"
+    },
+    {
+      "from": "Episode",
+      "to": "EpisodeLink",
+      "cardinality": "1:N",
+      "label": "is worked in by"
+    },
+    {
+      "from": "AgentSession",
+      "to": "CaptureLedger",
+      "cardinality": "1:N",
+      "label": "is captured in"
+    },
+    {
+      "from": "Account",
+      "to": "CaptureLedger",
+      "cardinality": "1:N",
+      "label": "owns the file of"
+    },
+    {
+      "from": "AgentSession",
+      "to": "Reply",
+      "cardinality": "1:N",
+      "label": "says"
+    },
+    {
+      "from": "AgentSession",
+      "to": "ToolRun",
+      "cardinality": "1:N",
+      "label": "opens"
+    },
+    {
+      "from": "AgentSession",
+      "to": "InventoryRecord",
+      "cardinality": "1:1",
+      "label": "is kept in"
+    },
+    {
+      "from": "AgentSession",
+      "to": "InterpretedState",
+      "cardinality": "1:N",
+      "label": "is read as"
+    },
+    {
+      "from": "Reply",
+      "to": "InterpretedState",
+      "cardinality": "1:N",
+      "label": "is the last reply of"
+    }
+  ]
+}
