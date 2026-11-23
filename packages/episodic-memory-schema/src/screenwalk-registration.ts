@@ -554,15 +554,27 @@ export interface ScreenwalkRegistration {
   resupply: ResupplyRequest[]
   /** Each change of schema version, by whom and with what plan. */
   schema_history?: { from: string; to: string; at: string; by: string; note?: string }[]
+  /** Each amendment through the entry door: who, when, why, and the parts it replaced. */
+  amendments?: RegistrationAmendment[]
+  /** A test record: shown as one, and the only kind the entry door removes. */
+  test?: true
   editing: RegistrationEditing
   /** Later steps keep their parts here, under their own key, until the schema names them. */
   extensions?: Record<string, unknown>
+}
+
+/** One field of an entry the door refuses: where it is (`purposes[2].segments[0].start`) and what is wrong with it. */
+export interface EntryProblem {
+  path: string
+  problem: string
 }
 
 export class RegistrationError extends Error {
   constructor(
     readonly code: "invalid" | "conflict" | "not_open" | "no_round",
     message: string,
+    /** For a refused entry: every failing field, by its path. */
+    readonly problems?: EntryProblem[],
   ) {
     super(message)
     this.name = "RegistrationError"
@@ -1156,6 +1168,12 @@ export function toScreenwalkRegistration(raw: unknown): ScreenwalkRegistration |
     .filter((x): x is Record<string, unknown> => !!x && !!text(x.from) && !!text(x.to) && !!text(x.at) && !!text(x.by))
     .map((x) => ({ from: text(x.from, 80)!, to: text(x.to, 80)!, at: text(x.at, 40)!, by: text(x.by, 200)!, ...(text(x.note, 4000) ? { note: text(x.note, 4000) } : {}) }))
   if (history.length) record.schema_history = history
+  const amendments = list(r.amendments)
+    .map((x) => obj(x))
+    .filter((x): x is Record<string, unknown> => !!x && !!text(x.at) && !!text(x.by) && !!text(x.note))
+    .map((x) => ({ at: text(x.at, 40)!, by: text(x.by, 200)!, note: text(x.note, 4000)!, revision: typeof x.revision === "number" ? x.revision : 0, parts: list(x.parts).map((p) => text(p, 40)).filter((p): p is string => !!p) }))
+  if (amendments.length) record.amendments = amendments
+  if (r.test === true) record.test = true
   const ext = obj(r.extensions)
   if (ext && Object.keys(ext).length) record.extensions = ext
   return record
@@ -2065,4 +2083,593 @@ export function registrationBrief(record: ScreenwalkRegistration, options: { pur
     for (const c of record.editing.cuts) lines.push(`- ${c.start}–${c.end} ${c.purpose} (${c.state})`)
   }
   return lines.join("\n") + "\n"
+}
+
+// ── the entry door: a whole registration as data, validated before anything is written ───────────────────────────
+
+/** One amendment through the entry door. `revision` is the record's revision after it. */
+export interface RegistrationAmendment {
+  at: string
+  by: string
+  note: string
+  revision: number
+  parts: string[]
+}
+
+type FieldType = "string" | "boolean" | "number" | "object" | "array" | "text-or-null"
+
+/** A field an entry may hold: its type, whether it is required, its allowed values, the spec of its items. */
+export interface EntryField {
+  type: FieldType
+  required?: boolean
+  /** For an object, or for an array's items: the spec they follow. `string` for an array of strings. */
+  of?: string
+  values?: readonly string[]
+  /** A person's act, kept on the record: refused on create, and on amend kept exactly as it stands. */
+  act?: true
+  note?: string
+}
+
+const S = (note?: string, required = false): EntryField => ({ type: "string", ...(required ? { required } : {}), ...(note ? { note } : {}) })
+const R = (note?: string): EntryField => S(note, true)
+const E = (values: readonly string[], required = false, note?: string): EntryField => ({ type: "string", values, ...(required ? { required } : {}), ...(note ? { note } : {}) })
+const O = (of: string, required = false, note?: string): EntryField => ({ type: "object", of, ...(required ? { required } : {}), ...(note ? { note } : {}) })
+const A = (of: string, required = false, note?: string): EntryField => ({ type: "array", of, ...(required ? { required } : {}), ...(note ? { note } : {}) })
+const B = (note?: string): EntryField => ({ type: "boolean", ...(note ? { note } : {}) })
+const N = (note?: string): EntryField => ({ type: "number", ...(note ? { note } : {}) })
+const ACT = (f: EntryField): EntryField => ({ ...f, act: true })
+const TIME = "m:ss or h:mm:ss"
+const VERIFY = E(["unverified", "verified"], false, "unverified on a new entry; a person marks an item verified on the page, and an amendment keeps it as it stands")
+const BY = S("who stated it: the model and question, a sheet, a person")
+
+/**
+ * The entry a caller sends to the door, field by field. The validator reads it, and so does the door's description
+ * (`?format=entry`), so what an agent reads is what the door checks. `entry` is the top level.
+ */
+export const ENTRY_SPEC: Record<string, Record<string, EntryField>> = {
+  entry: {
+    screenwalk: R("the screenwalk id: yymmddHHMM, then optional -parts, lower case"),
+    episode: R("the episode that keeps it: miadi-chronicle://<n>, its number, or its folder"),
+    video: O("video", true),
+    proposal: O("proposal", true, "the names proposed: at least one of safe_title, title, description"),
+    basis: S("why this registration exists: where its data comes from"),
+    submit: B("false keeps the proposal as a draft; default true, it waits for a person's review"),
+    agent: O("actor", false, "the agent registering, when the token is the factory's writer token"),
+    proposed_by: O("actor", false, "who wrote the proposal, when it is not the registering agent"),
+    stages: O("stages"),
+    knowledge: O("knowledge"),
+    purposes: A("purpose_list"),
+    notices: A("notice"),
+    relations: A("relation"),
+    names: A("heard_name"),
+    topics: A("topic"),
+    coverage: O("coverage"),
+    resupply: A("resupply"),
+    editing: O("editing"),
+    test: B("a test record: shown as one, and removable through the door"),
+    dry_run: B("check and preview only: nothing is written"),
+  },
+  actor: { name: R(), session: S(), seat: S("miadi-tmux://<account>@<host>:<session>") },
+  video: {
+    url: R("the watch page"),
+    uploaded_title: S("the title the video was uploaded with; default screenwalk-<id>"),
+    duration: S(TIME),
+    published_at: S("yyyy-mm-dd"),
+    channel: S(),
+    badges: A("string"),
+    uploaded_description: { type: "text-or-null", note: "the description at upload; null when it had none" },
+    captions: E(["none", "automatic", "provided"]),
+  },
+  proposal: { safe_title: S("screenwalk-<stamp>-<Words>"), title: S("100 characters at most"), description: S("5000 characters at most") },
+  stages: Object.fromEntries(BLUE_STEPS.map((b) => [b.key, O("stage", false, b.label)])),
+  stage: { state: E(STAGE_STATES, true), note: S(), refs: A("string") },
+  knowledge: {
+    transcript: O("transcript", false, "only { state: absent }: a transcript is stored on the page"),
+    segments: A("segment"),
+    aspects: A("aspect"),
+    sources: A("source"),
+    questions: A("question"),
+    prompts: A("prompt"),
+    observations: A("observation"),
+    segmentations: A("segmentation"),
+  },
+  transcript: { state: E(["absent"], true), parts: A("none") },
+  range: { start: R(TIME), end: R(TIME) },
+  placement: { set: R("the question set whose answer gave it: Set D, Set F Q1"), start: S(TIME), end: S(TIME), as_given: S("the answer's words for a time the video cannot have"), ref: S("the item it was read from: follow-ups/fu-1, sources/0"), note: S() },
+  segment: { start: R(TIME), end: R(TIME), label: R(), verification: VERIFY, by: BY, placements: A("placement"), verified: ACT(O("verified")) },
+  aspect: { aspect: R(), ranges: A("range", true), verification: VERIFY, by: BY, verified: ACT(O("verified")) },
+  source: { citation: R(), at: S(TIME), verification: VERIFY, by: BY, placements: A("placement"), verified: ACT(O("verified")) },
+  question: { text: R(), at: S(TIME), verification: VERIFY, by: BY, placements: A("placement"), verified: ACT(O("verified")) },
+  observation: { kind: R("concepts, values, factory-sessions, self-evolution, summary, …"), text: R(), at: S(TIME), verification: VERIFY, by: BY, placements: A("placement"), verified: ACT(O("verified")) },
+  verified: { by: R(), at: R(), against: R() },
+  prompt: {
+    type: R("segments, follow-ups, unfinished, circle-topics, review-references, edit-cuts, concepts, factory-sessions, indigenous-values, …"),
+    asks: R(),
+    address: S("miadi-prompt:ceremony/miadi/screenwalk/question/<type>@<version>"),
+    text_used: E(["verbatim", "described"]),
+    ran: O("ran"),
+    set: S("Set A, Set B Q1, …"),
+    state: E(PROMPT_STATES),
+    attempts: N(),
+    covers: O("range", false, "the stretch its answer reaches, when it stops before the end"),
+    note: S(),
+  },
+  ran: { by: S(), model: S(), at: S(), round: N() },
+  segmentation: { id: R("lowercase letters, digits, hyphens"), label: R(), set: R(), segments: A("segment", true), by: S(), at: S(), note: S() },
+  purpose_list: {
+    id: R("follow-ups, unfinished, circle-topics, review-references, edit-cuts, …: lowercase letters, digits, hyphens"),
+    purpose: E(PURPOSE_KINDS, true),
+    label: R(),
+    segments: A("purpose_segment", true),
+    domain: E(PURPOSE_DOMAINS),
+    perspective: S(),
+    question: O("list_question"),
+    note: S(),
+    duplicate_of: O("duplicate"),
+    by: S(),
+    at: S(),
+  },
+  list_question: { asks: R(), address: S() },
+  duplicate: { of: R("another list's id, or segments"), extent: E(["identical", "partial"], true), note: S(), by: S(), at: S() },
+  purpose_segment: {
+    id: R("fu-1, un-2, …: unique in its list"),
+    start: R(TIME),
+    end: R(TIME),
+    label: R(),
+    note: S(),
+    unfinished: B(),
+    owner: O("owner"),
+    left_open: S(),
+    same_as: S("the item it repeats: review-references/rr-1, segments/0"),
+    placements: A("placement"),
+    verification: VERIFY,
+    by: BY,
+    verified: ACT(O("verified")),
+    routes: ACT(A("route")),
+    hold: ACT(O("hold")),
+  },
+  owner: { name: R(), by: S(), ref: S() },
+  route: { kind: E(ROUTE_KINDS, true), ref: R(), by: R(), at: R(), note: S() },
+  hold: { by: R(), at: R(), note: S() },
+  notice: { id: R(), kind: E(NOTICE_KINDS, true), text: R(), list: S("a purpose list's id, when it concerns one list"), by: S(), at: S(), withdrawn: ACT(O("hold")) },
+  relation: { id: R(), kind: E(RELATION_KINDS, true), target: R("miadi-screenwalk:<id>, miadi-chronicle://<n>, owner/repo#n, a handle"), label: S(), note: S(), by: S(), at: S() },
+  heard_name: { id: R(), heard: R(), likely: S(), likely_by: S(), where: A("string"), note: S(), by: S(), at: S(), state: ACT(E(NAME_STATES)), confirmed: ACT(O("confirmed")) },
+  confirmed: { by: R(), at: R(), name: R() },
+  topic: { id: R(), label: R(), placements: A("placement", true), note: S(), by: S(), at: S() },
+  coverage: { level: E(COVERAGE_LEVELS, true), note: S(), by: S(), at: S() },
+  resupply: { id: R(), ask: R(), sets: A("string"), refs: A("string"), from: S(), by: S(), at: S(), supplied: ACT(O("hold")) },
+  editing: { cuts: A("cut"), timeline: O("timeline") },
+  cut: { start: R(TIME), end: R(TIME), purpose: R(), segment: S(), state: E(["proposed", "accepted", "placed", "dropped"]) },
+  timeline: { episode: S(), workspace: S(), project: S() },
+}
+
+/** The parts an amendment may replace, each whole. */
+export const AMEND_PARTS = ["basis", "proposal", "video", "stages", "knowledge", "purposes", "notices", "relations", "names", "topics", "coverage", "resupply", "editing", "test"] as const
+export type AmendPart = (typeof AMEND_PARTS)[number]
+
+function typeOf(value: unknown): FieldType | "null" | "undefined" {
+  if (value === undefined) return "undefined"
+  if (value === null) return "null"
+  if (Array.isArray(value)) return "array"
+  return typeof value === "object" ? "object" : (typeof value as FieldType)
+}
+
+/** Every shape problem of `value` under spec `name`: unknown keys, missing required ones, wrong types, values outside a list. */
+function shapeProblems(value: unknown, name: string, path: string, mode: "create" | "amend", out: EntryProblem[]): void {
+  const spec = ENTRY_SPEC[name]
+  const o = obj(value)
+  if (!o) {
+    out.push({ path: path || "(the body)", problem: "must be an object" })
+    return
+  }
+  for (const key of Object.keys(o)) {
+    if (!(key in spec)) out.push({ path: path ? `${path}.${key}` : key, problem: `is not a field here; the fields are: ${Object.keys(spec).join(", ")}` })
+  }
+  for (const [key, field] of Object.entries(spec)) {
+    const at = path ? `${path}.${key}` : key
+    const v = o[key]
+    if (v === undefined) {
+      if (field.required) out.push({ path: at, problem: `is required${field.note ? ` (${field.note})` : ""}` })
+      continue
+    }
+    // An act's empty form (no routes yet, a name not settled) is what a record reads back with, and carries no act.
+    const empty = (Array.isArray(v) && v.length === 0) || v === "unconfirmed"
+    if (field.act && mode === "create" && !empty) {
+      out.push({ path: at, problem: "is a person's act on the page (verifying, routing, holding, settling, supplying, withdrawing), never part of a new entry" })
+      continue
+    }
+    const t = typeOf(v)
+    if (field.type === "text-or-null" ? !(t === "string" || t === "null") : t !== field.type) {
+      const article = /^[aeiou]/.test(field.type) ? "an" : "a"
+      out.push({ path: at, problem: `must be ${field.type === "text-or-null" ? "a string or null" : `${article} ${field.type}`}` })
+      continue
+    }
+    if (field.type === "string" && typeof v === "string") {
+      if (!v.trim() && field.required) out.push({ path: at, problem: "is empty" })
+      if (field.values && !field.values.includes(v)) out.push({ path: at, problem: `must be one of: ${field.values.join(", ")}` })
+      else if (key === "verification" && v === "verified" && mode === "create") out.push({ path: at, problem: "a new entry holds unverified items: a person marks an item verified on the page" })
+    }
+    if (field.type === "object" && field.of) shapeProblems(v, field.of, at, mode, out)
+    if (field.type === "array" && field.of) {
+      ;(v as unknown[]).forEach((item, i) => {
+        const ip = `${at}[${i}]`
+        if (field.of === "none") out.push({ path: ip, problem: "a new entry holds no transcript parts" })
+        else if (field.of === "string") {
+          if (typeof item !== "string" || !item.trim()) out.push({ path: ip, problem: "must be a non-empty string" })
+        } else shapeProblems(item, field.of!, ip, mode, out)
+      })
+    }
+  }
+}
+
+const clockOk = (v: unknown) => typeof v === "string" && clockSeconds(v) !== null
+function rangeProblems(o: Record<string, unknown>, path: string, out: EntryProblem[], key = ""): void {
+  const start = o.start
+  const end = o.end
+  if (start !== undefined && !clockOk(start)) out.push({ path: `${path}.start`, problem: `is not a time (${TIME}): "${String(start)}"` })
+  if (end !== undefined && !clockOk(end)) out.push({ path: `${path}.end`, problem: `is not a time (${TIME}): "${String(end)}"` })
+  if (clockOk(start) && clockOk(end) && clockSeconds(end as string)! < clockSeconds(start as string)!) out.push({ path: `${path}${key}`, problem: `ends (${String(end)}) before it starts (${String(start)})` })
+}
+
+/** Problems a shape check cannot see: times, ids and their uniqueness, references between parts. */
+function meaningProblems(entry: Record<string, unknown>, out: EntryProblem[]): void {
+  const k = obj(entry.knowledge) ?? {}
+  const purposes = list(entry.purposes).map((x) => obj(x) ?? {})
+  const slug = (v: unknown, path: string) => {
+    if (typeof v === "string" && !SLUG.test(v)) out.push({ path, problem: "must be lowercase letters, digits and hyphens, starting with a letter or digit" })
+  }
+  const unique = (items: Record<string, unknown>[], path: string) => {
+    const seen = new Set<string>()
+    items.forEach((x, i) => {
+      if (typeof x.id !== "string") return
+      slug(x.id, `${path}[${i}].id`)
+      if (seen.has(x.id)) out.push({ path: `${path}[${i}].id`, problem: `"${x.id}" is used twice in ${path}` })
+      seen.add(x.id)
+    })
+  }
+  const placements = (items: unknown, path: string) =>
+    list(items).forEach((p, i) => {
+      const o = obj(p)
+      if (!o) return
+      const pp = `${path}[${i}]`
+      if (o.start !== undefined || o.end !== undefined) {
+        if (o.start === undefined || o.end === undefined) out.push({ path: pp, problem: "has a start or an end alone: give both, or as_given alone" })
+        rangeProblems(o, pp, out)
+      } else if (o.as_given === undefined) out.push({ path: pp, problem: "needs a start and an end, or as_given for a time the video cannot have" })
+    })
+  if (typeof entry.screenwalk === "string" && !isRegistrationId(entry.screenwalk.trim().toLowerCase())) out.push({ path: "screenwalk", problem: `"${entry.screenwalk}" is not a screenwalk id (yymmddHHMM, then optional -parts)` })
+  const video = obj(entry.video)
+  if (video && typeof video.url === "string" && !/^https?:\/\/\S+$/.test(video.url.trim())) out.push({ path: "video.url", problem: "must be an http or https URL" })
+  if (video && video.duration !== undefined && !clockOk(video.duration)) out.push({ path: "video.duration", problem: `is not a time (${TIME})` })
+  const proposal = obj(entry.proposal)
+  if (proposal) for (const p of proposalProblems(toNames(proposal), typeof entry.screenwalk === "string" ? entry.screenwalk.trim().toLowerCase() : undefined)) out.push({ path: "proposal", problem: p })
+  const parts = [["segments", "segment"], ["sources", "source"], ["questions", "question"], ["observations", "observation"]] as const
+  for (const [part] of parts) {
+    list(k[part]).forEach((x, i) => {
+      const o = obj(x)
+      if (!o) return
+      const path = `knowledge.${part}[${i}]`
+      if (part === "segments") rangeProblems(o, path, out)
+      if (o.at !== undefined && !clockOk(o.at)) out.push({ path: `${path}.at`, problem: `is not a time (${TIME})` })
+      placements(o.placements, `${path}.placements`)
+    })
+  }
+  list(k.aspects).forEach((x, i) => list(obj(x)?.ranges).forEach((r, j) => obj(r) && rangeProblems(obj(r)!, `knowledge.aspects[${i}].ranges[${j}]`, out)))
+  list(k.prompts).forEach((x, i) => obj(obj(x)?.covers) && rangeProblems(obj(obj(x)!.covers)!, `knowledge.prompts[${i}].covers`, out))
+  const segmentations = list(k.segmentations).map((x) => obj(x) ?? {})
+  unique(segmentations, "knowledge.segmentations")
+  segmentations.forEach((g, i) => list(g.segments).forEach((s, j) => obj(s) && rangeProblems(obj(s)!, `knowledge.segmentations[${i}].segments[${j}]`, out)))
+  unique(purposes, "purposes")
+  purposes.forEach((l, i) => {
+    if (typeof l.id === "string" && (KNOWLEDGE_PARTS as readonly string[]).includes(l.id)) out.push({ path: `purposes[${i}].id`, problem: `"${l.id}" names a knowledge part; a list takes another id` })
+    const segs = list(l.segments).map((x) => obj(x) ?? {})
+    unique(segs, `purposes[${i}].segments`)
+    segs.forEach((s, j) => {
+      rangeProblems(s, `purposes[${i}].segments[${j}]`, out)
+      placements(s.placements, `purposes[${i}].segments[${j}].placements`)
+    })
+  })
+  list(obj(entry.editing)?.cuts).forEach((c, i) => obj(c) && rangeProblems(obj(c)!, `editing.cuts[${i}]`, out))
+  for (const part of ["notices", "relations", "names", "topics", "resupply"] as const) unique(list(entry[part]).map((x) => obj(x) ?? {}), part)
+  list(entry.topics).forEach((t, i) => placements(obj(t)?.placements, `topics[${i}].placements`))
+  // References between parts: each must name something this entry holds.
+  const listIds = new Set(purposes.map((l) => l.id).filter((x): x is string => typeof x === "string"))
+  const segIds = new Map(purposes.map((l) => [l.id, new Set(list(l.segments).map((s) => obj(s)?.id))]))
+  const count = (part: string) => list(part === "observations" ? k.observations : k[part]).length
+  const resolves = (ref: string): boolean => {
+    const r = parseItemRef(ref)
+    if (!r) return false
+    if (r.part === "purpose") return !!segIds.get(r.list)?.has(r.segment)
+    if (r.part === "segmentations") return list(segmentations.find((g) => g.id === r.segmentation)?.segments).length > r.index
+    return r.index < count(r.part)
+  }
+  const refProblem = (ref: unknown, path: string) => {
+    if (typeof ref === "string" && !resolves(ref)) out.push({ path, problem: `"${ref}" names no item of this entry (a list's item is <list id>/<item id>; a knowledge item is segments/0, sources/2, …)` })
+  }
+  list(entry.topics).forEach((t, i) => list(obj(t)?.placements).forEach((p, j) => refProblem(obj(p)?.ref, `topics[${i}].placements[${j}].ref`)))
+  for (const [part] of parts) list(k[part]).forEach((x, i) => list(obj(x)?.placements).forEach((p, j) => refProblem(obj(p)?.ref, `knowledge.${part}[${i}].placements[${j}].ref`)))
+  purposes.forEach((l, i) => {
+    const dup = obj(l.duplicate_of)
+    if (dup && typeof dup.of === "string" && dup.of !== "segments" && (dup.of === l.id || !listIds.has(dup.of))) out.push({ path: `purposes[${i}].duplicate_of.of`, problem: `"${dup.of}" is not another list of this entry, nor segments` })
+    list(l.segments).forEach((s, j) => {
+      refProblem(obj(s)?.same_as, `purposes[${i}].segments[${j}].same_as`)
+      list(obj(s)?.placements).forEach((p, m) => refProblem(obj(p)?.ref, `purposes[${i}].segments[${j}].placements[${m}].ref`))
+    })
+  })
+  list(entry.notices).forEach((n, i) => {
+    const l = obj(n)?.list
+    if (typeof l === "string" && !listIds.has(l)) out.push({ path: `notices[${i}].list`, problem: `"${l}" is not a list of this entry` })
+  })
+  list(entry.relations).forEach((x, i) => {
+    const target = obj(x)?.target
+    if (typeof target === "string" && typeof entry.screenwalk === "string" && target.replace(/^miadi-screenwalk:(\/\/)?/, "") === entry.screenwalk.trim().toLowerCase()) out.push({ path: `relations[${i}].target`, problem: "a registration does not relate to itself" })
+  })
+}
+
+/** Every problem of an entry, by path. Empty when the door would write it as it stands. */
+export function entryProblems(raw: unknown, mode: "create" | "amend" = "create"): EntryProblem[] {
+  const out: EntryProblem[] = []
+  shapeProblems(raw, "entry", "", mode, out)
+  const o = obj(raw)
+  if (o) meaningProblems(o, out)
+  return out
+}
+
+function refuse(problems: EntryProblem[], what: string): never {
+  throw new RegistrationError("invalid", `${what}: ${problems.length} field${problems.length === 1 ? "" : "s"} refused, nothing written. ${problems.slice(0, 3).map((p) => `${p.path} ${p.problem}`).join("; ")}${problems.length > 3 ? "; …" : ""}`, problems)
+}
+
+const ENTRY_PARTS = ["purposes", "notices", "relations", "names", "topics", "coverage", "resupply"] as const
+
+/** Stamp `by` and `at` on a stamped item that has none. */
+function stamped<T extends Record<string, unknown>>(x: T, by: string, at: string): T {
+  return { ...x, by: (x.by as string | undefined) ?? by, at: (x.at as string | undefined) ?? at }
+}
+
+/** The parts the door stamps, ready for the tolerant reader: lists, notices, relations, names, topics, coverage, re-supply. */
+function stampedParts(entry: Record<string, unknown>, by: string, at: string): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  if (entry.purposes) out.purposes = list(entry.purposes).map((l) => {
+    const o = stamped(obj(l)!, by, at)
+    const dup = obj(o.duplicate_of)
+    return dup ? { ...o, duplicate_of: stamped(dup, by, at) } : o
+  })
+  for (const part of ["notices", "relations", "names", "topics", "resupply"] as const) if (entry[part]) out[part] = list(entry[part]).map((x) => stamped(obj(x)!, by, at))
+  if (entry.coverage) out.coverage = stamped(obj(entry.coverage)!, by, at)
+  if (obj(entry.knowledge)?.segmentations) out.segmentations = list(obj(entry.knowledge)!.segmentations).map((x) => stamped(obj(x)!, by, at))
+  return out
+}
+
+/** True when the tolerant reader kept every item the entry holds: a last check that the door writes all it was given. */
+function keptProblems(entry: Record<string, unknown>, record: ScreenwalkRegistration): EntryProblem[] {
+  const out: EntryProblem[] = []
+  const k = obj(entry.knowledge) ?? {}
+  for (const part of ["segments", "aspects", "sources", "questions", "prompts"] as const) {
+    if (list(k[part]).length !== record.knowledge[part].length) out.push({ path: `knowledge.${part}`, problem: `${list(k[part]).length} given, ${record.knowledge[part].length} readable` })
+  }
+  if (list(k.observations).length !== (record.knowledge.observations?.length ?? 0)) out.push({ path: "knowledge.observations", problem: "an item is not readable" })
+  if (list(k.segmentations).length !== (record.knowledge.segmentations?.length ?? 0)) out.push({ path: "knowledge.segmentations", problem: "an item is not readable" })
+  if (list(entry.purposes).length !== record.purposes.length) out.push({ path: "purposes", problem: "a list is not readable" })
+  list(entry.purposes).forEach((l, i) => {
+    const got = record.purposes.find((x) => x.id === obj(l)?.id)
+    if (got && got.segments.length !== list(obj(l)?.segments).length) out.push({ path: `purposes[${i}].segments`, problem: "an item is not readable" })
+  })
+  for (const part of ["notices", "relations", "names", "topics", "resupply"] as const) if (list(entry[part]).length !== record[part].length) out.push({ path: part, problem: "an item is not readable" })
+  if (entry.coverage && !record.coverage) out.push({ path: "coverage", problem: "is not readable" })
+  return out
+}
+
+export interface CreateEntryInput {
+  entry: unknown
+  /** The episode folder the caller resolved from `entry.episode`. */
+  episodeFolder: string
+  at: string
+  by: RegistrationActor
+  proposedBy?: RegistrationActor
+}
+
+/**
+ * A whole registration from one entry, or a refusal naming every failing field. Nothing is partly accepted: the entry
+ * is checked field by field, references between its parts are resolved, and the record read back must hold every item.
+ */
+export function createFromEntry(input: CreateEntryInput): ScreenwalkRegistration {
+  const problems = entryProblems(input.entry, "create")
+  if (problems.length) refuse(problems, "The entry is refused")
+  const entry = obj(input.entry)!
+  const k = obj(entry.knowledge) ?? {}
+  const base = registerScreenwalk({
+    screenwalk: String(entry.screenwalk),
+    episode: input.episodeFolder,
+    at: input.at,
+    by: input.by,
+    ...(input.proposedBy ? { proposedBy: input.proposedBy } : {}),
+    video: entry.video as RegistrationVideo,
+    proposal: entry.proposal as NamesProposal,
+    submit: entry.submit !== false,
+    ...(typeof entry.basis === "string" ? { basis: entry.basis } : {}),
+    knowledge: { ...(k as Partial<RegistrationKnowledge>), transcript: { state: "absent", parts: [] } },
+    ...(entry.stages ? { stages: entry.stages as never } : {}),
+    ...(entry.editing ? { editing: entry.editing as RegistrationEditing } : {}),
+  })
+  const parts = stampedParts(entry, input.by.name, input.at)
+  const raw = {
+    ...base,
+    knowledge: { ...base.knowledge, ...(parts.segmentations ? { segmentations: parts.segmentations } : {}) },
+    purposes: parts.purposes ?? [],
+    notices: parts.notices ?? [],
+    relations: parts.relations ?? [],
+    names: (parts.names as Record<string, unknown>[] | undefined)?.map((n) => ({ ...n, state: "unconfirmed" })) ?? [],
+    topics: parts.topics ?? [],
+    resupply: parts.resupply ?? [],
+    ...(parts.coverage ? { coverage: parts.coverage } : {}),
+    ...(entry.test === true ? { test: true } : {}),
+  }
+  const record = toScreenwalkRegistration(raw)
+  if (!record) refuse([{ path: "(the body)", problem: "the record does not read back" }], "The entry is refused")
+  const lost = keptProblems(entry, record)
+  if (lost.length) refuse(lost, "The entry is refused")
+  return record
+}
+
+/** The same value, whatever the order of its keys; an undefined key counts as absent. */
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical)
+  const o = obj(value)
+  if (!o) return value
+  return Object.fromEntries(Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => [k, canonical(o[k])]))
+}
+const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
+
+/** What a person did on the record that an amendment must keep exactly: verified items, routes, holds, settled names, supplied asks, withdrawn notices. */
+function keptActProblems(before: ScreenwalkRegistration, after: ScreenwalkRegistration, parts: Set<string>): EntryProblem[] {
+  const out: EntryProblem[] = []
+  if (parts.has("knowledge")) {
+    for (const part of ["segments", "aspects", "sources", "questions"] as const) {
+      const verifiedBefore = (before.knowledge[part] as Provenance[]).filter((x) => x.verification === "verified")
+      for (const v of verifiedBefore) if (!(after.knowledge[part] as Provenance[]).some((x) => same(x, v))) out.push({ path: `knowledge.${part}`, problem: `an item a person verified (${v.verified?.by}, ${v.verified?.at}) is changed or gone; keep it exactly as it stands` })
+      const forged = (after.knowledge[part] as Provenance[]).filter((x) => x.verification === "verified" && !verifiedBefore.some((v) => same(v, x)))
+      if (forged.length) out.push({ path: `knowledge.${part}`, problem: "marks an item verified: a person marks it on the page" })
+    }
+  }
+  if (parts.has("purposes")) {
+    for (const l of before.purposes) {
+      const al = after.purposes.find((x) => x.id === l.id)
+      for (const s of l.segments) {
+        const acted = s.verification === "verified" || s.routes.length || s.hold
+        if (!acted) continue
+        const as = al?.segments.find((x) => x.id === s.id)
+        if (!as) out.push({ path: `purposes.${l.id}.${s.id}`, problem: "a person verified, routed or held this item; it cannot be removed" })
+        else {
+          if (s.verification === "verified" && !same({ ...s, routes: [], hold: undefined }, { ...as, routes: [], hold: undefined })) out.push({ path: `purposes.${l.id}.${s.id}`, problem: "a person verified this item; keep it exactly as it stands" })
+          if (!same(as.routes.slice(0, s.routes.length), s.routes)) out.push({ path: `purposes.${l.id}.${s.id}.routes`, problem: "the routes recorded are kept as they stand" })
+          if (s.hold && !same(as.hold, s.hold)) out.push({ path: `purposes.${l.id}.${s.id}.hold`, problem: "the hold recorded is kept as it stands" })
+        }
+      }
+    }
+    for (const l of after.purposes) {
+      const bl = before.purposes.find((x) => x.id === l.id)
+      for (const s of l.segments) {
+        const bs = bl?.segments.find((x) => x.id === s.id)
+        if (s.routes.length > (bs?.routes.length ?? 0)) out.push({ path: `purposes.${l.id}.${s.id}.routes`, problem: "adds a route: record where an item went with the route act" })
+        if (s.hold && !bs?.hold) out.push({ path: `purposes.${l.id}.${s.id}.hold`, problem: "adds a hold: hold an item with the hold act" })
+        if (s.verification === "verified" && bs?.verification !== "verified") out.push({ path: `purposes.${l.id}.${s.id}.verification`, problem: "marks an item verified: a person marks it on the page" })
+      }
+    }
+  }
+  const keepBy = <T extends { id: string }>(part: string, a: T[], b: T[], acted: (x: T) => boolean, kept: string, forged: string) => {
+    for (const x of a.filter(acted)) if (!b.some((y) => same(y, x))) out.push({ path: `${part}.${x.id}`, problem: `${kept}; keep it exactly as it stands` })
+    for (const y of b.filter(acted)) if (!a.some((x) => same(x, y))) out.push({ path: `${part}.${y.id}`, problem: forged })
+  }
+  if (parts.has("names")) keepBy("names", before.names, after.names, (n) => n.state !== "unconfirmed", "a person settled this name", "marks a name as settled: a person settles a name, on the page")
+  if (parts.has("resupply")) keepBy("resupply", before.resupply, after.resupply, (q) => !!q.supplied, "this ask was marked supplied", "marks an ask as supplied: the supplied act does that")
+  if (parts.has("notices")) keepBy("notices", before.notices, after.notices, (n) => !!n.withdrawn, "this notice was withdrawn", "marks a notice as withdrawn: the withdraw_notice act does that")
+  return out
+}
+
+export interface AmendInput {
+  /** The parts to replace, each whole, in the entry's shape: AMEND_PARTS. */
+  parts: Record<string, unknown>
+  /** Why: kept with the amendment. */
+  note: string
+  by: string
+  at: string
+  expectedRevision: number
+}
+
+/**
+ * Replace parts of an existing record, each whole, under the same validation as an entry. A person's acts on the
+ * record are kept exactly (see `keptActProblems`); the names of a round already decided are not amended (a new
+ * round is proposed instead). One revision, one entry in `amendments`.
+ */
+export function amendRegistration(record: ScreenwalkRegistration, input: AmendInput): ScreenwalkRegistration {
+  guard(record, input.expectedRevision)
+  const note = text(input.note, 4000)
+  const given = Object.keys(input.parts)
+  const problems: EntryProblem[] = []
+  if (!note) problems.push({ path: "note", problem: "is required: say why the record is amended" })
+  for (const key of given) if (!(AMEND_PARTS as readonly string[]).includes(key)) problems.push({ path: key, problem: `is not a part an amendment replaces; the parts are: ${AMEND_PARTS.join(", ")}` })
+  if (!given.length) problems.push({ path: "(the body)", problem: `names no part to replace: ${AMEND_PARTS.join(", ")}` })
+  if (problems.length) refuse(problems, "The amendment is refused")
+  const open = openRound(record)
+  if ((input.parts.proposal !== undefined || input.parts.basis !== undefined) && (!open || record.decisions.some((d) => d.round === open.round))) {
+    refuse([{ path: input.parts.proposal !== undefined ? "proposal" : "basis", problem: "the names of this round were decided; propose a new round instead" }], "The amendment is refused")
+  }
+  // The amended record as an entry, so every part is checked the way a new one is, with the record's own parts kept.
+  const current: Record<string, unknown> = {
+    screenwalk: record.screenwalk,
+    episode: record.episode,
+    video: record.video,
+    proposal: open?.proposal ?? record.rounds[record.rounds.length - 1]?.proposal ?? {},
+    knowledge: (({ transcript: _t, ...rest }) => rest)(record.knowledge),
+    purposes: record.purposes,
+    notices: record.notices,
+    relations: record.relations,
+    names: record.names,
+    topics: record.topics,
+    resupply: record.resupply,
+    editing: record.editing,
+    ...(record.coverage ? { coverage: record.coverage } : {}),
+    ...(record.test ? { test: true } : {}),
+  }
+  const merged: Record<string, unknown> = { ...current, ...input.parts }
+  if (input.parts.knowledge !== undefined) {
+    const kn = obj(input.parts.knowledge)
+    if (kn && "transcript" in kn) refuse([{ path: "knowledge.transcript", problem: "the transcript is stored on the page, not amended" }], "The amendment is refused")
+  }
+  const shape = entryProblems(stripForEntry(merged, record), "amend")
+  if (shape.length) refuse(shape, "The amendment is refused")
+  const by = input.by
+  const at = input.at
+  const parts = stampedParts(input.parts, by, at)
+  const raw: Record<string, unknown> = { ...record }
+  if (input.parts.video !== undefined) raw.video = input.parts.video
+  if (input.parts.stages !== undefined) raw.stages = BLUE_STEPS.map((s) => ({ key: s.key, ...(obj(obj(input.parts.stages)?.[s.key]) ?? { state: "not_started" }) }))
+  if (input.parts.knowledge !== undefined) raw.knowledge = { ...obj(input.parts.knowledge), transcript: record.knowledge.transcript, ...(parts.segmentations ? { segmentations: parts.segmentations } : {}) }
+  for (const part of ENTRY_PARTS) if (input.parts[part] !== undefined) raw[part] = parts[part] ?? (part === "coverage" ? undefined : [])
+  if (input.parts.editing !== undefined) raw.editing = input.parts.editing
+  if (input.parts.test !== undefined) raw.test = input.parts.test === true
+  if (open && (input.parts.proposal !== undefined || input.parts.basis !== undefined)) {
+    const proposal = input.parts.proposal !== undefined ? toNames(input.parts.proposal) : open.proposal
+    const basis = input.parts.basis !== undefined ? text(input.parts.basis, 4000) : open.basis
+    raw.rounds = record.rounds.map((r) => (r.round === open.round ? { ...r, proposal, ...(basis ? { basis } : {}) } : r))
+  }
+  const amended = toScreenwalkRegistration(raw)
+  if (!amended) refuse([{ path: "(the body)", problem: "the amended record does not read back" }], "The amendment is refused")
+  const lost = [...keptProblems(entryView(amended, merged), amended).filter((p) => given.some((g) => p.path.startsWith(g))), ...keptActProblems(record, amended, new Set(given))]
+  if (lost.length) refuse(lost, "The amendment is refused")
+  const revision = record.revision + 1
+  return {
+    ...amended,
+    revision,
+    status: registrationStatus(amended.rounds),
+    amendments: [...(record.amendments ?? []), { at, by, note: note!, revision, parts: given }],
+  }
+}
+
+/** The amended entry with the record's own server-made fields put aside, for the entry check. */
+function stripForEntry(merged: Record<string, unknown>, record: ScreenwalkRegistration): Record<string, unknown> {
+  const out = { ...merged }
+  // The episode on a record is its folder; the entry check reads it as a reference, which a folder name is.
+  out.episode = record.episode
+  return out
+}
+
+/** The parts of `merged` that `keptProblems` compares, from the amended record's point of view. */
+function entryView(_record: ScreenwalkRegistration, merged: Record<string, unknown>): Record<string, unknown> {
+  return merged
+}
+
+/** True when the door may remove the record: a test record, at the revision the caller read, named by its reference. */
+export function removalProblems(record: ScreenwalkRegistration, input: { expectedRevision?: number; confirm?: string }): EntryProblem[] {
+  const out: EntryProblem[] = []
+  if (!record.test) out.push({ path: "test", problem: "only a test record is removed through the door; this is the registration of a real walk" })
+  if (input.expectedRevision !== record.revision) out.push({ path: "expected_revision", problem: `must be the revision you read, ${record.revision}` })
+  if (input.confirm !== record.reference) out.push({ path: "confirm", problem: `must be the record's reference, ${record.reference}` })
+  if (record.testimonies.length) out.push({ path: "testimonies", problem: "a person's recording is kept with it; it is not removed through the door" })
+  return out
+}
+
+/** The door's own description, from the spec it checks: every field, required or not, its type and allowed values. */
+export function entryDescription(): { schema: string; fields: Record<string, Record<string, EntryField>>; amend_parts: readonly string[] } {
+  return { schema: SCREENWALK_REGISTRATION_SCHEMA, fields: ENTRY_SPEC, amend_parts: AMEND_PARTS }
 }
