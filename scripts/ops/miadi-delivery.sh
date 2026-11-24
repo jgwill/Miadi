@@ -254,11 +254,13 @@ part_ironsilk() {
   say ironsilk "PyPI $pypi, daemon venv ${d:-none}, jgi conda ${j:-none}"
   [ "$DRY" = 1 ] && return
   if [ -n "$d" ] && gt "$pypi" "$d"; then
-    "$TIDE_VENV/bin/pip" install -q -U "ironsilk==$pypi" && systemctl --user restart tide-runtime.service \
+    # --no-cache-dir: pip keeps the index page it read last, and for minutes after a publish that page
+    # lacks the version PyPI's JSON already names (0.9.87 on 2026-11-24: "No matching distribution").
+    "$TIDE_VENV/bin/pip" install -q -U --no-cache-dir "ironsilk==$pypi" && systemctl --user restart tide-runtime.service \
       && say ironsilk "daemon venv $pypi, tide-runtime restarted" || fail ironsilk "daemon venv upgrade failed"
   fi
   if [ -n "$j" ] && gt "$pypi" "$j"; then
-    sudo -n -u jgi "$JGI_PIP" install -q -U "ironsilk==$pypi" && say ironsilk "jgi conda $pypi" || fail ironsilk "jgi conda upgrade failed"
+    sudo -n -u jgi "$JGI_PIP" install -q -U --no-cache-dir "ironsilk==$pypi" && say ironsilk "jgi conda $pypi" || fail ironsilk "jgi conda upgrade failed"
   fi
 }
 
