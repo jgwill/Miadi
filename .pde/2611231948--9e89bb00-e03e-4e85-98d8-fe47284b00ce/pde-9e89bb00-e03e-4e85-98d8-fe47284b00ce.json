@@ -141,7 +141,8 @@
         "Whether comments sent through path A (the eury bridge) are in scope or only path B (published to Miadi): Guillaume quotes only Sugi's point 2, the Miadi connector, and asks for connector tools aligned with the Space. Path A goes to the eury bridge, outside this repo, so it is a relation and not in scope. (settled from prompt: \"Le connecteur pourrait considérer d'offrir des outils qui S'alignerait avec l'espace qui a été créé pour accéder à l'épisode.\")",
         "« une recherche avancée profonde »: depth and form of the research on issue models: Use the repo's deep-research skill, which produces a research document with sources. A Deep Research report reaches the connector through save_research, exactly as written. (settled from AGENTS.md (Repo skills index: skills/deep-research), prompt: \"un complément à une recherche avancée profonde\")",
         "« tout autre idée, ses relations »: open scope: Other ideas are to be considered, not built. Record them as a short list beside the scenarios. (settled from prompt: \"tout autre idée, ses relations peuvent être considérées aussi\")",
-        "Another session (t8-connector-for-episode-participants-2611231942) is active in this same worktree: The other session, T8 f4fefb9c (started 00:45Z), is the agent that ran this decomposition at 00:48Z in this worktree. Apart from input-prompt-261123.md and this .pde folder, the worktree has no other changes, so the two do not overlap. (settled from .pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/meta.json, git status --short)"
+        "Another session (t8-connector-for-episode-participants-2611231942) is active in this same worktree: The other session, T8 f4fefb9c (started 00:45Z), is the agent that ran this decomposition at 00:48Z in this worktree. Apart from input-prompt-261123.md and this .pde folder, the worktree has no other changes, so the two do not overlap. (settled from .pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/meta.json, git status --short)",
+        "Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too): The mail seat answered Guillaume with the plan at 19:46 EST, and wrote to Gérico and Sugi at 20:20 EST with Guillaume in copy. Guillaume also asked this session to write to him separately at jeanguillaume@jgwill.com. (settled from /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:83, /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:85, .pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md (\"What stays for the author\"))"
       ]
     },
     "outputs": {
@@ -401,7 +402,12 @@
         "text": "Validate the scenarios and proposed tools against the live connector, including list_records for miadi-chronicle://92 and miadi-chronicle://092",
         "direction": "west",
         "dependency": "Propose connector tools aligned with the Space for participant comments",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:213",
+          "rispecs/episode-participants/01-current-reality.md:219",
+          "57649f72"
+        ]
       },
       {
         "text": "Map each proposed change to an issue model and category in miadisabelle/mightyeagle",
@@ -434,13 +440,24 @@
         "text": "Open issues in miadisabelle/mightyeagle per the consented mapping, after loading structural-issue-authoring",
         "direction": "north",
         "dependency": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "DONE-261123.md (\"The issue\")",
+          "rispecs/episode-participants/STATUS.md:20",
+          "rispecs/episode-participants/SPEC.md:351",
+          "57649f72"
+        ]
       },
       {
         "text": "Reply in the « Banque d'épisodes » thread with what the factory will do",
         "direction": "north",
         "dependency": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:83",
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:85",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/for-gerico-issue-kinds.md"
+        ]
       }
     ],
     "ambiguities": [
@@ -449,12 +466,6 @@
         "suggestion": "Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform",
         "owner": "author",
         "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?"
-      },
-      {
-        "text": "Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too)",
-        "suggestion": "Draft the reply and hold it for Guillaume's consent",
-        "owner": "author",
-        "question": "Should the factory reply in the « Banque d'épisodes » thread with the specification at aaaa32ed, and should Gérico and Sugi receive it or only you?"
       }
     ]
   },
@@ -467,13 +478,14 @@
   "settlement": {
     "runs": [
       "settlements/261123195100.json",
-      "settlements/261123201654.json"
+      "settlements/261123201654.json",
+      "settlements/261123203546.json"
     ],
-    "settled_at": "2026-11-24T01:16:54.796Z",
+    "settled_at": "2026-11-24T01:35:46.702Z",
     "counts": {
-      "settled": 22,
-      "author": 2,
-      "open": 4
+      "settled": 26,
+      "author": 1,
+      "open": 1
     },
     "items": [
       {
@@ -483,9 +495,9 @@
         "status": "author",
         "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?",
         "evidence": [
-          "rispecs/episode-participants/STATUS.md (\"The one question the work could not settle\")",
-          "rispecs/episode-participants/01-current-reality.md:203",
-          "prompt: \"l'espace qui a été créé dans Muse Aussi faire partie de spécifications\""
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md (\"What stays for the author\")",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/next-steps.md (N1)",
+          "rispecs/episode-participants/STATUS.md"
         ]
       },
       {
@@ -557,10 +569,12 @@
         "ref": "ambiguities[1]",
         "section": "ambiguity",
         "text": "Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too) (suggested: Draft the reply and hold it for Guillaume's consent)",
-        "status": "author",
-        "question": "Should the factory reply in the « Banque d'épisodes » thread with the specification at aaaa32ed, and should Gérico and Sugi receive it or only you?",
+        "status": "settled",
+        "answer": "The mail seat answered Guillaume with the plan at 19:46 EST, and wrote to Gérico and Sugi at 20:20 EST with Guillaume in copy. Guillaume also asked this session to write to him separately at jeanguillaume@jgwill.com.",
         "evidence": [
-          "prompt: \"To the factory (miadi@sanctuaireagentique.com), Stacy (stcgoal@jgwill.com) and mia@jgwill.com in copy\""
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:83",
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:85",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md (\"What stays for the author\")"
         ]
       },
       {
@@ -727,8 +741,13 @@
         "ref": "actionStack[13]",
         "section": "action",
         "text": "Validate the scenarios and proposed tools against the live connector, including list_records for miadi-chronicle://92 and miadi-chronicle://092",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done for reads. On 2026-11-24 at 01:27 UTC, the live connector (0.1.40, mcp.sanctuaireagentique.com) returned Gérico's comment for list_records with miadi-chronicle://92 and 0 records with miadi-chronicle://092, and 20 against 5 for 44 against 044, so E1 and CR7 hold. No write was made.",
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:213",
+          "rispecs/episode-participants/01-current-reality.md:219",
+          "57649f72"
+        ]
       },
       {
         "ref": "actionStack[14]",
@@ -764,15 +783,26 @@
         "ref": "actionStack[17]",
         "section": "action",
         "text": "Open issues in miadisabelle/mightyeagle per the consented mapping, after loading structural-issue-authoring",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done as far as the mapping calls for now. The specification proposal is miadisabelle/mightyeagle#34, with jgwill/Miadi#1092 upstream. Each work item W1 to W10 is filed as its own issue when its phase opens, and W1 is carried by the mission's jgwill/Miadi issue (N3).",
+        "evidence": [
+          "DONE-261123.md (\"The issue\")",
+          "rispecs/episode-participants/STATUS.md:20",
+          "rispecs/episode-participants/SPEC.md:351",
+          "57649f72"
+        ]
       },
       {
         "ref": "actionStack[18]",
         "section": "action",
         "text": "Reply in the « Banque d'épisodes » thread with what the factory will do",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done by the mail seat. It answered Guillaume with the plan at 19:46 EST (Message-ID <179548115662.925105.2023244125687288452@sanctuaireagentique.com>), and told Gérico and Sugi at 20:20 EST that the connector will read both forms of the address (Message-ID <179548322249.1343899.5088909055654953960@sanctuaireagentique.com>). The proposal on issue kinds for them is written and not yet sent (N7).",
+        "evidence": [
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:83",
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:85",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/for-gerico-issue-kinds.md"
+        ]
       }
     ]
   }

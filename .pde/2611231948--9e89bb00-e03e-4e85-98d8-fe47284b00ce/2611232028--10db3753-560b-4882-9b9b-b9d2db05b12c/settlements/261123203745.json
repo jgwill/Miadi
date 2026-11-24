@@ -1,0 +1,94 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "10db3753-560b-4882-9b9b-b9d2db05b12c",
+  "engine": "claude",
+  "model": "opus",
+  "yolo": false,
+  "resumed_session": "f7ae2821-6aec-4ece-87be-824c76181f4c",
+  "generated_at": "2026-11-24T01:37:45.420Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: close → the PDE loop of 9e89bb00 as the hub of this work: resolve every remaining ambiguity and action, carry out what Guillaume asked, and leave the PDE folder stable at the point where resolution has just happened.\n\nRead the working directory and /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120, /a/ws/jgwill/Miadi/episode-participants-spec-261123: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): « noted as William's stuff »: where the credit is recorded (suggested: Credit him in the upstream commit body and in the PDE closing settlement, quoting his words)\n- `actionStack[1]` (action): Check, without changing anything, what /usr/local/src/mightyeagle on gaia holds: its branch and whether it has uncommitted edits\n- `actionStack[6]` (action): Settle the remaining ambiguities and actions of PDE 9e89bb00 and write the closing settlement in its folder\n- `actionStack[8]` (action): Write the issue templates into .github/ISSUE_TEMPLATE/ from issue-kinds.spec.md\n- `actionStack[9]` (action): Commit the specification, the foundations packet, the PDE folder and the templates to jgwill/Miadi main with a jgwill/Miadi issue reference, crediting William\n- `actionStack[10]` (action): Push the upstream commit to jgwill/Miadi main\n- `actionStack[11]` (action): Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit\n- `actionStack[12]` (action): Write the issue template proposal for Jerry and hand it to the mail seat for the « Banque d'épisodes » thread\n- `actionStack[13]` (action): Email Guillaume at jeanguillaume@jgwill.com from the factory's address with the trigger answer, what the session did and aims at, and the tracing follow-ups to build\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "« noted as William's stuff »: where the credit is recorded (suggested: Credit him in the upstream commit body and in the PDE closing settlement, quoting his words)",
+      "status": "settled",
+      "answer": "The credit is recorded in two places. The first line of STATUS.md reads \"Asked by Guillaume (William) on 2026-11-23\", and so does the body of commit 57649f72, which reached jgwill/Miadi main as 9600cdcd.",
+      "evidence": [
+        "rispecs/episode-participants/STATUS.md:3",
+        "57649f72",
+        "9600cdcd"
+      ]
+    },
+    {
+      "ref": "actionStack[1]",
+      "section": "action",
+      "text": "Check, without changing anything, what /usr/local/src/mightyeagle on gaia holds: its branch and whether it has uncommitted edits",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[6]",
+      "section": "action",
+      "text": "Settle the remaining ambiguities and actions of PDE 9e89bb00 and write the closing settlement in its folder",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[8]",
+      "section": "action",
+      "text": "Write the issue templates into .github/ISSUE_TEMPLATE/ from issue-kinds.spec.md",
+      "status": "settled",
+      "answer": "Done. The eight templates and config.yml are in jgwill/Miadi .github/ISSUE_TEMPLATE/, written unchanged from section 5 of issue-kinds.spec.md.",
+      "evidence": [
+        "37cf3b78",
+        "/a/ws/jgwill/Miadi/episode-participants-spec-261123/.github/ISSUE_TEMPLATE/"
+      ]
+    },
+    {
+      "ref": "actionStack[9]",
+      "section": "action",
+      "text": "Commit the specification, the foundations packet, the PDE folder and the templates to jgwill/Miadi main with a jgwill/Miadi issue reference, crediting William",
+      "status": "settled",
+      "answer": "Done. The specification, the packet and the PDE folder were cherry-picked to jgwill/Miadi (c096d189, 0c72706d, 6a362135, 8226217a, 9600cdcd), and the templates added in 37cf3b78. 37cf3b78 and 9600cdcd reference jgwill/Miadi#1092, and 9600cdcd credits \"Guillaume (William)\".",
+      "evidence": [
+        "c096d189",
+        "8226217a",
+        "37cf3b78",
+        "9600cdcd"
+      ]
+    },
+    {
+      "ref": "actionStack[10]",
+      "section": "action",
+      "text": "Push the upstream commit to jgwill/Miadi main",
+      "status": "settled",
+      "answer": "Done. origin/main (jgwill/Miadi) holds c096d189 to 9600cdcd, on top of d3b16d8a.",
+      "evidence": [
+        "git branch -r --contains 37cf3b78 (origin/main)",
+        "git log --oneline origin/main"
+      ]
+    },
+    {
+      "ref": "actionStack[11]",
+      "section": "action",
+      "text": "Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[12]",
+      "section": "action",
+      "text": "Write the issue template proposal for Jerry and hand it to the mail seat for the « Banque d'épisodes » thread",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[13]",
+      "section": "action",
+      "text": "Email Guillaume at jeanguillaume@jgwill.com from the factory's address with the trigger answer, what the session did and aims at, and the tracing follow-ups to build",
+      "status": "open",
+      "evidence": []
+    }
+  ]
+}

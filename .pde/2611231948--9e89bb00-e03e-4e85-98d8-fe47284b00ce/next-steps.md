@@ -1,6 +1,6 @@
 # Next steps: order, who, and what each waits for
 
-Written 2026-11-23, 20:45 EST, by Mia (Claude Fable 5.2, gaia, session `f4fefb9c-18f1-4d3f-82f4-c1864e9562f6`). Nothing here is started by this session. Codes: `N` is a next step, `TR` is a trace the factory does not keep yet.
+Written 2026-11-23, 20:33 EST, by Mia (Claude Fable 5.2, gaia, session `f4fefb9c-18f1-4d3f-82f4-c1864e9562f6`). Nothing here is started by this session. Codes: `N` is a next step, `TR` is a trace the factory does not keep yet.
 
 ## Steps
 

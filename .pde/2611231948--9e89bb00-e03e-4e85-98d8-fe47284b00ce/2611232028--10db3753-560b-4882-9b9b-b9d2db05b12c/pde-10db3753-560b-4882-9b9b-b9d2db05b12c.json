@@ -156,7 +156,8 @@
         "« whether the skills on the computer are actually going through the whole loop of finishing »: which closing step the PDE tooling offers: The tooling's closing step is `miaco decompose run --settle`, plus a second settle after the work is committed. Both ran for 9e89bb00. They leave items open (22 from evidence, 2 for the author, 4 open), and no step resolves every item by itself. (settled from DONE-261123.md (\"miaco decompose run was run with --settle added, as pde-vessel-ceremony asks\"), .pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/settlements/261123201654.json, 4c4d3354)",
         "Mission S0 of episode-comments-261124 plans the same upstream landing and has not been launched: The mission's Code Mode session does S0, the upstream landing. If the T8 session is still running, the mission writes nothing into T8's worktree or fork branch, so the landing happens once, on the mission's branch feat/episode-comments-261124. (settled from missions/episode-comments-261124/brief.md (S0: \"If the T8 session is still running when you start, do not write into its worktree or its fork branch\"), missions/episode-comments-261124/README.md)",
         "« communicated back to Jerry »: who sends it (this session or the mail seat), and whether Guillaume should see it first: The mail seat (session c06e9b53) writes to Jerry, Sugi and Guillaume. It holds the thread and already wrote to Gérico and Sugi at 20:20 EST with Guillaume in copy. (settled from missions/episode-comments-261124/brief.md (Not yours: \"The mail seat writes to people.\"), feedback.md:85, DONE-261123.md (\"For the factory mail seat (session c06e9b53), which checks these claims and writes to Guillaume\"))",
-        "Commits on jgwill/Miadi must reference an issue, and no issue for this upstream landing is named: The mission opens one jgwill/Miadi issue that names the mission, miadisabelle/mightyeagle#34 and S1 to S5. Every upstream commit, including S0's cherry-picks, references that issue. (settled from missions/episode-comments-261124/brief.md (How, step 2: \"Open one issue in jgwill/Miadi ... Every commit references it\"))"
+        "Commits on jgwill/Miadi must reference an issue, and no issue for this upstream landing is named: The mission opens one jgwill/Miadi issue that names the mission, miadisabelle/mightyeagle#34 and S1 to S5. Every upstream commit, including S0's cherry-picks, references that issue. (settled from missions/episode-comments-261124/brief.md (How, step 2: \"Open one issue in jgwill/Miadi ... Every commit references it\"))",
+        "« noted as William's stuff »: where the credit is recorded: The credit is recorded in two places. The first line of STATUS.md reads \"Asked by Guillaume (William) on 2026-11-23\", and so does the body of commit 57649f72, which reached jgwill/Miadi main as 9600cdcd. (settled from rispecs/episode-participants/STATUS.md:3, 57649f72, 9600cdcd)"
       ]
     },
     "outputs": {
@@ -350,19 +351,33 @@
         "text": "Write the issue templates into .github/ISSUE_TEMPLATE/ from issue-kinds.spec.md",
         "direction": "north",
         "dependency": "Agree with the mail seat's mission whether this session or step S0 lands the work upstream",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "37cf3b78",
+          "/a/ws/jgwill/Miadi/episode-participants-spec-261123/.github/ISSUE_TEMPLATE/"
+        ]
       },
       {
         "text": "Commit the specification, the foundations packet, the PDE folder and the templates to jgwill/Miadi main with a jgwill/Miadi issue reference, crediting William",
         "direction": "north",
         "dependency": "Write the issue templates into .github/ISSUE_TEMPLATE/ from issue-kinds.spec.md",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "c096d189",
+          "8226217a",
+          "37cf3b78",
+          "9600cdcd"
+        ]
       },
       {
         "text": "Push the upstream commit to jgwill/Miadi main",
         "direction": "north",
         "dependency": "Commit the specification, the foundations packet, the PDE folder and the templates to jgwill/Miadi main with a jgwill/Miadi issue reference, crediting William",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "git branch -r --contains 37cf3b78 (origin/main)",
+          "git log --oneline origin/main"
+        ]
       },
       {
         "text": "Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit",
@@ -383,12 +398,7 @@
         "completed": false
       }
     ],
-    "ambiguities": [
-      {
-        "text": "« noted as William's stuff »: where the credit is recorded",
-        "suggestion": "Credit him in the upstream commit body and in the PDE closing settlement, quoting his words"
-      }
-    ]
+    "ambiguities": []
   },
   "options": {
     "extractImplicit": true,
@@ -400,13 +410,14 @@
   "child_kind": "follow-up",
   "settlement": {
     "runs": [
-      "settlements/261123203137.json"
+      "settlements/261123203137.json",
+      "settlements/261123203745.json"
     ],
-    "settled_at": "2026-11-24T01:31:37.102Z",
+    "settled_at": "2026-11-24T01:37:45.420Z",
     "counts": {
-      "settled": 16,
+      "settled": 20,
       "author": 0,
-      "open": 9
+      "open": 5
     },
     "items": [
       {
@@ -464,11 +475,16 @@
         ]
       },
       {
-        "ref": "ambiguities[5]",
+        "ref": "ambiguities[0]",
         "section": "ambiguity",
         "text": "« noted as William's stuff »: where the credit is recorded (suggested: Credit him in the upstream commit body and in the PDE closing settlement, quoting his words)",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "The credit is recorded in two places. The first line of STATUS.md reads \"Asked by Guillaume (William) on 2026-11-23\", and so does the body of commit 57649f72, which reached jgwill/Miadi main as 9600cdcd.",
+        "evidence": [
+          "rispecs/episode-participants/STATUS.md:3",
+          "57649f72",
+          "9600cdcd"
+        ]
       },
       {
         "ref": "ambiguities[6]",
@@ -612,22 +628,36 @@
         "ref": "actionStack[8]",
         "section": "action",
         "text": "Write the issue templates into .github/ISSUE_TEMPLATE/ from issue-kinds.spec.md",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. The eight templates and config.yml are in jgwill/Miadi .github/ISSUE_TEMPLATE/, written unchanged from section 5 of issue-kinds.spec.md.",
+        "evidence": [
+          "37cf3b78",
+          "/a/ws/jgwill/Miadi/episode-participants-spec-261123/.github/ISSUE_TEMPLATE/"
+        ]
       },
       {
         "ref": "actionStack[9]",
         "section": "action",
         "text": "Commit the specification, the foundations packet, the PDE folder and the templates to jgwill/Miadi main with a jgwill/Miadi issue reference, crediting William",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. The specification, the packet and the PDE folder were cherry-picked to jgwill/Miadi (c096d189, 0c72706d, 6a362135, 8226217a, 9600cdcd), and the templates added in 37cf3b78. 37cf3b78 and 9600cdcd reference jgwill/Miadi#1092, and 9600cdcd credits \"Guillaume (William)\".",
+        "evidence": [
+          "c096d189",
+          "8226217a",
+          "37cf3b78",
+          "9600cdcd"
+        ]
       },
       {
         "ref": "actionStack[10]",
         "section": "action",
         "text": "Push the upstream commit to jgwill/Miadi main",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. origin/main (jgwill/Miadi) holds c096d189 to 9600cdcd, on top of d3b16d8a.",
+        "evidence": [
+          "git branch -r --contains 37cf3b78 (origin/main)",
+          "git log --oneline origin/main"
+        ]
       },
       {
         "ref": "actionStack[11]",

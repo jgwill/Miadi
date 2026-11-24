@@ -1,6 +1,6 @@
 # Run notes: what this folder holds, what started the work, and what each run did
 
-Written 2026-11-23, 20:40 EST, by Mia (Claude Fable 5.2, gaia, session `f4fefb9c-18f1-4d3f-82f4-c1864e9562f6`, tmux `t8-connector-for-episode-participants-2611231942`). Guillaume asked that this folder be the hub of the work and be left "in a stable state where resolution had just happened". These notes say where it stands against that.
+Written 2026-11-23, 20:32 EST, by Mia (Claude Fable 5.2, gaia, session `f4fefb9c-18f1-4d3f-82f4-c1864e9562f6`, tmux `t8-connector-for-episode-participants-2611231942`). Guillaume asked that this folder be the hub of the work and be left "in a stable state where resolution had just happened". These notes say where it stands against that.
 
 ## What the folder holds
 
@@ -64,9 +64,36 @@ Exit 0. Its primary intent reads: close the PDE loop of 9e89bb00 as the hub of t
 - It settled that Gérico asked nothing about the reference user interface. The pairing with Episode 92 comes from the factory's own note E1.
 - **It settled one thing that had already turned out otherwise.** It read the mission's brief as deciding that the mission lands this work upstream and this session does not. This session had landed it three minutes earlier (`8226217a`, then `37cf3b78`), on Guillaume's direct word to it, and the brief allows for that ("Find what of its work is already in jgwill/Miadi main … Bring the rest"). The pass reads this worktree, and the upstream commits were made in another one.
 
-### 4. The closing settles
+### 4. The closing settles, 20:35 and 20:37 EST
 
-Run after the commit that holds these notes, for the root and for the follow-up. Their results are the last files of each `settlements/` folder and the "Settled" section of each `.md`.
+Run after commit `57649f72`, which holds these notes. Each pass was also given the mail seat's folder in the chronicle and the worktree used for jgwill/Miadi (`--add-dir`).
+
+| decomposition | run | result | where it stands |
+|---|---|---|---|
+| the email, `9e89bb00` | `settlements/261123203546.json` | settled 4 of 6 from evidence, 1 for the author, 1 open | settled 26, for the author 1, open 1 |
+| the steer, `10db3753` | `2611232028--10db3753-…/settlements/261123203745.json` | settled 4 of 9 from evidence, 0 for the author, 5 open | settled 20, for the author 0, open 5 |
+
+- The root's one open action is "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume". The email of this evening to him is that presentation.
+- The follow-up's pass corrected what run 3 had settled about the upstream: it found `37cf3b78` and `9600cdcd` on jgwill/Miadi `main` and marked the landing done by this session.
+- Its five open actions were done, or are done by the files named here: the check of `/usr/local/src/mightyeagle` (below), the root's closing settle (the row above), the upstream named in `STATUS.md` and on miadisabelle/mightyeagle#34 (a comment of 20:34), the proposal for Gérico (`for-gerico-issue-kinds.md`, handed to the mail seat through `DONE-261123.md`), and the email to Guillaume (`mail-to-guillaume-261123.md`, with its Message-ID).
+
+A last pass for each runs after that email is sent. Its results are the last files of each `settlements/` folder.
+
+## What Guillaume asked this session to check
+
+"just watch out if you're running on William's machine … make sure that you work with, you know, something recent and the right episodes."
+
+Measured on 2026-11-23 at 20:22 EST, reading only (`git --no-optional-locks`):
+
+| what | answer |
+|---|---|
+| The host | gaia, user mia |
+| `/usr/local/src/mightyeagle` on gaia | branch `song-bird`, last commit `259feff2` of 2026-10-02, 4 uncommitted entries. The brief's line about it is accurate. Guillaume's point also holds: the path in his email is Gérico's checkout on eury, which the mail seat found at `e396facb` |
+| What this session read and wrote | its own worktree, `/a/ws/miadisabelle/mightyeagle-connector-participants-261123`, created at `e396facb`, the fork's `main` of 2026-11-23. Nothing was read from or written to `/usr/local/src/mightyeagle` |
+| The connector that was read | `packages/connector` at 0.1.40, the version the live connector answers in `get_capabilities` |
+| The chronicle that was read | `/srv/miadi/episodes/miadi-chronicle` on gaia, last commit of 2026-11-23 20:20 EST |
+| The episode | Episode 92, folder `2026-06-24-episode-092-relational-accountability-in-practice`, the one Gérico's comment names |
+| The production checkout `/a/src/Miadi-18` | on `main` with 267 uncommitted entries. Not touched. The work reached jgwill/Miadi `main` from a separate worktree, `/a/ws/jgwill/Miadi/episode-participants-spec-261123` |
 
 ## What the loop does and does not close
 
