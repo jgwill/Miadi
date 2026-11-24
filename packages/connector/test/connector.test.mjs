@@ -211,10 +211,16 @@ function foundationFile(ref, rest, auth) {
   const sha = createHash("sha256").update(content, "utf8").digest("hex");
   return json(200, { episode: EP_FOLDER, file, content, contentType: ".md", size: Buffer.byteLength(content), revision: { sha256: sha, bytes: Buffer.byteLength(content), modifiedAt: "2026-10-17T03:03:04.317Z" } });
 }
+// The written forms Miadi's door reads as this episode (app/api/chronicle/episodes/[ref]/files/shared.ts, resolveEpisodeName).
+const isEpisode548 = (episode) => episode === EP_FOLDER || /^(?:ep(?:isode)?[-_ ]?)?0*548$/i.test(episode);
+// The episode's Root Circle as Miadi's door answers it (app/api/chronicle/episodes/[ref]/circle): named to its
+// members and to admins only. A test seats people here; turnsSaid holds every turn the ceremony door took (jgwill/Miadi#1093).
+let rootCircle = null;
+const turnsSaid = [];
 function episodeFiles(ref, rest, auth) {
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
   const episode = decodeURIComponent(ref);
-  if (episode !== "548" && episode !== EP_FOLDER) return json(404, { error: "episode_not_found", message: `No episode answers to ${episode}` });
+  if (!isEpisode548(episode)) return json(404, { error: "episode_not_found", message: `No episode answers to ${episode}` });
   if (!rest) {
     const entry = (relativePath, kind, size) => ({ relativePath, name: relativePath.split("/").pop(), kind, size, modifiedAt: "2026-10-17T03:03:04.317Z", previewable: kind === "text" && size <= 512 * 1024, editable: kind === "text", guidance: false });
     return json(200, {
@@ -225,6 +231,9 @@ function episodeFiles(ref, rest, auth) {
         entry("big.md", "text", 600 * 1024),
         entry("visualization/preview.pdf", "document", 321617),
         entry("images/cover.png", "image", 98162),
+        entry("audio/overview.mp3", "media", 2889645),
+        entry("takes/overview.mp3", "media", 1200),
+        entry("video/walk.mp4", "media", 5200000),
       ],
       count: 6,
       capabilities: { browse: true, read: true, edit: false, upload: false },
@@ -276,6 +285,31 @@ async function fakeFetch(url, init = {}) {
     if (u.pathname.startsWith("/api/chronicle/resolve")) return json(200, { ok: true, holders: [{ episode: "2026-10-19-episode-560" }] });
     const narrowRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/foundations\/(.+)$/.exec(u.pathname);
     if (narrowRoute && (init.method ?? "GET") === "GET") return foundationFile(narrowRoute[1], narrowRoute[2], init.headers?.authorization);
+    const circleRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/circle$/.exec(u.pathname);
+    if (circleRoute && (init.method ?? "GET") === "GET") {
+      if (!isEpisode548(decodeURIComponent(circleRoute[1]))) return json(404, { error: "episode_not_found" });
+      const me = PEOPLE[String(init.headers?.authorization ?? "").replace(/^Bearer /, "")];
+      const shown = rootCircle && me && (me.role === "admin" || rootCircle.members.includes(me.id));
+      return json(200, {
+        episode: { path: EP_FOLDER, number: 548 },
+        names: [],
+        reader: me ? { id: me.id, name: me.name, role: me.role } : null,
+        main: shown
+          ? {
+              circle: { id: rootCircle.id, name: rootCircle.name, facilitator_id: "node:agent:factory", members: rootCircle.members.map((person_id) => ({ person_id, role: "member" })) },
+              ceremony: rootCircle.ceremony ? { id: rootCircle.ceremony, timestamp: "2026-11-01T00:00:00.000Z" } : null,
+              can: { rename: false },
+            }
+          : null,
+      });
+    }
+    const turnsRoute = /^\/api\/ceremony\/([^/]+)\/turns$/.exec(u.pathname);
+    if (turnsRoute && init.method === "POST") {
+      if (rootCircle?.refuse) return json(rootCircle.refuse.status, { error: rootCircle.refuse.error });
+      const id = `beat:${turnsSaid.length + 1}`;
+      turnsSaid.push({ id, ceremony: decodeURIComponent(turnsRoute[1]), auth: init.headers?.authorization, ...JSON.parse(init.body) });
+      return json(201, { turn: { id, timestamp: "2026-11-24T02:00:00.000Z" }, handoff: null });
+    }
     const filesRoute = /^\/api\/chronicle\/episodes\/([^/]+)\/files(?:\/(.+))?$/.exec(u.pathname);
     if (filesRoute && (init.method ?? "GET") === "GET") return episodeFiles(filesRoute[1], filesRoute[2], init.headers?.authorization);
     if (init.method === "POST" && /^\/api\/chronicle\/episodes(\/[^/]+\/inquiry)?$/.test(u.pathname)) {
@@ -525,9 +559,11 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "list_research_artifacts",
     "ensure_review_transcript",
     "review_transcript_status",
+    "list_episode_comments",
+    "comment_on_episode",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 52);
+  assert.equal(names.length, 54);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });
@@ -2088,7 +2124,7 @@ test("read_episode_file returns a listed file whole, with its size and a sha256 
 test("get_evidence keeps its listing and gives each readable text file the ref that reads it", async () => {
   const ev = await call(READER, "get_evidence", { episode: "548" });
   const files = ev.data.files.files;
-  assert.equal(files.length, 6);
+  assert.equal(files.length, 9);
   const readme = files.find((f) => f.relativePath === README);
   assert.equal(readme.size, Buffer.byteLength(EP_TEXT[README]));
   assert.equal(readme.read_ref, `miadi-chronicle://548/${README}`);
@@ -3430,5 +3466,177 @@ test("1005: an inquiry's author shares it with a person and a circle, withdraws 
   } finally {
     circlesDown = false;
     circleSeats.delete(ATELIER);
+  }
+});
+
+// ── one address for one episode, and the comments of an episode (jgwill/Miadi#1093) ──
+
+test("an episode's address finds its records under any written form", async () => {
+  const short = await call(READER, "append_observation", { text: "written without zeros", claim_category: "observed", refs: ["miadi-chronicle://44"], idempotency_key: "addr-44" });
+  const padded = await call(READER, "append_observation", { text: "written with zeros", claim_category: "observed", refs: ["miadi-chronicle://044"], evidence_refs: ["miadi-chronicle://044/threads.yaml"], idempotency_key: "addr-044" });
+  const other = await call(READER, "append_observation", { text: "another episode", claim_category: "observed", refs: ["miadi-chronicle://440"], idempotency_key: "addr-440" });
+  const ids = (r) => r.data.records.map((x) => x.id);
+  for (const ref of ["miadi-chronicle://44", "miadi-chronicle://044", "miadi-chronicle:44", "miadi-chronicle://ep044"]) {
+    const listed = ids(await call(READER, "list_records", { ref, kind: "observation" }));
+    assert.ok(listed.includes(short.data.id) && listed.includes(padded.data.id), `${ref} finds both written forms`);
+    assert.ok(!listed.includes(other.data.id), `${ref} does not find Episode 440`);
+  }
+  // What follows the episode is still compared: a file's address finds the records that cite that file.
+  assert.deepEqual(ids(await call(READER, "list_records", { ref: "miadi-chronicle://44/threads.yaml" })), [padded.data.id]);
+  const context = await call(READER, "get_context", { ref: "miadi-chronicle://044" });
+  const cited = context.data.cited_by.map((x) => x.id);
+  assert.ok(cited.includes(short.data.id) && cited.includes(padded.data.id), "get_context cites both");
+  // A reference that is not a chronicle address is compared as written.
+  await call(READER, "append_observation", { text: "an issue", claim_category: "observed", refs: ["jgwill/Miadi#44"], idempotency_key: "addr-issue-44" });
+  assert.equal((await call(READER, "list_records", { ref: "jgwill/Miadi#044" })).data.count, 0);
+
+  const handoff = await call(READER, "record_handoff", { source_ref: "miadi-chronicle://44", from_circle: "story", to_circle: "engineering", desired_contribution: "x", next_action: "read it", refs: ["miadi-chronicle://44"], idempotency_key: "addr-handoff" });
+  assert.equal(handoff.isError, false, JSON.stringify(handoff.data));
+  assert.ok((await call(READER, "handoff_status", { ref: "miadi-chronicle://044" })).data.handoffs.some((h) => h.id === handoff.data.id), "handoff_status reads both forms");
+
+  const evidence = await call(READER, "append_observation", { text: "about 548", claim_category: "observed", refs: ["miadi-chronicle://0548"], idempotency_key: "addr-0548" });
+  for (const episode of ["548", "miadi-chronicle://0548", EP_FOLDER]) {
+    const got = await call(READER, "get_evidence", { episode });
+    assert.ok(got.data.connector_records.some((r) => r.id === evidence.data.id), `get_evidence ${episode} returns the record that cites the episode`);
+  }
+});
+
+test("a comment is published on an episode with its media file and position, and read back", async () => {
+  // What Gérico's Space writes today: append_observation, the media file and the position in a sentence.
+  const space = await call(READER, "append_observation", {
+    text: "Test for Willam",
+    claim_category: "observed",
+    refs: ["miadi-chronicle://548"],
+    intention: "Commentaire laissé depuis la Banque d'épisodes, sur « walk.mp4 », à 105 s du média.",
+    idempotency_key: "banque-episodes-548-a898a606",
+  });
+  assert.equal(space.isError, false);
+  assert.equal(space.data.body.text, "Test for Willam", "append_observation answers the record, as before");
+  // A report that cites the episode is not a comment.
+  await call(READER, "append_observation", { text: "# A long report about Episode 548", claim_category: "observed", refs: ["miadi-chronicle://548"], idempotency_key: "report-548" });
+
+  const refuse = async (args, code) => {
+    const r = await call(READER, "comment_on_episode", { episode: "548", text: "x", ...args });
+    assert.equal(r.isError, true, JSON.stringify(args));
+    assert.equal(r.data.error, code, JSON.stringify(r.data));
+    return r.data;
+  };
+  assert.deepEqual((await refuse({ media: "audio/missing.mp3" }, "invalid_path")).detail.media, ["audio/overview.mp3", "takes/overview.mp3", "video/walk.mp4"]);
+  await refuse({ media: "overview.mp3" }, "invalid_path"); // two files carry that name
+  await refuse({ media: "../x.mp3" }, "invalid_path");
+  await refuse({ media: "images/cover.png" }, "invalid_path"); // not a media file
+  await refuse({ at_seconds: 5 }, "invalid_position");
+  await refuse({ media: "video/walk.mp4", at_seconds: 30, until_seconds: 30 }, "invalid_position");
+  await refuse({ media: "video/walk.mp4", until_seconds: 30 }, "invalid_position");
+  assert.equal((await call(READER, "comment_on_episode", { episode: "miadi-chronicle://9999", text: "x" })).data.error, "not_found");
+  assert.equal((await call(NOTIER, "comment_on_episode", { episode: "548", text: "x" })).data.error, "forbidden");
+  const before = (await call(READER, "list_episode_comments", { episode: "548" })).data.total;
+  assert.equal(before, 1, "a refused comment writes nothing");
+
+  const said = await call(READER2, "comment_on_episode", { episode: "miadi-chronicle://0548", text: "The broker question starts here.", media: "walk.mp4", at_seconds: 12.3456, until_seconds: 40, idempotency_key: "c-1" });
+  assert.equal(said.isError, false, JSON.stringify(said.data));
+  assert.equal(said.data.published, true);
+  assert.deepEqual(said.data.record.refs, ["miadi-chronicle://548"], "the address is written in the form the connector emits");
+  assert.deepEqual(said.data.record.body.anchor, { episode: { folder: EP_FOLDER, number: 548 }, media: "video/walk.mp4", at_seconds: 12.346, until_seconds: 40 });
+  assert.equal(said.data.record.claim_category, "observed");
+  assert.equal(said.data.shows_at, `https://miadi.example/chronicle/${EP_FOLDER}#comments`);
+  assert.match(said.data.readable_by, /signed in/);
+  assert.equal(said.data.circle_turn.said, false, "no Root Circle, no turn");
+  const again = await call(READER2, "comment_on_episode", { episode: "548", text: "changed words", idempotency_key: "c-1" });
+  assert.equal(again.data.record.id, said.data.record.id);
+  assert.equal(again.data.repeated, true);
+  const whole = await call(READER, "comment_on_episode", { episode: EP_FOLDER, text: "About the whole episode." });
+  assert.equal(whole.data.comment.anchor.media, null);
+
+  for (const episode of ["548", "miadi-chronicle://0548", `chronicle:${EP_FOLDER}`]) {
+    const read = await call(READER, "list_episode_comments", { episode });
+    assert.equal(read.isError, false, JSON.stringify(read.data));
+    assert.deepEqual(read.data.comments.map((c) => c.text), ["About the whole episode.", "The broker question starts here.", "Test for Willam"], `${episode}: the whole episode first, then by position`);
+    assert.deepEqual(read.data.episode, { ref: "miadi-chronicle://548", number: 548, folder: EP_FOLDER, title: "Before Choosing a Broker" });
+  }
+  const read = (await call(READER, "list_episode_comments", { episode: "548", media: "video/walk.mp4" })).data;
+  assert.deepEqual(read.comments.map((c) => [c.author.name, c.anchor.media, c.anchor.at_seconds, c.anchor.stated_in]), [
+    ["A second contributor", "video/walk.mp4", 12.346, "fields"],
+    ["A contributor", "walk.mp4", 105, "intention"],
+  ]);
+  assert.equal((await call(READER, "list_episode_comments", { episode: "548", from_seconds: 100, to_seconds: 110 })).data.count, 1);
+  assert.equal((await call(READER, "list_episode_comments", { episode: "548", person_id: PEOPLE[READER2].id })).data.count, 1);
+  assert.equal((await call(NOTIER, "list_episode_comments", { episode: "548" })).data.error, "forbidden");
+  const capabilities = await call(READER, "get_capabilities");
+  const listed = JSON.stringify(capabilities.data);
+  assert.ok(listed.includes("list_episode_comments") && listed.includes("comment_on_episode"), "get_capabilities lists the comment tools");
+});
+
+test("a comment by a person seated in the episode's Root Circle is also a turn there, once", async () => {
+  const CIRCLE = "circle:1793400000000:root548";
+  const turnsBefore = turnsSaid.length;
+  rootCircle = { id: CIRCLE, name: "Episode 548 Root Circle", members: [PEOPLE[READER].id], ceremony: "ceremony-548-main" };
+  try {
+    const seated = await call(READER, "comment_on_episode", { episode: "548", text: "Said from my Space.", media: "video/walk.mp4", at_seconds: 105, idempotency_key: "turn-1" });
+    assert.equal(seated.isError, false, JSON.stringify(seated.data));
+    assert.deepEqual(seated.data.circle_turn, { said: true, ceremony_id: "ceremony-548-main", beat_id: turnsSaid.at(-1).id, circle_id: CIRCLE, circle_name: "Episode 548 Root Circle", at: "2026-11-24T02:00:00.000Z" });
+    assert.equal(turnsSaid.length, turnsBefore + 1);
+    const turn = turnsSaid.at(-1);
+    assert.equal(turn.ceremony, "ceremony-548-main");
+    assert.equal(turn.auth, `Bearer ${READER}`, "the turn is said with the commenter's own token");
+    assert.equal(turn.said, `Said from my Space.\n\nmiadi-chronicle://548 · video/walk.mp4 at 1:45\n\n${seated.data.record.id}`);
+    assert.equal(turn.title, "A contributor comments on Episode 548");
+    assert.equal(seated.data.record.id, seated.data.comment.id);
+    assert.equal(seated.data.comment.circle_turn.beat_id, turn.id, "the comment keeps the turn's id");
+
+    // The same key hands the comment back and speaks no second turn.
+    const repeat = await call(READER, "comment_on_episode", { episode: "548", text: "Said from my Space.", media: "video/walk.mp4", at_seconds: 105, idempotency_key: "turn-1" });
+    assert.equal(repeat.data.record.id, seated.data.record.id);
+    assert.equal(repeat.data.circle_turn.beat_id, turn.id);
+    assert.equal(turnsSaid.length, turnsBefore + 1);
+    const read = (await call(READER2, "list_episode_comments", { episode: "548", person_id: PEOPLE[READER].id, media: "video/walk.mp4", from_seconds: 105, to_seconds: 105 })).data;
+    assert.equal(read.comments.filter((c) => c.id === seated.data.record.id)[0].circle_turn.ceremony_id, "ceremony-548-main");
+    // One comment, however many lines the ledger holds for it.
+    assert.equal((await call(READER, "list_records", { ref: "miadi-chronicle://548", kind: "observation" })).data.records.filter((r) => r.id === seated.data.record.id).length, 1);
+
+    // A person with no seat: the comment stands and no turn is said.
+    const unseated = await call(READER2, "comment_on_episode", { episode: "548", text: "I have no seat here.", idempotency_key: "turn-2" });
+    assert.equal(unseated.data.published, true);
+    assert.equal(unseated.data.circle_turn.said, false);
+    assert.match(unseated.data.circle_turn.reason, /do not sit/);
+    // An admin reads the circle and has no seat in it: no turn either, and nobody is seated to make one.
+    const admin = await call(ADMIN, "comment_on_episode", { episode: "548", text: "An admin without a seat.", idempotency_key: "turn-3" });
+    assert.equal(admin.data.circle_turn.said, false);
+    assert.equal(turnsSaid.length, turnsBefore + 1);
+    assert.ok(!miadiCalls.some((c) => c.method === "POST" && /\/circle|\/members/.test(c.path)), "the connector never opens a circle and never seats anyone");
+
+    // What a Space publishes with append_observation follows the same rule.
+    const space = await call(READER, "append_observation", { text: "Depuis la Banque d'épisodes.", claim_category: "observed", refs: ["miadi-chronicle://0548"], intention: "Commentaire laissé depuis la Banque d'épisodes, sur « walk.mp4 », à 12 s du média.", idempotency_key: "banque-episodes-548-turn" });
+    assert.equal(space.data.body.text, "Depuis la Banque d'épisodes.");
+    assert.equal(turnsSaid.length, turnsBefore + 2);
+    assert.equal(turnsSaid.at(-1).said, `Depuis la Banque d'épisodes.\n\nmiadi-chronicle://548 · walk.mp4 at 0:12\n\n${space.data.id}`);
+    assert.equal(space.data.completion_receipt.circle_turn.beat_id, turnsSaid.at(-1).id);
+    await call(READER, "append_observation", { text: "Depuis la Banque d'épisodes.", claim_category: "observed", refs: ["miadi-chronicle://0548"], idempotency_key: "banque-episodes-548-turn" });
+    assert.equal(turnsSaid.length, turnsBefore + 2, "a repeated key speaks no second turn");
+    // An observation that is not a comment asks the circle nothing.
+    const circleReads = () => miadiCalls.filter((c) => /\/circle$/.test(c.path)).length;
+    const asked = circleReads();
+    await call(READER, "append_observation", { text: "a report", claim_category: "observed", refs: ["miadi-chronicle://548"], idempotency_key: "turn-report" });
+    assert.equal(circleReads(), asked);
+
+    // A circle with no open ceremony, and a ceremony door that refuses: the comment stands, with the reason.
+    rootCircle.ceremony = null;
+    const closed = await call(READER, "comment_on_episode", { episode: "548", text: "No ceremony is open.", idempotency_key: "turn-4" });
+    assert.equal(closed.data.published, true);
+    assert.match(closed.data.circle_turn.reason, /no open ceremony/);
+    rootCircle.ceremony = "ceremony-548-main";
+    rootCircle.refuse = { status: 409, error: "The ceremony is closed" };
+    const refused = await call(READER, "comment_on_episode", { episode: "548", text: "The door refuses.", idempotency_key: "turn-5" });
+    assert.equal(refused.data.published, true);
+    assert.match(refused.data.circle_turn.reason, /The ceremony is closed/);
+    assert.equal(turnsSaid.length, turnsBefore + 2);
+    // Once the door answers again, the same key says the turn the first call could not.
+    delete rootCircle.refuse;
+    const later = await call(READER, "comment_on_episode", { episode: "548", text: "The door refuses.", idempotency_key: "turn-5" });
+    assert.equal(later.data.record.id, refused.data.record.id);
+    assert.equal(later.data.circle_turn.said, true);
+    assert.equal(turnsSaid.length, turnsBefore + 3);
+  } finally {
+    rootCircle = null;
   }
 });

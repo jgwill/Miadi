@@ -98,6 +98,8 @@ import {
 } from "./model-preflight.js";
 import { ShelfRefusal, listShelfArtefacts, readShelfArtefact } from "./research-shelf.js";
 import { isShareRelation, shareTarget } from "./record-shares.js";
+import { cites, parseChronicleAddress, refMatcher } from "./refs.js";
+import { commentOf, commentsOf, formatPosition, isComment, sameMedia, type CircleTurn } from "./comments.js";
 import { DELIVERY_STATES, readSteerDelivery, revokeInInbox, settlementOf, type RuntimeDeps, transcriptPathOf } from "./runtime-steer.js";
 import { ADAPTERS, readFactoryConfig, runSteering, STEERING_CONTRACT_ID, steeringSupport, type AdapterProbe, type SteeringSupport } from "./steering-adapters.js";
 import { checkGrant, isBusy, steerAttempts, steeringGrantOf, steeringRevoked, steerSession, type TmuxLike } from "./steer.js";
@@ -423,23 +425,27 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
 
   const approvalUrl = (id: string) => `${config.publicUrl}/approve/${encodeURIComponent(id)}`;
 
+  /** The record this person already made with this key, which the same key hands back instead of a duplicate. */
+  const priorOf = (kind: RecordKind, person: MiadiPerson, key: string | undefined): ConnectorRecord | undefined =>
+    key
+      ? // A request already decided (approved, declined, sent back) is not handed back: the same key makes a new one.
+        all().find(
+          (r) =>
+            r.kind === kind &&
+            r.idempotency_key === key &&
+            r.actor.person_id === person.id &&
+            (r.approval_state === undefined || r.approval_state === "awaiting_approval" || r.approval_state === "not_required"),
+        )
+      : undefined;
+
   const append = (
     kind: RecordKind,
     person: MiadiPerson,
     auth: AuthInfo,
     fields: Partial<ConnectorRecord> & { body: Record<string, unknown> },
   ): ConnectorRecord => {
-    if (fields.idempotency_key) {
-      // A request already decided (approved, declined, sent back) is not handed back: the same key makes a new one.
-      const prior = all().find(
-        (r) =>
-          r.kind === kind &&
-          r.idempotency_key === fields.idempotency_key &&
-          r.actor.person_id === person.id &&
-          (r.approval_state === undefined || r.approval_state === "awaiting_approval" || r.approval_state === "not_required"),
-      );
-      if (prior) return prior;
-    }
+    const prior = priorOf(kind, person, fields.idempotency_key);
+    if (prior) return prior;
     return ledger.append({
       id: newRecordId(kind),
       kind,
@@ -532,7 +538,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     };
   };
   const uploads = new ResearchUploads(join(config.stateDir, "uploads"));
-  const touching = (ref: string) => records().filter((r) => r.refs.includes(ref) || r.evidence_refs.includes(ref) || r.id === ref);
+  /** The records that cite a reference. An episode's address is compared by the episode it names, whatever its written form (./refs.ts, jgwill/Miadi#1093). */
+  const touching = (ref: string) => {
+    const is = refMatcher(ref);
+    return records().filter((r) => cites(r, is) || r.id === ref);
+  };
   /** The factory runner's delivery receipts, read fresh: operator data, for the write tier only. */
   const receipts = (): FactoryReceipt[] => readFactoryReceipts(factoryLedgerPath(ctx.factoryDir ?? defaultFactoryDir()));
   /** The Claude Code models this host permits, and the one it falls back to (jgwill/Miadi#943). */
@@ -953,6 +963,122 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     };
   };
 
+  // ── the comments of an episode (jgwill/Miadi#1093, rispecs/episode-participants) ──
+
+  /** Who reads a published comment, in words (D2's recommendation: what the ledger gives today). */
+  const COMMENT_READERS = "Every person signed in to Miadi who may open this episode reads it, on the episode's page and through this connector. A visitor does not.";
+
+  /**
+   * One episode as Miadi resolves it for this person: its folder (the key), its number, the address
+   * this connector emits for it, its page and its media files. Any written form names the same
+   * episode, and Miadi answers its own 404 for an episode the person may not open.
+   */
+  const episodeFor = async (person: MiadiPerson, episode: string) => {
+    const listing: any = await miadi.get(person.token, `/api/chronicle/episodes/${checkedEpisodeRef(episode)}/files`);
+    const folder: string | null = typeof listing?.episode?.path === "string" ? listing.episode.path : null;
+    if (!folder) throw new ToolRefusal("not_found", `No episode answers to ${episode}.`);
+    const number: number | null = typeof listing.episode.number === "number" ? listing.episode.number : episodeNumberOf(folder);
+    return {
+      folder,
+      number,
+      title: typeof listing.episode.title === "string" ? (listing.episode.title as string) : null,
+      route: encodeURIComponent(folder),
+      ref: number === null ? `chronicle:${folder}` : `miadi-chronicle://${number}`,
+      label: number === null ? folder : `Episode ${number}`,
+      page: `${config.miadiPublicUrl}/chronicle/${encodeURIComponent(folder)}#comments`,
+      media: (Array.isArray(listing.files) ? listing.files : []).filter((f: any) => f?.kind === "media").map((f: any) => String(f.relativePath)) as string[],
+    };
+  };
+
+  /**
+   * A comment by a person seated in the episode's Root Circle is also a turn in its main ceremony
+   * (D12; Guillaume, 2026-11-23: "When a user comments, does that go on a talking circle for the
+   * episode? That could make sense."). It is said with the commenter's own token at the door a seated
+   * person speaks at, so Miadi applies its own seat rule, and the arrival wall shows it to the members.
+   * The comment stays the record and keeps the turn's id, so a repeated key never speaks twice.
+   * Nobody is seated and no circle is opened here. Whatever cannot happen is answered with its
+   * reason, and the comment stands.
+   */
+  const sayInRootCircle = async (
+    person: MiadiPerson,
+    auth: AuthInfo,
+    record: ConnectorRecord,
+    episode: { route: string; ref: string; label: string },
+  ): Promise<({ said: true } & CircleTurn) | { said: false; reason: string }> => {
+    try {
+      const comment = commentOf(record);
+      if (comment.circle_turn) return { said: true, ...comment.circle_turn };
+      const circle: any = await miadi.request(person.token, "GET", `/api/chronicle/episodes/${episode.route}/circle`, undefined, 15_000);
+      const main = circle?.main;
+      const seated = Array.isArray(main?.circle?.members) && main.circle.members.some((m: any) => m?.person_id === person.id);
+      if (!main || !seated) return { said: false, reason: `You do not sit in a Root Circle of ${episode.label}, so the comment is read on the episode's page and not in a circle.` };
+      const ceremonyId = typeof main.ceremony?.id === "string" ? (main.ceremony.id as string) : null;
+      if (!ceremonyId) return { said: false, reason: `${main.circle.name ?? "The Root Circle"} has no open ceremony to speak in.` };
+      const at = comment.anchor?.at_seconds ?? null;
+      const where = [episode.ref, comment.anchor?.media ? `${comment.anchor.media}${at === null ? "" : ` at ${formatPosition(at)}`}` : null].filter(Boolean).join(" · ");
+      const answer: any = await miadi.post(person.token, `/api/ceremony/${encodeURIComponent(ceremonyId)}/turns`, {
+        said: [comment.text, where, record.id].join("\n\n"),
+        title: `${person.name} comments on ${episode.label}`.slice(0, 120),
+      });
+      const beatId = typeof answer?.turn?.id === "string" ? (answer.turn.id as string) : null;
+      if (!beatId) return { said: false, reason: "The circle answered without a turn." };
+      const turn: CircleTurn = {
+        ceremony_id: ceremonyId,
+        beat_id: beatId,
+        ...(typeof main.circle.id === "string" ? { circle_id: main.circle.id } : {}),
+        ...(typeof main.circle.name === "string" ? { circle_name: main.circle.name } : {}),
+        at: typeof answer.turn.timestamp === "string" ? answer.turn.timestamp : new Date().toISOString(),
+      };
+      ledger.append({
+        id: newRecordId("observation"),
+        kind: "observation",
+        created_at: new Date().toISOString(),
+        actor: actorOf(person, auth),
+        refs: record.refs,
+        evidence_refs: record.evidence_refs,
+        supersedes: record.id,
+        completion_receipt: { ...(record.completion_receipt ?? {}), circle_turn: turn },
+        body: {},
+      });
+      return { said: true, ...turn };
+    } catch (error) {
+      const refused = error instanceof MiadiError && error.body && typeof error.body === "object" ? (error.body as Record<string, unknown>).error : undefined;
+      return { said: false, reason: `The Root Circle did not take the turn: ${typeof refused === "string" ? refused : asState(error).state}.` };
+    }
+  };
+
+  server.registerTool(
+    "list_episode_comments",
+    {
+      title: "The comments on an episode",
+      description:
+        "The comments people published on one Chronicle episode: each with its author, its text, when it was published and where it points (the media file and the position in seconds, when it has them), and the turn it became in the episode's Root Circle when its author sits there. Narrow it to one media file, a span of positions or one author. Ordered by media file, then position, then time. A comment is published with comment_on_episode; the comments a Space published earlier with append_observation are read too.",
+      inputSchema: {
+        episode: z.string().min(1).describe("miadi-chronicle://<n>, an episode number or its folder. Every written form names the same episode."),
+        media: z.string().max(500).optional().describe("One media file, by its path inside the episode as get_evidence lists it."),
+        from_seconds: z.number().min(0).optional(),
+        to_seconds: z.number().min(0).optional(),
+        person_id: z.string().optional().describe("Only this person's comments."),
+        limit: z.number().int().min(1).max(200).optional(),
+      },
+      annotations: READ,
+    },
+    wrap(async (a: { episode: string; media?: string; from_seconds?: number; to_seconds?: number; person_id?: string; limit?: number }, extra) => {
+      const { person } = who(extra);
+      const ep = await episodeFor(person, a.episode);
+      const found = commentsOf(records(), { number: ep.number, folder: ep.folder }, { media: a.media, from_seconds: a.from_seconds, to_seconds: a.to_seconds, person_id: a.person_id });
+      const comments = found.slice(0, a.limit ?? 100);
+      return {
+        episode: { ref: ep.ref, number: ep.number, folder: ep.folder, title: ep.title },
+        comments,
+        count: comments.length,
+        total: found.length,
+        shown_at: ep.page,
+        readable_by: COMMENT_READERS,
+      };
+    }),
+  );
+
   const readEpisodeFile = async (
     person: MiadiPerson,
     a: { episode: string; path: string; offset?: number; max_bytes?: number; revision?: string },
@@ -1077,7 +1203,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     wrap(async ({ episode, subject_ref }: { episode?: string; subject_ref?: string }, extra) => {
       const { person } = who(extra);
       const evals = records().filter((r) => r.kind === "observation" && typeof r.body?.assessment === "string");
-      const scoped = subject_ref ? evals.filter((r) => r.refs.includes(subject_ref)) : evals;
+      const scoped = subject_ref ? evals.filter((r) => r.refs.some(refMatcher(subject_ref))) : evals;
       return {
         tracing: episode ? await miadi.get(person.token, `/api/chronicle/episodes/${episodeRef(episode)}/tracing`).catch(asState) : "give an episode to read its tracing records",
         operational: scoped.filter((r) => r.body.assessment === "operational"),
@@ -1233,7 +1359,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     wrap(async ({ ref, circle: c, state }: { ref?: string; circle?: string; state?: string }, extra) => {
       who(extra);
       let list = records().filter((r) => r.kind === "handoff" || r.kind === "source_intent");
-      if (ref) list = list.filter((r) => r.id === ref || r.refs.includes(ref) || r.evidence_refs.includes(ref));
+      if (ref) {
+        const is = refMatcher(ref);
+        list = list.filter((r) => r.id === ref || cites(r, is));
+      }
       if (c) list = list.filter((r) => r.to_circle === c || r.circle === c);
       if (state) list = list.filter((r) => r.state === state);
       const gates = records().filter((r) => r.approval_state === "awaiting_approval");
@@ -1249,7 +1378,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       inputSchema: {
         kind: z.string().optional(),
         circle: circle.optional(),
-        ref: z.string().optional(),
+        ref: z.string().optional().describe("A reference the records cite. An episode's address finds them under any written form: miadi-chronicle://92 and miadi-chronicle://092 name one episode."),
         person_id: z.string().optional(),
         limit: z.number().int().min(1).max(200).optional(),
       },
@@ -1260,7 +1389,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       let list = records();
       if (a.kind) list = list.filter((r) => r.kind === a.kind);
       if (a.circle) list = list.filter((r) => r.circle === a.circle || r.to_circle === a.circle);
-      if (a.ref) list = list.filter((r) => r.refs.includes(a.ref!) || r.evidence_refs.includes(a.ref!));
+      if (a.ref) {
+        const is = refMatcher(a.ref);
+        list = list.filter((r) => cites(r, is));
+      }
       if (a.person_id) list = list.filter((r) => r.actor.person_id === a.person_id);
       const out = list.reverse().slice(0, a.limit ?? 50);
       return { records: out, count: out.length, total: list.length };
@@ -1607,7 +1739,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "Record an observation",
       description:
-        "Record what was observed (or hypothesised, desired, imagined) about a source, in your name, with its claim category and the circle it concerns. Fiction and desired futures stay labelled as such.",
+        "Record what was observed (or hypothesised, desired, imagined) about a source, in your name, with its claim category and the circle it concerns. Fiction and desired futures stay labelled as such. To comment on a Chronicle episode at a moment of its media, use comment_on_episode.",
       inputSchema: {
         text: z.string().min(1).max(20000),
         claim_category: claim,
@@ -1623,7 +1755,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     wrap(async (a: any, extra) => {
       const { person, auth } = who(extra);
       requireContribute(auth);
-      return append("observation", person, auth, {
+      const record = append("observation", person, auth, {
         claim_category: a.claim_category,
         circle: a.circle,
         domain: a.domain,
@@ -1635,6 +1767,80 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         idempotency_key: a.idempotency_key,
         body: { text: a.text },
       });
+      // A comment a Space publishes this way (./comments.ts) follows comment_on_episode's circle rule (jgwill/Miadi#1093).
+      if (!isComment(record)) return record;
+      const address = record.refs.map(parseChronicleAddress).find((x) => x !== null);
+      if (!address) return record;
+      const head = address.folder ?? String(address.number);
+      await sayInRootCircle(person, auth, record, {
+        route: encodeURIComponent(head),
+        ref: address.folder ? `chronicle:${address.folder}` : `miadi-chronicle://${address.number}`,
+        label: address.number === null ? head : `Episode ${address.number}`,
+      });
+      return all().find((r) => r.id === record.id) ?? record;
+    }),
+  );
+
+  server.registerTool(
+    "comment_on_episode",
+    {
+      title: "Publish a comment on an episode",
+      description:
+        "Publishes a comment on one Chronicle episode, in your name: what you say about it, optionally at a position of one of its media files. It is read by every person signed in to Miadi who may open the episode, on the episode's page and with list_episode_comments. When you sit in the episode's Root Circle, it is also said there as a turn, in your name, and the circle's members see it on their arrival wall. Nothing is kept that is not published: a call either publishes the comment or refuses and writes nothing. Publish only on the person's own request to publish at Miadi.",
+      inputSchema: {
+        episode: z.string().min(1).describe("miadi-chronicle://<n>, an episode number or its folder. Every written form names the same episode."),
+        text: z.string().min(1).max(20000),
+        media: z.string().max(500).optional().describe("The media file the comment is about, by its path inside the episode as get_evidence lists it (audio/…mp3). Leave it out for a comment on the whole episode."),
+        at_seconds: z.number().min(0).optional().describe("The position in that media file, in seconds."),
+        until_seconds: z.number().min(0).optional().describe("The end of the span, when the comment is about more than a moment."),
+        claim_category: claim.optional().describe("observed (the default), hypothesis, desired_future, fiction or verified_implementation."),
+        ...base,
+      },
+      annotations: WRITE,
+    },
+    wrap(async (a: any, extra) => {
+      const { person, auth } = who(extra);
+      requireContribute(auth);
+      const ep = await episodeFor(person, a.episode);
+      let media: string | null = null;
+      if (a.media !== undefined) {
+        const named = String(a.media).trim();
+        checkRelativePath(named);
+        const found = ep.media.filter((path) => sameMedia(path, named));
+        if (found.length !== 1) {
+          throw new ToolRefusal(
+            "invalid_path",
+            found.length ? `${named} names ${found.length} media files of ${ep.label}. Give the whole path of one.` : `${named} is not a media file of ${ep.label}.`,
+            { media: ep.media },
+          );
+        }
+        media = found[0]!;
+      }
+      const seconds = (v: unknown) => (typeof v === "number" ? Math.round(v * 1000) / 1000 : null);
+      const at = seconds(a.at_seconds);
+      const until = seconds(a.until_seconds);
+      if (at !== null && !media) throw new ToolRefusal("invalid_position", "A position is a moment of one media file: name the file in media. A comment on the whole episode has neither.", { media: ep.media });
+      if (until !== null && (at === null || until <= at)) throw new ToolRefusal("invalid_position", "until_seconds ends a span that at_seconds starts, and is greater than it.");
+      const repeated = Boolean(priorOf("observation", person, a.idempotency_key));
+      const record = append("observation", person, auth, {
+        claim_category: a.claim_category ?? "observed",
+        refs: [ep.ref],
+        intention: a.intention,
+        role: a.role,
+        idempotency_key: a.idempotency_key,
+        body: { text: a.text, anchor: { episode: { folder: ep.folder, number: ep.number }, media, at_seconds: at, until_seconds: until } },
+      });
+      const circle_turn = await sayInRootCircle(person, auth, record, ep);
+      const stored = all().find((r) => r.id === record.id) ?? record;
+      return {
+        published: true,
+        ...(repeated ? { repeated: true, note: "This key was already published. This is that comment; nothing new was written." } : {}),
+        record: stored,
+        comment: commentOf(stored),
+        shows_at: ep.page,
+        readable_by: COMMENT_READERS,
+        circle_turn,
+      };
     }),
   );
 
@@ -3345,6 +3551,8 @@ export const TOOL_STATUS: Record<string, string> = {
   search: "live",
   fetch: "live",
   append_observation: "live, contribute",
+  list_episode_comments: "live (the comments published on one episode, by media file and position; any written form of the episode's address)",
+  comment_on_episode: "live, contribute (publishes a comment in your name on an episode, at a position of a media file when given; when you sit in the episode's Root Circle it is also said there as a turn)",
   open_inquiry: "live, contribute",
   link_records: "live, contribute",
   propose_narrative_beat: "live, contribute",
