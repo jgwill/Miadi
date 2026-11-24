@@ -77,6 +77,18 @@ def test_a_running_agent_carries_its_status_and_when_its_process_started(tmp_pat
     assert running_agent(200, sessions, proc)["started_at"] is None
 
 
+def test_a_running_agent_says_whether_it_was_started_in_code_mode(tmp_path: Path) -> None:
+    proc = _fake_proc(tmp_path / "proc", {
+        200: (1, "claude", ["claude"], {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"}),
+        300: (1, "claude", ["claude"], {}),
+    })
+    sessions = tmp_path / "sessions"
+    _session_file(sessions, 200)
+    _session_file(sessions, 300)
+    assert running_agent(200, sessions, proc)["code_mode"] is True
+    assert running_agent(300, sessions, proc)["code_mode"] is False
+
+
 def test_a_pane_without_a_registered_descendant_has_no_running_agent(tmp_path: Path) -> None:
     proc = _fake_proc(tmp_path / "proc", {100: (1, "bash", ["bash"], {}), 101: (100, "nvim", ["nvim"], {})})
     assert find_agent_pid(100, process_children(proc), tmp_path / "sessions") is None

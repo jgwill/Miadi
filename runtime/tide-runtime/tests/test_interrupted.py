@@ -446,3 +446,18 @@ def test_a_session_that_had_a_shell_is_read_over_the_snapshots_reach_when_its_pr
     assert background_at_cut(path, step, CUT) == ("Wait for the next mail",)
     step.started_at = CUT - 3600  # the process started an hour before the cut: that launch died before it
     assert background_at_cut(path, step, CUT) == ()
+
+
+def test_a_session_started_in_code_mode_is_resumed_with_its_variable_and_its_briefing_stays_last() -> None:
+    from tide_runtime.agent_restore import sent_command
+
+    coded, plain = _terminal("episode-580", "running", "coded", updated=2), _terminal("other", "running", "plain", updated=1)
+    coded["agent"].update(code_mode=True, status="shell")
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("episode-580"), _pane("other")]}
+    steps = {step.session_id: step for step in brief(plan({"terminals": [coded, plain]}, panes, LAUNCHERS), {},
+                                                     turn_of=lambda path: Turn("bypassPermissions"))}
+    assert steps["coded"].command == "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claudeyolo --resume coded"
+    assert steps["plain"].command == "claudeyolo --resume plain"
+    sent = shlex.split(sent_command(steps["coded"]))
+    assert sent[:4] == ["CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1", "claudeyolo", "--resume", "coded"]
+    assert sent[4].startswith("You were cut off while background work you started was still running. It ended")

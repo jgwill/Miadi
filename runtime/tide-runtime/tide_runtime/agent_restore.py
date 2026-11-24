@@ -42,6 +42,9 @@ never carried out. Logs carry the line's length, never its words (jgwill/gaia#97
 A session whose reply had ended while a shell it started still ran (a listener, a watch: Claude
 Code's status ``shell`` in the snapshot) is woken the same way, with the names of what it left
 running since its process started. It decides what to start again (jgwill/Miadi#869).
+
+A session started in Code Mode is resumed with its variable in front of the command: without it
+Claude Code refuses the resume, and on 2026-11-24 two seats stayed at their shell prompt.
 """
 
 from __future__ import annotations
@@ -60,7 +63,7 @@ from typing import Callable
 from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed,
                                       open_background, plan_is_pending, plan_seat, seat_briefing, still_unanswered,
                                       transcript_of, turn_at_cut)
-from tide_runtime.launchers import Launcher, resume_argv
+from tide_runtime.launchers import CODE_MODE_ENV, Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION
 from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, dismiss as dismiss_draft,
@@ -246,6 +249,9 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             continue
         seen.add(session_id)
         argv, how = resume_argv(agent, launchers)
+        command = shlex.join(argv)
+        if argv and agent.get("code_mode"):
+            command = f"{CODE_MODE_ENV}=1 {command}"  # for this command alone; bash still expands the alias
         step = RestoreStep(
             action="relaunch" if state == "running" else "note",
             session=str(terminal.get("session_name") or ""),
@@ -254,7 +260,7 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             session_id=session_id,
             name=str(agent.get("name") or ""),
             state=state,
-            command=shlex.join(argv),
+            command=command,
             how=how,
             cwd=str(agent.get("cwd") or terminal.get("cwd") or ""),
             updated_at=_updated_epoch(agent),

@@ -24,6 +24,10 @@ import subprocess
 
 from tide_runtime.interrupted import BRIEFING_OPENING
 
+# Code Mode: Claude Code works with its tools through code, for the agent started with this
+# variable. Claude Code refuses to resume such a session without it (jgwill/Miadi#1082).
+CODE_MODE_ENV = "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"
+
 AGENT = "claude"
 _MARK = "__TIDE_LAUNCHERS_SPLIT__"
 _ALIAS_LINE = re.compile(r"^alias ([^=\s]+)='(.*)'$")

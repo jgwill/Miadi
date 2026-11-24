@@ -42,6 +42,7 @@ from tide_runtime.pane_agents import (
     process_children,
     running_agent,
 )
+from tide_runtime.launchers import CODE_MODE_ENV
 from tide_runtime.secret_sanitizer import sanitize_secrets
 from tide_runtime.tmux_session import validate_session_name
 
@@ -381,8 +382,8 @@ def archive_name_for(session: str, now: datetime | None = None) -> str:
 
 
 # Code Mode: Claude Code works with its tools through code. It is exported for the seat's agent
-# alone and unset after it exits, as `mct new --env` does (jgwill/Miadi#1082).
-CODE_MODE_ENV = "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"
+# alone and unset after it exits, as `mct new --env` does (jgwill/Miadi#1082). CODE_MODE_ENV is
+# in launchers, where a restore reads it too.
 # A model id the launcher passes to Claude Code: written on a command line a shell runs, so a
 # pattern and never free text (the cockpit offers a fixed list, lib/tide-team-session.ts).
 _MODEL_ID = re.compile(r"^claude-[a-z0-9]+(?:-[a-z0-9]+)*$")

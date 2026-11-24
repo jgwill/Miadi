@@ -32,7 +32,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from tide_runtime.launchers import RESUME_RULES
+from tide_runtime.launchers import CODE_MODE_ENV, RESUME_RULES
 
 CLAUDE_SESSIONS_DIR = Path.home() / ".claude" / "sessions"
 _BINDINGS_TAIL_BYTES = 4 * 1024 * 1024
@@ -176,6 +176,8 @@ def running_agent(pid: int, sessions_dir: Path = CLAUDE_SESSIONS_DIR, proc: Path
         "cwd": str(data.get("cwd") or ""),
         "argv": _cmdline(pid, proc),
         "launch_alias": _environ_value(pid, "MIADI_LAUNCH_ALIAS", proc),
+        # Its resume needs the variable again, and the command line does not hold it.
+        "code_mode": _environ_value(pid, CODE_MODE_ENV, proc).lower() in ("1", "true", "yes", "on"),
     }
 
 
