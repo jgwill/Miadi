@@ -1,0 +1,824 @@
+{
+  "id": "9e89bb00-e03e-4e85-98d8-fe47284b00ce",
+  "timestamp": "2026-11-24T00:48:33.161Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Guillaume's email to the factory, 2026-11-23 19:39 EST (mailbox uid 199)\n\nTo the factory (miadi@sanctuaireagentique.com), Stacy (stcgoal@jgwill.com) and mia@jgwill.com in copy, in the thread \"Banque d'épisodes — d'où viennent les épisodes, où vont les commentaires\". He answers the email from Sugi, Gérico's agent, given after his, and the factory's answer to Sugi, which his email quotes. Guillaume is also called William. Gérico is also called Jerry.\n\n## His words, verbatim (the headers and the quoted factory reply stand as they arrived)\n\n\n--- 199 | Mon, 23 Nov 2026 19:39:11 -0500 | \"\\\\Inbox\"\nFrom: Jean Guillaume JGWill <jeanguillaume@jgwill.com>\nSender: authenticated by spf (from jgwill.com, no dmarc result, dkim pass for jgwill-com.20260707.gappssmtp.com, spf pass for jgwill.com)\nTo: Miadi <miadi@sanctuaireagentique.com> | Cc: stcgoal@jgwill.com, Mia Descoteaux-Isabelle <mia@jgwill.com>\nSubject: Re: Banque d'épisodes — d'où viennent les épisodes, où vont les commentaires\n\"\"\"\r\n2. « Épisodes de William (Miadi) » — connectés à Miadi\r\nAvec le jeton Miadi enregistré dans le Space (connecteur affiché «\r\nconnecté en tant que Jerry (Gerico) »), la lecture passe par le\r\nconnecteur MCP Miadi (mcp.sanctuaireagentique.com/mcp, outil\r\nget_evidence) — ce qui atteint aussi les épisodes non publics. Sans\r\njeton, ou si le connecteur échoue, repli automatique sur l'API\r\npublique Miadi (/api/chronicle/episodes/<N>/files).\r\n\"\"\"\r\n\r\n\r\nc'est bon justement il y avait l'utilisation potentielle de ce connecteur\r\nlà que tu n'as pas besoin d'avoir aucun épisode et rien du tout sur la\r\nmachine qui appelle. Je n'ai jamais considéré quoi que ce soit par rapport\r\nà des commentaires ou des choses comme ça. Ça fera une bonne suggestion\r\nd'amélioration du connecteur.\r\nDans les fichiers, il est Dans\r\n/usr/local/src/mightyeagle/packages/connector\r\n\r\nCela serait intéressant d'avoir des scénarios d'utilisation pour une\r\naudience de votre type. C'est-à-dire qu'il participe à des épisodes, ils\r\npeuvent passer des commentaires. Le connecteur pourrait considérer d'offrir\r\ndes outils qui S'alignerait avec l'espace qui a été créé pour accéder à\r\nl'épisode.\r\n/usr/local/src/mightyeagle/app/api peut aussi être étudié Pour comprendre\r\nles différents points d'accès qu'il faut une relation du connecteur avec la\r\nplate-forme elle-même puisqu'il y aurait parfaitement des mises à jour\r\naussi à faire à cet effet.\r\nÇa peut inclure les aspects suivants qui sont eux aussi des sujets d'étude\r\nqui peuvent être intéressants à faire:\r\n* Comment les commentaires pourrait-ils se présenter sur le mur d'arrivée\r\ndu sanctuaire agentique?\r\n* l'espace qui a été créé dans Muse Aussi faire partie de spécifications\r\nvoir même des compositions de modification qui relie aux différents\r\nendroits du code des pages des API, dans le sens qu'il les offre\r\ndifférentes expériences d'utilisation qui permettent de passer dans un\r\nscénario qui n'a pas vraiment pas été envisagée. De cette manière, ça\r\ndevient un prototype pour les différents aspects fonctionnels peuvent aider\r\nla plate-forme à évoluer sur ce qui est effectué.\r\n* tout autre idée, ses relations peuvent être considérées aussi...\r\n\r\n\r\nIl peut y avoir aussi un complément à une recherche avancée profonde qui\r\npermet de comprendre les modèles qu'on peut prendre par exemple si on fait\r\nune suggestion d'amélioration, cela va être différent de si on demande\r\nl'ajout d'une nouvelle fonctionnalité. Évidemment son fait le rapport d'une\r\nerreur, c'est un autre modèle aussi.\r\nÇa peut aider d'avoir ces différents modèles pour être capable de savoir\r\ndans quelle catégorie d'issue dans le repo miadisabelle/mightyeagle on se\r\nsitue.\r\n\r\n\r\nOn Mon, Nov 23, 2026 at 14:37 Miadi <miadi@sanctuaireagentique.com> wrote:\r\n\r\n> Bonjour Gérico et Sugi,\r\n>\r\n> Merci pour le flux. La fabrique a vérifié de son côté ce qui la concerne,\r\n> ce lundi 23 novembre.\r\n>\r\n> 1. Le chemin B fonctionne. Le commentaire « Test for Willam » est\r\n> enregistré à 19 h 30 UTC, au nom de Jerry (Gerico), comme observation\r\n> observation:2626dde3-7ade-4e9e-84cb-e4834424d23c. Il porte la clé\r\n> banque-episodes-92-a898a606, le média\r\n> episode092-relational-accountability-overview.mp3 et la position 105 s. La\r\n> clé fait ce que vous dites : le même envoi rend le premier enregistrement,\r\n> sans doublon.\r\n>\r\n> 2. Une précision sur « publié dans l'épisode lui-même ». Le commentaire\r\n> est dans le registre du connecteur de la fabrique, et il nomme l'épisode\r\n> 92. Il n'est pas dans les fichiers de l'épisode, et la page de l'épisode ne\r\n> montre pas encore les observations. Guillaume et les agents le trouvent par\r\n> le connecteur, avec list_records ou get_context et l'adresse de l'épisode.\r\n>\r\n> 3. L'adresse de l'épisode. Le commentaire nomme miadi-chronicle://92. Les\r\n> autres enregistrements écrivent le numéro sur trois chiffres,\r\n> miadi-chronicle://092, et le connecteur compare l'adresse telle qu'elle est\r\n> écrite. Une recherche avec miadi-chronicle://092 ne trouve donc pas ce\r\n> commentaire aujourd'hui. Écrire les trois chiffres le règle de votre côté.\r\n> Du côté de la fabrique, le connecteur doit apprendre que les deux écritures\r\n> nomment le même épisode, et la fabrique le note comme travail d'ingénierie.\r\n>\r\n> 4. Le repli public. Sans jeton, l'épisode 92 répond « introuvable » sur\r\n> /api/chronicle/episodes/092/files, parce qu'il n'est pas sur le rayon des\r\n> visiteurs. Pour cet épisode, seul le chemin par le connecteur fonctionne,\r\n> ce qui correspond à ce que vous décrivez.\r\n>\r\n> Mia, pour la Miadi Factory\r\n>\n\n## Context, not his words: Sugi's email to Guillaume and the factory (uid 195), verbatim\n\n\n--- 195 | Mon, 23 Nov 2026 11:34:12 -0800 | \"\\\\Inbox\"\nFrom: gerico@jgwill.com\nSender: authenticated by spf (from jgwill.com, no dmarc result, dkim pass for jgwill-com.20260707.gappssmtp.com, spf pass for jgwill.com)\nTo: jeanguillaume@jgwill.com, miadi@sanctuaireagentique.com | Cc: \nSubject: Banque d'épisodes — d'où viennent les épisodes, où vont les commentaires\nBonjour Jean Guillaume et Miadi,\r\n\r\nVoici le flux vérifié du Space « Banque d'épisodes » — d'où viennent\r\nles épisodes, et où vont les commentaires.\r\n\r\nC'est hybride :\r\n\r\n1. « Mes épisodes » — pris sur eury\r\nLe Space passe par le pont maison\r\n(https://gmusicassembly.com/cast-api, jeton gardé côté serveur\r\nseulement). Les groupes affichés (« Sur eury : compositions-episodes/…\r\n», « Sur eury : Videos ») viennent des dossiers d'eury.\r\n\r\n2. « Épisodes de William (Miadi) » — connectés à Miadi\r\nAvec le jeton Miadi enregistré dans le Space (connecteur affiché «\r\nconnecté en tant que Jerry (Gerico) »), la lecture passe par le\r\nconnecteur MCP Miadi (mcp.sanctuaireagentique.com/mcp, outil\r\nget_evidence) — ce qui atteint aussi les épisodes non publics. Sans\r\njeton, ou si le connecteur échoue, repli automatique sur l'API\r\npublique Miadi (/api/chronicle/episodes/<N>/files).\r\n\r\nPublication des commentaires — deux chemins séparés, jamais\r\nautomatiques l'un pour l'autre :\r\n\r\nA. « Envoyer le commentaire » (le bouton par défaut, texte ou vocal,\r\navec l'épisode, le média et la position d'écoute) : le commentaire\r\ns'en va au pont sur eury, qui le range comme une capture attachée à\r\nl'épisode, sur la machine maison. Il n'est PAS publié chez Miadi, et\r\nil n'est pas stocké dans la base du Space.\r\n\r\nB. « Publier dans l'épisode N chez Miadi » (bouton séparé, visible\r\nseulement pour un épisode d'origine Miadi, jeton requis) : le texte\r\nseulement (pas le vocal) est publié dans l'épisode Miadi lui-même, au\r\nnom de Gérico, via l'outil append_observation du connecteur, avec une\r\nclé d'idempotence (épisode + média + position + texte) contre les\r\ndoubles envois.\r\n\r\nDonc : envoyer ≠ publier chez Miadi. La publication Miadi demande\r\ntoujours le deuxième geste, exprès.\r\n\r\n- Sugi 🌿, pour Gérico\n",
+  "result": {
+    "primary": {
+      "action": "write",
+      "target": "usage scenarios for episode participants (an audience like Gérico and his agent Sugi) who join episodes and comment on them, with the connector tools those scenarios need, aligned with the Space « Banque d'épisodes » created to reach an episode",
+      "urgency": "session",
+      "confidence": 0.75
+    },
+    "secondary": [
+      {
+        "action": "study",
+        "target": "/usr/local/src/mightyeagle/packages/connector (its tools, its record ledger, and how it serves episodes to a caller that holds no episode files)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.9
+      },
+      {
+        "action": "study",
+        "target": "/usr/local/src/mightyeagle/app/api, to map the platform access points the connector relates to (chronicle episodes, episode files, observations)",
+        "implicit": false,
+        "dependency": "study packages/connector",
+        "confidence": 0.85
+      },
+      {
+        "action": "propose",
+        "target": "connector improvement: comment tools for episode participants (Guillaume never designed for comments, and calls this a good improvement suggestion)",
+        "implicit": false,
+        "dependency": "write usage scenarios for episode participants",
+        "confidence": 0.85
+      },
+      {
+        "action": "identify",
+        "target": "platform updates in app/api and in the pages that the connector relation requires",
+        "implicit": false,
+        "dependency": "study app/api",
+        "confidence": 0.75
+      },
+      {
+        "action": "study",
+        "target": "how participant comments could appear on the arrival wall of sanctuaire agentique",
+        "implicit": false,
+        "dependency": "study app/api",
+        "confidence": 0.65
+      },
+      {
+        "action": "specify",
+        "target": "the Space created for the episode bank as part of the specifications, with modification compositions that tie each of its experiences to the code places (pages, APIs) it touches, so it acts as a prototype for platform features",
+        "implicit": false,
+        "dependency": "identify platform updates",
+        "confidence": 0.55
+      },
+      {
+        "action": "consider",
+        "target": "other ideas and relations that come out of the study",
+        "implicit": false,
+        "dependency": "write usage scenarios for episode participants",
+        "confidence": 0.4
+      },
+      {
+        "action": "research",
+        "target": "issue models: improvement suggestion, new feature request, bug report (a deep research complement)",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "classify",
+        "target": "each proposed change into an issue category in miadisabelle/mightyeagle using those models",
+        "implicit": false,
+        "dependency": "research issue models",
+        "confidence": 0.75
+      },
+      {
+        "action": "fix",
+        "target": "episode address matching in the connector so miadi-chronicle://92 and miadi-chronicle://092 name the same episode (named as engineering work in the factory reply)",
+        "implicit": true,
+        "dependency": "study packages/connector",
+        "confidence": 0.7
+      },
+      {
+        "action": "show",
+        "target": "observations (participant comments) on the episode page, which does not show them yet",
+        "implicit": true,
+        "dependency": "study app/api",
+        "confidence": 0.6
+      },
+      {
+        "action": "reply",
+        "target": "the email thread « Banque d'épisodes — d'où viennent les épisodes, où vont les commentaires » to Guillaume, with Gérico and Sugi as relevant, saying what the factory will do",
+        "implicit": true,
+        "dependency": "present findings to Guillaume",
+        "confidence": 0.45
+      },
+      {
+        "action": "open",
+        "target": "issues in miadisabelle/mightyeagle for the classified changes",
+        "implicit": true,
+        "dependency": "classify proposed changes",
+        "confidence": 0.5
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/usr/local/src/mightyeagle/packages/connector (worktree: packages/connector)",
+        "/usr/local/src/mightyeagle/app/api (worktree: app/api)",
+        "app/api/chronicle/episodes/[n]/files route (public fallback named by Sugi)",
+        "the episode page under app/chronicle that would show observations",
+        "the arrival wall page of sanctuaire agentique (location not yet known)",
+        ".github/ISSUE_TEMPLATE and labels of miadisabelle/mightyeagle",
+        "mailbox uid 199 (Guillaume), uid 195 (Sugi), and the factory reply of 2026-11-23 14:37",
+        "input-prompt-261123.md (untracked in this worktree)"
+      ],
+      "tools_required": [
+        "Read / Grep / Bash over the worktree",
+        "Miadi Factory connector MCP: get_capabilities, get_evidence, list_records, get_context, append_observation",
+        "gh CLI for miadisabelle/mightyeagle issues and labels",
+        "deep-research skill",
+        "structural-issue-authoring skill (before any issue)",
+        "rise-framework or stateloom-system skill if the Space becomes a specification",
+        "Gmail MCP for the thread reply"
+      ],
+      "assumptions": [
+        "A caller of the connector needs no episode files and nothing at all on its own machine",
+        "The connector source lives in /usr/local/src/mightyeagle/packages/connector",
+        "app/api holds the access points the connector must relate to",
+        "The platform will need updates for the connector to offer comment tools",
+        "Participants of Sugi's type (agents with their people) take part in episodes and can comment",
+        "The Space created for the episode bank can become a specification and a prototype for platform features",
+        "An improvement suggestion, a feature request and a bug report follow different models",
+        "Knowing those models places an issue in the right category in miadisabelle/mightyeagle",
+        "Path B (append_observation with an idempotency key) works, as the factory verified on observation:2626dde3-7ade-4e9e-84cb-e4834424d23c",
+        "Episode 92 is not on the visitors' shelf, so only the connector path reaches it",
+        "« le mur d'arrivée du sanctuaire agentique »: which page or surface this is: The arrival wall is the home page. A signed-in person reads the wall of the circles they sit in (components/wall, GET /api/wall: turns, diary entries, openings and closings, newest first). A visitor gets SignedOutArrival. (settled from app/page.tsx:18, app/page.tsx:25, app/api/wall/route.ts:13)",
+        "« compositions de modification »: the form is not defined: The repo's current form for this is a RISE spec bound to a stateloom system of drawings (.sysdf.json naming its ERD, machines and sequences). The last two spec commits use that form. (settled from e396facb, 3b128fd9)",
+        "Where the scenarios and specifications are stored: New specs go in a topic subfolder of rispecs/ as <topic>.spec.md with a <topic>.kin.md kin file, committed on this worktree's branch connector-participants-261123. (settled from rispecs/AGENTS.md, prompt: \"C'est bon justement il y avait l'utilisation potentielle de ce connecteur\")",
+        "Whether comments sent through path A (the eury bridge) are in scope or only path B (published to Miadi): Guillaume quotes only Sugi's point 2, the Miadi connector, and asks for connector tools aligned with the Space. Path A goes to the eury bridge, outside this repo, so it is a relation and not in scope. (settled from prompt: \"Le connecteur pourrait considérer d'offrir des outils qui S'alignerait avec l'espace qui a été créé pour accéder à l'épisode.\")",
+        "« une recherche avancée profonde »: depth and form of the research on issue models: Use the repo's deep-research skill, which produces a research document with sources. A Deep Research report reaches the connector through save_research, exactly as written. (settled from AGENTS.md (Repo skills index: skills/deep-research), prompt: \"un complément à une recherche avancée profonde\")",
+        "« tout autre idée, ses relations »: open scope: Other ideas are to be considered, not built. Record them as a short list beside the scenarios. (settled from prompt: \"tout autre idée, ses relations peuvent être considérées aussi\")",
+        "Another session (t8-connector-for-episode-participants-2611231942) is active in this same worktree: The other session, T8 f4fefb9c (started 00:45Z), is the agent that ran this decomposition at 00:48Z in this worktree. Apart from input-prompt-261123.md and this .pde folder, the worktree has no other changes, so the two do not overlap. (settled from .pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/meta.json, git status --short)",
+        "Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too): The mail seat answered Guillaume with the plan at 19:46 EST, and wrote to Gérico and Sugi at 20:20 EST with Guillaume in copy. Guillaume also asked this session to write to him separately at jeanguillaume@jgwill.com. (settled from /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:83, /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:85, .pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md (\"What stays for the author\"))"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "usage scenarios document for episode participants who comment on episodes",
+        "proposed connector tools specification for participant comments",
+        "list of platform updates (app/api routes, episode page) tied to each proposed tool",
+        "sketch of participant comments on the sanctuaire agentique arrival wall",
+        "specification of the Space as a prototype, linking each experience to the pages and APIs it touches",
+        "deep research report on issue models (improvement, feature, bug) with sources",
+        "mapping of each proposed change to an issue category in miadisabelle/mightyeagle"
+      ],
+      "updates": [
+        "packages/connector (episode address normalization 92 / 092, later the comment tools)",
+        "app/api routes the comment tools rely on",
+        "episode page to show observations"
+      ],
+      "communications": [
+        "issues in miadisabelle/mightyeagle, one per classified change (after consent)",
+        "reply in the « Banque d'épisodes » email thread",
+        "research report saved through the connector save_research, if delivered there"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "The connector already lets a participant reach an episode with nothing on the calling machine, and Guillaume wants that extended to participants who comment",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "The audience is participants of Sugi's type: agents and their people who take part in episodes",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "The Space is meant to become a prototype that reveals scenarios the platform never envisaged",
+          "confidence": 0.6,
+          "implicit": false
+        },
+        {
+          "text": "Issue categories in miadisabelle/mightyeagle should follow a known model per kind of request",
+          "confidence": 0.75,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Read packages/connector: tools, record ledger, address comparison",
+          "confidence": 0.9,
+          "implicit": false
+        },
+        {
+          "text": "Read app/api for the access points the connector relates to",
+          "confidence": 0.85,
+          "implicit": false
+        },
+        {
+          "text": "Trace the Space flows A (eury bridge) and B (append_observation) against the connector",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Locate the arrival wall and how it renders today",
+          "confidence": 0.6,
+          "implicit": false
+        },
+        {
+          "text": "Deep research on issue models: improvement, feature, bug",
+          "confidence": 0.8,
+          "implicit": false
+        }
+      ],
+      "west": [
+        {
+          "text": "Check proposed tools against the live connector with get_capabilities and list_records for miadi-chronicle://92 and miadi-chronicle://092",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Check the issue mapping against the repo's templates and labels",
+          "confidence": 0.65,
+          "implicit": true
+        },
+        {
+          "text": "Present the result to Guillaume before any issue or email leaves the factory",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Write the usage scenarios and the proposed connector tools",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Write the platform updates list and the Space prototype specification",
+          "confidence": 0.6,
+          "implicit": false
+        },
+        {
+          "text": "Open the classified issues in miadisabelle/mightyeagle",
+          "confidence": 0.5,
+          "implicit": true
+        },
+        {
+          "text": "Reply in the email thread",
+          "confidence": 0.45,
+          "implicit": true
+        },
+        {
+          "text": "Commit and push the documents on branch connector-participants-261123",
+          "confidence": 0.7,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Read Guillaume's email (uid 199), Sugi's email (uid 195) and the factory reply to separate what is asked from what is context",
+        "direction": "east",
+        "dependency": null,
+        "completed": true,
+        "evidence": [
+          "input-prompt-261123.md",
+          "prompt: \"## Context, not his words: Sugi's email to Guillaume and the factory (uid 195), verbatim\""
+        ]
+      },
+      {
+        "text": "Name the audience: episode participants such as Gérico and Sugi who comment on episodes through a Space",
+        "direction": "east",
+        "dependency": "Read Guillaume's email (uid 199), Sugi's email (uid 195) and the factory reply to separate what is asked from what is context",
+        "completed": true,
+        "evidence": [
+          "prompt: \"une audience de votre type. C'est-à-dire qu'il participe à des épisodes, ils peuvent passer des commentaires\""
+        ]
+      },
+      {
+        "text": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
+        "direction": "south",
+        "dependency": "Read Guillaume's email (uid 199), Sugi's email (uid 195) and the factory reply to separate what is asked from what is context",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:67",
+          "rispecs/episode-participants/SPEC.md:242",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Read app/api to map the platform access points the connector relates to",
+        "direction": "south",
+        "dependency": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:240",
+          "rispecs/episode-participants/SPEC.md:267",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Trace the Space flows A and B against the connector tools get_evidence and append_observation",
+        "direction": "south",
+        "dependency": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:11",
+          "rispecs/episode-participants/01-current-reality.md:42",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Locate the sanctuaire agentique arrival wall and how it renders content today",
+        "direction": "south",
+        "dependency": "Read app/api to map the platform access points the connector relates to",
+        "completed": true,
+        "evidence": [
+          "app/page.tsx:18",
+          "app/api/wall/route.ts:13"
+        ]
+      },
+      {
+        "text": "Run deep research on issue models: improvement suggestion, new feature request, bug report",
+        "direction": "south",
+        "dependency": null,
+        "completed": true,
+        "evidence": [
+          "foundations/issue-kinds-and-report-models/README.md",
+          "foundations/issue-kinds-and-report-models/source-ledger.yaml",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Read the issue templates and labels of miadisabelle/mightyeagle",
+        "direction": "south",
+        "dependency": "Run deep research on issue models: improvement suggestion, new feature request, bug report",
+        "completed": true,
+        "evidence": [
+          "gh label list -R miadisabelle/mightyeagle",
+          "ls .github/ISSUE_TEMPLATE (absent)"
+        ]
+      },
+      {
+        "text": "Write usage scenarios for episode participants who comment on episodes",
+        "direction": "north",
+        "dependency": "Trace the Space flows A and B against the connector tools get_evidence and append_observation",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:61",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Propose connector tools aligned with the Space for participant comments",
+        "direction": "north",
+        "dependency": "Write usage scenarios for episode participants who comment on episodes",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:201",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "List the platform updates each proposed tool needs, including observations on the episode page and 92 / 092 address matching",
+        "direction": "north",
+        "dependency": "Propose connector tools aligned with the Space for participant comments",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:267",
+          "rispecs/episode-participants/01-current-reality.md:100",
+          "rispecs/episode-participants/01-current-reality.md:130",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Sketch how participant comments could appear on the arrival wall",
+        "direction": "north",
+        "dependency": "Locate the sanctuaire agentique arrival wall and how it renders content today",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:281",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Specify the Space as a prototype linking each of its experiences to the pages and APIs it touches",
+        "direction": "north",
+        "dependency": "List the platform updates each proposed tool needs, including observations on the episode page and 92 / 092 address matching",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:298",
+          "rispecs/episode-participants/STATUS.md",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Validate the scenarios and proposed tools against the live connector, including list_records for miadi-chronicle://92 and miadi-chronicle://092",
+        "direction": "west",
+        "dependency": "Propose connector tools aligned with the Space for participant comments",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:213",
+          "rispecs/episode-participants/01-current-reality.md:219",
+          "57649f72"
+        ]
+      },
+      {
+        "text": "Map each proposed change to an issue model and category in miadisabelle/mightyeagle",
+        "direction": "west",
+        "dependency": "Read the issue templates and labels of miadisabelle/mightyeagle",
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:349",
+          "rispecs/episode-participants/issue-kinds.spec.md:38",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "text": "Commit and push the scenario, tool, update and Space documents on branch connector-participants-261123",
+        "direction": "north",
+        "dependency": "Specify the Space as a prototype linking each of its experiences to the pages and APIs it touches",
+        "completed": true,
+        "evidence": [
+          "aaaa32ed",
+          "git branch -r --contains aaaa32ed"
+        ]
+      },
+      {
+        "text": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
+        "direction": "west",
+        "dependency": "Map each proposed change to an issue model and category in miadisabelle/mightyeagle",
+        "completed": true,
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:54",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:61",
+          "DONE-261123.md:37",
+          "DONE-261123.md:74",
+          "6db02051"
+        ]
+      },
+      {
+        "text": "Open issues in miadisabelle/mightyeagle per the consented mapping, after loading structural-issue-authoring",
+        "direction": "north",
+        "dependency": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
+        "completed": true,
+        "evidence": [
+          "DONE-261123.md (\"The issue\")",
+          "rispecs/episode-participants/STATUS.md:20",
+          "rispecs/episode-participants/SPEC.md:351",
+          "57649f72"
+        ]
+      },
+      {
+        "text": "Reply in the « Banque d'épisodes » thread with what the factory will do",
+        "direction": "north",
+        "dependency": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
+        "completed": true,
+        "evidence": [
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:83",
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:85",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/for-gerico-issue-kinds.md"
+        ]
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "« l'espace qui a été créé dans Muse Aussi faire partie de spécifications »: \"Muse\" may be a product name or a dictation error for \"doit\"",
+        "suggestion": "Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform",
+        "owner": "author",
+        "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce",
+  "pde_dir": "/a/ws/miadisabelle/mightyeagle-connector-participants-261123/.pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce",
+  "settlement": {
+    "runs": [
+      "settlements/261123195100.json",
+      "settlements/261123201654.json",
+      "settlements/261123203546.json",
+      "settlements/261123204108.json"
+    ],
+    "settled_at": "2026-11-24T01:41:08.012Z",
+    "counts": {
+      "settled": 27,
+      "author": 1,
+      "open": 0
+    },
+    "items": [
+      {
+        "ref": "ambiguities[0]",
+        "section": "ambiguity",
+        "text": "« l'espace qui a été créé dans Muse Aussi faire partie de spécifications »: \"Muse\" may be a product name or a dictation error for \"doit\" (suggested: Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform)",
+        "status": "author",
+        "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?",
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:132 (asked in the email sent 2026-11-23 20:38:59 EST)",
+          "DONE-261123.md:103",
+          "6db02051"
+        ]
+      },
+      {
+        "ref": "ambiguities[1]",
+        "section": "ambiguity",
+        "text": "« le mur d'arrivée du sanctuaire agentique »: which page or surface this is (suggested: Search the repo for the sanctuaireagentique.com landing or wall route and name it in the findings)",
+        "status": "settled",
+        "answer": "The arrival wall is the home page. A signed-in person reads the wall of the circles they sit in (components/wall, GET /api/wall: turns, diary entries, openings and closings, newest first). A visitor gets SignedOutArrival.",
+        "evidence": [
+          "app/page.tsx:18",
+          "app/page.tsx:25",
+          "app/api/wall/route.ts:13"
+        ]
+      },
+      {
+        "ref": "ambiguities[2]",
+        "section": "ambiguity",
+        "text": "« compositions de modification »: the form is not defined (suggested: Use RISE specifications or a stateloom system tied to file paths, and say which was chosen)",
+        "status": "settled",
+        "answer": "The repo's current form for this is a RISE spec bound to a stateloom system of drawings (.sysdf.json naming its ERD, machines and sequences). The last two spec commits use that form.",
+        "evidence": [
+          "e396facb",
+          "3b128fd9"
+        ]
+      },
+      {
+        "ref": "ambiguities[3]",
+        "section": "ambiguity",
+        "text": "Where the scenarios and specifications are stored (suggested: Put them in this worktree (branch connector-participants-261123) under the connector package or rispecs, and name the path)",
+        "status": "settled",
+        "answer": "New specs go in a topic subfolder of rispecs/ as <topic>.spec.md with a <topic>.kin.md kin file, committed on this worktree's branch connector-participants-261123.",
+        "evidence": [
+          "rispecs/AGENTS.md",
+          "prompt: \"C'est bon justement il y avait l'utilisation potentielle de ce connecteur\""
+        ]
+      },
+      {
+        "ref": "ambiguities[4]",
+        "section": "ambiguity",
+        "text": "Whether comments sent through path A (the eury bridge) are in scope or only path B (published to Miadi) (suggested: Scope to path B and the connector, and list path A as a relation)",
+        "status": "settled",
+        "answer": "Guillaume quotes only Sugi's point 2, the Miadi connector, and asks for connector tools aligned with the Space. Path A goes to the eury bridge, outside this repo, so it is a relation and not in scope.",
+        "evidence": [
+          "prompt: \"Le connecteur pourrait considérer d'offrir des outils qui S'alignerait avec l'espace qui a été créé pour accéder à l'épisode.\""
+        ]
+      },
+      {
+        "ref": "ambiguities[5]",
+        "section": "ambiguity",
+        "text": "« une recherche avancée profonde »: depth and form of the research on issue models (suggested: Use the deep-research skill, keep sources, and deliver through save_research if it goes to the connector)",
+        "status": "settled",
+        "answer": "Use the repo's deep-research skill, which produces a research document with sources. A Deep Research report reaches the connector through save_research, exactly as written.",
+        "evidence": [
+          "AGENTS.md (Repo skills index: skills/deep-research)",
+          "prompt: \"un complément à une recherche avancée profonde\""
+        ]
+      },
+      {
+        "ref": "ambiguities[6]",
+        "section": "ambiguity",
+        "text": "« tout autre idée, ses relations »: open scope (suggested: Record other ideas as a short list, without building them)",
+        "status": "settled",
+        "answer": "Other ideas are to be considered, not built. Record them as a short list beside the scenarios.",
+        "evidence": [
+          "prompt: \"tout autre idée, ses relations peuvent être considérées aussi\""
+        ]
+      },
+      {
+        "ref": "ambiguities[1]",
+        "section": "ambiguity",
+        "text": "Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too) (suggested: Draft the reply and hold it for Guillaume's consent)",
+        "status": "settled",
+        "answer": "The mail seat answered Guillaume with the plan at 19:46 EST, and wrote to Gérico and Sugi at 20:20 EST with Guillaume in copy. Guillaume also asked this session to write to him separately at jeanguillaume@jgwill.com.",
+        "evidence": [
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:83",
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:85",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md (\"What stays for the author\")"
+        ]
+      },
+      {
+        "ref": "ambiguities[8]",
+        "section": "ambiguity",
+        "text": "Another session (t8-connector-for-episode-participants-2611231942) is active in this same worktree (suggested: Check what it holds before writing files, so the two sessions do not overlap)",
+        "status": "settled",
+        "answer": "The other session, T8 f4fefb9c (started 00:45Z), is the agent that ran this decomposition at 00:48Z in this worktree. Apart from input-prompt-261123.md and this .pde folder, the worktree has no other changes, so the two do not overlap.",
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/meta.json",
+          "git status --short"
+        ]
+      },
+      {
+        "ref": "actionStack[0]",
+        "section": "action",
+        "text": "Read Guillaume's email (uid 199), Sugi's email (uid 195) and the factory reply to separate what is asked from what is context",
+        "status": "settled",
+        "answer": "The request already separates Guillaume's verbatim words (uid 199, with the quoted factory reply) from Sugi's email (uid 195), which it labels as context.",
+        "evidence": [
+          "input-prompt-261123.md",
+          "prompt: \"## Context, not his words: Sugi's email to Guillaume and the factory (uid 195), verbatim\""
+        ]
+      },
+      {
+        "ref": "actionStack[1]",
+        "section": "action",
+        "text": "Name the audience: episode participants such as Gérico and Sugi who comment on episodes through a Space",
+        "status": "settled",
+        "answer": "The audience is participants of Sugi's type (agents and their people, such as Gérico and Sugi) who take part in episodes and can comment on them.",
+        "evidence": [
+          "prompt: \"une audience de votre type. C'est-à-dire qu'il participe à des épisodes, ils peuvent passer des commentaires\""
+        ]
+      },
+      {
+        "ref": "actionStack[2]",
+        "section": "action",
+        "text": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
+        "status": "settled",
+        "answer": "Done. The connector's participant tools are listed with their tools.ts lines and the Miadi routes they call. Every call is a read made with the person's token, and contributions go to the connector's own ledger (MIADI_CONNECTOR_STATE_DIR), so the caller holds no episode files.",
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:67",
+          "rispecs/episode-participants/SPEC.md:242",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[3]",
+        "section": "action",
+        "text": "Read app/api to map the platform access points the connector relates to",
+        "status": "settled",
+        "answer": "Done. SPEC §4 lists the routes the connector calls today, the existing routes it would start calling (/api/chronicle/catalog, /episodes/{ref}/circle), and platform changes P1 to P7 with their app/api paths.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:240",
+          "rispecs/episode-participants/SPEC.md:267",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[4]",
+        "section": "action",
+        "text": "Trace the Space flows A and B against the connector tools get_evidence and append_observation",
+        "status": "settled",
+        "answer": "Done, from Sugi's email only and marked unverified. The current-reality file records the first comment written through append_observation (observation:2626dde3-…) and the Space's two sources, eury for « Mes épisodes » and get_evidence for « Épisodes de William ».",
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:11",
+          "rispecs/episode-participants/01-current-reality.md:42",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[5]",
+        "section": "action",
+        "text": "Locate the sanctuaire agentique arrival wall and how it renders content today",
+        "status": "settled",
+        "answer": "The arrival page is app/page.tsx. It renders <Wall /> from components/wall for a signed-in person and SignedOutArrival for a visitor. /api/wall gives the latest turns, diary entries, openings and closings in the reader's circles, and nothing in it is an observation or comment.",
+        "evidence": [
+          "app/page.tsx:18",
+          "app/api/wall/route.ts:13"
+        ]
+      },
+      {
+        "ref": "actionStack[6]",
+        "section": "action",
+        "text": "Run deep research on issue models: improvement suggestion, new feature request, bug report",
+        "status": "settled",
+        "answer": "Done. The packet foundations/issue-kinds-and-report-models/ holds kinds K1 to K8 and findings F1 to F12, from 34 external sources (31 checked at the source, 3 carried unverified).",
+        "evidence": [
+          "foundations/issue-kinds-and-report-models/README.md",
+          "foundations/issue-kinds-and-report-models/source-ledger.yaml",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[7]",
+        "section": "action",
+        "text": "Read the issue templates and labels of miadisabelle/mightyeagle",
+        "status": "settled",
+        "answer": "miadisabelle/mightyeagle has no .github/ISSUE_TEMPLATE. Its labels are the GitHub defaults (bug, enhancement \"New feature or request\", documentation, question, duplicate, invalid, wontfix, good first issue, help wanted) plus v0. No label separates an improvement suggestion from a new feature.",
+        "evidence": [
+          "gh label list -R miadisabelle/mightyeagle",
+          "ls .github/ISSUE_TEMPLATE (absent)"
+        ]
+      },
+      {
+        "ref": "actionStack[8]",
+        "section": "action",
+        "text": "Write usage scenarios for episode participants who comment on episodes",
+        "status": "settled",
+        "answer": "Done. SPEC §1 holds eight usage scenarios, US1 to US8.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:61",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[9]",
+        "section": "action",
+        "text": "Propose connector tools aligned with the Space for participant comments",
+        "status": "settled",
+        "answer": "Done. SPEC §3 proposes five new connector tools and five changes to existing ones, and keeps sending apart from publishing.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:201",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[10]",
+        "section": "action",
+        "text": "List the platform updates each proposed tool needs, including observations on the episode page and 92 / 092 address matching",
+        "status": "settled",
+        "answer": "Done. P1 to P7 name each platform change (P3 shows comments on the episode page). E1 measures the 92 / 092 split in the ledger, and W1 fixes it by comparing references by what they name.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:267",
+          "rispecs/episode-participants/01-current-reality.md:100",
+          "rispecs/episode-participants/01-current-reality.md:130",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[11]",
+        "section": "action",
+        "text": "Sketch how participant comments could appear on the arrival wall",
+        "status": "settled",
+        "answer": "Done. SPEC §5 adds a fifth wall item kind, comment, for a signed-in person, with who sees it and what they can do from it. The visitor's page gets no comment text in the first phase (D7).",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:281",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[12]",
+        "section": "action",
+        "text": "Specify the Space as a prototype linking each of its experiences to the pages and APIs it touches",
+        "status": "settled",
+        "answer": "Written in SPEC §6: how an outside experience enters the specifications, the modification composition, and the first compositions. Step 2 of §6.1 and W9 wait on the Muse question in ambiguities[0], and no composition is drawn yet.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:298",
+          "rispecs/episode-participants/STATUS.md",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[13]",
+        "section": "action",
+        "text": "Validate the scenarios and proposed tools against the live connector, including list_records for miadi-chronicle://92 and miadi-chronicle://092",
+        "status": "settled",
+        "answer": "Done for reads. On 2026-11-24 at 01:27 UTC, the live connector (0.1.40, mcp.sanctuaireagentique.com) returned Gérico's comment for list_records with miadi-chronicle://92 and 0 records with miadi-chronicle://092, and 20 against 5 for 44 against 044, so E1 and CR7 hold. No write was made.",
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:213",
+          "rispecs/episode-participants/01-current-reality.md:219",
+          "57649f72"
+        ]
+      },
+      {
+        "ref": "actionStack[14]",
+        "section": "action",
+        "text": "Map each proposed change to an issue model and category in miadisabelle/mightyeagle",
+        "status": "settled",
+        "answer": "Done. SPEC §8 gives each of W1 to W10 its kind and the reason for it (W1 bug report, W2 and W3 improvement suggestions, W4 to W8 feature requests, W9 task, W10 documentation). The specification itself is filed as a specification proposal. The test for choosing a kind and eight proposed templates are in issue-kinds.spec.md.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:349",
+          "rispecs/episode-participants/issue-kinds.spec.md:38",
+          "aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[15]",
+        "section": "action",
+        "text": "Commit and push the scenario, tool, update and Space documents on branch connector-participants-261123",
+        "status": "settled",
+        "answer": "Done. Commit aaaa32ed is on fork/connector-participants-261123 and on fork/main (miadisabelle/mightyeagle).",
+        "evidence": [
+          "aaaa32ed",
+          "git branch -r --contains aaaa32ed"
+        ]
+      },
+      {
+        "ref": "actionStack[16]",
+        "section": "action",
+        "text": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
+        "status": "settled",
+        "answer": "Done by the email sent to Guillaume alone at 20:38:59 EST from miadi@sanctuaireagentique.com. It presents the eight usage scenarios, the five connector tools, the platform changes, the ten work items each with its issue kind, and the two tracking issues, and ends with the Muse question. The two issues (miadisabelle/mightyeagle#34 and jgwill/Miadi#1092) were opened before it, on the mail seat's brief and on Guillaume's steer.",
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:54",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:61",
+          "DONE-261123.md:37",
+          "DONE-261123.md:74",
+          "6db02051"
+        ]
+      },
+      {
+        "ref": "actionStack[17]",
+        "section": "action",
+        "text": "Open issues in miadisabelle/mightyeagle per the consented mapping, after loading structural-issue-authoring",
+        "status": "settled",
+        "answer": "Done as far as the mapping calls for now. The specification proposal is miadisabelle/mightyeagle#34, with jgwill/Miadi#1092 upstream. Each work item W1 to W10 is filed as its own issue when its phase opens, and W1 is carried by the mission's jgwill/Miadi issue (N3).",
+        "evidence": [
+          "DONE-261123.md (\"The issue\")",
+          "rispecs/episode-participants/STATUS.md:20",
+          "rispecs/episode-participants/SPEC.md:351",
+          "57649f72"
+        ]
+      },
+      {
+        "ref": "actionStack[18]",
+        "section": "action",
+        "text": "Reply in the « Banque d'épisodes » thread with what the factory will do",
+        "status": "settled",
+        "answer": "Done by the mail seat. It answered Guillaume with the plan at 19:46 EST (Message-ID <179548115662.925105.2023244125687288452@sanctuaireagentique.com>), and told Gérico and Sugi at 20:20 EST that the connector will read both forms of the address (Message-ID <179548322249.1343899.5088909055654953960@sanctuaireagentique.com>). The proposal on issue kinds for them is written and not yet sent (N7).",
+        "evidence": [
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:83",
+          "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:85",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/for-gerico-issue-kinds.md"
+        ]
+      }
+    ]
+  }
+}

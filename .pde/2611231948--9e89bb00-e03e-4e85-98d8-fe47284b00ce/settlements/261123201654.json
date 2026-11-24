@@ -1,0 +1,191 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "9e89bb00-e03e-4e85-98d8-fe47284b00ce",
+  "engine": "claude",
+  "model": "opus",
+  "yolo": false,
+  "resumed_session": "f7ae2821-6aec-4ece-87be-824c76181f4c",
+  "generated_at": "2026-11-24T01:16:54.796Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: write → usage scenarios for episode participants (an audience like Gérico and his agent Sugi) who join episodes and comment on them, with the connector tools those scenarios need, aligned with the Space « Banque d'épisodes » created to reach an episode.\n\nRead the working directory: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): « l'espace qui a été créé dans Muse Aussi faire partie de spécifications »: \"Muse\" may be a product name or a dictation error for \"doit\" (suggested: Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform)\n- `ambiguities[1]` (ambiguity): Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too) (suggested: Draft the reply and hold it for Guillaume's consent)\n- `actionStack[2]` (action): Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files\n- `actionStack[3]` (action): Read app/api to map the platform access points the connector relates to\n- `actionStack[4]` (action): Trace the Space flows A and B against the connector tools get_evidence and append_observation\n- `actionStack[6]` (action): Run deep research on issue models: improvement suggestion, new feature request, bug report\n- `actionStack[8]` (action): Write usage scenarios for episode participants who comment on episodes\n- `actionStack[9]` (action): Propose connector tools aligned with the Space for participant comments\n- `actionStack[10]` (action): List the platform updates each proposed tool needs, including observations on the episode page and 92 / 092 address matching\n- `actionStack[11]` (action): Sketch how participant comments could appear on the arrival wall\n- `actionStack[12]` (action): Specify the Space as a prototype linking each of its experiences to the pages and APIs it touches\n- `actionStack[13]` (action): Validate the scenarios and proposed tools against the live connector, including list_records for miadi-chronicle://92 and miadi-chronicle://092\n- `actionStack[14]` (action): Map each proposed change to an issue model and category in miadisabelle/mightyeagle\n- `actionStack[15]` (action): Commit and push the scenario, tool, update and Space documents on branch connector-participants-261123\n- `actionStack[16]` (action): Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email\n- `actionStack[17]` (action): Open issues in miadisabelle/mightyeagle per the consented mapping, after loading structural-issue-authoring\n- `actionStack[18]` (action): Reply in the « Banque d'épisodes » thread with what the factory will do\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "« l'espace qui a été créé dans Muse Aussi faire partie de spécifications »: \"Muse\" may be a product name or a dictation error for \"doit\" (suggested: Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform)",
+      "status": "author",
+      "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?",
+      "evidence": [
+        "rispecs/episode-participants/STATUS.md (\"The one question the work could not settle\")",
+        "rispecs/episode-participants/01-current-reality.md:203",
+        "prompt: \"l'espace qui a été créé dans Muse Aussi faire partie de spécifications\""
+      ]
+    },
+    {
+      "ref": "ambiguities[1]",
+      "section": "ambiguity",
+      "text": "Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too) (suggested: Draft the reply and hold it for Guillaume's consent)",
+      "status": "author",
+      "question": "Should the factory reply in the « Banque d'épisodes » thread with the specification at aaaa32ed, and should Gérico and Sugi receive it or only you?",
+      "evidence": [
+        "prompt: \"To the factory (miadi@sanctuaireagentique.com), Stacy (stcgoal@jgwill.com) and mia@jgwill.com in copy\""
+      ]
+    },
+    {
+      "ref": "actionStack[2]",
+      "section": "action",
+      "text": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
+      "status": "settled",
+      "answer": "Done. The connector's participant tools are listed with their tools.ts lines and the Miadi routes they call. Every call is a read made with the person's token, and contributions go to the connector's own ledger (MIADI_CONNECTOR_STATE_DIR), so the caller holds no episode files.",
+      "evidence": [
+        "rispecs/episode-participants/01-current-reality.md:67",
+        "rispecs/episode-participants/SPEC.md:242",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[3]",
+      "section": "action",
+      "text": "Read app/api to map the platform access points the connector relates to",
+      "status": "settled",
+      "answer": "Done. SPEC §4 lists the routes the connector calls today, the existing routes it would start calling (/api/chronicle/catalog, /episodes/{ref}/circle), and platform changes P1 to P7 with their app/api paths.",
+      "evidence": [
+        "rispecs/episode-participants/SPEC.md:240",
+        "rispecs/episode-participants/SPEC.md:267",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[4]",
+      "section": "action",
+      "text": "Trace the Space flows A and B against the connector tools get_evidence and append_observation",
+      "status": "settled",
+      "answer": "Done, from Sugi's email only and marked unverified. The current-reality file records the first comment written through append_observation (observation:2626dde3-…) and the Space's two sources, eury for « Mes épisodes » and get_evidence for « Épisodes de William ».",
+      "evidence": [
+        "rispecs/episode-participants/01-current-reality.md:11",
+        "rispecs/episode-participants/01-current-reality.md:42",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[6]",
+      "section": "action",
+      "text": "Run deep research on issue models: improvement suggestion, new feature request, bug report",
+      "status": "settled",
+      "answer": "Done. The packet foundations/issue-kinds-and-report-models/ holds kinds K1 to K8 and findings F1 to F12, from 34 external sources (31 checked at the source, 3 carried unverified).",
+      "evidence": [
+        "foundations/issue-kinds-and-report-models/README.md",
+        "foundations/issue-kinds-and-report-models/source-ledger.yaml",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[8]",
+      "section": "action",
+      "text": "Write usage scenarios for episode participants who comment on episodes",
+      "status": "settled",
+      "answer": "Done. SPEC §1 holds eight usage scenarios, US1 to US8.",
+      "evidence": [
+        "rispecs/episode-participants/SPEC.md:61",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[9]",
+      "section": "action",
+      "text": "Propose connector tools aligned with the Space for participant comments",
+      "status": "settled",
+      "answer": "Done. SPEC §3 proposes five new connector tools and five changes to existing ones, and keeps sending apart from publishing.",
+      "evidence": [
+        "rispecs/episode-participants/SPEC.md:201",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[10]",
+      "section": "action",
+      "text": "List the platform updates each proposed tool needs, including observations on the episode page and 92 / 092 address matching",
+      "status": "settled",
+      "answer": "Done. P1 to P7 name each platform change (P3 shows comments on the episode page). E1 measures the 92 / 092 split in the ledger, and W1 fixes it by comparing references by what they name.",
+      "evidence": [
+        "rispecs/episode-participants/SPEC.md:267",
+        "rispecs/episode-participants/01-current-reality.md:100",
+        "rispecs/episode-participants/01-current-reality.md:130",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[11]",
+      "section": "action",
+      "text": "Sketch how participant comments could appear on the arrival wall",
+      "status": "settled",
+      "answer": "Done. SPEC §5 adds a fifth wall item kind, comment, for a signed-in person, with who sees it and what they can do from it. The visitor's page gets no comment text in the first phase (D7).",
+      "evidence": [
+        "rispecs/episode-participants/SPEC.md:281",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[12]",
+      "section": "action",
+      "text": "Specify the Space as a prototype linking each of its experiences to the pages and APIs it touches",
+      "status": "settled",
+      "answer": "Written in SPEC §6: how an outside experience enters the specifications, the modification composition, and the first compositions. Step 2 of §6.1 and W9 wait on the Muse question in ambiguities[0], and no composition is drawn yet.",
+      "evidence": [
+        "rispecs/episode-participants/SPEC.md:298",
+        "rispecs/episode-participants/STATUS.md",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[13]",
+      "section": "action",
+      "text": "Validate the scenarios and proposed tools against the live connector, including list_records for miadi-chronicle://92 and miadi-chronicle://092",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[14]",
+      "section": "action",
+      "text": "Map each proposed change to an issue model and category in miadisabelle/mightyeagle",
+      "status": "settled",
+      "answer": "Done. SPEC §8 gives each of W1 to W10 its kind and the reason for it (W1 bug report, W2 and W3 improvement suggestions, W4 to W8 feature requests, W9 task, W10 documentation). The specification itself is filed as a specification proposal. The test for choosing a kind and eight proposed templates are in issue-kinds.spec.md.",
+      "evidence": [
+        "rispecs/episode-participants/SPEC.md:349",
+        "rispecs/episode-participants/issue-kinds.spec.md:38",
+        "aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[15]",
+      "section": "action",
+      "text": "Commit and push the scenario, tool, update and Space documents on branch connector-participants-261123",
+      "status": "settled",
+      "answer": "Done. Commit aaaa32ed is on fork/connector-participants-261123 and on fork/main (miadisabelle/mightyeagle).",
+      "evidence": [
+        "aaaa32ed",
+        "git branch -r --contains aaaa32ed"
+      ]
+    },
+    {
+      "ref": "actionStack[16]",
+      "section": "action",
+      "text": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[17]",
+      "section": "action",
+      "text": "Open issues in miadisabelle/mightyeagle per the consented mapping, after loading structural-issue-authoring",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[18]",
+      "section": "action",
+      "text": "Reply in the « Banque d'épisodes » thread with what the factory will do",
+      "status": "open",
+      "evidence": []
+    }
+  ]
+}

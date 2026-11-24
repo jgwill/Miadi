@@ -16,6 +16,21 @@ export {
   type RecordKind,
 } from "./records.js";
 export { TOOL_STATUS, githubGetter, steeringTransport } from "./tools.js";
+export { cites, parseChronicleAddress, refMatcher, sameRef, type ChronicleAddress } from "./refs.js";
+export {
+  SPACE_COMMENT_KEY,
+  anchorOf,
+  commentOf,
+  commentsOf,
+  formatPosition,
+  isComment,
+  sameMedia,
+  type CircleTurn,
+  type CommentAnchor,
+  type CommentEpisode,
+  type CommentFilter,
+  type EpisodeComment,
+} from "./comments.js";
 export { factoryLedgerPath, readFactoryReceipts, receiptsForRecord, recordsForSession, type FactoryReceipt } from "./factory-receipt.js";
 export {
   classifyOutput,

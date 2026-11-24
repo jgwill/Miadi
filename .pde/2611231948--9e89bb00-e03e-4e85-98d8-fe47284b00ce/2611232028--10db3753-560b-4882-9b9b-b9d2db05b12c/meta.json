@@ -1,0 +1,39 @@
+{
+  "schema_version": 10,
+  "root_pde_id": "9e89bb00-e03e-4e85-98d8-fe47284b00ce",
+  "parent_pde_id": "9e89bb00-e03e-4e85-98d8-fe47284b00ce",
+  "child_kind": "follow-up",
+  "provenance": {
+    "kind": "follow-up"
+  },
+  "origin": {
+    "user": "mia",
+    "host": "gaia",
+    "platform": "linux",
+    "miaco_version": "0.21.0",
+    "git": {
+      "commit": "4c4d33544d6c4d070b25117011ffcffcf18411b3",
+      "branch": "connector-participants-261123",
+      "dirty": false
+    },
+    "invoked_by": {
+      "kind": "agent",
+      "evidence": [
+        "env:CLAUDECODE",
+        "env:CLAUDE_CODE_ENTRYPOINT",
+        "no-tty:stdin"
+      ]
+    }
+  },
+  "engine": "claude",
+  "model": "opus",
+  "add_dirs": [
+    "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120"
+  ],
+  "session_id": "f7ae2821-6aec-4ece-87be-824c76181f4c",
+  "session_id_source": "engine",
+  "strategy": "standard",
+  "strategy_pass_count": 1,
+  "created_at": "2026-11-24T01:28:36.246Z",
+  "updated_at": "2026-11-24T01:42:36.754Z"
+}
