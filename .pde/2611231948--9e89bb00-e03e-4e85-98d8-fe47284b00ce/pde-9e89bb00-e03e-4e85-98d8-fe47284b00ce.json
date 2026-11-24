@@ -284,19 +284,34 @@
         "text": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
         "direction": "south",
         "dependency": "Read Guillaume's email (uid 199), Sugi's email (uid 195) and the factory reply to separate what is asked from what is context",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:67",
+          "rispecs/episode-participants/SPEC.md:242",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Read app/api to map the platform access points the connector relates to",
         "direction": "south",
         "dependency": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:240",
+          "rispecs/episode-participants/SPEC.md:267",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Trace the Space flows A and B against the connector tools get_evidence and append_observation",
         "direction": "south",
         "dependency": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:11",
+          "rispecs/episode-participants/01-current-reality.md:42",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Locate the sanctuaire agentique arrival wall and how it renders content today",
@@ -312,7 +327,12 @@
         "text": "Run deep research on issue models: improvement suggestion, new feature request, bug report",
         "direction": "south",
         "dependency": null,
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "foundations/issue-kinds-and-report-models/README.md",
+          "foundations/issue-kinds-and-report-models/source-ledger.yaml",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Read the issue templates and labels of miadisabelle/mightyeagle",
@@ -328,31 +348,54 @@
         "text": "Write usage scenarios for episode participants who comment on episodes",
         "direction": "north",
         "dependency": "Trace the Space flows A and B against the connector tools get_evidence and append_observation",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:61",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Propose connector tools aligned with the Space for participant comments",
         "direction": "north",
         "dependency": "Write usage scenarios for episode participants who comment on episodes",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:201",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "List the platform updates each proposed tool needs, including observations on the episode page and 92 / 092 address matching",
         "direction": "north",
         "dependency": "Propose connector tools aligned with the Space for participant comments",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:267",
+          "rispecs/episode-participants/01-current-reality.md:100",
+          "rispecs/episode-participants/01-current-reality.md:130",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Sketch how participant comments could appear on the arrival wall",
         "direction": "north",
         "dependency": "Locate the sanctuaire agentique arrival wall and how it renders content today",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:281",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Specify the Space as a prototype linking each of its experiences to the pages and APIs it touches",
         "direction": "north",
         "dependency": "List the platform updates each proposed tool needs, including observations on the episode page and 92 / 092 address matching",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:298",
+          "rispecs/episode-participants/STATUS.md",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Validate the scenarios and proposed tools against the live connector, including list_records for miadi-chronicle://92 and miadi-chronicle://092",
@@ -364,13 +407,22 @@
         "text": "Map each proposed change to an issue model and category in miadisabelle/mightyeagle",
         "direction": "west",
         "dependency": "Read the issue templates and labels of miadisabelle/mightyeagle",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:349",
+          "rispecs/episode-participants/issue-kinds.spec.md:38",
+          "aaaa32ed"
+        ]
       },
       {
         "text": "Commit and push the scenario, tool, update and Space documents on branch connector-participants-261123",
         "direction": "north",
         "dependency": "Specify the Space as a prototype linking each of its experiences to the pages and APIs it touches",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "aaaa32ed",
+          "git branch -r --contains aaaa32ed"
+        ]
       },
       {
         "text": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
@@ -396,13 +448,13 @@
         "text": "« l'espace qui a été créé dans Muse Aussi faire partie de spécifications »: \"Muse\" may be a product name or a dictation error for \"doit\"",
         "suggestion": "Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform",
         "owner": "author",
-        "question": "In « l'espace qui a été créé dans Muse », is Muse the platform where Gérico's Space « Banque d'épisodes » was built, or did you mean « l'espace qui a été créé doit aussi faire partie des spécifications »?"
+        "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?"
       },
       {
         "text": "Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too)",
         "suggestion": "Draft the reply and hold it for Guillaume's consent",
         "owner": "author",
-        "question": "Should the factory reply in the « Banque d'épisodes » thread, and to whom: you only, or Gérico and Sugi as well?"
+        "question": "Should the factory reply in the « Banque d'épisodes » thread with the specification at aaaa32ed, and should Gérico and Sugi receive it or only you?"
       }
     ]
   },
@@ -414,13 +466,14 @@
   "pde_dir": "/a/ws/miadisabelle/mightyeagle-connector-participants-261123/.pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce",
   "settlement": {
     "runs": [
-      "settlements/261123195100.json"
+      "settlements/261123195100.json",
+      "settlements/261123201654.json"
     ],
-    "settled_at": "2026-11-24T00:51:00.341Z",
+    "settled_at": "2026-11-24T01:16:54.796Z",
     "counts": {
-      "settled": 11,
+      "settled": 22,
       "author": 2,
-      "open": 15
+      "open": 4
     },
     "items": [
       {
@@ -428,8 +481,10 @@
         "section": "ambiguity",
         "text": "« l'espace qui a été créé dans Muse Aussi faire partie de spécifications »: \"Muse\" may be a product name or a dictation error for \"doit\" (suggested: Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform)",
         "status": "author",
-        "question": "In « l'espace qui a été créé dans Muse », is Muse the platform where Gérico's Space « Banque d'épisodes » was built, or did you mean « l'espace qui a été créé doit aussi faire partie des spécifications »?",
+        "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?",
         "evidence": [
+          "rispecs/episode-participants/STATUS.md (\"The one question the work could not settle\")",
+          "rispecs/episode-participants/01-current-reality.md:203",
           "prompt: \"l'espace qui a été créé dans Muse Aussi faire partie de spécifications\""
         ]
       },
@@ -499,11 +554,11 @@
         ]
       },
       {
-        "ref": "ambiguities[7]",
+        "ref": "ambiguities[1]",
         "section": "ambiguity",
         "text": "Whether a reply to the email thread is expected, and to whom (Guillaume only, or Gérico and Sugi too) (suggested: Draft the reply and hold it for Guillaume's consent)",
         "status": "author",
-        "question": "Should the factory reply in the « Banque d'épisodes » thread, and to whom: you only, or Gérico and Sugi as well?",
+        "question": "Should the factory reply in the « Banque d'épisodes » thread with the specification at aaaa32ed, and should Gérico and Sugi receive it or only you?",
         "evidence": [
           "prompt: \"To the factory (miadi@sanctuaireagentique.com), Stacy (stcgoal@jgwill.com) and mia@jgwill.com in copy\""
         ]
@@ -544,22 +599,37 @@
         "ref": "actionStack[2]",
         "section": "action",
         "text": "Read packages/connector to list its tools, its record ledger and how it reaches episodes without local files",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. The connector's participant tools are listed with their tools.ts lines and the Miadi routes they call. Every call is a read made with the person's token, and contributions go to the connector's own ledger (MIADI_CONNECTOR_STATE_DIR), so the caller holds no episode files.",
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:67",
+          "rispecs/episode-participants/SPEC.md:242",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[3]",
         "section": "action",
         "text": "Read app/api to map the platform access points the connector relates to",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. SPEC §4 lists the routes the connector calls today, the existing routes it would start calling (/api/chronicle/catalog, /episodes/{ref}/circle), and platform changes P1 to P7 with their app/api paths.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:240",
+          "rispecs/episode-participants/SPEC.md:267",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[4]",
         "section": "action",
         "text": "Trace the Space flows A and B against the connector tools get_evidence and append_observation",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done, from Sugi's email only and marked unverified. The current-reality file records the first comment written through append_observation (observation:2626dde3-…) and the Space's two sources, eury for « Mes épisodes » and get_evidence for « Épisodes de William ».",
+        "evidence": [
+          "rispecs/episode-participants/01-current-reality.md:11",
+          "rispecs/episode-participants/01-current-reality.md:42",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[5]",
@@ -576,8 +646,13 @@
         "ref": "actionStack[6]",
         "section": "action",
         "text": "Run deep research on issue models: improvement suggestion, new feature request, bug report",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. The packet foundations/issue-kinds-and-report-models/ holds kinds K1 to K8 and findings F1 to F12, from 34 external sources (31 checked at the source, 3 carried unverified).",
+        "evidence": [
+          "foundations/issue-kinds-and-report-models/README.md",
+          "foundations/issue-kinds-and-report-models/source-ledger.yaml",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[7]",
@@ -594,36 +669,59 @@
         "ref": "actionStack[8]",
         "section": "action",
         "text": "Write usage scenarios for episode participants who comment on episodes",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. SPEC §1 holds eight usage scenarios, US1 to US8.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:61",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[9]",
         "section": "action",
         "text": "Propose connector tools aligned with the Space for participant comments",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. SPEC §3 proposes five new connector tools and five changes to existing ones, and keeps sending apart from publishing.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:201",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[10]",
         "section": "action",
         "text": "List the platform updates each proposed tool needs, including observations on the episode page and 92 / 092 address matching",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. P1 to P7 name each platform change (P3 shows comments on the episode page). E1 measures the 92 / 092 split in the ledger, and W1 fixes it by comparing references by what they name.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:267",
+          "rispecs/episode-participants/01-current-reality.md:100",
+          "rispecs/episode-participants/01-current-reality.md:130",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[11]",
         "section": "action",
         "text": "Sketch how participant comments could appear on the arrival wall",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. SPEC §5 adds a fifth wall item kind, comment, for a signed-in person, with who sees it and what they can do from it. The visitor's page gets no comment text in the first phase (D7).",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:281",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[12]",
         "section": "action",
         "text": "Specify the Space as a prototype linking each of its experiences to the pages and APIs it touches",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Written in SPEC §6: how an outside experience enters the specifications, the modification composition, and the first compositions. Step 2 of §6.1 and W9 wait on the Muse question in ambiguities[0], and no composition is drawn yet.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:298",
+          "rispecs/episode-participants/STATUS.md",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[13]",
@@ -636,15 +734,24 @@
         "ref": "actionStack[14]",
         "section": "action",
         "text": "Map each proposed change to an issue model and category in miadisabelle/mightyeagle",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. SPEC §8 gives each of W1 to W10 its kind and the reason for it (W1 bug report, W2 and W3 improvement suggestions, W4 to W8 feature requests, W9 task, W10 documentation). The specification itself is filed as a specification proposal. The test for choosing a kind and eight proposed templates are in issue-kinds.spec.md.",
+        "evidence": [
+          "rispecs/episode-participants/SPEC.md:349",
+          "rispecs/episode-participants/issue-kinds.spec.md:38",
+          "aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[15]",
         "section": "action",
         "text": "Commit and push the scenario, tool, update and Space documents on branch connector-participants-261123",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. Commit aaaa32ed is on fork/connector-participants-261123 and on fork/main (miadisabelle/mightyeagle).",
+        "evidence": [
+          "aaaa32ed",
+          "git branch -r --contains aaaa32ed"
+        ]
       },
       {
         "ref": "actionStack[16]",
