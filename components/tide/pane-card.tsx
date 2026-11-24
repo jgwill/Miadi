@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react"
 import {
   Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Clock, Copy, Cpu, Gauge, Hash, Info, Link2,
-  Terminal, Users, type LucideIcon,
+  SquareTerminal, Terminal, Users, type LucideIcon,
 } from "lucide-react"
 import { parseTmuxUri, tmuxCitation } from "@/app/chronicle/lib/dsl"
 import { copyText } from "./copy-chip"
@@ -66,6 +66,10 @@ export const PANE_CARD_CSS = `
 .tide-card__draft-state { color: #959595; }
 /* A session a draft became: a fact about it, so a solid ring, not a draft's dashed one. */
 .tide-card__draft--from { border-style: solid; border-color: #6a6a6a; }
+/* A draft written here became another session: the way to it. The name is the link, so it is gold. */
+.tide-card__draft--became { border-style: solid; border-color: #6a6a6a; max-width: 100%; }
+/* Cut at its start, so the stamp that tells sibling sessions apart stays. */
+.tide-card__draft-session { min-width: 0; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; color: #d4a843; }
 .tide-card__facts {
   display: flex; flex-direction: column; gap: 4px; margin: 2px 0 8px; padding: 8px 10px;
   background: #161616; border: 1px solid #2a2a2a; border-radius: 8px; cursor: default;
@@ -245,13 +249,42 @@ function TeamChip({ team }: { team: TeamAssignment }) {
  * way to it, the Drafts tab unfolded at that draft. Drafts are listed to their
  * author with their pane, so only the author sees this on a card.
  */
-export function DraftChip({ drafts, onOpen, compact = false }: { drafts: HostedDraft[]; onOpen: (id: string) => void; /** Without the state word, where the bar is short of room. */ compact?: boolean }) {
+export function DraftChip({ drafts, onOpen, onOpenSession, compact = false }: {
+  drafts: HostedDraft[]
+  onOpen: (id: string) => void
+  /** Opens a tmux session's pane in the cockpit: the way from a draft written here to the session it became. */
+  onOpenSession?: (session: string) => void
+  /** Without the state word, where the bar is short of room. */
+  compact?: boolean
+}) {
+  // A draft written at this session's prompt that was sent: the session it became (jgwill/Miadi#1082).
+  const sent = drafts.filter(d => d.became)
   // A started draft is the one this session came from (tide.draft.started, jgwill/Miadi#1080).
-  const from = drafts.find(d => d.state === "started")
+  const from = drafts.find(d => d.state === "started" && !d.became)
   const held = drafts.filter(d => d.state !== "started")
   return (
     <>
       {held.length > 0 && <HeldDraftChip drafts={held} onOpen={onOpen} compact={compact} />}
+      {onOpenSession && sent.map(d => (
+        <button
+          key={d.id}
+          type="button"
+          className="miadi-press tide-card__draft tide-card__draft--became"
+          title={`Draft ${d.id.slice(0, 8)}, written here, became session ${d.became}: open that session`}
+          aria-label={`Draft ${d.id.slice(0, 8)}, written here, became session ${d.became}: open that session`}
+          onClick={e => {
+            e.stopPropagation()
+            onOpenSession(d.became!)
+          }}
+          onKeyDown={e => e.stopPropagation()}
+        >
+          {/* State at the left, as the row in the pane and the chip of the session it became; the act at the right. */}
+          <CircleCheck size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+          became
+          {!compact && <span className="tide-card__draft-session">{`\u200e${d.became}\u200e`}</span>}
+          <SquareTerminal size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: "#d4a843" }} />
+        </button>
+      ))}
       {from && (
         <button
           type="button"
@@ -307,6 +340,7 @@ export function PaneCard({
   team,
   drafts,
   onOpenDraft,
+  onOpenSession,
 }: {
   pane: PaneData
   selected?: boolean
@@ -318,6 +352,8 @@ export function PaneCard({
   /** Drafts whose prompt is in this session, and the way to one in the Drafts tab. */
   drafts?: HostedDraft[]
   onOpenDraft?: (id: string) => void
+  /** Opens the session a draft written here became. */
+  onOpenSession?: (session: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const color = domainColor(pane.domain_id)
@@ -446,7 +482,7 @@ export function PaneCard({
               {drift.label}
             </span>
           )}
-          {drafts && drafts.length > 0 && onOpenDraft && <DraftChip drafts={drafts} onOpen={onOpenDraft} />}
+          {drafts && drafts.length > 0 && onOpenDraft && <DraftChip drafts={drafts} onOpen={onOpenDraft} onOpenSession={onOpenSession} />}
           {team && <TeamChip team={team} />}
           <DomainBadge domainId={pane.domain_id} confidence={pane.domain_confidence} />
         </div>
@@ -480,6 +516,7 @@ export function PaneGrid({
   teams,
   draftHosts,
   onOpenDraft,
+  onOpenSession,
 }: {
   panes: PaneData[]
   selectedPane?: string
@@ -488,6 +525,7 @@ export function PaneGrid({
   teams?: TeamsAnswer | null
   draftHosts?: Record<string, HostedDraft[]>
   onOpenDraft?: (id: string) => void
+  onOpenSession?: (session: string) => void
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -501,6 +539,7 @@ export function PaneGrid({
           team={paneTeam(p, teams)}
           drafts={p.session_name ? draftHosts?.[p.session_name] : undefined}
           onOpenDraft={onOpenDraft}
+          onOpenSession={onOpenSession}
         />
       ))}
     </div>
@@ -516,6 +555,7 @@ export function DomainGroup({
   teams,
   draftHosts,
   onOpenDraft,
+  onOpenSession,
 }: {
   domainId: string | null
   panes: PaneData[]
@@ -525,6 +565,7 @@ export function DomainGroup({
   teams?: TeamsAnswer | null
   draftHosts?: Record<string, HostedDraft[]>
   onOpenDraft?: (id: string) => void
+  onOpenSession?: (session: string) => void
 }) {
   const color = domainColor(domainId)
   const label = domainId ?? "unknown"
@@ -536,7 +577,7 @@ export function DomainGroup({
         <span style={{ fontFamily: "monospace", fontSize: 13, color, fontWeight: 600 }}>{label}</span>
         <span style={{ fontFamily: "monospace", fontSize: 11, color: "#555" }}>{panes.length} panes</span>
       </div>
-      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} teams={teams} draftHosts={draftHosts} onOpenDraft={onOpenDraft} />
+      <PaneGrid panes={panes} selectedPane={selectedPane} onSelect={onSelect} origin={origin} teams={teams} draftHosts={draftHosts} onOpenDraft={onOpenDraft} onOpenSession={onOpenSession} />
     </div>
   )
 }

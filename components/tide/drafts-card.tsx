@@ -60,7 +60,7 @@ import {
 } from "lucide-react"
 import { createRemoteResolver, referenceKey, viewFromAnswer, type ReferenceView } from "@miadi/reference-ui"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
-import { becameAt, canFlagReady, canRunNow, changedAgo, cockpitSessionHref, draftHostSession, draftsBySession, draftsByStartedSession, nextMoment, windowWords, type DraftCard, type DraftListing, type HostedDraft } from "@/lib/tide-drafts"
+import { becameAt, canFlagReady, canRunNow, changedAgo, cockpitSessionHref, draftHostSession, draftsBySession, draftsByStartedSession, draftsSentFromSession, nextMoment, windowWords, type DraftCard, type DraftListing, type HostedDraft } from "@/lib/tide-drafts"
 import { readerPath } from "@/lib/tide-draft-readers"
 import type { AuthorRequest, DraftShowing, ImplicationRequest, ReadersSummary } from "@/lib/tide-draft-readers"
 import { preparedHref } from "@/lib/tide-prepared"
@@ -1088,6 +1088,8 @@ function DraftWords({ id, version, onClose }: { id: string; version: number; onC
   )
 }
 
+const EMPTY_CARDS: DraftCard[] = []
+
 /** How long a draft that became its session while the cockpit watched is shown as that event. */
 const FRESH_MS = 10 * 60 * 1000
 
@@ -1291,7 +1293,7 @@ export function DraftsCard({
         setClock(at)
       }
       lastOpen.current = next.drafts.map((d) => d.id)
-      setAnswer({ ...next, became: next.became ?? [] })
+      setAnswer({ ...next, became: next.became ?? [], earlier: next.earlier ?? [] })
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : "drafts could not be read")
@@ -1328,7 +1330,18 @@ export function DraftsCard({
   useEffect(() => {
     onBecame?.(freshKey ? freshKey.split("\n") : [])
   }, [freshKey, onBecame])
-  const starts = useMemo(() => draftsByStartedSession(became), [became])
+  // The ones that became a session before the last day: not listed, kept for the two sessions' cards.
+  const earlier = answer?.earlier ?? EMPTY_CARDS
+  // Both ends of a draft that became a session: the session it started leads back to the draft, and
+  // the session it was written in leads on to the session it started, for as long as tide keeps the draft.
+  const starts = useMemo(() => {
+    const related = [...became, ...earlier]
+    const out: Record<string, HostedDraft[]> = { ...draftsByStartedSession(related) }
+    for (const [session, list] of Object.entries(draftsSentFromSession(related))) out[session] = [...(out[session] ?? []), ...list]
+    return out
+  }, [became, earlier])
+  // A card's chip leads here to a draft that became its session more than a day ago: that one row is shown.
+  const earlierAsked = focus ? earlier.find((card) => card.id === focus.id) : undefined
   const startsKey = JSON.stringify(starts)
   useEffect(() => {
     if (answer) onStarts?.(starts)
@@ -1434,7 +1447,16 @@ export function DraftsCard({
           ))}
         </>
       )}
-      {became.length > 0 && drafts.length > 0 && (
+      {earlierAsked && (
+        <>
+          <h3 className="tide-drafts__section-head">
+            <CircleCheck {...ICON} />
+            Became a session earlier
+          </h3>
+          <Became card={earlierAsked} fresh={false} canRead={answer?.words === true} onOpenPane={onOpenPane} focus={focus?.n} />
+        </>
+      )}
+      {(became.length > 0 || earlierAsked) && drafts.length > 0 && (
         <h3 className="tide-drafts__section-head">
           <CircleDashed {...ICON} />
           Being prepared

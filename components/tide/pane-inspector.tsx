@@ -8,7 +8,7 @@ import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
-import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleX, CornerDownLeft, Ellipsis, Keyboard, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, RotateCw, Send, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
+import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleSlash, CircleX, CornerDownLeft, Ellipsis, Keyboard, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, LogIn, RotateCw, Send, SquareTerminal, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
@@ -18,6 +18,7 @@ import { isAgentBusy, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLL
 import { sessionFrame, type FrameAgent } from "@/lib/tide-session-frame"
 import { steerMax } from "@/lib/tide-steer-message"
 import { mountedPath } from "@/lib/public-mount"
+import { signInHref } from "@/lib/community/return-path"
 import { SessionFrameStrip, SESSION_FRAME_CSS } from "./session-frame"
 import { DialogueNavBar, Highlight, DIALOGUE_NAV_CSS } from "./dialogue-nav"
 import { dialogueIndex, entryClock, humanWords, searchDialogue, toolNamesLine, toolShortName } from "@/lib/tide-dialogue-nav"
@@ -82,6 +83,23 @@ export const PANE_INSPECTOR_CSS = `
 .tide-pop__row > .tide-pop__item { flex: 1 1 0; text-align: center; }
 .tide-pop__item[aria-pressed="false"] { color: #8a8a8a; }
 .tide-alert { padding: 8px 10px; background: #2a1a1a; border: 1px solid #5a1a1a; border-radius: 6px; font-size: 11px; color: #ef4444; margin-bottom: 8px; }
+/* Nobody is signed in on this address: what is true, and the way through. Not a fault of the pane. */
+.tide-signin { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; margin-bottom: 8px; background: #1c1c1c; border: 1px solid #404040; border-radius: 10px; font-family: system-ui, sans-serif; font-size: 12.5px; line-height: 1.45; color: #d0d0d0; }
+.tide-signin__words { flex: 1 1 180px; min-width: 0; }
+.tide-signin__host { font-family: monospace; color: #f0f0f0; overflow-wrap: anywhere; }
+/* Its gold fill is set inline: miadi-press keeps an inline fill and would wash a class's (critic U1). */
+.tide-signin__door { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 8px; color: #151515; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tide-signin__door:hover { background: #e8c471 !important; }
+.tide-signin__door:focus-visible { outline: 2px solid #f9f9f9; outline-offset: 2px; }
+/* A draft written in this pane became another session: one row, the whole of it the way there. */
+.tide-became { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 3px 14px; border: 0; border-top: 1px solid #2a2a2a; background: #171717; font: inherit; font-size: 12px; color: #d0d0d0; text-align: left; cursor: pointer; }
+.tide-became__word { flex: 0 0 auto; font-family: monospace; font-size: 11px; color: #959595; white-space: nowrap; }
+/* Cut at its start: the stamp at the end of a session's name is what tells it from its siblings. */
+.tide-became__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; font-family: monospace; color: #d4a843; }
+.tide-became__go { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; color: #d4a843; }
+.tide-became:focus-visible { outline: 2px solid #d4a843; outline-offset: -2px; }
+.tide-became__missing { flex: 0 0 auto; display: flex; align-items: flex-start; gap: 7px; padding: 6px 14px 8px; background: #171717; font-size: 12px; line-height: 1.45; color: #ff7b72; }
+.tide-became__missing code { font-family: monospace; overflow-wrap: anywhere; }
 .tide-scrollback {
   background: #0a0a0a; border: 1px solid #2a2a2a; border-radius: 8px;
   padding: 10px 12px;
@@ -130,6 +148,7 @@ export const PANE_INSPECTOR_CSS = `
 .tide-follow__dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: #d4a843; animation: tide-follow-pulse 1.2s ease-in-out infinite; }
 @keyframes tide-follow-pulse { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
 /* The composer: last in the panel, like a chat window's input. */
+.tide-composer[hidden] { display: none; }
 .tide-composer { border-top: 1px solid #242424; background: #151515; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; border-radius: 0 0 12px 12px; }
 .tide-composer__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tide-composer__row--sub { gap: 6px; flex-wrap: nowrap; }
@@ -210,6 +229,7 @@ ${DIALOGUE_NAV_CSS}
   .tide-inspector__tap { min-height: 38px; }
   .tide-scrollback { padding: 8px 12px; border: none; border-radius: 0; }
   .tide-alert { margin: 6px 8px; }
+  .tide-signin { margin: 6px 8px; }
   .tide-toast { top: 8px; right: 10px; max-width: calc(100% - 20px); }
   .tide-conv:not([hidden]):has(> .tide-hist) ~ .tide-toast { top: 56px; }
   /* Locked at the bottom of the sheet, with exactly the room that something
@@ -453,9 +473,37 @@ export interface PaneInspectorProps {
   /** The drafts each tmux session holds (the Drafts tab's listing), and the way to one there. */
   draftHosts?: Record<string, HostedDraft[]>
   onOpenDraft?: (id: string) => void
+  /** Opens a tmux session's pane in the cockpit; false when the pane list read so far does not hold it. */
+  onOpenSession?: (session: string) => boolean
 }
 
-export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft }: PaneInspectorProps) {
+/**
+ * One draft written in this pane that became another session: the whole row opens that session
+ * in the cockpit. When the pane list read so far does not hold it, the row says so.
+ */
+function BecameRow({ draft, onOpen }: { draft: HostedDraft; onOpen: (session: string) => boolean }) {
+  const [missing, setMissing] = useState(false)
+  const name = draft.became ?? ""
+  const label = `Draft ${draft.id.slice(0, 8)}, written in this pane, became session ${name}: open that session`
+  return (
+    <>
+      <button type="button" className="miadi-press tide-became" title={label} aria-label={label} onClick={() => setMissing(!onOpen(name))}>
+        <CircleCheck size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: "#959595" }} />
+        <span className="tide-became__word">draft became</span>
+        <span className="tide-became__name">{`\u200e${name}\u200e`}</span>
+        <span className="tide-became__go"><SquareTerminal size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} /></span>
+      </button>
+      {missing && (
+        <div className="tide-became__missing" role="alert">
+          <TriangleAlert size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", marginTop: 1 }} />
+          <span><code>{name}</code> is not in the pane list read so far. The list is being read again; the session may also have closed.</span>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft, onOpenSession }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -483,6 +531,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const [dialogue, setDialogue] = useState<DialogueData | null>(null)
   const [dialogueLoading, setDialogueLoading] = useState(false)
   const [dialogueError, setDialogueError] = useState<string | null>(null)
+  // The pane's reads answered 401: nobody is signed in on this address. The list can still show on an
+  // address that admits reads by its network (the tailnet), where the screen and the conversation need
+  // a person. On 2026-11-24 an admin signed in at the public address read "Unauthorized" twice here.
+  const [signedOut, setSignedOut] = useState(false)
   // Every tool call's whole input and result, read on demand: the verbatim reading (jgwill/Miadi#1031).
   const [verbatim, setVerbatim] = useState(false)
   // Why the verbatim reading was turned back off (a runtime older than ironsilk 0.9.81).
@@ -504,6 +556,13 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       const r = await fetch(transcriptUrlRef.current)
       const data = await r.json().catch(() => null)
       if (seq !== dialogueSeq.current) return
+      if (r.status === 401) {
+        setSignedOut(true)
+        setDialogue(null)
+        setDialogueError(null)
+        return
+      }
+      setSignedOut(false)
       if (r.status === 404 && data?.error) {
         // No agent conversation in this pane yet: the screen is the whole story for now.
         setDialogue(null)
@@ -514,7 +573,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         })
         return
       }
-      if (!r.ok || !data || data.error) throw new Error(data?.error ?? `transcript failed (${r.status})`)
+      // A refusal's sentence says who may read; its `error` is the bare word "Forbidden".
+      if (!r.ok || !data || data.error) throw new Error((r.status === 403 && data?.message) || data?.error || `transcript failed (${r.status})`)
       setDialogue(data)
       setDialogueError(null)
       if (autoScreen.current) {
@@ -724,7 +784,12 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     try {
       const url = peekUrl
       for (let attempt = 0; ; attempt++) {
-        const data = await fetch(url).then(r => r.json()).catch(() => null)
+        const answer = await fetch(url).catch(() => null)
+        if (answer?.status === 401) {
+          if (seq === peekSeq.current) setSignedOut(true)
+          return
+        }
+        const data = answer ? await answer.json().catch(() => null) : null
         const transient = data === null || data.kind === "killed"
         if (transient && attempt < PEEK_RETRIES) {
           await new Promise(resolve => setTimeout(resolve, PEEK_RETRY_MS))
@@ -732,8 +797,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           continue
         }
         if (data === null) throw new Error("the server did not answer — it may be restarting; refresh to try again")
-        if (data.error) throw new Error(data.error)
-        if (seq === peekSeq.current) setPeek(data)
+        if (data.error) throw new Error((answer?.status === 403 && data.message) || data.error)
+        if (seq === peekSeq.current) {
+          setPeek(data)
+          setSignedOut(false)
+        }
         return
       }
     } catch (e) {
@@ -914,8 +982,12 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       })
-      const data = (await r.json()) as SteerResult & { error?: string }
-      if (data.error) throw new Error(data.error)
+      if (r.status === 401) {
+        setSignedOut(true)
+        return
+      }
+      const data = (await r.json()) as SteerResult & { error?: string; message?: string }
+      if (data.error) throw new Error((r.status === 403 && data.message) || data.error)
       const bin = data.result.multiplexer === "herdr" ? "herdr" : "tmux"
       say(
         `${data.result.submitted === false ? "✓ sent, no Enter" : "✓ sent + Enter"} · ${data.result.target ?? ""}`,
@@ -945,8 +1017,12 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pane: paneParam, key }),
       })
+      if (r.status === 401) {
+        setSignedOut(true)
+        return
+      }
       const data = await r.json().catch(() => null)
-      if (!r.ok || !data || data.error) throw new Error(data?.error ?? data?.message ?? `the key was not sent (${r.status})`)
+      if (!r.ok || !data || data.error) throw new Error((r.status === 403 && data?.message) || data?.error || data?.message || `the key was not sent (${r.status})`)
       say(`${KEY_GLYPH[key]} pressed · ${data.result?.target ?? ""}`)
       if (key === "Enter") beginFollow()
       else {
@@ -1227,8 +1303,25 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         {/* Conversation: the agent's dialogue or the pane's screen. Hidden, not
             removed, while annotating, so its scroll position is kept. */}
         <div hidden={annotating} className="tide-conv">
-          {peekError && <div className="tide-alert">{peekError}</div>}
-          {view === "dialogue" && dialogueError && !dialogue && <div className="tide-alert">{dialogueError}</div>}
+          {signedOut && (
+            <div className="tide-signin" role="status">
+              <CircleSlash size={17} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto", color: "#959595" }} />
+              <span className="tide-signin__words">
+                Nobody is signed in on <span className="tide-signin__host">{typeof window === "undefined" ? "this address" : window.location.host}</span>. Reading a pane&apos;s screen and conversation, and sending to it, need a signed-in person. A sign-in made on another address of Miadi does not count here.
+              </span>
+              <a
+                className="miadi-press tide-signin__door"
+                style={{ background: "#d4a843" }}
+                href={mountedPath(signInHref(typeof window === "undefined" ? "/tide" : window.location.pathname + window.location.search))}
+                title="Sign in on this address, then come back to this pane"
+              >
+                <LogIn size={15} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                Sign in
+              </a>
+            </div>
+          )}
+          {peekError && !signedOut && <div className="tide-alert">{peekError}</div>}
+          {view === "dialogue" && dialogueError && !dialogue && !signedOut && <div className="tide-alert">{dialogueError}</div>}
           {view === "dialogue" && verbatimError && <div className="tide-alert">Tool inputs and results could not be read: {verbatimError}</div>}
           {view === "dialogue" && dialogue && (
             <DialogueNavBar
@@ -1353,7 +1446,14 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           retrying={waitingSince !== null ? `no dialogue yet · asking again every ${DIALOGUE_RETRY_MS / 1000} s` : null}
         />
       )}
-      <div className="tide-composer">
+      {/* A draft written at this pane's prompt was sent and became another session: the way there
+          (jgwill/Miadi#1082). On 2026-11-24 the pane only showed mct's "Attach: tmux attach -t …". */}
+      {!annotating && target.kind === "tmux" && session && onOpenSession && (draftHosts?.[session] ?? []).filter(d => d.became).map(d => (
+        <BecameRow key={d.id} draft={d} onOpen={onOpenSession} />
+      ))}
+      {/* Nothing to send with while nobody is signed in, unless words are already typed: they stay
+          in reach to copy, since signing in leaves this page (critic U14). */}
+      <div className="tide-composer" hidden={signedOut && message.trim().length === 0}>
         {!annotating && message.length >= COUNT_FROM && (
           <div id="tide-steer-count" className="tide-steer-count" data-over={overCap ? "" : undefined}>
             {overCap && <TriangleAlert size={13} strokeWidth={2} aria-hidden style={{ flex: "0 0 auto" }} />}

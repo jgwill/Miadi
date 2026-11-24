@@ -16,7 +16,8 @@ import { TeamStart, TEAM_START_CSS } from "@/components/tide/team-start"
 import { useSessionMissions } from "@/components/tide/mission-badge"
 import { DraftsCard, DRAFTS_CARD_CSS } from "@/components/tide/drafts-card"
 import { PopMenu } from "@/components/tide/pop-menu"
-import { paneListBehind, type HostedDraft } from "@/lib/tide-drafts"
+import { cockpitSessionHref, paneListBehind, type HostedDraft } from "@/lib/tide-drafts"
+import { mountedPath } from "@/lib/public-mount"
 import { EMPTY_VIEW, readCockpitTab, readInspectorView, writeCockpitTab, writeInspectorView, type CockpitTab, type InspectorView } from "@/lib/tide-view-url"
 
 /**
@@ -1255,6 +1256,10 @@ export default function TideLivePage() {
     }, 60)
     return true
   }
+  /** From a card to the session a draft written there became. Not in the list read so far: its address opens it. */
+  const openBecameSession = (session: string) => {
+    if (!openDraftPane(session)) window.location.assign(mountedPath(cockpitSessionHref(session)))
+  }
   /** From a pane to the draft its prompt holds: the Drafts tab, that draft unfolded and in view. */
   const openDraft = (id: string) => {
     chooseTab("drafts")
@@ -1787,6 +1792,7 @@ export default function TideLivePage() {
               teams={teams}
               draftHosts={sessionDrafts}
               onOpenDraft={openDraft}
+              onOpenSession={openBecameSession}
               onSelect={p =>
                 setSelected(prev =>
                   prev?.kind === "tmux" && prev.pane.tmux_pane === p.tmux_pane
@@ -1854,6 +1860,7 @@ export default function TideLivePage() {
               onViewChange={onPaneView}
               draftHosts={sessionDrafts}
               onOpenDraft={openDraft}
+              onOpenSession={openDraftPane}
             />
           </DragSheet>
         )}

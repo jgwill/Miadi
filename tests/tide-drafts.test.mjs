@@ -32,7 +32,7 @@ const {
   projectDraft, projectDrafts, seatedAddresses, seatedTarget, changedAgo,
   canFlagReady, canRunNow, runRequest, windowWords, readyRequest, isoWithOffset, nextMoment, draftRefusal, draftAuthorOf,
   reachOf, DRAFTS_READ_PERMISSION, DRAFTS_WRITE_PERMISSION, draftHostSession, draftsBySession,
-  draftsByStartedSession, cockpitSessionHref, BECAME_KEEP_MS, paneListBehind,
+  draftsByStartedSession, draftsSentFromSession, cockpitSessionHref, BECAME_KEEP_MS, paneListBehind,
 } = await import(
   pathToFileURL(join(outDir, "tide-drafts.js")).href
 )
@@ -380,6 +380,17 @@ test("became keeps a day, and a runtime without started_at counts from the closi
   assert.equal(card.started_at, "2026-11-22T11:03:02+00:00", "its closing is when it started")
 })
 
+test("a draft that became a session more than a day ago is kept apart, so its two sessions still lead to each other", () => {
+  const old = started({ started_at: new Date(NOW - BECAME_KEEP_MS - 3600 * 1000).toISOString() })
+  const listing = projectDrafts([old, started({ id: "aa11bb22cc33" })], { reach: "author", now: NOW })
+  assert.deepEqual(listing.became.map((d) => d.id), ["aa11bb22cc33"], "the tab's list keeps its day")
+  assert.deepEqual(listing.earlier.map((d) => d.id), ["82e04bb615d9"])
+  const by = draftsSentFromSession([...listing.became, ...listing.earlier])
+  assert.equal(Object.values(by).flat().filter((d) => d.became === "t8-miaco-decompose-2611220428").length, 2)
+  // An observer's earlier cards hold no pane either.
+  assert.equal(projectDrafts([old], { reach: "observer", now: NOW }).earlier[0].pane, undefined)
+})
+
 test("a name still holding $(tlid) is no session the cockpit can open", () => {
   const [card] = projectDrafts([started({ started_session: undefined, target_session: "t5-x-$(tlid min)" })], { reach: "author", now: NOW }).became
   assert.equal(card.started_session, null)
@@ -396,6 +407,19 @@ test("the drafts that became each session, and the cockpit's link to it", () => 
   ])
   assert.deepEqual(by, { "t8-a": [{ id: "a1", state: "started", kind: "mctgo" }] })
   assert.equal(cockpitSessionHref("t8-a b"), "/tide?mux=tmux&session=t8-a%20b")
+})
+
+test("the session a draft was written in leads to the session it became, for its author alone", () => {
+  const sent = { id: "ef33", state: "started", kind: "mctgo", pane: "mctgo-2611241236-t8-tide:0.0", started_session: "t8-tide-2611241236" }
+  const by = draftsSentFromSession([
+    sent,
+    { id: "b2", state: "started", kind: "mctgo", pane: "mctgo-2611241300:0.0", started_session: null },
+    // An observer's card holds no pane: the drafting pane is its author's.
+    { id: "c3", state: "started", kind: "mctgo", started_session: "t8-other" },
+  ])
+  assert.deepEqual(by, { "mctgo-2611241236-t8-tide": [{ id: "ef33", state: "started", kind: "mctgo", became: "t8-tide-2611241236" }] })
+  // The other end is unchanged: the session it became leads back to the draft, and names no session.
+  assert.deepEqual(draftsByStartedSession([sent]), { "t8-tide-2611241236": [{ id: "ef33", state: "started", kind: "mctgo" }] })
 })
 
 test("the pane list is behind while a draft launches, or a session it just became is not listed (#1082)", () => {

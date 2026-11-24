@@ -220,6 +220,12 @@ export interface DraftListing {
    * Apart from `drafts`, which holds the ones still being prepared.
    */
   became: DraftCard[]
+  /**
+   * The mctgo drafts that became a session before that day and that tide still keeps (a week).
+   * The Drafts tab does not list them. They are here so the session a draft was written in and
+   * the session it became keep leading to each other for as long as tide knows both.
+   */
+  earlier: DraftCard[]
 }
 
 /** The states tide keeps a draft open in (pane_drafts.py OPEN_STATES). */
@@ -254,12 +260,14 @@ export function projectDrafts(
     const r = raw as { started_at?: unknown; closed_at?: unknown }
     return Date.parse(typeof r.started_at === "string" ? r.started_at : typeof r.closed_at === "string" ? r.closed_at : "")
   }
-  const became = raws
-    .filter((raw) => kindOf(raw) === "mctgo" && stateOf(raw) === "started" && now - startedAt(raw) <= BECAME_KEEP_MS)
+  const startedCards = (recent: boolean) => raws
+    .filter((raw) => kindOf(raw) === "mctgo" && stateOf(raw) === "started" && (now - startedAt(raw) <= BECAME_KEEP_MS) === recent)
     .map((raw) => projectDraft(raw, reach, options.openable))
     .filter((c): c is DraftCard => c !== null)
     .sort((a, b) => becameAt(b).localeCompare(becameAt(a)))
-  const listing: DraftListing = { drafts, reach, shell, became }
+  const became = startedCards(true)
+  const earlier = startedCards(false)
+  const listing: DraftListing = { drafts, reach, shell, became, earlier }
   if (reach === "author") listing.shell_count = open.filter((raw) => kindOf(raw) === "shell").length
   return listing
 }
@@ -421,6 +429,12 @@ export interface HostedDraft {
   id: string
   state: string
   kind: string
+  /**
+   * On the session a draft was written in, once it was sent: the session it became. The card of
+   * the drafting session leads there (2026-11-24: a draft sent from the cockpit left its pane
+   * with no way to the session it had just started).
+   */
+  became?: string
 }
 
 /** The drafts of a listing by the session that holds them, in the listing's order. */
@@ -448,6 +462,23 @@ export function draftsByStartedSession(cards: readonly Pick<DraftCard, "id" | "s
   for (const card of cards) {
     if (!card.started_session) continue
     ;(out[card.started_session] ??= []).push({ id: card.id, state: card.state, kind: card.kind })
+  }
+  return out
+}
+
+/**
+ * The drafts written in each tmux session that became another session, newest first: the other
+ * end of `draftsByStartedSession`, so the session a draft was written in leads to the session it
+ * started. Only the author's cards hold a pane, so only the author gets this end.
+ */
+export function draftsSentFromSession(
+  cards: readonly Pick<DraftCard, "id" | "state" | "kind" | "pane" | "started_session">[],
+): Record<string, HostedDraft[]> {
+  const out: Record<string, HostedDraft[]> = {}
+  for (const card of cards) {
+    const host = draftHostSession(card)
+    if (!host || !card.started_session || host === card.started_session) continue
+    ;(out[host] ??= []).push({ id: card.id, state: card.state, kind: card.kind, became: card.started_session })
   }
   return out
 }
