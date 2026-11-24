@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { authenticateEditor, createEditorToken, EDITOR_COOKIE, EDITOR_MAX_AGE, requireChange } from "@/lib/review-editors"
-import { ensureWorkflowSchema, getWorkflowReview, setReviewKind, setReviewWorkflow } from "@/lib/workflow"
+import { ensureWorkflowSchema, getWorkflowReview, saveReviewKindSelection, setReviewWorkflow } from "@/lib/workflow"
 import { setDiverReady } from "@/lib/diver"
 import { getLatestVersion, storeEditedVersion, updateReviewVideo } from "@/lib/reviews-store"
 import { extractMarkdownTitle } from "@/lib/manual-import"
@@ -23,8 +23,9 @@ export async function saveEditorKind(form: FormData) {
   await ensureWorkflowSchema()
   const id = String(form.get("id"))
   await requireChange(id, "kind")
-  await setReviewKind(id, form.get("kind") || null)
-  refresh(id)
+  const result = await saveReviewKindSelection(id, form.get("kind"))
+  if (result.ok) refresh(id)
+  return result
 }
 export async function sendEditorWorkflow(form: FormData) {
   await ensureWorkflowSchema()

@@ -92,6 +92,26 @@ describe("workflow recovery", () => {
     expect(mocks.send).toHaveBeenCalledTimes(1)
     expect(JSON.parse(mocks.send.mock.calls[0][2])).toMatchObject({ event: "review.workflow_requested", kind: "research-inquiry", review: { id, version: 2 } })
   })
+  it("confirms the selected kind returned by the database without starting a workflow", async () => {
+    const { saveReviewKindSelection } = await import("./workflow")
+    mocks.sql.mockResolvedValueOnce([{ id, kind: null }]).mockResolvedValueOnce([{ id, kind: "research-inquiry" }])
+    await expect(saveReviewKindSelection(id, "research-inquiry")).resolves.toEqual({ ok: true, kind: "research-inquiry" })
+    expect(mocks.sql.mock.calls[1].slice(1)).toEqual(["research-inquiry", id])
+    expect(mocks.send).not.toHaveBeenCalled()
+  })
+  it("only clears the kind for an explicit None selection", async () => {
+    const { saveReviewKindSelection } = await import("./workflow")
+    await expect(saveReviewKindSelection(id, null)).resolves.toMatchObject({ ok: false })
+    expect(mocks.sql).not.toHaveBeenCalled()
+    mocks.sql.mockResolvedValueOnce([{ id, kind: "deep-diver" }]).mockResolvedValueOnce([{ id, kind: null }])
+    await expect(saveReviewKindSelection(id, "")).resolves.toEqual({ ok: true, kind: null })
+    expect(mocks.sql.mock.calls[1].slice(1)).toEqual([null, id])
+  })
+  it("reports a concurrent kind lock without confirming a save", async () => {
+    const { saveReviewKindSelection } = await import("./workflow")
+    mocks.sql.mockResolvedValueOnce([{ id }]).mockResolvedValueOnce([])
+    await expect(saveReviewKindSelection(id, "ui-screenwalk")).resolves.toEqual({ ok: false, message: "Withdraw first to change the kind." })
+  })
   it("rejects a pending kind change", async () => {
     const { setReviewKind } = await import("./workflow")
     mocks.sql.mockResolvedValueOnce([{ id }]).mockResolvedValueOnce([])

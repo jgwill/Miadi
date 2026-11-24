@@ -78,6 +78,19 @@ export async function setReviewKind(id: string, value: unknown) {
   if (!rows.length) throw new WorkflowError("Withdraw first to change the kind.", 409)
   return rows[0]
 }
+export type KindSaveResult = { ok: true; kind: string | null } | { ok: false; message: string }
+
+export async function saveReviewKindSelection(id: string, selection: FormDataEntryValue | null): Promise<KindSaveResult> {
+  if (typeof selection !== "string") return { ok: false, message: "Choose a kind before saving." }
+  try {
+    const saved = await setReviewKind(id, selection === "" ? null : selection)
+    return { ok: true, kind: saved.kind ?? null }
+  } catch (error) {
+    if (!(error instanceof WorkflowError)) throw error
+    return { ok: false, message: error.message }
+  }
+}
+
 export async function setKindSuggestion(id: string, value: unknown, confidence: unknown, actor: unknown) {
   const kind = await validateKind(value)
   const by = kind === null ? null : validateActor(actor)

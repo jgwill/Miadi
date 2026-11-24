@@ -359,11 +359,6 @@ export function ReviewManagerEditor({
               </div>
             )}
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Fix the source video link if an agent flagged it as wrong. Leave blank
-            to keep the current URL. Saving a corrected URL updates the source
-            without creating a new version.
-          </p>
         </div>
         {!editorOnly && <ReviewTranscriptPanel
           initialSpeakers={initialSpeakers}
@@ -475,6 +470,8 @@ export function ReviewManagerEditor({
             visibleDragbar={false}
             textareaProps={{
               "aria-label": "Review Markdown",
+              autoCorrect: "on",
+              autoCapitalize: "sentences",
               spellCheck: true,
               onKeyDownCapture: (event) => {
                 if (
