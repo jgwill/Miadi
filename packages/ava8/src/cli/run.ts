@@ -40,6 +40,7 @@ import {
   parseArgs,
   type ParsedArgs,
 } from './args.js'
+import { ACTED_FLAGS, DEFAULT_ACTED_SECONDS_TOLERANCE, verbActed } from './acted.js'
 import { CliError } from './error.js'
 import { err, out, readStdinBytes } from './io.js'
 import {
@@ -94,6 +95,7 @@ Verbs:
   symphony [--glyphs a,b,c] [--tempo N] [--title T] [-o out.abc]
   measure <file|->                           read a rendered artefact, print what is in it
   verify  <file|-> [claims]                  hold a rendered MIDI to claims; exits non-zero
+  acted   <clip.wav> [claims]                hold an acted voice clip to the record beside it
   serve  [--port ${defaultAva8Port}] [--data <dir>] [--host <addr>]
   init   [dir] [--force]                     write music-data.json
   info   <file.abc|->                        parsed headers + validation report
@@ -101,7 +103,7 @@ Verbs:
 Options:
   -o, --out <file>      write to a file instead of stdout
       --json            machine-readable output (glyphs, info, symphony,
-                        measure, verify) — on stdout, with nothing else on it
+                        measure, verify, acted) — on stdout, with nothing else on it
       --tempo <bpm>     tempo for export/symphony/midi
       --instrument <id> instrument id for export/symphony
       --music-data <f>  load a cosmology from JSON (also: MUSIC_DATA_PATH)
@@ -157,6 +159,19 @@ Claims (verify):
       --multiset         compare --source as the same notes in any order
       --notes <n>        how many notes there are
       --json             the whole verdict as JSON, and nothing else, on stdout
+
+Acted voice (acted):
+  The record is the JSON the render engine wrote beside the wav (clip.wav and
+  clip.json). Four claims come from it and are always checked: every tag in the
+  script reached the engine, the tagless text carries no bracket, the wav is as
+  long as the record states, and the consent names the person whose voice it is.
+      --record <f.json>  the record, when it is not beside the wav
+      --tags <a,b|none>  the tags the engine acts out. NO default list: which
+                         tags a model consumes is a dated fact about one model.
+                         \`none\` is an engine that takes no tags.
+      --min-rms-db <dB>  the level a clip must reach, e.g. -50. NO default.
+      --tolerance <s>    how far the length may be out. Default ${DEFAULT_ACTED_SECONDS_TOLERANCE}.
+  Not checked by any flag: whether the engine acted a tag out or said it aloud.
 
 Exit codes:
   0  every claim held, and there was at least one
@@ -616,6 +631,7 @@ const VERBS: Record<string, VerbSpec> = {
   },
   measure: { flags: [...MEASURE_FLAGS], positionals: 1, run: verbMeasure },
   verify: { flags: [...VERIFY_FLAGS], positionals: 1, run: verbVerify },
+  acted: { flags: [...ACTED_FLAGS], positionals: 1, run: verbActed },
   serve: { flags: ['port', 'host', 'data'], positionals: 0, run: verbServe },
   init: { flags: ['force'], positionals: 1, run: verbInit },
   info: { flags: ['json', 'o', 'out'], positionals: 1, run: verbInfo },

@@ -1,7 +1,7 @@
 {
   "name": "@miadi/ava8",
-  "version": "0.4.3",
-  "description": "The Ava8 symphony as a Miadi package — umbrella re-export of the ABC core, abcjs binding, React layer, atelier law and measurement, plus the ava8 CLI (render, tunebook, frames, midi, symphony, measure, verify, serve) and a standalone symphony server. ESM only.",
+  "version": "0.5.0",
+  "description": "The Ava8 symphony as a Miadi package — umbrella re-export of the ABC core, abcjs binding, React layer, atelier law and measurement, plus the ava8 CLI (render, tunebook, frames, midi, symphony, measure, verify, acted, serve) and a standalone symphony server. ESM only.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"

@@ -67,6 +67,25 @@ ava8 measure render.mid                                  # what is actually in i
 ava8 verify  render.mid --mode ddorian --kick 0,2,4,6    # exits non-zero when a claim fails
 ```
 
+## 0.5.0
+
+One new verb, `ava8 acted`, over `@miadi/ava8-atelier` 0.2.0 and `@miadi/ava8-measure` 0.2.0.
+It holds an acted voice clip to the record its engine wrote beside it
+([`assembly-emotion-render`](https://github.com/Gerico1007/assembly-emotion-render) writes
+`clip.wav` and `clip.json`).
+
+```bash
+ava8 acted clip.wav                                        # the four claims the record makes
+ava8 acted clip.wav --tags laugh,chuckle,sigh --min-rms-db -50
+ava8 acted clip.wav --json                                 # one JSON document on stdout
+```
+
+Exit 0 when every claim held, 1 when one failed, 2 when the command line was wrong or the
+wav has no record. `--tags` and `--min-rms-db` have no default, and when either is absent
+the verb says on stderr that it was not checked. No flag checks whether the engine acted a
+tag out or said it aloud. The library calls are `atelier.parseActedScript`,
+`atelier.refuseUnactedTags`, `atelier.voiceConsent` and `measure.verifyActed`.
+
 ## 0.2.0
 
 Four packages moved together. Two of the changes are breaking.
