@@ -1,0 +1,71 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "10db3753-560b-4882-9b9b-b9d2db05b12c",
+  "engine": "claude",
+  "model": "opus",
+  "yolo": false,
+  "resumed_session": "f7ae2821-6aec-4ece-87be-824c76181f4c",
+  "generated_at": "2026-11-24T01:42:36.789Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: close → the PDE loop of 9e89bb00 as the hub of this work: resolve every remaining ambiguity and action, carry out what Guillaume asked, and leave the PDE folder stable at the point where resolution has just happened.\n\nRead the working directory and /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120, /a/ws/jgwill/Miadi/episode-participants-spec-261123: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `actionStack[1]` (action): Check, without changing anything, what /usr/local/src/mightyeagle on gaia holds: its branch and whether it has uncommitted edits\n- `actionStack[6]` (action): Settle the remaining ambiguities and actions of PDE 9e89bb00 and write the closing settlement in its folder\n- `actionStack[11]` (action): Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit\n- `actionStack[12]` (action): Write the issue template proposal for Jerry and hand it to the mail seat for the « Banque d'épisodes » thread\n- `actionStack[13]` (action): Email Guillaume at jeanguillaume@jgwill.com from the factory's address with the trigger answer, what the session did and aims at, and the tracing follow-ups to build\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "actionStack[1]",
+      "section": "action",
+      "text": "Check, without changing anything, what /usr/local/src/mightyeagle on gaia holds: its branch and whether it has uncommitted edits",
+      "status": "settled",
+      "answer": "Done, read only. On gaia, /usr/local/src/mightyeagle is a checkout of branch song-bird, last commit 259feff2 of 2026-10-02, with 4 uncommitted entries, so the brief's line is accurate. The path in Guillaume's email is Gérico's checkout on eury, and this session never read from or wrote to the gaia path.",
+      "evidence": [
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:91",
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:92",
+        "6db02051"
+      ]
+    },
+    {
+      "ref": "actionStack[6]",
+      "section": "action",
+      "text": "Settle the remaining ambiguities and actions of PDE 9e89bb00 and write the closing settlement in its folder",
+      "status": "settled",
+      "answer": "Done. Commit 6db02051 holds the closing settles: 26 settled, 1 for the author and 1 open for the root, and 20 settled and 5 open for the follow-up, with each open item answered in the run notes. One more pass, settlements/261123204108.json, is written after that commit and is not yet committed. What remains for the author is the Muse question.",
+      "evidence": [
+        "6db02051",
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/settlements/261123204108.json",
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:78"
+      ]
+    },
+    {
+      "ref": "actionStack[11]",
+      "section": "action",
+      "text": "Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit",
+      "status": "settled",
+      "answer": "Done in all three places. STATUS.md names jgwill/Miadi#1092 and the upstream commits. A comment of 20:34 on miadisabelle/mightyeagle#34 names #1092 and the cherry-picks. The final DONE-261123.md (20:42 EST) lists c096d189 to 33993e80, including 37cf3b78 for the templates, and stays uncommitted by design.",
+      "evidence": [
+        "rispecs/episode-participants/STATUS.md:16",
+        "gh issue view 34 -R miadisabelle/mightyeagle (comment: \"Carried upstream on 2026-11-23 ... jgwill/Miadi#1092\")",
+        "DONE-261123.md:48"
+      ]
+    },
+    {
+      "ref": "actionStack[12]",
+      "section": "action",
+      "text": "Write the issue template proposal for Jerry and hand it to the mail seat for the « Banque d'épisodes » thread",
+      "status": "settled",
+      "answer": "Done. The proposal is written in French in for-gerico-issue-kinds.md and handed to the mail seat as point M10 of DONE-261123.md. Sending it to Gérico and Sugi is the mail seat's task (N7).",
+      "evidence": [
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/for-gerico-issue-kinds.md",
+        "DONE-261123.md:31",
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/next-steps.md (N7)"
+      ]
+    },
+    {
+      "ref": "actionStack[13]",
+      "section": "action",
+      "text": "Email Guillaume at jeanguillaume@jgwill.com from the factory's address with the trigger answer, what the session did and aims at, and the tracing follow-ups to build",
+      "status": "settled",
+      "answer": "Done. The email went to Guillaume alone at 2026-11-23 20:38:59 EST from miadi@sanctuaireagentique.com, Message-ID <179548433816.1591846.11482454561925423667.t8-connector-for-episode-participants-2611231942@sanctuaireagentique.com>. It covers what started the session, the path question, where the work is, and ten traces to build.",
+      "evidence": [
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:1",
+        "DONE-261123.md:37"
+      ]
+    }
+  ]
+}

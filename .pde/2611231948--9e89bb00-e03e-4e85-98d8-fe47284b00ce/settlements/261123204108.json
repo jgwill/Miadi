@@ -1,0 +1,38 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "9e89bb00-e03e-4e85-98d8-fe47284b00ce",
+  "engine": "claude",
+  "model": "opus",
+  "yolo": false,
+  "resumed_session": "f7ae2821-6aec-4ece-87be-824c76181f4c",
+  "generated_at": "2026-11-24T01:41:08.012Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: write → usage scenarios for episode participants (an audience like Gérico and his agent Sugi) who join episodes and comment on them, with the connector tools those scenarios need, aligned with the Space « Banque d'épisodes » created to reach an episode.\n\nRead the working directory and /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120, /a/ws/jgwill/Miadi/episode-participants-spec-261123: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): « l'espace qui a été créé dans Muse Aussi faire partie de spécifications »: \"Muse\" may be a product name or a dictation error for \"doit\" (suggested: Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform)\n- `actionStack[16]` (action): Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "« l'espace qui a été créé dans Muse Aussi faire partie de spécifications »: \"Muse\" may be a product name or a dictation error for \"doit\" (suggested: Treat it as the Space « Banque d'épisodes » that Sugi described, and confirm whether Muse names a separate platform)",
+      "status": "author",
+      "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?",
+      "evidence": [
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:132 (asked in the email sent 2026-11-23 20:38:59 EST)",
+        "DONE-261123.md:103",
+        "6db02051"
+      ]
+    },
+    {
+      "ref": "actionStack[16]",
+      "section": "action",
+      "text": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
+      "status": "settled",
+      "answer": "Done by the email sent to Guillaume alone at 20:38:59 EST from miadi@sanctuaireagentique.com. It presents the eight usage scenarios, the five connector tools, the platform changes, the ten work items each with its issue kind, and the two tracking issues, and ends with the Muse question. The two issues (miadisabelle/mightyeagle#34 and jgwill/Miadi#1092) were opened before it, on the mail seat's brief and on Guillaume's steer.",
+      "evidence": [
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:54",
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:61",
+        "DONE-261123.md:37",
+        "DONE-261123.md:74",
+        "6db02051"
+      ]
+    }
+  ]
+}

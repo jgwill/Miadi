@@ -434,7 +434,14 @@
         "text": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
         "direction": "west",
         "dependency": "Map each proposed change to an issue model and category in miadisabelle/mightyeagle",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:54",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:61",
+          "DONE-261123.md:37",
+          "DONE-261123.md:74",
+          "6db02051"
+        ]
       },
       {
         "text": "Open issues in miadisabelle/mightyeagle per the consented mapping, after loading structural-issue-authoring",
@@ -479,13 +486,14 @@
     "runs": [
       "settlements/261123195100.json",
       "settlements/261123201654.json",
-      "settlements/261123203546.json"
+      "settlements/261123203546.json",
+      "settlements/261123204108.json"
     ],
-    "settled_at": "2026-11-24T01:35:46.702Z",
+    "settled_at": "2026-11-24T01:41:08.012Z",
     "counts": {
-      "settled": 26,
+      "settled": 27,
       "author": 1,
-      "open": 1
+      "open": 0
     },
     "items": [
       {
@@ -495,9 +503,9 @@
         "status": "author",
         "question": "In « l'espace qui a été créé dans Muse », is Muse the product Gérico built the Space in, and what are the Space's two addresses: the one where it is used and the one where it is edited?",
         "evidence": [
-          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md (\"What stays for the author\")",
-          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/next-steps.md (N1)",
-          "rispecs/episode-participants/STATUS.md"
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:132 (asked in the email sent 2026-11-23 20:38:59 EST)",
+          "DONE-261123.md:103",
+          "6db02051"
         ]
       },
       {
@@ -776,8 +784,15 @@
         "ref": "actionStack[16]",
         "section": "action",
         "text": "Present scenarios, proposed tools, platform updates and the issue mapping to Guillaume before opening any issue or sending any email",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done by the email sent to Guillaume alone at 20:38:59 EST from miadi@sanctuaireagentique.com. It presents the eight usage scenarios, the five connector tools, the platform changes, the ten work items each with its issue kind, and the two tracking issues, and ends with the Muse question. The two issues (miadisabelle/mightyeagle#34 and jgwill/Miadi#1092) were opened before it, on the mail seat's brief and on Guillaume's steer.",
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:54",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:61",
+          "DONE-261123.md:37",
+          "DONE-261123.md:74",
+          "6db02051"
+        ]
       },
       {
         "ref": "actionStack[17]",

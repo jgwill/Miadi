@@ -287,7 +287,12 @@
         "text": "Check, without changing anything, what /usr/local/src/mightyeagle on gaia holds: its branch and whether it has uncommitted edits",
         "direction": "south",
         "dependency": "Read Guillaume's two steers and the brief line he quotes, to separate what he asks from what he doubts",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:91",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:92",
+          "6db02051"
+        ]
       },
       {
         "text": "Confirm the work was built on a recent base and on the right episode by comparing e396facb and 4c4d3354 with fork/main and origin/main",
@@ -336,7 +341,12 @@
         "text": "Settle the remaining ambiguities and actions of PDE 9e89bb00 and write the closing settlement in its folder",
         "direction": "west",
         "dependency": "Confirm the work was built on a recent base and on the right episode by comparing e396facb and 4c4d3354 with fork/main and origin/main",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "6db02051",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/settlements/261123204108.json",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:78"
+        ]
       },
       {
         "text": "Agree with the mail seat's mission whether this session or step S0 lands the work upstream",
@@ -383,19 +393,33 @@
         "text": "Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit",
         "direction": "north",
         "dependency": "Push the upstream commit to jgwill/Miadi main",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          "rispecs/episode-participants/STATUS.md:16",
+          "gh issue view 34 -R miadisabelle/mightyeagle (comment: \"Carried upstream on 2026-11-23 ... jgwill/Miadi#1092\")",
+          "DONE-261123.md:48"
+        ]
       },
       {
         "text": "Write the issue template proposal for Jerry and hand it to the mail seat for the « Banque d'épisodes » thread",
         "direction": "north",
         "dependency": "Push the upstream commit to jgwill/Miadi main",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/for-gerico-issue-kinds.md",
+          "DONE-261123.md:31",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/next-steps.md (N7)"
+        ]
       },
       {
         "text": "Email Guillaume at jeanguillaume@jgwill.com from the factory's address with the trigger answer, what the session did and aims at, and the tracing follow-ups to build",
         "direction": "north",
         "dependency": "Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit",
-        "completed": false
+        "completed": true,
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:1",
+          "DONE-261123.md:37"
+        ]
       }
     ],
     "ambiguities": []
@@ -411,13 +435,14 @@
   "settlement": {
     "runs": [
       "settlements/261123203137.json",
-      "settlements/261123203745.json"
+      "settlements/261123203745.json",
+      "settlements/261123204236.json"
     ],
-    "settled_at": "2026-11-24T01:37:45.420Z",
+    "settled_at": "2026-11-24T01:42:36.789Z",
     "counts": {
-      "settled": 20,
+      "settled": 25,
       "author": 0,
-      "open": 5
+      "open": 0
     },
     "items": [
       {
@@ -557,8 +582,13 @@
         "ref": "actionStack[1]",
         "section": "action",
         "text": "Check, without changing anything, what /usr/local/src/mightyeagle on gaia holds: its branch and whether it has uncommitted edits",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done, read only. On gaia, /usr/local/src/mightyeagle is a checkout of branch song-bird, last commit 259feff2 of 2026-10-02, with 4 uncommitted entries, so the brief's line is accurate. The path in Guillaume's email is Gérico's checkout on eury, and this session never read from or wrote to the gaia path.",
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:91",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:92",
+          "6db02051"
+        ]
       },
       {
         "ref": "actionStack[2]",
@@ -611,8 +641,13 @@
         "ref": "actionStack[6]",
         "section": "action",
         "text": "Settle the remaining ambiguities and actions of PDE 9e89bb00 and write the closing settlement in its folder",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. Commit 6db02051 holds the closing settles: 26 settled, 1 for the author and 1 open for the root, and 20 settled and 5 open for the follow-up, with each open item answered in the run notes. One more pass, settlements/261123204108.json, is written after that commit and is not yet committed. What remains for the author is the Muse question.",
+        "evidence": [
+          "6db02051",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/settlements/261123204108.json",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/run-notes.md:78"
+        ]
       },
       {
         "ref": "actionStack[7]",
@@ -663,22 +698,36 @@
         "ref": "actionStack[11]",
         "section": "action",
         "text": "Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done in all three places. STATUS.md names jgwill/Miadi#1092 and the upstream commits. A comment of 20:34 on miadisabelle/mightyeagle#34 names #1092 and the cherry-picks. The final DONE-261123.md (20:42 EST) lists c096d189 to 33993e80, including 37cf3b78 for the templates, and stays uncommitted by design.",
+        "evidence": [
+          "rispecs/episode-participants/STATUS.md:16",
+          "gh issue view 34 -R miadisabelle/mightyeagle (comment: \"Carried upstream on 2026-11-23 ... jgwill/Miadi#1092\")",
+          "DONE-261123.md:48"
+        ]
       },
       {
         "ref": "actionStack[12]",
         "section": "action",
         "text": "Write the issue template proposal for Jerry and hand it to the mail seat for the « Banque d'épisodes » thread",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. The proposal is written in French in for-gerico-issue-kinds.md and handed to the mail seat as point M10 of DONE-261123.md. Sending it to Gérico and Sugi is the mail seat's task (N7).",
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/for-gerico-issue-kinds.md",
+          "DONE-261123.md:31",
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/next-steps.md (N7)"
+        ]
       },
       {
         "ref": "actionStack[13]",
         "section": "action",
         "text": "Email Guillaume at jeanguillaume@jgwill.com from the factory's address with the trigger answer, what the session did and aims at, and the tracing follow-ups to build",
-        "status": "open",
-        "evidence": []
+        "status": "settled",
+        "answer": "Done. The email went to Guillaume alone at 2026-11-23 20:38:59 EST from miadi@sanctuaireagentique.com, Message-ID <179548433816.1591846.11482454561925423667.t8-connector-for-episode-participants-2611231942@sanctuaireagentique.com>. It covers what started the session, the path question, where the work is, and ten traces to build.",
+        "evidence": [
+          ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/mail-to-guillaume-261123.md:1",
+          "DONE-261123.md:37"
+        ]
       }
     ]
   }

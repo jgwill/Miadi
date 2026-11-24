@@ -77,7 +77,16 @@ Run after commit `57649f72`, which holds these notes. Each pass was also given t
 - The follow-up's pass corrected what run 3 had settled about the upstream: it found `37cf3b78` and `9600cdcd` on jgwill/Miadi `main` and marked the landing done by this session.
 - Its five open actions were done, or are done by the files named here: the check of `/usr/local/src/mightyeagle` (below), the root's closing settle (the row above), the upstream named in `STATUS.md` and on miadisabelle/mightyeagle#34 (a comment of 20:34), the proposal for Gérico (`for-gerico-issue-kinds.md`, handed to the mail seat through `DONE-261123.md`), and the email to Guillaume (`mail-to-guillaume-261123.md`, with its Message-ID).
 
-A last pass for each runs after that email is sent. Its results are the last files of each `settlements/` folder.
+### 5. The last pass, 20:41 and 20:42 EST
+
+Run after the email to Guillaume was sent (20:38:59 EST) and its copy was put in this folder.
+
+| decomposition | run | where it stands |
+|---|---|---|
+| the email, `9e89bb00` | `settlements/261123204108.json` | settled 27, for the author 1, open 0 |
+| the steer, `10db3753` | `2611232028--10db3753-…/settlements/261123204236.json` | settled 25, for the author 0, open 0 |
+
+**The folder is resolved as far as evidence goes, on 2026-11-23 at 20:42 EST.** Nothing is open. One question waits for Guillaume, and it is the last section of this file.
 
 ## What Guillaume asked this session to check
 
