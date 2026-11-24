@@ -40,7 +40,7 @@ The session serves its branch on a side server: a Next dev server, run from the 
 ## Not settled
 
 - A tester person holding only the rights a walk needs, instead of an admin's token.
-- A named, longer-lived address (a route on the `gaia` tunnel) instead of a new quick tunnel per walk.
+- A named, longer-lived address. Since 2026-11-24, `https://preview.sanctuaireagentique.com` is a route on the `gaia` tunnel to `http://127.0.0.1:3363` (tunnel configuration version 9). A walk that serves its side server on port 3363 needs no quick tunnel, but it still adds the host to `allowedDevOrigins`. The address answers 502 when no walk runs. One walk holds the port at a time. Port 3362 stayed with the walk of 2026-11-20, which was kept open for Iggy.
 - Whether a walk by a person or their agent becomes a step before a merge, as part of the release process.
 
 ## Issues it stands on
