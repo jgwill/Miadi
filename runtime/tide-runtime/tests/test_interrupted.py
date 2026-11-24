@@ -367,3 +367,82 @@ def test_interrupted_work_also_hears_of_its_background_work(tmp_path: Path) -> N
 def test_an_unanswered_plan_is_not_told_to_restart_anything() -> None:
     text = first_prompt(Turn("plan", "ExitPlanMode", PLAN_FILE), None, None, True, ("Fourth reading",))
     assert "Fourth reading" not in text
+
+
+# A listener or a watch outlives the turn that started it (2026-11-24, jgwill/Miadi#869).
+PROCESS_START = CUT - 3 * 24 * 3600  # the session's process started three days before the cut
+TWO_DAYS_AGO = "2027-01-13T07:50:00Z"  # after PROCESS_START, more than a day before CUT
+
+
+def _end_queued(tool_id: str) -> dict:
+    return {"type": "queue-operation", "operation": "enqueue", "content":
+            f"<task-notification><tool-use-id>{tool_id}</tool-use-id><status>completed</status></task-notification>"}
+
+
+def test_a_listener_armed_before_later_prompts_is_named_for_a_session_that_had_a_shell(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("listen"),
+                       _started("Bash", "b1", run_in_background=True, description="Re-arm the Mia listener"),
+                       _human("and what about the helper?"), _uses("Bash", "b2", description="Foreground"), _result("b2"))
+    assert open_background(path, CUT) == ()  # the last prompt's turn left nothing
+    assert open_background(path, CUT, since=PROCESS_START) == ("Re-arm the Mia listener",)
+
+
+def test_a_listener_armed_days_ago_is_named_and_one_from_before_the_process_started_is_not(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("go"),
+                       _started("Bash", "b0", LONG_AGO, run_in_background=True, description="Died with an earlier process"),
+                       _started("Bash", "b1", TWO_DAYS_AGO, run_in_background=True, description="Wait for the next mail"))
+    assert open_background(path, CUT) == ()  # older than a day
+    assert open_background(path, CUT, since=PROCESS_START) == ("Wait for the next mail",)
+
+
+def test_an_end_that_arrived_during_a_reply_is_read_from_the_queue(tmp_path: Path) -> None:
+    path = _transcript(tmp_path, _human("go"),
+                       _started("Bash", "toolu_b1", run_in_background=True, description="Ended mid-reply"),
+                       _end_queued("toolu_b1"),
+                       _started("Bash", "toolu_b2", run_in_background=True, description="Still listening"))
+    assert open_background(path, CUT) == ("Still listening",)
+    assert open_background(path, CUT, since=PROCESS_START) == ("Still listening",)
+
+
+def test_a_session_that_had_a_shell_is_woken_even_when_nothing_can_be_named(tmp_path: Path) -> None:
+    text = first_prompt(Turn("bypassPermissions"), None, None, True, (), running=True)
+    assert text.startswith("You were cut off while background work you started was still running. It ended")
+    assert first_prompt(Turn("bypassPermissions"), None, None, True, ()) == ""
+    assert first_prompt(Turn("bypassPermissions"), _work(tmp_path), None, True, (), running=True).endswith(
+        "Background work of yours also ended with the machine.")
+    assert first_prompt(Turn("plan", "ExitPlanMode", PLAN_FILE), None, None, True, (), running=True).startswith(
+        "/plan You were cut off while your plan")
+
+
+def test_the_restore_wakes_the_sessions_that_had_a_shell_and_reads_them_from_their_process_start() -> None:
+    listening, idle = _terminal("episode-120", "running", "mia", updated=2), _terminal("other", "running", "idle", updated=3)
+    listening["agent"].update(status="shell", started_at=PROCESS_START * 1000)  # Claude Code keeps milliseconds
+    idle["agent"].update(status="idle")
+    panes = {(p.session, p.window, p.pane): p for p in [_pane("episode-120"), _pane("other")]}
+    asked: dict[str, float] = {}
+
+    def background_of(transcript: Path, step) -> tuple[str, ...]:
+        asked[step.session_id] = step.started_at
+        return ("Re-arm the Mia listener",) if step.status == "shell" else ()
+
+    steps = brief(plan({"terminals": [listening, idle]}, panes, LAUNCHERS), {},
+                  turn_of=lambda path: Turn("bypassPermissions"), background_of=background_of)
+    told = {step.session_id: step.briefing for step in steps}
+    assert '"Re-arm the Mia listener"' in told["mia"] and told["idle"] == ""
+    assert asked["mia"] == PROCESS_START
+    assert [step.session_id for step in steps][0] == "mia"  # started before the agents that wait for nothing
+
+
+def test_a_session_that_had_a_shell_is_read_over_the_snapshots_reach_when_its_process_start_is_unknown(
+        tmp_path: Path) -> None:
+    from tide_runtime.agent_restore import RestoreStep, background_at_cut
+
+    path = _transcript(tmp_path, _human("go"),
+                       _started("Bash", "b1", TWO_DAYS_AGO, run_in_background=True, description="Wait for the next mail"),
+                       _human("later"))
+    step = RestoreStep("relaunch", "s", 0, 0, "sid", "", "running", "claude --resume sid")
+    assert background_at_cut(path, step, CUT) == ()
+    step.status = "shell"
+    assert background_at_cut(path, step, CUT) == ("Wait for the next mail",)
+    step.started_at = CUT - 3600  # the process started an hour before the cut: that launch died before it
+    assert background_at_cut(path, step, CUT) == ()

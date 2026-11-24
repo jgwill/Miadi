@@ -38,6 +38,10 @@ one line as its first prompt: the request it was working on, and to check the li
 continue until it is finished. A session that was waiting for the person, or in plan mode, is told
 something else (``interrupted.first_prompt``): an unanswered plan or question is presented again and
 never carried out. Logs carry the line's length, never its words (jgwill/gaia#97).
+
+A session whose reply had ended while a shell it started still ran (a listener, a watch: Claude
+Code's status ``shell`` in the snapshot) is woken the same way, with the names of what it left
+running since its process started. It decides what to start again (jgwill/Miadi#869).
 """
 
 from __future__ import annotations
@@ -53,9 +57,9 @@ import subprocess
 import time
 from typing import Callable
 
-from tide_runtime.interrupted import (PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed, open_background,
-                                      plan_is_pending, plan_seat, seat_briefing, still_unanswered, transcript_of,
-                                      turn_at_cut)
+from tide_runtime.interrupted import (SHELL_STATUS, PlanSeat, Turn, Work, first_prompt, interrupted, mark_briefed,
+                                      open_background, plan_is_pending, plan_seat, seat_briefing, still_unanswered,
+                                      transcript_of, turn_at_cut)
 from tide_runtime.launchers import Launcher, resume_argv
 from tide_runtime.pane_agents import RESUME_NOTE_OPTION, tool_note
 from tide_runtime.pane_drafts import TYPED_OPTION
@@ -113,6 +117,8 @@ class RestoreStep:
     draft_session_id: str = ""  # a draft's agent id chosen by mctdraft, given back to its tmux session
     briefing: str = ""  # first prompt of a session cut off, by where it stood (interrupted.py)
     bypass: bool = False  # launched with bypass permissions, which outrank --permission-mode plan
+    status: str = ""  # Claude Code's own status at the snapshot: idle, busy, shell or waiting
+    started_at: float = 0.0  # when the agent's process started, when the snapshot holds it
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -208,8 +214,8 @@ def pane_command(pane_id: str) -> str:
     return _tmux("display-message", "-p", "-t", pane_id, "#{pane_current_command}").strip()
 
 
-def _updated_epoch(agent: dict) -> float:
-    value = agent.get("updated_at")
+def _updated_epoch(agent: dict, field: str = "updated_at") -> float:
+    value = agent.get(field)
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -254,6 +260,8 @@ def plan(snapshot: dict, panes: dict[Address, PaneNow], launchers: list[Launcher
             updated_at=_updated_epoch(agent),
             kind=str(agent.get("kind") or "claude"),
             bypass=_launched_in_bypass(agent),
+            status=str(agent.get("status") or ""),
+            started_at=_updated_epoch(agent, "started_at"),
         )
         step.session_ref = sessions_now.get(step.session, "")
         now = panes.get((step.session, step.window, step.pane))
@@ -432,12 +440,20 @@ def _starts_first(step: RestoreStep) -> bool:
     return step.briefing not in ("", "/plan")
 
 
+def background_at_cut(transcript: Path, step: RestoreStep, cut_at: float) -> tuple[str, ...]:
+    """The names of what a session left running. One that had a shell running at the cut is read
+    from the start of its process, or over the days the snapshots reach when that is not known."""
+    if step.status != SHELL_STATUS:
+        return open_background(transcript, cut_at)
+    return open_background(transcript, cut_at, since=step.started_at or cut_at - SNAPSHOT_MAX_AGE_SECONDS)
+
+
 def brief(
     steps: list[RestoreStep],
     works: dict[str, Work],
     turn_of: Callable[[Path], Turn] = turn_at_cut,
     seat_of: Callable[[str], PlanSeat | None] = plan_seat,
-    background_of: Callable[[Path], tuple[str, ...]] = lambda transcript: (),
+    background_of: Callable[[Path, RestoreStep], tuple[str, ...]] = lambda transcript, step: (),
 ) -> list[RestoreStep]:
     """Tell each claude relaunch what it must know from where it stood when it was cut off, and put
     the ones with work waiting first among the relaunches, so ``arrange`` keeps room for them
@@ -450,7 +466,8 @@ def brief(
             transcript_of(step.session_id, step.cwd))
         turn = still_unanswered(turn_of(transcript), work)
         seat = seat_of(step.session_id) if plan_is_pending(turn, work) else None
-        step.briefing = first_prompt(turn, work, seat, step.bypass, background_of(transcript))
+        step.briefing = first_prompt(turn, work, seat, step.bypass, background_of(transcript, step),
+                                     running=step.status == SHELL_STATUS)
         if seat is not None:
             seats_to_wake[seat.seat] = step.session
     for step in relaunches:
@@ -730,13 +747,18 @@ def restore(
         else:
             room = room_for_agents(memory_available(), memory_floor, agent_memory)
             works = interrupted(started)
-            agent_steps = briefed_first(arrange(brief(plan(snapshot, panes, launchers_loader()), works,
-                                                      background_of=lambda path: open_background(path, started)), room))
+            agent_steps = briefed_first(arrange(brief(
+                plan(snapshot, panes, launchers_loader()), works,
+                background_of=lambda path, step: background_at_cut(path, step, started)), room))
             echo(f"snapshot {snapshot.get('timestamp', '')}: {len(agent_steps)} panes held an agent; "
                  f"room for {room} above the memory floor, started oldest first")
             briefed = [step for step in agent_steps if step.briefing]
             if briefed:
                 echo(f"{len(briefed)} cut off; started first, each told what it was doing or waiting for")
+            listening = [step for step in briefed if step.status == SHELL_STATUS]
+            if listening:
+                echo(f"{len(listening)} of them had a shell of their own running (a listener, a watch); "
+                     "each is told it ended with the machine")
             steps += agent_steps
     if snapshot is not None:
         tools = plan_tools(snapshot, panes)

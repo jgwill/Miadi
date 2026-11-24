@@ -169,6 +169,9 @@ def running_agent(pid: int, sessions_dir: Path = CLAUDE_SESSIONS_DIR, proc: Path
         "name_source": str(data.get("nameSource") or ""),
         "status": str(data.get("status") or ""),
         "updated_at": data.get("updatedAt") or data.get("statusUpdatedAt"),
+        # A shell an agent left running cannot be older than its process: the restore names what a
+        # listening session started from here on (interrupted.open_background).
+        "started_at": data.get("startedAt"),
         "pid": pid,
         "cwd": str(data.get("cwd") or ""),
         "argv": _cmdline(pid, proc),
