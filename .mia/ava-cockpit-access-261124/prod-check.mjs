@@ -1,0 +1,43 @@
+// After the production build: the three changes on :3335, read only, signed in by cookie as a browser is.
+import { chromium } from "@playwright/test"
+const [base, drafting, becameName] = process.argv.slice(2)
+let failures = 0
+const check = (name, ok, detail = "") => { if (!ok) failures++; console.log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` · ${detail}` : ""}`) }
+const browser = await chromium.launch()
+for (const [w, viewport] of [["1280", { width: 1280, height: 800 }], ["400", { width: 400, height: 844 }]]) {
+  const ctx = await browser.newContext({ viewport })
+  const p = await ctx.newPage()
+  const writes = []
+  ctx.on("request", (r) => { const u = new URL(r.url()); if (r.method() !== "GET" && u.pathname.startsWith("/api/") && !u.pathname.startsWith("/api/identity/login")) writes.push(`${r.method()} ${u.pathname}`) })
+  await p.goto(`${base}/me?next=%2F`, { waitUntil: "domcontentloaded", timeout: 120000 })
+  await p.locator("input#token").fill(process.env.TOKEN)
+  await p.locator("#main-content button[type=submit]").click()
+  await p.waitForURL((u) => new URL(u).pathname === "/", { timeout: 60000 })
+  await p.goto(`${base}/me?next=%2F`, { waitUntil: "domcontentloaded", timeout: 120000 })
+  await p.locator("input#name").waitFor({ timeout: 60000 })
+  await p.waitForTimeout(800)
+  check(`${w}: /me?next=/ signed in shows no "came here from" card`, await p.getByText("You came here from").count() === 0 && await p.getByText("sent you here").count() === 0)
+  check(`${w}: the address loses next`, !new URL(p.url()).searchParams.has("next"))
+  await p.goto(`${base}/tide`, { waitUntil: "domcontentloaded", timeout: 120000 })
+  await p.locator(".tide-find__input").waitFor({ timeout: 90000 })
+  await p.locator(".tide-find__input").fill(drafting)
+  const card = p.locator(".tide-card", { hasText: drafting }).first()
+  await card.waitFor({ timeout: 60000 })
+  const chip = card.locator(".tide-card__draft--became")
+  await chip.waitFor({ timeout: 60000 }).catch(() => {})
+  check(`${w}: the drafting session's card says what its draft became`, await chip.count() === 1, (await chip.innerText().catch(() => "")).replace(/\s+/g, " "))
+  await card.click({ position: { x: 24, y: 14 } })
+  const row = p.locator("button.tide-became")
+  await row.waitFor({ timeout: 60000 }).catch(() => {})
+  check(`${w}: the drafting pane has the row`, await row.count() === 1)
+  check(`${w}: the pane reads without "Unauthorized"`, await p.getByText("Unauthorized", { exact: true }).count() === 0 && await p.locator(".tide-signin").count() === 0)
+  await row.click()
+  await p.waitForTimeout(4000)
+  const bar = (await p.locator(".tide-inspector").first().innerText().catch(() => "")).replace(/\s+/g, " ")
+  check(`${w}: the row opens the session the draft became`, bar.includes(becameName.slice(0, 20)), bar.slice(0, 70))
+  check(`${w}: nothing was written`, writes.length === 0, writes.join(", "))
+  await ctx.close()
+}
+console.log(failures ? `${failures} FAILED` : "all passed")
+await browser.close()
+process.exit(failures ? 1 : 0)
