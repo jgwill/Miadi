@@ -13,9 +13,9 @@ import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell
 import { TokenDialog } from "@/components/community/token-dialog";
 import { OutputLanguageSelect } from "@/components/community/output-language-select";
 import { api, can, whoAmI, type Me, type Token } from "@/lib/community/client";
-import { registerHref, returnPathFrom } from "@/lib/community/return-path";
+import { isPlaceToReturnTo, registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
-import { Compass, LoaderCircle, LogIn, LogOut, PenLine, Share2, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, CircleCheck, Compass, LoaderCircle, LogIn, LogOut, PenLine, Share2, ShieldCheck, UserPlus } from "lucide-react";
 import { mountedPath } from "@/lib/public-mount";
 
 export default function MePage() {
@@ -52,6 +52,18 @@ export default function MePage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // The return path is for signing in. Once the person is signed in the address loses it, so a reload,
+  // a restored tab or the browser completing this address from its history never offers it again
+  // (2026-11-24: "You came here from /" on a profile opened by its address). Called on History's own
+  // method: Next wraps window.history.replaceState and WebKit counts both calls.
+  useEffect(() => {
+    if (status !== "signed-in") return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("next")) return;
+    url.searchParams.delete("next");
+    History.prototype.replaceState.call(window.history, window.history.state, "", url.pathname + url.search + url.hash);
+  }, [status]);
+
   async function leave(circleId: string, name: string) {
     if (!me) return;
     const r = await api(`/api/circles/${encodeURIComponent(circleId)}/members?person_id=${encodeURIComponent(me.person.id)}`, { method: "DELETE" });
@@ -69,7 +81,9 @@ export default function MePage() {
     setTokenInput("");
     toast.success("Signed in");
     window.dispatchEvent(new Event("miadi:identity"));
-    if (next) return window.location.assign(mountedPath(next));
+    // replace, not assign: the sign-in address leaves the history, so Back from the page the person
+    // returns to never lands on /me?next=… again.
+    if (next) return window.location.replace(mountedPath(next));
     // On the writing host, signing in means going to write (Episode 567, S3).
     if (onWritingHost) return window.location.assign(mountedPath("/"));
     await load();
@@ -139,10 +153,12 @@ export default function MePage() {
       actions={<>{onWritingHost && !m.system && <Button asChild><Link href="/" className="miadi-press">{onExplorerHost ? <><Compass aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />The explorations</> : <><PenLine aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Your desk</>}</Link></Button>}{!m.system && <Button asChild variant="outline"><OutsideLink href="/research#shared" className="miadi-press" aria-label={shared === null ? "What is shared with you" : `Shared with you: ${shared} report${shared === 1 ? "" : "s"}`}><Share2 aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />{shared === null ? "Shared with you" : `Shared with you (${shared})`}</OutsideLink></Button>}{can(m, "manage_people") && <Button asChild variant="outline"><OutsideLink href="/admin" className="miadi-press"><ShieldCheck aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Admin</OutsideLink></Button>}<Button variant="ghost" onClick={signOut} className="miadi-press"><LogOut aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Sign out</Button></>}
     >
       {/* A shared token has no desk: on the writing host "Continue there" would come straight back. */}
-      {next && !(onWritingHost && m.system) && (
+      {/* Only for a page worth going back to: someone signed in who followed a sign-in door there. */}
+      {isPlaceToReturnTo(next) && !(onWritingHost && m.system) && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm" role="status">
-          <span>You are signed in. You came here from <code className="font-mono text-xs">{next}</code>.</span>
-          <Button asChild size="sm"><a href={next}>Continue there</a></Button>
+          <CircleCheck aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />
+          <span className="min-w-[12rem] flex-1">You were already signed in when <code className="font-mono text-xs">{next}</code> sent you here.</span>
+          <Button asChild size="sm"><a href={mountedPath(next)} className="miadi-press"><ArrowLeft aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Go back there</a></Button>
         </div>
       )}
       <div className="grid gap-6 md:grid-cols-2">

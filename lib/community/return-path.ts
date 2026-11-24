@@ -54,6 +54,17 @@ export function registerHref(next?: unknown, code?: string | null): string {
   return withNext("/register", next, code ? { code } : {})
 }
 
+/**
+ * Whether a return path names a place worth offering to someone who is already signed in.
+ * The site's first page is not one: the bar leads there from every page, and "You came here
+ * from /" told a person who had opened their profile nothing (2026-11-24).
+ */
+export function isPlaceToReturnTo(next: string | null | undefined): next is string {
+  const safe = safeReturnPath(next)
+  if (!safe) return false
+  return (new URL(safe, PROBE_ORIGIN).pathname.replace(/\/+$/, "") || "/") !== "/"
+}
+
 /** The `next` a page was opened with, already checked. */
 export function returnPathFrom(search: string | URLSearchParams): string | null {
   const params = typeof search === "string" ? new URLSearchParams(search) : search
