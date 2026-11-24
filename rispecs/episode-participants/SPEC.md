@@ -255,7 +255,7 @@ Read in `packages/connector/src/tools.ts`:
 | `GET /api/session`, `/api/session/search`, `/api/session/{id}` | the session reads | agent sessions |
 | `GET /api/ncp/projects/{id}` | `get_narrative_beats` | a story project |
 
-Every call is a read made with the person's token. The connector writes nothing to the platform: its contributions go to its own ledger, which the platform reads from the same host (`lib/research.ts`, `MIADI_CONNECTOR_STATE_DIR`).
+Every call in `tools.ts` is a read made with the person's token. A contribution such as an observation goes to the connector's own ledger, which the platform reads from the same host (`lib/research.ts`, `MIADI_CONNECTOR_STATE_DIR`). The connector writes to the platform in one place only, when a person approves a request (`approve.ts`): `POST /api/chronicle/episodes`, `POST …/episodes/{ref}/reviews`, `POST …/episodes/{ref}/inquiry`, the landing of holdings, and a mail to a person. A comment is not a request and passes through none of them.
 
 ### 4.2 Routes that exist and the connector would start to call
 
