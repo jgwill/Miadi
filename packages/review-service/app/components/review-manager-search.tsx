@@ -27,7 +27,7 @@ export function ReviewManagerSearch({
             defaultValue={query}
             placeholder="Search by keyword or review ID…"
             aria-label="Search reviews by keyword or review ID"
-            className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 w-full rounded-lg border border-border bg-card pl-9 pr-3 text-base sm:text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
         <button

@@ -19,7 +19,7 @@ export default async function EditorPage({ params }: { params: Promise<{ id: str
   const abilities = owner ? [...editorAbilities] : editor!.abilities
   const catalog = await getReviewKinds()
   const latest = await getLatestVersion(id)
-  const controls = <div className="flex flex-col gap-3">
+  const controls = (abilities.includes("kind") || abilities.includes("workflow")) && <div className="flex flex-col gap-3">
     {abilities.includes("kind") && <ReviewKindControl review={review} kinds={catalog.kinds} action={saveEditorKind} />}
     {abilities.includes("workflow") && <ReviewWorkflowControl review={review} action={sendEditorWorkflow} />}
   </div>

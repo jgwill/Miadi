@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { Copy, ExternalLink, FileText, Loader2, MessageSquareText, MoreHorizontal, Save, ScrollText, SquarePlay, Trash2 } from "lucide-react"
+import { Copy, ExternalLink, FileText, Loader2, MessageSquareText, MoreHorizontal, Save, ScrollText, SlidersHorizontal, SquarePlay, Trash2 } from "lucide-react"
+import { OptionsDisclosure } from "@/components/ui/options-disclosure"
 import { CopyLinkButton } from "@/components/copy-link-button"
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
 import "@uiw/react-md-editor/markdown-editor.css"
@@ -256,13 +257,17 @@ export function ReviewManagerEditor({
         </div>
       </header>
 
-      {controls}
-      {allowDiver && <DiverReadyControl
-        id={id}
-        state={diverState}
-        action={diverAction}
-        className="rounded-lg border border-border bg-card p-3 text-foreground"
-      />}
+      {(controls || allowDiver) && (
+        <OptionsDisclosure label="Review options" icon={<SlidersHorizontal aria-hidden="true" className="size-4" />}>
+          {controls}
+          {allowDiver && <DiverReadyControl
+            id={id}
+            state={diverState}
+            action={diverAction}
+            className="rounded-lg border border-border bg-card p-3 text-foreground"
+          />}
+        </OptionsDisclosure>
+      )}
 
       <form
         id="review-edit-form"
