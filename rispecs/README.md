@@ -249,6 +249,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`episode-128-plan-insight-live-contribution/`](./episode-128-plan-insight-live-contribution/) | Episode 128 — Plan Insight live contribution |
 | [`episode-141-telegram-mp3-delivery/`](./episode-141-telegram-mp3-delivery/) | Episode 141 — Telegram MP3 delivery invariant |
 | [`episode-addressing/`](./episode-addressing/) | Episode Addressing |
+| [`episode-participants/`](./episode-participants/) | Episode participants (proposed): a person and their agent take part in an episode through the connector from a machine that holds none of it, with comments at a position of a media file, on the episode's page and on the arrival wall; an outside Space held as a prototype through modification compositions; and how an issue's kind is decided, with the templates that would carry each kind |
 | [`episode-video-consent-checks/`](./episode-video-consent-checks/) | Episode video consent checks: mention or record, and the agent's pre-flight |
 | [`events/`](./events/) | Miadi Event Spine; factory fact subscriptions (a person chooses facts and receives them at their own address, envisioned); drafts followed from another host (a reader sees the drafts shown to them in `miadi-chronicle` and asks what one implies, envisioned) |
 | [`github-app-installation/`](./github-app-installation/) | GitHub App installation webhook handler |

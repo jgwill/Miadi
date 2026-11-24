@@ -1,0 +1,359 @@
+meta:
+  packet: issue-kinds-and-report-models
+  generated: 2026-11-23
+  method: deep-research-foundations (five fetch lanes on named sources, papers then read from their own PDF, repository measured)
+  verification_status: mixed
+  checked_at_commit: e396facb
+  counts:
+    external: 34
+    external_checked_at_source: 31
+    external_by_record_only: 2
+    external_by_abstract_only: 4
+    external_unverified: 3
+    local: 5
+  notes: >
+    verified true means the page, the paper's text or the record was fetched on 2026-11-23 and the
+    stated claim was read in it. checked says how: pdf (the paper's text, converted with pdftotext),
+    page (a web page), abstract (the abstract in an open record), record (bibliographic data only),
+    measured (a command run against the repository), refused (the source did not answer).
+sources:
+  # Empirical software engineering on issue reports
+  - id: herzig-2013
+    field: empirical-software-engineering
+    title: "It's not a bug, it's a feature: how misclassification impacts bug prediction"
+    authors: Kim Herzig, Sascha Just, Andreas Zeller
+    venue: "35th International Conference on Software Engineering (ICSE 2013), pp. 392-401"
+    year: 2013
+    doi: 10.1109/ICSE.2013.6606585
+    url: https://www.st.cs.uni-saarland.de/publications/files/herzig-icse-2013.pdf
+    supports: the categories BUG, RFE, IMPR, DOC, REFAC and OTHER with their definitions and rules (Tables II and III); 7,401 reports from five Java projects; 42.6% wrongly typed; 33.8% of bug reports not corrective; 61.2% of improvement reports reclassified; the reporter assigns the category and nobody corrects it (Section VI)
+    checked: pdf
+    verified: true
+  - id: bettenburg-2008
+    field: empirical-software-engineering
+    title: "What makes a good bug report?"
+    authors: Nicolas Bettenburg, Sascha Just, Adrian Schröter, Cathrin Weiss, Rahul Premraj, Thomas Zimmermann
+    venue: "16th ACM SIGSOFT International Symposium on Foundations of Software Engineering (SIGSOFT '08/FSE-16), pp. 308-318"
+    year: 2008
+    doi: 10.1145/1453101.1453146
+    url: https://thomas-zimmermann.com/publications/files/bettenburg-fse-2008.pdf
+    supports: 466 responses from Apache, Eclipse and Mozilla; importance to developers of steps to reproduce (83%), stack traces (57%), test cases (51%); most severe problems are errors in steps to reproduce (79%) and incomplete information (74%) (Table 2)
+    checked: pdf
+    verified: true
+  - id: zimmermann-2010
+    field: empirical-software-engineering
+    title: "What Makes a Good Bug Report?"
+    authors: Thomas Zimmermann, Rahul Premraj, Nicolas Bettenburg, Sascha Just, Adrian Schröter, Cathrin Weiss
+    venue: "IEEE Transactions on Software Engineering 36(5), pp. 618-643"
+    year: 2010
+    doi: 10.1109/TSE.2010.63
+    url: https://api.crossref.org/works/10.1109/TSE.2010.63
+    supports: the journal version of bettenburg-2008 exists with this record. No claim in the synthesis rests on its text
+    checked: record
+    verified: true
+  - id: chaparro-2017
+    field: empirical-software-engineering
+    title: "Detecting missing information in bug descriptions"
+    authors: Oscar Chaparro, Jing Lu, Fiorella Zampetti, Laura Moreno, Massimiliano Di Penta, Andrian Marcus, Gabriele Bavota, Vincent Ng
+    venue: "11th Joint Meeting on Foundations of Software Engineering (ESEC/FSE 2017), pp. 396-407"
+    year: 2017
+    doi: 10.1145/3106237.3106285
+    url: https://api.openalex.org/works/doi:10.1145/3106237.3106285
+    supports: observed behaviour, expected behaviour and steps to reproduce as the three elements; nearly 3k reports; 93.5% contain observed behaviour, 35.2% expected behaviour, 51.4% steps to reproduce
+    checked: abstract
+    verified: true
+    caution: the abstract was read from the OpenAlex record. Two addresses for the paper's PDF answered 404
+  - id: antoniol-2008
+    field: empirical-software-engineering
+    title: "Is it a bug or an enhancement? A text-based approach to classify change requests"
+    authors: Giuliano Antoniol, Kamel Ayari, Massimiliano Di Penta, Foutse Khomh, Yann-Gaël Guéhéneuc
+    venue: "CASCON '08, p. 304"
+    year: 2008
+    doi: 10.1145/1463788.1463819
+    url: https://api.openalex.org/works/doi:10.1145/1463788.1463819
+    supports: trackers hold "requests for defect fixing, enhancements, refactoring/restructuring activities and organizational issues" all labelled "bug"; text classification reaches between 77% and 82% of correct decisions on Mozilla, Eclipse and JBoss
+    checked: abstract
+    verified: true
+  - id: heck-zaidman-2017
+    field: empirical-software-engineering
+    title: "A framework for quality assessment of just-in-time requirements: the case of open source feature requests"
+    authors: Petra Heck, Andy Zaidman
+    venue: "Requirements Engineering 22(4), pp. 453-473"
+    year: 2017
+    doi: 10.1007/s00766-016-0247-5
+    url: https://repository.tudelft.nl/record/uuid:2c9c7dd0-2efe-48dd-903d-0327753ee159
+    supports: the three quality criteria for a feature request (completeness, uniformity, consistency and correctness), their specific criteria (Figure 1), and which hold at creation (*C) or just in time (*J)
+    checked: pdf
+    verified: true
+    caution: read in the accepted author manuscript held by TU Delft. Published online 2016-03-14, in the issue of 2017-11
+  - id: li-2023
+    field: empirical-software-engineering
+    title: "To Follow or Not to Follow: Understanding Issue/Pull-Request Templates on GitHub"
+    authors: Zhixing Li, Yue Yu, Tao Wang, Yan Lei, Ying Wang, Huaimin Wang
+    venue: "IEEE Transactions on Software Engineering 49(4), pp. 2530-2544"
+    year: 2023
+    doi: 10.1109/TSE.2022.3224053
+    url: https://yuyue.github.io/res/paper/template-TSE2022.pdf
+    supports: templates greet contributors, explain guidelines and collect information; after adoption fewer monthly comments and longer resolution; contributors report excessive and irrelevant information requests
+    checked: pdf
+    verified: true
+    caution: read in the manuscript for peer review (TSE-2022-04-0159), abstract only. Volume, issue and pages are Crossref's
+  - id: sulun-2024
+    field: empirical-software-engineering
+    title: "An Empirical Analysis of Issue Templates Usage in Large-Scale Projects on GitHub"
+    authors: Emre Sülün, Metehan Saçakçı, Eray Tüzün
+    venue: "ACM Transactions on Software Engineering and Methodology 33(5), Article 117"
+    year: 2024
+    doi: 10.1145/3643673
+    url: https://repository.bilkent.edu.tr/items/a0c0b7c6-621e-4ca8-b17f-2843dfa072bf
+    supports: 350 templates from 100 projects and over 1.9 million issues; four template categories (Bug, Feature Request, Task, Question) with definitions; components per category (Table 2); the usual pair of templates; 57% Markdown; chooser links (Table 1); resolution time 381.02 to 103.18 days and comments 4.95 to 4.32
+    checked: pdf
+    verified: true
+  - id: kallis-2019
+    field: empirical-software-engineering
+    title: "Ticket Tagger: Machine Learning Driven Issue Classification"
+    authors: Rafael Kallis, Andrea Di Sorbo, Gerardo Canfora, Sebastiano Panichella
+    venue: "IEEE International Conference on Software Maintenance and Evolution (ICSME 2019), pp. 406-409"
+    year: 2019
+    doi: 10.1109/ICSME.2019.00070
+    url: https://api.crossref.org/works/10.1109/ICSME.2019.00070
+    supports: a tool that determines an issue's type from its text exists. The abstract does not list its label set, and no claim in the synthesis rests on it
+    checked: abstract
+    verified: true
+  - id: nlbse-2022
+    field: empirical-software-engineering
+    title: "NLBSE'22 Tool Competition"
+    authors: Rafael Kallis, Oscar Chaparro, Andrea Di Sorbo, Sebastiano Panichella
+    venue: "1st International Workshop on Natural Language-based Software Engineering (NLBSE 2022), pp. 25-28"
+    year: 2022
+    doi: 10.1145/3528588.3528664
+    url: https://api.semanticscholar.org/graph/v1/paper/DOI:10.1145/3528588.3528664
+    supports: the benchmark task is to "classify issue reports as bugs, enhancements, or questions" on 800k issue reports
+    checked: abstract
+    verified: true
+
+  # Software maintenance and its standards
+  - id: swebok-v4
+    field: software-maintenance-standards
+    title: "Guide to the Software Engineering Body of Knowledge, v4.0a, chapter 7 Software Maintenance, section 1.6 Categories of Software Maintenance"
+    authors: Hironori Washizaki (editor), IEEE Computer Society
+    year: 2026
+    url: https://ieeecs-media.computer.org/media/education/swebok/swebok-v4.pdf
+    supports: five maintenance categories (corrective, preventive, adaptive, additive, perfective) "standardized to classify a maintenance request", their definitions, the grouping as corrections or enhancements, and emergency maintenance, each attributed to ISO/IEC/IEEE 14764
+    checked: pdf
+    verified: true
+    caution: the title page of the fetched file reads "v4.0a, Released August 2026"
+  - id: swanson-1976
+    field: software-maintenance-standards
+    title: "The dimensions of maintenance"
+    authors: E. Burton Swanson
+    venue: "2nd International Conference on Software Engineering (ICSE 1976), pp. 492-497"
+    year: 1976
+    doi: 10.5555/800253.807723
+    url: https://api.openalex.org/works?search=%22The%20dimensions%20of%20maintenance%22
+    supports: the paper exists with this record. Its abstract does not name maintenance types, so the synthesis does not attribute them to it
+    checked: record
+    verified: true
+  - id: iso-14764-2022
+    field: software-maintenance-standards
+    title: "ISO/IEC/IEEE 14764:2022 Software engineering, Software life cycle processes, Maintenance"
+    url: https://www.iso.org/standard/80710.html
+    supports: the source SWEBOK v4.0a cites for the maintenance categories
+    checked: refused
+    verified: false
+    caution: iso.org answered HTTP 403 on 2026-11-23. Title and year are from memory and from SWEBOK's citation, not from the catalogue page
+  - id: ieee-1044-2009
+    field: software-maintenance-standards
+    title: "IEEE 1044-2009 Standard Classification for Software Anomalies"
+    url: https://standards.ieee.org/ieee/1044/4326/
+    supports: nothing in the synthesis. Named as the standard to read for the words defect and failure
+    checked: refused
+    verified: false
+    caution: the address answered with the page of another standard (IEEE 1329-2010). Title and year are from memory
+  - id: iso-25010-2023
+    field: software-maintenance-standards
+    title: "ISO/IEC 25010:2023 Systems and software engineering, SQuaRE, Product quality model"
+    url: https://www.iso.org/standard/78176.html
+    supports: nothing in the synthesis. Named as the standard to read for a list of qualities an improvement can name
+    checked: refused
+    verified: false
+    caution: iso.org answered HTTP 403. Title and year are from memory
+
+  # Issue tracker practice
+  - id: github-about-templates
+    field: issue-tracker-practice
+    title: "About issue and pull request templates (GitHub Docs)"
+    url: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates
+    supports: templates are stored on the default branch in .github/ISSUE_TEMPLATE; Markdown templates and issue forms; the template chooser and config.yml
+    checked: page
+    verified: true
+  - id: github-issue-forms-syntax
+    field: issue-tracker-practice
+    title: "Syntax for issue forms (GitHub Docs)"
+    url: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms
+    supports: issue forms are in public preview; required keys name, description and body; optional title, labels, type, assignees, projects
+    checked: page
+    verified: true
+  - id: github-form-schema
+    field: issue-tracker-practice
+    title: "Syntax for GitHub's form schema (GitHub Docs)"
+    url: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema
+    supports: body types markdown, textarea, input, dropdown, checkboxes, upload; a required validation applies "Only for public repositories"
+    checked: page
+    verified: true
+    caution: the fetch returned the first 39,857 of 68,866 characters verbatim. The quoted sentence is in that part
+  - id: github-configuring-templates
+    field: issue-tracker-practice
+    title: "Configuring issue templates for your repository (GitHub Docs)"
+    url: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository
+    supports: Markdown front matter keys; blank_issues_enabled and contact_links in config.yml
+    checked: page
+    verified: true
+  - id: github-issue-types
+    field: issue-tracker-practice
+    title: "Managing issue types (GitHub Docs)"
+    url: https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-types-in-an-organization
+    supports: issue types apply "across your organization and user-owned repositories"; the default types are task, bug and feature; up to 25 types
+    checked: page
+    verified: true
+  - id: github-labels
+    field: issue-tracker-practice
+    title: "Managing labels (GitHub Docs)"
+    url: https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels
+    supports: the default labels and the description of each
+    checked: page
+    verified: true
+  - id: github-private-vulnerability-reporting
+    field: issue-tracker-practice
+    title: "Privately reporting a security vulnerability (GitHub Docs)"
+    url: https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability
+    supports: private reporting to maintainers, which owners of public repositories can enable
+    checked: page
+    verified: true
+  - id: mozilla-bug-types
+    field: issue-tracker-practice
+    title: "Bug Types (Firefox Source Docs)"
+    url: https://firefox-source-docs.mozilla.org/bug-mgmt/guides/bug-types.html
+    supports: the types defect, enhancement and task with their definitions; enhancements use a different triage queue and are triaged by product management
+    checked: page
+    verified: true
+  - id: mozilla-bug-writing
+    field: issue-tracker-practice
+    title: "Bug Writing Guidelines (bugzilla.mozilla.org)"
+    url: https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html
+    supports: the outline of a bug report (summary, component, version, OS, description, steps to reproduce, actual results, expected results); facts kept apart from speculation
+    checked: page
+    verified: true
+  - id: k8s-bug-report-template
+    field: issue-tracker-practice
+    title: "kubernetes/kubernetes .github/ISSUE_TEMPLATE/bug-report.yaml"
+    url: https://raw.githubusercontent.com/kubernetes/kubernetes/master/.github/ISSUE_TEMPLATE/bug-report.yaml
+    supports: required fields of a bug report (what happened, what was expected, how to reproduce, version, cloud provider) and the label kind/bug
+    checked: page
+    verified: true
+  - id: k8s-enhancement-template
+    field: issue-tracker-practice
+    title: "kubernetes/kubernetes .github/ISSUE_TEMPLATE/enhancement.yaml"
+    url: https://raw.githubusercontent.com/kubernetes/kubernetes/master/.github/ISSUE_TEMPLATE/enhancement.yaml
+    supports: the enhancement tracking issue asks what is added and why it is needed; "Feature requests are unlikely to make progress as issues"
+    checked: page
+    verified: true
+  - id: k8s-failing-test-template
+    field: issue-tracker-practice
+    title: "kubernetes/kubernetes .github/ISSUE_TEMPLATE/failing-test.yaml"
+    url: https://raw.githubusercontent.com/kubernetes/kubernetes/master/.github/ISSUE_TEMPLATE/failing-test.yaml
+    supports: a failing test report asks which jobs, which tests and since when
+    checked: page
+    verified: true
+  - id: k8s-template-config
+    field: issue-tracker-practice
+    title: "kubernetes/kubernetes .github/ISSUE_TEMPLATE/config.yml"
+    url: https://raw.githubusercontent.com/kubernetes/kubernetes/master/.github/ISSUE_TEMPLATE/config.yml
+    supports: one contact link sends support requests and questions to a discussion forum
+    checked: page
+    verified: true
+  - id: k8s-issue-triage
+    field: issue-tracker-practice
+    title: "Issue Triage Guidelines (kubernetes.dev)"
+    url: https://www.kubernetes.dev/docs/guide/issue-triage/
+    supports: a support request filed as an issue gets kind/support, a pointer to the forum, and is closed; the kind label is usually applied by the person submitting
+    checked: page
+    verified: true
+  - id: tatham-1999
+    field: issue-tracker-practice
+    title: "How to Report Bugs Effectively"
+    authors: Simon Tatham
+    year: 1999
+    url: https://www.chiark.greenend.org.uk/~sgtatham/bugs.html
+    supports: report the symptoms even with a diagnosis; be precise
+    checked: page
+    verified: true
+  - id: conventional-commits
+    field: issue-tracker-practice
+    title: "Conventional Commits 1.0.0"
+    url: https://www.conventionalcommits.org/en/v1.0.0/
+    supports: nothing in the synthesis. Its types fix and feat are the commit-side names of K1 and K3, for a later crosswalk
+    checked: page
+    verified: true
+
+  # Change proposal processes
+  - id: rust-rfcs-readme
+    field: change-proposal-processes
+    title: "Rust RFCs README"
+    url: https://raw.githubusercontent.com/rust-lang/rfcs/master/README.md
+    supports: a substantial change needs an RFC; bug fixes, documentation and additions that strictly improve a measured quality do not
+    checked: page
+    verified: true
+  - id: k8s-keps-readme
+    field: change-proposal-processes
+    title: "Kubernetes Enhancement Proposals README"
+    url: https://raw.githubusercontent.com/kubernetes/enhancements/master/keps/README.md
+    supports: a KEP is required for most non-trivial changes, among them most new features and major changes to existing features
+    checked: page
+    verified: true
+  - id: wake-2003
+    field: change-proposal-processes
+    title: "INVEST in Good Stories, and SMART Tasks"
+    authors: Bill Wake
+    year: 2003
+    url: https://xp123.com/invest-in-good-stories-and-smart-tasks/
+    supports: Independent, Negotiable, Valuable, Estimable, Small, Testable
+    checked: page
+    verified: true
+
+  # Local
+  - id: local-repo-measure
+    field: local
+    title: "miadisabelle/mightyeagle as measured on 2026-11-23"
+    path: "gh api graphql (repository.issueTypes, visibility), gh label list, gh issue list --state all, gh api repos/miadisabelle/mightyeagle/contents/.github"
+    supports: issue types Task ("A specific piece of work"), Bug ("An unexpected problem or behavior") and Feature ("A request, idea, or new functionality"), all enabled; the repository is private and owned by a user account; labels are the nine defaults and v0; no ISSUE_TEMPLATE folder; 27 issues, 25 without a label
+    checked: measured
+    verified: true
+  - id: local-upstream-labels
+    field: local
+    title: "Labels of jgwill/Miadi as measured on 2026-11-23"
+    path: "gh label list -R jgwill/Miadi"
+    supports: upstream already has the labels inquiry, specs ("is a Specification / RISE Specs"), security, human-in-the-loop and needs-decomposition
+    checked: measured
+    verified: true
+  - id: local-structural-issue-authoring
+    field: local
+    title: "The structural-issue-authoring skill"
+    path: /etc/claude-code/skills/structural-issue-authoring/
+    supports: every issue has five sections (Context, Desired State, Action Steps, Structural Tension, Related) and full owner/repo#number references
+    checked: measured
+    verified: true
+  - id: local-inquiry-weave
+    field: local
+    title: "packages/inquiry-weave, opening an inquiry and its actions issue"
+    path: packages/inquiry-weave/src/open.ts, packages/inquiry-weave/src/cli.ts
+    supports: the inquiry issue is labelled inquiry; the actions issue "needs a label naming its type (--actions-label), e.g. enhancement"
+    checked: measured
+    verified: true
+  - id: local-agents-security
+    field: local
+    title: "Repository AGENTS.md, section Security"
+    path: AGENTS.md
+    supports: exploit details stay out of public issue bodies; detailed analysis goes in private review artifacts with a high-level tracking issue
+    checked: measured
+    verified: true
