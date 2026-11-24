@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { Copy, ExternalLink, FileText, Loader2, MessageSquareText, MoreHorizontal, Save, ScrollText, SlidersHorizontal, SquarePlay, Trash2 } from "lucide-react"
+import { Copy, ExternalLink, FileText, Loader2, MessageSquareText, MoreHorizontal, Pencil, Save, ScrollText, SlidersHorizontal, SquarePlay, Trash2 } from "lucide-react"
 import { OptionsDisclosure } from "@/components/ui/options-disclosure"
 import { CopyLinkButton } from "@/components/copy-link-button"
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
@@ -219,13 +219,22 @@ export function ReviewManagerEditor({
   return (
     <section id="editor" className="flex min-w-0 flex-1 scroll-mt-6 flex-col gap-5">
       <header className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-xs uppercase tracking-widest text-primary">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-mono text-xs uppercase tracking-widest text-primary">
             Editing version {version}
-          </p>
-          <h2 className="mt-2 truncate font-serif text-2xl font-semibold text-foreground">
-            {title.trim() || "Untitled review"}
           </h2>
+          <label className="flex min-h-11 items-center gap-2 rounded-md text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
+            <span className="sr-only">Review title</span>
+            <input
+              form="review-edit-form"
+              name="title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Untitled review"
+              className="h-11 min-w-0 flex-1 truncate bg-transparent font-serif text-2xl font-semibold text-foreground outline-none focus:text-clip"
+            />
+            <Pencil className="size-4 shrink-0" aria-hidden="true" />
+          </label>
         </div>
         <div className="flex w-full items-center justify-between gap-4 md:w-auto md:justify-end md:gap-6">
           <div className="flex items-center gap-2">
@@ -278,25 +287,6 @@ export function ReviewManagerEditor({
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="fullscreen" value={fullscreen ? "1" : "0"} />
         <textarea className="sr-only" name="markdown" value={markdown} readOnly />
-        <div className="flex flex-col gap-2">
-          <label
-            htmlFor="review-title"
-            className="font-mono text-xs uppercase tracking-widest text-muted-foreground"
-          >
-            Title
-          </label>
-          <input
-            id="review-title"
-            name="title"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Untitled review"
-            className="h-11 w-full rounded-lg border border-border bg-card px-3 font-serif text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Leave blank to use the first Markdown heading.
-          </p>
-        </div>
         <div className="flex flex-col gap-2">
           <label
             htmlFor="review-video-url"
