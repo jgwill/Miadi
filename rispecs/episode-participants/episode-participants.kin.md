@@ -29,11 +29,13 @@ The specification of how a person, and an agent of that person, takes part in an
 | `miadi-foundation:issue-kinds-and-report-models` | we rely on | `foundations/issue-kinds-and-report-models/` | The kinds K1 to K8 keep their codes. A change to the model starts in the packet |
 | `structural-issue-authoring` | we rely on, and we propose one step to | jgwill/etc-claude-code, `skills/structural-issue-authoring/` | The five sections stay. A change to that skill is made there |
 | `packages/inquiry-weave` | walks beside | this repository | Its actions issue asks for a type. Section 3 of `issue-kinds.spec.md` answers it |
-| miadisabelle/mightyeagle#34 | carries us | GitHub | It names the specification, the packet and the decomposition, and lists the decisions and the parts |
+| jgwill/Miadi#1092 and miadisabelle/mightyeagle#34 | carry us | GitHub | Each names the specification, the packet and the decomposition, and lists the decisions and the parts. The upstream one is the trace Guillaume asked for on 2026-11-23 |
+| Guillaume's steer of 2026-11-23, typed into the T8 session | came from | `.pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/`, the follow-up folder inside it | Traces upstream, the templates stored in the production main branch, the PDE folder as the hub with its loop closed, an account by mail of what started the session |
+| The mission `episode-comments-261124` | relies on us | the chronicle, `_staging_for_new_episodes/mail-presence-261120/missions/episode-comments-261124/`. Worktree `/a/ws/jgwill/Miadi/episode-comments-261124` | This specification is its design. What it changes in the design comes back here, in its own commits |
 | Issues of miadisabelle/mightyeagle | relies on us | GitHub | The templates are proposals until Guillaume installs them |
 | jgwill/Miadi, the upstream | relies on us | GitHub | The specification reaches it through the fork's `main`. Its labels `inquiry`, `specs` and `security` are the names D8 proposes |
 | The factory mail seat (session c06e9b53) | opened this work | tmux `f1-t6-mailing-and-prep-atelier-jerry-2611131123` | It reads `DONE-261123.md`, checks the claims, and writes to Guillaume |
-| Guillaume | holds decisions | — | D1, D2, D6, D7, D8 to D11, and the question about the Space |
+| Guillaume | holds decisions | — | D1, D2, D6, D7, D8 to D12, and the question about the Space |
 
 ## Harmony
 

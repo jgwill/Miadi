@@ -58,7 +58,7 @@ Two cautions on provenance:
 - The packet lives in this repository, `foundations/issue-kinds-and-report-models/`, because the issues it informs are filed here.
 - It is not specific to miadisabelle/mightyeagle. jgwill/Miadi and the other Miadi repositories file issues the same way. A registry or crosswalk entry for them is not written.
 - EURY/QMD is offline (repository `AGENTS.md`), so the packet is not indexed there.
-- Publishing through `@miadi/foundations` (`release.mjs`) runs from jgwill/Miadi and was not run from this fork.
+- The packet is on jgwill/Miadi `main` since `8226217a` (2026-11-23), at Guillaume's request for a trace upstream. `release.mjs` was not run, so `@miadi/foundations` does not carry it yet. The mission that implements the specification lists that release as its first step.
 
 ## Related
 

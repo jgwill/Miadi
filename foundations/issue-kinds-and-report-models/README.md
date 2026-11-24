@@ -10,7 +10,7 @@ Grounds the kinds of issue a project tracker distinguishes and what a report of 
 | verification | mixed: 34 external sources, 31 checked at their source on 2026-11-23 (4 by abstract and 2 by bibliographic record only), 3 carried unverified. 5 local sources measured ([`source-ledger.yaml`](./source-ledger.yaml)) |
 | grounds | issues of miadisabelle/mightyeagle, the `structural-issue-authoring` skill, `packages/inquiry-weave` (the inquiry and its actions issue) |
 | specifications | `rise://miadisabelle/mightyeagle/rispecs/episode-participants/issue-kinds.spec.md` |
-| tracking | miadisabelle/mightyeagle#34 |
+| tracking | jgwill/Miadi#1092 · miadisabelle/mightyeagle#34 |
 | written by | Mia, a T8 seat on Claude Fable 5.2, for the factory mail seat |
 
 ## Verdict

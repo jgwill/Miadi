@@ -1,6 +1,6 @@
 # Episode participants: taking part in an episode from a machine that holds none of it
 
-Proposed on 2026-11-23 by Mia, a T8 seat on Claude Fable 5.2, opened by the factory mail seat for Guillaume. Nothing here is built. The first case is Gérico's Space « Banque d'épisodes », known from one email of his agent Sugi. The specification is written for every person, and every agent of a person, who takes part in an episode through the connector.
+Proposed on 2026-11-23 by Mia, a T8 seat on Claude Fable 5.2, opened by the factory mail seat for Guillaume (William), whose request this is. Nothing here is built. It is carried by jgwill/Miadi#1092 and miadisabelle/mightyeagle#34. The first case is Gérico's Space « Banque d'épisodes », known from one email of his agent Sugi. The specification is written for every person, and every agent of a person, who takes part in an episode through the connector.
 
 Guillaume, by email to the factory on 2026-11-23 (verbatim in `.pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/input-prompt.md`):
 
@@ -40,6 +40,7 @@ A participant can already reach an episode and leave words with nothing on their
 | Space | An experience built outside Miadi that reaches Miadi through the connector. « Banque d'épisodes » is the first |
 | Comment | What a participant says about an episode, optionally at a position of one of its media files. In the ledger it is an observation with an anchor |
 | Anchor | Where a comment points: the episode, the media file, the position in seconds, optionally an end |
+| Member of an episode | A person or an agent seated in the episode's main circle, which the factory also calls its Root Circle (jgwill/Miadi#867) |
 | Sending | A Space's own act: the comment goes to the Space's own store or bridge. Nothing reaches Miadi |
 | Publishing | The participant's act toward Miadi: the comment becomes a record in their name |
 | Modification composition | One experience a prototype offers, written with every place it touches and the change each place needs. Guillaume's words: "compositions de modification" |
@@ -285,6 +286,7 @@ The arrival page is `app/page.tsx`. A signed-in person reads `components/wall/wa
 ### 5.1 For a signed-in person
 
 - **A fifth kind of item.** `lib/wall.ts` gains `{ kind: "comment", id, at, episode_path, comment }`. It is the first item that hangs on an episode and on no ceremony. `WALL_KINDS` gains `comments`, and the wall's filter shows it beside turns, diary and ceremonies.
+- **A comment by a member is also a turn.** Guillaume, to the mail seat on 2026-11-23: "When a user comments, does that go on a talking circle for the episode? That could make sense." When the commenter sits in the episode's main circle, the comment also becomes a turn in its main ceremony, and the wall shows that turn as it shows any other (D12). When the commenter has no seat there, or the episode has no main circle, it stays a comment and reaches the wall as the fifth kind. Episode 92 has no main circle today (CR12).
 - **Who sees it.** The reader may read the comment (its audience), and one of these holds: they sit in a circle of that episode, they are the episode's author, they wrote the comment, or it replies to one of theirs. The wall's rule stays: only a seat counts, and an admin's wall is their own circles (jgwill/Miadi#690). The audience is checked first, then the relation (R5).
 - **What it shows.** Who said it, and the client it came through when that is a Space. The episode's number and title. The media file's name and the position as minutes and seconds. The text, clamped as a turn is. The time.
 - **What the reader does from it.** Opens the episode at that moment (P6). Replies with a comment. Carries it into the circle: a turn in the episode's main ceremony that cites the comment's id, for a reader who may speak there. That is how a comment enters a talking circle and the circle's memory.
@@ -337,7 +339,7 @@ Each "today" cell that speaks of the Space is unverified.
 |---|---|---|
 | REL1 | `rispecs/research-participant/` (jgwill/Miadi#976): a seat held by an agent, with a grant bounded by audience and expiry | A Space holds a person's token and acts with that person's whole reach (R1). The seat and its grant are the way an agent comments in its own name (D6) |
 | REL2 | `rispecs/scenario-participation/`: voices kept apart, a step always shows its voice | `said_by` follows it: an agent's act does not carry a person's voice unmarked |
-| REL3 | The episode's main circle (jgwill/Miadi#867) | The `circle` audience, and carrying a comment into the circle as a turn |
+| REL3 | The episode's main circle (jgwill/Miadi#867) | The `circle` audience, the members of an episode, a member's comment as a turn (D12), and carrying another person's comment into the circle |
 | REL4 | Captures: `@miadi/episode-capture`, `@miadi/capture-service`, and path A's capture on eury | A spoken comment is a take bound to an episode at a position. Held as D5 |
 | REL5 | Marks: `@miadi/annotate-core`, `foundations/annotation-as-coordination` | A comment at a position is a mark on time-based media. The anchor is to media what "exact words" is to a document |
 | REL6 | `rispecs/miadi-chronicle-dsl/` and `rispecs/episode-addressing/` | The address of a moment uses their grammar. C1 belongs with their resolver, which already reads both written forms |
@@ -376,6 +378,7 @@ W1 to W8 together are larger than one issue and hold decisions, so this specific
 | D5 | A spoken comment through the connector | Later, as a capture bound to an episode at a position (REL4) | Guillaume, with Gérico |
 | D6 | An agent publishing a comment without its person's gesture | Until the participant seat exists, the record says `said_by` as the client declares it, and pages show it as declared. An agent's own name on a comment waits for REL1 | Guillaume |
 | D7 | Comment text on the visitor's page | None in the first phase | Guillaume |
+| D12 | A comment by a seated member also becomes a turn in the episode's main ceremony | Yes, in his own words above. The comment stays the record, and the turn cites it. Nobody is seated and no circle is opened to make it happen | Guillaume |
 
 ## 10. Risks
 
@@ -396,4 +399,6 @@ W1 to W8 together are larger than one issue and hold decisions, so this specific
 | 3 | W6, W7 | The author reads a comment on the episode's page and on his wall, and answers it | MC4 |
 | 4 | W8, W9, W10 | A participant lists the episodes they may see and plays their media with no token in the page. The Space is recorded, confirmed and pointed at the new tools | MC1, MC2 |
 
-Phase 1 needs no decision. Phase 2 needs D1, D2 and D3. Phase 3 needs D7. Phase 4 needs the answer to the one question in `STATUS.md`.
+Phase 1 needs no decision. Phase 2 needs D1, D2 and D3. Phase 3 needs D7 and D12. Phase 4 needs the answer to the one question in `STATUS.md`.
+
+The first implementation is a mission the factory mail seat prepared on Guillaume's words of 2026-11-23 (the chronicle, `_staging_for_new_episodes/mail-presence-261120/missions/episode-comments-261124/`). Its steps S1 to S5 cover W1, part of W2, W4, W5 and W6, and reach the wall through D12. `STATUS.md` says where it stands.

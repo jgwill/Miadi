@@ -94,7 +94,7 @@ Read in `packages/connector/src/tools.ts` (measured).
 
 - `list_records` and `get_evidence` return records to any person signed in with Miadi's read tier. `redact` (tools.ts:400) removes operator details and long bodies from other people's records. An observation's text and references are shown.
 - `consent_boundary` is stored as free text. Nothing reads it.
-- A record names the person, their client id and the client's name. It does not say whether the person made the gesture or an agent called the tool for them.
+- A record names the person and a client id, and the client's name when the client registered one. Gérico's record says `client_id: direct` and has no client name (section 12): a person's token was presented as bearer, and nothing in the record names the Space. A record does not say whether the person made the gesture or an agent called the tool for them.
 - The same key from the same person returns the first record of that kind and writes nothing (tools.ts:432).
 
 ## 4. E1. The connector compares references as they are written
@@ -199,12 +199,34 @@ Measured with `gh` on 2026-11-23:
 - Issue types: Task, Bug and Feature, all enabled, set on no issue.
 - The repository is private and owned by a user account.
 - jgwill/Miadi, the upstream, has the labels `inquiry`, `specs`, `security`, `human-in-the-loop` and `needs-decomposition`. The fork has none of them.
+- jgwill/Miadi had no `.github/ISSUE_TEMPLATE` folder either, and has the same three issue types. Since `37cf3b78` it holds the eight templates of `issue-kinds.spec.md`.
 
 ## 11. Not verified by this seat
 
 1. Everything in section 2.
-2. What "Muse" names.
-3. That the file route serves media to a request with a person's token. It is read in source. No request was made with a token.
+2. What "Muse" names. The word appears in Guillaume's email only.
+3. That the file route serves media to a request with a person's token. It is read in source. The mail seat measured that Episode 92's doors answer 200 with a bearer token and 404 with the header `x-miadi-person-token` alone. This seat made no request with a token, and nobody requested the media file itself.
 4. That `@miadi/reference-ui` parses both written forms to 92. The mail seat verified it. This seat read the resolver it relies on (`chronicle-dsl.ts`) and did not run it.
 5. Where an address with a file path and a fragment, such as `miadi-chronicle://92/audio/…mp3#t=105`, opens in the episode room. The grammar accepts it (`rispecs/miadi-chronicle-dsl/SPEC.md`, "Fragment"). The page's behaviour was not tested.
-6. The live connector. Every statement about it comes from source at `e396facb`. No tool of the deployed connector was called.
+6. The connector's write side as deployed. Three reads were made on the live connector (section 12). No write was made, so every statement about `append_observation` comes from source at `e396facb` and from the one record it left.
+
+## 12. Measured on the live connector
+
+On 2026-11-24 at 01:27 UTC, through the connector at `mcp.sanctuaireagentique.com` (`get_capabilities` answers `@miadi/connector` 0.1.40), signed in as a person with Miadi's write tier. Reads only.
+
+| call | answer |
+|---|---|
+| `list_records` with `kind: observation`, `ref: miadi-chronicle://92` | 1 record, Gérico's comment |
+| `list_records` with `kind: observation`, `ref: miadi-chronicle://092` | 0 records |
+| `list_records` with `ref: miadi-chronicle://44` | 20 records |
+| `list_records` with `ref: miadi-chronicle://044` | 5 records |
+
+E1 and CR7 hold on the deployed connector. The counts for Episode 44 are records after the ledger is folded, where section 4 counts references line by line.
+
+### CR11. The record does not name the Space
+
+The comment's actor is `{ person_id, name: "Jerry (Gerico)", client_id: "direct" }`. `direct` is what the connector writes when a person's token is presented as bearer, with no registered client. So the ledger can say who commented and cannot say through what.
+
+### CR12. Episode 92 has no main circle (mail seat)
+
+`GET /api/chronicle/episodes/092/circle` answered `"main": null`. A comment on Episode 92 has no circle to appear in, whatever the rule for circles becomes (D12). Episode 575 has one.

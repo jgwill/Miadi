@@ -1,6 +1,6 @@
 # Issue kinds: which kind a new issue is, and what it carries
 
-Proposed on 2026-11-23 with `SPEC.md`, for issues in miadisabelle/mightyeagle. Nothing here is installed: no template is in `.github/`, and no label was created. Grounding: `miadi-foundation:issue-kinds-and-report-models` (`foundations/issue-kinds-and-report-models/`). Its kinds K1 to K8 and its findings F1 to F12 keep their codes here.
+Proposed on 2026-11-23 with `SPEC.md`, for issues in miadisabelle/mightyeagle and in jgwill/Miadi. The eight templates of section 5 are installed in jgwill/Miadi, `.github/ISSUE_TEMPLATE/`, since `37cf3b78` (2026-11-23), on Guillaume's word that the factory's production main branch is "okay to store anything relative to templating". They reach miadisabelle/mightyeagle when the fork next absorbs upstream `main`. No label was created. Grounding: `miadi-foundation:issue-kinds-and-report-models` (`foundations/issue-kinds-and-report-models/`). Its kinds K1 to K8 and its findings F1 to F12 keep their codes here.
 
 Guillaume, 2026-11-23:
 
@@ -106,7 +106,7 @@ Two rules on length, both from the research:
 
 ## 5. The templates
 
-Markdown templates, one per kind. Issue forms are not proposed: they are in public preview, and their required fields apply to public repositories only, while this one is private (F9). Each file would live in `.github/ISSUE_TEMPLATE/` on the default branch.
+Markdown templates, one per kind. Issue forms are not proposed: they are in public preview, and their required fields apply to public repositories only, while both repositories are private (F9). Each file lives in `.github/ISSUE_TEMPLATE/` on the default branch. The files in jgwill/Miadi were written from the blocks below by a script, unchanged.
 
 Every title states the desired state or the tension, never a component's name, as `structural-issue-authoring` says. Every reference is written `owner/repo#number`.
 
@@ -398,9 +398,11 @@ Most issues here are written by agents with `gh issue create`, which starts from
 1. **The authoring skill.** `structural-issue-authoring` gains one step before its five questions: run KT1 to KT7, write the kind line, then fill Context and Desired State as section 4 says for that kind. That skill is authored in jgwill/etc-claude-code. The change is proposed there, not made here.
 2. **The actions issue of an inquiry.** `inquiry-weave` asks for "a label naming its type (--actions-label)". The table of section 3 is the answer to give it.
 
-## 7. The first test
+## 7. The first two tests
 
 miadisabelle/mightyeagle#34, the issue that carries `SPEC.md`, is the first issue classified this way. Its result is in `STATUS.md`. The test changed one thing here: KT6 now says where a request goes when its parts answer differently.
+
+jgwill/Miadi#1092 is the second. It is the same kind, K7. Upstream has a label that says it, `specs`, so there the label and the first line agree. That is what D8 would give the fork.
 
 ## 8. Decisions, held with a recommendation
 
@@ -411,4 +413,4 @@ The codes continue those of `SPEC.md`.
 | D8 | The labels that would tell K2, K3 and K7 apart, and name K6 and K8 | Four labels: `improvement`, and upstream's own names `inquiry`, `specs` and `security`, which jgwill/Miadi already has. `enhancement` then means a feature request | Guillaume |
 | D9 | An open question kept as an issue, when large projects send questions out of their tracker | Keep it. The fork and `inquiry-weave` already do. An inquiry closes when it is answered, and names what it led to | Guillaume |
 | D10 | A record of what happened (a session report, a day's chronicle, a review) filed as an issue | No new ones. A record lives in its episode, and each change it found is filed with its kind and cites it. The research found no model for a record as an issue | Guillaume |
-| D11 | Installing the templates in `.github/ISSUE_TEMPLATE/` on the fork's default branch | After D8 to D10. It is one commit | Guillaume |
+| D11 | The templates, installed in jgwill/Miadi on 2026-11-23 on Guillaume's word, kept as they are, changed or removed | Keep them while D8 to D10 are open, and change them when those are decided. `git rm -r .github/ISSUE_TEMPLATE` removes them. Upstream's own labels `inquiry`, `specs` and `security` are not used in the files yet, so the same files work in the fork | Guillaume |

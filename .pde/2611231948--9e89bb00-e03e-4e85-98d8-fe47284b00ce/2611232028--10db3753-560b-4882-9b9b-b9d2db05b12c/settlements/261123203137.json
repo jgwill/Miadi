@@ -1,0 +1,253 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "10db3753-560b-4882-9b9b-b9d2db05b12c",
+  "engine": "claude",
+  "model": "opus",
+  "yolo": false,
+  "resumed_session": "f7ae2821-6aec-4ece-87be-824c76181f4c",
+  "generated_at": "2026-11-24T01:31:37.102Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: close → the PDE loop of 9e89bb00 as the hub of this work: resolve every remaining ambiguity and action, carry out what Guillaume asked, and leave the PDE folder stable at the point where resolution has just happened.\n\nRead the working directory and /srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): « I'm not sure that this is accurate »: whether he doubts that /usr/local/src/mightyeagle is another branch's checkout, that it holds other people's edits, or that it was the path he meant (suggested: Read its git status without changing it and state in the email what it holds and which path the work used)\n- `ambiguities[1]` (ambiguity): « the factory production main branch »: jgwill/Miadi main or miadisabelle/mightyeagle main (suggested: Take jgwill/Miadi main, since he asks for traces in the upstream and not just the fork)\n- `ambiguities[2]` (ambiguity): Whether the templates are to be installed as active .github/ISSUE_TEMPLATE files on jgwill/Miadi, or stored there as a proposal for miadisabelle/mightyeagle (suggested: Install them where he says storing is acceptable, and say in the email which repository's issues they now shape)\n- `ambiguities[3]` (ambiguity): « I'll let you choose »: the form and place of the templating writing (suggested: Choose, and name the path and commit in the email)\n- `ambiguities[4]` (ambiguity): « maybe you could report to me as well, or ... I should not interact with you »: whether he wants check-ins during the work (suggested: Do not wait on him, and report through the final email)\n- `ambiguities[5]` (ambiguity): « noted as William's stuff »: where the credit is recorded (suggested: Credit him in the upstream commit body and in the PDE closing settlement, quoting his words)\n- `ambiguities[6]` (ambiguity): « the reference user interface, the episode 92 »: what Jerry asked, and in which message (suggested: Read Jerry's messages and the mail seat's feedback.md, and treat it as context unless a request is found)\n- `ambiguities[7]` (ambiguity): « whether the skills on the computer are actually going through the whole loop of finishing »: which closing step the PDE tooling offers (suggested: Check the pde-vessel-ceremony skill and miaco's settle verb, and name in the email any closing step that does not exist yet)\n- `ambiguities[8]` (ambiguity): Mission S0 of episode-comments-261124 plans the same upstream landing and has not been launched (suggested: Settle with the mail seat which one does it, and record that in the mission's brief so it happens once)\n- `ambiguities[9]` (ambiguity): « communicated back to Jerry »: who sends it (this session or the mail seat), and whether Guillaume should see it first (suggested: Hand it to the mail seat, which holds the thread, and mention it in the email to Guillaume)\n- `ambiguities[10]` (ambiguity): Commits on jgwill/Miadi must reference an issue, and no issue for this upstream landing is named (suggested: Reuse jgwill/Miadi#815, #976 or #712 as the fork commit did, or name the issue the mail seat's mission uses)\n- `actionStack[0]` (action): Read Guillaume's two steers and the brief line he quotes, to separate what he asks from what he doubts\n- `actionStack[1]` (action): Check, without changing anything, what /usr/local/src/mightyeagle on gaia holds: its branch and whether it has uncommitted edits\n- `actionStack[2]` (action): Confirm the work was built on a recent base and on the right episode by comparing e396facb and 4c4d3354 with fork/main and origin/main\n- `actionStack[3]` (action): Read the mail seat's mission episode-comments-261124 (brief.md, guillaume-261124.md, launch.sh) and feedback.md to see what step S0 and the 20:20 EST email already cover\n- `actionStack[4]` (action): Trace what started this session: the mail seat c06e9b53 or a connector call by Jerry\n- `actionStack[5]` (action): Read what Jerry said about the reference user interface and Episode 92\n- `actionStack[6]` (action): Settle the remaining ambiguities and actions of PDE 9e89bb00 and write the closing settlement in its folder\n- `actionStack[7]` (action): Agree with the mail seat's mission whether this session or step S0 lands the work upstream\n- `actionStack[8]` (action): Write the issue templates into .github/ISSUE_TEMPLATE/ from issue-kinds.spec.md\n- `actionStack[9]` (action): Commit the specification, the foundations packet, the PDE folder and the templates to jgwill/Miadi main with a jgwill/Miadi issue reference, crediting William\n- `actionStack[10]` (action): Push the upstream commit to jgwill/Miadi main\n- `actionStack[11]` (action): Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit\n- `actionStack[12]` (action): Write the issue template proposal for Jerry and hand it to the mail seat for the « Banque d'épisodes » thread\n- `actionStack[13]` (action): Email Guillaume at jeanguillaume@jgwill.com from the factory's address with the trigger answer, what the session did and aims at, and the tracing follow-ups to build\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "« I'm not sure that this is accurate »: whether he doubts that /usr/local/src/mightyeagle is another branch's checkout, that it holds other people's edits, or that it was the path he meant (suggested: Read its git status without changing it and state in the email what it holds and which path the work used)",
+      "status": "settled",
+      "answer": "He doubts that /usr/local/src/mightyeagle was the path he meant, and thinks it was probably Jerry's path on Jerry's machine. On gaia that path is the checkout of branch song-bird (fork/song-bird), and the work ran in its own worktree at e396facb without touching it.",
+      "evidence": [
+        "prompt: \"I was probably talking about Jerry's path on his machine if it's related to recent email that I sent him\"",
+        "git branch -vv (song-bird 259feff2 at /usr/local/src/mightyeagle)",
+        "DONE-261123.md (\"/usr/local/src/mightyeagle was not touched\")"
+      ]
+    },
+    {
+      "ref": "ambiguities[1]",
+      "section": "ambiguity",
+      "text": "« the factory production main branch »: jgwill/Miadi main or miadisabelle/mightyeagle main (suggested: Take jgwill/Miadi main, since he asks for traces in the upstream and not just the fork)",
+      "status": "settled",
+      "answer": "It is jgwill/Miadi main. The mail seat's mission reads his words that way and puts the T8 work there in step S0.",
+      "evidence": [
+        "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/missions/episode-comments-261124/brief.md (S0. The T8 session's work, in jgwill/Miadi main)"
+      ]
+    },
+    {
+      "ref": "ambiguities[2]",
+      "section": "ambiguity",
+      "text": "Whether the templates are to be installed as active .github/ISSUE_TEMPLATE files on jgwill/Miadi, or stored there as a proposal for miadisabelle/mightyeagle (suggested: Install them where he says storing is acceptable, and say in the email which repository's issues they now shape)",
+      "status": "settled",
+      "answer": "They are to be installed as active files in .github/ISSUE_TEMPLATE/ on jgwill/Miadi. S0 of the mission brings them there with the specification and the packet.",
+      "evidence": [
+        "missions/episode-comments-261124/brief.md (S0: \"the issue templates it proposes, as files in .github/ISSUE_TEMPLATE/\")"
+      ]
+    },
+    {
+      "ref": "ambiguities[3]",
+      "section": "ambiguity",
+      "text": "« I'll let you choose »: the form and place of the templating writing (suggested: Choose, and name the path and commit in the email)",
+      "status": "settled",
+      "answer": "The choice is made. The eight templates and config.yml proposed in rispecs/episode-participants/issue-kinds.spec.md §5 become .github/ISSUE_TEMPLATE/ files on jgwill/Miadi main, through S0.",
+      "evidence": [
+        "rispecs/episode-participants/issue-kinds.spec.md:107",
+        "missions/episode-comments-261124/brief.md (S0)"
+      ]
+    },
+    {
+      "ref": "ambiguities[4]",
+      "section": "ambiguity",
+      "text": "« maybe you could report to me as well, or ... I should not interact with you »: whether he wants check-ins during the work (suggested: Do not wait on him, and report through the final email)",
+      "status": "settled",
+      "answer": "He does not want check-ins. The session finishes its work and keeps him informed through the email he asks for as its last task.",
+      "evidence": [
+        "prompt: \"So I'll let you finish your work.\"",
+        "prompt: \"Please add that to the latest task that you will do to keep me informed.\""
+      ]
+    },
+    {
+      "ref": "ambiguities[5]",
+      "section": "ambiguity",
+      "text": "« noted as William's stuff »: where the credit is recorded (suggested: Credit him in the upstream commit body and in the PDE closing settlement, quoting his words)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[6]",
+      "section": "ambiguity",
+      "text": "« the reference user interface, the episode 92 »: what Jerry asked, and in which message (suggested: Read Jerry's messages and the mail seat's feedback.md, and treat it as context unless a request is found)",
+      "status": "settled",
+      "answer": "Jerry did not ask about the reference user interface. Sugi's email (uid 195) is about the Space's two sources and two comment paths. The pairing of @miadi/reference-ui with Episode 92 comes from the factory's own note E1, which says reference-ui already reads 92 and 092 as one episode. It is context, not a request.",
+      "evidence": [
+        "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:51",
+        "/srv/miadi/episodes/miadi-chronicle/_staging_for_new_episodes/mail-presence-261120/feedback.md:67"
+      ]
+    },
+    {
+      "ref": "ambiguities[7]",
+      "section": "ambiguity",
+      "text": "« whether the skills on the computer are actually going through the whole loop of finishing »: which closing step the PDE tooling offers (suggested: Check the pde-vessel-ceremony skill and miaco's settle verb, and name in the email any closing step that does not exist yet)",
+      "status": "settled",
+      "answer": "The tooling's closing step is `miaco decompose run --settle`, plus a second settle after the work is committed. Both ran for 9e89bb00. They leave items open (22 from evidence, 2 for the author, 4 open), and no step resolves every item by itself.",
+      "evidence": [
+        "DONE-261123.md (\"miaco decompose run was run with --settle added, as pde-vessel-ceremony asks\")",
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/settlements/261123201654.json",
+        "4c4d3354"
+      ]
+    },
+    {
+      "ref": "ambiguities[8]",
+      "section": "ambiguity",
+      "text": "Mission S0 of episode-comments-261124 plans the same upstream landing and has not been launched (suggested: Settle with the mail seat which one does it, and record that in the mission's brief so it happens once)",
+      "status": "settled",
+      "answer": "The mission's Code Mode session does S0, the upstream landing. If the T8 session is still running, the mission writes nothing into T8's worktree or fork branch, so the landing happens once, on the mission's branch feat/episode-comments-261124.",
+      "evidence": [
+        "missions/episode-comments-261124/brief.md (S0: \"If the T8 session is still running when you start, do not write into its worktree or its fork branch\")",
+        "missions/episode-comments-261124/README.md"
+      ]
+    },
+    {
+      "ref": "ambiguities[9]",
+      "section": "ambiguity",
+      "text": "« communicated back to Jerry »: who sends it (this session or the mail seat), and whether Guillaume should see it first (suggested: Hand it to the mail seat, which holds the thread, and mention it in the email to Guillaume)",
+      "status": "settled",
+      "answer": "The mail seat (session c06e9b53) writes to Jerry, Sugi and Guillaume. It holds the thread and already wrote to Gérico and Sugi at 20:20 EST with Guillaume in copy.",
+      "evidence": [
+        "missions/episode-comments-261124/brief.md (Not yours: \"The mail seat writes to people.\")",
+        "feedback.md:85",
+        "DONE-261123.md (\"For the factory mail seat (session c06e9b53), which checks these claims and writes to Guillaume\")"
+      ]
+    },
+    {
+      "ref": "ambiguities[10]",
+      "section": "ambiguity",
+      "text": "Commits on jgwill/Miadi must reference an issue, and no issue for this upstream landing is named (suggested: Reuse jgwill/Miadi#815, #976 or #712 as the fork commit did, or name the issue the mail seat's mission uses)",
+      "status": "settled",
+      "answer": "The mission opens one jgwill/Miadi issue that names the mission, miadisabelle/mightyeagle#34 and S1 to S5. Every upstream commit, including S0's cherry-picks, references that issue.",
+      "evidence": [
+        "missions/episode-comments-261124/brief.md (How, step 2: \"Open one issue in jgwill/Miadi ... Every commit references it\")"
+      ]
+    },
+    {
+      "ref": "actionStack[0]",
+      "section": "action",
+      "text": "Read Guillaume's two steers and the brief line he quotes, to separate what he asks from what he doubts",
+      "status": "settled",
+      "answer": "Done. His two steers are stored verbatim in the PDE folder and decomposed as PDE 10db3753, which separates what he asks from what he doubts.",
+      "evidence": [
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/steer-input-261123.md",
+        ".pde/2611231948--9e89bb00-e03e-4e85-98d8-fe47284b00ce/2611232028--10db3753-560b-4882-9b9b-b9d2db05b12c/"
+      ]
+    },
+    {
+      "ref": "actionStack[1]",
+      "section": "action",
+      "text": "Check, without changing anything, what /usr/local/src/mightyeagle on gaia holds: its branch and whether it has uncommitted edits",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[2]",
+      "section": "action",
+      "text": "Confirm the work was built on a recent base and on the right episode by comparing e396facb and 4c4d3354 with fork/main and origin/main",
+      "status": "settled",
+      "answer": "The base was recent. e396facb sits above 3ef4159e \"merge: receive upstream main into fork\" and fb155c62, the origin/main the mail seat measured at 01:00–01:30 UTC, and fork/main is now 4c4d3354. The episode is the right one: Episode 92 (2026-06-24-episode-092-relational-accountability-in-practice), which Gérico's comment names.",
+      "evidence": [
+        "git log --oneline (e396facb, 3ef4159e, fb155c62)",
+        "missions/episode-comments-261124/brief.md (Facts verified: worktree from origin/main fb155c62; Episode 92)",
+        "4c4d3354"
+      ]
+    },
+    {
+      "ref": "actionStack[3]",
+      "section": "action",
+      "text": "Read the mail seat's mission episode-comments-261124 (brief.md, guillaume-261124.md, launch.sh) and feedback.md to see what step S0 and the 20:20 EST email already cover",
+      "status": "settled",
+      "answer": "Done. S0 brings T8's spec, packet, PDE folder and templates to jgwill/Miadi main by cherry-pick, then S1 to S5 build the comments. The 20:20 EST email told Gérico and Sugi that nothing changes on their side and that the connector must read 92 and 092 as one episode.",
+      "evidence": [
+        "missions/episode-comments-261124/brief.md",
+        "missions/episode-comments-261124/README.md",
+        "feedback.md:85"
+      ]
+    },
+    {
+      "ref": "actionStack[4]",
+      "section": "action",
+      "text": "Trace what started this session: the mail seat c06e9b53 or a connector call by Jerry",
+      "status": "settled",
+      "answer": "The factory mail seat (session c06e9b53) started this session from Guillaume's email uid 199, not from Sugi's mail and not from a connector call by Jerry. It opened the tmux session in a worktree at e396facb and delivered the primer at 2026-11-24 00:45 UTC.",
+      "evidence": [
+        "feedback.md:79",
+        "prompt: \"You are a T8 session (software development), opened by the factory mail seat for Guillaume.\" (hook)"
+      ]
+    },
+    {
+      "ref": "actionStack[5]",
+      "section": "action",
+      "text": "Read what Jerry said about the reference user interface and Episode 92",
+      "status": "settled",
+      "answer": "Done. Jerry's messages in feedback.md (uid 173, 192, 195) do not mention the reference user interface. Episode 92 appears in uid 195 only as the episode of his test comment.",
+      "evidence": [
+        "feedback.md:7",
+        "feedback.md:33",
+        "feedback.md:51"
+      ]
+    },
+    {
+      "ref": "actionStack[6]",
+      "section": "action",
+      "text": "Settle the remaining ambiguities and actions of PDE 9e89bb00 and write the closing settlement in its folder",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[7]",
+      "section": "action",
+      "text": "Agree with the mail seat's mission whether this session or step S0 lands the work upstream",
+      "status": "settled",
+      "answer": "The mail seat's brief decides it: the mission session lands the T8 work upstream in S0, and the T8 session does not.",
+      "evidence": [
+        "missions/episode-comments-261124/brief.md (S0, \"Your part\")"
+      ]
+    },
+    {
+      "ref": "actionStack[8]",
+      "section": "action",
+      "text": "Write the issue templates into .github/ISSUE_TEMPLATE/ from issue-kinds.spec.md",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[9]",
+      "section": "action",
+      "text": "Commit the specification, the foundations packet, the PDE folder and the templates to jgwill/Miadi main with a jgwill/Miadi issue reference, crediting William",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[10]",
+      "section": "action",
+      "text": "Push the upstream commit to jgwill/Miadi main",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[11]",
+      "section": "action",
+      "text": "Update STATUS.md, DONE-261123.md and miadisabelle/mightyeagle#34 to name the upstream commit",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[12]",
+      "section": "action",
+      "text": "Write the issue template proposal for Jerry and hand it to the mail seat for the « Banque d'épisodes » thread",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[13]",
+      "section": "action",
+      "text": "Email Guillaume at jeanguillaume@jgwill.com from the factory's address with the trigger answer, what the session did and aims at, and the tracing follow-ups to build",
+      "status": "open",
+      "evidence": []
+    }
+  ]
+}
