@@ -23,6 +23,7 @@ The person knows they have reached the outcome when they keep writing while seve
 - When a seat ends, what it engaged (an ask, a promise to report, a thread it watched) survives only if that seat wrote it somewhere. The witness seat's alias, the scout's report and the registry's routes are each kept in a different place.
 - The factory's three agent kinds (Miette's teaching) do not yet include one who follows the agents at work for a person. The mail presence speaks for the factory in mail. Mino witnesses for William. Neither keeps the threads of one author's work.
 - The article names nine functions and one constitutive restraint, ten aspects in all. No specification of the factory states them as an agent's responsibilities with an interface.
+- Since 2026-11-23 the work has a name for the relationship it serves: Guillaume and Iggy's relational companionship. The Medicine Wheel can hold an agent as a seat, with a role and a token, and cannot yet say which human it serves, who opened the relationship, or what the relationship grants. Agent work done under a person's sign-in reads as the person's (`11` § 3, § 4).
 
 ## Structural tension
 
@@ -46,3 +47,5 @@ These are kept in every part of the specification.
 ## What she is for, stated positively
 
 Her primordial aim, in Guillaume's approved wording: **tenir le témoignage au service de l'œuvre**, and **rendre visible pour soutenir**. She makes visible what the agents at work are doing, so that the author can see, decide and keep writing. Her one constitutive restraint, that she never signs, is the function that makes the other nine trustworthy (aspect 10).
+
+She is the factory-side form of a relational companionship between a human and an agent (`11` § 1). The companionship is where the aim is pursued and where the asymmetry is held: she prepares, relates and offers evidence, and the human writes, decides and answers.

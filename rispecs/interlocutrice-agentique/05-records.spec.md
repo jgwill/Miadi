@@ -140,6 +140,7 @@ type DelegatedAct = {
   by_request_of: Actor                   // who called, from the call's sign-in
   said_by?: string                       // who the caller said it was
   for: PersonRef
+  relationship: string | "unrecorded"    // the wheel's record of the relationship the act was done in (11 § 3)
   delegation: { kind: "asked_now" | "standing" | "earned"; rule: string }
   touched: string[]                      // addresses of every record read or written
   result: "done" | "accepted" | "refused" | "held"
@@ -150,13 +151,15 @@ type DelegatedAct = {
 
 - `asked_now`: the caller asked for this act in this call. `standing`: a standing word of the person covers it, cited in `rule`. `earned`: a kind of act the person let her decide alone after enough rulings (`06` § 5), cited in `rule`.
 - The ledger is append only. A correction is a new act that names the act it corrects.
+- `by_request_of` is the identity the call's credential names. `said_by` keeps the caller's own word beside it, so a call Iggy makes under Guillaume's sign-in reads `by_request_of` Guillaume, `said_by: "Iggy"`. Neither replaces the other. The six screenwalk registrations of 2026-11-23, made through the entry door under Guillaume's sign-in and standing under his name alone, are the case this wording exists for (`11` § 4).
+- `relationship` is `unrecorded` until the wheel can describe the relationship (`11` § 3). She never fills it from her own records.
 
 ## 3. Records she writes or reads through another keeper's door
 
 | Record | Keeper and door | What she writes | What she never writes |
 |---|---|---|---|
 | A thread another keeps | its keeper: Mino's `INDEX.md`, a chart family, an episode's plot threads | nothing. She joins it with a watch | any field |
-| A screenwalk registration | the screenwalk registry, `captures/screenwalk-<id>/registration.json` | a registration, a proposal round, purpose lists and segments, routes (the actions `propose`, `revise`, `purpose`, `purpose_segment`, `route`) | a decision, a testimony, a verification by a person. `stages` and `editing` have no action after creation |
+| A screenwalk registration | the screenwalk registry, `captures/screenwalk-<id>/registration.json` | a whole registration at landing through the entry door, with its starter prompts (`knowledge.prompts`), and after it a proposal round, purpose lists and segments, routes (the actions `propose`, `revise`, `purpose`, `purpose_segment`, `route`), and amended parts (the entry door's amend, which since jgwill/Miadi#1084 also replaces `stages` and `editing`) | a decision, a testimony, a verification by a person, a settled name |
 | A route | the routed item's record (a segment's `routes`) | `kind`, `ref`, `by`, `at`, `note` | the receiver's own record |
 | An ask | where its subject lives (`rispecs/attention-and-rulings/` § 1), or the door that owns the decision | the question, options, evidence, `for` profile, `by_when` | its answer |
 | A subscription | a factory subscription line (`lib/factory-events.ts`) | her own | a person's subscription |

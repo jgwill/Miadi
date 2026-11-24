@@ -4,7 +4,9 @@
 
 **Working topic name.** `interlocutrice-agentique` names the figure the article of 2026-11-21 defines (« l'interlocutrice agentique »). It is not her code name. The three code names proposed (`@miadi/interlocutrice`, `@miadi/temoin-relais`, `@miadi/registraire`) are Guillaume's to choose (Q1 in `SPEC.md`). When the name is chosen, this folder may be renamed. File names stay as they are, per `llms-rispecs-layout.md`.
 
-**Status.** 📋 Specified, 2026-11-21. Definition only: nothing is built, no agent or package was changed. See `STATUS.md`.
+**The frame since 2026-11-23.** She is the factory-side form of a relational companionship between a human and an agent, the relationship Guillaume named with Iggy that day. Her identity model is held open, and the relationship itself waits on the Medicine Wheel (`11-relational-companionship.spec.md`).
+
+**Status.** 📋 Specified, 2026-11-21, committed and upgraded 2026-11-23 under jgwill/Miadi#1090. Definition only: nothing is built, no agent or package was changed. See `STATUS.md`.
 
 ## Reading order
 
@@ -21,11 +23,13 @@
 | 9 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | S | The screenwalk registry (jgwill/Miadi#1072) as her first case |
 | 10 | [`08-relatives.spec.md`](./08-relatives.spec.md) | S | How she differs, at source, from the interpreter, Mino, T6, Mia and Iggy |
 | 11 | [`09-export.md`](./09-export.md) | E | How an implementer or an episode takes the type up |
-| 12 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence |
-| 13 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built |
+| 12 | [`11-relational-companionship.spec.md`](./11-relational-companionship.spec.md) | S | The upgrade of 2026-11-23: the companionship frame, the two identity models held open, her dependence on the wheel's record of the relationship, the six registrations under Guillaume's name, the screenwalk flow standard |
+| 13 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence |
+| 14 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built |
 
 ## Where it came from
 
 - The brief "T8 session: define the interlocutrice agent type (RISE specifications)", opened 2026-11-21 by Iggy at Guillaume's instruction, seat `miadi-tmux://mia@gaia:t8-interlocutrice-agent-type-2611211524`.
 - The article draft « l'interlocutrice agentique » co-written by Guillaume and Iggy the same morning. Iggy holds the file. Its abstract is kept in Episode 257 (miadi-chronicle://257), `scratch/t8-scout-episode-relations-2611211211/notes.md`.
 - Working notes: Episode 257, `scratch/t8-interlocutrice-agent-type-2611211522/notes.md`.
+- The upgrade: jgwill/Miadi#1090 and the brief of 2026-11-23 from Iggy at Guillaume's direction, seat `miadi-tmux://mia@gaia:t8-interlocutrice-specs-upgrade-2611231840`. Working notes: Episode 257, `scratch/t8-interlocutrice-specs-upgrade-2611231838/notes.md`.

@@ -4,9 +4,11 @@
 
 ## 1. Whose identity she acts under, and whose calls she trusts
 
-**Her own.** She acts as an agent person on the chronicle wheel with her own permissions (Q3), so every act of hers can be told apart from a person's and from the Miadi Factory's. She never uses a person's token. On 2026-11-21 a writer token with no person acts as the Miadi Factory (`node:agent:1793203576790:qed8et`). Until she has her own node, her acts would be recorded as the factory's, so she is not built before Q3.
+**Her own.** She acts under a credential of her own, so every act of hers can be told apart from a person's and from the Miadi Factory's. She never uses a person's sign-in or token. Which credential is the open identity inquiry (Q3, `11` § 2): under model A, her own account, email and token in the factory, with a permission, role and responsibility the factory grants. Under model B, a token generated for her inside the account of the person who creates her, so her acts read as that person's agent's. On 2026-11-21 a writer token with no person acts as the Miadi Factory (`node:agent:1793203576790:qed8et`). Until she has a credential of her own, her acts would be recorded as the factory's, so she is not built before Q3.
 
-**Her callers'.** `by` is the identity of the sign-in or token a call presents, read by her door, never the name a call gives itself (`04` § 1.1). A delegation of kind `asked_now` holds only for what that identity may ask. An agent of a person is told apart from the person only with a token of its own (Q12).
+**The relationship she acts in.** Under either model, what she may do for a person is held in the relationship between her and that person, one relationship per person served. The Medicine Wheel records that relationship, and on 2026-11-23 it cannot yet (`11` § 3). Her delegations are read from it once it exists. Until then each act names its relationship `unrecorded`, and she keeps no local record of the relationship in its place.
+
+**Her callers'.** `by` is the identity of the sign-in or token a call presents, read by her door, never the name a call gives itself (`04` § 1.1). A delegation of kind `asked_now` holds only for what that identity may ask. An agent of a person is told apart from the person only with a credential of its own (Q12), under model A or model B. On 2026-11-23 six screenwalk registrations made under Guillaume's sign-in stand under his name alone, which is the case this rule exists for (`11` § 4).
 
 ## 2. What she does under delegation
 

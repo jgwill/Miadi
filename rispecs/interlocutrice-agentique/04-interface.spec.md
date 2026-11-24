@@ -9,11 +9,11 @@
 | Caller | Example | Recorded as |
 |---|---|---|
 | A person, signed in | Guillaume | `by: { kind: "person", name, id: <wheel node> }` |
-| An agent of a person | Iggy, for Guillaume | `by: { kind: "agent", name: "Iggy", id: <its own node>, on_behalf_of: <Guillaume's node> }` |
+| An agent of a person | Iggy, for Guillaume | `by: { kind: "agent", name: "Iggy", id: <the node its credential names>, on_behalf_of: <Guillaume's node>, relationship: <the wheel's record> }`, under either identity model (`11` § 2) |
 | An agent at work | a seat of T6 or T8 | `by: { kind: "agent", name, session, seat }` |
 | A factory service | the event ledger, the connector | a fact in her inbox, never a call |
 
-`by` is never taken from what the call says. It is the identity of the sign-in or token the call presents, read by her door (§ 1.4). The caller's own words about who it is are kept beside it as `said_by`. An agent of a person is told apart from that person only when it presents a token of its own whose node names `on_behalf_of` (Q12). Until then, a call Iggy makes with Guillaume's sign-in is recorded as Guillaume's, with `said_by: "Iggy"`.
+`by` is never taken from what the call says. It is the identity of the sign-in or token the call presents, read by her door (§ 1.4). The caller's own words about who it is are kept beside it as `said_by`. An agent of a person is told apart from that person only when it presents a credential of its own (Q12): an account and token of its own in the factory (model A), or a token Guillaume generated for it in his own account (model B). In both, `on_behalf_of` and `relationship` are read from the wheel's record of the relationship the credential acts in (`11` § 3, W5), never from the call. Until then, a call Iggy makes with Guillaume's sign-in is recorded as Guillaume's, with `said_by: "Iggy"`, and its `relationship` as `unrecorded`. The six screenwalk registrations of 2026-11-23 are the lived case: made through the registry's entry door under Guillaume's sign-in, they stand under his name alone (`11` § 4).
 
 An agent of a person acts for that person, but it is not the person. A call from Iggy may ask her for anything she can do without a person's decision. It cannot answer an ask, give or record a consent, or decide in Guillaume's place, any more than she can.
 
@@ -62,7 +62,8 @@ type Actor = {
   id?: string                  // a person's or agent's wheel node
   session?: string             // an agent's session id
   seat?: string                // "miadi-tmux://<account>@<host>:<session>"
-  on_behalf_of?: PersonRef     // for an agent of a person
+  on_behalf_of?: PersonRef     // for an agent of a person, read from the relationship, never from the call
+  relationship?: string | "unrecorded"   // the wheel's record of the agent-human relationship the credential acts in (11 § 3)
 }
 
 type Answer<R> =
@@ -88,7 +89,7 @@ She runs in two places, and every operation names which.
 |---|---|
 | `list_watch`, `account_for`, `adjust_watch` (except a raised level), `subscribe_completion` | `follow_thread`, `request_summary`, `message_agent`, `register_artefact`, `relate`, `route_by_purpose`, `prepare_decision`, `ask_consent`, `report`, and `adjust_watch` when it raises the level, since that runs `ask_consent` |
 
-Judgment means: the `relation` and `for_the_person` lines of a summary, lifting commitments, naming a result's purposes, drafting options and reports. An `accepted` call's result is a record of hers (a summary, a watch, a notice, a report) that the caller reads through `list_watch`, on her host, or by the mail she sends when it is written. Facts reach her seat's inbox as a factory subscription line with an inbox consumer, the path `inbox/connector-transcripts/` already uses (`lib/factory-events.ts`). Every write she makes carries her own node's token (Q3).
+Judgment means: the `relation` and `for_the_person` lines of a summary, lifting commitments, naming a result's purposes, drafting options and reports. An `accepted` call's result is a record of hers (a summary, a watch, a notice, a report) that the caller reads through `list_watch`, on her host, or by the mail she sends when it is written. Facts reach her seat's inbox as a factory subscription line with an inbox consumer, the path `inbox/connector-transcripts/` already uses (`lib/factory-events.ts`). Every write she makes carries the credential her identity gives her (Q3, `11` § 2), never a person's.
 
 ## 2. The operations
 
@@ -248,12 +249,15 @@ args: {
   episode: EpisodeRef
   proposal?: Record<string, string>      // what she proposes for it, e.g. a screenwalk's safe title, title, description
   purposes?: PurposeListDraft[]          // the lists by purpose she proposes
+  prompts?: PromptUse[]                  // the starter prompts the questioning produced, kept as the registry's knowledge.prompts
 }
 result: { registration: string; status: "proposed" | "needs_review"; lives_at: string; review_page?: string }
 ```
 
 - Goes through the registry that owns the kind (the screenwalk registry for a screenwalk, `07`). She never keeps a second copy.
 - What she registers is a proposal flagged for a person's review. She never decides it.
+- **One flow at landing** (`11` § 5). For a questioned screenwalk she registers in one act, when the walk lands, through the registry's entry door (jgwill/Miadi#1084): the proposed names, the purpose lists and the starter prompts together. A registration that waits for a later catch-up does not meet the standard. Who carries the flow is Q9.
+- The act is recorded under her own credential, never a person's sign-in, with the agent that composed the entry kept as `said_by` when it is not her (`11` § 4).
 - When the kind has no registry, she answers `held_for_person` and names the kind.
 - Writes: the registration through its door, an act.
 
@@ -277,7 +281,7 @@ Carries aspect 4.
 ```ts
 args: {
   item: string                           // the result's address, e.g. a segment: "<registration>/<list>/<segment>"
-  purpose: string                        // a purpose kind ("follow-up", "talking-circle", "review-reference", "edit-cut", "unfinished") or its words
+  purpose: string                        // a purpose kind ("follow-up", "talking-circle", "review-reference", "edit-cut", "unfinished", "factory-session" for a starter prompt) or its words
   route: "delegated" | "circle" | "follow-up" | "review" | "work"
   to: string                             // the receiver's address, of the kind the route takes (below)
   note?: string
@@ -294,6 +298,7 @@ result: { route: { kind: string; ref: string; by: string; at: string; note?: str
 | `work` | an issue, the editor's timeline, a goal | held for a person when it would open an issue. A proposed cut for the editor | none for a cut: the registry has no action that adds to `editing.cuts` after creation |
 
 - One call, one purpose, one receiver. A result with two purposes is two calls.
+- A starter prompt a questioned walk carries (`knowledge.prompts`, type `factory-sessions`) is a handoff to a factory session: `delegated` or `follow-up`, one prompt per call. It becomes a mission only when a person approves the request. The registry has no route action for a prompt (`11` § 5), so the route is recorded on the receiver's request, which names the registration and the prompt.
 - `receiver_state` is the receiver's own state, for example `awaiting_approval`.
 - The crossing check runs first.
 - Writes: the route on the item's own record (the registry's `route` action for a segment), an act.

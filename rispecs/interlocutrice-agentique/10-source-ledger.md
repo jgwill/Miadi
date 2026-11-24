@@ -26,6 +26,12 @@
 | S18 | The rule set with Jerry | Episode 257 `teachings/sitting-in-the-circle-for-jerry.md` | read in parts | high | 04 § 1.2, 06 § 3 |
 | S19 | The scratch pad design | Episode 257 `scratch-pad-design-261119.md` | read whole | high. A draft, nothing decided | 05 § 1 |
 | S20 | Mia, the companion | jgwill/miadi-orchestration-kit `claude/mia-episode-companion` skill description | read | high | 08 |
+| S21 | The brief of 2026-11-23, from Iggy at Guillaume's direction, and jgwill/Miadi#1090 | pasted at session start, seat `t8-interlocutrice-specs-upgrade-2611231840`, and the issue | read whole | high (as the brief), relayed (as Guillaume's naming of the relational companionship) | 11, SPEC, 02, 08 |
+| S22 | Iggy's agent-identity inquiry, `agent-identity-inquiry-261123.md` | Iggy's file | not read. Its substance as #1090 summarises it | relayed | 11 § 2 |
+| S23 | The eighteen registrations of Episode 257, six of them of 2026-11-23 | `captures/screenwalk-*/registration.json` | parsed: `registered`, `rounds[].by`, `knowledge.prompts`, `names[].by`, `relations[].by` | high | 11 § 4, § 5, 07 |
+| S24 | The registry's entry door and amend | jgwill/Miadi `a8f86ad4` (#1084): `app/api/screenwalks/registrations/route.ts`, `[id]/route.ts`, `lib/screenwalk-registry.ts` `actorOf`, `screenwalk-registration.ts` `AMEND_PARTS` | read in parts | high | 11 § 4, 05 § 3, 07 |
+| S25 | The flow standard | screenwalk `2611231602`: its `factory-sessions` starter prompts and its round 1 description | read | high (as the walk's own words, questioned by Gemini Ask, not checked against a transcript) | 11 § 5, 04 § 2.7 |
+| S26 | The Medicine Wheel's seats, roles, tokens and kinship edges | jgwill/medicine-wheel `origin/main` `f3df996` (suite 0.27.16): `src/community-identity/src/people.ts`, `roles.ts`, `credentials.ts`, `src/ontology-core/src/types.ts`, `kinship.ts` | read in parts | high | 11 § 3 |
 
 ## Academic anchors
 

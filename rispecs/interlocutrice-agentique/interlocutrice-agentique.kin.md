@@ -13,6 +13,8 @@ It was written on 2026-11-21 from Guillaume's instruction that the work of « l'
 | Relative | How we are related | Where it lives | What it asks of us |
 |---|---|---|---|
 | Guillaume's instruction and the brief of 2026-11-21 | came from | Episode 257 (miadi-chronicle://257) `scratch/t8-interlocutrice-agent-type-2611211522/` | Keep the ten aspects and the approved aim in their words. A change to an aspect is his |
+| The relational-companionship teachings of 2026-11-23 | came from | jgwill/Miadi#1090, the brief from Iggy at Guillaume's direction, Episode 257 `scratch/t8-interlocutrice-specs-upgrade-2611231838/` | Keep the frame, keep the two identity models open, depend on the wheel for the relationship (`11`) |
+| Iggy's agent-identity inquiry | came from | Iggy's document `agent-identity-inquiry-261123.md`, location not shared. Its substance is in jgwill/Miadi#1090 | When the inquiry decides a model, Q2, Q3, Q4, Q8 and Q12 are revisited from it |
 | The article « l'interlocutrice agentique » (Guillaume and Iggy) | came from | The file is Iggy's, location not shared (to confirm). Abstract kept in Episode 257 `scratch/t8-scout-episode-relations-2611211211/notes.md` | Keep its asymmetry and its anchors. When the article's definition changes, this spec follows it |
 | Iggy's practice | came from | Guillaume's side of the factory. Handle `miadi-tmux://mia@gaia:t7-iggy-handle-for-miadi-factory-261112` | Keep what it does today (`01-reverse-engineer.md` R1) |
 | The witness seat on Jerry's session | came from | `miadi-tmux://mia@gaia:t3-mino-2611211155`, chart `stc:east:1795280335134` on the chronicle wheel | Keep the window opened by the person's own handle and consent per finding |
@@ -27,6 +29,7 @@ It was written on 2026-11-21 from Guillaume's instruction that the work of « l'
 | Asking for attention by profile | we rely on | jgwill/Miadi `rispecs/attention-and-rulings/` (proposed, jgwill/Miadi#1067) | A return point with no door of its own is an ask in its shape. Earned delegation needs its ledger |
 | Factory fact subscriptions | we rely on | jgwill/Miadi `rispecs/events/01-factory-fact-subscriptions.spec.md` (proposed) | A person who subscribes to her notices does it in its record |
 | The chronicle wheel | we rely on | `MIADI_CHRONICLE_MW_URL`, ilex `ilex.tail3b11eb.ts.net:8040` | Charts, beats and her person node live there. Write only through the `chronicle-medicine-wheel` skill's rules |
+| The Medicine Wheel's people and ontology packages | we rely on | jgwill/medicine-wheel `src/community-identity`, `src/ontology-core` (suite 0.27.16 at `f3df996`) | The relationship between an agent and a human is recorded there, once the capability exists (`11` § 3, W1 to W6). She keeps no local substitute. The change starts with an issue in jgwill/medicine-wheel and reaches the factory through a published suite version, by the `medicine-wheel-upstream-delivery` skill |
 | `foundations/reciprocal-session-sharing-and-steering`, `foundations/delegation-and-adjustable-autonomy` | we rely on | jgwill/Miadi `foundations/` | The consent levels L1 read to L4 contribute, and earned autonomy, are read from there |
 | An implementation of the type (a package under her chosen name, her seat's plugin) | relies on us | not built | Build from this spec. A change here: tell the implementer by an issue in its repository |
 | Her row in the kit's `teams/teams.json`, once it exists | relies on us | jgwill/miadi-orchestration-kit | A change to her seat or name pattern: an issue in the kit |
@@ -53,6 +56,8 @@ It was written on 2026-11-21 from Guillaume's instruction that the work of « l'
 | The issue this specification is committed under (Q6) | Guillaume |
 | Her seat's team (Q7) | Guillaume. The kit records it |
 | Iggy's relation to her (Q8), and Iggy's own token (Q12) | Guillaume |
+| The identity model, A or B, for agents in the factory (`11` § 2) | Guillaume, with Iggy's inquiry |
+| The shape of the wheel's relationship record | the stewards of jgwill/medicine-wheel |
 | Who registers and routes on a screenwalk, her or T6 (Q9) | Guillaume |
 | Where consent records live (Q11) | Guillaume |
 | The article's text and its definition of the figure | Guillaume and Iggy |
@@ -65,3 +70,5 @@ It was written on 2026-11-21 from Guillaume's instruction that the work of « l'
 - 2026-11-21 · origin/main `525dcfe1` · Written with the folder's first spec. Every relative above was read at source except the article (relayed abstract only) and the chart (read through the scout seat's notes). None of the relatives names this folder back yet. The asks to do so go in the jgwill/Miadi issue for this specification (Q6) for the interpreter's README, the registry's header and `rispecs/attention-and-rulings/`, and in an issue in jgwill/miadi-orchestration-kit for `teams/teams.json`. None is opened: opening an issue waits for Guillaume's word. No change was made in any relative.
 - 2026-11-21 · same commit · After one independent review pass (13 findings): the threads she opens move from an episode's `threads.yaml` to her own index (asterion#20 TT3), a second summary source is named for sessions on another host (the witness's record), the consent record's shape is stated with its keeper, the work's community is defined, and the registry doors she would need are named as changes there first.
 - 2026-11-21 · same commit · A narrow re-check (second reader) found 3 findings partly resolved and 2 contradictions introduced by the revision (the `follow_thread` refusal against the `asking` watch, a raised level answered at the door). All five fixed. Open by nature: the article file's location, and naming back, which waits on issues.
+- 2026-11-23 · `cda1d441` · Committed and pushed under jgwill/Miadi#1090 as written on 2026-11-21.
+- 2026-11-23 · upgrade · The relational-companionship teachings of jgwill/Miadi#1090 applied (`11`). Two relatives added: the teachings and Iggy's identity inquiry (came from), the Medicine Wheel's people and ontology packages (we rely on). Read at source: the six registrations of 2026-11-23, the entry door (jgwill/Miadi#1084), the wheel at `f3df996`. Iggy's inquiry document was not read: its substance is the issue's. None of the relatives names this folder back yet, and no change was made in any of them.

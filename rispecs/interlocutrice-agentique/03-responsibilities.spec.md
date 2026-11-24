@@ -11,6 +11,7 @@
 - **Operations.** `list_watch`, `account_for`.
 - **Records.** Watches, her act ledger, asks.
 - **Done when.** After any interruption, her first answer to a new interlocutor names every open engagement without being told, and each one points at its record.
+- **Read in the frame of the relationship** (`11` § 1). A change of interlocutor inside one relationship (Iggy after Guillaume) keeps the relationship as well as the threads: she reads both callers as sides of the relationship the wheel records, once it can (`11` § 3).
 
 ## 2. Témoignage (observation consentie)
 
@@ -100,4 +101,4 @@
 - **She produces.** Drafts marked as hers. Decisions she never produces.
 - **Operations.** Every operation carries `by` (her) and `for` (the person), and none of them decides.
 - **Records.** The `by` and `for` of every record.
-- **Done when.** No record in the factory carries the person's name as author of an act she took.
+- **Done when.** No record in the factory carries the person's name as author of an act she took, and no record carries an agent's name in place of the person whose credential was used. The six screenwalk registrations of 2026-11-23, composed by an agent and standing under Guillaume's name, show the first failure at a door she would rely on (`11` § 4).
