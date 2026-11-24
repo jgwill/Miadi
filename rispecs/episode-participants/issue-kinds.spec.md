@@ -46,7 +46,7 @@ Run the tests in order. The first one that answers yes gives the kind. `KT` is a
 | KT3 | Does something fail to do what is written? Write three things: what was observed, what was expected, and where the expectation is written (a document, a tool's description, a specification, or the earlier behaviour). If the third cannot be written, the answer is no | K1, bug report |
 | KT4 | Is a document people read the only thing that changes? | K5, documentation |
 | KT5 | Would no participant, reader or operator notice a change in behaviour? | K4, task |
-| KT6 | Can the person or agent it is for already reach the outcome today? | yes: K2, improvement suggestion. no: K3, feature request |
+| KT6 | Can the person or agent it is for already reach the outcome today? When its parts answer differently, it is several issues: go to KT7 | yes: K2, improvement suggestion. no: K3, feature request |
 | KT7 | After KT6: does it need more than one issue, a decision someone holds, or a new family of records, routes or pages? | K7, specification proposal, with its parts filed as K1 to K5 |
 
 Rules that go with the tests:
@@ -400,7 +400,7 @@ Most issues here are written by agents with `gh issue create`, which starts from
 
 ## 7. The first test
 
-The issue that carries `SPEC.md` is the first issue classified this way. Its result, with what the test showed about the model, is in `STATUS.md`.
+miadisabelle/mightyeagle#34, the issue that carries `SPEC.md`, is the first issue classified this way. Its result is in `STATUS.md`. The test changed one thing here: KT6 now says where a request goes when its parts answer differently.
 
 ## 8. Decisions, held with a recommendation
 

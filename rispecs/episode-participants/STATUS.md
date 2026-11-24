@@ -36,4 +36,22 @@ See `01-current-reality.md`, section 11.
 
 ## Tracking
 
-The issue that carries this specification is named on the line added below when it is opened.
+miadisabelle/mightyeagle#34 carries this specification, the research packet and the decomposition. Opened on 2026-11-23, with the specification on `main` at `aaaa32ed`.
+
+## The first test of the issue kinds
+
+miadisabelle/mightyeagle#34 is the first issue classified with `issue-kinds.spec.md`.
+
+| what | result |
+|---|---|
+| Kind | specification proposal, K7, by KT7 |
+| First line of the body | `Kind: specification proposal (KT7)` |
+| Issue type | Feature, set by a second call on the issue after it was created |
+| Label | `enhancement`, the only existing label near it |
+
+What the test showed:
+
+1. **KT6 could not answer for a request with several parts.** The parts answered differently: two can be reached today, five cannot. The test was amended the same day: when the parts answer differently, the request is several issues and goes to KT7.
+2. **The fork's labels and types cannot say this kind.** `enhancement` and Feature are shared by K2, K3 and K7. Only the first line of the body tells them apart, which is what D8 is about.
+3. **The template's order held.** The decisions come first with who holds each, then the ten parts with their kinds. The body is 6,524 characters. Its length comes from the seven decision lines and the ten parts, and no section was added to the five.
+4. **One part is owed its own issue.** W1 is a bug report inside the proposal. Rule 5 files it apart, first. It is not filed, because this seat opens one issue only.

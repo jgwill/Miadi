@@ -17,7 +17,7 @@ The specification of how a person, and an agent of that person, takes part in an
 | The connector's ledger | we read | `/srv/miadi/connector/ledger.jsonl` on the connector's host | It only appends. A withdrawal is a new record |
 | The chronicle's address grammar and its resolver | we rely on | `rispecs/miadi-chronicle-dsl/`, `rispecs/episode-addressing/`, `packages/inquiry-weave/src/chronicle-dsl.ts` | The comparison of references uses their resolver. The written form the connector emits is decided with their keepers (D1) |
 | The audience rule (jgwill/Miadi#712) | we rely on | `lib/chronicle-audience.ts` | A community episode is never named to a visitor, in a comment either |
-| The arrival wall (jgwill/Miadi#690) | we extend | `app/page.tsx`, `app/api/wall/route.ts`, `lib/wall.ts`, `components/wall/` | Only a seat counts. No private text reaches a visitor |
+| The arrival wall, which follows the seat rule of jgwill/Miadi#690 | we extend | `app/page.tsx`, `app/api/wall/route.ts`, `lib/wall.ts`, `components/wall/` | Only a seat counts. No private text reaches a visitor |
 | The episode's page and its media | we extend | `app/chronicle/[episode]/`, `app/chronicle/components/EpisodeMedia.tsx` | Interface changes start from `skills/miadi-ui-signature` and pass the UI gate |
 | The episode's main circle (jgwill/Miadi#867) | walks beside | `app/api/chronicle/episodes/[ref]/circle/`, the chronicle wheel | A comment enters a circle only as a turn made by a seated person |
 | `rispecs/research-participant/` (jgwill/Miadi#976) | walks beside | this repository | The seat and its grant are how an agent comments in its own name. We do not specify them again |
@@ -29,6 +29,7 @@ The specification of how a person, and an agent of that person, takes part in an
 | `miadi-foundation:issue-kinds-and-report-models` | we rely on | `foundations/issue-kinds-and-report-models/` | The kinds K1 to K8 keep their codes. A change to the model starts in the packet |
 | `structural-issue-authoring` | we rely on, and we propose one step to | jgwill/etc-claude-code, `skills/structural-issue-authoring/` | The five sections stay. A change to that skill is made there |
 | `packages/inquiry-weave` | walks beside | this repository | Its actions issue asks for a type. Section 3 of `issue-kinds.spec.md` answers it |
+| miadisabelle/mightyeagle#34 | carries us | GitHub | It names the specification, the packet and the decomposition, and lists the decisions and the parts |
 | Issues of miadisabelle/mightyeagle | relies on us | GitHub | The templates are proposals until Guillaume installs them |
 | jgwill/Miadi, the upstream | relies on us | GitHub | The specification reaches it through the fork's `main`. Its labels `inquiry`, `specs` and `security` are the names D8 proposes |
 | The factory mail seat (session c06e9b53) | opened this work | tmux `f1-t6-mailing-and-prep-atelier-jerry-2611131123` | It reads `DONE-261123.md`, checks the claims, and writes to Guillaume |
