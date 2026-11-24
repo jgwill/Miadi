@@ -58,22 +58,18 @@ export default async function ReviewManagePage({
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-        <header className="flex flex-col gap-3 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-primary">
-              Private portal
-            </p>
-            <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-              Review manager
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              View, edit, version, and remove stored reviews.
-            </p>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-3 md:px-8 md:py-6">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-border pb-3">
+          <div className="flex flex-wrap items-center gap-x-2">
+            <h1 className="font-serif text-2xl font-semibold tracking-tight">Reviews</h1>
+            <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+              {reviews.length === 100 ? "100+" : reviews.length}<span className="sr-only"> stored reviews</span>
+            </span>
           </div>
-          <p className="font-mono text-sm text-muted-foreground">
-            {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
-          </p>
+          <ReviewManagerCreate />
+          {reviews.length > 0 && <div className="col-span-full">
+            <ReviewManagerSearch query={searchTerm} resultCount={listItems.length} />
+          </div>}
         </header>
 
         <ReviewSaveToast
@@ -84,11 +80,8 @@ export default async function ReviewManagePage({
           error={query.error}
         />
 
-        <ReviewManagerCreate />
-
         {reviews.length > 0 ? (
           <div className="flex flex-col gap-6">
-            <ReviewManagerSearch query={searchTerm} resultCount={listItems.length} />
             <div className={`flex gap-6 lg:flex-row ${searchTerm && !query.selected ? "flex-col" : "flex-col-reverse"}`}>
             <aside className="flex w-full shrink-0 flex-col gap-2 lg:w-72">
               <h2 className="sr-only">

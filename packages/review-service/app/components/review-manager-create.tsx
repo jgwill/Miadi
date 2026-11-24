@@ -31,7 +31,7 @@ export function ReviewManagerCreate() {
         type="button"
         variant="outline"
         onClick={() => setOpen(true)}
-        className="self-start"
+        className="h-11 justify-self-end"
       >
         <Plus data-icon="inline-start" />
         New review
@@ -42,7 +42,7 @@ export function ReviewManagerCreate() {
   return (
     <form
       action={createReview}
-      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 md:p-6"
+      className="col-span-full flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-4 md:p-6"
     >
       <div className="flex items-center justify-between">
         <h2 className="font-serif text-lg font-semibold">New review</h2>
@@ -50,7 +50,7 @@ export function ReviewManagerCreate() {
           type="button"
           onClick={() => setOpen(false)}
           aria-label="Cancel new review"
-          className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="size-5" aria-hidden="true" />
         </button>
