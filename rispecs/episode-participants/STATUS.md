@@ -4,7 +4,28 @@ Asked by Guillaume (William) on 2026-11-23, by email to the factory and then by 
 
 ## What is built
 
-No connector or app code. The specification is proposed.
+The specification is proposed. Its first implementation is built by jgwill/Miadi#1093 (2026-11-24), in `@miadi/connector` 0.1.41 and the app:
+
+| what | where | covers |
+|---|---|---|
+| References compared by the episode they name, in every read. The ledger is not rewritten | `packages/connector/src/refs.ts`, used by `touching`, `get_context`, `get_evidence`, `list_records`, `handoff_status` and `get_evaluations` | W1, C1 |
+| The read model for comments, shared by the connector and the app | `packages/connector/src/comments.ts` (`@miadi/connector/comments`), `lib/episode-comments.ts` | part of W2, W4, P1 |
+| `list_episode_comments` and `comment_on_episode` (`episode`, `text`, `media`, `at_seconds`, `until_seconds`, `claim_category`, `intention`, `role`, `idempotency_key`) | `packages/connector/src/tools.ts` | T3, T4 without `audience`, `in_reply_to`, `said_by` and `dry_run` |
+| `GET /api/chronicle/episodes/{ref}/comments?media=&from=&to=&limit=` | `app/api/chronicle/episodes/[ref]/comments/` | P1's route |
+| The Comments card on the episode's page, with a player that opens at a comment's position | `app/chronicle/components/EpisodeComments.tsx` | W6, P3 in part |
+| A comment by a person seated in the episode's Root Circle is also a turn in its main ceremony | `sayInRootCircle` in `packages/connector/src/tools.ts` | D12, and W7 through the circle's turns |
+| The Root Circle card on the episode's page: who sits there | `app/chronicle/components/EpisodeMembers.tsx` | the vocabulary's "Member of an episode" |
+
+Choices that implementation made, each in one place:
+
+- **A comment is an observation with an anchor, or one the Space published with `append_observation`** (key `banque-episodes-…`). The other observations that cite an episode are reports and are not shown as comments (`isComment`).
+- **The Space's own sentence is read.** For a Space record, the media file and the position come from the fixed sentence in `intention`, and the answer says so (`anchor.stated_in: "intention"`). Section 2 of `SPEC.md` says a read never guesses a position from a comment's text. This reads one known writer's sentence and nothing from `body.text` (`anchorOf`). A record that does not match is a comment on the whole episode.
+- **Comments are read by signed-in people who may open the episode**, which is D2's recommendation. A visitor reads none.
+- **`comment_on_episode` writes the address the connector already emits**, `miadi-chronicle://<n>` without zeros. D1 is not decided by it: `append_observation` still writes what the caller gives.
+
+Measured on a copy of the ledger of 2026-11-24: Episode 44 answers 25 records under `miadi-chronicle://44` and `miadi-chronicle://044` (20 and 5 before), and `miadi-chronicle://092` finds the comment on Episode 92.
+
+Not exercised on the live wheel: the turn of a seated commenter. It is tested against the two doors it calls, as the connector's tests play them, and making one live writes a turn into a real circle.
 
 Installed on 2026-11-23, on Guillaume's word: the eight issue templates of `issue-kinds.spec.md`, in jgwill/Miadi `.github/ISSUE_TEMPLATE/` (`37cf3b78`). They are not in miadisabelle/mightyeagle until the fork absorbs upstream `main`.
 
@@ -32,7 +53,7 @@ Installed on 2026-11-23, on Guillaume's word: the eight issue templates of `issu
 
 ## The implementation that is prepared
 
-The factory mail seat prepared a mission on Guillaume's words of 2026-11-23: the chronicle, `_staging_for_new_episodes/mail-presence-261120/missions/episode-comments-261124/`. It is a Code Mode session on Fable 5.2 in `/a/ws/jgwill/Miadi/episode-comments-261124`, branch `feat/episode-comments-261124`. It was not launched on 2026-11-23 at 20:30 EST.
+The factory mail seat prepared a mission on Guillaume's words of 2026-11-23: the chronicle, `_staging_for_new_episodes/mail-presence-261120/missions/episode-comments-261124/`. It is a Code Mode session on Fable 5.2 in `/a/ws/jgwill/Miadi/episode-comments-261124`, branch `feat/episode-comments-261124`. It was launched on 2026-11-23 at 20:46 EST, and its issue is jgwill/Miadi#1093.
 
 | mission step | covers |
 |---|---|
@@ -43,12 +64,12 @@ The factory mail seat prepared a mission on Guillaume's words of 2026-11-23: the
 | S4, connector tools aligned with the Space | T3, T4, part of W5 |
 | S5, the members of an episode on its page | the vocabulary of `SPEC.md`, "Member of an episode" |
 
-Not covered by the mission: W3, W8 (the list of episodes and the media grant), W9, W10, the dry run and the withdrawal of W5, and the fifth kind of wall item for a comment by someone who has no seat.
+Not covered by the mission: W3, W8 (the list of episodes and the media grant), W9, W10, the dry run and the withdrawal of W5, and the fifth kind of wall item for a comment by someone who has no seat. Also left by its implementation: the `audience`, `in_reply_to` and `said_by` fields (D2, D6), C2 and C3 for `append_observation`, the marks on the player and the page opening at a moment from its address (P3 in part, P6).
 
 ## What is not yet
 
 - Guillaume's reading of the specification, and D1 to D12.
-- Every work item W1 to W10.
+- W3, W5, W8, W9 and W10, and what the implementation left of W2, W6 and W7 (see "The implementation that is prepared").
 - `node packages/foundations/scripts/release.mjs`, so `@miadi/foundations` carries the packet.
 - The templates in miadisabelle/mightyeagle, and the labels of D8.
 - The step proposed to `structural-issue-authoring`, in jgwill/etc-claude-code.

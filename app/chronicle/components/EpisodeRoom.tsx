@@ -26,6 +26,8 @@ import { EpisodeRispecs } from "./EpisodeRispecs"
 import { EpisodeCapabilities } from "./EpisodeCapabilities"
 import { EpisodeSessions } from "./EpisodeSessions"
 import { EpisodeMissions } from "./EpisodeMissions"
+import { EpisodeComments } from "./EpisodeComments"
+import { EpisodeMembers } from "./EpisodeMembers"
 import { Card } from "./Card"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
@@ -405,6 +407,12 @@ export function EpisodeRoomView({
               </div>
             </Card>
           )}
+
+          {/* What people published on this episode through the connector, each at its moment of a
+              media file, for a signed-in reader; and who sits in the episode's Root Circle, for a
+              reader the circle answers to. Both show nothing otherwise. jgwill/Miadi#1093. */}
+          <EpisodeComments episode={room.name} />
+          <EpisodeMembers episode={room.name} />
 
           {/* lineage */}
           <Card title="Lineage">
