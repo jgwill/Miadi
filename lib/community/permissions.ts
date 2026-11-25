@@ -58,6 +58,14 @@ export const FOUNDATIONS_READ_PERMISSION = "chronicle_foundations_read";
 /** Answer an episode's Attention items; the door is app/api/chronicle/attention. */
 export const ADDRESS_ATTENTION_PERMISSION = "address_episode_attention";
 
+/**
+ * Define an agent one made, with its relations in one's own words; the door is
+ * app/api/identity/agents (Episode 580, phase 2). Saying a relation again and
+ * generating a token need no permission: they follow from the relation itself
+ * (lib/agent-kinship.ts).
+ */
+export const DEFINE_AGENTS_PERMISSION = "define_agents";
+
 /** The permission for one kind an episode holds: `episode_hold_review`, `episode_hold_prompt`, … */
 export function holdingPermission(kind: EpisodeHoldingKind): string {
   return `episode_hold_${kind}`;
@@ -130,6 +138,7 @@ export const PERMISSION_CATALOG: readonly PermissionEntry[] = [
   ...EPISODE_HOLDING_ENTRIES,
   { id: FOUNDATIONS_READ_PERMISSION, source: "miadi", label: "Read Chronicle foundations", description: "Read the whole text of an episode's foundation documents (foundations/<topic>/*.md) with their own token, in Miadi or from ChatGPT through the Miadi connector, in episodes they can see. Nothing else: no other API route or file, no editing, publishing or managing what episodes hold. Admins hold it through their role." },
   { id: ADDRESS_ATTENTION_PERMISSION, source: "miadi", label: "Address Episode Attention", description: "Answer the questions an episode raises in its Attention panel, in the episode's room or on the chronicle board. The answer moves the item from open to answered in the episode and on the wheel. Reading Attention needs no permission." },
+  { id: DEFINE_AGENTS_PERMISSION, source: "miadi", label: "Define agents", description: "On /me/agents, define an agent this person made: its name, and in their own words where it comes from, who answers for it and whom it serves, with which of their circles it sees. The agent holds the role Participant. Saying a relation again, and generating a token for an agent they answer for, need no permission: they follow from the relation the wheel holds. Admins hold it through their role." },
   { id: "create_beats", source: "community", label: "Speak in circles", description: "Speak turns and write diary entries in a ceremony they are seated in." },
   { id: "join_circles", source: "community", label: "Join circles", description: "Join a circle they are invited to." },
   { id: "witness", source: "community", label: "Witness turns", description: "Witness another participant's turn." },

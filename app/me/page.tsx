@@ -12,10 +12,11 @@ import { Separator } from "@/components/ui/separator";
 import { ErrorNote, Loading, PageShell } from "@/components/community/page-shell";
 import { TokenDialog } from "@/components/community/token-dialog";
 import { OutputLanguageSelect } from "@/components/community/output-language-select";
-import { api, can, whoAmI, type Me, type Token } from "@/lib/community/client";
+import { agentAnchor, AgentRelationLines, SeatState, seesLabel } from "@/components/community/agents";
+import { api, can, whoAmI, type Me, type PersonAgent, type Token } from "@/lib/community/client";
 import { isPlaceToReturnTo, registerHref, returnPathFrom } from "@/lib/community/return-path";
 import { OutsideLink, useOnWritingHost, useRestrictedPlace } from "@/components/writing-host";
-import { ArrowLeft, CircleCheck, Compass, LoaderCircle, LogIn, LogOut, PenLine, Share2, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Bot, CircleCheck, Compass, LoaderCircle, LogIn, LogOut, PenLine, Share2, ShieldCheck, UserPlus } from "lucide-react";
 import { mountedPath } from "@/lib/public-mount";
 
 export default function MePage() {
@@ -33,6 +34,8 @@ export default function MePage() {
   const [next, setNext] = useState<string | null>(null);
   // How many reports other people shared with this person or their circles (jgwill/Miadi#1005); null until read.
   const [shared, setShared] = useState<number | null>(null);
+  // The agents related to this person, and whether they may define one (Episode 580, phase 2); null until read.
+  const [agents, setAgents] = useState<{ agents: PersonAgent[]; can: { define: boolean } } | null>(null);
 
   useEffect(() => { setNext(returnPathFrom(window.location.search)); }, []);
 
@@ -44,6 +47,7 @@ export default function MePage() {
       const t = await api<{ tokens: Token[] }>("/api/identity/tokens");
       if (t.ok) setTokens(t.data.tokens);
       void api<{ count: number }>("/api/research/shared").then((s) => setShared(s.ok ? s.data.count : null));
+      void api<{ agents: PersonAgent[]; can: { define: boolean } }>("/api/identity/agents").then((a) => setAgents(a.ok ? a.data : null));
     }
     setMe(r.data);
     setProfile({ name: r.data.person.name, email: r.data.person.email ?? "", github_handle: r.data.person.github_handle ?? "", output_language: r.data.person.output_language ?? "" });
@@ -199,6 +203,47 @@ export default function MePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* An agent reads who it is to its persons, in the words they said. */}
+      {m.relations && (
+        <Card>
+          <CardHeader><CardTitle>Your relations</CardTitle><CardDescription>Whom you come from, who answers for you and whom you serve, as the wheel holds it.</CardDescription></CardHeader>
+          <CardContent><AgentRelationLines relations={m.relations} voice="agent" /></CardContent>
+        </Card>
+      )}
+
+      {/* A person's agents live on their own page; this card names them and leads there. Shown when there is something to see or to do. */}
+      {!m.system && !onWritingHost && agents && (agents.agents.length > 0 || agents.can.define) && (
+        <Card>
+          <CardHeader><CardTitle>Agents</CardTitle><CardDescription>The agents you gave rise to, answer for, or are served by.</CardDescription></CardHeader>
+          <CardContent className="space-y-3">
+            {agents.agents.length === 0 ? (
+              <>
+                <p className="text-sm text-muted-foreground">No agent is related to you on the wheel yet.</p>
+                <Button asChild variant="outline" size="sm"><Link href="/me/agents#define" className="miadi-press"><Bot aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} />Define an agent<ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ flex: "0 0 auto" }} /></Link></Button>
+              </>
+            ) : (
+              <ul className="space-y-2 text-sm">
+                {/* Each row leads to the agent's words, relations and tokens on /me/agents. */}
+                {agents.agents.map((a) => (
+                  <li key={a.id}>
+                    <Link href={`/me/agents#${agentAnchor(a.id)}`} className="miadi-press flex min-h-10 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[10px] border bg-muted/40 px-2.5 py-1" aria-label={`${a.name}: its words, relations and tokens`} title={`${a.name}: its words, relations and tokens`}>
+                      <SeatState status={a.status} />
+                      <span className="min-w-0 flex-1 truncate font-medium underline underline-offset-4 sm:flex-none">{a.name}</span>
+                      <span className="miadi-facts order-last min-w-0 basis-full pb-1 font-mono text-xs text-muted-foreground sm:order-none sm:flex-1 sm:basis-0 sm:pb-0">
+                        {a.gave_rise_to && <span>comes from you</span>}
+                        {a.answers_for && <span>you answer for it</span>}
+                        {a.served_by && <span>serves you, {seesLabel(a.served_by.sees_circles, "your")}</span>}
+                      </span>
+                      <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {!m.system && (
         <Card>

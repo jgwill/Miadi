@@ -4,6 +4,7 @@ import { circleFromNode, membersOf, personFromNode } from "@medicine-wheel/commu
 import { handoffsFor } from "@/lib/agent-handoff";
 import { may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { ceremonyReader } from "@/lib/ceremony-access";
+import { circleFor, readsAgentReaders } from "@/lib/agent-kinship";
 import { foldReactions, splitResponses } from "@/lib/turn-response";
 import { roomEpisodeSummary } from "@/lib/room-episode";
 import { wheel } from "@/lib/wheel";
@@ -33,10 +34,14 @@ export async function GET(request: Request, context: RouteContext) {
     }
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
     const cid = ceremony.id;
-    const canRead = ceremonyReader(gate.identity);
+    // An agent that sees the circle through a person it serves reads the ceremony; it speaks only from its own seat (`can` below).
+    const canRead = ceremonyReader(gate.identity, { agentView: true });
     if (!(await canRead(ceremony))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
+    // Whether this reader is here by the rule every other door applies, or only through the agent's view.
+    // A door that does not take the view (asking the memory) would refuse the second, so `can` does not offer it.
+    const readsWithoutTheView = await ceremonyReader(gate.identity)(ceremony);
     const [beats, diary, closings, edges, circleRecords] = await Promise.all([
       wheel().beats.list({ ceremony: cid, limit: "all" }),
       wheel().diary.list({ ceremony_id: cid, limit: "all" }),
@@ -96,7 +101,7 @@ export async function GET(request: Request, context: RouteContext) {
         episode: bound ? { ...bound, ...(episodeSummary ? { summary: episodeSummary } : {}) } : null,
         siblings,
         subject,
-        circle: circle ? { ...circle, members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
+        circle: circle ? { ...circleFor(circle, !!who && readsAgentReaders(who, circle, memberships)), members: memberships.map((m) => ({ ...m, name: names[m.person_id] ?? m.person_id })) } : null,
         // `facilitator_witnessed`: a facilitator of the circle witnessed this turn. For a Page post turn that is the approval of that exact version (jgwill/Miadi#642).
         turns: turns.map((t) => ({ ...t, speaker_name: t.speaker ? (names[t.speaker] ?? t.speaker) : undefined, witness_names: (t.witnesses ?? []).map((w) => names[w] ?? w), facilitator_witnessed: (t.witnesses ?? []).some((w) => seats.has(w)), responses: (responses[t.id] ?? []).map((r) => ({ ...r, speaker_name: r.speaker ? (names[r.speaker] ?? r.speaker) : undefined })), reactions: foldReactions(reactions[t.id] ?? []).map((r) => ({ reaction: r.reaction, people: r.people.map((pid) => ({ id: pid, name: names[pid] ?? pid })) })) })),
         diary: diary.items,
@@ -117,8 +122,8 @@ export async function GET(request: Request, context: RouteContext) {
           respond: (isMember || isFacilitator) && speaks,
           diary: (isMember || isFacilitator) && speaks,
           close: isFacilitator && facilitates && closings.items.length === 0,
-          // Reading the ceremony already passed its read rule above; the memory route checks both again.
-          ask: asks,
+          // The memory route checks the read rule again, without the agent's view: a reader here only through it is not offered the question.
+          ask: asks && readsWithoutTheView,
         },
       },
       { headers: { "cache-control": "no-store" } },

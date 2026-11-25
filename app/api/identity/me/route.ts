@@ -4,6 +4,7 @@ import { profileLanguageOf } from "@/lib/memory-language";
 import { audit, cookieToken, effectivePermissions, personByEmail, personByGithubHandle, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 import { tierOfIdentity } from "@/lib/api-access";
+import { agentRelationsNow, isAgentPerson, type AgentRelations } from "@/lib/agent-kinship";
 
 export const runtime = "nodejs";
 
@@ -35,6 +36,23 @@ export async function GET(request: Request) {
         return { ...m, name: circle?.name ?? m.circle_id, intention: circle?.intention ?? "" };
       }),
     );
+    // An agent also reads its relations: whom it comes from, who answers for it, whom it serves and
+    // the circles it sees through them, in the words that were said (Episode 580, phase 2). As for
+    // circles, a wheel that cannot be reached leaves them out and says so.
+    let relationsUnavailable = false;
+    const relations: AgentRelations | undefined =
+      !system && isAgentPerson(person)
+        ? await wheel().kinship.of(person.id).then(
+            (reading) => (reading ? agentRelationsNow(reading) : undefined),
+            (err: unknown) => {
+              if (err instanceof MedicineWheelClientError && err.status >= 500) {
+                relationsUnavailable = true;
+                return undefined;
+              }
+              throw err;
+            },
+          )
+        : undefined;
     const res = NextResponse.json(
       {
         person,
@@ -49,6 +67,8 @@ export async function GET(request: Request) {
         ...(system ? { system } : {}),
         circles,
         ...(circlesUnavailable ? { circles_unavailable: true } : {}),
+        ...(relations ? { relations } : {}),
+        ...(relationsUnavailable ? { relations_unavailable: true } : {}),
       },
       { headers: { "cache-control": "no-store" } },
     );
