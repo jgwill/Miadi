@@ -223,7 +223,7 @@ to you."). D21 to D32 were taken while building and are open to review.
 | D26 | `me` carries `relations` for an agent's seat only: an agent node, or a human node holding an AI role. | this specification |
 | D27 | Refusing a circle's agent readers is for whoever manages the circle. Allowing, and clearing the answer, is for the facilitator the circle names or an admin. The list is read by members. | this specification, from the wheel's D13 |
 | D28 | The agent's view is an option of the one read rule, asked for by four doors that only read. | this specification, from FM4 and FM5 |
-| D29 | A page beside `/me`, and a card on `/me` that leads to it. | this specification, from D19: `/me` already holds four cards |
+| D29 | A page beside `/me`, and a card on `/me` that leads to it. | this specification, from D19: a signed-in person's `/me` already holds three cards (Profile, Circles, My tokens), and these forms would double its length |
 | D30 | The audit log records these acts under its existing action names, with what happened in the metadata. | this specification |
 | D31 | The forms offer humans as the person a relation names. The doors follow the wheel, which refuses no agent there. | this specification |
 | D32 | Which agents speak with each other is not said through the factory yet. | this specification, from the brief's "no message delivery" |
