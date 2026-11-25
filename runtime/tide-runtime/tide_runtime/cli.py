@@ -3325,7 +3325,7 @@ def studio_cmd(cwd: str) -> None:
         from tide_runtime.tui.app import TideStudio
     except ImportError:
         click.echo(
-            "Studio requires the [studio] extra: pip install ironsilk[studio]",
+            "tide studio needs the Textual library, which the miadi-tide package does not carry.",
             err=True,
         )
         raise SystemExit(1)
