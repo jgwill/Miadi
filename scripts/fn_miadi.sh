@@ -250,46 +250,78 @@ export MIADI_TEAM_LAUNCH="${MIADI_TEAM_LAUNCH:-miadia2}"
 # What a person may choose from in the browser's N and the cockpit's New session, after that one.
 export MIADI_TEAM_LAUNCHES="${MIADI_TEAM_LAUNCHES:-claudeyolochronicle,claude}"
 
-# The wrappers' help: what they do, then every team in a line or two (mct list).
+# The model a Code Mode seat starts on when nobody chooses (Enter at the question, or no terminal),
+# and the models the question lists. Any id or alias Claude Code's --model takes (opus, sonnet) works.
+export MIADI_CODE_MODE_MODEL="${MIADI_CODE_MODE_MODEL:-claude-fable-5-2}"
+export MIADI_CODE_MODE_MODELS="${MIADI_CODE_MODE_MODELS:-claude-fable-5-2,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5}"
+
+# The wrappers' help: what they do, the Code Mode wrappers, then every team in a line or two (mct list).
 _mct_wrapper_help() {  # <usage> <what it does>
 	printf 'usage: %s\n\n%s\n\nEvery option of `mct new` works here too: mct --help.\n\n' "$1" "$2"
+	printf '%s\n' \
+		'Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1, without Remote Control, jgwill/Miadi#1081):' \
+		'  mctgocm    = mctgocodemode    [-a] [--model <id>] <team> <session> ["primer"]  a Code Mode seat, detached (mctgo --code)' \
+		'  mctshcm    = mctshcodemode    [-d] [--model <id>] <team> <session>             a shell in Code Mode on the model: start claude yourself' \
+		'  mctdraftcm = mctdraftcodemode [--model <id>]                                   a draft line that starts a Code Mode seat (mctdraft --code)' \
+		"Without --model, a terminal asks for the model (Enter: $MIADI_CODE_MODE_MODEL, MIADI_CODE_MODE_MODEL)," \
+		"from ${MIADI_CODE_MODE_MODELS//,/, } (MIADI_CODE_MODE_MODELS) or any id or alias; an agent or a script is not asked." \
+		''
 	mct list
 }
 
-# The model a Code Mode seat starts on when the line names none (mctgo --code, mctcode).
-export MIADI_CODE_MODE_MODEL="${MIADI_CODE_MODE_MODEL:-claude-fable-5-2}"
+# _mct_pick_model — the model a Code Mode seat starts on, on stdout. At a terminal it asks: Enter, or
+# no answer in 20 seconds (tide running a judged draft), keeps $MIADI_CODE_MODE_MODEL; a number picks
+# from $MIADI_CODE_MODE_MODELS; any other word is the id or alias itself. Without a terminal, the default.
+_mct_pick_model() {
+	local default="${MIADI_CODE_MODE_MODEL:-claude-fable-5-2}" answer m i=1
+	local -a models=()
+	IFS=, read -r -a models <<< "${MIADI_CODE_MODE_MODELS:-$default}"
+	if [ ! -t 0 ] || [ ! -t 2 ]; then printf '%s\n' "$default"; return 0; fi
+	printf 'Model for the Code Mode seat:\n' >&2
+	for m in "${models[@]}"; do printf '  %d) %s\n' "$i" "$m" >&2; i=$((i + 1)); done
+	read -r -t 20 -p "Number, model id or alias [$default]: " answer || printf '\n' >&2
+	answer="${answer//[[:space:]]/}"
+	if [ -z "$answer" ]; then answer="$default"
+	elif [[ $answer =~ ^[0-9]+$ ]]; then
+		if (( answer < 1 || answer > ${#models[@]} )); then printf 'No model %s in the list.\n' "$answer" >&2; return 2; fi
+		answer="${models[answer - 1]}"
+	fi
+	printf '%s\n' "$answer"
+}
 
-# mctgo [-a] [--code] [--fable] [--mission <prompt>.v<N> --authorized-by <who>] <team> <session> ["primer prompt"]
+# _mct_has_model <words> — whether the words name --model.
+_mct_has_model() { local word; for word in "$@"; do [ "$word" = --model ] && return 0; done; return 1; }
+
+# mctgo [-a] [--code] [--fable] [--model <id>] [--mission <prompt>.v<N> --authorized-by <who>] <team> <session> ["primer prompt"]
 # For the road: a tmux session on the team with Claude in it, named after the session and open
 # to Remote Control so the Claude app on the phone can take it, the primer pasted once Claude is
 # ready, or a prepared miadi-run mission. It stays detached; -a attaches.
 #   mctgo T1 t1-tide-url-return-261021 "Read app/tide/AGENTS.md, then wait for me."
 #   mctgo -a --mission miadiRun-2610211800-t1-x.v2 --authorized-by Guillaume T1 t1-x-261021
 # --code starts the seat in Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1), which runs without
-# Remote Control (jgwill/Miadi#1081), on $MIADI_CODE_MODE_MODEL unless the line gives --model.
-# --fable is --model claude-fable-5-2. Both take no value, so tide still reads the team and the
-# session from a draft's first words (a value option it does not know would be read as the team).
-#   mctgo --code T8 t8-pde-ceremony-2611231700 "Read rispecs/pde-ceremony-in-circle/SPEC.md, then wait for me."
+# Remote Control (jgwill/Miadi#1081), on the model --model names, else the one a terminal is asked
+# for (_mct_pick_model). --fable is --model claude-fable-5-2. Both take no value, so tide still
+# reads the team and the session from a draft's first words.
+#   mctgo --code --model claude-opus-5-5 T8 t8-pde-ceremony-2611231700 "Read rispecs/pde/07-pde-ceremony-in-circle.rispec.md, then wait for me."
 mctgo() {
-	local usage='mctgo [-a] [--code] [--fable] [--mission <prompt>.v<N> --authorized-by <who>] <team> <session> ["primer prompt"]'
-	local what='A tmux session on the team with Claude in it ($MIADI_TEAM_LAUNCH), named after the session and open to Remote Control, so the Claude app on a phone can take it. A primer is pasted once Claude is ready; a mission miadi-run prepared starts it instead, and miadi-run given records the seat. It stays detached; -a attaches. --code starts it in Code Mode, without Remote Control, on $MIADI_CODE_MODE_MODEL (claude-fable-5-2) unless --model names another. --fable starts it on claude-fable-5-2.'
+	local usage='mctgo [-a] [--code] [--fable] [--model <id>] [--mission <prompt>.v<N> --authorized-by <who>] <team> <session> ["primer prompt"]'
+	local what='A tmux session on the team with Claude in it ($MIADI_TEAM_LAUNCH), named after the session and open to Remote Control, so the Claude app on a phone can take it. A primer is pasted once Claude is ready; a mission miadi-run prepared starts it instead, and miadi-run given records the seat. It stays detached; -a attaches. --model <id> starts it on that model. --code starts it in Code Mode, without Remote Control, on --model, else the model a terminal is asked for. --fable is --model claude-fable-5-2.'
 	case "${1:-}" in
 		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
 		"") _mct_wrapper_help "$usage" "$what" >&2; return 2 ;;
 	esac
-	local code=0 fable=0 has_model=0 word
+	local code=0 fable=0 word model
 	local -a rest=()
 	for word in "$@"; do
 		case "$word" in
 			--code) code=1 ;;
 			--fable) fable=1 ;;
-			--model) has_model=1; rest+=("$word") ;;
 			*) rest+=("$word") ;;
 		esac
 	done
-	if (( ! has_model )); then
+	if ! _mct_has_model "${rest[@]}"; then
 		if (( fable )); then rest=(--model claude-fable-5-2 "${rest[@]}")
-		elif (( code )); then rest=(--model "${MIADI_CODE_MODE_MODEL:-claude-fable-5-2}" "${rest[@]}")
+		elif (( code )); then model=$(_mct_pick_model) || return; rest=(--model "$model" "${rest[@]}")
 		fi
 	fi
 	if (( code )); then
@@ -299,23 +331,25 @@ mctgo() {
 	fi
 }
 
-# mctcode [-a] [--model <id>] <team> <session> ["primer prompt"] — mctgo --code, for an agent or a
-# script: one word starts a Code Mode seat on the team, on $MIADI_CODE_MODE_MODEL.
-#   mctcode T8 t8-rise-system-binding-2611231700 --prompt-file ~/workspace/.pde/<folder>/EXECUTOR-PROMPT.md
-mctcode() {
-	local usage='mctcode [-a] [--model <id>] <team> <session> ["primer prompt"]'
-	local what='mctgo --code: a tmux session on the team with Claude in Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1), without Remote Control, on $MIADI_CODE_MODE_MODEL (claude-fable-5-2) unless --model names another. It stays detached; -a attaches. Every other mctgo option works: a primer, --prompt-file, --mission.'
+# mctgocodemode [-a] [--model <id>] <team> <session> ["primer prompt"] — mctgo --code: a Code Mode
+# seat on the team, detached. Aliases mctgocm and mctcode.
+#   mctgocm T8 t8-rise-system-binding-2611231700 --prompt-file ~/workspace/.pde/<folder>/EXECUTOR-PROMPT.md
+mctgocodemode() {
+	local usage='mctgocodemode [-a] [--model <id>] <team> <session> ["primer prompt"]   (mctgocm, mctcode)'
+	local what='mctgo --code: a tmux session on the team with Claude in Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1), without Remote Control, on the model --model names, else the one a terminal is asked for. It stays detached; -a attaches. Every other mctgo option works: a primer, --prompt-file, --mission, --cwd.'
 	case "${1:-}" in
 		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
 		"") _mct_wrapper_help "$usage" "$what" >&2; return 2 ;;
 	esac
 	mctgo --code "$@"
 }
+alias mctgocm=mctgocodemode
+alias mctcode=mctgocodemode
 
 # mctsh [-d] <team> <session> — a shell alone on the team, attached: start the agent yourself.
 mctsh() {
 	local usage='mctsh [-d] <team> <session>'
-	local what='A tmux session on the team with a shell alone, attached (-d stays here). The team is declared on the session, so an agent you start in it is on that team.'
+	local what='A tmux session on the team with a shell alone, attached (-d stays here). The team is declared on the session, so an agent you start in it is on that team. mctshcodemode (mctshcm) is the same shell in Code Mode on a model.'
 	case "${1:-}" in
 		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
 		"") _mct_wrapper_help "$usage" "$what" >&2; return 2 ;;
@@ -323,28 +357,65 @@ mctsh() {
 	mct new --no-launch "$@"
 }
 
-# mctdraft — a session of its own to draft a mctgo line in: mctgo-<yyMMddHHmm>, attached, with
-# `mctgo T` typed at its prompt and `-<yyMMddHHmm>` after the cursor, no Enter: write the team, a
-# space, the session's name, and the minute is already its end (D9). The session gets its agent's
-# id now, MIADI_DRAFT_SESSION_ID, which mct new passes as --session-id (D7). tide keeps the unsent
-# line, parks and versions it, and types it back after a reboot (tide drafts list). Episode 548.
-# mctdraft --code types `mctgo --code T` instead, so the line it drafts starts a Code Mode seat.
-mctdraft() {
-	local usage='mctdraft [--code]'
-	local what='A tmux session of its own to draft a mctgo line in, mctgo-<yyMMddHHmm>, with `mctgo T` typed at its prompt and `-<yyMMddHHmm>` after the cursor, no Enter, attached. Write the team (8), a space and the name (t8-topic): mctgo T8 t8-topic-<yyMMddHHmm>. The session id of the agent it starts is chosen now (MIADI_DRAFT_SESSION_ID, given to claude --session-id by mct new). tide keeps the unsent line across a reboot (tide drafts list). A second call in the same minute returns to that session. --code types `mctgo --code T`: the seat starts in Code Mode on $MIADI_CODE_MODE_MODEL (mctcodedraft is the same).'
-	local prefill='mctgo T'
+# mctshcodemode [-d] [--model <id>] <team> <session> — mctsh in Code Mode: the shell has
+# CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 and ANTHROPIC_MODEL=<model> exported (mct 0.28.0), so the
+# claude started in it runs in Code Mode on that model. Alias mctshcm.
+mctshcodemode() {
+	local usage='mctshcodemode [-d] [--model <id>] <team> <session>   (mctshcm)'
+	local what='mctsh in Code Mode: a tmux session on the team with a shell alone, attached (-d stays here), with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 and ANTHROPIC_MODEL=<model> exported in it, the model --model names, else the one a terminal is asked for. The claude you start there runs in Code Mode on that model, unless its own --model says otherwise. Start it without --remote-control: Code Mode does not start with it.'
 	case "${1:-}" in
 		-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
-		--code) prefill='mctgo --code T' ;;
+		"") _mct_wrapper_help "$usage" "$what" >&2; return 2 ;;
 	esac
-	local minute name id suffix
+	local model="" next=0 word
+	local -a rest=()
+	for word in "$@"; do
+		if (( next )); then model="$word"; next=0; continue; fi
+		case "$word" in
+			--model) next=1 ;;
+			*) rest+=("$word") ;;
+		esac
+	done
+	[ -n "$model" ] || model=$(_mct_pick_model) || return
+	mct new --no-launch --env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --env "ANTHROPIC_MODEL=$model" "${rest[@]}"
+}
+alias mctshcm=mctshcodemode
+
+# mctdraft [--code] [--model <id>] — a session of its own to draft a mctgo line in:
+# mctgo-<yyMMddHHmm>, attached, with `mctgo T` typed at its prompt and `-<yyMMddHHmm>` after the
+# cursor, no Enter: write the team, a space, the session's name, and the minute is already its end
+# (D9). The session gets its agent's id now, MIADI_DRAFT_SESSION_ID, which mct new passes as
+# --session-id (D7). tide keeps the unsent line, parks and versions it, and types it back after a
+# reboot (tide drafts list). Episode 548.
+# --code types `mctgo --code T`, so the line starts a Code Mode seat, and `--model <id>` after the
+# minute: the model --model names, else the one asked for now. The model stays in the line, the
+# last word, to change before Enter (Ctrl-E, Ctrl-W). --model alone types it for a seat that is not
+# in Code Mode. tide reads the team and the session past both options.
+mctdraft() {
+	local usage='mctdraft [--code] [--model <id>]   (mctdraftcodemode, mctdraftcm: mctdraft --code)'
+	local what='A tmux session of its own to draft a mctgo line in, mctgo-<yyMMddHHmm>, with `mctgo T` typed at its prompt and `-<yyMMddHHmm>` after the cursor, no Enter, attached. Write the team (8), a space and the name (t8-topic): mctgo T8 t8-topic-<yyMMddHHmm>. The session id of the agent it starts is chosen now (MIADI_DRAFT_SESSION_ID, given to claude --session-id by mct new). tide keeps the unsent line across a reboot (tide drafts list). A second call in the same minute returns to that session. --code types `mctgo --code T` and ends the line with `--model <id>`: the model --model names, else the one a terminal is asked for, left as the last word to change before Enter (Ctrl-E, Ctrl-W). --model alone puts the model in a line that starts a seat outside Code Mode.'
+	local code=0 model="" next=0 word
+	for word in "$@"; do
+		if (( next )); then model="$word"; next=0; continue; fi
+		case "$word" in
+			-h|--help) _mct_wrapper_help "$usage" "$what"; return 0 ;;
+			--code) code=1 ;;
+			--model) next=1 ;;
+			*) printf 'mctdraft: %s is not an option of mctdraft.\n\n' "$word" >&2; _mct_wrapper_help "$usage" "$what" >&2; return 2 ;;
+		esac
+	done
+	(( next )) && { printf 'mctdraft: --model takes a model id or alias.\n' >&2; return 2; }
+	local minute name id prefill suffix
 	minute=$(tlid min 2>/dev/null) || minute=$(date +%y%m%d%H%M)
 	[[ $minute =~ ^[0-9]{10}$ ]] || minute=$(date +%y%m%d%H%M)
 	name="mctgo-$minute"
 	if ! tmux has-session -t "=$name" 2>/dev/null; then
+		if (( code )) && [ -z "$model" ]; then model=$(_mct_pick_model) || return; fi
+		prefill='mctgo T'
+		(( code )) && prefill='mctgo --code T'
+		suffix="-$minute${model:+ --model $model}"
 		id=$(cat /proc/sys/kernel/random/uuid)
 		tmux new-session -d -s "$name" -e "MIADI_DRAFT_SESSION_ID=$id" || return
-		suffix="-$minute"
 		# Type once the shell shows its prompt: a login shell can take seconds (a banner, conda).
 		( for _ in $(seq 120); do
 			if tmux capture-pane -p -t "=$name:" 2>/dev/null | grep -v '^$' | tail -1 | grep -qE '[$#] ?$'; then
@@ -359,9 +430,11 @@ mctdraft() {
 	if [ -n "${TMUX:-}" ]; then tmux switch-client -t "=$name"; else tmux attach -t "=$name"; fi
 }
 
-# mctcodedraft — mctdraft --code: the draft session with `mctgo --code T` typed, so the line
-# written there starts a Code Mode seat on $MIADI_CODE_MODE_MODEL (claude-fable-5-2).
-mctcodedraft() { mctdraft --code "$@"; }
+# mctdraftcodemode [--model <id>] — mctdraft --code: the draft session with
+# `mctgo --code T<cursor>-<minute> --model <id>` typed. Aliases mctdraftcm and mctcodedraft.
+mctdraftcodemode() { mctdraft --code "$@"; }
+alias mctdraftcm=mctdraftcodemode
+alias mctcodedraft=mctdraftcodemode
 
 
 alias cdmiadis="cd $MIADI_SRC/runtime/swarmclaw-miadi && ls -ltra"
