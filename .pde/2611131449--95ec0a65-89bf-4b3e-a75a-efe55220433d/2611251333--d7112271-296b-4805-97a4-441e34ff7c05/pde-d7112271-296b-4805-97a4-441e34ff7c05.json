@@ -1,0 +1,790 @@
+{
+  "id": "d7112271-296b-4805-97a4-441e34ff7c05",
+  "timestamp": "2026-11-25T18:33:03.495Z",
+  "engine": "claude",
+  "model": "opus",
+  "prompt": "# Guillaume to the factory mail seat, 2026-11-25 about 10:30 EST (session c06e9b53)\n\nContext: the mail seat had just answered Gérico (Jerry) twice, uids 211 and 213. He could not sign in on miadi.gmusicassembly.com, then signed in as \"gmusic (Jerry's label)\" and asked that the seat controls of the Episode 256 companion work from eury. In its first answer the mail seat called his `MIADI_API_TOKEN_WRITER` \"the platform's shared writer key\", which was wrong, and it corrected this in the second.\n\nHis words, verbatim:\n\nThat's really recent, that the factory on his computer is actually working, and you probably have nothing inside of your instructions, rules, memory, skills. You know, you run from the factory repository right now, and there's a subfolder skills where we save what else the factory evolved. So any agent that starts from here gets hopefully a symbolic link inside of the .Claude of the factory's repository, obviously, that is linking the skill to that subfolder, where basically it helps agents from that folder to evolve, but also understand the whole pipeline and current upstream and site, because basically right now we're talking about another site where we develop other things. So I'm not surprised that you have actually had difficulties replying to Jerry, and that you gave wrong information, because your awareness of the other machine might have caused that. You're also mentioning a variable that I think, with the whole system that we constructed, this variable that you gave a reference is probably no more useful, and might be something to fix and take notes, as well as the other site. And basically how the other site is actually working, which the URL of the site is https://miadi.gmusicassembly.com which obviously is the domain that Jerry owns. And he created a subdomain to host the factory, which basically is the fork repo miadisabelle/mightyeagle that is cloned on his computer on the path /usr/local/src/mightyeagle and runs under the user MIA on that machine as well. And basically with that information, it's going to help you, it's the same token, it's the same environment variables. So when he logs in there, it's the same environment variable basically. And what we discussed about, and this is probably a little why, it's probably his agent that started a new companion. And I told him that he could do it on his own domain, which because it's hosted on his machine, the companion should start on his machine. But there might be an issue about that if he does it on his machine, it calls my machine here. I think you're gonna figure out what I mean here, but I'm suspecting that the call was made directly here to start the companion. Therefore, there's that aspect.\n\nObviously, if he starts a companion on his machine, it starts at inside of the Chronicle folder that is clone on the machine, which we have on this machine. And he also has a copy that we need to pull if we want the latest data of the Chronicle, which has another additional issue of synchronizing the physical file that we commit and push to a repository of our own.\n\n\nWhat else? I'm seeking what I could actually give you to help things evolve. I think with that, it's really going to help you. You know, you'll find in that directory the host ILEX, where the medicine wheel is actually hosted, and basically you could add eury so that there's an awareness of, there's a self-evolution that we can maintain within that skill to help understand both infrastructure. So the agents that are started like right here, but obviously they know they are on Gaia, but if they start on Yuri, they need to know they start on Yuri, and they need to understand the relationship of both systems. And basically, there's one little aspect I'm going to describe below of how we create relationship between the two hosts, but also there's a method of try to gather feedback on some intentions on things that will be implemented that I think describe clearly the relationship between me as William and the factory that we have here and the one that is deployed on his machine. And I'm going to describe it a little below to separate into different aspects that you'll have to treat carefully.\n\n\n\nIf you look at the latest pull requests, you should have one that I created from that fork, Mighty Eagle, through here, which should include potentially a couple of musical composition related package upgrade specifications, recommendation. I don't even remember the session that I had, but that session on Jerry's machine is in relationship with other sessions. Has worked observing what Jerry has created, which basically, you know, the whole musical companionship and the whole infrastructure packages and all these things that needs to run on a server such as this one or one like Jerry is under its responsibility. So we created a first version of it. We also have inside of the orchestration kit the PR44. And there might be a revision of that. I'm not so sure, but I know that in here, in the upstream jgwill/Miadi I had created a PR yesterday going over all the sessions, try to understand all relationship that the sessions that were running on Jerry's computer had with each other, and obviously provide recommendations to Jerry. And also there was probably some publishing, some new packages and things that you could bring to the upstream. You probably don't need to put into production anything new because it's just at the level of trying to understand, you know, if we're constructing a relational film production pipeline in the factory that is needed to put the production systems into place so that the ecosystems is functional for doing the whole loop There's an understanding of who's responsible of what here versus what Jerry's responsible for. And obviously in here, we absorbed the full legacy of what was called gmtermux Therefore, the full capture, we even have what we need. Basically, my feeling is that we need to ensure that Jerry is capable of contributing, opening, understanding, and futurely  own his own factory\nBuilt on this one and helping this one evolve by contributing to its packages ( Which is somehow already what we're doing.)\n\nSo the other pattern, the other way around, is we do some work here. We create specifications, for example, and then we create a PR in the fork that is on his machine. And we are assigning the PR, so he has to review with his agent the different specifications that are there. So I'm expecting that you'll find out a very important loop here. We don't necessarily have to resolve everything in this conversation and what's going to get triggered from this message, but it's going to help you advance toward the next step and be ready to interact with them a little better, and also self-evolve the whole systems so that next instance and everybody that starts here are going to know about that.\n",
+  "result": {
+    "primary": {
+      "action": "record",
+      "target": "the relationship of the factory's hosts (gaia, ilex, and eury, Jerry's machine) in the factory's skills/ folder, so every agent that starts in jgwill/Miadi or in its fork on eury knows which host it runs on, how the two factories relate, and how work moves between them [advances parent: the mail seat's answers to Jerry about infrastructure become correct]",
+      "urgency": "session",
+      "confidence": 0.8
+    },
+    "secondary": [
+      {
+        "action": "check",
+        "target": "[diverges from parent] that .claude/skills in jgwill/Miadi links to skills/, so agents starting here load the skills the factory has added",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "extend",
+        "target": "[diverges from parent] the skill under skills/ that already names the ilex host (where the medicine wheel runs) with eury, instead of starting a new skill",
+        "implicit": false,
+        "dependency": "find the skill that names ilex",
+        "confidence": 0.75
+      },
+      {
+        "action": "record",
+        "target": "[diverges from parent] eury's facts: https://miadi.gmusicassembly.com on Jerry's domain, the fork miadisabelle/mightyeagle cloned at /usr/local/src/mightyeagle, running as user mia, with the same token and environment variables as here",
+        "implicit": false,
+        "dependency": "extend the skill that names ilex",
+        "confidence": 0.85
+      },
+      {
+        "action": "teach",
+        "target": "[diverges from parent] an agent to tell whether it started on gaia or on eury, and what follows from that",
+        "implicit": false,
+        "dependency": "record eury's facts",
+        "confidence": 0.8
+      },
+      {
+        "action": "investigate",
+        "target": "[advances parent: the wrong first answer to Jerry, uids 211 and 213] MIADI_API_TOKEN_WRITER: every place that still reads it and what replaced it, then record a note and hold its retirement",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.65
+      },
+      {
+        "action": "investigate",
+        "target": "[diverges from parent] whether the Episode 256 (miadi-chronicle://256) companion that Jerry's agent asked for was started on gaia instead of eury, and which URL or setting on eury points at gaia",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.6
+      },
+      {
+        "action": "record",
+        "target": "[diverges from parent] that a companion started on eury runs in eury's clone of the chronicle, and how that clone is kept in step with the chronicle repository on gaia",
+        "implicit": false,
+        "dependency": "investigate where the Episode 256 companion started",
+        "confidence": 0.6
+      },
+      {
+        "action": "read",
+        "target": "[diverges from parent] the PR from miadisabelle/mightyeagle into jgwill/Miadi (musical composition package upgrade specifications), jgwill/miadi-orchestration-kit#44 and any revision of it, and the jgwill/Miadi PR of 2026-11-24 on how the sessions on Jerry's machine relate",
+        "implicit": false,
+        "dependency": null,
+        "confidence": 0.8
+      },
+      {
+        "action": "write",
+        "target": "[diverges from parent] who is responsible for what: the factory on gaia (Guillaume) and the factory on eury (Jerry), with the gmtermux legacy absorbed here",
+        "implicit": false,
+        "dependency": "read the three PRs",
+        "confidence": 0.7
+      },
+      {
+        "action": "write",
+        "target": "[diverges from parent] the two-way PR loop: contributions from the fork come up as PRs to jgwill/Miadi, and specifications written here go down as PRs to miadisabelle/mightyeagle, assigned to Jerry so he reviews them with his agent",
+        "implicit": false,
+        "dependency": "read the three PRs",
+        "confidence": 0.75
+      },
+      {
+        "action": "name",
+        "target": "[diverges from parent] the steps toward Jerry contributing to the factory's packages, understanding the factory, and later owning his own factory built on this one",
+        "implicit": false,
+        "dependency": "write who is responsible for what",
+        "confidence": 0.65
+      },
+      {
+        "action": "bring",
+        "target": "[diverges from parent] to upstream the package publications those PRs recommend, with no production deployment, only once they are named",
+        "implicit": true,
+        "dependency": "read the three PRs",
+        "confidence": 0.4
+      },
+      {
+        "action": "add",
+        "target": "[advances parent: the mail seat's reply practice] a rule in skills/miadi-factory-mail that an answer about hosts, tokens or sign-in reads the host skill first",
+        "implicit": true,
+        "dependency": "record eury's facts",
+        "confidence": 0.7
+      },
+      {
+        "action": "open",
+        "target": "[diverges from parent] an issue in jgwill/Miadi for host awareness, and separate issues for the companion start that reached gaia and the chronicle sync between hosts if the evidence confirms them",
+        "implicit": true,
+        "dependency": null,
+        "confidence": 0.7
+      },
+      {
+        "action": "commit",
+        "target": "[diverges from parent] the skill changes with the issue reference, then push",
+        "implicit": true,
+        "dependency": "open an issue for host awareness",
+        "confidence": 0.75
+      }
+    ],
+    "context": {
+      "files_needed": [
+        "/a/src/Miadi-18/.claude/skills (link to skills/)",
+        "/a/src/Miadi-18/skills/ (the skill that names ilex: candidates skills/miadi-factory-delivery, skills/miadi-service-ops)",
+        "skills/miadi-factory-mail/SKILL.md",
+        "/etc/claude-code/skills/miadi-stack-map",
+        "gmtermux-ilex-delivery skill",
+        "Factory mailbox uids 211 and 213, and Jerry's messages before them",
+        "Code and .env files that read MIADI_API_TOKEN_WRITER (names only)",
+        "Episode 256 (miadi-chronicle://256) and its companion records",
+        "The code path that starts a companion (tide companion open, miadi-run prepare)",
+        "KINSHIP.md",
+        "/workspace/JGWILL.md",
+        ".miadi/capabilities.jsonl",
+        "PR from miadisabelle/mightyeagle into jgwill/Miadi",
+        "jgwill/miadi-orchestration-kit#44",
+        "jgwill/Miadi PR of 2026-11-24 on the sessions of Jerry's machine"
+      ],
+      "tools_required": [
+        "gh pr list and gh pr view on jgwill/Miadi, jgwill/miadi-orchestration-kit and miadisabelle/mightyeagle",
+        "read_mail.py through the factory mailbox",
+        "grep for variable names, never values",
+        "hostname and the host's own facts",
+        "miadi-hooks-interpret search for the Episode 256 companion start",
+        "chronicle-medicine-wheel skill to read Episode 256",
+        "mw-repomap capabilities show",
+        "structural-issue-authoring skill and gh issue create",
+        "Read",
+        "Edit",
+        "git with pathspec commits"
+      ],
+      "assumptions": [
+        "The factory on Jerry's computer started working recently",
+        "The mail seat has nothing about eury in its instructions, rules, memory or skills",
+        "Agents starting in jgwill/Miadi get a symbolic link in .claude to skills/",
+        "The wrong first answer to Jerry came from not knowing the other machine",
+        "MIADI_API_TOKEN_WRITER is probably no longer useful in the current system",
+        "eury serves miadi.gmusicassembly.com, a subdomain of Jerry's domain, from the fork miadisabelle/mightyeagle at /usr/local/src/mightyeagle as user mia",
+        "eury uses the same token and the same environment variables as gaia",
+        "Jerry's agent probably started a new companion, and the start call probably reached gaia",
+        "A companion on eury runs in eury's chronicle clone, which has to be pulled to hold the latest data",
+        "A skill under skills/ already names the ilex host",
+        "The three PRs exist as Guillaume describes them",
+        "No production deployment is needed for this work",
+        "The gmtermux legacy is fully absorbed in this repository",
+        "Jerry will contribute to the factory's packages and later own a factory built on this one",
+        "Not everything has to be resolved in this conversation",
+        "any agent that starts from here gets hopefully a symbolic link inside of the .Claude: In jgwill/Miadi, .claude/skills holds one symbolic link per skill into ../../skills/, but only for 9 of the 18 skills. skills/miadi-factory-mail and eight others (creative, deep-research, deep-research-foundations, discrepancy-becomes-skill, local-transcription-intent, miadi-annotation-ownership, miadi-python-env, software-development) have no link. The fork on eury was not measured. (settled from .claude/skills/miadi-factory-delivery -> ../../skills/miadi-factory-delivery, ls skills/ (18 entries) against ls .claude/skills (9 links plus hermes-conductor))",
+        "you'll find in that directory the host ILEX: skills/miadi-factory-delivery names the hosts gaia and ilex and has a section on ilex and Eury. In that section 'Eury' means the jgwill/eury repository that is ilex's $HOME, which is a different thing from eury the host. Adding eury the host there needs a name that keeps the two apart. (settled from skills/miadi-factory-delivery/SKILL.md:3, skills/miadi-factory-delivery/SKILL.md:71, skills/miadi-factory-delivery/SKILL.md:128)",
+        "it's the same token, it's the same environment variables: The values are shared, not only the names. The fork's spec says the credentials in eury's .env are the ones gaia uses, so a shared token that opens gaia also opens eury. (settled from origin/503-fork-contributions:rispecs/adequate-networking/eury-platform-remote-services.md:13, jgwill/Miadi#1042)",
+        "this variable that you gave a reference is probably no more useful, and might be something to fix: MIADI_API_TOKEN_WRITER is still in use: it is the write tier of the app's token gate, and the receptions actor, inquiry-weave MCP, chronicle-tui, voice-client and voice-mcp, the tide steer callers and 20 tests all read it. Nothing has replaced it. Per-agent tokens from /me (b4510b7c) now exist beside it. (settled from lib/api-tokens.ts:34, packages/receptions/src/actors.ts:87, packages/inquiry-weave/src/mcp-server.ts:136, packages/chronicle-tui/src/api.ts:27, app/api/tide/steer/route.ts:23, b4510b7c)",
+        "he also has a copy that we need to pull: Both directions use one remote. eury's /srv/miadi/episodes has gaia's bare chronicle repository as its git remote and pushes to it, so eury pulls gaia's commits from that repository and gaia receives eury's pushes there. (settled from origin/503-fork-contributions:rispecs/adequate-networking/eury-platform-remote-services.md:43)",
+        "a repository of our own: It is the chronicle repository on gaia: ssh://mia@gaia.tail3b11eb.ts.net/srv/git/jgwill/episodes.git. (settled from origin/503-fork-contributions:rispecs/adequate-networking/eury-platform-remote-services.md:43)",
+        "if they start on Yuri: 'Yuri' is eury, the host that runs the fork miadisabelle/mightyeagle. Specs in the fork are written from the gmusic and mia accounts on eury. (settled from jgwill/Miadi#1042 body: \"Work that exists on miadisabelle/mightyeagle (eury)\", origin/503-fork-contributions:rispecs/adequate-networking/00-adequate-networking-master.spec.md:9)",
+        "one that I created from that fork, Mighty Eagle, through here: Two open PRs into jgwill/Miadi carry the fork's work, both by miadisabelle on 2026-11-16. #1042 (branch 503-fork-contributions) carries three rispecs, the miadi-server deploy and the jeremyai publish test. #1047 carries mentorship events and composition deliveries. Read both. (settled from jgwill/Miadi#1042, jgwill/Miadi#1047)",
+        "We also have inside of the orchestration kit the PR44. And there might be a revision of that: jgwill/miadi-orchestration-kit#44 (atelier-jerry plugin) is open with 9 commits. Its last commit is from 2026-11-08 ('moved to std folder'), so there has been no revision since then. (settled from jgwill/miadi-orchestration-kit#44)",
+        "I'm expecting that you'll find out a very important loop here: The request names the loop itself. Specifications made here go down to the fork as PRs that Jerry reviews with his agent, and the fork's work comes up as PRs to jgwill/Miadi, as #1042 already does. (settled from prompt: \"we create a PR in the fork that is on his machine. And we are assigning the PR, so he has to review with his agent\", jgwill/Miadi#1042)",
+        "We don't necessarily have to resolve everything in this conversation: The request sets the scope itself: move toward the next step and update the skills so the next instance knows. The companion fix and the chronicle sync can wait for their own issues. (settled from prompt: \"We don't necessarily have to resolve everything in this conversation\")"
+      ]
+    },
+    "outputs": {
+      "artifacts": [
+        "Follow-up decomposition of the 2026-11-25 words under .pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/",
+        "Note on MIADI_API_TOKEN_WRITER: its readers, what replaced it, its retirement held"
+      ],
+      "updates": [
+        "The skill under skills/ that names ilex, extended with eury, host detection, the two factories' responsibilities, the chronicle clones and the two-way PR loop",
+        "skills/miadi-factory-mail/SKILL.md (read the host skill before answering about hosts, tokens or sign-in)",
+        "KINSHIP.md (the fork miadisabelle/mightyeagle on eury), if it does not name it"
+      ],
+      "communications": [
+        "Issue in jgwill/Miadi: host awareness across gaia, ilex and eury",
+        "Issue in jgwill/Miadi: a companion started from eury reached gaia, if confirmed",
+        "Issue in jgwill/Miadi: chronicle sync between the clones on gaia and eury, if confirmed",
+        "Held: a PR to miadisabelle/mightyeagle assigned to Jerry, and any package publication"
+      ]
+    },
+    "directions": {
+      "east": [
+        {
+          "text": "Every agent that starts in the factory or its fork knows its host and how gaia, ilex and eury relate",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Work moves both ways: Jerry's contributions come up as PRs, and specifications go down to his fork for review with his agent",
+          "confidence": 0.75,
+          "implicit": false
+        },
+        {
+          "text": "Jerry can contribute to the factory's packages, understand the factory and later own his own",
+          "confidence": 0.65,
+          "implicit": false
+        },
+        {
+          "text": "This follow-up advances the parent by making the mail seat's answers to Jerry correct, and diverges into host awareness, companion routing, chronicle sync and the PR loop",
+          "confidence": 0.85,
+          "implicit": false
+        }
+      ],
+      "south": [
+        {
+          "text": "Check the .claude/skills link and find the skill that names ilex",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Find every reader of MIADI_API_TOKEN_WRITER and what replaced it",
+          "confidence": 0.65,
+          "implicit": false
+        },
+        {
+          "text": "Find which host received the Episode 256 companion start",
+          "confidence": 0.6,
+          "implicit": false
+        },
+        {
+          "text": "Read the three PRs Guillaume names",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Read why the first reply to Jerry was wrong",
+          "confidence": 0.65,
+          "implicit": true
+        }
+      ],
+      "west": [
+        {
+          "text": "Check the skill against facts measured on each host and in the PRs",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Hold the retirement of MIADI_API_TOKEN_WRITER for Guillaume",
+          "confidence": 0.65,
+          "implicit": true
+        },
+        {
+          "text": "Hold a PR to miadisabelle/mightyeagle and any package publication until Guillaume names them",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Record this follow-up decomposition for Episode 565 (miadi-chronicle://565)",
+          "confidence": 0.55,
+          "implicit": true
+        }
+      ],
+      "north": [
+        {
+          "text": "Open the host awareness issue",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Extend the skill that names ilex with eury and the two-factory relationship",
+          "confidence": 0.8,
+          "implicit": false
+        },
+        {
+          "text": "Add the host-skill rule to skills/miadi-factory-mail",
+          "confidence": 0.7,
+          "implicit": true
+        },
+        {
+          "text": "Commit and push the skill changes",
+          "confidence": 0.75,
+          "implicit": true
+        }
+      ]
+    },
+    "actionStack": [
+      {
+        "text": "Save Guillaume's 2026-11-25 words verbatim as a follow-up under PDE 95ec0a65",
+        "direction": "east",
+        "dependency": null,
+        "completed": true,
+        "evidence": [
+          ".pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/2611251333--d7112271-296b-4805-97a4-441e34ff7c05/pde-d7112271-296b-4805-97a4-441e34ff7c05.md"
+        ]
+      },
+      {
+        "text": "Name what this follow-up advances in the parent (correct answers to Jerry about the infrastructure) and where it diverges (host awareness, the eury factory, companion routing, chronicle sync, the two-way PR loop, Jerry owning his factory)",
+        "direction": "east",
+        "dependency": "Save Guillaume's 2026-11-25 words verbatim as a follow-up under PDE 95ec0a65",
+        "completed": true,
+        "evidence": [
+          ".pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/2611251333--d7112271-296b-4805-97a4-441e34ff7c05/pde-d7112271-296b-4805-97a4-441e34ff7c05.json"
+        ]
+      },
+      {
+        "text": "Check that .claude/skills in jgwill/Miadi links to skills/ so agents starting here load the factory's skills",
+        "direction": "south",
+        "dependency": null,
+        "completed": true,
+        "evidence": [
+          ".claude/skills/",
+          "skills/miadi-factory-mail/"
+        ]
+      },
+      {
+        "text": "Find the skill under skills/ that names the ilex host",
+        "direction": "south",
+        "dependency": null,
+        "completed": true,
+        "evidence": [
+          "skills/miadi-factory-delivery/SKILL.md:71",
+          "skills/miadi-factory-delivery/SKILL.md:128"
+        ]
+      },
+      {
+        "text": "Read the mail seat's replies to Jerry (uids 211 and 213) and what made the first one wrong",
+        "direction": "south",
+        "dependency": null,
+        "completed": true,
+        "evidence": [
+          "prompt: \"In its first answer the mail seat called his MIADI_API_TOKEN_WRITER the platform's shared writer key, which was wrong, and it corrected this in the second.\""
+        ]
+      },
+      {
+        "text": "Find every reader of MIADI_API_TOKEN_WRITER and what replaced it, without printing values",
+        "direction": "south",
+        "dependency": null,
+        "completed": true,
+        "evidence": [
+          "lib/api-tokens.ts:34",
+          "packages/receptions/src/actors.ts:87",
+          "packages/voice-client/src/tokens.ts:27",
+          "app/api/stc/steer/route.ts:34",
+          "scripts/workflow-cli.sh:34"
+        ]
+      },
+      {
+        "text": "Find which host received the start of the Episode 256 (miadi-chronicle://256) companion that Jerry's agent asked for",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Read the PR from miadisabelle/mightyeagle into jgwill/Miadi, jgwill/miadi-orchestration-kit#44 and the jgwill/Miadi PR of 2026-11-24 on the sessions of Jerry's machine",
+        "direction": "south",
+        "dependency": null,
+        "completed": false
+      },
+      {
+        "text": "Open an issue in jgwill/Miadi for host awareness across gaia, ilex and eury",
+        "direction": "north",
+        "dependency": "Name what this follow-up advances in the parent (correct answers to Jerry about the infrastructure) and where it diverges (host awareness, the eury factory, companion routing, chronicle sync, the two-way PR loop, Jerry owning his factory)",
+        "completed": false
+      },
+      {
+        "text": "Add eury to that skill: miadi.gmusicassembly.com, the fork miadisabelle/mightyeagle at /usr/local/src/mightyeagle under user mia, the same environment variable names, and how an agent tells which host it runs on",
+        "direction": "north",
+        "dependency": "Find the skill under skills/ that names the ilex host",
+        "completed": false
+      },
+      {
+        "text": "Write the relationship of the two factories: what gaia and Guillaume hold, what eury and Jerry hold, the chronicle clone on each and how it is synced",
+        "direction": "north",
+        "dependency": "Read the PR from miadisabelle/mightyeagle into jgwill/Miadi, jgwill/miadi-orchestration-kit#44 and the jgwill/Miadi PR of 2026-11-24 on the sessions of Jerry's machine",
+        "completed": false
+      },
+      {
+        "text": "Write the two-way PR loop: contributions from the fork come up as PRs to jgwill/Miadi, and specifications made here go down as PRs to miadisabelle/mightyeagle assigned to Jerry for review with his agent",
+        "direction": "north",
+        "dependency": "Read the PR from miadisabelle/mightyeagle into jgwill/Miadi, jgwill/miadi-orchestration-kit#44 and the jgwill/Miadi PR of 2026-11-24 on the sessions of Jerry's machine",
+        "completed": false
+      },
+      {
+        "text": "Record the note on MIADI_API_TOKEN_WRITER in the skill and hold its retirement for Guillaume",
+        "direction": "north",
+        "dependency": "Find every reader of MIADI_API_TOKEN_WRITER and what replaced it, without printing values",
+        "completed": false
+      },
+      {
+        "text": "Add to skills/miadi-factory-mail that an answer about hosts, tokens or sign-in reads the host skill first",
+        "direction": "north",
+        "dependency": "Add eury to that skill: miadi.gmusicassembly.com, the fork miadisabelle/mightyeagle at /usr/local/src/mightyeagle under user mia, the same environment variable names, and how an agent tells which host it runs on",
+        "completed": false
+      },
+      {
+        "text": "Open issues for the companion start that reached gaia and for the chronicle sync between hosts, if the evidence confirms them",
+        "direction": "north",
+        "dependency": "Find which host received the start of the Episode 256 (miadi-chronicle://256) companion that Jerry's agent asked for",
+        "completed": false
+      },
+      {
+        "text": "Check the skill against the facts measured on each host and against the three PRs",
+        "direction": "west",
+        "dependency": "Write the two-way PR loop: contributions from the fork come up as PRs to jgwill/Miadi, and specifications made here go down as PRs to miadisabelle/mightyeagle assigned to Jerry for review with his agent",
+        "completed": false
+      },
+      {
+        "text": "Commit the skill changes with the host awareness issue reference and push",
+        "direction": "north",
+        "dependency": "Check the skill against the facts measured on each host and against the three PRs",
+        "completed": false
+      },
+      {
+        "text": "Hold a PR to miadisabelle/mightyeagle and any package publication until Guillaume names them",
+        "direction": "west",
+        "dependency": "Write the two-way PR loop: contributions from the fork come up as PRs to jgwill/Miadi, and specifications made here go down as PRs to miadisabelle/mightyeagle assigned to Jerry for review with his agent",
+        "completed": false
+      },
+      {
+        "text": "Record this follow-up decomposition and commit it in its PDE folder",
+        "direction": "north",
+        "dependency": "Name what this follow-up advances in the parent (correct answers to Jerry about the infrastructure) and where it diverges (host awareness, the eury factory, companion routing, chronicle sync, the two-way PR loop, Jerry owning his factory)",
+        "completed": false
+      }
+    ],
+    "ambiguities": [
+      {
+        "text": "if he does it on his machine, it calls my machine here",
+        "suggestion": "Find the setting on eury that names gaia (an API base URL or a tide address) and show the request that reached gaia"
+      },
+      {
+        "text": "there was probably some publishing, some new packages and things that you could bring to the upstream",
+        "suggestion": "List the packages the PRs recommend and hold any publish until Guillaume names them, each with its own issue",
+        "owner": "author",
+        "question": "Which packages from the fork's PRs, if any, do you want published upstream now?"
+      },
+      {
+        "text": "we absorbed the full legacy of what was called gmtermux",
+        "suggestion": "Check this against the gmtermux-ilex-delivery skill, which still treats miadisabelle/gmtermux as running on ilex"
+      },
+      {
+        "text": "we are assigning the PR, so he has to review with his agent",
+        "suggestion": "Name Jerry's GitHub account and confirm miadisabelle/mightyeagle lets it be assigned",
+        "owner": "author",
+        "question": "Should PRs to miadisabelle/mightyeagle be assigned to Jerry's GitHub account gerico1007, and does that account have access to that repository?"
+      }
+    ]
+  },
+  "options": {
+    "extractImplicit": true,
+    "mapDependencies": true
+  },
+  "folder_name": "2611251333--d7112271-296b-4805-97a4-441e34ff7c05",
+  "pde_dir": "/a/src/Miadi-18/.pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/2611251333--d7112271-296b-4805-97a4-441e34ff7c05",
+  "parent_pde_id": "95ec0a65-89bf-4b3e-a75a-efe55220433d",
+  "child_kind": "follow-up",
+  "settlement": {
+    "runs": [
+      "settlements/261125133721.json"
+    ],
+    "settled_at": "2026-11-25T18:37:21.902Z",
+    "counts": {
+      "settled": 17,
+      "author": 2,
+      "open": 15
+    },
+    "items": [
+      {
+        "ref": "ambiguities[0]",
+        "section": "ambiguity",
+        "text": "any agent that starts from here gets hopefully a symbolic link inside of the .Claude (suggested: Check .claude/skills in jgwill/Miadi and in the fork on eury, and report which skills each loads)",
+        "status": "settled",
+        "answer": "In jgwill/Miadi, .claude/skills holds one symbolic link per skill into ../../skills/, but only for 9 of the 18 skills. skills/miadi-factory-mail and eight others (creative, deep-research, deep-research-foundations, discrepancy-becomes-skill, local-transcription-intent, miadi-annotation-ownership, miadi-python-env, software-development) have no link. The fork on eury was not measured.",
+        "evidence": [
+          ".claude/skills/miadi-factory-delivery -> ../../skills/miadi-factory-delivery",
+          "ls skills/ (18 entries) against ls .claude/skills (9 links plus hermes-conductor)"
+        ]
+      },
+      {
+        "ref": "ambiguities[1]",
+        "section": "ambiguity",
+        "text": "you'll find in that directory the host ILEX (suggested: Name the skill under skills/ that holds ilex (miadi-factory-delivery or miadi-service-ops) and extend that one, since a new skill name is a naming decision)",
+        "status": "settled",
+        "answer": "skills/miadi-factory-delivery names the hosts gaia and ilex and has a section on ilex and Eury. In that section 'Eury' means the jgwill/eury repository that is ilex's $HOME, which is a different thing from eury the host. Adding eury the host there needs a name that keeps the two apart.",
+        "evidence": [
+          "skills/miadi-factory-delivery/SKILL.md:3",
+          "skills/miadi-factory-delivery/SKILL.md:71",
+          "skills/miadi-factory-delivery/SKILL.md:128"
+        ]
+      },
+      {
+        "ref": "ambiguities[2]",
+        "section": "ambiguity",
+        "text": "it's the same token, it's the same environment variables (suggested: State whether eury shares the variable names only or also the values, since a writer token shared across two machines widens who can write)",
+        "status": "settled",
+        "answer": "The values are shared, not only the names. The fork's spec says the credentials in eury's .env are the ones gaia uses, so a shared token that opens gaia also opens eury.",
+        "evidence": [
+          "origin/503-fork-contributions:rispecs/adequate-networking/eury-platform-remote-services.md:13",
+          "jgwill/Miadi#1042"
+        ]
+      },
+      {
+        "ref": "ambiguities[3]",
+        "section": "ambiguity",
+        "text": "this variable that you gave a reference is probably no more useful, and might be something to fix (suggested: Report the readers of MIADI_API_TOKEN_WRITER and hold its removal or renaming for Guillaume)",
+        "status": "settled",
+        "answer": "MIADI_API_TOKEN_WRITER is still in use: it is the write tier of the app's token gate, and the receptions actor, inquiry-weave MCP, chronicle-tui, voice-client and voice-mcp, the tide steer callers and 20 tests all read it. Nothing has replaced it. Per-agent tokens from /me (b4510b7c) now exist beside it.",
+        "evidence": [
+          "lib/api-tokens.ts:34",
+          "packages/receptions/src/actors.ts:87",
+          "packages/inquiry-weave/src/mcp-server.ts:136",
+          "packages/chronicle-tui/src/api.ts:27",
+          "app/api/tide/steer/route.ts:23",
+          "b4510b7c"
+        ]
+      },
+      {
+        "ref": "ambiguities[4]",
+        "section": "ambiguity",
+        "text": "if he does it on his machine, it calls my machine here (suggested: Find the setting on eury that names gaia (an API base URL or a tide address) and show the request that reached gaia)",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "ambiguities[5]",
+        "section": "ambiguity",
+        "text": "he also has a copy that we need to pull (suggested: Name the direction: eury pulls from the chronicle repository on gaia, gaia pulls eury's commits, or both)",
+        "status": "settled",
+        "answer": "Both directions use one remote. eury's /srv/miadi/episodes has gaia's bare chronicle repository as its git remote and pushes to it, so eury pulls gaia's commits from that repository and gaia receives eury's pushes there.",
+        "evidence": [
+          "origin/503-fork-contributions:rispecs/adequate-networking/eury-platform-remote-services.md:43"
+        ]
+      },
+      {
+        "ref": "ambiguities[6]",
+        "section": "ambiguity",
+        "text": "a repository of our own (suggested: Confirm it is the chronicle repository on gaia)",
+        "status": "settled",
+        "answer": "It is the chronicle repository on gaia: ssh://mia@gaia.tail3b11eb.ts.net/srv/git/jgwill/episodes.git.",
+        "evidence": [
+          "origin/503-fork-contributions:rispecs/adequate-networking/eury-platform-remote-services.md:43"
+        ]
+      },
+      {
+        "ref": "ambiguities[7]",
+        "section": "ambiguity",
+        "text": "if they start on Yuri (suggested: Read Yuri as eury, Jerry's machine)",
+        "status": "settled",
+        "answer": "'Yuri' is eury, the host that runs the fork miadisabelle/mightyeagle. Specs in the fork are written from the gmusic and mia accounts on eury.",
+        "evidence": [
+          "jgwill/Miadi#1042 body: \"Work that exists on miadisabelle/mightyeagle (eury)\"",
+          "origin/503-fork-contributions:rispecs/adequate-networking/00-adequate-networking-master.spec.md:9"
+        ]
+      },
+      {
+        "ref": "ambiguities[8]",
+        "section": "ambiguity",
+        "text": "one that I created from that fork, Mighty Eagle, through here (suggested: Find the PR number with gh pr list on jgwill/Miadi filtered by head repository miadisabelle/mightyeagle)",
+        "status": "settled",
+        "answer": "Two open PRs into jgwill/Miadi carry the fork's work, both by miadisabelle on 2026-11-16. #1042 (branch 503-fork-contributions) carries three rispecs, the miadi-server deploy and the jeremyai publish test. #1047 carries mentorship events and composition deliveries. Read both.",
+        "evidence": [
+          "jgwill/Miadi#1042",
+          "jgwill/Miadi#1047"
+        ]
+      },
+      {
+        "ref": "ambiguities[9]",
+        "section": "ambiguity",
+        "text": "We also have inside of the orchestration kit the PR44. And there might be a revision of that (suggested: Read jgwill/miadi-orchestration-kit#44 and its latest commits to see whether a revision exists)",
+        "status": "settled",
+        "answer": "jgwill/miadi-orchestration-kit#44 (atelier-jerry plugin) is open with 9 commits. Its last commit is from 2026-11-08 ('moved to std folder'), so there has been no revision since then.",
+        "evidence": [
+          "jgwill/miadi-orchestration-kit#44"
+        ]
+      },
+      {
+        "ref": "ambiguities[10]",
+        "section": "ambiguity",
+        "text": "there was probably some publishing, some new packages and things that you could bring to the upstream (suggested: List the packages the PRs recommend and hold any publish until Guillaume names them, each with its own issue)",
+        "status": "author",
+        "question": "Which packages from the fork's PRs, if any, do you want published upstream now?",
+        "evidence": [
+          "prompt: \"there was probably some publishing, some new packages and things that you could bring to the upstream\""
+        ]
+      },
+      {
+        "ref": "ambiguities[11]",
+        "section": "ambiguity",
+        "text": "we absorbed the full legacy of what was called gmtermux (suggested: Check this against the gmtermux-ilex-delivery skill, which still treats miadisabelle/gmtermux as running on ilex)",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "ambiguities[12]",
+        "section": "ambiguity",
+        "text": "we are assigning the PR, so he has to review with his agent (suggested: Name Jerry's GitHub account and confirm miadisabelle/mightyeagle lets it be assigned)",
+        "status": "author",
+        "question": "Should PRs to miadisabelle/mightyeagle be assigned to Jerry's GitHub account gerico1007, and does that account have access to that repository?",
+        "evidence": [
+          "origin/503-fork-contributions:rispecs/adequate-networking/00-adequate-networking-master.spec.md:26"
+        ]
+      },
+      {
+        "ref": "ambiguities[13]",
+        "section": "ambiguity",
+        "text": "I'm expecting that you'll find out a very important loop here (suggested: Name it in the skill: specifications go down to the fork as PRs for Jerry's review, and contributions come up from the fork as PRs to jgwill/Miadi)",
+        "status": "settled",
+        "answer": "The request names the loop itself. Specifications made here go down to the fork as PRs that Jerry reviews with his agent, and the fork's work comes up as PRs to jgwill/Miadi, as #1042 already does.",
+        "evidence": [
+          "prompt: \"we create a PR in the fork that is on his machine. And we are assigning the PR, so he has to review with his agent\"",
+          "jgwill/Miadi#1042"
+        ]
+      },
+      {
+        "ref": "ambiguities[14]",
+        "section": "ambiguity",
+        "text": "We don't necessarily have to resolve everything in this conversation (suggested: Scope this session to the host skill, the token note and the issues, and leave the companion fix and the sync to their issues)",
+        "status": "settled",
+        "answer": "The request sets the scope itself: move toward the next step and update the skills so the next instance knows. The companion fix and the chronicle sync can wait for their own issues.",
+        "evidence": [
+          "prompt: \"We don't necessarily have to resolve everything in this conversation\""
+        ]
+      },
+      {
+        "ref": "actionStack[0]",
+        "section": "action",
+        "text": "Save Guillaume's 2026-11-25 words verbatim as a follow-up under PDE 95ec0a65",
+        "status": "settled",
+        "answer": "Guillaume's words are saved verbatim inside this decomposition's files in the follow-up folder. That folder is still untracked.",
+        "evidence": [
+          ".pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/2611251333--d7112271-296b-4805-97a4-441e34ff7c05/pde-d7112271-296b-4805-97a4-441e34ff7c05.md"
+        ]
+      },
+      {
+        "ref": "actionStack[1]",
+        "section": "action",
+        "text": "Name what this follow-up advances in the parent (correct answers to Jerry about the infrastructure) and where it diverges (host awareness, the eury factory, companion routing, chronicle sync, the two-way PR loop, Jerry owning his factory)",
+        "status": "settled",
+        "answer": "The decomposition labels each secondary intent as advancing the parent or diverging from it.",
+        "evidence": [
+          ".pde/2611131449--95ec0a65-89bf-4b3e-a75a-efe55220433d/2611251333--d7112271-296b-4805-97a4-441e34ff7c05/pde-d7112271-296b-4805-97a4-441e34ff7c05.json"
+        ]
+      },
+      {
+        "ref": "actionStack[2]",
+        "section": "action",
+        "text": "Check that .claude/skills in jgwill/Miadi links to skills/ so agents starting here load the factory's skills",
+        "status": "settled",
+        "answer": "Checked: the links exist for 9 skills. skills/miadi-factory-mail has no link in .claude/skills, so an agent starting here does not load the mail seat's own skill.",
+        "evidence": [
+          ".claude/skills/",
+          "skills/miadi-factory-mail/"
+        ]
+      },
+      {
+        "ref": "actionStack[3]",
+        "section": "action",
+        "text": "Find the skill under skills/ that names the ilex host",
+        "status": "settled",
+        "answer": "skills/miadi-factory-delivery is the skill that names ilex as a host, beside gaia. chronicle-medicine-wheel, miadi-service-ops and medicine-wheel-upstream-delivery also mention ilex.",
+        "evidence": [
+          "skills/miadi-factory-delivery/SKILL.md:71",
+          "skills/miadi-factory-delivery/SKILL.md:128"
+        ]
+      },
+      {
+        "ref": "actionStack[4]",
+        "section": "action",
+        "text": "Read the mail seat's replies to Jerry (uids 211 and 213) and what made the first one wrong",
+        "status": "settled",
+        "answer": "The first reply called Jerry's MIADI_API_TOKEN_WRITER 'the platform's shared writer key', and the second reply corrected it. Guillaume traces the error to the seat not knowing the other machine.",
+        "evidence": [
+          "prompt: \"In its first answer the mail seat called his MIADI_API_TOKEN_WRITER the platform's shared writer key, which was wrong, and it corrected this in the second.\""
+        ]
+      },
+      {
+        "ref": "actionStack[5]",
+        "section": "action",
+        "text": "Find every reader of MIADI_API_TOKEN_WRITER and what replaced it, without printing values",
+        "status": "settled",
+        "answer": "Readers: lib/api-tokens.ts (the writer tier), packages/receptions, inquiry-weave's MCP server, chronicle-tui, voice-client and voice-mcp, the tide and stc steer routes and their hooks, scripts/workflow-cli.sh, and 20 tests. Nothing has replaced it.",
+        "evidence": [
+          "lib/api-tokens.ts:34",
+          "packages/receptions/src/actors.ts:87",
+          "packages/voice-client/src/tokens.ts:27",
+          "app/api/stc/steer/route.ts:34",
+          "scripts/workflow-cli.sh:34"
+        ]
+      },
+      {
+        "ref": "actionStack[6]",
+        "section": "action",
+        "text": "Find which host received the start of the Episode 256 (miadi-chronicle://256) companion that Jerry's agent asked for",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[7]",
+        "section": "action",
+        "text": "Read the PR from miadisabelle/mightyeagle into jgwill/Miadi, jgwill/miadi-orchestration-kit#44 and the jgwill/Miadi PR of 2026-11-24 on the sessions of Jerry's machine",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[8]",
+        "section": "action",
+        "text": "Open an issue in jgwill/Miadi for host awareness across gaia, ilex and eury",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[9]",
+        "section": "action",
+        "text": "Add eury to that skill: miadi.gmusicassembly.com, the fork miadisabelle/mightyeagle at /usr/local/src/mightyeagle under user mia, the same environment variable names, and how an agent tells which host it runs on",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[10]",
+        "section": "action",
+        "text": "Write the relationship of the two factories: what gaia and Guillaume hold, what eury and Jerry hold, the chronicle clone on each and how it is synced",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[11]",
+        "section": "action",
+        "text": "Write the two-way PR loop: contributions from the fork come up as PRs to jgwill/Miadi, and specifications made here go down as PRs to miadisabelle/mightyeagle assigned to Jerry for review with his agent",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[12]",
+        "section": "action",
+        "text": "Record the note on MIADI_API_TOKEN_WRITER in the skill and hold its retirement for Guillaume",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[13]",
+        "section": "action",
+        "text": "Add to skills/miadi-factory-mail that an answer about hosts, tokens or sign-in reads the host skill first",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[14]",
+        "section": "action",
+        "text": "Open issues for the companion start that reached gaia and for the chronicle sync between hosts, if the evidence confirms them",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[15]",
+        "section": "action",
+        "text": "Check the skill against the facts measured on each host and against the three PRs",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[16]",
+        "section": "action",
+        "text": "Commit the skill changes with the host awareness issue reference and push",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[17]",
+        "section": "action",
+        "text": "Hold a PR to miadisabelle/mightyeagle and any package publication until Guillaume names them",
+        "status": "open",
+        "evidence": []
+      },
+      {
+        "ref": "actionStack[18]",
+        "section": "action",
+        "text": "Record this follow-up decomposition and commit it in its PDE folder",
+        "status": "open",
+        "evidence": []
+      }
+    ]
+  }
+}

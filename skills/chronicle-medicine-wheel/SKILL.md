@@ -27,6 +27,9 @@ Episode nodes, ceremonies, and inquiry-weaves belong to **one** medicine wheel:
   the ssh tunnel started from `miadisabelle/gmtermux/scripts`. `MW_API_URL`
   defaults to it; set both when spawning a lane so a missing env cannot
   silently redirect a write.
+- On eury, Jerry's machine, the fork's factory reaches the same ilex wheel through
+  its own ssh forward on 127.0.0.1:8040. It keeps its own chronicle clone and its
+  own token store (`skills/miadi-hosts`, measured 2026-11-25).
 
 ### Two decoys exist and are NOT the chronicle wheel
 
