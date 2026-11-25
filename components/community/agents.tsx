@@ -189,11 +189,12 @@ const grantsFor = (sees: SeesCircles) => (sees === "none" ? [] : [{ kind: "see_c
 const refusal = (data: { error?: string; issues?: string[] }) => [data.error, ...(data.issues ?? [])].filter(Boolean).join(" · ") || "The wheel refused it";
 
 /** Define an agent you made: its name, where it comes from, and, when you say so, who answers for it and whom it serves. */
-export function DefineAgentForm({ me, onDefined }: { me: Self; onDefined: Changed }) {
-  const people = usePeople(true);
+export function DefineAgentForm({ me, manages, onDefined }: { me: Self; manages: boolean; onDefined: Changed }) {
+  // Naming another person is for whoever manages people; nobody else needs the directory.
+  const people = usePeople(manages);
   const [name, setName] = useState("");
   const [origin, setOrigin] = useState("");
-  const [held, setHeld] = useState({ on: false, person: me.id, words: "" });
+  const [held, setHeld] = useState({ on: false, words: "" });
   const [serves, setServes] = useState<{ on: boolean; person: string; words: string; sees: SeesCircles }>({ on: false, person: me.id, words: "", sees: "none" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -207,7 +208,7 @@ export function DefineAgentForm({ me, onDefined }: { me: Self; onDefined: Change
       json: {
         agent: { name: name.trim() },
         comes_from: [{ person_id: me.id, words: origin }],
-        ...(held.on ? { responsibility_held_by: [{ person_id: held.person, words: held.words }] } : {}),
+        ...(held.on ? { responsibility_held_by: [{ person_id: me.id, words: held.words }] } : {}),
         ...(serves.on ? { serves: [{ person_id: serves.person, words: serves.words, ...(serves.person === me.id ? { grants: grantsFor(serves.sees) } : {}) }] } : {}),
       },
     });
@@ -216,7 +217,7 @@ export function DefineAgentForm({ me, onDefined }: { me: Self; onDefined: Change
     toast.success(`${r.data.agent.name} is on the wheel`);
     setName("");
     setOrigin("");
-    setHeld({ on: false, person: me.id, words: "" });
+    setHeld({ on: false, words: "" });
     setServes({ on: false, person: me.id, words: "", sees: "none" });
     await onDefined();
   }
@@ -230,21 +231,20 @@ export function DefineAgentForm({ me, onDefined }: { me: Self; onDefined: Change
       </div>
 
       <div className="space-y-3 border-t pt-3">
-        <Label htmlFor="agent-held-on" className="miadi-press -mx-1 flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5"><Switch id="agent-held-on" checked={held.on} onCheckedChange={(on) => setHeld({ ...held, on })} /><ShieldCheck aria-hidden size={15} strokeWidth={1.9} style={ICON} />Say who answers for it</Label>
+        <Label htmlFor="agent-held-on" className="miadi-press -mx-1 flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5"><Switch id="agent-held-on" checked={held.on} onCheckedChange={(on) => setHeld({ ...held, on })} /><ShieldCheck aria-hidden size={15} strokeWidth={1.9} style={ICON} />Say that you answer for it</Label>
         {held.on && (
           <>
-            <div className="space-y-1.5"><Label htmlFor="agent-held-person" className={FIELD_LABEL}>Who answers for it</Label><PersonSelect id="agent-held-person" value={held.person} onChange={(person) => setHeld({ ...held, person })} me={me} people={people} /></div>
             <div className="space-y-1.5"><Label htmlFor="agent-held-words" className={FIELD_LABEL}>In your own words</Label><Textarea id="agent-held-words" required rows={2} maxLength={2000} value={held.words} onChange={(e) => setHeld({ ...held, words: e.target.value })} /></div>
-            <p className="text-xs text-muted-foreground">Whoever answers for an agent generates its tokens.</p>
+            <p className="text-xs text-muted-foreground">Whoever answers for an agent generates its tokens. This is the one moment you say it yourself: afterwards an admin says who answers for it.</p>
           </>
         )}
       </div>
 
       <div className="space-y-3 border-t pt-3">
-        <Label htmlFor="agent-serves-on" className="miadi-press -mx-1 flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5"><Switch id="agent-serves-on" checked={serves.on} onCheckedChange={(on) => setServes({ ...serves, on })} /><HandHelping aria-hidden size={15} strokeWidth={1.9} style={ICON} />Say whom it serves</Label>
+        <Label htmlFor="agent-serves-on" className="miadi-press -mx-1 flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5"><Switch id="agent-serves-on" checked={serves.on} onCheckedChange={(on) => setServes({ ...serves, on })} /><HandHelping aria-hidden size={15} strokeWidth={1.9} style={ICON} />{manages ? "Say whom it serves" : "Say that it serves you"}</Label>
         {serves.on && (
           <>
-            <div className="space-y-1.5"><Label htmlFor="agent-serves-person" className={FIELD_LABEL}>Whom it serves</Label><PersonSelect id="agent-serves-person" value={serves.person} onChange={(person) => setServes({ ...serves, person })} me={me} people={people} /></div>
+            {manages && <div className="space-y-1.5"><Label htmlFor="agent-serves-person" className={FIELD_LABEL}>Whom it serves</Label><PersonSelect id="agent-serves-person" value={serves.person} onChange={(person) => setServes({ ...serves, person })} me={me} people={people} /></div>}
             <div className="space-y-1.5"><Label htmlFor="agent-serves-words" className={FIELD_LABEL}>In your own words</Label><Textarea id="agent-serves-words" required rows={2} maxLength={2000} value={serves.words} onChange={(e) => setServes({ ...serves, words: e.target.value })} /></div>
             {serves.person === me.id ? (
               <div className="space-y-1.5"><Label htmlFor="agent-serves-sees" className={FIELD_LABEL}><Eye aria-hidden size={15} strokeWidth={1.9} style={ICON} />Which of your circles it sees</Label><SeesSelect id="agent-serves-sees" value={serves.sees} onChange={(sees) => setServes({ ...serves, sees })} /><p className="text-xs text-muted-foreground">Seeing is reading. To speak in a circle it needs a seat of its own there, and each circle can refuse the agents of its members.</p></div>
@@ -264,10 +264,16 @@ export function DefineAgentForm({ me, onDefined }: { me: Self; onDefined: Change
   );
 }
 
+/** What whoever manages people may say, about any person. */
 const KIND_OPTIONS: { value: Kind; label: string }[] = [
   { value: "comes_from", label: "It comes from" },
   { value: "responsibility_held_by", label: "Answers for it" },
   { value: "serves", label: "It serves" },
+];
+/** What anyone else says: the relations that name them. Who answers for an agent is not among them. */
+const OWN_KIND_OPTIONS: { value: Kind; label: string }[] = [
+  { value: "comes_from", label: "It comes from you" },
+  { value: "serves", label: "It serves you" },
 ];
 
 /**
@@ -275,9 +281,15 @@ const KIND_OPTIONS: { value: Kind; label: string }[] = [
  * starts from what the wheel holds: the circles the agent sees through the
  * person today. What the statement will replace, and what it changes in what
  * the agent sees, is listed before "Say it".
+ *
+ * A person states the relations that name them. Whoever manages people may
+ * name another person, and says who answers for an agent. A relation another
+ * person said is not replaced: the form says who said it, and does not offer
+ * "Say it".
  */
-function SayRelationForm({ agent, me, onSaid }: { agent: PersonAgent; me: Self; onSaid: Changed }) {
-  const people = usePeople(true);
+function SayRelationForm({ agent, me, manages, onSaid }: { agent: PersonAgent; me: Self; manages: boolean; onSaid: Changed }) {
+  const people = usePeople(manages);
+  const kinds = manages ? KIND_OPTIONS : OWN_KIND_OPTIONS;
   const seesNow: SeesCircles = agent.served_by?.sees_circles ?? "none";
   const [kind, setKind] = useState<Kind>("serves");
   const [person, setPerson] = useState(me.id);
@@ -290,6 +302,8 @@ function SayRelationForm({ agent, me, onSaid }: { agent: PersonAgent; me: Self; 
   /** The relation of this person that the statement would replace, when the wheel holds one. */
   const held: Said | undefined = !mine ? undefined : kind === "comes_from" ? agent.gave_rise_to : kind === "responsibility_held_by" ? agent.answers_for : agent.served_by;
   const givesSight = kind === "serves" && mine;
+  /** Said by someone else: without manage_people this person's statement would replace theirs, and the door refuses it. */
+  const saidByAnother = !manages && held !== undefined && held.said_by !== me.id ? held.said_by_name ?? "someone else" : null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -308,9 +322,9 @@ function SayRelationForm({ agent, me, onSaid }: { agent: PersonAgent; me: Self; 
     <form onSubmit={submit} className="space-y-3">
       <div className="flex flex-wrap gap-3">
         <div className="w-full space-y-1.5 sm:w-auto"><Label htmlFor={`${p}-kind`} className={FIELD_LABEL}>The relation</Label>
-          <Select value={kind} onValueChange={(v) => setKind(v as Kind)}><SelectTrigger id={`${p}-kind`} className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent>{KIND_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select>
+          <Select value={kind} onValueChange={(v) => setKind(v as Kind)}><SelectTrigger id={`${p}-kind`} className="w-full sm:w-48"><SelectValue /></SelectTrigger><SelectContent>{kinds.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select>
         </div>
-        <div className="w-full space-y-1.5 sm:w-auto"><Label htmlFor={`${p}-person`} className={FIELD_LABEL}>The person</Label><PersonSelect id={`${p}-person`} value={person} onChange={setPerson} me={me} people={people} /></div>
+        {manages && <div className="w-full space-y-1.5 sm:w-auto"><Label htmlFor={`${p}-person`} className={FIELD_LABEL}>The person</Label><PersonSelect id={`${p}-person`} value={person} onChange={setPerson} me={me} people={people} /></div>}
       </div>
       <div className="space-y-1.5"><Label htmlFor={`${p}-words`} className={FIELD_LABEL}>In your own words</Label><Textarea id={`${p}-words`} required rows={2} maxLength={2000} value={words} onChange={(e) => setWords(e.target.value)} /></div>
       {givesSight && (
@@ -320,17 +334,19 @@ function SayRelationForm({ agent, me, onSaid }: { agent: PersonAgent; me: Self; 
         {givesSight && sees !== seesNow && <Fact icon={TriangleAlert} warn>Today {agent.name} {seesLabel(seesNow, "your")}. After this it {seesLabel(sees, "your")}.</Fact>}
         {givesSight && sees === seesNow && <Fact icon={Eye}>What it sees stays as it is: {agent.name} {seesLabel(seesNow, "your")}.</Fact>}
         {kind === "serves" && !mine && <Fact icon={Eye}>What it sees through another person is theirs to give. This says the service and gives nothing.</Fact>}
-        {held && <Fact icon={Replace}>It replaces what you said on {day(held.since)}{held.words ? <>: “{held.words}”</> : "."}</Fact>}
+        {saidByAnother && <Fact icon={TriangleAlert} warn>{saidByAnother} said this relation on {day(held!.since)}. Yours would replace theirs, so an admin says it again.</Fact>}
+        {held && !saidByAnother && <Fact icon={Replace}>It replaces what {held.said_by === me.id ? "you" : held.said_by_name ?? "someone"} said on {day(held.since)}{held.words ? <>: “{held.words}”</> : "."}</Fact>}
+        {kind === "responsibility_held_by" && <Fact icon={KeyRound}>Whoever answers for an agent generates its tokens.</Fact>}
         <Fact icon={UserRound}>The wheel keeps it under your name.</Fact>
       </ul>
       {error && <p className={`text-sm ${WARN}`} role="alert">{error}</p>}
-      <Button type="submit" size="sm" disabled={busy} className="miadi-press">{busy ? <LoaderCircle aria-hidden strokeWidth={1.9} className="motion-safe:animate-spin" style={ICON} /> : <Send aria-hidden strokeWidth={1.9} style={ICON} />}Say it</Button>
+      <Button type="submit" size="sm" disabled={busy || saidByAnother !== null} className="miadi-press">{busy ? <LoaderCircle aria-hidden strokeWidth={1.9} className="motion-safe:animate-spin" style={ICON} /> : <Send aria-hidden strokeWidth={1.9} style={ICON} />}Say it</Button>
     </form>
   );
 }
 
 /** The tokens of an agent the person answers for: generate one (shown once), list them, revoke one after its plan was read. */
-function AgentTokens({ agent, onChanged }: { agent: { id: string; name: string }; onChanged: Changed }) {
+function AgentTokens({ agent, onChanged }: { agent: PersonAgent; onChanged: Changed }) {
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [issuing, setIssuing] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
@@ -353,10 +369,14 @@ function AgentTokens({ agent, onChanged }: { agent: { id: string; name: string }
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" variant="outline" onClick={() => setIssuing(true)} className="miadi-press"><KeyRound aria-hidden strokeWidth={1.9} style={ICON} />Generate a token</Button>
-        <span className="min-w-[12rem] flex-1 text-xs text-muted-foreground">A token signs {agent.name} in under its own name. You answer for what it does with it.</span>
-      </div>
+      {agent.can.generate ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm" variant="outline" onClick={() => setIssuing(true)} className="miadi-press"><KeyRound aria-hidden strokeWidth={1.9} style={ICON} />Generate a token</Button>
+          <span className="min-w-[12rem] flex-1 text-xs text-muted-foreground">A token signs {agent.name} in under its own name. You answer for what it does with it.</span>
+        </div>
+      ) : (
+        <p className="flex items-start gap-2 text-sm text-muted-foreground" role="status"><ShieldCheck aria-hidden size={15} strokeWidth={1.9} className="mt-0.5" style={ICON} /><span>{agent.status === "deactivated" ? `${agent.name} is deactivated: its tokens open nothing.` : `An admin generates the token of ${agent.name}: it holds a role other than Participant, or a permission of its own. You list and revoke its tokens here.`}</span></p>
+      )}
       <TokenDialog open={issuing} onOpenChange={setIssuing} title={`New token for ${agent.name}`} description="Name it after where the agent runs, so you know what to revoke. It is shown once: give it to the agent." endpoint={path} onIssued={() => { void load(); void onChanged(); }} />
       {tokens === null ? <p className="text-sm text-muted-foreground" aria-busy="true">Reading its tokens</p> : tokens.length === 0 ? <p className="text-sm text-muted-foreground">It has no token yet.</p> : (
         <ul className="divide-y text-sm">
@@ -400,7 +420,7 @@ function AgentTokens({ agent, onChanged }: { agent: { id: string; name: string }
 }
 
 /** One agent of the person: its state and name, each relation the person has to it with the words, and what the person may do with it. */
-export function AgentCard({ agent, me, onChanged }: { agent: PersonAgent; me: Self; onChanged: Changed }) {
+export function AgentCard({ agent, me, manages, onChanged }: { agent: PersonAgent; me: Self; manages: boolean; onChanged: Changed }) {
   const [open, setOpen] = useState<"all" | "say" | "tokens" | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
   const toggle = (part: "all" | "say" | "tokens") => setOpen((now) => (now === part ? null : part));
@@ -447,7 +467,7 @@ export function AgentCard({ agent, me, onChanged }: { agent: PersonAgent; me: Se
       </div>
       {(open === "say" || open === "tokens") && (
         <div id={panel} className="border-t px-3 py-3">
-          {open === "say" && <SayRelationForm agent={agent} me={me} onSaid={async () => { await onChanged(); await loadDetail(); }} />}
+          {open === "say" && <SayRelationForm agent={agent} me={me} manages={manages} onSaid={async () => { await onChanged(); await loadDetail(); }} />}
           {open === "tokens" && <AgentTokens agent={agent} onChanged={onChanged} />}
         </div>
       )}

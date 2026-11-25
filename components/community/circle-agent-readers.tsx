@@ -97,7 +97,7 @@ export function CircleAgentReaders({ view, onChanged }: { view: CircleAgentReade
                 <Link href={`/people/${encodeURIComponent(r.agent_id)}`} className="inline-flex min-h-[34px] min-w-0 flex-1 items-center font-medium underline underline-offset-4 sm:flex-none" title={`${r.agent_name}: its page`}><span className="truncate">{r.agent_name}</span></Link>
                 <span className="miadi-facts order-last min-w-0 basis-full pb-1 font-mono text-xs text-muted-foreground sm:order-none sm:flex-1 sm:basis-0 sm:pb-0">
                   <span className={r.sees ? "text-foreground" : ""}>{r.sees ? "reads" : "held back"}</span>
-                  <span>through {r.through_person_name}</span>
+                  <span>through {r.through_person_name}{r.through_person_active ? "" : ", who is deactivated"}</span>
                   <span>{r.scope === "facilitated" ? "the circles they facilitate" : "every circle they sit in"}</span>
                 </span>
                 {r.sits_in_circle && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={`${r.agent_name} also holds its own seat here, and speaks from it`}><Armchair aria-hidden size={15} strokeWidth={1.9} style={ICON} />seated</span>}

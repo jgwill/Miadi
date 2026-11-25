@@ -60,9 +60,12 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
 
   async function patch(json: Record<string, unknown>, done: string) {
     if (!path) return;
-    const r = await api(path, { method: "PATCH", json });
+    const r = await api<{ answers_for_agents?: { id: string; name: string }[] }>(path, { method: "PATCH", json });
     if (!r.ok) return toast.error(r.data.error ?? "Could not change");
     toast.success(done);
+    // A deactivated person's agents keep their own tokens; the answer names those the person answers for (Episode 580, phase 2).
+    const agents = r.data.answers_for_agents ?? [];
+    if (agents.length) toast.message(`They answer for ${agents.map((a) => a.name).join(", ")}`, { description: "Each keeps its own token and no longer sees this person's circles. Revoke a token, or say who answers for it now, from its page.", duration: 20000 });
     await load();
     onChanged();
   }

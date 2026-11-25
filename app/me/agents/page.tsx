@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ErrorNote, Loading, PageShell, SignInPrompt } from "@/components/community/page-shell";
 import { AgentCard, DefineAgentForm } from "@/components/community/agents";
 import { HelpTip } from "@/components/ceremony/help-tip";
-import { api, whoAmI, type Me, type PersonAgent } from "@/lib/community/client";
+import { api, can, whoAmI, type Me, type PersonAgent } from "@/lib/community/client";
 
 /**
  * A person's agents (Episode 580, phase 2): the agents they gave rise to,
@@ -43,6 +43,8 @@ export default function MyAgentsPage() {
   if (status === "error" || !me) return <PageShell crumbs={crumbs} title="Your agents"><ErrorNote message={error ?? "unknown"} /></PageShell>;
 
   const self = { id: me.person.id, name: me.person.name };
+  // Whoever manages people may name another person in a relation, and says who answers for an agent.
+  const manages = can(me, "manage_people");
   return (
     <PageShell
       crumbs={crumbs}
@@ -56,18 +58,18 @@ export default function MyAgentsPage() {
         <>
           <Card id="agents" className="scroll-mt-12">
             <CardHeader>
-              <HelpTip topic="your agents" lines={["Three relations, each said in words: where an agent comes from, who answers for it, whom it serves.", "None implies another. An agent can serve a person who did not make it, and someone else can answer for it.", "A person who answers for an agent generates its tokens."]}><CardTitle>Related to you</CardTitle></HelpTip>
+              <HelpTip topic="your agents" lines={["Three relations, each said in words: where an agent comes from, who answers for it, whom it serves.", "None implies another. An agent can serve a person who did not make it, and someone else can answer for it.", "A person who answers for an agent generates its token, while the agent holds the role Participant and no permission of its own. Otherwise an admin does."]}><CardTitle>Related to you</CardTitle></HelpTip>
               <CardDescription>{agents.length === 0 ? "No agent is related to you on the wheel yet." : `${agents.length} agent${agents.length === 1 ? "" : "s"}.`}</CardDescription>
             </CardHeader>
-            {agents.length > 0 && <CardContent><ul className="space-y-3">{agents.map((a) => <AgentCard key={a.id} agent={a} me={self} onChanged={load} />)}</ul></CardContent>}
+            {agents.length > 0 && <CardContent><ul className="space-y-3">{agents.map((a) => <AgentCard key={a.id} agent={a} me={self} manages={manages} onChanged={load} />)}</ul></CardContent>}
           </Card>
 
           <Card id="define" className="scroll-mt-12">
             <CardHeader>
-              <HelpTip topic="defining an agent" lines={["Its seat and its relations are written to the wheel together, or not at all.", "Your words are kept as you write them, with your name. Nothing is written for you.", "An agent that already exists is related by a person it comes from or who answers for it, from its row above."]}><CardTitle className="flex items-center gap-2"><Bot aria-hidden size={18} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />Define an agent you made</CardTitle></HelpTip>
+              <HelpTip topic="defining an agent" lines={["Its seat and its relations are written to the wheel together, or not at all.", "Your words are kept as you write them, with your name. Nothing is written for you.", "You say the relations that name you. An admin names another person, and says afterwards who answers for an agent."]}><CardTitle className="flex items-center gap-2"><Bot aria-hidden size={18} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />Define an agent you made</CardTitle></HelpTip>
             </CardHeader>
             <CardContent>
-              {canDefine ? <DefineAgentForm me={self} onDefined={load} /> : <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" role="status">Defining an agent needs the permission Define agents. An admin gives it to you in Admin, under Additional permissions.</p>}
+              {canDefine ? <DefineAgentForm me={self} manages={manages} onDefined={load} /> : <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" role="status">Defining an agent needs the permission Define agents. An admin gives it to you in Admin, under Additional permissions.</p>}
             </CardContent>
           </Card>
         </>

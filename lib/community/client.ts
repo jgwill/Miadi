@@ -38,7 +38,7 @@ export interface Said { words?: string; said_by?: string; said_by_name?: string;
 export interface SaidOfPerson extends Said { person_id: string; person_name: string }
 export interface AgentRelations { comes_from: SaidOfPerson[]; responsibility_held_by: SaidOfPerson[]; serves: (SaidOfPerson & { sees_circles: SeesCircles })[]; sees_circles: { circle_id: string; circle_name: string; through_person_id: string; through_person_name: string; scope: string }[] }
 /** One agent of the signed-in person, as GET /api/identity/agents lists it. */
-export interface PersonAgent { id: string; name: string; status: PersonStatus; gave_rise_to?: Said; answers_for?: Said; served_by?: Said & { sees_circles: SeesCircles }; can: { relate: boolean; tokens: boolean }; live_tokens?: number }
+export interface PersonAgent { id: string; name: string; status: PersonStatus; gave_rise_to?: Said; answers_for?: Said; served_by?: Said & { sees_circles: SeesCircles }; /** `tokens`: list and revoke. `generate`: also generate one (without manage_people, only for a Participant with no permission of its own). */ can: { relate: boolean; tokens: boolean; generate: boolean }; live_tokens?: number }
 /** What GET /api/identity/agents/[id] answers. */
 export interface AgentDetail { agent: { id: string; name: string; being: "human" | "agent"; role: string; role_label?: string; status: PersonStatus }; relations: AgentRelations; standing: { gave_rise_to: boolean; answers_for: boolean; served_by: boolean }; can: { relate: boolean; tokens: boolean } }
 /** What GET /api/circles/[id]/agent-readers answers a member: the circle's answer and the agents within reach of it. */
@@ -46,7 +46,8 @@ export interface CircleAgentReadersView {
   circle: { id: string; name: string; facilitator_id: string; facilitator_name: string };
   answer: { answer: "allowed" | "refused"; set_by: string; set_by_name: string; set_at: string } | null;
   when_unset: "allowed" | "refused" | "facilitator";
-  readers: { agent_id: string; agent_name: string; through_person_id: string; through_person_name: string; scope: string; sees: boolean; sits_in_circle: boolean }[];
+  /** `through_person_active`: an agent reads through a member only while that member is active. */
+  readers: { agent_id: string; agent_name: string; through_person_id: string; through_person_name: string; through_person_active: boolean; scope: string; sees: boolean; sits_in_circle: boolean }[];
   can: { refuse: boolean; allow: boolean };
 }
 export interface Token { id: string; label: string; created_at: string; last_used_at?: string; revoked_at?: string }
