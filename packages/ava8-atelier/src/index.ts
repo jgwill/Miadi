@@ -376,3 +376,13 @@ export {
   VOICE_KEYS,
 } from "./consent.js"
 export type { LedgerEntry, LedgerRead, HeldGate } from "./consent.js"
+export {
+  parseActedScript,
+  refuseUnactedTags,
+  voiceConsent,
+  CHATTERBOX_TURBO_TAGS,
+  ScriptRefused,
+  TagRefused,
+  ConsentRefused,
+} from "./acted.js"
+export type { ActedScript, VoiceConsent, VoicedBy } from "./acted.js"

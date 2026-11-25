@@ -89,8 +89,14 @@ function fourcc(view: DataView, at: number): string {
  * 8-bit is unsigned, 16/24/32-bit are signed little-endian, matching the
  * original byte for byte — including its `float32` intermediate, which is why
  * a 32-bit source rounds identically here and there.
+ *
+ * `{ float: true }` also reads IEEE float, 32 or 64 bits. It is off by default
+ * so the refusal above stays what the numpy original does. A float WAV is not a
+ * guess, though: the samples are stored as written. `torchaudio.save` writes
+ * one for a float tensor on some backends, so a reader of a rendered voice clip
+ * asks for it. Samples pass through the same `float32` intermediate.
  */
-export function decodeWav(bytes: Uint8Array): Audio {
+export function decodeWav(bytes: Uint8Array, opts: { readonly float?: boolean } = {}): Audio {
   if (bytes.byteLength < 12) {
     throw new UnsupportedWav(`not a WAV: ${bytes.byteLength} bytes is too short for a RIFF header`)
   }
@@ -132,7 +138,8 @@ export function decodeWav(bytes: Uint8Array): Audio {
 
   if (format < 0) throw new UnsupportedWav("WAV has no fmt chunk")
   if (dataAt < 0) throw new UnsupportedWav("WAV has no data chunk")
-  if (effective !== WAVE_FORMAT_PCM) {
+  const isFloat = effective === WAVE_FORMAT_IEEE_FLOAT && opts.float === true
+  if (effective !== WAVE_FORMAT_PCM && !isFloat) {
     const named =
       effective === WAVE_FORMAT_IEEE_FLOAT
         ? "IEEE float"
@@ -147,8 +154,10 @@ export function decodeWav(bytes: Uint8Array): Audio {
   if (rate < 1) throw new UnsupportedWav(`WAV declares a sample rate of ${rate}`)
 
   const width = Math.ceil(bits / 8)
-  if (width < 1 || width > 4) {
-    throw new UnsupportedWav(`unsupported sample width ${width} bytes (${bits} bits)`)
+  if (isFloat ? width !== 4 && width !== 8 : width < 1 || width > 4) {
+    throw new UnsupportedWav(
+      `unsupported ${isFloat ? "float " : ""}sample width ${width} bytes (${bits} bits)`,
+    )
   }
 
   const block = width * channels
@@ -159,7 +168,9 @@ export function decodeWav(bytes: Uint8Array): Audio {
   const flat = new Float32Array(total)
   for (let i = 0; i < total; i += 1) {
     const at = dataAt + i * width
-    if (width === 1) {
+    if (isFloat) {
+      flat[i] = width === 4 ? view.getFloat32(at, true) : view.getFloat64(at, true)
+    } else if (width === 1) {
       flat[i] = (view.getUint8(at) - 128.0) / 128.0
     } else if (width === 2) {
       flat[i] = view.getInt16(at, true) / 32768.0

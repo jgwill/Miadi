@@ -132,6 +132,44 @@ readers return `null` when the ledger could not be read whole, because a check t
 tell *nothing is there* from *I could not look* always returns the one that lets you keep
 moving.
 
+## An acted voice (0.2.0)
+
+An acted clip is speech with directions in it: `[sigh] Hello.` is a sigh and then a word.
+The engine that renders one, [`assembly-emotion-render`](https://github.com/Gerico1007/assembly-emotion-render)
+over Resemble AI's Chatterbox, states two rules. This package carries both as data, so a
+caller in Node refuses before a model is loaded.
+
+| rule | here |
+|---|---|
+| **I1** a tag is consumed or refused, never spoken and never dropped | `parseActedScript`, `refuseUnactedTags` |
+| **I2** no cloned voice without the consent of the person whose voice it is | `voiceConsent` |
+
+```js
+import {
+  parseActedScript, refuseUnactedTags, voiceConsent, CHATTERBOX_TURBO_TAGS,
+} from "@miadi/ava8-atelier"
+
+const script = parseActedScript("[chuckle] Oh, you caught me.")
+// { engineText: "[chuckle] Oh, you caught me.", cleanText: "Oh, you caught me.", tags: ["chuckle"] }
+
+refuseUnactedTags(script, CHATTERBOX_TURBO_TAGS, "turbo")   // throws TagRefused on [whisper]
+voiceConsent(voiceEntry)                                    // throws ConsentRefused on consent: null
+```
+
+`parseActedScript` refuses an empty script, an empty tag `[]`, and a bracket that is not
+part of a whole tag. `Hello [sigh` has no tag in it, so an engine reads the bracket aloud.
+
+**No default tag set.** `refuseUnactedTags` takes the allowed tags as a required argument,
+for the reason `RegisterPlan` takes its bands: which tags a model acts out is a dated fact
+about one model at one version. `CHATTERBOX_TURBO_TAGS` is that dated fact, the nine tags
+the engine listed on 2026-11-23, exported under its own name. An empty set is an engine
+that takes no tags, and it refuses every tagged script.
+
+**The engine stays the authority.** This is a second reader of the engine's grammar, and it
+follows `emotion_render/script.py` rule for rule. A script accepted here can still be
+refused by the engine. A script refused here is never sent. The reader of a finished clip
+is `verifyActed` in `@miadi/ava8-measure`.
+
 ## Why this is a package and not a convenience
 
 Three readers of one ledger file, each with its own field convention, shipped in a working

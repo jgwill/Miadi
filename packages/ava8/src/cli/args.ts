@@ -44,6 +44,11 @@ const VALUE_FLAGS = new Set([
   'tolerance',
   'source',
   'notes',
+  // `acted` — the record's path, and the two claims only a caller can make.
+  // `--min-rms-db -50` has to read: a floor in dBFS is a negative number.
+  'record',
+  'tags',
+  'min-rms-db',
 ])
 
 export interface ParsedArgs {

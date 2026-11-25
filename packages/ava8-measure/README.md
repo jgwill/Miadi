@@ -31,7 +31,7 @@ wrote zero bytes while reporting success.
 **A count that comes out right is not proof.** The right number of drum hits can land off the
 beat. Read placement, not totals.
 
-## Four surfaces
+## Five surfaces
 
 | subpath | reads | answers |
 |---|---|---|
@@ -39,6 +39,7 @@ beat. Read placement, not totals.
 | `./audio` | PCM WAV bytes | spectral share in a named band, stridence, f0 by autocorrelation with octave folding, held notes, motif versus drone, recurring interval cells, crossfade seams |
 | `./movement` | OSC capture text | held-value ratio and the real new-value rate, per-second magnitudes, onsets, unwrapped heading, compass sextants, stillness spans |
 | `./voice` | mono samples, pitch-class counts | YIN pitch per window, notes of a sung phrase, the key of a histogram |
+| `./acted` | a WAV and the JSON record its engine wrote beside it | whether every tag in the script reached the engine, the tagless text is clean, the length is the one stated, and the consent names the person whose voice it is |
 
 ## A sung phrase — `@miadi/ava8-measure/voice`
 
@@ -61,6 +62,44 @@ It is not `./audio`'s `f0Track` and `heldNotes`. Those read a rendered piece for
 atelier: autocorrelation, median smoothing, 20 ms hops, notes of 200 ms or more. This
 reads a voice as Songbird does. The two give different notes for the same take. The
 module imports nothing, so the live lane runs `yinPitch` in a browser.
+
+## An acted voice clip — `@miadi/ava8-measure/acted` (0.2.0)
+
+[`assembly-emotion-render`](https://github.com/Gerico1007/assembly-emotion-render) writes a
+wav and, beside it, a JSON record of how the wav was made. The record is the engine's claim
+about its own output. `verifyActed` reads both and reports where they agree.
+
+```js
+import { verifyActed, formatActedVerdict } from "@miadi/ava8-measure"
+
+const verdict = verifyActed(wavBytes, record, {
+  allowedTags: ["laugh", "chuckle", "sigh"],   // the engine's set: no default
+  minRmsDb: -50,                               // a loudness floor: no default
+})
+console.log(formatActedVerdict(verdict))
+if (!verdict.ok) process.exit(1)
+```
+
+| claim | from | holds when |
+|---|---|---|
+| `tags` | the record | every tag in the script is in the record's list, in order, and the text handed to the engine is the script's |
+| `cleanText` | the record | the tagless text carries no bracket and is the script with its tags removed |
+| `seconds` | the wav | its length is the record's `audio_seconds`, within 0.02 s by default |
+| `consent` | the record | the consent carries `person`, `given`, `scope`, and names the person whose voice it is |
+| `allowedTags` | the caller | every tag is one the named engine acts out. Checked only when given |
+| `audible` | the caller | the clip's RMS reaches the floor. Checked only when given |
+
+`verdict.checked` lists the claims that ran, so a claim nobody made cannot read as one that
+passed.
+
+**What is not checked.** Nothing here listens to the words. A record can state
+`tags: ["sigh"]` over a clip in which a voice says "sigh". Settling that takes a transcript
+of the clip. Until one is passed in, `tags` means "handed to the engine", and the detail
+line says so.
+
+**Float wav.** `decodeWav(bytes, { float: true })` reads IEEE float, 32 or 64 bits, because
+`torchaudio.save` writes one for a float tensor on some backends. The default is unchanged:
+`decodeWav(bytes)` still refuses anything that is not linear PCM, as the numpy original does.
 
 ## The first act on a movement capture is always dedupe
 

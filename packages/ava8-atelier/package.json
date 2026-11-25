@@ -1,7 +1,7 @@
 {
   "name": "@miadi/ava8-atelier",
-  "version": "0.1.1",
-  "description": "The atelier's law, as data an agent cannot quietly ignore: a register plan whose void band is proven in a rendered score, spectral verdicts against thresholds that belong to a person, the provenance block without which a generator is not finished, and an append-only consent ledger with a single reader. No default bands: a band is a measurement of somebody's voice, so it is a required argument. ESM only, zero dependencies.",
+  "version": "0.2.0",
+  "description": "The atelier's law, as data an agent cannot quietly ignore: a register plan whose void band is proven in a rendered score, spectral verdicts against thresholds that belong to a person, the provenance block without which a generator is not finished, an append-only consent ledger with a single reader, and the two rules of an acted voice: a tag is consumed or refused, and no cloned voice without its person's consent. No default bands: a band is a measurement of somebody's voice, so it is a required argument. ESM only, zero dependencies.",
   "publishConfig": {
     "access": "public"
   },
@@ -21,6 +21,10 @@
     "./consent": {
       "types": "./dist/consent.d.ts",
       "import": "./dist/consent.js"
+    },
+    "./acted": {
+      "types": "./dist/acted.d.ts",
+      "import": "./dist/acted.js"
     },
     "./package.json": "./package.json"
   },
@@ -43,6 +47,8 @@
     "register",
     "provenance",
     "consent",
+    "voice",
+    "tts",
     "music",
     "esm"
   ],
