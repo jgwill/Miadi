@@ -22,7 +22,8 @@
 #   globals    first-party npm CLIs                   gaia (mia, jgi) and ilex
 #   wheel      the ilex wheel                         ~/scripts/mw-fw-upgrade.sh on ilex, detached
 #   apt        installed miadi* debs on gaia          apt-get install --only-upgrade
-#   ironsilk   the tide daemon venv and jgi's conda   pip install ironsilk==<PyPI>
+#   ironsilk   jgi's conda; the daemon is miadi-tide   pip install ironsilk==<PyPI> in jgi's conda only;
+#              (apt part), never a private venv          the daemon's ironsilk moves with the miadi-tide deb
 # Holds (written to held.md, posted to the issue when the list changes):
 #   range jumps, versions committed but not published, gmtermux ranges, a deb that
 #   carries an older ironsilk, registry drift, an unreachable host, a failed step.
@@ -33,7 +34,8 @@ PROJECT_DIR="${MIADI_PROJECT_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 KIT="${MIADI_ORCHESTRATION_KIT_ROOT:-/workspace/repos/jgwill/miadi-orchestration-kit}"
 ISSUE="${MIADI_DELIVERY_ISSUE:-jgwill/Miadi#724}"
 ILEX="${MIADI_DELIVERY_ILEX_HOST:-ilex}"
-TIDE_VENV="${MIADI_TIDE_VENV:-$HOME/.local/share/tide-runtime/venv}"
+# The venv miadi-tide builds behind /usr/bin/tide: the one the daemon runs (jgwill/Miadi#1081).
+TIDE_DEB_VENV=/usr/lib/miadi-tide/tide-runtime
 JGI_PIP="${MIADI_DELIVERY_JGI_PIP:-/home/jgi/anaconda3/bin/pip}"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/miadi-delivery"
 SCOPE='^(@miadi/|@medicine-wheel/|mia-co$|passages$|coaiajs$)'
@@ -249,16 +251,23 @@ part_ironsilk() {
   [ -n "$pypi" ] || { hold ironsilk "PyPI unreachable"; return; }
   local_v=$(sed -n 's/^version = "\(.*\)"/\1/p' "$PROJECT_DIR/runtime/tide-runtime/pyproject.toml")
   gt "$local_v" "$pypi" && hold ironsilk "$local_v is committed in runtime/tide-runtime, PyPI has $pypi: publish it (runtime/tide-runtime/RELEASE.md, upload as jgi)"
-  d=$("$TIDE_VENV/bin/pip" show ironsilk 2>/dev/null | awk '/^Version/{print $2}')
+  # The daemon runs miadi-tide's venv, which only the deb moves: bump miadi-tide (the apt part holds
+  # it when the deb carries an older ironsilk). A pip install into another venv is a second install
+  # that drifts from the deb. On 2026-11-25 a user unit in ~/.config/systemd/user still ran
+  # ~/.local/share/tide-runtime/venv, and this part upgraded that venv instead (jgwill/Miadi#1081).
+  local unit exec_path
+  d=$("$TIDE_DEB_VENV/bin/python" -c 'import tide_runtime as t; print(t.__version__)' 2>/dev/null)
   j=$(sudo -n -u jgi "$JGI_PIP" show ironsilk 2>/dev/null | awk '/^Version/{print $2}')
-  say ironsilk "PyPI $pypi, daemon venv ${d:-none}, jgi conda ${j:-none}"
-  [ "$DRY" = 1 ] && return
-  if [ -n "$d" ] && gt "$pypi" "$d"; then
-    # --no-cache-dir: pip keeps the index page it read last, and for minutes after a publish that page
-    # lacks the version PyPI's JSON already names (0.9.87 on 2026-11-24: "No matching distribution").
-    "$TIDE_VENV/bin/pip" install -q -U --no-cache-dir "ironsilk==$pypi" && systemctl --user restart tide-runtime.service \
-      && say ironsilk "daemon venv $pypi, tide-runtime restarted" || fail ironsilk "daemon venv upgrade failed"
+  unit=$(systemctl --user show tide-runtime.service -p FragmentPath --value 2>/dev/null)
+  exec_path=$(systemctl --user show tide-runtime.service -p ExecStart --value 2>/dev/null | sed -n 's/.*path=\([^ ;]*\).*/\1/p')
+  say ironsilk "PyPI $pypi, miadi-tide venv ${d:-none}, jgi conda ${j:-none}, daemon runs ${exec_path:-nothing} ($unit)"
+  if [ -n "$exec_path" ] && [ "$exec_path" != /usr/bin/tide ]; then
+    hold ironsilk "tide-runtime.service runs $exec_path from $unit, not miadi-tide's /usr/bin/tide: move that unit aside, daemon-reload, enable the packaged one"
   fi
+  if [ -n "$d" ] && gt "$pypi" "$d"; then
+    hold ironsilk "miadi-tide's venv has ironsilk $d, PyPI has $pypi: bump miadi-tide, build, test, publish, apt upgrade (kit packages/miadi/deb/AGENTS.md)"
+  fi
+  [ "$DRY" = 1 ] && return
   if [ -n "$j" ] && gt "$pypi" "$j"; then
     sudo -n -u jgi "$JGI_PIP" install -q -U --no-cache-dir "ironsilk==$pypi" && say ironsilk "jgi conda $pypi" || fail ironsilk "jgi conda upgrade failed"
   fi

@@ -70,12 +70,24 @@ Then commit `pyproject.toml` and `tide_runtime/__init__.py` by path as `v<versio
 usually holds other seats' uncommitted work: never `git add .` or a bare `git commit`
 (`/a/src/Miadi/AGENTS.md`, Git Discipline).
 
-gaia's tide service runs from its own venv. Install the published version there and restart it:
+A host's tide daemon runs ironsilk from the `miadi-tide` deb (jgwill/miadi-orchestration-kit,
+`packages/miadi/deb`): `/usr/bin/tide` runs the venv `/usr/lib/miadi-tide/tide-runtime`, which
+`postinst` builds from the wheel the deb carries. The release reaches it only through a new deb:
+bump `miadi-tide`'s `Version:` and the Termux pin, build with `MIADI_SRC` at the commit that holds
+the version, test, publish, then upgrade it from apt (the kit's `packages/miadi/deb/AGENTS.md`):
 
 ```bash
-~/.local/share/tide-runtime/venv/bin/pip install -U 'ironsilk==<version>'
+sudo apt-get install --only-upgrade --no-install-recommends miadi-tide
 systemctl --user restart tide-runtime.service
+tide doctor --require-daemon       # last line: READY package=<version>
 ```
+
+Never `pip install` ironsilk into another venv for the daemon. On 2026-11-25 gaia's daemon still
+ran `~/.local/share/tide-runtime/venv` through a user unit left in `~/.config/systemd/user`, which
+overrides the deb's unit; this guide said to upgrade that venv, so 0.9.88 went there first and the
+deb stayed at 0.9.87 (jgwill/Miadi#1081). The user unit was moved aside
+(`tide-runtime.service.retired-261125`) and the daemon runs `/usr/bin/tide`. Check which one runs:
+`systemctl --user show tide-runtime.service -p FragmentPath -p ExecStart`.
 
 ## Makefile Targets
 
