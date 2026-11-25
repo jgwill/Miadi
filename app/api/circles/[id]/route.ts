@@ -144,7 +144,7 @@ export async function DELETE(request: Request, context: RouteContext) {
 }
 
 async function visibleTo<T extends { participants: string[]; circle_id?: string | null }>(identity: Parameters<typeof ceremonyReader>[0], items: T[]): Promise<T[]> {
-  const canRead = ceremonyReader(identity);
+  const canRead = ceremonyReader(identity, { agentView: true });
   const keep = await Promise.all(items.map((c) => canRead(c)));
   return items.filter((_, i) => keep[i]);
 }

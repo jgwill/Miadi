@@ -17,7 +17,8 @@ export async function GET(request: Request, context: RouteContext) {
   try {
     const ceremony = await wheel().ceremonies.get(id);
     if (!ceremony) return NextResponse.json({ error: 'Ceremony not found' }, { status: 404 });
-    if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    // Reading only: writing an entry (POST below) keeps the rule without the agent's view.
+    if (!(await canReadCeremony(gate.identity, ceremony, { agentView: true }))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const page = await wheel().diary.list({ ceremony_id: id, limit: "all" });
     return NextResponse.json({ entries: page.items, count: page.count }, { headers: { "cache-control": "no-store" } });
   } catch (err) {

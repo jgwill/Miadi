@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
     if (id) {
       const ceremony = await wheel().ceremonies.get(id);
       if (!ceremony) return NextResponse.json({ error: `Ceremony '${id}' not found` }, { status: 404 });
-      if (!(await canReadCeremony(gate.identity, ceremony))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      if (!(await canReadCeremony(gate.identity, ceremony, { agentView: true }))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       return NextResponse.json({ ceremony, episode: episodeOf(ceremony), closes: closingOf(ceremony) });
     }
     if (direction && !VALID_DIRECTIONS.includes(direction)) {
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
-    const canRead = ceremonyReader(gate.identity);
+    const canRead = ceremonyReader(gate.identity, { agentView: true });
     const visible = await Promise.all(page.items.map(async ceremony =>
       await canRead(ceremony) ? ceremony : null));
     const ceremonies = visible.filter((ceremony): ceremony is NonNullable<typeof ceremony> => ceremony !== null);

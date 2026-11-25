@@ -33,7 +33,8 @@ export async function GET(request: Request, context: RouteContext) {
     }
     if (!ceremony) return NextResponse.json({ error: `No ceremony ${id}` }, { status: 404 });
     const cid = ceremony.id;
-    const canRead = ceremonyReader(gate.identity);
+    // An agent that sees the circle through a person it serves reads the ceremony; it speaks only from its own seat (`can` below).
+    const canRead = ceremonyReader(gate.identity, { agentView: true });
     if (!(await canRead(ceremony))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
