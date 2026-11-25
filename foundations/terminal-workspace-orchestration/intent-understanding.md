@@ -87,3 +87,12 @@ without rushing past the parts (overlay, registry, naming) that are not yet stab
 - The runtime can be renamed and versioned without breaking the web app, because the package
   isolates the contract.
 - Other Miadi surfaces (NCP export, chronicle, Telegram bridge) can consume the same typed client.
+
+## Update 2026-11-25
+
+The tide paths this file names for the binary (jgi's anaconda, a private venv) are gone. Tide is
+installed only by the `miadi-tide` package (jgwill/miadi-orchestration-kit, `packages/miadi/deb`):
+`/usr/bin/tide` over its own venv, with the daemon and store-prune units it ships, turned on by
+`tide service install --now`. `@miadi/tide` resolves `TIDE_BIN`, then `/usr/bin/tide`, then the
+PATH. A new ironsilk reaches a host only through a new `miadi-tide`. The record is thread PT1 of
+`miadi-chronicle:1000` and jgwill/Miadi#1081.

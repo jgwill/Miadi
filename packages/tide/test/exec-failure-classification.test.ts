@@ -14,11 +14,11 @@
 
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs"
+import { mkdtempSync, writeFileSync, chmodSync, rmSync, existsSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import { runTideJson, resetTideBinCache, TERMINALS_TIMEOUT_MS } from "../src/client"
+import { runTideJson, resetTideBinCache, resolveTideBin, MIADI_TIDE_BIN, TERMINALS_TIMEOUT_MS } from "../src/client"
 import { TideError } from "../src/errors"
 
 /** Install a fake `tide` at TIDE_BIN whose body is the given shell script. */
@@ -111,6 +111,7 @@ test("an unresolvable binary is OUR configuration, and says so", async () => {
     const err = await failure(["context", "--format", "json"], 5_000)
     assert.equal(err.kind, "binary_missing")
     assert.match(err.message, /TIDE_BIN/)
+    assert.match(err.message, /sudo apt install miadi-tide/, "the miss names the package that ships tide")
   } finally {
     if (prev === undefined) delete process.env.TIDE_BIN
     else process.env.TIDE_BIN = prev
@@ -134,4 +135,18 @@ test("the terminals limit is grounded in the measurement, not in taste", () => {
   // clear roughly double today's herd — not "a few seconds", which is what 8s
   // was and why this verb had been dead since the herd passed ~4 panes.
   assert.ok(TERMINALS_TIMEOUT_MS >= 2 * 113_790, "must clear 2× the measured 113.79s")
+})
+
+test("with no TIDE_BIN, tide is the miadi-tide package's /usr/bin/tide when the host has it", async () => {
+  const prev = process.env.TIDE_BIN
+  delete process.env.TIDE_BIN
+  resetTideBinCache()
+  try {
+    const bin = await resolveTideBin()
+    if (existsSync(MIADI_TIDE_BIN)) assert.equal(bin, MIADI_TIDE_BIN)
+    else assert.ok(bin.length > 0)
+  } finally {
+    if (prev !== undefined) process.env.TIDE_BIN = prev
+    resetTideBinCache()
+  }
 })

@@ -44,8 +44,29 @@ The skill is discoverable through the repository's existing `.agents/skills/miad
 | `wheel` | ilex `@medicine-wheel/app` and `mcp` | `mw-fw-upgrade.sh` on ilex, detached | its dry run refuses |
 | `gmtermux` | ilex portals | nothing | always when behind. Deliver with `gmtermux-ilex-delivery` |
 | `apt` | gaia's installed `miadi*` debs | `apt-get install --only-upgrade` | a kit deb source newer than apt, or `miadi-tide` carrying an older ironsilk |
-| `ironsilk` | the tide daemon venv and jgi's conda | `pip install ironsilk==<PyPI>`, then `tide-runtime` restarts | a version committed in `runtime/tide-runtime` but not on PyPI |
+| `ironsilk` | the `miadi-tide` package's runtime: `/usr/bin/tide` over `/usr/lib/miadi-tide/tide-runtime`, run by the units it ships | nothing: it arrives in a new `miadi-tide` (the `apt` row) | a version committed in `runtime/tide-runtime` but not on PyPI, a `miadi-tide` older than PyPI, or a daemon that runs anything but `/usr/bin/tide` |
 | `unpublished` | `packages/*` | nothing | a version committed but not published, never published, or a ⚠ from `verify-published-deps.mjs` |
+
+## An ironsilk release ends in a new miadi-tide
+
+The hosts run ironsilk from the `miadi-tide` package (jgwill/miadi-orchestration-kit,
+`packages/miadi/deb`): `/usr/bin/tide` over the venv it builds, `tide-runtime.service` and
+`tide-store-prune.timer` from `/usr/lib/systemd/user`. Every service that calls tide names
+`/usr/bin/tide` (`TIDE_BIN`, `WITNESS_TIDE_BIN`), and `@miadi/tide` resolves it first.
+
+1. Publish ironsilk to PyPI (`runtime/tide-runtime/RELEASE.md`, upload as jgi).
+2. A new `miadi-tide` in the kit: `Version:` in `DEBIAN/control` and the Termux pin, then
+   `MIADI_SRC=<checkout at the release commit> bash build.sh miadi-tide`, `test-install.sh` on
+   22.04 and 24.04, `apt-publish.sh`, commit by path, push.
+3. `sudo apt-get install --only-upgrade miadi-tide`, `systemctl --user daemon-reload`, restart
+   `tide-runtime.service`, and read `tide doctor --require-daemon`: `user_service ok packaged …`
+   and `READY package=<version>`.
+4. Prove which binary the daemon runs: `systemctl --user show tide-runtime.service -p FragmentPath
+   -p ExecStart` names `/usr/lib/systemd/user/tide-runtime.service` and `/usr/bin/tide`.
+
+A host turns the daemon on with `tide service install --now`, which enables the packaged units and
+refuses where the package is missing or a user unit of the same name overrides it. Per-user
+settings go in a drop-in under `~/.config/systemd/user/tide-runtime.service.d/`.
 
 ## Ilex: Eury is not the legacy gmtermux checkout
 

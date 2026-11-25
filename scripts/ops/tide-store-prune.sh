@@ -23,7 +23,7 @@ set -euo pipefail
 STORE="${MIADI_TIDE_STORE:-$HOME/.miadi/navigator/context/snapshots.sqlite3}"
 KEEP_DAYS="${MIADI_TIDE_KEEP_DAYS:-7}"
 KEEP_MIN="${MIADI_TIDE_KEEP_MIN:-200}"
-PYTHON="${MIADI_TIDE_PYTHON:-$HOME/.local/share/tide-runtime/venv/bin/python}"
+PYTHON="${MIADI_TIDE_PYTHON:-/usr/lib/miadi-tide/tide-runtime/bin/python}"
 VACUUM_ABOVE_MB="${MIADI_TIDE_VACUUM_ABOVE_MB:-64}"
 
 [ -r "$STORE" ] || { echo "no store at $STORE — nothing to prune"; exit 0; }

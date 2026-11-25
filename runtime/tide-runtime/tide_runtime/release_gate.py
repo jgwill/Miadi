@@ -14,7 +14,7 @@ from tide_runtime import __version__
 from tide_runtime.config import NavigatorConfig
 from tide_runtime.daemon import DAEMON_CONTRACT_VERSION, query_daemon
 from tide_runtime.paths import get_config_dir
-from tide_runtime.service import user_service_path
+from tide_runtime.service import MIADI_TIDE_INSTALL, packaged_service_path, user_service_path
 
 
 @dataclass
@@ -141,15 +141,19 @@ def build_release_gate_report(
         report.add("tmux_binary", "fail", "tmux is not on PATH")
 
     service_path = user_service_path()
-    if service_path.exists():
-        report.add("user_service", "ok", str(service_path), required=False)
-    else:
+    packaged = packaged_service_path()
+    if packaged is None:
+        report.add("user_service", "warn", f"no packaged unit. {MIADI_TIDE_INSTALL}", required=False)
+    elif service_path.exists():
         report.add(
             "user_service",
             "warn",
-            f"not installed at {service_path}; run `tide service install --now`",
+            f"{service_path} overrides the packaged {packaged} (/usr/bin/tide): move it aside, "
+            "then systemctl --user daemon-reload",
             required=False,
         )
+    else:
+        report.add("user_service", "ok", f"packaged {packaged}", required=False)
 
     daemon_response = _check_daemon(cfg)
     if daemon_response and daemon_response.get("ok") is True:

@@ -22,7 +22,7 @@
 #   globals    first-party npm CLIs                   gaia (mia, jgi) and ilex
 #   wheel      the ilex wheel                         ~/scripts/mw-fw-upgrade.sh on ilex, detached
 #   apt        installed miadi* debs on gaia          apt-get install --only-upgrade
-#   ironsilk   the tide daemon venv and jgi's conda   pip install ironsilk==<PyPI>
+#   ironsilk   the miadi-tide package's runtime       nothing: a new ironsilk arrives in a new miadi-tide (apt)
 # Holds (written to held.md, posted to the issue when the list changes):
 #   range jumps, versions committed but not published, gmtermux ranges, a deb that
 #   carries an older ironsilk, registry drift, an unreachable host, a failed step.
@@ -33,8 +33,8 @@ PROJECT_DIR="${MIADI_PROJECT_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 KIT="${MIADI_ORCHESTRATION_KIT_ROOT:-/workspace/repos/jgwill/miadi-orchestration-kit}"
 ISSUE="${MIADI_DELIVERY_ISSUE:-jgwill/Miadi#724}"
 ILEX="${MIADI_DELIVERY_ILEX_HOST:-ilex}"
-TIDE_VENV="${MIADI_TIDE_VENV:-$HOME/.local/share/tide-runtime/venv}"
-JGI_PIP="${MIADI_DELIVERY_JGI_PIP:-/home/jgi/anaconda3/bin/pip}"
+# The venv the miadi-tide package builds behind /usr/bin/tide: the one its daemon unit runs.
+TIDE_DEB_VENV=/usr/lib/miadi-tide/tide-runtime
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/miadi-delivery"
 SCOPE='^(@miadi/|@medicine-wheel/|mia-co$|passages$|coaiajs$)'
 
@@ -244,23 +244,22 @@ part_apt() {
 
 # --- ironsilk: the tide runtime ----------------------------------------------
 part_ironsilk() {
-  local pypi local_v d j
+  # The hosts run ironsilk from the miadi-tide package: /usr/bin/tide over the venv it builds, started
+  # by the units it ships. A new ironsilk reaches them in a new miadi-tide; the apt part upgrades it.
+  local pypi local_v d unit exec_path
   pypi=$(curl -s https://pypi.org/pypi/ironsilk/json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).info.version)}catch(e){}})')
   [ -n "$pypi" ] || { hold ironsilk "PyPI unreachable"; return; }
   local_v=$(sed -n 's/^version = "\(.*\)"/\1/p' "$PROJECT_DIR/runtime/tide-runtime/pyproject.toml")
   gt "$local_v" "$pypi" && hold ironsilk "$local_v is committed in runtime/tide-runtime, PyPI has $pypi: publish it (runtime/tide-runtime/RELEASE.md, upload as jgi)"
-  d=$("$TIDE_VENV/bin/pip" show ironsilk 2>/dev/null | awk '/^Version/{print $2}')
-  j=$(sudo -n -u jgi "$JGI_PIP" show ironsilk 2>/dev/null | awk '/^Version/{print $2}')
-  say ironsilk "PyPI $pypi, daemon venv ${d:-none}, jgi conda ${j:-none}"
-  [ "$DRY" = 1 ] && return
-  if [ -n "$d" ] && gt "$pypi" "$d"; then
-    # --no-cache-dir: pip keeps the index page it read last, and for minutes after a publish that page
-    # lacks the version PyPI's JSON already names (0.9.87 on 2026-11-24: "No matching distribution").
-    "$TIDE_VENV/bin/pip" install -q -U --no-cache-dir "ironsilk==$pypi" && systemctl --user restart tide-runtime.service \
-      && say ironsilk "daemon venv $pypi, tide-runtime restarted" || fail ironsilk "daemon venv upgrade failed"
+  d=$("$TIDE_DEB_VENV/bin/python" -c 'import tide_runtime as t; print(t.__version__)' 2>/dev/null)
+  unit=$(systemctl --user show tide-runtime.service -p FragmentPath --value 2>/dev/null)
+  exec_path=$(systemctl --user show tide-runtime.service -p ExecStart --value 2>/dev/null | sed -n 's/.*path=\([^ ;]*\).*/\1/p')
+  say ironsilk "PyPI $pypi, miadi-tide ${d:-not installed}, daemon runs ${exec_path:-nothing} ($unit)"
+  if [ -n "$exec_path" ] && [ "$exec_path" != /usr/bin/tide ]; then
+    hold ironsilk "tide-runtime.service runs $exec_path from $unit, not miadi-tide's /usr/bin/tide: move that unit aside, daemon-reload, tide service install --now"
   fi
-  if [ -n "$j" ] && gt "$pypi" "$j"; then
-    sudo -n -u jgi "$JGI_PIP" install -q -U --no-cache-dir "ironsilk==$pypi" && say ironsilk "jgi conda $pypi" || fail ironsilk "jgi conda upgrade failed"
+  if [ -n "$d" ] && gt "$pypi" "$d"; then
+    hold ironsilk "miadi-tide runs ironsilk $d, PyPI has $pypi: a new miadi-tide (runtime/tide-runtime/RELEASE.md)"
   fi
 }
 

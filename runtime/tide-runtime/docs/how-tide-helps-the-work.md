@@ -85,8 +85,9 @@ the command without Enter for the ones that had exited. Try it without touching 
 | hermes and pi resumed by their own flag | `ironsilk` 0.9.36 | commit c0f5a943 |
 | `TerminalContext.agent` in TypeScript | `@miadi/tide-contract` 0.3.2 | commit 83dec8c8 |
 
-Install with `pip install -U ironsilk` and `npm i @miadi/tide @miadi/tide-contract`. On gaia,
-publishing is described in `RELEASE.md`.
+Install with `sudo apt install miadi-tide` (jgwill/miadi-orchestration-kit, `packages/miadi/deb`),
+which carries ironsilk, `@miadi/tide` and `@miadi/tide-contract`. Publishing and delivery are in
+`RELEASE.md`.
 
 ## Where to read more
 

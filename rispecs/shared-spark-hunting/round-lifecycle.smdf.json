@@ -1,0 +1,111 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.Game",
+      "name": "RoundLifecycle",
+      "asynchronous": false,
+      "objects": [
+        {
+          "instance": "round",
+          "class": "HuntRound"
+        }
+      ]
+    },
+    "events": [
+      {
+        "name": "Internal",
+        "events": [
+          {
+            "id": "FieldOpened",
+            "description": "Each player has said what they open of their house for this round."
+          },
+          {
+            "id": "FirstOfferHeard",
+            "description": "A first spark is offered in the circle."
+          },
+          {
+            "id": "SparkShared",
+            "description": "A spark offered in this round is recognized by the other player."
+          },
+          {
+            "id": "ThingReturned",
+            "description": "What was made is returned to the circle: what exists, what each learned, what stays open."
+          },
+          {
+            "id": "RoundRested",
+            "description": "The players close the round with nothing shared. Nothing is lost: the traces and the resting sparks are kept."
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Opened",
+          "kind": "normal",
+          "description": "Both players sit in the circle and have agreed the round's intention.",
+          "transitions": [
+            {
+              "event": "FieldOpened",
+              "nextState": "Hunting"
+            }
+          ]
+        },
+        {
+          "name": "Hunting",
+          "kind": "normal",
+          "description": "The agents look, each in its own player's house and in what the other opened.",
+          "transitions": [
+            {
+              "event": "FirstOfferHeard",
+              "nextState": "Offering"
+            },
+            {
+              "event": "RoundRested",
+              "nextState": "Rested"
+            }
+          ]
+        },
+        {
+          "name": "Offering",
+          "kind": "normal",
+          "description": "At least one spark is offered and waits for the other player.",
+          "transitions": [
+            {
+              "event": "SparkShared",
+              "nextState": "Making"
+            },
+            {
+              "event": "RoundRested",
+              "nextState": "Rested"
+            }
+          ]
+        },
+        {
+          "name": "Making",
+          "kind": "normal",
+          "description": "One thing is being made from a shared spark.",
+          "transitions": [
+            {
+              "event": "ThingReturned",
+              "nextState": "Returned"
+            }
+          ]
+        },
+        {
+          "name": "Returned",
+          "kind": "final",
+          "description": "The round is closed and its ceremony holds what was made.",
+          "transitions": []
+        },
+        {
+          "name": "Rested",
+          "kind": "final",
+          "description": "The round is closed with nothing made.",
+          "transitions": []
+        }
+      ]
+    }
+  }
+}

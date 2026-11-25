@@ -1,0 +1,148 @@
+{
+  "settings": {
+    "namespace": "Miadi.Rise",
+    "name": "SpecSystemBinding",
+    "description": "How a topic's RISE specification and its stateloom system of drawings are bound as one model: the system names its spec, each drawing is a member with a role, the prose cites drawn elements, a check reports where they differ, and the export lands in the topic folder. Proposed in rispecs/spec-system-binding/spec-system-binding.spec.md; nothing here is built.",
+    "notes": "Drafted 2026-11-23 by Mia (Claude Fable 5.2, eury, session c5fd34e5) at Guillaume's word. SystemDocument, Member, Actor and Element describe what jgwill/smcraft holds today (bridge-protocol/src/system/definition.ts); Member.role, Member.executed, Binding, Citation and the rules Y006, Y007, B001 to B003 are the proposal. The decision kind depends on jgwill/smcraft#32 (pull request jgwill/smcraft#33, not merged). Held for Guillaume: D1 the trusted side when prose and an executed drawing differ, D2 flat or drawings/, D3 whether a decision model joins a system, D4 the #Element fragment in rise://."
+  },
+  "entities": [
+    {
+      "name": "Topic",
+      "description": "One folder under rispecs/: one surface, with its prose and its drawings.",
+      "attributes": [
+        { "name": "topic_path", "type": "string", "key": "pk", "description": "<owner>/<repo>/rispecs/<topic>." },
+        { "name": "repository", "type": "string" },
+        { "name": "status", "type": "string", "description": "As the folder's STATUS.md and the README row say." }
+      ]
+    },
+    {
+      "name": "Specification",
+      "description": "One prose file of a topic. It is trusted for intent and for every decision a person made.",
+      "attributes": [
+        { "name": "spec_path", "type": "string", "key": "pk" },
+        { "name": "topic_path", "type": "string", "references": "Topic.topic_path" },
+        { "name": "kind", "type": "string", "description": "master (SPEC.md), part (*.spec.md), kin (*.kin.md), rispec (*.rispec.md), export, status." },
+        { "name": "phase", "type": "string", "description": "R, I, S, E or the Return." }
+      ]
+    },
+    {
+      "name": "SystemDocument",
+      "description": "The topic's one .sysdf.json: which drawings belong together, the actors they share, and (proposed) the binding.",
+      "attributes": [
+        { "name": "system_path", "type": "string", "key": "pk" },
+        { "name": "topic_path", "type": "string", "references": "Topic.topic_path" },
+        { "name": "namespace", "type": "string" },
+        { "name": "name", "type": "string" },
+        { "name": "reconcile", "type": "string", "description": "propose or auto." }
+      ]
+    },
+    {
+      "name": "Binding",
+      "description": "Proposed: what a system draws. Written in the system document, so the link is read from the drawing's side as well as from the prose.",
+      "attributes": [
+        { "name": "system_path", "type": "string", "key": "pk", "references": "SystemDocument.system_path" },
+        { "name": "spec_path", "type": "string", "references": "Specification.spec_path", "description": "The topic's master spec. The only required key." },
+        { "name": "kin_path", "type": "string", "references": "Specification.spec_path" },
+        { "name": "rispec_path", "type": "string", "references": "RispecExport.rispec_path", "description": "Where generate_rispec writes." },
+        { "name": "pde_uuid", "type": "uuid", "references": "Decomposition.uuid" },
+        { "name": "episode_path", "type": "string", "references": "Episode.episode_path" }
+      ]
+    },
+    {
+      "name": "Member",
+      "description": "One drawing of a system. Today a path and notes; a kind may have several members. Proposed: a role that names it, and whether the Factory runs it.",
+      "attributes": [
+        { "name": "member_path", "type": "string", "key": "pk" },
+        { "name": "system_path", "type": "string", "references": "SystemDocument.system_path" },
+        { "name": "kind", "type": "string", "description": "erd, machine, sequence; decision once jgwill/smcraft#32 lands. Read from the file's extension." },
+        { "name": "role", "type": "string", "description": "Proposed. Kebab-case, unique in the system: data, lifecycle, ceremony-binding." },
+        { "name": "executed", "type": "boolean", "description": "Proposed. True when an engine, an evaluator or a generator reads this drawing as the definition." },
+        { "name": "notes", "type": "string" }
+      ]
+    },
+    {
+      "name": "Element",
+      "description": "A named thing inside a drawing: an entity or attribute of an ERD, a state, event or transition of a machine, a participant or message of a sequence, a decision or input of a decision model.",
+      "attributes": [
+        { "name": "element_id", "type": "string", "key": "pk", "description": "<role>.<name>." },
+        { "name": "member_path", "type": "string", "references": "Member.member_path" },
+        { "name": "name", "type": "string" },
+        { "name": "kind", "type": "string", "description": "entity, attribute, state, event, transition, participant, message, decision, input." }
+      ]
+    },
+    {
+      "name": "Citation",
+      "description": "Proposed: a place where the prose names a drawn element, as `Role.Element` or as a rise:// address with a #Element fragment.",
+      "attributes": [
+        { "name": "citation_id", "type": "string", "key": "pk", "description": "<spec_path>:<line>." },
+        { "name": "spec_path", "type": "string", "references": "Specification.spec_path" },
+        { "name": "element_id", "type": "string", "references": "Element.element_id", "description": "Absent when the cited element does not exist: finding B001." },
+        { "name": "line", "type": "integer" },
+        { "name": "form", "type": "string", "description": "inline or address." }
+      ]
+    },
+    {
+      "name": "Actor",
+      "description": "A person, agent, service or external party written once in the system and shared by its sequences.",
+      "attributes": [
+        { "name": "actor_name", "type": "string", "key": "pk" },
+        { "name": "system_path", "type": "string", "key": "pk", "references": "SystemDocument.system_path" },
+        { "name": "kind", "type": "string", "description": "person, agent, service, external." },
+        { "name": "wheel_node", "type": "string", "description": "The actor's node on the medicine wheel, when it has one." }
+      ]
+    },
+    {
+      "name": "RispecExport",
+      "description": "The rispec generate_rispec writes for a system. Today it is returned as markdown and written nowhere.",
+      "attributes": [
+        { "name": "rispec_path", "type": "string", "key": "pk" },
+        { "name": "system_path", "type": "string", "references": "SystemDocument.system_path" },
+        { "name": "drawings_commit", "type": "string", "description": "The commit of the drawings it was made from, in its first line." },
+        { "name": "generated_at", "type": "datetime" }
+      ]
+    },
+    {
+      "name": "CheckFinding",
+      "description": "One line of check_system: a rule, a level, the member and the element it concerns.",
+      "attributes": [
+        { "name": "finding_id", "type": "string", "key": "pk" },
+        { "name": "system_path", "type": "string", "references": "SystemDocument.system_path" },
+        { "name": "rule", "type": "string", "description": "Y001 to Y005, E, S, V, L001 to L009 today; Y006, Y007, B001 to B003 proposed." },
+        { "name": "level", "type": "string", "description": "error or warning." },
+        { "name": "member_path", "type": "string", "references": "Member.member_path" },
+        { "name": "citation_id", "type": "string", "references": "Citation.citation_id" }
+      ]
+    },
+    {
+      "name": "Decomposition",
+      "description": "The PDE a topic came from, when it has one. Named Decomposition as in rispecs/pde/.",
+      "attributes": [
+        { "name": "uuid", "type": "uuid", "key": "pk" }
+      ]
+    },
+    {
+      "name": "Episode",
+      "description": "The Chronicle episode that prompted the export. Its episode.yaml lists rispecs: with the system.",
+      "attributes": [
+        { "name": "episode_path", "type": "string", "key": "pk" },
+        { "name": "number", "type": "integer" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "from": "Topic", "to": "Specification", "cardinality": "1:N", "label": "is written in" },
+    { "from": "Topic", "to": "SystemDocument", "cardinality": "1:1", "label": "is drawn by" },
+    { "from": "SystemDocument", "to": "Binding", "cardinality": "1:1", "label": "declares" },
+    { "from": "Specification", "to": "Binding", "cardinality": "1:N", "label": "is named by" },
+    { "from": "SystemDocument", "to": "Member", "cardinality": "1:N", "label": "lists" },
+    { "from": "Member", "to": "Element", "cardinality": "1:N", "label": "holds" },
+    { "from": "Specification", "to": "Citation", "cardinality": "1:N", "label": "makes" },
+    { "from": "Element", "to": "Citation", "cardinality": "1:N", "label": "is cited by" },
+    { "from": "SystemDocument", "to": "Actor", "cardinality": "1:N", "label": "shares" },
+    { "from": "SystemDocument", "to": "RispecExport", "cardinality": "1:1", "label": "exports as" },
+    { "from": "SystemDocument", "to": "CheckFinding", "cardinality": "1:N", "label": "is checked into" },
+    { "from": "Member", "to": "CheckFinding", "cardinality": "1:N", "label": "is named in" },
+    { "from": "Decomposition", "to": "Binding", "cardinality": "1:N", "label": "is the source of" },
+    { "from": "Episode", "to": "Binding", "cardinality": "1:N", "label": "prompted" }
+  ]
+}

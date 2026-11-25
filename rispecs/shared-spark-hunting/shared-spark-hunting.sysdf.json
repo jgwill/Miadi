@@ -1,0 +1,62 @@
+{
+  "settings": {
+    "namespace": "Miadi.Game",
+    "name": "SharedSparkHunting",
+    "description": "A game within the Factory for two people and their agents: agents notice what in the two houses answers each other, a player offers it, the other recognizes it, and the pair makes one thing from it. Specified in shared-spark-hunting.spec.md beside this file. Nothing is built and nobody has played."
+  },
+  "members": [
+    {
+      "path": "shared-spark-hunting.erdf.json",
+      "notes": "role: data"
+    },
+    {
+      "path": "spark-lifecycle.smdf.json",
+      "notes": "role: spark"
+    },
+    {
+      "path": "round-lifecycle.smdf.json",
+      "notes": "role: round"
+    },
+    {
+      "path": "a-voice-for-the-clip.sqdf.json",
+      "notes": "role: a-voice-for-the-clip"
+    }
+  ],
+  "actors": [
+    {
+      "name": "FirstPlayer",
+      "kind": "person",
+      "description": "One of the two people who play. Only a player offers, recognizes, declines, gives or keeps."
+    },
+    {
+      "name": "SecondPlayer",
+      "kind": "person",
+      "description": "The other player. Invited before anything is played, and free to decline the game, a round or a spark."
+    },
+    {
+      "name": "FirstAgent",
+      "kind": "agent",
+      "description": "A seat that serves the first player. It hunts in its own player's house and in what the second player opened, and speaks in its own name."
+    },
+    {
+      "name": "SecondAgent",
+      "kind": "agent",
+      "description": "A seat that serves the second player, in that player's account. No other agent writes into its panes."
+    },
+    {
+      "name": "Circle",
+      "kind": "service",
+      "description": "The pair's talking circle on the Miadi app, and the ceremony that holds a round's turns."
+    },
+    {
+      "name": "VoiceRender",
+      "kind": "external",
+      "description": "A voice tool one player made (in the first scenario, Gerico1007/assembly-emotion-render). It refuses a voice that has no consent."
+    },
+    {
+      "name": "MediaDoor",
+      "kind": "service",
+      "description": "The media generation door of the Miadi app (POST /api/media-generation/jobs)."
+    }
+  ]
+}

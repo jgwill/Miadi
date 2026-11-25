@@ -133,7 +133,9 @@ function TideDocsPage() {
             ))}
           </div>
           <p className="text-sm leading-6 text-neutral-400">
-            Install the runtime with <C>pip install -U ironsilk</C>. Its command is <C>tide</C>.
+            Install the runtime with <C>sudo apt install miadi-tide</C>, the package the orchestration kit
+            ships: it carries <C>/usr/bin/tide</C> and the daemon&apos;s units, and{" "}
+            <C>tide service install --now</C> turns them on.
           </p>
         </section>
 

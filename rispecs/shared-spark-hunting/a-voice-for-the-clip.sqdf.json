@@ -1,0 +1,168 @@
+{
+  "settings": {
+    "namespace": "Miadi.Game",
+    "name": "AVoiceForTheClip",
+    "description": "One round as it could be played, written from what stood between two houses on 2026-11-23: one player's film has a clip whose line needs a voice, and the other player made a tool that renders acted speech. Nobody has played it. The second player's lines are places for whatever that person says, and the round also ends well when they decline."
+  },
+  "participants": [
+    {
+      "name": "FirstPlayer",
+      "actor": "FirstPlayer"
+    },
+    {
+      "name": "FirstAgent",
+      "actor": "FirstAgent",
+      "holds": [
+        "Trace"
+      ]
+    },
+    {
+      "name": "Circle",
+      "actor": "Circle",
+      "holds": [
+        "HuntRound",
+        "Opening",
+        "Spark",
+        "Turn",
+        "Contribution"
+      ]
+    },
+    {
+      "name": "SecondAgent",
+      "actor": "SecondAgent"
+    },
+    {
+      "name": "SecondPlayer",
+      "actor": "SecondPlayer"
+    },
+    {
+      "name": "VoiceRender",
+      "actor": "VoiceRender"
+    },
+    {
+      "name": "MediaDoor",
+      "actor": "MediaDoor",
+      "holds": [
+        "MadeThing"
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "from": "FirstPlayer",
+      "to": "Circle",
+      "label": "opens a round: what in our two houses answers the film's next clip?",
+      "carries": "HuntRound",
+      "description": "The round is a ceremony of the pair's circle. Its intention is agreed by both before anything is opened."
+    },
+    {
+      "from": "SecondPlayer",
+      "to": "Circle",
+      "label": "opens the repository of his voice tool to the hunt, to read",
+      "carries": "Opening",
+      "event": "FieldOpened",
+      "machine": "RoundLifecycle",
+      "state": "Hunting",
+      "description": "Each player says what they open. The first player opens the clips' specification."
+    },
+    {
+      "from": "FirstAgent",
+      "to": "FirstPlayer",
+      "label": "trace: this clip's line needs a recording, and the opened tool turns a tagged script into acted speech",
+      "carries": "Trace",
+      "event": "TraceShown",
+      "machine": "SparkLifecycle",
+      "state": "BroughtHome",
+      "description": "Shown to its own player first, with its evidence: the clip's third variation, and the tool's README."
+    },
+    {
+      "from": "FirstPlayer",
+      "to": "Circle",
+      "label": "offers: your voice tool could speak this clip's line",
+      "carries": "Spark",
+      "event": "OfferSpoken",
+      "machine": "SparkLifecycle",
+      "state": "Offered",
+      "description": "In the player's own words. An agent never offers."
+    },
+    {
+      "from": "Circle",
+      "to": "SecondPlayer",
+      "label": "an offer waits for you",
+      "event": "FirstOfferHeard",
+      "machine": "RoundLifecycle",
+      "state": "Offering"
+    },
+    {
+      "from": "SecondPlayer",
+      "to": "Circle",
+      "label": "recognizes it, in his own words",
+      "carries": "Spark",
+      "event": "SparkRecognized",
+      "machine": "SparkLifecycle",
+      "state": "Shared",
+      "description": "Or declines, or says not yet. No reason is owed for either."
+    },
+    {
+      "from": "Circle",
+      "to": "FirstPlayer",
+      "label": "a spark is shared",
+      "event": "SparkShared",
+      "machine": "RoundLifecycle",
+      "state": "Making"
+    },
+    {
+      "from": "SecondPlayer",
+      "to": "Circle",
+      "label": "gives the tool and its rule; keeps every voice in its owner's folder",
+      "carries": "Contribution",
+      "description": "The tool's own rule: no cloned voice without the consent of the person whose voice it is."
+    },
+    {
+      "from": "FirstPlayer",
+      "to": "Circle",
+      "label": "gives the line and the clip's still; a voice is recorded only with its owner's consent",
+      "carries": "Contribution",
+      "event": "MakingStarted",
+      "machine": "SparkLifecycle",
+      "state": "Making"
+    },
+    {
+      "from": "FirstAgent",
+      "to": "VoiceRender",
+      "label": "emotion-render --voice <id> --text <the line> --out line.wav",
+      "description": "Measured 2026-11-23 on eury: with no voice recorded it answers REFUSED and exit 2. The round waits here for a recording and its consent."
+    },
+    {
+      "from": "FirstAgent",
+      "to": "MediaDoor",
+      "label": "job: one still and one recording, lip-synced",
+      "carries": "MadeThing",
+      "description": "A paid generation, started by a person."
+    },
+    {
+      "from": "MediaDoor",
+      "to": "Circle",
+      "label": "the clip, kept as a take, read by both before anyone else sees it",
+      "carries": "MadeThing",
+      "event": "ThingMade",
+      "machine": "SparkLifecycle",
+      "state": "Made"
+    },
+    {
+      "from": "SecondAgent",
+      "to": "Circle",
+      "label": "diary: what my player gave, what he kept",
+      "carries": "Turn"
+    },
+    {
+      "from": "FirstPlayer",
+      "to": "Circle",
+      "label": "returns: what was made, what each learned, what stays open",
+      "carries": "Turn",
+      "event": "ThingReturned",
+      "machine": "RoundLifecycle",
+      "state": "Returned"
+    }
+  ]
+}

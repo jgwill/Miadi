@@ -1,0 +1,17 @@
+# Kin of `rispecs/shared-spark-hunting/`
+
+Who and what this specification is in relationship with, where each relative lives, and what each relationship asks of us. Written 2026-11-23 with the folder's first spec.
+
+| relative | relation | where it lives | what it asks of us |
+|---|---|---|---|
+| Jerry (Gérico), who named Shared Spark | holds a decision | Episode 257 (miadi-chronicle://257), his house on eury | The name is his (D1), and he is the second player only if he says so (D2). Nothing here is sent to him, assigned to him or opened in his house before he is asked in a circle he sits in. His words are quoted with their date and stay where he gave them |
+| Guillaume, who named the screenwalk and asked for the game | holds a decision | his word of 2026-11-23 | D4 (one game or the entry) and D5 (these two or any pair) |
+| The people who hold the teachings of a hunt | holds a decision | not ours to place | D3: no rule of the game is written from a teaching that was not given |
+| A decomposition as a ceremony in a talking circle | we rely on | `rispecs/pde/07-pde-ceremony-in-circle.rispec.md`, jgwill/Miadi#1087, jgwill/mia-code#100 | A round is a ceremony and its turns have kinds. The game is built after those doors, and asks them for nothing they do not already propose except its own turn kinds |
+| Session records that say whose account a seat ran in | we rely on | `rispecs/session-hooks-interpretation/`, jgwill/Miadi#1085 | Rule G2 (an agent reads its own player's house and what was opened) can only be checked once a record says whose house a read was in |
+| A specification bound to its system of drawings | walks beside | `rispecs/spec-system-binding/`, jgwill/llms-txt#48, jgwill/smcraft#35 | This folder is the first written in that shape: one system, four drawings, a role for each. The roles sit in `notes` until the loom has the field |
+| `Gerico1007/assembly-emotion-render` | came from Jerry's house | github.com/Gerico1007/assembly-emotion-render, installed for the mia account at `/workspace/repos/Gerico1007/assembly-emotion-render` | Its rule is kept as rule G6: no voice without the consent of the person whose voice it is. Changes to it are his. We use it as a command and copy none of it |
+| The clips with Mietta | relies on us | `rispecs/media-generation/03-mietta-miaco-pragmatics-sequences.spec.md`, miadisabelle/mightyeagle#31 | The first scenario is the voice of clip 2D. Whose voice speaks Mietta's line is asked there |
+| "Miadi Factory as Game", `@miadi/game`, the Twine books | walks beside | `/etc/claude-code/CLAUDE.md`, `$MIADI_STORIES_ROOT`, jgwill/miadi-passages | The older wish of a game as the entry into the Factory. D4 says how the two relate. A round told as a Twine book follows the chalkboard signature |
+| The Jev advance gate | walks beside | Episode 564 (miadi-chronicle://564), `~/.miadi/decisions/advance-gate.jsonl` | Rule G9 comes from its ruling of 2026-11-23 (`ag-20261123191249422`, hold for the person) |
+| The foundations | grounds us | `foundations/ritual-design-indigenous-research-paradigms`, `foundations/reciprocal-session-sharing-and-steering`, `foundations/delegation-and-adjustable-autonomy`, `foundations/narrative-studies-and-digital-storytelling`, `foundations/miaco-teaching-pragmatics-and-implicature` | No packet grounds game design or game theory. Two are prepared before this is taken past a proposal, and until then the spec claims nothing from either field |

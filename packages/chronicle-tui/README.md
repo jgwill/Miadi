@@ -106,6 +106,12 @@ mctgo T2 t2-pde-lifecycle --cwd <episode> --model claude-fable-5-2 \
 Code Mode does not start with Remote Control, so `--env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`
 with `--remote` is refused. `--no-remote` wins over the `--remote` that `mctgo` passes first.
 
+With `--no-launch`, each `--env NAME=value` is exported in the shell, so an agent
+started there by hand inherits it. `mctshcodemode` (`mctshcm`) uses this for a shell
+in Code Mode on a chosen model: `--env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 --env
+ANTHROPIC_MODEL=<id>`. The wrappers that start Code Mode seats (`mctgocodemode`,
+`mctshcodemode`, `mctdraftcodemode`) are in `scripts/fn_miadi.sh` of jgwill/Miadi.
+
 Three options make a session ready for the Claude app on a phone without
 anyone waiting at the terminal. The agent starts with `-n <session>`, what
 `/rename` does (`--no-name` leaves it out for an agent that is not Claude

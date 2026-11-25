@@ -1,0 +1,163 @@
+{
+  "settings": {
+    "namespace": "Miadi.Game",
+    "name": "SharedSparkHunting",
+    "description": "The data of a game for two people and their agents: each player's house and what they open of it, a round held as a ceremony in the pair's talking circle, the traces agents notice, the sparks that are offered, recognized and made into one thing, and what each player gives and keeps. Proposed in rispecs/shared-spark-hunting/shared-spark-hunting.spec.md; nothing here is built.",
+    "notes": "Drafted 2026-11-23 by Mia (Claude Fable 5.2, eury, session c5fd34e5) at Guillaume's word, the day he named a screenwalk Shared Spark Hunting. TalkingCircle and Turn are the records rispecs/pde/07-pde-ceremony-in-circle.rispec.md describes, so the two drawings read as one model. Everything else is the proposal. Held: D1 the name Shared Spark is Jerry's to give, D2 the second player is invited before anything is played, D3 what a hunt asks is a teaching to receive, D4 how a round is shown. No number here ranks a player: the tally belongs to the pair."
+  },
+  "entities": [
+    {
+      "name": "Player",
+      "description": "One of the two people who play. Only a player offers, recognizes or declines a spark.",
+      "attributes": [
+        { "name": "player_id", "type": "string", "key": "pk", "description": "The person's id on the medicine wheel." },
+        { "name": "name", "type": "string" }
+      ]
+    },
+    {
+      "name": "House",
+      "description": "What belongs to one player: accounts, repositories, compositions, episodes, voices, devices. It stays theirs whatever the game makes.",
+      "attributes": [
+        { "name": "house_id", "type": "string", "key": "pk" },
+        { "name": "player_id", "type": "string", "references": "Player.player_id" },
+        { "name": "name", "type": "string", "description": "As its player names it." }
+      ]
+    },
+    {
+      "name": "Agent",
+      "description": "A seat that serves one player. It hunts in its own player's house and in what the other player opened. It never offers, recognizes or declines for its player without their word.",
+      "attributes": [
+        { "name": "agent_id", "type": "string", "key": "pk", "description": "The agent's id on the wheel, or its session id." },
+        { "name": "player_id", "type": "string", "references": "Player.player_id", "description": "The one player it serves." },
+        { "name": "name", "type": "string" }
+      ]
+    },
+    {
+      "name": "TalkingCircle",
+      "description": "The circle on the Miadi app where the pair plays. Both players sit in it before a round opens.",
+      "attributes": [
+        { "name": "circle_id", "type": "string", "key": "pk" },
+        { "name": "name", "type": "string" }
+      ]
+    },
+    {
+      "name": "Pair",
+      "description": "Two players who chose to hunt together, and their circle. The tally of the game belongs to the pair, never to one player.",
+      "attributes": [
+        { "name": "pair_id", "type": "string", "key": "pk" },
+        { "name": "first_player_id", "type": "string", "references": "Player.player_id" },
+        { "name": "second_player_id", "type": "string", "references": "Player.player_id" },
+        { "name": "circle_id", "type": "string", "references": "TalkingCircle.circle_id" },
+        { "name": "sparks_offered", "type": "integer", "description": "Counted for the pair." },
+        { "name": "sparks_shared", "type": "integer", "description": "Counted for the pair." },
+        { "name": "things_made", "type": "integer", "description": "Counted for the pair." }
+      ]
+    },
+    {
+      "name": "Opening",
+      "description": "What a player opens of their house to the hunt: a place, for a round or until they close it. An agent of the other player reads only what an opening names.",
+      "attributes": [
+        { "name": "opening_id", "type": "string", "key": "pk" },
+        { "name": "house_id", "type": "string", "references": "House.house_id" },
+        { "name": "round_id", "type": "string", "references": "HuntRound.round_id" },
+        { "name": "place", "type": "string", "description": "An episode, a repository, a folder, a composition, a session by its address." },
+        { "name": "may", "type": "string", "description": "read, or read and quote." },
+        { "name": "closed_at", "type": "datetime", "description": "Absent while it is open. The player closes it when they choose." }
+      ]
+    },
+    {
+      "name": "HuntRound",
+      "description": "One round of the game, held as a ceremony of the pair's circle. It has an intention both players agreed, and it ends by returning what was made or by resting.",
+      "attributes": [
+        { "name": "round_id", "type": "string", "key": "pk" },
+        { "name": "pair_id", "type": "string", "references": "Pair.pair_id" },
+        { "name": "ceremony_id", "type": "uuid", "description": "The ceremony on the wheel that holds the round's turns." },
+        { "name": "intention", "type": "string", "description": "What the pair hunts for in this round, in their words." },
+        { "name": "state", "type": "string", "stateOf": "RoundLifecycle", "description": "Opened, Hunting, Offering, Making, Returned, Rested." },
+        { "name": "opened_at", "type": "datetime" }
+      ]
+    },
+    {
+      "name": "Trace",
+      "description": "What an agent noticed: a thing in its own player's house and a thing the other player opened that seem to answer each other. A guess, shown to its own player first in a form they can refuse.",
+      "attributes": [
+        { "name": "trace_id", "type": "string", "key": "pk" },
+        { "name": "round_id", "type": "string", "references": "HuntRound.round_id" },
+        { "name": "noticed_by", "type": "string", "references": "Agent.agent_id" },
+        { "name": "own_thing", "type": "string", "description": "An address or a path in the agent's own player's house." },
+        { "name": "other_thing", "type": "string", "description": "An address or a path inside an opening of the other player." },
+        { "name": "opening_id", "type": "string", "references": "Opening.opening_id", "description": "The opening that allowed the agent to read the other thing." },
+        { "name": "evidence", "type": "string", "description": "The words, the file, the commit the guess rests on." },
+        { "name": "confidence", "type": "number", "description": "The agent's own, as a decomposition marks an inferred intent." }
+      ]
+    },
+    {
+      "name": "Spark",
+      "description": "A trace a player chose to offer. It is shared when the other player recognizes it in their own words, and it asks for one thing to be made.",
+      "attributes": [
+        { "name": "spark_id", "type": "string", "key": "pk" },
+        { "name": "trace_id", "type": "string", "references": "Trace.trace_id" },
+        { "name": "round_id", "type": "string", "references": "HuntRound.round_id" },
+        { "name": "state", "type": "string", "stateOf": "SparkLifecycle", "description": "Noticed, BroughtHome, Offered, Shared, Declined, Resting, Dropped, Making, Made." },
+        { "name": "offered_by", "type": "string", "references": "Player.player_id" },
+        { "name": "recognized_by", "type": "string", "references": "Player.player_id", "description": "Absent until the other player says yes." },
+        { "name": "in_their_words", "type": "string", "description": "What each player said the spark is for them, kept as they said it." }
+      ]
+    },
+    {
+      "name": "Turn",
+      "description": "A beat spoken in the round's ceremony, by a player or by an agent in its own name. The kinds are the proposal.",
+      "attributes": [
+        { "name": "beat_id", "type": "string", "key": "pk" },
+        { "name": "round_id", "type": "string", "references": "HuntRound.round_id" },
+        { "name": "spark_id", "type": "string", "references": "Spark.spark_id", "description": "Absent for a turn about the round itself." },
+        { "name": "speaker_player_id", "type": "string", "references": "Player.player_id", "description": "Set when a player speaks." },
+        { "name": "speaker_agent_id", "type": "string", "references": "Agent.agent_id", "description": "Set when an agent speaks, in its own name." },
+        { "name": "kind", "type": "string", "description": "open, opening, offer, recognize, decline, not_yet, give, keep, made, return." },
+        { "name": "spoken_at", "type": "datetime" }
+      ]
+    },
+    {
+      "name": "Contribution",
+      "description": "What one player gives to the making of a shared spark, and what they keep in their house. Said by the player, before anything is made.",
+      "attributes": [
+        { "name": "contribution_id", "type": "string", "key": "pk" },
+        { "name": "spark_id", "type": "string", "references": "Spark.spark_id" },
+        { "name": "player_id", "type": "string", "references": "Player.player_id" },
+        { "name": "gives", "type": "string" },
+        { "name": "keeps", "type": "string", "description": "What stays in their house: a voice, a secret, a device, a composition's source." },
+        { "name": "consent", "type": "string", "description": "Who agreed, when, for what. A voice or a likeness is never used without it." }
+      ]
+    },
+    {
+      "name": "MadeThing",
+      "description": "The one thing a shared spark became in its round: a clip, a piece, a tool taken up, a specification, a lesson. It carries both players' names.",
+      "attributes": [
+        { "name": "thing_id", "type": "string", "key": "pk" },
+        { "name": "spark_id", "type": "string", "references": "Spark.spark_id" },
+        { "name": "kind", "type": "string", "description": "clip, piece, tool, specification, lesson." },
+        { "name": "address", "type": "string", "description": "Where it is kept." },
+        { "name": "read_by_both_at", "type": "datetime", "description": "Nothing is shown outside the pair before both players have read it." }
+      ]
+    }
+  ],
+  "relationships": [
+    { "from": "Player", "to": "House", "cardinality": "1:N", "label": "keeps" },
+    { "from": "Player", "to": "Agent", "cardinality": "1:N", "label": "is served by" },
+    { "from": "Player", "to": "Pair", "cardinality": "1:N", "label": "plays in" },
+    { "from": "TalkingCircle", "to": "Pair", "cardinality": "1:1", "label": "seats" },
+    { "from": "Pair", "to": "HuntRound", "cardinality": "1:N", "label": "plays" },
+    { "from": "House", "to": "Opening", "cardinality": "1:N", "label": "opens" },
+    { "from": "HuntRound", "to": "Opening", "cardinality": "1:N", "label": "is given" },
+    { "from": "HuntRound", "to": "Trace", "cardinality": "1:N", "label": "gathers" },
+    { "from": "Agent", "to": "Trace", "cardinality": "1:N", "label": "notices" },
+    { "from": "Opening", "to": "Trace", "cardinality": "1:N", "label": "allows" },
+    { "from": "Trace", "to": "Spark", "cardinality": "1:1", "label": "is offered as" },
+    { "from": "Player", "to": "Spark", "cardinality": "1:N", "label": "offers" },
+    { "from": "HuntRound", "to": "Turn", "cardinality": "1:N", "label": "holds" },
+    { "from": "Spark", "to": "Turn", "cardinality": "1:N", "label": "is spoken about in" },
+    { "from": "Spark", "to": "Contribution", "cardinality": "1:N", "label": "is given to by" },
+    { "from": "Player", "to": "Contribution", "cardinality": "1:N", "label": "gives" },
+    { "from": "Spark", "to": "MadeThing", "cardinality": "1:1", "label": "becomes" }
+  ]
+}
