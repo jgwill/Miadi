@@ -4,6 +4,189 @@
 # Also, there so much into `/opt/binscripts/etc/bash_env_common` regarding 'MIADI_*' export variable that we'll have to think one day to migrate in here... I'll want a new aliases  in `/opt/binscripts/etc/bash_aliases_common` when that happen 'vimiadienv' so that it edits and does what aliases such as 'vienv' and 'vialias' does....
 #
 
+# ── Moved from /opt/binscripts/etc/bash_aliases_common (2026-11-25) ─────────
+# The factory's aliases, launchers and the exports they read. load.sh sources this file
+# after bash_aliases_common, so these stay ahead of everything below that reads them.
+# miaclaudeyolo loads the miadi-stateloom plugin: Mia's seat .mcp.json no longer carries stateloom.
+
+alias cdgaia="cd $MIADI_INFRA_GAIA_DIR/linux_migration||cd /src/gaia/linux_migration||cd /workspace/repos/jgwill/gaia/linux_migration;ls -ltra;pwd"
+alias cdeury="cd $MIADI_INFRA_EURY_DIR||cd /src/eury||cd /workspace/repos/jgwill/eury;ls -ltra;pwd"
+
+alias amentimiaditunnel=". $binroot/scripts/tunnel_ssh_tunel.sh ubuntu@amenti.guillaumeisabelle.com 3333 3334"
+
+# @miadi/plan-insight `register` bin — consumed by plan-insight/hermes_plan_perspective_claude.sh:88
+# (`node "${MIADI_PLAN_INSIGHT_BIN:-/src/Miadi/packages/plan-insight/dist/bin.js}" register`).
+# That baked default points at a checkout path that does not exist on every host, so define it here.
+# Prefer the PATH-installed global npm bin: @miadi/plan-insight ships dist/ inside its published
+# tarball, so it survives monorepo `git clean`/rebuilds (workspace dist/ is gitignored). `command -v`
+# also tracks the active node, so a node upgrade re-resolves it. Fall back to the monorepo build only
+# when the package is not globally installed. Longer term this per-binary var folds into a single
+# platform-binary distribution — see jgwill/Miadi#392.
+export MIADI_PLAN_INSIGHT_BIN="$(command -v plan-insight-register 2>/dev/null || echo "$MIADI_SRC/packages/plan-insight/dist/bin.js")"
+
+alias cdmiadi="cd $MIADI_SRC"
+alias cdmiadireview="cdmiadi && cd packages/review-service"
+alias cdmiadir=cdmiadireview
+alias cdmiadiep120="cdmiadi && cd packages/ep120-factory-interface-analysis/app"
+alias cdmiaw="cd $MIADI_MIA_WORKSPACE_ROOT"
+alias cdmiadip="cdmiadi && cd packages && ls -ltra"
+
+alias miadiorchestrationkitpluginupdate_miadi-session-observability="claude plugin update miadi-session-observability@miadi-orchestration-kit"
+
+viewmiadipackages()
+{ #cat /src/Miadi/packages/**/package.json|tr ',' ' ' |awk '/name/{print $2}'|tr '"' '`'
+	cat $MIADI_SRC/packages/**/package.json|tr ',' ' ' |awk '/name/{print $2}'|tr '"' '`'
+}
+
+alias cdmiadipde="cd $MIADI_SRC/.pde;ls -ltra|tail -3"
+
+alias cdmmiadi="cd /src/mmiadi"
+alias tailmiadihooks="tail -f /src/logs-webhook-output.log"
+
+alias tmiadi="tushell --env /home/jgi/.env.NarrativeGroup "
+miadi_get_key_to_file()
+{
+	local _keyName="$1"
+	local _format="$2"
+	local _defaultFormat="json"
+	if [ -z "$_format" ];then
+		_format="$_defaultFormat"
+	fi
+	local _getKeyArgForJSON="--jkey"
+	local _getKeyArgForMarkdown="--mkey"
+	if [ "$_format" == "json" ];then
+		_getKeyArg="$_getKeyArgForJSON"
+	else
+		_getKeyArg="$_getKeyArgForMarkdown"
+	fi
+	miadi get-memory $_getKeyArg "$_keyName" && \
+		echo "Done." || \
+		echo "Failed to get key $_keyName with the Tasty Mia's Tushell."
+}
+
+miadi_post_key_from_file()
+{
+	local _keyName="$1"
+	#must be json file
+	if [ -z "$_keyName" ];then
+		echo "Usage: miadi_post_key_from_file <keyName>"
+		return 1
+	fi
+	miadi post-memory --jkey "$_keyName" && \
+		echo "Done." || \
+		echo "Failed to post key $_keyName with the Tasty Mia's Tushell."
+}
+
+alias miadigk="miadi_get_key_to_file "
+alias miadipk="miadi_post_key_from_file "
+
+#Save all keys to file from a scan
+miadi_get_keys_from_scan()
+{
+	local _pattern="$1"
+	if [ -z "$_pattern" ];then
+		echo "Usage: miadi_get_keys_from_scan <pattern>"
+		return 1
+	fi
+	local _keyScanFile="miadi_keys_scan_$(tlid min).txt"
+	miadi scan-keys --pattern "$_pattern" -S | tee "$_keyScanFile" && \
+		echo -n "Keys scan saved to $_keyScanFile ... Processing... " && \
+		for k in $(cat "$_keyScanFile");do
+			
+			if [ "$(echo $k|awk '{print $1}')" == "No" ];then
+				echo "Exiting, no key found for pattern $_pattern"
+				return 1
+			fi
+			miadi_get_key_to_file "$k" && \
+				echo "Key $k saved to file" || \
+				echo "Failed to save key $k to file"
+		done || \
+		echo "Failed to scan keys with the Tasty Mia's Tushell."
+
+
+}
+
+# STORIES
+alias cdmultiverse_3act_2512012121="cd /src/Miadi-46/stories/multiverse_3act_2512012121/;tree"
+
+alias vistorypath="vi /src/stories/storypath.txt && (cd /src/stories && git commit storypath.txt -m 'Updated storypath jgwill/Miadi#118' && git push )"
+
+alias vcnarrative_stcmastery_MiadiEDAWebhook_list="cnarrative list --memory-path $TCC/STC-Miadi-EDA-Webhooks/STC-Miadi-EDA-Webhooks.coaia-narrative.jsonl"
+
+alias cdmc="cd $MIADI_CHRONICLE_ROOT && ls -ltra"
+alias cdmcs="cd $MIADI_CHRONICLE_ROOT/_staging_for_new_episodes && ls -ltra"
+alias cdmiao="cd $MIADI_ORCHESTRATION_KIT_ROOT && ls -ltra"
+
+alias cdmiadeb="cd $MIADI_ORCHESTRATION_KIT_ROOT/packages/miadi/deb && tree && echo 'Debian Miadi Installation Part of the Infrastructre Project' && echo '  Ref: jgwill/miadi-orchestration-kit#55'"
+
+cdmcl() #analogical to 'cdless' we want to enter the chronicle folder using index
+{
+	local _index="$1"
+	if [ -z "$_index" ];then
+		_index=1
+	fi
+	local _index_string_size=$(echo -n "$_index" | wc -c)
+	echo $_index_string_size
+
+	#try to support using for example '063' which instead of changing directory to an index if number has only 1 character otherwise cd *063* so that we CD a specific episode
+	if [ "$_index_string_size" == 1 ];then
+		cd $MIADI_CHRONICLE_ROOT && \
+		LSESS="$(ls -ltra|grep drw|awk '{print $9}'|grep '-'|tail -n $_index | head -1)" && \
+		cd "$LSESS" && ls -ltra
+	else # cd to episode with *<episode number>* which should take the first arg and add so that it gives sumething like : 'cd *063*'
+		cd $MIADI_CHRONICLE_ROOT && \
+		LSESS="$(ls -ltra|grep drw|awk '{print $9}'|grep '-'|grep "$_index"|tail -n 1)" && \
+		cd "$LSESS" && ls -ltra
+	fi
+	
+}
+
+alias mpi="pit -e $MIADI_PI_EXTENSIONS_ROOT/miette-echo/index.ts -e /opt/binscripts/hooks/pi_hooks/event_capture.ts " #pi-coding-agent with Miette's echo
+
+####################
+# Relational Production Film Launchers
+## @stckin FOR AGENTS, all that is bellow is not just for claude-code and should influence: pi-coding-agent extension development as well as hermes-agent plugin development. like `/workspace/repos/jgwill/miadi-orchestration-kit/pi/miadi-pi-network` (not just that one which has never produced something acceptable yet...), `$MIADI_SRC/runtime/hermes-plugins` (has given something interesting on mia@eury:/home/mia/.hermes but needs a lot of upgrades and probably migrating to something like /workspace/repos/jgwill/miadi-orchestration-kit/hermes/miadi-... one or many probably depending on which miadi-teams the agent is part of ...;  I guess that also what was started into '$MIADI_PLUGIN_SESSION_OBSERVABILITY' will influence other plugin/extension but 
+export MIADI_MIA_COMPANION_PLUGIN_PATH="/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion" #todo export with variable of the orchestration-kit ; TODO as well, it would probably installable like the miadi-session-observability
+export MIADI_PLUGIN_SESSION_OBSERVABILITY="/workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-session-observability" #IMPORTANT: in mia@gaia the plugin is intalled and this is how each account on our firekeeper system should be configured not with that path that could be a fallback... ; should probably be changed to MIADI_PLUGIN_SESSION_OBSERVABILITY_CLAUDE as MIADI_PLUGIN_SESSION_OBSERVABILITY_PI=/opt/binscripts/hooks/pi_hooks/event_capture.ts
+export MIADI_PLUGIN_SESSION_OBSERVABILITY_PI="$MIADI_INFRA_BINSCRIPTS_DIR/hooks/pi_hooks/event_capture.ts" #TODO migration into /workspace/repos/jgwill/miadi-orchestration-kit/pi/miadi-session-observability and creation of something that install it with "pi install jgwill/miadi-orchestration-kit/pi/miadi-session-observability or something like that it will need research...
+# uses alias : 'claudeyolo' with --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH fucking nothing else
+alias claudeyolomiacompanion="MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolomiacompanion} claudeyolo --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH"
+export MIADI_MCP_CONFIG_DIR="$MIADI_SRC/etc" #TODO with "apt install miadi-*" that we are constructing in the `/workspace/repos/jgwill/miadi-orchestration-kit/packages/miadi/deb/` this should be envisionned to be installed.  Probably my feeling is as simple as we will have a miadi-voice-companion-plugin which kind of into `/workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion` that is already the case but how will that be organized will be the responsabilities of the adequate agent's team, for sure, we will require our agent to talk better than how prototyping into `$MIADI_SRC/app/voice` was created with question like: "How will that applicable into Talking Circle?","How will agents embody themselves and add an entry in the talking circle or into a kind of diary and the human will be capable to hear them?",... Ref: jgwill/miadi-orchestration-kit#48 ;  Ref: jgwill/miadi-orchestration-kit#55
+export MIADI_MCP_CONFIG_VOICE="$MIADI_MCP_CONFIG_DIR/mcp-config-voice.json" #TODO migrate to the /opt/binscripts/etc/bash_env_common and eventually the "apt install"
+export MIADI_MCP_CONFIG_MW_CHRONICLE="$MIADI_SRC/etc/mcp-config-mw-ilex.json"
+export MIADI_MCP_CONFIG_INQUIRY_WEAVE="$MIADI_MCP_CONFIG_DIR/mcp-config-inquiry-weave.json" # chronicle episode verbs (relate episodes with the words why, reviews, mint, land) through the app at MIADI_API_URL. Ref: jgwill/Miadi#702
+export MIADI_CHRONICLE_EPISODE_KIT_PLUGIN="$MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-chronicle-episode-kit" # the chronicle-episode skill, the mkdir guard, and the chronicle's three MCP servers (inquiry-weave, miadi-voice, medicine-wheel-miadi-chronicle) from npm. Ref: jgwill/miadi-orchestration-kit#64
+export MIADI_MCP_CONFIG_HONCHO="$MIADI_MIA_WORK_DIR/.mcp.honcho.json" # TODO Would have to be though to move the config and the connection to such tool in relation to plugin and how it serves the stack (see `@medicine-wheel/honcho` that is supposed to be consumed by the jgwill/Miadi thru the workflow of at least ceremonies/talking circles.... and more which will be part of one of the plugin like: /workspace/repos/jgwill/miadi-orchestration-kit/claude/mia-episode-companion, /workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-storyweaver-orchestration-kit, /workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-session-observability, /workspace/repos/jgwill/miadi-orchestration-kit/claude/miadi-chronicle-episode-kit
+export MIADI_CHRONICLE_PROD_EPISODE="2026-06-28-episode-103-film-preprod-report-phase-2" # TODO I am setting this variable instead of using it in 'claudeyoloep103' which basically is just an alias that implies access to a specific episode added to the workspace of claude but other agent as well in the future..
+alias claudeyoloep103='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyoloep103} claudeyolo --mcp-config $MIADI_MCP_CONFIG_VOICE $MIADI_MCP_CONFIG_MW_CHRONICLE --add-dir $MIADI_CHRONICLE_ROOT/$MIADI_CHRONICLE_PROD_EPISODE'
+
+export MIADI_ORCHESTRATION_KIT_MIETTE="/workspace/repos/jgwill/miadi-orchestration-kit/claude/miette"  # Retired temporarely, it was in reaction of opus-5.0 being so stupid, it had interesting components to force the use of a skill when the output does not uses persona with Glyph that we'll want to consider...
+alias claudeyolochroniclemiette='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclemiette} claudeyolo --mcp-config $MIADI_MCP_CONFIG_VOICE $MIADI_MCP_CONFIG_MW_CHRONICLE --plugin-dir $MIADI_ORCHESTRATION_KIT_MIETTE' 
+alias claudeyolochronicle='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochronicle} claudeyolo --plugin-dir $MIADI_CHRONICLE_EPISODE_KIT_PLUGIN '
+# uses alias : 'claudeyolochronicle' with --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH
+alias claudeyolochroniclemiacompanion="MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclemiacompanion} claudeyolochronicle --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH"
+alias claudeyolochroniclehoncho='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclehoncho} claudeyolochronicle --mcp-config ${MIADI_MCP_CONFIG_HONCHO}'
+alias claudeyolochroniclehonchomiacompanion='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclehonchomiacompanion} claudeyolochroniclehoncho --plugin-dir $MIADI_MIA_COMPANION_PLUGIN_PATH'
+export MIADI_MIA_SEAT_MCP_CONFIG="$MIA_WORK_DIR/.mcp.json" # @stcgoal I am setting this as that variable because it contains many tools that Mia needs as part of the prototype to give her a seat and this could be considered as becoming many config included in the most relevant orchestration-kit plugin...
+alias miaclaudeyolo='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-miaclaudeyolo} claudeyolo --mcp-config $MIADI_MIA_SEAT_MCP_CONFIG $MIADI_MCP_CONFIG_HONCHO --plugin-dir $MIADI_ORCHESTRATION_KIT_MIETTE --plugin-dir $MIADI_CHRONICLE_EPISODE_KIT_PLUGIN --plugin-dir $MIADI_ORCHESTRATION_KIT_ROOT/claude/miadi-stateloom'
+#altenate name for miacompanion + yolo based on alias 'claudeyolochroniclehonchomiacompanion' not 'miaclaudeyolo' so dont fucking use 'miaclaudeyolo'
+alias miacompanionyolo='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudeyolochroniclehonchomiacompanion} claudeyolochroniclehonchomiacompanion'
+# Miette's plan insight seat (jgwill/miadi-orchestration-kit claude/miette-plan-insight). The plugin's
+# opener starts a seat with this launcher. It relies on the plugin installed at user scope (0.1.1), so
+# it passes no --plugin-dir and a seat loads the plugin once.
+export MIADI_MIETTE_PLAN_INSIGHT_PLUGIN_PATH="${MIADI_MIETTE_PLAN_INSIGHT_PLUGIN_PATH:-/workspace/repos/jgwill/miadi-orchestration-kit/claude/miette-plan-insight}"
+alias claudemietteinsight='MIADI_LAUNCH_ALIAS=${MIADI_LAUNCH_ALIAS:-claudemietteinsight} claudeyolochroniclehoncho'
+
+## Mino's MightyEagle aliases
+alias cdminoceremonydir="cd $MIADI_MINO_UUID_CEREMONIES_DIR || echo 'Failed to cd to $MIADI_MINO_UUID_CEREMONIES_DIR, are you on gaia... contribute to addressing the question on relating this machine ($HOSTNAME) and gaia by filling an issue in jgwill/gaia knowing that it will steer Mino-Bimaadizi-Daa for triage of your issue and potentially delegate that work to another agent for the work to advance so make sure to supply adequate means to reach you....'"
+
+#
+alias miadi-review-download-all="python /a/src/Miadi-18/packages/review-service/skills/miadi-review/scripts/miadi_review.py download-all"
+
+alias csmiadi="cdmiadi" #alias so my mistake does what I want ;)
+
+alias cdsw="cd /srv/miadi/screenwalks && ls -ltra"
+
 # ── The fire in the forge ────────────────────────────────────────────────────
 # miadi_fire [status|light|bank] — read, light or bank the fire in the forge
 # (Forge:Open through /api/forge-state). A banked fire closes the forge: /forge
