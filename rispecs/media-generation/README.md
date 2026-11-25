@@ -11,7 +11,10 @@ Read in this order:
    provider-neutral job and result vocabulary.
 3. [`02-elevenlabs-avatar-video-provider.spec.md`](./02-elevenlabs-avatar-video-provider.spec.md) —
    the first provider stub for jgwill/Miadi#1034.
-4. [`media-generation.kin.md`](./media-generation.kin.md) — relations,
+4. [`03-studio.spec.md`](./03-studio.spec.md) — phase 2: the studio where a
+   person works with the takes (projects, board, marks, library), with the
+   decisions taken on its proposal (jgwill/Miadi#1033).
+5. [`media-generation.kin.md`](./media-generation.kin.md) — relations,
    boundaries, and propagation needs.
 
 The vocabulary is a seed only. Its proposed foundations location is beside
