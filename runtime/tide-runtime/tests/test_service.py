@@ -1,133 +1,93 @@
-# Ref: jgwill/Miadi#265
-"""Tests for Tide Runtime user-service helpers."""
+# Ref: jgwill/Miadi#265, jgwill/Miadi#1081
+"""The daemon runs from the user units the miadi-tide package ships; `tide service` turns them on."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from click.testing import CliRunner
 
 from tide_runtime.cli import main
-import pytest
-
-from tide_runtime.service import ServiceResult, render_user_service, user_service_path
+from tide_runtime.service import ServiceResult, user_service_path
 
 
-@pytest.fixture(autouse=True)
-def _no_packaged_unit(tmp_path: Path, monkeypatch) -> None:
-    """A host without the miadi-tide deb, unless a test gives it one."""
-    monkeypatch.setenv("TIDE_PACKAGED_SERVICE", str(tmp_path / "no-packaged-unit"))
-
-
-def test_render_user_service_uses_python_module_entrypoint() -> None:
-    unit = render_user_service(
-        interval=2.5,
-        state_home=Path("/tmp/tide-home"),
-        python_executable="/usr/bin/python3",
-    )
-
-    assert "ExecStart=/usr/bin/python3 -m tide_runtime.cli daemon --interval 2.5" in unit
-    assert "Environment=MIADI_HOME=/tmp/tide-home" in unit
-    assert "Restart=on-failure" in unit
-
-
-def test_user_service_path_honors_xdg_config_home(
-    tmp_path: Path, monkeypatch
-) -> None:
+@pytest.fixture
+def packaged(tmp_path: Path, monkeypatch) -> Path:
+    """A host with the miadi-tide package: its unit, and a user unit directory of its own."""
+    unit = tmp_path / "usr-lib" / "tide-runtime.service"
+    unit.parent.mkdir()
+    unit.write_text("[Service]\nExecStart=/usr/bin/tide daemon --interval 60.0\n")
+    monkeypatch.setenv("TIDE_PACKAGED_SERVICE", str(unit))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-
-    assert user_service_path() == (
-        tmp_path / "config" / "systemd" / "user" / "tide-runtime.service"
-    )
+    return unit
 
 
-def test_cli_service_install_writes_unit_and_reloads_systemd(
-    tmp_path: Path, monkeypatch
-) -> None:
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    monkeypatch.setenv("MIADI_HOME", str(tmp_path / "hermes"))
+def _run(args: list[str]) -> tuple[object, list[tuple[str, ...]]]:
     calls: list[tuple[str, ...]] = []
 
-    def fake_systemctl(*args: str) -> ServiceResult:
-        calls.append(args)
+    def fake_systemctl(*call: str) -> ServiceResult:
+        calls.append(call)
         return ServiceResult(returncode=0)
 
-    runner = CliRunner()
     with patch("tide_runtime.cli.systemctl_user", side_effect=fake_systemctl):
-        result = runner.invoke(main, ["service", "install", "--interval", "1.5"])
-
-    assert result.exit_code == 0
-    assert calls == [("daemon-reload",)]
-    unit = user_service_path().read_text()
-    assert "tide_runtime.cli daemon --interval 1.5" in unit
+        result = CliRunner().invoke(main, args)
+    return result, calls
 
 
-def test_cli_service_install_now_enables_service(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_user_service_path_honors_xdg_config_home(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    calls: list[tuple[str, ...]] = []
+    assert user_service_path() == tmp_path / "config" / "systemd" / "user" / "tide-runtime.service"
 
-    def fake_systemctl(*args: str) -> ServiceResult:
-        calls.append(args)
-        return ServiceResult(returncode=0)
 
-    runner = CliRunner()
-    with patch("tide_runtime.cli.systemctl_user", side_effect=fake_systemctl):
-        result = runner.invoke(main, ["service", "install", "--now"])
-
-    assert result.exit_code == 0
+def test_install_enables_the_packaged_daemon_and_prune_timer(packaged: Path) -> None:
+    result, calls = _run(["service", "install", "--now"])
+    assert result.exit_code == 0, result.output
     assert calls == [
         ("daemon-reload",),
-        ("enable", "--now", "tide-runtime.service"),
+        ("enable", "--now", "tide-runtime.service", "tide-store-prune.timer"),
     ]
+    assert not user_service_path().exists(), "no unit is written: the package ships it"
 
 
-def test_cli_service_install_refuses_to_override_the_packaged_unit(
-    tmp_path: Path, monkeypatch
-) -> None:
-    """jgwill/Miadi#1081: a user unit of the same name overrides miadi-tide's and runs a second install."""
-    packaged = tmp_path / "usr-lib" / "tide-runtime.service"
-    packaged.parent.mkdir()
-    packaged.write_text("[Service]\nExecStart=/usr/bin/tide daemon --interval 60.0\n")
-    monkeypatch.setenv("TIDE_PACKAGED_SERVICE", str(packaged))
+def test_install_without_the_package_names_it(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("TIDE_PACKAGED_SERVICE", str(tmp_path / "absent"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    calls: list[tuple[str, ...]] = []
-
-    def fake_systemctl(*args: str) -> ServiceResult:
-        calls.append(args)
-        return ServiceResult(returncode=0)
-
-    runner = CliRunner()
-    with patch("tide_runtime.cli.systemctl_user", side_effect=fake_systemctl):
-        refused = runner.invoke(main, ["service", "install", "--now"])
-        assert refused.exit_code != 0
-        assert "miadi-tide ships" in refused.output and "--override" in refused.output
-        assert not user_service_path().exists() and calls == []
-        forced = runner.invoke(main, ["service", "install", "--override"])
-    assert forced.exit_code == 0
-    assert user_service_path().exists()
+    result, calls = _run(["service", "install", "--now"])
+    assert result.exit_code != 0 and calls == []
+    assert "sudo apt install miadi-tide" in result.output
 
 
-def test_doctor_names_a_user_unit_that_overrides_the_packaged_one(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_a_user_unit_that_overrides_the_packaged_one_is_refused(packaged: Path) -> None:
+    user_service_path().parent.mkdir(parents=True)
+    user_service_path().write_text("[Service]\n")
+    result, calls = _run(["service", "install", "--now"])
+    assert result.exit_code != 0 and calls == []
+    assert "overrides the packaged" in result.output
+
+
+def test_uninstall_disables_and_keeps_the_package_units(packaged: Path) -> None:
+    result, calls = _run(["service", "uninstall"])
+    assert result.exit_code == 0, result.output
+    assert calls == [("disable", "--now", "tide-runtime.service", "tide-store-prune.timer")]
+    assert packaged.exists()
+
+
+def test_doctor_reads_the_packaged_unit_and_names_an_override(packaged: Path, tmp_path: Path, monkeypatch) -> None:
     from tide_runtime.config import NavigatorConfig  # noqa: PLC0415
     from tide_runtime.release_gate import build_release_gate_report  # noqa: PLC0415
 
-    packaged = tmp_path / "tide-runtime.service"
-    packaged.write_text("[Service]\n")
-    monkeypatch.setenv("TIDE_PACKAGED_SERVICE", str(packaged))
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("MIADI_HOME", str(tmp_path / "home"))
-
-    def row(report):
-        return next(c for c in report.checks if c.name == "user_service")
-
     cfg = NavigatorConfig(domains_config_path=tmp_path / "domains.yml")
-    assert row(build_release_gate_report(cfg)).status == "ok"
+
+    def row():
+        return next(c for c in build_release_gate_report(cfg).checks if c.name == "user_service")
+
+    assert row().status == "ok"
     user_service_path().parent.mkdir(parents=True)
     user_service_path().write_text("[Service]\n")
-    overridden = row(build_release_gate_report(cfg))
+    overridden = row()
     assert overridden.status == "warn" and "overrides the packaged" in overridden.detail
+    monkeypatch.setenv("TIDE_PACKAGED_SERVICE", str(tmp_path / "absent"))
+    assert "sudo apt install miadi-tide" in row().detail

@@ -103,14 +103,14 @@ includes a peek excerpt, records the proposed message, and prints manual
 ## Slice 6: Agent Install Smoke
 
 This slice verifies that a fresh agent can install the published package and use
-the existing operator workflow without source-checkout assumptions.
+the existing operator workflow without source-checkout assumptions. The package is
+`miadi-tide` (jgwill/miadi-orchestration-kit, `packages/miadi/deb`); its install test runs
+the same proof in a clean container (`test-install.sh`).
 
 Proof path:
 
 ```bash
-python -m venv /tmp/tide-agent-smoke-venv
-source /tmp/tide-agent-smoke-venv/bin/activate
-pip install -U ironsilk
+sudo apt install miadi-tide
 tide --help
 tide operator --help
 

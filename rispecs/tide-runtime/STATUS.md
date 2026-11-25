@@ -238,8 +238,9 @@ Copilot session and should be treated as new context for the next one.
 
 ## Recommendations For Next Copilot Session
 
-1. Validate and land the user-level daemon service path in #290: editable
-   install, `tide service install --now`, status, and context freshness.
+1. Validate and land the user-level daemon service path in #290: the
+   `miadi-tide` package, `tide service install --now` (it enables the packaged
+   units), status, and context freshness.
 2. Build the first real desktop overlay in #291; the docs UI is a mock/prototype,
    not the running interaction surface.
 3. Improve desktop-window domain identity in #292 so captured windows become

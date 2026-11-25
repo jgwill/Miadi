@@ -70,30 +70,26 @@ Then commit `pyproject.toml` and `tide_runtime/__init__.py` by path as `v<versio
 usually holds other seats' uncommitted work: never `git add .` or a bare `git commit`
 (`/a/src/Miadi/AGENTS.md`, Git Discipline).
 
-A host's tide daemon runs ironsilk from the `miadi-tide` deb (jgwill/miadi-orchestration-kit,
-`packages/miadi/deb`): `/usr/bin/tide` runs the venv `/usr/lib/miadi-tide/tide-runtime`, which
-`postinst` builds from the wheel the deb carries. The release reaches it only through a new deb:
-bump `miadi-tide`'s `Version:` and the Termux pin, build with `MIADI_SRC` at the commit that holds
-the version, test, publish, then upgrade it from apt (the kit's `packages/miadi/deb/AGENTS.md`):
+A host runs ironsilk from the `miadi-tide` package (jgwill/miadi-orchestration-kit,
+`packages/miadi/deb`): `/usr/bin/tide` over the venv `/usr/lib/miadi-tide/tide-runtime`, which
+`postinst` builds from the wheel the package carries. A release reaches the hosts through a new
+`miadi-tide`, following the kit's `packages/miadi/deb/AGENTS.md`:
 
 ```bash
+# in the kit's packages/miadi/deb: Version: in miadi-tide/DEBIAN/control, and the Termux pin
+MIADI_SRC=<Miadi checkout at the release commit> bash tests/termux-tide-pins.sh
+MIADI_SRC=<Miadi checkout at the release commit> bash build.sh miadi-tide
+bash test-install.sh dist/miadi-tide_<version>_amd64.deb
+IMAGE=ubuntu:24.04 bash test-install.sh dist/miadi-tide_<version>_amd64.deb
+bash "$publish" dist/miadi-tide_<version>_amd64.deb     # apt-publish.sh, token in ~/.config/sanctuaire-apt.env
+# commit by path, push; then on each host:
 sudo apt-get install --only-upgrade --no-install-recommends miadi-tide
-systemctl --user restart tide-runtime.service
-tide doctor --require-daemon       # last line: READY package=<version>
+systemctl --user daemon-reload && systemctl --user restart tide-runtime.service
+tide doctor --require-daemon       # user_service ok packaged ..., last line READY package=<version>
 ```
 
-Never `pip install` ironsilk into another venv for the daemon. On 2026-11-25 gaia's daemon still
-ran `~/.local/share/tide-runtime/venv` through a user unit left in `~/.config/systemd/user`, which
-overrides the deb's unit; this guide said to upgrade that venv, so 0.9.88 went there first and the
-deb stayed at 0.9.87 (jgwill/Miadi#1081). The user unit was moved aside
-(`tide-runtime.service.retired-261125`) and the daemon runs `/usr/bin/tide`. Check which one runs:
-`systemctl --user show tide-runtime.service -p FragmentPath -p ExecStart`. From ironsilk 0.9.89,
-`tide service install` refuses on a host with the packaged unit (`--override` forces it), and
-`tide doctor`'s `user_service` row warns when a user unit overrides it.
-
-Deprecated, do not use for a Factory host's daemon: `~/.local/share/tide-runtime/venv` (deleted
-on gaia 2026-11-25), `scripts/ops/etc/tide-runtime.user.service` (removed), jgi's conda `tide`
-(ironsilk removed by Guillaume on 2026-11-25), and `pip install ironsilk` anywhere a service runs.
+`scripts/ops/miadi-delivery.sh` holds a `miadi-tide` that carries an older ironsilk than PyPI and
+a daemon that runs anything but `/usr/bin/tide` (skill `miadi-factory-delivery`).
 
 ## Makefile Targets
 
@@ -127,12 +123,11 @@ password = pypi-AgEIcHlwaS5vcmc...
 
 ## Verifying Installation
 
-After release:
+After release, on a host upgraded to the new `miadi-tide`:
 
 ```bash
-pip install --upgrade ironsilk
 tide --help
-tide doctor --release-target 0.9.7 --strict
+tide doctor --release-target <version> --require-daemon --strict
 ```
 
 ## Package Name

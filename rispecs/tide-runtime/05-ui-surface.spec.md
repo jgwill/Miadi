@@ -228,7 +228,7 @@ Sections:
 3. **Domain detection** (code snippet: `tide detect --cwd ~/src/Miadi`)
 4. **Focus & approve** (live approval queue demo)
 5. **Walk away + resume** (static Telegram mockup)
-6. **Install** (`pip install ironsilk[controller]`)
+6. **Install** (`sudo apt install miadi-tide`)
 
 ---
 

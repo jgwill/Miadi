@@ -56,11 +56,12 @@ from tide_runtime.scene import (
     WorkspaceStore,
 )
 from tide_runtime.service import (
+    MIADI_TIDE_INSTALL,
+    PRUNE_TIMER,
     SERVICE_NAME,
     systemctl_user,
     packaged_service_path,
     user_service_path,
-    write_user_service,
 )
 from tide_runtime.session_store import SessionStore
 from tide_runtime.terminal_checkpoint import (
@@ -2287,7 +2288,7 @@ def daemon(ctx: click.Context, interval: float) -> None:
 
 @main.group()
 def service() -> None:
-    """Install and control the user-level ironsilk daemon service."""
+    """Turn on and control the daemon, from the units the miadi-tide package ships."""
 
 
 def _print_service_result(result_stdout: str, result_stderr: str) -> None:
@@ -2297,105 +2298,80 @@ def _print_service_result(result_stdout: str, result_stderr: str) -> None:
         click.echo(result_stderr.rstrip(), err=True)
 
 
-@service.command("install")
-@click.option("--interval", default=5.0, show_default=True,
-              help="Polling interval in seconds.")
-@click.option("--state-home", type=click.Path(path_type=Path), default=None,
-              help="Optional MIADI_HOME override for this service.")
-@click.option("--now", is_flag=True, default=False,
-              help="Enable and start the service immediately.")
-@click.option("--override", is_flag=True, default=False,
-              help="Write the unit even where the miadi-tide deb ships one (it overrides it).")
-def service_install(interval: float, state_home: Path | None, now: bool, override: bool) -> None:
-    """Write the systemd user service file, on a host without the miadi-tide deb."""
+def _packaged_unit() -> Path:
+    """The miadi-tide unit, or why this host cannot run the daemon from it."""
     packaged = packaged_service_path()
-    if packaged is not None and not override:
+    if packaged is None:
+        raise click.ClickException(f"No packaged {SERVICE_NAME} on this host. {MIADI_TIDE_INSTALL}")
+    override = user_service_path()
+    if override.exists():
         raise click.ClickException(
-            f"miadi-tide ships {packaged}, which runs /usr/bin/tide. A unit written at "
-            f"{user_service_path()} would override it and run {sys.executable} instead: a second "
-            "install that drifts from the deb (jgwill/Miadi#1081). Use the packaged unit: "
-            f"systemctl --user enable --now {SERVICE_NAME}. A release reaches it through a new "
-            "miadi-tide deb (runtime/tide-runtime/RELEASE.md). --override writes the unit anyway."
+            f"{override} overrides the packaged {packaged}, which runs /usr/bin/tide. Move it aside, "
+            "then: systemctl --user daemon-reload"
         )
-    path = write_user_service(interval=interval, state_home=state_home)
-    console.print(f"[green]✓[/green] Wrote [cyan]{path}[/cyan]")
+    return packaged
 
-    reload_result = systemctl_user("daemon-reload")
-    if not reload_result.ok:
-        console.print(
-            "[yellow]systemctl --user daemon-reload failed.[/yellow] "
-            "The service file was written, but systemd may not be available."
-        )
-        _print_service_result(reload_result.stdout, reload_result.stderr)
-        return
 
-    console.print("[green]✓[/green] Reloaded user systemd manager")
+def _systemctl_or_fail(*args: str) -> None:
+    result = systemctl_user(*args)
+    _print_service_result(result.stdout, result.stderr)
+    if not result.ok:
+        raise click.ClickException(f"systemctl --user {' '.join(args)} failed.")
+
+
+@service.command("install")
+@click.option("--now", is_flag=True, default=False,
+              help="Start the daemon and the prune timer now as well.")
+def service_install(now: bool) -> None:
+    """Enable the daemon and its store prune timer, the units miadi-tide ships."""
+    packaged = _packaged_unit()
+    _systemctl_or_fail("daemon-reload")
+    _systemctl_or_fail("enable", *(["--now"] if now else []), SERVICE_NAME, PRUNE_TIMER)
+    started = "Enabled and started" if now else "Enabled"
+    console.print(f"[green]✓[/green] {started} [cyan]{SERVICE_NAME}[/cyan] ({packaged}) and [cyan]{PRUNE_TIMER}[/cyan]")
     if not now:
-        console.print(f"[dim]Start with:[/dim] tide service start")
-        return
-
-    enable_result = systemctl_user("enable", "--now", SERVICE_NAME)
-    _print_service_result(enable_result.stdout, enable_result.stderr)
-    if not enable_result.ok:
-        raise click.ClickException("Failed to enable/start ironsilk service.")
-    console.print(f"[green]✓[/green] Enabled and started [cyan]{SERVICE_NAME}[/cyan]")
+        console.print("[dim]Start with:[/dim] tide service start")
 
 
 @service.command("start")
 def service_start() -> None:
-    """Start the user-level daemon service."""
-    result = systemctl_user("start", SERVICE_NAME)
-    _print_service_result(result.stdout, result.stderr)
-    if not result.ok:
-        raise click.ClickException("Failed to start ironsilk service.")
+    """Start the daemon."""
+    _packaged_unit()
+    _systemctl_or_fail("start", SERVICE_NAME)
     console.print(f"[green]✓[/green] Started [cyan]{SERVICE_NAME}[/cyan]")
 
 
 @service.command("stop")
 def service_stop() -> None:
-    """Stop the user-level daemon service."""
-    result = systemctl_user("stop", SERVICE_NAME)
-    _print_service_result(result.stdout, result.stderr)
-    if not result.ok:
-        raise click.ClickException("Failed to stop ironsilk service.")
+    """Stop the daemon."""
+    _systemctl_or_fail("stop", SERVICE_NAME)
     console.print(f"[green]✓[/green] Stopped [cyan]{SERVICE_NAME}[/cyan]")
 
 
 @service.command("restart")
 def service_restart() -> None:
-    """Restart the user-level daemon service."""
-    result = systemctl_user("restart", SERVICE_NAME)
-    _print_service_result(result.stdout, result.stderr)
-    if not result.ok:
-        raise click.ClickException("Failed to restart ironsilk service.")
+    """Restart the daemon."""
+    _packaged_unit()
+    _systemctl_or_fail("restart", SERVICE_NAME)
     console.print(f"[green]✓[/green] Restarted [cyan]{SERVICE_NAME}[/cyan]")
 
 
 @service.command("status")
 def service_status() -> None:
-    """Show the user-level daemon service status."""
-    path = user_service_path()
-    console.print(f"[bold]Service file:[/bold] {path}")
+    """Show the daemon's unit and its status."""
+    packaged = _packaged_unit()
+    console.print(f"[bold]Unit:[/bold] {packaged}")
     result = systemctl_user("status", "--no-pager", SERVICE_NAME)
     _print_service_result(result.stdout, result.stderr)
     if not result.ok:
-        raise click.ClickException("ironsilk service is not active.")
+        raise click.ClickException("The tide daemon is not active.")
 
 
 @service.command("uninstall")
 def service_uninstall() -> None:
-    """Disable and remove the user-level daemon service file."""
-    disable_result = systemctl_user("disable", "--now", SERVICE_NAME)
-    _print_service_result(disable_result.stdout, disable_result.stderr)
-    path = user_service_path()
-    try:
-        path.unlink(missing_ok=True)
-    except OSError as exc:
-        raise click.ClickException(f"Failed to remove {path}: {exc}") from exc
-
-    reload_result = systemctl_user("daemon-reload")
-    _print_service_result(reload_result.stdout, reload_result.stderr)
-    console.print(f"[green]✓[/green] Removed [cyan]{path}[/cyan]")
+    """Disable the daemon and its prune timer; the package keeps its units."""
+    _systemctl_or_fail("disable", "--now", SERVICE_NAME, PRUNE_TIMER)
+    console.print(f"[green]✓[/green] Disabled [cyan]{SERVICE_NAME}[/cyan] and [cyan]{PRUNE_TIMER}[/cyan]")
 
 
 # ---------------------------------------------------------------------------

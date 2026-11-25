@@ -50,9 +50,10 @@ Miadi's `/tide` cockpit) is described in
 ## Quick Start
 
 ```bash
-# Install
-cd runtime/tide-runtime
-pip install -e .
+# Install: the miadi-tide package (jgwill/miadi-orchestration-kit, packages/miadi/deb)
+# ships /usr/bin/tide, the daemon's unit and its store prune timer
+sudo apt install miadi-tide          # from apt.sanctuaireagentique.com
+tide service install --now           # enable the daemon and the prune timer
 
 # Configure domains
 mkdir -p ~/.miadi/navigator
@@ -74,9 +75,8 @@ tide context
 # Start background daemon
 tide daemon
 
-# Install/start as a user service, on a host WITHOUT the miadi-tide deb
-# (with it: systemctl --user enable --now tide-runtime.service; see "User Service")
-tide service install --interval 15 --now
+# Enable and start the daemon, from the units miadi-tide ships
+tide service install --now
 
 # Release/install smoke gate
 tide doctor --release-target 0.9.36
@@ -105,8 +105,7 @@ Want to try the workspace/context slice without touching your real
 
 ```bash
 cd runtime/tide-runtime
-pip install -e .
-./examples/demo-miadi-workspace.sh /usr/local/src/mightyeagle
+./examples/demo-miadi-workspace.sh /usr/local/src/mightyeagle   # runs the tide miadi-tide installs
 ```
 
 What this does:
@@ -471,41 +470,24 @@ tide scene activate /path/to/project --launch
 
 ### User Service
 
-The ironsilk daemon should run as a **user service**, not a root/system service.
-It observes your user terminals, desktop windows, tmux panes, and user-owned
-state.
-
-On a host with the `miadi-tide` deb (every Factory host on apt), the deb ships the unit,
-`/usr/lib/systemd/user/tide-runtime.service`, running `/usr/bin/tide` from the venv the deb
-builds. Turn it on and do not write another:
+The daemon observes one user's terminals, desktop windows and tmux panes, so it runs as
+that user's service. The `miadi-tide` package ships it: `/usr/lib/systemd/user/tide-runtime.service`
+runs `/usr/bin/tide daemon --interval 60.0` over the venv the package builds, and
+`tide-store-prune.timer` keeps its store to 7 days. A new ironsilk reaches the daemon through a
+new `miadi-tide` (RELEASE.md).
 
 ```bash
-systemctl --user enable --now tide-runtime.service tide-store-prune.timer
-systemctl --user show tide-runtime.service -p FragmentPath -p ExecStart   # /usr/lib/..., /usr/bin/tide
-```
-
-A new ironsilk reaches that daemon only through a new `miadi-tide` deb (RELEASE.md). Never
-`pip install` ironsilk into another venv for the daemon. `tide service install` refuses on such
-a host (ironsilk 0.9.89): its unit, `~/.config/systemd/user/tide-runtime.service`, has the same
-name and overrides the packaged one, so the daemon ran a second install that drifted from the
-deb on gaia until 2026-11-25 (jgwill/Miadi#1081). `tide doctor`'s `user_service` row names such
-a unit.
-
-On a host without the deb, `tide service install` writes that user unit:
-
-```bash
-# Install and start immediately
-tide service install --interval 15 --now
-
-# If you want an explicit isolated runtime state:
-tide service install --interval 15 --state-home ~/.local/state/tide-runtime --now
-
-# Control it later
-tide service status
+tide service install --now     # systemctl --user enable --now tide-runtime.service tide-store-prune.timer
+tide service status            # the unit, then systemctl --user status
 tide service restart
 tide service stop
-tide service uninstall
+tide service uninstall         # disable both; the package keeps its units
+tide doctor --require-daemon   # user_service ok packaged ..., then READY package=<version>
 ```
+
+`tide service` reads the packaged unit and refuses when it is missing (it names the package to
+install) or when a unit in `~/.config/systemd/user/` of the same name overrides it. Settings
+that differ per user go in a drop-in, `~/.config/systemd/user/tide-runtime.service.d/*.conf`.
 
 If `~/.miadi/navigator` exists but is not accessible to your current user,
 Navigator falls back to `~/.local/state/tide-runtime`. If `systemctl --user`
@@ -568,7 +550,7 @@ See `rispecs/tide-runtime/04-skill-contract.spec.md` for full action definitions
 ## Development
 
 ```bash
-# Install in development mode
+# Install in development mode, in a venv of your own (a host runs the miadi-tide package)
 pip install -e ".[dev]"
 
 # Run directly
