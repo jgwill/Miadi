@@ -169,3 +169,12 @@ TypeScript project references in `tsconfig.json` enable incremental builds; `com
 | Protocol Buffers: Reserved and Deprecated Fields | Sanh Doan / Medium | 2024 | https://medium.com/@sanhdoan/protocol-buffers-the-importance-of-reserved-and-deprecated-fields-bbb8d7d3211d | true | protobuf field deprecation and `reserved` discipline |
 | openapi-typescript | openapi-ts.dev | 2026 | https://openapi-ts.dev/ | true | Runtime-free TS type generation from OpenAPI |
 | IPC Performance Comparison | Baeldung on Linux | 2024 | https://www.baeldung.com/linux/ipc-performance-comparison | true | Relative IPC mechanism latency rankings |
+
+## Update 2026-11-25
+
+The tide paths this file names for the binary (jgi's anaconda, a private venv) are gone. Tide is
+installed only by the `miadi-tide` package (jgwill/miadi-orchestration-kit, `packages/miadi/deb`):
+`/usr/bin/tide` over its own venv, with the daemon and store-prune units it ships, turned on by
+`tide service install --now`. `@miadi/tide` resolves `TIDE_BIN`, then `/usr/bin/tide`, then the
+PATH. A new ironsilk reaches a host only through a new `miadi-tide`. The record is thread PT1 of
+`miadi-chronicle:1000` and jgwill/Miadi#1081.

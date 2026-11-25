@@ -252,6 +252,7 @@
     <div class="tag">Layer 2 · the boundary</div>
     <h2>🔌 <code>@miadi/tide</code> — the single place Miadi talks to Tide</h2>
     <p class="lead">It replaced per-route <code>exec("/home/jgi/anaconda3/bin/tide …")</code> calls with one transport-aware, typed, shell-free client.</p>
+    <p style="color:var(--dim);margin-top:.6rem"><b>2026-11-25:</b> that path is gone. Tide comes only from the <code>miadi-tide</code> package of the orchestration kit, and the client resolves <code>TIDE_BIN</code>, then <code>/usr/bin/tide</code>, then the PATH (<code>miadi-chronicle:1000</code> PT1, jgwill/Miadi#1081).</p>
     <div class="grid g3" style="margin-top:1.4rem">
       <div class="card"><h3>verbs</h3><ul><li>getContext</li><li>peek</li><li>steerProposal</li><li>send</li></ul></div>
       <div class="card"><h3>transport</h3><p><b>auto</b>: daemon socket when up → CLI fallback on absence or error. <code>socket</code> / <code>cli</code> modes too.</p></div>

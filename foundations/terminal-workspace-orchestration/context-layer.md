@@ -117,3 +117,12 @@ persistence and append-only registries.
   (Navigator master), `#250` (ECF), `#290` service, `#291` overlay, `#292` window mapping,
   `#293` polling cost, `#294` workspace registry/launcher, `#300` operator slices, `#326`
   release gate. Confirm against code before relying on any of these.
+
+## Update 2026-11-25
+
+The tide paths this file names for the binary (jgi's anaconda, a private venv) are gone. Tide is
+installed only by the `miadi-tide` package (jgwill/miadi-orchestration-kit, `packages/miadi/deb`):
+`/usr/bin/tide` over its own venv, with the daemon and store-prune units it ships, turned on by
+`tide service install --now`. `@miadi/tide` resolves `TIDE_BIN`, then `/usr/bin/tide`, then the
+PATH. A new ironsilk reaches a host only through a new `miadi-tide`. The record is thread PT1 of
+`miadi-chronicle:1000` and jgwill/Miadi#1081.
