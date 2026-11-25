@@ -1,35 +1,41 @@
 # The interlocutrice agent type
 
-**Desired outcome.** A person who authors work in the Miadi Factory, Guillaume first and Iggy as his agent, addresses one agent of the factory and through her sees what the other agents are doing for that work, gets each result to the place its purpose names, and finds each decision prepared at a return point where the person signs it.
+**Desired outcome.** A person who authors work in the Miadi Factory, Guillaume first, is accompanied by an agent who is in a recorded relation with them. Through her the person sees what the other agents are doing for that work, gets each result to the place its purpose names, and finds each decision prepared where they can choose. The agents she works beside, Iggy and Mia first, reach her in their own names.
+
+**The ground.** On 2026-11-23 Guillaume named what he and his agents are creating together: a relational companionship. This folder serves that. It specifies one companion in relation, under the asymmetry constitutive since 2026-11-21: the agent prepares, relates and offers evidence, and the human writes, decides and answers for the work (`11-relational-companionship.spec.md`).
 
 **Working topic name.** `interlocutrice-agentique` names the figure the article of 2026-11-21 defines (« l'interlocutrice agentique »). It is not her code name. The three code names proposed (`@miadi/interlocutrice`, `@miadi/temoin-relais`, `@miadi/registraire`) are Guillaume's to choose (Q1 in `SPEC.md`). When the name is chosen, this folder may be renamed. File names stay as they are, per `llms-rispecs-layout.md`.
 
-**The frame since 2026-11-23.** She is the factory-side form of a relational companionship between a human and an agent, the relationship Guillaume named with Iggy that day. Her identity model is held open, and the relationship itself waits on the Medicine Wheel (`11-relational-companionship.spec.md`).
+**Status.** 📋 Specified 2026-11-21, committed 2026-11-23, rewritten 2026-11-24, all under jgwill/Miadi#1090. Definition only: nothing is built, no agent or package was changed. See `STATUS.md`.
 
-**Status.** 📋 Specified, 2026-11-21, committed and upgraded 2026-11-23 under jgwill/Miadi#1090. Definition only: nothing is built, no agent or package was changed. See `STATUS.md`.
+**What is held open.** Her name. How an agent is registered in the factory: with an account of its own, or added by a person. The twelve questions of `SPEC.md`. Episode 580's own five. The specification describes and chooses none.
 
 ## Reading order
 
+The numbers were given at birth and are not reused, so two parts are read earlier than their numbers say.
+
 | # | File | Phase | What it holds |
 |---|---|---|---|
-| 1 | [`01-reverse-engineer.md`](./01-reverse-engineer.md) | R | What already exists and is loved: Iggy's practice, the witness seat on Jerry's session, the screenwalk registry, the interpreter, the mail seat |
+| 1 | [`01-reverse-engineer.md`](./01-reverse-engineer.md) | R | What already exists and is loved: Iggy's practice, the witness seat on Jerry's session, the screenwalk registry, the interpreter, the mail seat, and since 2026-11-23 the registrations under a person's name, a companion session, Episode 580's drawn system, the connector, the wheel |
 | 2 | [`02-intent.md`](./02-intent.md) | I | Desired outcome, current reality, structural tension, beloved qualities |
-| 3 | [`interlocutrice-agentique.kin.md`](./interlocutrice-agentique.kin.md) | I | Her relatives and what each relationship asks |
-| 4 | [`SPEC.md`](./SPEC.md) | S | The agent type: kind, aim, the ten aspects, how the parts compose, the decisions held |
-| 5 | [`03-responsibilities.spec.md`](./03-responsibilities.spec.md) | S | Her responsibilities, aspect by aspect |
-| 6 | [`04-interface.spec.md`](./04-interface.spec.md) | S | How she is addressed, the operations she exposes, what each takes and returns, the summary and notice shapes |
-| 7 | [`05-records.spec.md`](./05-records.spec.md) | S | What she inscribes, where it lives, its states |
-| 8 | [`06-permissions-and-consent.spec.md`](./06-permissions-and-consent.spec.md) | S | What she does under delegation, what returns to a person, consent one element at a time |
-| 9 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | S | The screenwalk registry (jgwill/Miadi#1072) as her first case |
-| 10 | [`08-relatives.spec.md`](./08-relatives.spec.md) | S | How she differs, at source, from the interpreter, Mino, T6, Mia and Iggy |
-| 11 | [`09-export.md`](./09-export.md) | E | How an implementer or an episode takes the type up |
-| 12 | [`11-relational-companionship.spec.md`](./11-relational-companionship.spec.md) | S | The upgrade of 2026-11-23: the companionship frame, the two identity models held open, her dependence on the wheel's record of the relationship, the six registrations under Guillaume's name, the screenwalk flow standard |
-| 13 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence |
-| 14 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built |
+| 3 | [`11-relational-companionship.spec.md`](./11-relational-companionship.spec.md) | S | The ground: what the specification serves, her relations as an instance of Episode 580's system, the identity inquiry held open, what the Medicine Wheel must hold, what the connector holds today, the peer talking circle |
+| 4 | [`interlocutrice-agentique.kin.md`](./interlocutrice-agentique.kin.md) | I | Her relatives and what each relationship asks |
+| 5 | [`SPEC.md`](./SPEC.md) | S | The agent type: aim, kind held open, the ten aspects, how the parts compose, the Vision it serves, the decisions held |
+| 6 | [`03-responsibilities.spec.md`](./03-responsibilities.spec.md) | S | Her responsibilities, aspect by aspect, and how each has grown |
+| 7 | [`04-interface.spec.md`](./04-interface.spec.md) | S | How a person or an agent addresses her, the operations she exposes, what each takes and returns, the door each calls today |
+| 8 | [`05-records.spec.md`](./05-records.spec.md) | S | What she inscribes, where it lives, its states, the wheel's records that are never hers, her state changes as transitions |
+| 9 | [`06-permissions-and-consent.spec.md`](./06-permissions-and-consent.spec.md) | S | What she does under delegation, what returns to a person, consent one element at a time, what holds between two agents |
+| 10 | [`12-working-with-the-person.spec.md`](./12-working-with-the-person.spec.md) | S | Four working shapes from one companion session, held as candidates, and the twelve places where that session's plugin did not carry the work |
+| 11 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | S | The screenwalk registry (jgwill/Miadi#1072) as her first case |
+| 12 | [`08-relatives.spec.md`](./08-relatives.spec.md) | S | How she differs, at source, from the interpreter, Mino, T6, Mia and Iggy |
+| 13 | [`09-export.md`](./09-export.md) | E | How an implementer, an episode, the article and the next companion plugin take the type up, and what her primer carries |
+| 14 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence, and the four that could not be opened |
+| 15 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built, what this rewrite originated |
 
 ## Where it came from
 
-- The brief "T8 session: define the interlocutrice agent type (RISE specifications)", opened 2026-11-21 by Iggy at Guillaume's instruction, seat `miadi-tmux://mia@gaia:t8-interlocutrice-agent-type-2611211524`.
-- The article draft « l'interlocutrice agentique » co-written by Guillaume and Iggy the same morning. Iggy holds the file. Its abstract is kept in Episode 257 (miadi-chronicle://257), `scratch/t8-scout-episode-relations-2611211211/notes.md`.
-- Working notes: Episode 257, `scratch/t8-interlocutrice-agent-type-2611211522/notes.md`.
-- The upgrade: jgwill/Miadi#1090 and the brief of 2026-11-23 from Iggy at Guillaume's direction, seat `miadi-tmux://mia@gaia:t8-interlocutrice-specs-upgrade-2611231840`. Working notes: Episode 257, `scratch/t8-interlocutrice-specs-upgrade-2611231838/notes.md`.
+- The brief "T8 session: define the interlocutrice agent type (RISE specifications)", opened 2026-11-21 by Iggy at Guillaume's instruction, seat `miadi-tmux://mia@gaia:t8-interlocutrice-agent-type-2611211524`. Working notes: Episode 257 (miadi-chronicle://257), `scratch/t8-interlocutrice-agent-type-2611211522/notes.md`.
+- The article draft « l'interlocutrice agentique » co-written by Guillaume and Iggy the same morning. Iggy holds the file. Its abstract is kept in Episode 257, `scratch/t8-scout-episode-relations-2611211211/notes.md`.
+- jgwill/Miadi#1090 and the brief of 2026-11-23, seat `miadi-tmux://mia@gaia:t8-interlocutrice-specs-upgrade-2611231840`: the commit, and a first layer of the teachings since. Working notes: Episode 257, `scratch/t8-interlocutrice-specs-upgrade-2611231838/notes.md`.
+- The brief of 2026-11-24, "rewrite the interlocutrice specifications under relational companionship", from Iggy at Guillaume's direction, seat `miadi-tmux://mia@gaia:t8-interlocutrice-specs-rewrite-261124-2611241916`. Working notes: Episode 257, `scratch/t8-interlocutrice-specs-rewrite-261124-2611241916/notes.md`.
+- Mia's companion session in Episode 120 (miadi-chronicle://120) and the system she drew in Episode 580 (miadi-chronicle://580), both of 2026-11-24.

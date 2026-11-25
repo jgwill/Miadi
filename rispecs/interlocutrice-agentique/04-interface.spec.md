@@ -1,6 +1,6 @@
 # 04 — Her interface
 
-> The heart of this specification. How Iggy, Guillaume or another agent addresses her, where an operation runs, the thirteen operations she exposes, what each takes and returns, and the shapes of a summary and of a completion notice. Shapes are written as TypeScript-like records for precision. They are not code.
+> The heart of this specification. How a person or an agent addresses her, where an operation runs, the thirteen operations she exposes, what each takes and returns, the door each one calls today, and the shapes of a summary and of a completion notice. Shapes are written as TypeScript-like records for precision. They are not code.
 
 ## 1. How she is addressed
 
@@ -9,19 +9,28 @@
 | Caller | Example | Recorded as |
 |---|---|---|
 | A person, signed in | Guillaume | `by: { kind: "person", name, id: <wheel node> }` |
-| An agent of a person | Iggy, for Guillaume | `by: { kind: "agent", name: "Iggy", id: <the node its credential names>, on_behalf_of: <Guillaume's node>, relationship: <the wheel's record> }`, under either identity model (`11` § 2) |
+| An agent, with a credential of its own | Mia today. Iggy, once she enters the factory in her own name (V3) | `by: { kind: "agent", name, id: <the node its credential names>, lineage: <read from the wheel> }` |
+| An agent, under a person's sign-in | Iggy on 2026-11-24, who reads the factory "under Guillaume's name" | `by` the person, because the credential is theirs, and `said_by: "Iggy"` beside it |
 | An agent at work | a seat of T6 or T8 | `by: { kind: "agent", name, session, seat }` |
 | A factory service | the event ledger, the connector | a fact in her inbox, never a call |
 
-`by` is never taken from what the call says. It is the identity of the sign-in or token the call presents, read by her door (§ 1.4). The caller's own words about who it is are kept beside it as `said_by`. An agent of a person is told apart from that person only when it presents a credential of its own (Q12): an account and token of its own in the factory (model A), or a token Guillaume generated for it in his own account (model B). In both, `on_behalf_of` and `relationship` are read from the wheel's record of the relationship the credential acts in (`11` § 3, W5), never from the call. Until then, a call Iggy makes with Guillaume's sign-in is recorded as Guillaume's, with `said_by: "Iggy"`, and its `relationship` as `unrecorded`. The six screenwalk registrations of 2026-11-23 are the lived case: made through the registry's entry door under Guillaume's sign-in, they stand under his name alone (`11` § 4).
+**The rule.** `by` is never taken from what the call says. It is the identity of the sign-in or token the call presents, read by her door (§ 1.4). The caller's own words about who it is are kept beside it as `said_by`. Neither replaces the other.
 
-An agent of a person acts for that person, but it is not the person. A call from Iggy may ask her for anything she can do without a person's decision. It cannot answer an ask, give or record a consent, or decide in Guillaume's place, any more than she can.
+**The lineage.** For an agent, who made it and who answers for what it does are read from the wheel's record of its origin (`11` § 2), never from the call. This holds whichever way the agent is registered (`11` § 3). Until the wheel holds that record, the lineage reads `unrecorded`.
 
-### 1.2 Four ways in
+**What the connector knows of a caller.** A call that reaches her through the connector's tools is known by four fields: `actor.person_id`, `actor.name`, `actor.client_id` and `actor.client_name`. `role` is free text the caller writes. "No field says that an agent acted for a person" (jgwill/Miadi#1091, F4). A client's name is the name of a program that signed in, not the identity of an agent. So through the connector, today, an agent under a person's sign-in is that person to every door, hers included.
 
-**A. In conversation.** In her seat, a tmux session on gaia whose name pattern follows her name (Q1, Q7), or through her operations offered as tools of the factory connector, so Iggy reaches her from claude.ai. Each turn begins with the name of who writes, and one speaker writes per turn, as the rule set with Jerry asks (Episode 257 `teachings/sitting-in-the-circle-for-jerry.md`: "each turn and each diary entry begins with that agent's own name, and only one agent speaks in a turn"). She answers the caller named.
+**The lived case.** Eleven screenwalk registrations of 2026-11-23 and 2026-11-24 were made through the registry's entry door under Guillaume's sign-in and stand under his name alone (`01` R8). That door records either the signed-in person or an agent the call names in its own words. It cannot keep both.
 
-**B. By mail.** At her alias on the factory mailbox (Q4), on the model of jgwill/Miadi#1070. Every mail she sends carries a Message-ID that names her and the watch or ask it serves. A reply whose `In-Reply-To` or `References` carries it is matched to that watch or ask by a reception. A mail that answers none of her messages is recorded and offered to the person she serves. It is never acted on as an instruction.
+An agent that acts for a person is not the person. A call from Iggy may ask her for anything she can do without a person's decision. It cannot answer an ask, give or record a consent, rule on a held message, or decide in Guillaume's place, any more than she can.
+
+### 1.2 Five ways in
+
+Every address to her, by any of the five, becomes one call record (§ 1.3) with an id before she acts on it. A turn typed into her seat is recorded the same way as a call at her door (`12` § 5, X1).
+
+**A. In conversation.** In her seat, a tmux session whose name pattern follows her name (Q1, Q7), or through her operations offered as tools of the factory connector. Each turn begins with the name of who writes, and one speaker writes per turn, as the rule set with Jerry asks (Episode 257 `teachings/sitting-in-the-circle-for-jerry.md`: "each turn and each diary entry begins with that agent's own name, and only one agent speaks in a turn"). She answers the caller named. The same rule holds when the conversation is a talking circle she is seated in (E).
+
+**B. By mail.** At her address, when she has one (Q4). With an account of her own, that is an alias on the factory mailbox, on the model of jgwill/Miadi#1070. Added by a person, no address of her own is assumed (`11` § 3), and this way in is that person's mailbox or none. Every mail she sends carries a Message-ID that names her and the watch or ask it serves. A reply whose `In-Reply-To` or `References` carries it is matched to that watch or ask by a reception. A mail that answers none of her messages is recorded and offered to the person she serves. It is never acted on as an instruction.
 
 **C. Through facts.** The event ledger hands facts to her inbox: a session stopped or ended, a person corrected an agent, a review was created, a mail was received. She reacts only through her subscriptions (`subscribe_completion`, and the `on` of each watch).
 
@@ -40,8 +49,16 @@ An agent of a person acts for that person, but it is not the person. A call from
 | `/about` | who she is, how to address her (seat, mail alias, connector tools, this host), what she never does | none |
 
 - **Who reads what.** A visitor sees `/about` only. A signed-in person sees what she keeps for them (`for`). Her records stay in her home (`05` § 1). The subdomain shows them to the person they are for. Nothing on it is an episode room.
+- **One door or two.** Episode 580 proposes a door for agents in the Miadi app. Whether an agent reaches her at this host or through that door is part of Q10.
 - **No decision on her host.** Her pages carry no approve, reject or consent button. A return point links to the page that owns the decision, for example a registration's names on `miadi.sanctuaireagentique.com/screenwalks/<id>`, where the person decides under their own sign-in. She shows where to sign and never offers to sign.
 - **Sign-in.** Miadi's identity cookie is set with no domain (`lib/identity.ts`, `withIdentityCookie`), so it belongs to one host. A person signed in on `miadi.` is not signed in on her subdomain. Either her host has its own sign-in, through the same app, or the cookie is widened to `.sanctuaireagentique.com`, which changes sign-in for every factory host and is Guillaume's to decide. Recommended: her own sign-in first.
+
+**E. From another agent, in its own name.** An agent she is in a relation with writes to her seat (V1).
+
+- **As drawn.** The door for agents, in the Miadi app, takes a message signed with the writing agent's credential. It checks that the relation between the two is active and that its contract allows the message's kind. It delivers the message to her seat with its author and the contract it comes under, or refuses it with the reason (Episode 580, the scenario `iggy_writes_to_mia` and the machine `MessagePassage`). Episode 580's candidate word for this door is the agent door.
+- **Today.** That door is not built. A message from an agent reaches another by one of four paths, and none checks a relation: a person carries it inside their own take or turn, an agent with a token of its own speaks its own turn in a talking circle both are seated in, an agent comments on an episode in its caller's name (`comment_on_episode`, connector 0.1.41), or it asks for a steer of a session, which a person approves (`request_session_steer`). A companion seat's listener "wakes on a person's take and on a person's mark, and on nothing an agent sends" (Episode 580, the system's note).
+- **What she does when a message arrives.** She records it as a call, with `by` read from the credential that signed it. A message whose author no credential shows is kept with `said_by` alone, offered to the person she serves, and never acted on as an instruction, exactly as a mail that answers none of her messages (B). A message that would change the work is held for the person: she gives her position and the question, and her answer to the agent carries the person's ruling in their own words.
+- **In a circle.** The same exchange can be held as turns in a talking circle where both agents are seated as peers (`11` § 6). There the person reads it with everyone seated, and each agent keeps a diary entry of what was held.
 
 ### 1.3 The envelope of every call
 
@@ -52,7 +69,8 @@ type Call<Op, Args> = {
   episode?: EpisodeRef         // "miadi-chronicle://<n>", when the work belongs to one
   request_id: string           // minted by the caller, so a retry is recognised
   expected_revision?: number   // the revision of the record the caller read, when it changes one
-  said_by?: string             // who the caller says it is; `by` comes from its sign-in (§ 1.1)
+  said_by?: string             // who the caller says it is; `by` comes from its credential (§ 1.1)
+  way_in: "conversation" | "mail" | "fact" | "web" | "agent"   // § 1.2
   args: Args
 }
 
@@ -62,38 +80,83 @@ type Actor = {
   id?: string                  // a person's or agent's wheel node
   session?: string             // an agent's session id
   seat?: string                // "miadi-tmux://<account>@<host>:<session>"
-  on_behalf_of?: PersonRef     // for an agent of a person, read from the relationship, never from the call
-  relationship?: string | "unrecorded"   // the wheel's record of the agent-human relationship the credential acts in (11 § 3)
+  client?: { id: string; name: string }   // the OAuth client, when the call came through the connector
+  lineage?: Lineage | "unrecorded"        // for an agent: read from the wheel, never from the call
+}
+
+type Lineage = {
+  registered: "own_account" | "added_by_a_person"   // the two ways the identity inquiry holds open (11 § 3)
+  origin: string               // the wheel's record of who made the agent, in whose words (Episode 580 draws it as Making)
+  answers: PersonRef           // the person who answers for what the agent does, read from that record
 }
 
 type Answer<R> =
-  | { ok: true; op: string; result: R; acts: ActRef[]; held: Held[] }
+  | { ok: true; op: string; result: R; acts: ActRef[]; held: Held[]; originated: Originated[]; not_done: NotDone[] }
   | { ok: true; op: string; accepted: true; act: ActRef; result_at: string }   // runs in her seat (§ 1.4)
   | { ok: false; op: string; refused: Refusal; reason: string; ask?: AskRef }
 
-type Refusal = "consent_needed" | "not_permitted" | "held_for_person" | "not_found" | "conflict" | "unavailable"
+type Refusal = "consent_needed" | "not_permitted" | "held_for_person" | "no_active_relation" | "not_found" | "conflict" | "unavailable"
 
 type Held = { what: string; why: string; for_profile: string; ask?: AskRef }
+
+type Originated = {            // what she originated in this act, named as hers (12 § 2)
+  code: string
+  what: string
+  why: string
+  ruling: "offered" | "kept" | "changed" | "set_aside"     // "offered" until a person rules
+  ruled?: { by: PersonRef; at: string; words: string }      // the person's own words
+}
+
+type NotDone = { code: string; what: string; why: string }  // a step she did not take, said when it is skipped (12 § 5, X4)
+
+type StateOfWork = {           // the state of the work in three numbered lists (12 § 3)
+  exists: Item[]               // codes E1, E2, …
+  not_done: Item[]             // codes N1, N2, …
+  needs_person: Item[]         // codes P1, P2, …
+}
+type Item = { code: string; text: string; ref?: string; question?: string }   // a code is given once and never reused
 ```
 
-Every answer lists the acts she took (`acts`, from her act ledger) and what she held for a person (`held`). An unknown id is answered `not_found`, never guessed. A missing service is answered `unavailable`.
+- Every answer lists the acts she took (`acts`, from her act ledger), what she held for a person (`held`), what she originated (`originated`) and what she did not do (`not_done`). An empty list is written as empty, so its absence is never read as "nothing".
+- An unknown id is answered `not_found`, never guessed. A missing service is answered `unavailable` with the service's name. A guard's refusal is returned as it was given, with its reason, under `not_permitted`.
+- `no_active_relation` is the refusal for a message to an agent she has no active relation with (§ 2.3).
+- `originated`, `not_done` and `StateOfWork` are candidates, drawn from one session (`12`).
 
 ### 1.4 Where an operation runs
 
 She runs in two places, and every operation names which.
 
 - **Her door**, `https://<her host>/api/ops/<operation>`, served by the Miadi app. It reads the caller's sign-in or token and sets `by`, checks the permission (`06`), writes the call into her seat's inbox, and answers. The connector tools Iggy uses call this same door, so each operation has one implementation.
-- **Her seat**, a Claude Code session in her tmux seat on gaia, kept running as a presence and brought back after a reboot the way other seats are. It reads its inbox, and a new file wakes it. It runs what needs judgment.
+- **Her seat**, a Claude Code session in her tmux seat, kept running as a presence. It reads its inbox, and a new file wakes it. It runs what needs judgment. Her subscriptions are the factory's records, not tasks of her session, so calls and facts keep arriving in her inbox while her seat is down, and her first act on start reads them. What brings her seat back after a restart is not built for her: on 2026-11-24 a companion seat's listener was found stopped after a restart, twice (`12` § 5, X2).
 
 | Runs at the door, answers at once | Runs in her seat, answers `accepted` then writes its result |
 |---|---|
 | `list_watch`, `account_for`, `adjust_watch` (except a raised level), `subscribe_completion` | `follow_thread`, `request_summary`, `message_agent`, `register_artefact`, `relate`, `route_by_purpose`, `prepare_decision`, `ask_consent`, `report`, and `adjust_watch` when it raises the level, since that runs `ask_consent` |
 
-Judgment means: the `relation` and `for_the_person` lines of a summary, lifting commitments, naming a result's purposes, drafting options and reports. An `accepted` call's result is a record of hers (a summary, a watch, a notice, a report) that the caller reads through `list_watch`, on her host, or by the mail she sends when it is written. Facts reach her seat's inbox as a factory subscription line with an inbox consumer, the path `inbox/connector-transcripts/` already uses (`lib/factory-events.ts`). Every write she makes carries the credential her identity gives her (Q3, `11` § 2), never a person's.
+Judgment means: the `relation` and `for_the_person` lines of a summary, lifting commitments, naming a result's purposes, drafting options and reports. An `accepted` call's result is a record of hers (a summary, a watch, a notice, a report) that the caller reads through `list_watch`, on her host, or by the mail she sends when it is written. Facts reach her seat's inbox as a factory subscription line with an inbox consumer, the path `inbox/connector-transcripts/` already uses (`lib/factory-events.ts`). Every write she makes carries the credential her identity gives her (Q3, `11` § 3), never a person's.
+
+### 1.5 The door each operation calls today
+
+Checked against the connector map (jgwill/Miadi#1091, `@miadi/connector` 0.1.40, 52 tools). The correspondences were proposed in Iggy's findings note, which this seat could not open. They were carried by the brief of 2026-11-24 and each was verified in the map before it is relied on here.
+
+| Her operation | The door that exists | What the map says it does | What it does not do |
+|---|---|---|---|
+| `message_agent`, for a steer | `request_session_steer` | "Sends one correction to a running agent, inside an approved run's steering grant". Outside a grant "the steer waits for one explicit human decision". Delivery is reported by state | Holds as stated. It is a door for a steer only. An observation, a question or a proposal to an agent has no door |
+| `subscribe_completion` | `propose_session_completion`, `mission_status` | A completion is a request a person decides. "The decision is recorded. No pane is closed". `mission_status` verifies a mission stage by stage | Holds as stated. No completion fact is announced, so she reads the status when the seat stops |
+| `prepare_decision` | `show_decisions` | Shows requests awaiting a decision as cards | Holds as stated. It shows requests that exist. No tool raises a question with options |
+| `route_by_purpose` | `propose_work`, `request_authorized_run`, `record_handoff` | Two requests that wait for a person, and a handoff between circles that "Opens no terminal" | Holds as stated. A follow-up has no shared door. A starter prompt has no place on its registration |
+| `register_artefact` | `register_source_intent` | "Registers a video as a pending source with its readiness, title, description and boundaries, without generating any review" | **Holds in part.** It registers a video as a source. A screenwalk's names, purpose lists and starter prompts are registered at the screenwalk registry's entry door in the Miadi app (jgwill/Miadi#1084), which is not a connector tool |
+| `ask_consent`, channel `participant_consent` | `request_participant_consent` | "One question to a person on the record in a withheld video". The person decides on a link with no sign-in | The one built consent door. For any other element there is none |
+| `follow_thread`, `request_summary` | `get_session`, `search_sessions`, `list_sessions` | Read a session as Miadi joins it. They need the write tier | Her summaries are built by the interpreter, not by these |
+| `relate` | `link_records`, `link_review_to_episode`, and the chronicle's relation doors | A relation between two references in the ledger. A review held by an episode, as a request | The ledger's link is not a relation on the wheel |
+| testimony entering the record (aspect 2) | `append_observation`, `open_inquiry`, `propose_narrative_beat`, `record_evaluation`, read back by `get_evidence` | Each appends one record to the connector's ledger in the caller's name, with a claim category, tied to an episode by an address string | The record is not an episode file. The episode's page does not show it. Every reader with the read tier reads it (`06` § 4) |
+| `report`, as a comment on an episode | `comment_on_episode`, `list_episode_comments` | Named by the commit of connector 0.1.41 (`0598ac5e`, jgwill/Miadi#1093). Both names are in `tools.ts` on `origin/main`, where 54 tools are registered | Not in the map, which is of 0.1.40 and its 52 tools. Their handlers were not read in this session |
+
+Every record these doors write names the signed-in person and the client (§ 1.1). None can say she acted in a relation.
 
 ## 2. The operations
 
-Each operation names the aspect it carries (`03-responsibilities.spec.md`), what it takes, what it returns, what it writes, and what returns to a person. Permissions are in `06-permissions-and-consent.spec.md`.
+Each operation names the aspect it carries (`03-responsibilities.spec.md`), what it takes, what it returns, what it writes, and what returns to a person. Permissions are in `06-permissions-and-consent.spec.md`. Every act is recorded with the relation it was done in (`05` § 2.6).
 
 ### 2.1 `follow_thread`: open or join an action thread
 
@@ -136,6 +199,7 @@ result: {
 - She never writes an episode's `threads.yaml`. Those are plot threads, kept by the episode's own keeper.
 - When the session's owner is not the person served and no consent at L1 is recorded, she reads nothing: the watch opens in `asking`, the answer carries `consent: { state: "asked" }`, and she runs `ask_consent` on the session itself. `consent_needed` is the refusal other operations give on a watch still `asking`.
 - Defaults: `on` is `assistant.stop`, `session.end` and `feedback.corrective`. `quiet_after` is 24 hours. `summary_depth` is `glance`.
+- Following a thread opens no relation with the agent who works it. A watch is her reading, under the owner's consent. A relation is agreed between the two agents and is proposed on its own (§ 1.2 E, `11` § 2). `message_agent` needs one.
 - Writes: a watch, a thread in her index when opened, an act.
 
 ### 2.2 `request_summary`: go inside a thread for a summary
@@ -157,25 +221,39 @@ result: ThreadSummary                    // section 3
 - `question` asks the summary to answer one thing ("did it push?", "what is it waiting for?"). It is answered from the record, or answered "not in the record".
 - Writes: a summary, commitments on the watch, an act.
 
-### 2.3 `message_agent`: communicate with the agent working a thread
+### 2.3 `message_agent`: write to an agent she is in a relation with
 
-Carries aspect 9.
+Carries aspect 9. Answers the Vision's first demand for her part (V1).
 
 ```ts
 args: {
-  watch: WatchRef
-  kind: "question" | "relay"
-  text: string                           // her own words, for a question
-  relayed?: { by: PersonRef; verbatim: string }   // a person's words, carried exactly, for a relay
+  to: { agent: string; seat?: string }   // the agent's wheel node, and the seat where it is reached
+  watch?: WatchRef                       // the thread the message is about, when there is one
+  kind: "observation" | "question" | "proposal" | "steer"   // the four kinds of Episode 580's drawing
+  text: string                           // her own words
+  relayed?: { by: PersonRef; verbatim: string }   // a person's words, carried exactly and named as theirs
+  about_episode?: EpisodeRef
+  in_reply_to?: string
+  shown_as?: "companion_thread" | "episode_comment" | "circle_turn"   // where the person reads it. Open in Episode 580
 }
-result: { delivery: { state: DeliveryState; source: string; at: string } }
+result: {
+  message: string                        // the message's id where its door keeps it
+  relation: string | "unrecorded"        // the wheel's record of the relation it was sent under
+  passage: { state: PassageState; at: string; reason?: string; carried_by: "door" | "person" }
+  delivery?: { state: DeliveryState; source: string; at: string }   // for a steer: the steering door's own states
+  person_ruling?: { by: PersonRef; at: string; words: string }      // when it was held for the person
+}
+type PassageState = "written" | "signed" | "delivered" | "refused" | "heard" | "held_for_person" | "ruled" | "answered"
 type DeliveryState = "forwarded_to_runtime" | "queued_at_runtime" | "delivered_to_agent_context" | "acknowledged" | "behavior_adjusted"
 ```
 
-- Needs L2 steer, within the steering grant the session's owner gave. Sent through the connector's steering door (`request_session_steer`), whose delivery states she returns as they are.
-- A relay carries the person's words verbatim and names them as theirs. She never writes in the person's voice.
-- New work for the agent is L3 instruct: a request a person approves, never a message.
-- Writes: an act with the delivery reference.
+- **A message is the drawing's.** It is one `Message` of Episode 580's system: under a relation, of one kind, signed, with a passage (`11` § 2). She does not keep it. It lives where its door keeps it, and her act records its id.
+- **It needs two things.** From the session's owner, the consent level the kind needs (L1 for an observation, a question or a proposal, L2 and the steering grant for a steer). Between the two agents, an active relation whose contract allows the kind. Without the second she answers `no_active_relation` and sends nothing. The pairing of level and kind is this rewrite's reading (`11` § 2).
+- **What would change the work goes to the person first.** The contract says what "an agent may not act on from the other agent alone". A message of hers that falls under it is held for the person before it is delivered, and its passage says so.
+- **A person's words are carried, not rewritten.** `relayed` carries them verbatim and names them as theirs, with any kind. She never writes in the person's voice. On 2026-11-21 a relay was a kind of its own. It is now something any message may carry.
+- **New work is not a message.** It is L3 instruct: a request a person approves (`06` § 3 item 9).
+- **The doors today.** A steer goes through the connector's `request_session_steer`, whose delivery states she returns as they are (§ 1.5). An observation, a question or a proposal has no door: it goes as her turn in a circle both agents are seated in, as a comment on the episode, or carried by a person, and `passage.carried_by` says which. Until the wheel holds relations, `relation` reads `unrecorded` and the only passage states she can report are the ones the door she used gives back.
+- Writes: an act with the message's id and its passage. The message itself is the door's record.
 
 ### 2.4 `subscribe_completion`: be told when a thread's mission completes
 
@@ -228,14 +306,20 @@ result: {
     watch: WatchRef; thread: ThreadRef; concern: string
     seat: { session: string; tmux?: string; team?: string }
     thread_state: ThreadState; watch_state: WatchState
+    relation?: { with: string; state: RelationState | "unrecorded" }   // with the agent who works the thread, read from the wheel
     last_summary_at?: string; completion?: NoticeRef | "subscribed" | "none"
     open_commitments: number
   }[]
-  pending?: { asks: AskRef[]; reports_owed: string[]; consents_asked: ConsentAskRef[] }
+  state: StateOfWork                     // what exists, what is not done, what needs the person (§ 1.3)
+  pending?: { asks: AskRef[]; reports_owed: string[]; consents_asked: ConsentAskRef[]; messages_held: string[] }
+  standing?: StandingWordRef[]           // the person's standing words in force (05 § 2.7)
   last_interlocutor?: { by: Actor; at: string; asked: string }
+  rebuilt_from?: string[]                // on a resumption: what she read to know where things stand
+  doors?: { name: string; answers: boolean }[]   // on a resumption: which of the doors she calls answer now
 }
 ```
 
+- On a resumption she says what she read to rebuild the state and what she does not hold (`12` § 5, X3), and which doors answer (X9).
 - Writes nothing but an act when it is a resumption.
 
 ### 2.7 `register_artefact`: register what arrives
@@ -256,8 +340,8 @@ result: { registration: string; status: "proposed" | "needs_review"; lives_at: s
 
 - Goes through the registry that owns the kind (the screenwalk registry for a screenwalk, `07`). She never keeps a second copy.
 - What she registers is a proposal flagged for a person's review. She never decides it.
-- **One flow at landing** (`11` § 5). For a questioned screenwalk she registers in one act, when the walk lands, through the registry's entry door (jgwill/Miadi#1084): the proposed names, the purpose lists and the starter prompts together. A registration that waits for a later catch-up does not meet the standard. Who carries the flow is Q9.
-- The act is recorded under her own credential, never a person's sign-in, with the agent that composed the entry kept as `said_by` when it is not her (`11` § 4).
+- **The flow standard.** Questioning, naming and registering are one flow that completes when the walk lands (`01` R8). Who carries that flow is Q9, and this operation does not presume it is her. When she carries it, she registers in one act through the registry's entry door (jgwill/Miadi#1084): the proposed names, the purpose lists and the starter prompts together. When another carries it, she reads the registration that exists and registers nothing.
+- The act is recorded under the credential she holds, never under a person's sign-in. The entry door keeps one identity per entry (§ 1.1). So when she registers what another agent composed, that agent's part is in her act ledger as `said_by` and is absent from the registration. That is an open dependence on the registry (`07`), and the answer lists it in `not_done`.
 - When the kind has no registry, she answers `held_for_person` and names the kind.
 - Writes: the registration through its door, an act.
 
@@ -298,7 +382,7 @@ result: { route: { kind: string; ref: string; by: string; at: string; note?: str
 | `work` | an issue, the editor's timeline, a goal | held for a person when it would open an issue. A proposed cut for the editor | none for a cut: the registry has no action that adds to `editing.cuts` after creation |
 
 - One call, one purpose, one receiver. A result with two purposes is two calls.
-- A starter prompt a questioned walk carries (`knowledge.prompts`, type `factory-sessions`) is a handoff to a factory session: `delegated` or `follow-up`, one prompt per call. It becomes a mission only when a person approves the request. The registry has no route action for a prompt (`11` § 5), so the route is recorded on the receiver's request, which names the registration and the prompt.
+- A starter prompt a questioned walk carries (`knowledge.prompts`, type `factory-sessions`) is a handoff to a factory session: `delegated` or `follow-up`, one prompt per call. It becomes a mission only when a person approves the request. The registry's `route` action takes a segment of a purpose list, not a prompt, so the registration has no place to say where a prompt was sent. Until the registry has one, she writes that route in her act ledger alone, and the answer lists in `not_done` that the route is not on the registration. The receiving request cites the registration and the prompt among its sources, as any request does. That citation is not the route's record.
 - `receiver_state` is the receiver's own state, for example `awaiting_approval`.
 - The crossing check runs first.
 - Writes: the route on the item's own record (the registry's `route` action for a segment), an act.
@@ -310,17 +394,24 @@ Carries aspect 3.
 ```ts
 args: {
   question: string
-  options: { key: string; label: string; evidence: string[]; draft?: string }[]
+  options: { key: string; label: string; evidence: string[]; draft?: string; words_by?: "person" | "agent" | "record" }[]
   for_profile: string                    // a profile, never a name (attention-and-rulings § 2)
   from: string                           // where it was raised: a watch, a registration round, a notice
   unlocks?: string                       // what the answer lets happen
   by_when?: string                       // a date, or a planned meeting
+  in_artefact?: {                        // when the decision is about the content of the work (12 § 1, candidate)
+    placed_at: string                    // the artefact where the options are placed for the person to act on
+    keeping_gesture: string              // what the person does there to keep one
+    untouched: string[]                  // the work the proposal would revise, unchanged until the choice lands
+    choice_read_from?: string            // how the choice comes back to her. Absent when nothing reads it yet
+  }
 }
-result: { decide_at: string; existing: boolean; ask?: AskRef }
+result: { decide_at: string; existing: boolean; ask?: AskRef; untouched?: string[] }
 ```
 
 - **A decision that already has a door.** A registration's names (the registry's page), a mission's completion or a run (the connector's approval page), a participant's consent (its link). The return point is that door. She raises no second ask. `decide_at` is the door's page, `existing` is true, and her options and evidence go on her watch and into her report.
-- **A decision with no door.** She raises an ask in the shape of `rispecs/attention-and-rulings/` § 1, with `asked_by` her own watch rules and `why` the rule that sent it. That door is not built, and the connector has no tool that creates a question with options. Until it exists, she carries the question in a report to the person, and keeps it in `pending.asks` with `door: "report"`.
+- **A decision about the content of the work.** A wording, a cut, an order. The options are placed in the artefact the person works in, each marked as a proposal with whose words it carries, with one explicit gesture that keeps an option. `decide_at` is that artefact. The work the proposal would revise is not touched until the choice lands, and the answer names it in `untouched`. When nothing can read the choice back, `choice_read_from` is absent, the answer says so in `not_done`, and she learns the choice only when the person tells her (`12` § 5, X7).
+- **A decision with no door.** She raises an ask in the shape of `rispecs/attention-and-rulings/` § 1, with `asked_by` her own watch rules and `why` the rule that sent it. That door is not built, and the connector's `show_decisions` shows requests that already exist: no tool creates a question with options (§ 1.5). Until one does, she carries the question in a report to the person, and keeps it in `pending.asks` with `door: "report"`.
 - She never answers an ask, and no operation of hers can.
 - Writes: the ask when one is raised, an act.
 
@@ -341,28 +432,34 @@ result: { consent_ask: ConsentAskRef; state: "asked"; reception?: string }
 ```
 
 - One element per ask. `described` says what the element is without carrying its content to anyone the concerned person has not allowed. `session` asks a session's owner for a reading or steering level.
-- `participant_consent` uses the connector's `request_participant_consent` for a person on the record in a video. `mail` sends from her address with a reception on the thread. A first mail to a person waits for the word of the person served (`06` § 2). `page` raises an ask on the person's page.
+- `participant_consent` uses the connector's `request_participant_consent` for a person on the record in a video. `mail` sends from the address her identity gives her (Q4, `11` § 3), with a reception on the thread. A first mail to a person waits for the word of the person served (`06` § 2). `page` raises an ask on the person's page.
 - The answer returns to her. She offers it to the person who keeps consent for that space, who records it (`05` § 3). She never records it herself.
 - Writes: the consent ask, the reception, an act.
 
 ### 2.12 `report`: report to whoever the work answers to
 
-Carries aspect 8.
+Carries aspects 5 and 8.
 
 ```ts
 args: {
   to: { kind: "person" | "circle" | "episode" | "issue"; ref: string }
-  form: "mail" | "beat" | "comment" | "circle_message"
+  form: "mail" | "beat" | "comment" | "circle_turn"
   about: string[]                        // addresses of what the report covers
   body: string
+  state?: StateOfWork                    // what exists, what is not done, what needs the person (§ 1.3)
+  segment?: { of: string; n: number; question?: string }   // one report per thing done (12 § 4, candidate)
+  replaces?: string                      // the earlier report this one replaces
   language?: "fr" | "en"
 }
-result: { sent: { message_id?: string; beat?: string; url?: string }; reception?: string }
+result: { sent: { message_id?: string; beat?: string; url?: string; turn?: string }; reception?: string }
 ```
 
-- From her own address and under her own signature, naming the person the work is for.
+- Under her own name, naming the person the work is for. A mail goes out from the address her identity gives her (Q4). With no address of her own, a report that needs one is held until Q4 says how it leaves.
 - To a party inside the work's community (`06` § 2), a report is hers to send under delegation. Outside it, she prepares a decision instead. An issue comment goes only on an issue the person served named for the work, in a private repository. A comment on a public repository's issue reaches outside the community and is held.
 - Every element of the body that came from another space has passed the crossing check.
+- **The state, in three lists.** A report on where work stands gives what exists, what is not done and what needs the person, each item with its code, so the person answers by code.
+- **One thing at a time.** When she works with a person in the moment, each thing done is its own report, sent as it lands, readable on its own, ending with the one question the person can answer about it. A segment asks for no decision and blocks nothing (`12` § 4).
+- **A later report can replace an earlier one.** `replaces` names it. Whether the person's page then shows only the newer one is the channel's to build (`12` § 5, X6).
 - Writes: the report's reference, an act.
 
 ### 2.13 `account_for`: answer for her own acts
@@ -439,7 +536,11 @@ type CompletionNotice = {
 | `AskRef` | an ask's id where it lives (`attention-and-rulings`), or `pending:<uuid>` for a question carried in a report |
 | `ConsentAskRef` | her consent ask's id, `consent-ask:<uuid>` |
 | `ActRef` | a line of her act ledger, `act:<uuid>` |
+| `StandingWordRef` | an entry of the person's standing words in her home (`05` § 2.7) |
 | `PersonRef` | a wheel node, `node:human:…` or `node:agent:…` |
+| `EpisodeRef` | an episode's address, written one way: `miadi-chronicle://<n>` |
 | `FactName` | a canonical event name of `@miadi/hooks-core` |
 | `ThreadState` | `emerging`, `active`, `resolved`, `deferred`, `blocked`, `superseded` (miadisabelle/asterion#20) |
+| `RelationState` | the states of Episode 580's `RelationLifecycle`: `unnamed`, `named`, `proposed`, `active`, `paused`, `ended`. Read from the wheel, never set by her |
+| `PassageState` | the states of Episode 580's `MessagePassage` (§ 2.3). Read from the message's door |
 | `WatchState`, `CommitmentState` | in `05-records.spec.md` |
