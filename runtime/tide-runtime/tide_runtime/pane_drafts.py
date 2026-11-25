@@ -134,7 +134,10 @@ TEAM_ID = re.compile(r"^[A-Za-z][\w-]{0,31}$")
 TEAM_OPTION = "@miadi-team"
 TEAM_FROM_OPTION = "@miadi-team-from"
 # Wrappers that start a session on a team: their first two words are the team and the session.
-TEAM_COMMANDS = {"mctgo", "mctsh"}
+# Those that start an agent make a ``mctgo`` draft; the Code Mode ones are scripts/fn_miadi.sh's
+# (jgwill/Miadi#1081): mctgocodemode (mctgocm, mctcode) and mctshcodemode (mctshcm).
+AGENT_TEAM_COMMANDS = {"mctgo", "mctgocodemode", "mctgocm", "mctcode"}
+TEAM_COMMANDS = AGENT_TEAM_COMMANDS | {"mctsh", "mctshcodemode", "mctshcm"}
 _VALUE_OPTIONS = {"--mission", "--authorized-by", "--cwd", "--launch", "--prompt", "--prompt-file", "--model", "--env"}
 # What a mctgo draft's labels are read from (D1).
 _MENTION = re.compile(r"(?<![\w@])@([\w.-]+(?:/[\w.-]*)*)")
@@ -297,7 +300,7 @@ def line_that_ran(screen: str, text: str, prompt: re.Pattern[str]) -> str | None
 
 
 def team_target(text: str) -> dict | None:
-    """The team and session a ``mctgo`` or ``mctsh`` draft names, read from its first words."""
+    """The team and session a ``mctgo`` or ``mctsh`` draft (or a Code Mode one) names, read from its first words."""
     words = text.split()
     if not words or words[0] not in TEAM_COMMANDS:
         return None
@@ -543,7 +546,7 @@ class Draft:
 
     def _prompt_kind(self) -> str:
         target = self.target
-        if (target and target["command"] == "mctgo") or DRAFT_SESSION.match(self.session):
+        if (target and target["command"] in AGENT_TEAM_COMMANDS) or DRAFT_SESSION.match(self.session):
             return "mctgo"
         return "shell"
 

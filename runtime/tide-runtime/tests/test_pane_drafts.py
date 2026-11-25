@@ -74,6 +74,11 @@ def test_mctgo_names_its_team_and_session_past_its_options() -> None:
     # --model and --env take a value (mct new, chronicle-tui 0.27.0): it is never read as the team.
     assert team_target("mctgo --model claude-fable-5-2 --env CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 T8 t8-x")["team"] == "T8"
     assert team_target("mctgo --code --fable T8 t8-x-2611231400")["session"] == "t8-x-2611231400"
+    # mctdraftcm types the model after the session; the Code Mode wrappers name their team too.
+    assert team_target("mctgo --code T8 t8-x-2611251200 --model claude-opus-5-5") == {
+        "command": "mctgo", "team": "T8", "session": "t8-x-2611251200"}
+    assert team_target("mctgocm --model sonnet T8 t8-y")["team"] == "T8"
+    assert team_target("mctshcm -d T2 t2-sh")["session"] == "t2-sh"
     assert team_target("git status") is None
 
 
