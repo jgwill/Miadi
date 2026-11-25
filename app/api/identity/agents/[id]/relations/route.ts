@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { agentReach, agentRelationsFrom, kinshipRefusal, statementBy } from "@/lib/agent-kinship";
+import { agentReach, agentRelationsNow, kinshipRefusal, statementBy, statementRefusal } from "@/lib/agent-kinship";
 import { audit, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
@@ -9,10 +9,14 @@ const noStore = { "cache-control": "no-store" };
 
 /**
  * Say a relation of an agent that already exists, again or for the first
- * time: whom it comes from, who answers for it, whom it serves and what it
- * sees through them. Open to a person who gave rise to the agent or answers
- * for it; relating any other agent stays with `manage_people`. The words are
- * the caller's: `said_by` is the signed-in person, whoever the relation names.
+ * time. Open to a person who gave rise to the agent or answers for it;
+ * relating any other agent stays with `manage_people`. The words are the
+ * caller's: `said_by` is the signed-in person.
+ *
+ * Without `manage_people` a person states only the relations that name them,
+ * "it comes from me" and "it serves me" with what it sees through them, and
+ * replaces no statement another person made. Who answers for an agent is said
+ * here by whoever manages people, and by nobody else (lib/agent-kinship.ts).
  *
  * Saying a relation again replaces its earlier words and what it gives, whole
  * (the wheel keeps the date it was first written).
@@ -37,10 +41,12 @@ export async function POST(request: Request, context: RouteContext) {
     }
     const stated = statementBy(me.id, body);
     if (!stated.ok) return NextResponse.json({ error: stated.error, issues: stated.issues }, { status: stated.status, headers: noStore });
+    const refused = statementRefusal(stated.input, { personId: me.id, manages: reach.manages, defining: false, held: reach.reading });
+    if (refused) return NextResponse.json({ error: refused.error, issues: refused.issues }, { status: refused.status, headers: noStore });
     const written = await wheel().kinship.relate(id, stated.input);
     await audit(gate.identity, "person.updated", { type: "person", id }, { name: reach.reading.person.name, relations_said: written.edges.map((edge) => ({ relation: edge.relationship_type, from: edge.from_id, to: edge.to_id })) }, request);
     const reading = await wheel().kinship.of(id);
-    return NextResponse.json({ relations: reading ? agentRelationsFrom(reading) : null }, { headers: noStore });
+    return NextResponse.json({ relations: reading ? await agentRelationsNow(reading) : null }, { headers: noStore });
   } catch (err) {
     const refusal = kinshipRefusal(err);
     if (refusal) return NextResponse.json(refusal, { status: 400, headers: noStore });

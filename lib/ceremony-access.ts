@@ -1,4 +1,4 @@
-import { circleFromNode, circlesSeenBy, membersOf } from "@medicine-wheel/community-identity";
+import { circleFromNode, circlesSeenBy, membersOf, personFromNode } from "@medicine-wheel/community-identity";
 import type { Identity } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
@@ -37,14 +37,27 @@ export function ceremonyReader(identity: Identity, options: CeremonyReaderOption
     if (!circles.has(id)) circles.set(id, wheel().nodes.get(id).then(circleFromNode));
     return circles.get(id)!;
   };
+  /**
+   * A view through a person holds only while that person is active: when they are deactivated the
+   * view ends, and it returns if they are reactivated. A person the wheel cannot be asked about
+   * counts as not active. Asked once per person.
+   */
+  const active = new Map<string, Promise<boolean>>();
+  const isActive = (personId: string) => {
+    if (!active.has(personId)) {
+      active.set(personId, wheel().nodes.get(personId).then((node) => { const person = personFromNode(node); return person !== null && person.status !== "deactivated"; }, () => false));
+    }
+    return active.get(personId)!;
+  };
   /** Per circle: does this identity see it through a person it serves? Asked once per circle. */
-  const seen = new Map<string, boolean>();
-  const seesThroughAPerson = (node: NonNullable<Circle>, items: Edges): boolean => {
+  const seen = new Map<string, Promise<boolean>>();
+  const seesThroughAPerson = (node: NonNullable<Circle>, items: Edges): Promise<boolean> => {
     if (!seen.has(node.id)) {
       // The wheel's own reading: a service relation with a see_circles grant, the membership of the
       // person served, the grant's scope, then the circle's answer (or its default when nobody set one).
       const answering = { id: node.id, name: node.name, type: "circle" as const, metadata: { facilitator_id: node.facilitator_id, ...(node.agent_readers ? { agent_readers: node.agent_readers } : {}) }, created_at: node.created_at, updated_at: node.updated_at };
-      seen.set(node.id, circlesSeenBy(identity.person.id, { edges: items, circles: [answering] }).some((view) => view.circle_id === node.id));
+      const through = circlesSeenBy(identity.person.id, { edges: items, circles: [answering] }).filter((view) => view.circle_id === node.id).map((view) => view.through_person_id);
+      seen.set(node.id, Promise.all(through.map(isActive)).then((each) => each.some(Boolean)));
     }
     return seen.get(node.id)!;
   };
@@ -61,7 +74,7 @@ export function ceremonyReader(identity: Identity, options: CeremonyReaderOption
     if (!ceremony.circle_id) return false;
     const [node, items] = await Promise.all([circle(ceremony.circle_id), allEdges()]);
     if (node?.facilitator_id === id || membersOf(ceremony.circle_id, items).some((member) => member.person_id === id)) return true;
-    return options.agentView === true && !options.seatOnly && !!node && seesThroughAPerson(node, items);
+    return options.agentView === true && !options.seatOnly && !!node && (await seesThroughAPerson(node, items));
   };
 }
 

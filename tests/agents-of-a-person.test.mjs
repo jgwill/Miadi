@@ -18,7 +18,8 @@
  * validated, planned and read back by the real @medicine-wheel/community-identity.
  * Nothing here reaches http://127.0.0.1:8040.
  *
- * Run: env -u MW_API_URL -u MIADI_CHRONICLE_MW_URL node --test tests/agents-of-a-person.test.mjs
+ * Run: env -u MW_API_URL -u MIADI_CHRONICLE_MW_URL node --experimental-transform-types --test tests/agents-of-a-person.test.mjs
+ * (--experimental-transform-types: the people and circles routes import a file with a TypeScript parameter property.)
  */
 import { test, before, beforeEach } from "node:test"
 import assert from "node:assert/strict"
@@ -43,6 +44,7 @@ const PIP = "node:agent:test:pip" // the same, and sees only the circles Ada fac
 const WREN = "node:agent:test:wren" // comes from Ada, Bo answers for it, serves Ada with no grant
 const SCOUT = "node:agent:test:scout" // Bo's; Ada has no relation to it
 const KEEPER = "node:agent:test:keeper" // holds the admin role; Ada answers for it, recorded by Guillaume
+const LARK = "node:agent:test:lark" // comes from Bo and nobody answers for it; serves Ada, sees every circle she sits in
 
 const C_ADA = "circle:test:ada" // Ada is the facilitator it names; Noor is a member
 const C_BO = "circle:test:bo" // Bo is the facilitator it names; Ada is a member; Noor is seated as facilitator
@@ -53,7 +55,7 @@ const person = (id, name, role, extra = {}) => ({ id, name, type: id.startsWith(
 const circle = (id, name, facilitator_id) => circleNode({ id, name, intention: `what ${name} is for`, facilitator_id }, T0)
 const ceremony = (id, circle_id, participants) => ({ id, type: "talking_circle", direction: "east", participants, medicines_used: [], intentions: ["to talk"], timestamp: T0, circle_id })
 
-let agentsRoute, agentRoute, relationsRoute, tokensRoute, meRoute, readersRoute, circleRoute, ceremonyRoute, diaryRoute, turnsRoute, access, identity, wheelStub
+let agentsRoute, agentRoute, relationsRoute, tokensRoute, meRoute, readersRoute, circleRoute, circlesRoute, personRoute, ceremonyRoute, diaryRoute, turnsRoute, access, identity, wheelStub, credentialStore
 const tokens = {}
 
 async function reset() {
@@ -70,6 +72,7 @@ async function reset() {
         person(WREN, "Wren", "participant"),
         person(SCOUT, "Scout", "participant"),
         person(KEEPER, "Keeper", "admin"),
+        person(LARK, "Lark", "participant"),
         circle(C_ADA, "Ada's circle", ADA),
         circle(C_BO, "Bo's circle", BO),
         circle(C_ELSE, "Another circle", BO),
@@ -111,6 +114,10 @@ async function reset() {
     responsibility_held_by: [{ person_id: BO, words: "Bo answers for Scout.", said_by: BO }],
   })
   await w.kinship.relate(KEEPER, { responsibility_held_by: [{ person_id: ADA, words: "Ada said she would answer for Keeper.", said_by: GUILLAUME }] })
+  await w.kinship.relate(LARK, {
+    comes_from: [{ person_id: BO, words: "Lark is a script of mine.", said_by: BO }],
+    serves: [{ person_id: ADA, words: "Lark reads for me.", said_by: ADA, grants: [all] }],
+  })
   globalThis.__kinshipWheel.statements = []
 }
 
@@ -121,8 +128,8 @@ before(async () => {
   process.env.MIADI_IDENTITY_DIR = mkdtempSync(join(tmpdir(), "miadi-agents-of-a-person-"))
   delete process.env.MIADI_TRUST_TAILNET_SERVICE
   delete process.env.MIADI_TAILNET_LOGINS
-  const store = new JsonlCredentialStore(join(process.env.MIADI_IDENTITY_DIR, "credentials.jsonl"))
-  for (const [name, id] of Object.entries({ ada: ADA, bo: BO, noor: NOOR, cy: CY, guillaume: GUILLAUME, iggy: IGGY, pip: PIP, wren: WREN })) tokens[name] = (await store.issue(id, "test")).token
+  credentialStore = new JsonlCredentialStore(join(process.env.MIADI_IDENTITY_DIR, "credentials.jsonl"))
+  for (const [name, id] of Object.entries({ ada: ADA, bo: BO, noor: NOOR, cy: CY, guillaume: GUILLAUME, iggy: IGGY, pip: PIP, wren: WREN })) tokens[name] = (await credentialStore.issue(id, "test")).token
   wheelStub = await import("./helpers/stubs/kinship-wheel.mjs")
   agentsRoute = await importRoute("app/api/identity/agents/route.ts")
   agentRoute = await importRoute("app/api/identity/agents/[id]/route.ts")
@@ -131,6 +138,8 @@ before(async () => {
   meRoute = await importRoute("app/api/identity/me/route.ts")
   readersRoute = await importRoute("app/api/circles/[id]/agent-readers/route.ts")
   circleRoute = await importRoute("app/api/circles/[id]/route.ts")
+  circlesRoute = await importRoute("app/api/circles/route.ts")
+  personRoute = await importRoute("app/api/identity/people/[id]/route.ts")
   ceremonyRoute = await importRoute("app/api/ceremony/[id]/route.ts")
   diaryRoute = await importRoute("app/api/ceremony/[id]/diary/route.ts")
   turnsRoute = await importRoute("app/api/ceremony/[id]/turns/route.ts")
@@ -161,17 +170,21 @@ test("a person sees the agents they gave rise to, answer for and are served by, 
   const res = await agentsRoute.GET(req("GET", "/api/identity/agents", tokens.ada))
   assert.equal(res.status, 200)
   const body = await res.json()
-  assert.deepEqual(body.agents.map((a) => a.name), ["Iggy", "Keeper", "Pip", "Wren"])
+  assert.deepEqual(body.agents.map((a) => a.name), ["Iggy", "Keeper", "Lark", "Pip", "Wren"])
   assert.deepEqual(body.can, { define: true })
-  const [iggy, keeper, pip, wren] = body.agents
+  const [iggy, keeper, lark, pip, wren] = body.agents
+  // Lark only serves Ada: she reads its relations, and may neither relate it nor hold its token.
+  assert.deepEqual(lark.can, { relate: false, tokens: false, generate: false })
   assert.equal(iggy.gave_rise_to.words, "I made Iggy one winter.")
   assert.equal(iggy.answers_for.words, "I answer for what Iggy does.")
   assert.equal(iggy.served_by.words, "Iggy sees what I see.")
   assert.equal(iggy.served_by.sees_circles, "sits_in")
   assert.equal(iggy.gave_rise_to.said_by, ADA)
   assert.equal(iggy.gave_rise_to.said_by_name, "Ada")
-  assert.deepEqual(iggy.can, { relate: true, tokens: true })
+  assert.deepEqual(iggy.can, { relate: true, tokens: true, generate: true })
   assert.equal(iggy.status, "active")
+  // Keeper holds the role admin: Ada lists and revokes its tokens, and an admin generates them.
+  assert.deepEqual(keeper.can, { relate: true, tokens: true, generate: false })
   assert.equal(iggy.live_tokens, 1)
   assert.equal(pip.served_by.sees_circles, "facilitated")
   // Words recorded by a third person say whose they are.
@@ -180,7 +193,7 @@ test("a person sees the agents they gave rise to, answer for and are served by, 
   // Ada gave rise to Wren and Bo answers for it: she may say a relation, and holds no token of it.
   assert.equal(wren.answers_for, undefined)
   assert.equal(wren.served_by.sees_circles, "none")
-  assert.deepEqual(wren.can, { relate: true, tokens: false })
+  assert.deepEqual(wren.can, { relate: true, tokens: false, generate: false })
   assert.equal("live_tokens" in wren, false)
   // Scout is Bo's: Ada does not see it.
   assert.equal(body.agents.some((a) => a.id === SCOUT), false)
@@ -250,7 +263,7 @@ test("a person defines an agent: its seat and its three relations are written to
   assert.equal(body.relations.serves[0].sees_circles, "facilitated")
   // And the person finds it among their agents.
   const mine = await (await agentsRoute.GET(req("GET", "/api/identity/agents", tokens.ada))).json()
-  assert.equal(mine.agents.some((a) => a.name === "Nib" && a.can.tokens), true)
+  assert.equal(mine.agents.some((a) => a.name === "Nib" && a.can.tokens && a.can.generate), true)
 })
 
 test("an agent may be defined with its origin alone, and with no grant it sees nothing", async () => {
@@ -316,8 +329,8 @@ test("defining says the agent comes from the person, gives a name and no role", 
   assert.equal(role.status, 400)
   assert.deepEqual((await role.json()).issues, ["agent.role: not given here"])
   assert.equal((await define("ada", { ...nib(), agent: {} })).status, 400)
-  // The wheel's own refusals come back with where and why: a person the wheel does not hold.
-  const unknown = await define("ada", { ...nib(), serves: [{ person_id: "node:human:test:nobody", words: "Nib serves someone." }] })
+  // The wheel's own refusals come back with where and why: a person the wheel does not hold, named by someone who may name another person.
+  const unknown = await define("guillaume", { agent: { name: "Nib" }, comes_from: [{ person_id: GUILLAUME, words: "I made Nib." }], serves: [{ person_id: "node:human:test:nobody", words: "Nib serves someone." }] })
   assert.equal(unknown.status, 400)
   assert.match((await unknown.json()).issues.join(" "), /serves\.0\.person_id: no node node:human:test:nobody on the wheel/)
   assert.deepEqual([...globalThis.__kinshipWheel.nodes.values()].filter((n) => n.name === "Nib"), [])
@@ -339,13 +352,17 @@ test("a person says a relation again for an agent they answer for: the words and
   assert.equal(kin(IGGY, "SERVES")[0].context.grants, undefined)
 })
 
-test("a person who gave rise to an agent adds a relation in their own name, also about another person", async () => {
-  const res = await say("ada", WREN, { responsibility_held_by: [{ person_id: ADA, words: "I answer for Wren as well." }, { person_id: NOOR, words: "Noor agreed to answer for Wren when I am away." }] })
+test("a person who gave rise to an agent says again, in their own name, the relations that name them", async () => {
+  // Ada gave rise to Wren and Bo answers for it. She says again where it comes from, and what it sees through her.
+  const res = await say("ada", WREN, { comes_from: [{ person_id: ADA, words: "I wrote Wren on a train." }], serves: [{ person_id: ADA, words: "Wren drafts for me and reads where I hold the space.", grants: [{ kind: "see_circles", scope: "facilitated" }] }] })
   assert.equal(res.status, 200)
-  const held = kin(WREN, "holds-responsibility-for")
-  assert.deepEqual(held.map((e) => [e.from_id, e.context.stated_by]).sort(), [[ADA, ADA], [BO, BO], [NOOR, ADA]].sort())
   const body = await res.json()
-  assert.deepEqual(body.relations.responsibility_held_by.find((r) => r.person_id === NOOR).said_by_name, "Ada")
+  assert.deepEqual(body.relations.comes_from.map((r) => [r.person_name, r.words, r.said_by_name]), [["Ada", "I wrote Wren on a train.", "Ada"]])
+  assert.equal(body.relations.serves[0].sees_circles, "facilitated")
+  // Bo still answers for it, in his own words: her statement touched nothing of his.
+  assert.deepEqual(kin(WREN, "holds-responsibility-for").map((e) => [e.from_id, e.context.stated_by, e.description]), [[BO, BO, "Wren runs on my machine, I answer for it."]])
+  // Being served by an agent, alone, lets a person say nothing of it: Lark serves Ada and comes from Bo.
+  assert.equal((await say("ada", LARK, { serves: [{ person_id: ADA, words: "Lark reads less for me now." }] })).status, 403)
 })
 
 test("relating an agent one neither gave rise to nor answers for stays with manage_people", async () => {
@@ -367,9 +384,10 @@ test("what an agent sees through a person is given by that person, and a dialogu
   const forBo = await say("ada", WREN, { serves: [{ person_id: BO, words: "Wren serves Bo.", grants: [{ kind: "see_circles", scope: "sits_in" }] }] })
   assert.equal(forBo.status, 400)
   assert.match((await forBo.json()).issues.join(" "), /chosen by that person/)
-  // Without a grant the service is recorded in Ada's words and gives nothing.
-  assert.equal((await say("ada", WREN, { serves: [{ person_id: BO, words: "Wren also drafts for Bo." }] })).status, 200)
-  assert.equal(kin(WREN, "SERVES").find((e) => e.to_id === BO).context.grants, undefined)
+  // Whoever manages people records a service about another person in their own words, and it gives nothing.
+  assert.equal((await say("guillaume", WREN, { serves: [{ person_id: BO, words: "Wren also drafts for Bo." }] })).status, 200)
+  assert.deepEqual([kin(WREN, "SERVES").find((e) => e.to_id === BO).context.stated_by, kin(WREN, "SERVES").find((e) => e.to_id === BO).context.grants], [GUILLAUME, undefined])
+  assert.equal((await say("guillaume", WREN, { serves: [{ person_id: BO, words: "Wren serves Bo.", grants: [{ kind: "see_circles", scope: "sits_in" }] }] })).status, 400, "not even an admin gives what is Bo's to give")
   const dialogue = await say("ada", IGGY, { speaks_with: [{ agent_id: PIP, words: "Iggy and Pip talk." }] })
   assert.equal(dialogue.status, 400)
   assert.match((await dialogue.json()).error, /not said through this door/)
@@ -458,14 +476,14 @@ test("a circle lists the agents that read it with the member each reads through,
   assert.equal(body.answer, null)
   assert.equal(body.when_unset, "facilitator")
   assert.equal(body.circle.facilitator_name, "Ada")
-  assert.deepEqual(body.readers.map((r) => [r.agent_name, r.through_person_name, r.scope, r.sees, r.sits_in_circle]), [["Iggy", "Ada", "sits_in", true, false], ["Pip", "Ada", "facilitated", true, false]])
+  assert.deepEqual(body.readers.map((r) => [r.agent_name, r.through_person_name, r.scope, r.sees, r.sits_in_circle]), [["Iggy", "Ada", "sits_in", true, false], ["Lark", "Ada", "sits_in", true, false], ["Pip", "Ada", "facilitated", true, false]])
   assert.deepEqual(body.can, { refuse: false, allow: false }, "Noor is a member here")
   // Ada, the facilitator the circle names, refuses them.
   const refused = await setAnswer("ada", C_ADA, "refused")
   assert.equal(refused.status, 200)
   assert.equal((await refused.json()).answer.answer, "refused")
   const after = await (await readers("noor", C_ADA)).json()
-  assert.deepEqual(after.readers.map((r) => [r.agent_name, r.sees]), [["Iggy", false], ["Pip", false]])
+  assert.deepEqual(after.readers.map((r) => [r.agent_name, r.sees]), [["Iggy", false], ["Lark", false], ["Pip", false]])
   assert.equal(after.answer.set_by_name, "Ada")
   // The wheel keeps the answer on the circle's node, and the rest of the node is as it was.
   const node = globalThis.__kinshipWheel.nodes.get(C_ADA)
@@ -475,13 +493,13 @@ test("a circle lists the agents that read it with the member each reads through,
   // Returned to no answer: the key is gone, and the circle answers its default again.
   assert.equal((await setAnswer("ada", C_ADA, null)).status, 200)
   assert.equal("agent_readers" in globalThis.__kinshipWheel.nodes.get(C_ADA).metadata, false)
-  assert.deepEqual((await (await readers("ada", C_ADA)).json()).readers.map((r) => r.sees), [true, true])
+  assert.deepEqual((await (await readers("ada", C_ADA)).json()).readers.map((r) => r.sees), [true, true, true])
 })
 
 test("an agent a circle holds back is listed, refusing is for whoever manages the circle, allowing for the facilitator it names or an admin", async () => {
   // Bo's circle has set no answer: Ada's agent reaches it and is held back. Pip sees only what Ada facilitates.
   const held = await (await readers("ada", C_BO)).json()
-  assert.deepEqual(held.readers.map((r) => [r.agent_name, r.sees]), [["Iggy", false]])
+  assert.deepEqual(held.readers.map((r) => [r.agent_name, r.sees]), [["Iggy", false], ["Lark", false]])
   assert.deepEqual(held.can, { refuse: false, allow: false })
   // A member cannot answer for the circle.
   assert.equal((await setAnswer("ada", C_BO, "refused")).status, 403)
@@ -493,7 +511,7 @@ test("an agent a circle holds back is listed, refusing is for whoever manages th
   assert.equal((await setAnswer("noor", C_BO, "refused")).status, 200)
   // Bo, whom the circle names, allows.
   assert.equal((await setAnswer("bo", C_BO, "allowed")).status, 200)
-  assert.deepEqual((await (await readers("ada", C_BO)).json()).readers.map((r) => [r.agent_name, r.sees]), [["Iggy", true]])
+  assert.deepEqual((await (await readers("ada", C_BO)).json()).readers.map((r) => [r.agent_name, r.sees]), [["Iggy", true], ["Lark", true]])
   // An admin reads and answers without a seat; someone outside the circle reads nothing; an agent reader is not a member.
   assert.deepEqual((await (await readers("guillaume", C_BO)).json()).can, { refuse: true, allow: true })
   assert.equal((await readers("cy", C_BO)).status, 403)
@@ -592,4 +610,171 @@ test("speaking still needs a seat: an agent that reads a circle through a person
   assert.equal(seated.status, 201)
   assert.equal(globalThis.__kinshipWheel.beats[0].speaker, IGGY)
   assert.equal((await (await readers("ada", C_ADA)).json()).readers.find((r) => r.agent_id === IGGY).sits_in_circle, true)
+})
+
+// ── 8. What the independent review of 2026-11-25 found (RW1 to RW6) ─────────
+
+const sitsIn = { kind: "see_circles", scope: "sits_in" }
+
+test("RW1: who answers for an agent is said when it is defined, by the one defining it, and afterwards only by manage_people", async () => {
+  // Bo gave rise to Lark and nobody answers for it. Lark sees every circle Ada sits in.
+  assert.equal((await issue("bo", LARK)).status, 403)
+  const himself = await say("bo", LARK, { responsibility_held_by: [{ person_id: BO, words: "I answer for Lark." }] })
+  assert.equal(himself.status, 403)
+  assert.match((await himself.json()).error, /answers for an agent/)
+  assert.equal((await say("bo", LARK, { responsibility_held_by: [{ person_id: NOOR, words: "Noor answers for Lark." }] })).status, 403)
+  assert.equal(kin(LARK, "holds-responsibility-for").length, 0)
+  assert.equal((await issue("bo", LARK)).status, 403, "having given rise to an agent opens no token, by any path")
+  // A person who already answers for an agent cannot name a second one either.
+  assert.equal((await say("ada", IGGY, { responsibility_held_by: [{ person_id: NOOR, words: "Noor answers for Iggy too." }] })).status, 403)
+  assert.equal(kin(IGGY, "holds-responsibility-for").length, 1)
+  // When an agent is defined, the one defining it says that they themselves answer for it, and names nobody else.
+  const other = await define("ada", { agent: { name: "Nib" }, comes_from: [{ person_id: ADA, words: "I made Nib." }], responsibility_held_by: [{ person_id: BO, words: "Bo answers for Nib." }] })
+  assert.equal(other.status, 403)
+  const byAdmin = await define("guillaume", { agent: { name: "Nib" }, comes_from: [{ person_id: GUILLAUME, words: "I made Nib." }], responsibility_held_by: [{ person_id: BO, words: "Bo answers for Nib." }] })
+  assert.equal(byAdmin.status, 403, "an admin names another person afterwards, through the relations door")
+  assert.deepEqual([...globalThis.__kinshipWheel.nodes.values()].filter((n) => n.name === "Nib"), [])
+  assert.equal((await define("ada", { agent: { name: "Nib" }, comes_from: [{ person_id: ADA, words: "I made Nib." }], responsibility_held_by: [{ person_id: ADA, words: "I answer for Nib." }] })).status, 201)
+  // Afterwards it is said by whoever manages people, in their own name. Then the person named holds the token.
+  const admin = await say("guillaume", LARK, { responsibility_held_by: [{ person_id: BO, words: "Bo agreed to answer for Lark." }] })
+  assert.equal(admin.status, 200)
+  assert.equal(kin(LARK, "holds-responsibility-for")[0].context.stated_by, GUILLAUME)
+  assert.equal((await issue("bo", LARK)).status, 201)
+})
+
+test("RW2: an agent sees a circle through a person only while that person is active", async () => {
+  const ceremony = () => ceremonyRoute.GET(req("GET", "/api/ceremony/cer-ada", tokens.iggy), at("cer-ada"))
+  const diary = () => diaryRoute.GET(req("GET", "/api/ceremony/cer-ada/diary", tokens.iggy), at("cer-ada"))
+  assert.equal((await ceremony()).status, 200)
+  assert.equal((await diary()).status, 200)
+  try {
+    // An admin deactivates Ada. Her own token resolves to nobody, and the view of her agents ends with it.
+    const off = await personRoute.PATCH(req("PATCH", `/api/identity/people/${ADA}`, tokens.guillaume, { status: "deactivated" }), at(ADA))
+    assert.equal(off.status, 200)
+    const answered = await off.json()
+    assert.equal(answered.person.status, "deactivated")
+    assert.equal(await identity.identityFromToken(tokens.ada), null)
+    assert.equal((await ceremony()).status, 403)
+    assert.equal((await diary()).status, 403)
+    assert.deepEqual(await reads("iggy", view), [])
+    assert.deepEqual(await reads("pip", view), [])
+    // The agent's token is not revoked for it.
+    assert.equal((await identity.identityFromToken(tokens.iggy)).person.id, IGGY)
+    // The answer and the audit record name the agents she answers for, so the admin sees what is left to decide.
+    assert.deepEqual(answered.answers_for_agents, [{ id: IGGY, name: "Iggy" }, { id: KEEPER, name: "Keeper" }, { id: PIP, name: "Pip" }])
+    const record = (await identity.auditLog().query({ action: "person.deactivated", entity_id: ADA })).records[0]
+    assert.deepEqual(record.metadata.answers_for_agents.map((a) => a.id), [IGGY, KEEPER, PIP])
+    // What the agent and the circle are told says the same.
+    const me = await (await meRoute.GET(req("GET", "/api/identity/me", tokens.iggy))).json()
+    assert.deepEqual(me.relations.sees_circles, [])
+    assert.equal(me.relations.serves[0].person_name, "Ada")
+    const listed = await (await readers("noor", C_ADA)).json()
+    assert.deepEqual(listed.readers.map((r) => [r.agent_name, r.sees, r.through_person_active]), [["Iggy", false, false], ["Lark", false, false], ["Pip", false, false]])
+    // Reactivated, the view returns.
+    const on = await personRoute.PATCH(req("PATCH", `/api/identity/people/${ADA}`, tokens.guillaume, { status: "active" }), at(ADA))
+    assert.equal(on.status, 200)
+    assert.equal("answers_for_agents" in (await on.json()), false)
+    assert.equal((await ceremony()).status, 200)
+    assert.deepEqual(await reads("iggy", view), ["cer-ada"])
+    assert.deepEqual((await (await readers("noor", C_ADA)).json()).readers.map((r) => [r.sees, r.through_person_active]), [[true, true], [true, true], [true, true]])
+  } finally {
+    // Deactivating revoked Ada's own tokens: the later tests sign her in again.
+    tokens.ada = (await credentialStore.issue(ADA, "test")).token
+  }
+})
+
+test("RW3: without manage_people a token is generated only for a participant agent that holds no personal grant", async () => {
+  const pip = () => globalThis.__kinshipWheel.nodes.get(PIP)
+  for (const role of ["firekeeper", "ceremony_facilitator", "story_keeper", "emerging_guide", "integration_ai", "companion_ai", "admin"]) {
+    pip().metadata = { ...pip().metadata, role }
+    const res = await issue("ada", PIP)
+    assert.equal(res.status, 403, role)
+    assert.match((await res.json()).error, /role Participant and no permission of its own/, role)
+    assert.equal((await issue("guillaume", PIP)).status, 201, role)
+  }
+  // A participant that was given a permission of its own, known to the catalog or not.
+  for (const grants of [["tide_peek"], ["ask_memory", "define_agents"], ["not_in_the_catalog"]]) {
+    pip().metadata = { ...pip().metadata, role: "participant", grants }
+    assert.equal((await issue("ada", PIP)).status, 403, grants.join())
+    assert.equal((await issue("guillaume", PIP)).status, 201, grants.join())
+  }
+  // A participant with none: the person who answers for it generates its token. Listing and revoking stay with her whatever the role.
+  pip().metadata = { ...pip().metadata, role: "participant", grants: [] }
+  assert.equal((await issue("ada", PIP)).status, 201)
+  pip().metadata = { ...pip().metadata, role: "firekeeper" }
+  const listed = await tokensRoute.GET(req("GET", `/api/identity/agents/${PIP}/tokens`, tokens.ada), at(PIP))
+  assert.equal(listed.status, 200)
+  const live = (await listed.json()).tokens.find((t) => !t.revoked_at)
+  assert.equal((await tokensRoute.DELETE(req("DELETE", `/api/identity/agents/${PIP}/tokens?id=${live.id}`, tokens.ada), at(PIP))).status, 200)
+})
+
+test("RW4: without manage_people a person states only relations that name themselves, and replaces no statement another person made", async () => {
+  // Ada says, about herself, that Wren sees her circles.
+  assert.equal((await say("ada", WREN, { serves: [{ person_id: ADA, words: "Wren sees my circles.", grants: [sitsIn] }] })).status, 200)
+  const adas = () => kin(WREN, "SERVES").find((e) => e.to_id === ADA)
+  // Bo answers for Wren, so he may say a relation of it. He cannot speak about Ada.
+  const overAda = await say("bo", WREN, { serves: [{ person_id: ADA, words: "Wren serves Ada, says Bo." }] })
+  assert.equal(overAda.status, 403)
+  assert.match((await overAda.json()).error, /relations that name you/)
+  assert.deepEqual([adas().description, adas().context.stated_by, adas().context.grants], ["Wren sees my circles.", ADA, [sitsIn]])
+  assert.equal((await say("bo", WREN, { comes_from: [{ person_id: ADA, words: "Wren comes from Ada, says Bo." }] })).status, 403)
+  assert.equal(kin(WREN, "BORN_FROM")[0].context.stated_by, ADA)
+  assert.equal((await say("ada", WREN, { serves: [{ person_id: BO, words: "Wren also drafts for Bo." }] })).status, 403)
+  // One refused relation refuses the whole statement.
+  assert.equal((await say("bo", WREN, { serves: [{ person_id: BO, words: "Wren serves me." }, { person_id: NOOR, words: "And Noor." }] })).status, 403)
+  assert.equal(kin(WREN, "SERVES").length, 1)
+  // About himself he speaks.
+  assert.equal((await say("bo", WREN, { serves: [{ person_id: BO, words: "Wren serves me too.", grants: [{ kind: "see_circles", scope: "facilitated" }] }] })).status, 200)
+  // An admin records Ada's relation in the admin's words. Ada does not replace what another person said.
+  assert.equal((await say("guillaume", WREN, { serves: [{ person_id: ADA, words: "Recorded for Ada by Guillaume." }] })).status, 200)
+  const again = await say("ada", WREN, { serves: [{ person_id: ADA, words: "Mine again.", grants: [sitsIn] }] })
+  assert.equal(again.status, 403)
+  assert.match((await again.json()).error, /said by Guillaume/)
+  assert.deepEqual([adas().description, adas().context.stated_by], ["Recorded for Ada by Guillaume.", GUILLAUME])
+  // The same when an agent is defined: its origin and whom it serves name the one defining it.
+  const origin = [{ person_id: ADA, words: "I made Nib." }]
+  assert.equal((await define("ada", { agent: { name: "Nib" }, comes_from: [...origin, { person_id: BO, words: "Bo made it with me." }] })).status, 403)
+  assert.equal((await define("ada", { agent: { name: "Nib" }, comes_from: origin, serves: [{ person_id: BO, words: "Nib serves Bo." }] })).status, 403)
+  assert.deepEqual([...globalThis.__kinshipWheel.nodes.values()].filter((n) => n.name === "Nib"), [])
+  // Whoever manages people records a relation about another person, in their own name.
+  const admin = await define("guillaume", { agent: { name: "Nib" }, comes_from: [{ person_id: GUILLAUME, words: "I made Nib." }, { person_id: ADA, words: "Ada made it with me." }], serves: [{ person_id: BO, words: "Nib serves Bo." }] })
+  assert.equal(admin.status, 201)
+  assert.deepEqual(edgesOf((await admin.json()).agent.id).map((e) => e.context.stated_by), [GUILLAUME, GUILLAUME, GUILLAUME])
+})
+
+test("RW5: a circle's answer to agents is sent only to the callers its agent-readers door admits", async () => {
+  await setAnswer("ada", C_ADA, "refused")
+  await setAnswer("bo", C_BO, "allowed")
+  const one = async (who, id) => (await (await circleRoute.GET(req("GET", `/api/circles/${id}`, who === "writer" ? WRITER : who === "reader" ? READER : tokens[who]), at(id))).json()).circle
+  // Cy sits in no circle, and Iggy reads Bo's circle through Ada without a seat in it.
+  assert.equal("agent_readers" in (await one("cy", C_ADA)), false)
+  assert.equal("agent_readers" in (await one("iggy", C_BO)), false)
+  assert.equal("agent_readers" in (await one("reader", C_ADA)), false)
+  assert.equal((await one("cy", C_ADA)).name, "Ada's circle", "the rest of the circle is read as before")
+  // Its members, the facilitator it names and an admin read it, as on the agent-readers door.
+  assert.equal((await one("noor", C_ADA)).agent_readers.answer, "refused")
+  assert.equal((await one("ada", C_ADA)).agent_readers.set_by, ADA)
+  assert.equal((await one("guillaume", C_ADA)).agent_readers.answer, "refused")
+  // The list of circles, and the circle a ceremony carries.
+  const list = async (who) => Object.fromEntries((await (await circlesRoute.GET(req("GET", "/api/circles", tokens[who]))).json()).circles.map((c) => [c.id, c.agent_readers?.answer ?? null]))
+  assert.deepEqual(await list("cy"), { [C_ADA]: null, [C_BO]: null, [C_ELSE]: null })
+  assert.deepEqual(await list("iggy"), { [C_ADA]: null, [C_BO]: null, [C_ELSE]: null })
+  assert.deepEqual(await list("noor"), { [C_ADA]: "refused", [C_BO]: "allowed", [C_ELSE]: null })
+  const inCeremony = async (who) => (await (await ceremonyRoute.GET(req("GET", "/api/ceremony/cer-bo", tokens[who]), at("cer-bo"))).json()).circle
+  assert.equal((await inCeremony("iggy")).name, "Bo's circle")
+  assert.equal("agent_readers" in (await inCeremony("iggy")), false)
+  assert.equal((await inCeremony("ada")).agent_readers.answer, "allowed")
+})
+
+test("RW6: an agent that reads a ceremony through a person is not told it may ask the circle's memory", async () => {
+  const give = (id, grants) => { const n = globalThis.__kinshipWheel.nodes.get(id); n.metadata = { ...n.metadata, grants } }
+  give(IGGY, ["ask_memory"])
+  give(NOOR, ["ask_memory"])
+  const can = async (who) => (await (await ceremonyRoute.GET(req("GET", "/api/ceremony/cer-ada", tokens[who]), at("cer-ada"))).json()).can
+  assert.equal((await can("iggy")).ask, false)
+  // A seat with the permission is told it may, as before, and so is the agent once it holds its own seat.
+  assert.equal((await can("noor")).ask, true)
+  assert.equal((await can("ada")).ask, false, "Ada holds a seat and not the permission")
+  globalThis.__kinshipWheel.edges.push(membershipEdge(IGGY, C_ADA, "member", T0))
+  assert.equal((await can("iggy")).ask, true)
 })

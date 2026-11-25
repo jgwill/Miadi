@@ -102,9 +102,17 @@ export async function PATCH(request: Request, context: RouteContext) {
     const being = typeof body.agent === "boolean" ? (body.agent ? "agent" : "human") : undefined;
     const patched = await wheel().nodes.patch(id, { ...(name ? { name } : {}), ...(being ? { type: being } : {}), metadata });
     const person = personFromNode(patched)!;
+    // The agents this person answers for keep their own tokens: their view of this person's circles ends
+    // (lib/ceremony-access.ts), and what else to do with them is the admin's to decide, so the answer
+    // and the audit record name them. Left out when the wheel cannot say.
+    let answersFor: { id: string; name: string }[] | undefined;
     if (body.status === "deactivated" && before.status !== "deactivated") {
       for (const t of await credentials().list(id)) if (!t.revoked_at) await credentials().revoke(t.id, id);
-      await audit(gate.identity, "person.deactivated", { type: "person", id }, { name: person.name, tokens_revoked: true }, request);
+      answersFor = await wheel().kinship.of(id).then(
+        (reading) => (reading ? reading.holds_responsibility_for.map((a) => ({ id: a.agent_id, name: reading.seats[a.agent_id]?.name ?? a.agent_id })).sort((a, b) => a.name.localeCompare(b.name)) : []),
+        () => undefined,
+      );
+      await audit(gate.identity, "person.deactivated", { type: "person", id }, { name: person.name, tokens_revoked: true, ...(answersFor ? { answers_for_agents: answersFor } : {}) }, request);
     } else if (body.status === "active" && before.status !== "active") {
       await audit(gate.identity, "person.reactivated", { type: "person", id }, { name: person.name }, request);
     }
@@ -120,7 +128,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const added = grantsAfter.filter((g) => !grantsBefore.includes(g));
     const removed = grantsBefore.filter((g) => !grantsAfter.includes(g));
     if (added.length || removed.length) await audit(gate.identity, "person.updated", { type: "person", id }, { name: person.name, grants_added: added, grants_removed: removed }, request);
-    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role], grants: grantsAfter } }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role], grants: grantsAfter }, ...(answersFor ? { answers_for_agents: answersFor } : {}) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/person patch");
   }

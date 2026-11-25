@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { agentReadersPatch, circleFromNode, membersOf, personFromNode } from "@medicine-wheel/community-identity";
-import { answerFrom } from "@/lib/agent-kinship";
+import { activePersonIds, answerFrom, readsAgentReaders } from "@/lib/agent-kinship";
 import { audit, requireIdentity, wheelFailure, type Identity } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
 
@@ -31,12 +31,11 @@ async function seatIn(identity: Identity, id: string) {
   const me = identity.person;
   const admin = me.role === "admin";
   const named = circle.facilitator_id === me.id;
-  const seated = members.some((m) => m.person_id === me.id);
   const seatedFacilitator = members.some((m) => m.person_id === me.id && m.role === "facilitator");
   const person = !identity.system;
   return {
     circle,
-    read: admin || named || seated,
+    read: readsAgentReaders(identity, circle, members),
     can: { refuse: person && (admin || named || seatedFacilitator), allow: person && (admin || named) },
   };
 }
@@ -53,6 +52,8 @@ export async function GET(request: Request, context: RouteContext) {
     const reading = await wheel().kinship.readersOf(id);
     if (!reading) return NextResponse.json({ error: `No circle ${id}` }, { status: 404, headers: noStore });
     const name = (pid: string) => reading.seats[pid]?.name ?? pid;
+    // An agent reads through a member only while that member is active (lib/ceremony-access.ts decides the same).
+    const active = await activePersonIds(reading.readers.map((r) => r.through_person_id));
     const facilitator = personFromNode(await wheel().nodes.get(seat.circle.facilitator_id).catch(() => null));
     return NextResponse.json(
       {
@@ -61,7 +62,7 @@ export async function GET(request: Request, context: RouteContext) {
         answer: reading.agent_readers ? { ...reading.agent_readers, set_by_name: name(reading.agent_readers.set_by) } : null,
         when_unset: reading.when_unset,
         readers: reading.readers
-          .map((r) => ({ agent_id: r.agent_id, agent_name: name(r.agent_id), through_person_id: r.through_person_id, through_person_name: name(r.through_person_id), scope: r.scope, sees: r.sees, sits_in_circle: r.sits_in_circle }))
+          .map((r) => ({ agent_id: r.agent_id, agent_name: name(r.agent_id), through_person_id: r.through_person_id, through_person_name: name(r.through_person_id), through_person_active: active.has(r.through_person_id), scope: r.scope, sees: r.sees && active.has(r.through_person_id), sits_in_circle: r.sits_in_circle }))
           .sort((a, b) => a.agent_name.localeCompare(b.agent_name)),
         can: seat.can,
       },

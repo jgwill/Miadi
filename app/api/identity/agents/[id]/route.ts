@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isRole, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { agentReach, agentRelationsFrom } from "@/lib/agent-kinship";
+import { agentReach, agentRelationsNow } from "@/lib/agent-kinship";
 import { requireIdentity, wheelFailure } from "@/lib/identity";
 
 export const runtime = "nodejs";
@@ -26,7 +26,7 @@ export async function GET(request: Request, context: RouteContext) {
     return NextResponse.json(
       {
         agent: { id: person.id, name: person.name, being: person.being, role, ...(isRole(role) ? { role_label: ROLE_LABELS[role] } : {}), status: person.status === "deactivated" ? "deactivated" : "active" },
-        relations: agentRelationsFrom(reach.reading),
+        relations: await agentRelationsNow(reach.reading),
         standing: reach.standing,
         can: { relate: reach.relate, tokens: reach.tokens },
       },

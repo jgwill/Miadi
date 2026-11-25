@@ -5,6 +5,7 @@ import { audit, invitations, may, requireIdentity, wheelFailure } from "@/lib/id
 import { wheel } from "@/lib/wheel";
 import { EPISODE_PATH } from "@/lib/episode-wheel";
 import { ceremonyReader } from "@/lib/ceremony-access";
+import { circleFor, readsAgentReaders } from "@/lib/agent-kinship";
 import { ceremonyContext } from "@/lib/ceremony-context";
 import { roomEpisodeSummary } from "@/lib/room-episode";
 
@@ -37,7 +38,8 @@ export async function GET(request: Request, context: RouteContext) {
     const open = invites.filter((i) => invitationState(i) === "open");
     return NextResponse.json(
       {
-        circle: { ...circle, facilitator_name: facilitator?.name ?? circle.facilitator_id },
+        // The circle's answer to agents goes to the callers its agent-readers door admits, and to nobody else.
+        circle: { ...circleFor(circle, readsAgentReaders(gate.identity, circle, memberships)), facilitator_name: facilitator?.name ?? circle.facilitator_id },
         members: people,
         me: mine ? { role: mine.role } : null,
         // Standing in the circle comes from the seat: its facilitator and an admin may do everything here.

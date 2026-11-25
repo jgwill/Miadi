@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
-import { agentsOfPerson, agentRelationsFrom, DEFINED_AGENT_ROLE, kinshipRefusal, statementBy } from "@/lib/agent-kinship";
+import { agentsOfPerson, agentRelationsNow, DEFINED_AGENT_ROLE, kinshipRefusal, statementBy, statementRefusal } from "@/lib/agent-kinship";
 import { DEFINE_AGENTS_PERMISSION } from "@/lib/community/permissions";
 import { audit, credentials, may, requireIdentity, wheelFailure } from "@/lib/identity";
 import { wheel } from "@/lib/wheel";
@@ -22,15 +22,19 @@ export async function GET(request: Request) {
     const agents = await Promise.all(
       (reading ? agentsOfPerson(reading) : []).map(async (agent) => {
         const tokens = manages || agent.answers_for !== undefined;
-        const [seat, live] = await Promise.all([
-          wheel().nodes.get(agent.id).then(personFromNode, () => null),
+        const [node, live] = await Promise.all([
+          wheel().nodes.get(agent.id).catch(() => null),
           tokens ? credentials().list(agent.id).then((list) => list.filter((t) => !t.revoked_at).length) : Promise.resolve(undefined),
         ]);
+        const seat = personFromNode(node);
+        const own = node?.metadata?.grants;
+        // The same rule as POST …/tokens: without manage_people, only for a Participant that holds no permission of its own.
+        const plain = seat?.role === DEFINED_AGENT_ROLE && !(Array.isArray(own) && own.length > 0);
         return {
           ...agent,
           // A deactivated agent keeps its relations; its tokens open nothing.
           status: seat?.status === "deactivated" ? "deactivated" : "active",
-          can: { relate: manages || agent.gave_rise_to !== undefined || agent.answers_for !== undefined, tokens },
+          can: { relate: manages || agent.gave_rise_to !== undefined || agent.answers_for !== undefined, tokens, generate: tokens && seat?.status !== "deactivated" && (manages || plain) },
           ...(live !== undefined ? { live_tokens: live } : {}),
         };
       }),
@@ -42,11 +46,16 @@ export async function GET(request: Request) {
 }
 
 /**
- * I define an agent I made: its name, and in my own words where it comes
- * from, who answers for it and whom it serves. The wheel writes its seat and
- * its relations together, or nothing. Needs `define_agents`. The agent holds
- * the role Participant; its token is generated afterwards, by whoever answers
- * for it (`/api/identity/agents/<id>/tokens`).
+ * I define an agent I made: its name, and in my own words that it comes from
+ * me, that I answer for it and that it serves me. The wheel writes its seat
+ * and its relations together, or nothing. Needs `define_agents`. The agent
+ * holds the role Participant; its token is generated afterwards, by whoever
+ * answers for it (`/api/identity/agents/<id>/tokens`).
+ *
+ * The relations name the one defining it. Whoever holds `manage_people` may
+ * also name another person as its origin or as the person it serves, in their
+ * own words. Nobody names another person as answering for it here: that is
+ * said afterwards, by whoever manages people (lib/agent-kinship.ts).
  */
 export async function POST(request: Request) {
   const gate = await requireIdentity(request, { permission: DEFINE_AGENTS_PERMISSION });
@@ -75,12 +84,14 @@ export async function POST(request: Request) {
   if (!origins.some((origin) => origin.person_id === me.id)) {
     return NextResponse.json({ error: "Defining an agent says it comes from you", issues: ["comes_from: say in your own words that the agent comes from you"] }, { status: 400, headers: noStore });
   }
+  const refused = statementRefusal(stated.input, { personId: me.id, manages: await may(gate.identity, "manage_people"), defining: true });
+  if (refused) return NextResponse.json({ error: refused.error, issues: refused.issues }, { status: refused.status, headers: noStore });
   try {
     const written = await wheel().kinship.defineAgent({ agent: { name, role: DEFINED_AGENT_ROLE }, ...stated.input, comes_from: origins });
     const person = personFromNode(written.node);
     await audit(gate.identity, "person.created", { type: "person", id: written.node.id }, { name, role: DEFINED_AGENT_ROLE, agent: true, defined: true, relations: written.edges.map((edge) => edge.relationship_type) }, request);
     const reading = await wheel().kinship.of(written.node.id);
-    return NextResponse.json({ agent: person, ...(reading ? { relations: agentRelationsFrom(reading) } : {}) }, { status: 201, headers: noStore });
+    return NextResponse.json({ agent: person, ...(reading ? { relations: await agentRelationsNow(reading) } : {}) }, { status: 201, headers: noStore });
   } catch (err) {
     const refusal = kinshipRefusal(err);
     if (refusal) return NextResponse.json(refusal, { status: 400, headers: noStore });

@@ -18,7 +18,7 @@
  */
 
 import type { KinshipReading } from "@medicine-wheel/client";
-import { AGENT_READERS_ANSWERS, AgentKinshipInputSchema, AI_ROLES, SEE_CIRCLES, type AgentKinshipInput, type AgentReadersAnswer } from "@medicine-wheel/community-identity";
+import { AGENT_READERS_ANSWERS, AgentKinshipInputSchema, AI_ROLES, personFromNode, SEE_CIRCLES, type AgentKinshipInput, type AgentReadersAnswer } from "@medicine-wheel/community-identity";
 import { may, type Identity } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 
@@ -106,8 +106,36 @@ function said(reading: Pick<KinshipReading, "seats">, r: { words?: string; said_
   };
 }
 
-/** An agent's relations from its reading, with a name beside every id. */
-export function agentRelationsFrom(reading: KinshipReading): AgentRelations {
+/**
+ * The ids among these that are active persons on the wheel now. An agent sees a
+ * circle through a person only while that person is active: when the person is
+ * deactivated the view ends, and it returns if they are reactivated. The wheel's
+ * own readings do not know a deactivated person, so the factory applies it. A
+ * person the wheel cannot be asked about counts as not active.
+ */
+export async function activePersonIds(ids: Iterable<string>): Promise<Set<string>> {
+  const unique = [...new Set(ids)];
+  const active = await Promise.all(
+    unique.map((id) =>
+      wheel().nodes.get(id).then(
+        (node) => {
+          const person = personFromNode(node);
+          return person !== null && person.status !== "deactivated";
+        },
+        () => false,
+      ),
+    ),
+  );
+  return new Set(unique.filter((_, i) => active[i]));
+}
+
+/** An agent's relations as they stand now: the circles it sees are those seen through a person who is active. */
+export async function agentRelationsNow(reading: KinshipReading): Promise<AgentRelations> {
+  return agentRelationsFrom(reading, await activePersonIds(reading.sees_circles.map((view) => view.through_person_id)));
+}
+
+/** An agent's relations from its reading, with a name beside every id. `active`: the persons a view still holds through; left out, every view is kept. */
+export function agentRelationsFrom(reading: KinshipReading, active?: ReadonlySet<string>): AgentRelations {
   const ofPerson = (r: { person_id: string; words?: string; said_by?: string; since: string }): SaidOfPerson => ({
     person_id: r.person_id,
     person_name: nameIn(reading, r.person_id) ?? r.person_id,
@@ -117,7 +145,7 @@ export function agentRelationsFrom(reading: KinshipReading): AgentRelations {
     comes_from: reading.comes_from.map(ofPerson),
     responsibility_held_by: reading.responsibility_held_by.map(ofPerson),
     serves: reading.serves.map((r) => ({ ...ofPerson(r), sees_circles: seesCirclesOf(r.grants) })),
-    sees_circles: reading.sees_circles.map((view) => ({
+    sees_circles: reading.sees_circles.filter((view) => !active || active.has(view.through_person_id)).map((view) => ({
       circle_id: view.circle_id,
       circle_name: reading.circles[view.circle_id]?.name ?? view.circle_id,
       through_person_id: view.through_person_id,
@@ -196,6 +224,75 @@ export function statementBy(personId: string, raw: unknown): Statement {
     };
   }
   return { ok: true, input: parsed.data };
+}
+
+/** Where the one who states a relation stands. */
+export interface StatementStanding {
+  personId: string;
+  /** Holds `manage_people`. */
+  manages: boolean;
+  /** The statement defines a new agent. */
+  defining: boolean;
+  /** The agent's reading, for an agent that exists: the relations the statement could replace. */
+  held?: Pick<KinshipReading, "comes_from" | "serves" | "seats"> | null;
+}
+
+/**
+ * What a person may state, decided after the independent review of 2026-11-25.
+ *
+ * Who answers for an agent decides who holds its token, so it is said in two
+ * places only (RW1): when an agent is defined, by the one defining it and about
+ * themselves; afterwards, by whoever holds `manage_people`. Having given rise
+ * to an agent does not allow it.
+ *
+ * Without `manage_people`, a person states only relations that name them, "it
+ * comes from me" and "it serves me", and replaces no statement another person
+ * made (RW4). Saying a relation again replaces its words and what it gives, so
+ * a statement about someone else could take away what that person gave.
+ *
+ * Null when the statement may go to the wheel, else the refusal.
+ */
+export function statementRefusal(input: AgentKinshipInput, standing: StatementStanding): { status: 403; error: string; issues: string[] } | null {
+  const answering = input.responsibility_held_by ?? [];
+  if (answering.length && standing.defining) {
+    const others = answering.flatMap((r, i) => (r.person_id === standing.personId ? [] : [`responsibility_held_by.${i}.person_id: names ${r.person_id}`]));
+    if (others.length) return { status: 403, error: "When an agent is defined, the one defining it says that they themselves answer for it. Whoever manages people names anyone else afterwards.", issues: others };
+  }
+  if (answering.length && !standing.defining && !standing.manages) {
+    return { status: 403, error: "Who answers for an agent is said when it is defined, by the one defining it, and afterwards by whoever manages people.", issues: answering.map((_, i) => `responsibility_held_by.${i}: needs manage_people`) };
+  }
+  if (standing.manages) return null;
+  const named = (["comes_from", "serves"] as const).flatMap((key) => (input[key] ?? []).map((r, i) => ({ key, i, person_id: r.person_id })));
+  const others = named.filter((r) => r.person_id !== standing.personId);
+  if (others.length) {
+    return { status: 403, error: "You state the relations that name you: it comes from me, it serves me. A relation that names another person is said by whoever manages people.", issues: others.map((r) => `${r.key}.${r.i}.person_id: names ${r.person_id}`) };
+  }
+  const replaced = named.flatMap((r) => {
+    const before = standing.held?.[r.key].find((h) => h.person_id === r.person_id);
+    if (!before || before.said_by === standing.personId) return [];
+    return [{ path: `${r.key}.${r.i}`, by: before.said_by ? standing.held?.seats[before.said_by]?.name ?? before.said_by : "someone the wheel does not name" }];
+  });
+  if (replaced.length) {
+    return { status: 403, error: `That relation was said by ${[...new Set(replaced.map((r) => r.by))].join(", ")}. Your statement would replace theirs: whoever manages people says it again.`, issues: replaced.map((r) => `${r.path}: said by ${r.by}`) };
+  }
+  return null;
+}
+
+/** May this caller read which agents read a circle, and the circle's answer to them? Its members, the facilitator it names, an admin. */
+export function readsAgentReaders(identity: Identity, circle: { facilitator_id: string }, members: readonly { person_id: string }[]): boolean {
+  const me = identity.person;
+  return me.role === "admin" || circle.facilitator_id === me.id || members.some((m) => m.person_id === me.id);
+}
+
+/**
+ * A circle as it is sent to a caller. Its answer to agents (`agent_readers`:
+ * the answer, who set it and when) goes only to a caller the agent-readers door
+ * admits. Every payload that sends a circle whole passes it through here (RW5).
+ */
+export function circleFor<T extends { agent_readers?: unknown }>(circle: T, admitted: boolean): T {
+  if (admitted) return circle;
+  const { agent_readers: _answer, ...rest } = circle;
+  return rest as T;
 }
 
 /** The wheel's refusal of a statement, with its own issues, or null for any other error. */

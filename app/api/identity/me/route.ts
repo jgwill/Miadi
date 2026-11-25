@@ -4,7 +4,7 @@ import { profileLanguageOf } from "@/lib/memory-language";
 import { audit, cookieToken, effectivePermissions, personByEmail, personByGithubHandle, presentedIdentityToken, requireIdentity, wheelFailure, withIdentityCookie } from "@/lib/identity";
 import { MedicineWheelClientError, wheel } from "@/lib/wheel";
 import { tierOfIdentity } from "@/lib/api-access";
-import { agentRelationsFrom, isAgentPerson, type AgentRelations } from "@/lib/agent-kinship";
+import { agentRelationsNow, isAgentPerson, type AgentRelations } from "@/lib/agent-kinship";
 
 export const runtime = "nodejs";
 
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     const relations: AgentRelations | undefined =
       !system && isAgentPerson(person)
         ? await wheel().kinship.of(person.id).then(
-            (reading) => (reading ? agentRelationsFrom(reading) : undefined),
+            (reading) => (reading ? agentRelationsNow(reading) : undefined),
             (err: unknown) => {
               if (err instanceof MedicineWheelClientError && err.status >= 500) {
                 relationsUnavailable = true;
