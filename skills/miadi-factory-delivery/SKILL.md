@@ -66,6 +66,14 @@ install and cause future issues of versions".
    `systemctl --user show tide-runtime.service -p FragmentPath -p ExecStart` names
    `/usr/lib/systemd/user/tide-runtime.service` and `/usr/bin/tide`. The sweep holds any other.
 
+Deprecated on 2026-11-25, never to be used again for a Factory host: a private venv for the daemon
+(`~/.local/share/tide-runtime/venv`, deleted), a user unit at `~/.config/systemd/user/tide-runtime.service`
+or `tide-store-prune.*` (they override the deb's units of the same name; removed),
+`scripts/ops/etc/tide-runtime.user.service` (removed), jgi's conda `tide` (ironsilk removed), and
+`pip install ironsilk` into anything a service runs. Services name `/usr/bin/tide` (`TIDE_BIN`,
+`WITNESS_TIDE_BIN`). From ironsilk 0.9.89, `tide service install` refuses where the packaged unit
+exists and `tide doctor` warns on a user unit that overrides it.
+
 ## Ilex: Eury is not the legacy gmtermux checkout
 
 Ilex's `$HOME` is now `jgwill/eury`; legacy gmtermux lives in `$HOME/../home-old`.

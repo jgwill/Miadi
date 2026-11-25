@@ -19,7 +19,8 @@ Works with:
 
 ```bash
 npm install @miadi/tide
-pip install -U ironsilk      # provides the `tide` CLI (0.9.27+)
+sudo apt install miadi-tide  # on a Factory host: /usr/bin/tide and its daemon unit (ironsilk inside)
+pip install -U ironsilk      # elsewhere: provides the `tide` CLI (0.9.27+); never into a venv a daemon runs
 tide --help                  # verify
 ```
 
@@ -142,7 +143,7 @@ other pane. A block mark is always a comment. `looks_good` and `delete` need a q
 
 | variable | default | used for |
 |---|---|---|
-| `TIDE_BIN` | `which tide`, then `/home/jgi/anaconda3/bin/tide` | the `tide` CLI |
+| `TIDE_BIN` | `which tide`, then `/home/jgi/anaconda3/bin/tide` (removed from gaia 2026-11-25) | the `tide` CLI; a service sets `/usr/bin/tide` |
 | `TIDE_SOCKET` | `${MIADI_HOME:-~/.miadi/navigator}/daemon.sock` | the daemon socket |
 | `MIADI_HOME` | `~/.miadi/navigator` | socket and `config.yml` (controller posture) |
 | `TIDE_TMUX_BIN` | `tmux` on `PATH` | `sendKeys` |
