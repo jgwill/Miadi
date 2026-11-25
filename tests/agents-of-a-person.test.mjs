@@ -183,8 +183,10 @@ test("a person sees the agents they gave rise to, answer for and are served by, 
   assert.equal(iggy.gave_rise_to.said_by_name, "Ada")
   assert.deepEqual(iggy.can, { relate: true, tokens: true, generate: true })
   assert.equal(iggy.status, "active")
-  // Keeper holds the role admin: Ada lists and revokes its tokens, and an admin generates them.
+  // Keeper holds the role admin: Ada lists and revokes its tokens, and an admin generates them. The list says why.
   assert.deepEqual(keeper.can, { relate: true, tokens: true, generate: false })
+  assert.deepEqual(keeper.token_by_admin, { reason: "role", role_label: "Admin" })
+  assert.equal("token_by_admin" in iggy, false)
   assert.equal(iggy.live_tokens, 1)
   assert.equal(pip.served_by.sees_circles, "facilitated")
   // Words recorded by a third person say whose they are.
@@ -670,13 +672,19 @@ test("RW2: an agent sees a circle through a person only while that person is act
     assert.equal(me.relations.serves[0].person_name, "Ada")
     const listed = await (await readers("noor", C_ADA)).json()
     assert.deepEqual(listed.readers.map((r) => [r.agent_name, r.sees, r.through_person_active]), [["Iggy", false, false], ["Lark", false, false], ["Pip", false, false]])
+    assert.equal(listed.circle.facilitator_active, false, "the circle's own facilitator is the one deactivated")
+    // The admin's page of that person keeps the list.
+    const detail = await (await personRoute.GET(req("GET", `/api/identity/people/${ADA}`, tokens.guillaume), at(ADA))).json()
+    assert.deepEqual(detail.answers_for_agents.map((a) => a.name), ["Iggy", "Keeper", "Pip"])
     // Reactivated, the view returns.
     const on = await personRoute.PATCH(req("PATCH", `/api/identity/people/${ADA}`, tokens.guillaume, { status: "active" }), at(ADA))
     assert.equal(on.status, 200)
     assert.equal("answers_for_agents" in (await on.json()), false)
     assert.equal((await ceremony()).status, 200)
     assert.deepEqual(await reads("iggy", view), ["cer-ada"])
-    assert.deepEqual((await (await readers("noor", C_ADA)).json()).readers.map((r) => [r.sees, r.through_person_active]), [[true, true], [true, true], [true, true]])
+    const back = await (await readers("noor", C_ADA)).json()
+    assert.deepEqual(back.readers.map((r) => [r.sees, r.through_person_active]), [[true, true], [true, true], [true, true]])
+    assert.equal(back.circle.facilitator_active, true)
   } finally {
     // Deactivating revoked Ada's own tokens: the later tests sign her in again.
     tokens.ada = (await credentialStore.issue(ADA, "test")).token
@@ -696,6 +704,8 @@ test("RW3: without manage_people a token is generated only for a participant age
   for (const grants of [["tide_peek"], ["ask_memory", "define_agents"], ["not_in_the_catalog"]]) {
     pip().metadata = { ...pip().metadata, role: "participant", grants }
     assert.equal((await issue("ada", PIP)).status, 403, grants.join())
+    const row = (await (await agentsRoute.GET(req("GET", "/api/identity/agents", tokens.ada))).json()).agents.find((a) => a.id === PIP)
+    assert.deepEqual([row.can.generate, row.token_by_admin], [false, { reason: "grant" }], grants.join())
     assert.equal((await issue("guillaume", PIP)).status, 201, grants.join())
   }
   // A participant with none: the person who answers for it generates its token. Listing and revoking stay with her whatever the role.

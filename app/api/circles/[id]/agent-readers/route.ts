@@ -57,7 +57,8 @@ export async function GET(request: Request, context: RouteContext) {
     const facilitator = personFromNode(await wheel().nodes.get(seat.circle.facilitator_id).catch(() => null));
     return NextResponse.json(
       {
-        circle: { id: seat.circle.id, name: seat.circle.name, facilitator_id: seat.circle.facilitator_id, facilitator_name: facilitator?.name ?? seat.circle.facilitator_id },
+        // `facilitator_active`: while nobody has answered, the circle lets its facilitator's agents read, and they read only while the facilitator is active.
+        circle: { id: seat.circle.id, name: seat.circle.name, facilitator_id: seat.circle.facilitator_id, facilitator_name: facilitator?.name ?? seat.circle.facilitator_id, facilitator_active: facilitator !== null && facilitator.status !== "deactivated" },
         // Null: nobody has answered yet, and `when_unset` says what the circle answers until then.
         answer: reading.agent_readers ? { ...reading.agent_readers, set_by_name: name(reading.agent_readers.set_by) } : null,
         when_unset: reading.when_unset,

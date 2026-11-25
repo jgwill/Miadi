@@ -5,6 +5,7 @@ import { isGrantable, personGrantsOf } from "@/lib/community/permissions";
 import { audit, auditLog, communityConfig, credentials, personByEmail, personByGithubHandle, requireIdentity, wheelFailure } from "@/lib/identity";
 import { personByLocalAccount } from "@/lib/account-proposals";
 import { wheel } from "@/lib/wheel";
+import { agentsAnsweredFor } from "@/lib/agent-kinship";
 
 export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
@@ -24,7 +25,9 @@ export async function GET(request: Request, context: RouteContext) {
     const circles = await Promise.all(
       circlesOf(id, edges.items).map(async (m) => ({ ...m, name: circleFromNode(await wheel().nodes.get(m.circle_id).catch(() => null))?.name ?? m.circle_id })),
     );
-    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role] }, tokens: tokens.map(publicCredential), circles }, { headers: { "cache-control": "no-store" } });
+    // The agents this person answers for: what an admin weighs before deactivating them, and what is left to decide after.
+    const answersFor = await agentsAnsweredFor(id);
+    return NextResponse.json({ person: { ...person, role_label: ROLE_LABELS[person.role] }, tokens: tokens.map(publicCredential), circles, ...(answersFor ? { answers_for_agents: answersFor } : {}) }, { headers: { "cache-control": "no-store" } });
   } catch (err) {
     return wheelFailure(err, "identity/person");
   }
@@ -108,10 +111,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     let answersFor: { id: string; name: string }[] | undefined;
     if (body.status === "deactivated" && before.status !== "deactivated") {
       for (const t of await credentials().list(id)) if (!t.revoked_at) await credentials().revoke(t.id, id);
-      answersFor = await wheel().kinship.of(id).then(
-        (reading) => (reading ? reading.holds_responsibility_for.map((a) => ({ id: a.agent_id, name: reading.seats[a.agent_id]?.name ?? a.agent_id })).sort((a, b) => a.name.localeCompare(b.name)) : []),
-        () => undefined,
-      );
+      answersFor = await agentsAnsweredFor(id);
       await audit(gate.identity, "person.deactivated", { type: "person", id }, { name: person.name, tokens_revoked: true, ...(answersFor ? { answers_for_agents: answersFor } : {}) }, request);
     } else if (body.status === "active" && before.status !== "active") {
       await audit(gate.identity, "person.reactivated", { type: "person", id }, { name: person.name }, request);

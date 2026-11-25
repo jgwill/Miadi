@@ -129,6 +129,17 @@ export async function activePersonIds(ids: Iterable<string>): Promise<Set<string
   return new Set(unique.filter((_, i) => active[i]));
 }
 
+/** The agents a person answers for, by name. Undefined when the wheel cannot say. */
+export async function agentsAnsweredFor(personId: string): Promise<{ id: string; name: string }[] | undefined> {
+  try {
+    const reading = await wheel().kinship.of(personId);
+    if (!reading) return [];
+    return reading.holds_responsibility_for.map((a) => ({ id: a.agent_id, name: reading.seats[a.agent_id]?.name ?? a.agent_id })).sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    return undefined;
+  }
+}
+
 /** An agent's relations as they stand now: the circles it sees are those seen through a person who is active. */
 export async function agentRelationsNow(reading: KinshipReading): Promise<AgentRelations> {
   return agentRelationsFrom(reading, await activePersonIds(reading.sees_circles.map((view) => view.through_person_id)));

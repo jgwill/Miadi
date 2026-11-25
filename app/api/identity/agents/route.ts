@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
+import { isRole, personFromNode, ROLE_LABELS } from "@medicine-wheel/community-identity";
 import { agentsOfPerson, agentRelationsNow, DEFINED_AGENT_ROLE, kinshipRefusal, statementBy, statementRefusal } from "@/lib/agent-kinship";
 import { DEFINE_AGENTS_PERMISSION } from "@/lib/community/permissions";
 import { audit, credentials, may, requireIdentity, wheelFailure } from "@/lib/identity";
@@ -35,6 +35,8 @@ export async function GET(request: Request) {
           // A deactivated agent keeps its relations; its tokens open nothing.
           status: seat?.status === "deactivated" ? "deactivated" : "active",
           can: { relate: manages || agent.gave_rise_to !== undefined || agent.answers_for !== undefined, tokens, generate: tokens && seat?.status !== "deactivated" && (manages || plain) },
+          // Why its token is an admin's to generate, for a person who answers for it: its role, or a permission of its own.
+          ...(tokens && !manages && !plain && seat ? { token_by_admin: seat.role !== DEFINED_AGENT_ROLE ? { reason: "role", role_label: isRole(seat.role) ? ROLE_LABELS[seat.role] : seat.role } : { reason: "grant" } } : {}),
           ...(live !== undefined ? { live_tokens: live } : {}),
         };
       }),
