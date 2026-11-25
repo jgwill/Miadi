@@ -6,3 +6,5 @@
 - the record: jgwill/Miadi#647 and episode miadi-chronicle://349 (`review-claude-1-260918.md` holds Guillaume's decisions).
 
 Where a file here disagrees with the code, the code is current. Revise or archive these files (`_archived_*`) when the community layer's own rispec is written; do not implement from them.
+
+2026-11-25: `09-agents-of-a-person.rispec.md` is written from the code of the same day (Episode 580, phase 2, branch `feat/agents-of-a-person-261125`) and describes what that branch builds: a person's agents under `/me/agents`, the doors under `app/api/identity/agents/**`, a circle's answer to the agents that read it, and the agent's view in `lib/ceremony-access.ts`.
