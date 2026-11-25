@@ -16,6 +16,11 @@ Read in this order:
    decisions taken on its proposal (jgwill/Miadi#1033).
 5. [`media-generation.kin.md`](./media-generation.kin.md) — relations,
    boundaries, and propagation needs.
+5. [`03-mietta-miaco-pragmatics-sequences.spec.md`](./03-mietta-miaco-pragmatics-sequences.spec.md) —
+   seven proposed clips with Mietta on pragmatics and the miaco parts they open, with the
+   next clip in three variations. The prompts are in
+   [`mietta-miaco-pragmatics-sequences.workspace.json`](./mietta-miaco-pragmatics-sequences.workspace.json);
+   `scripts/media-generation/clip-prompt.mjs` prints one. Nothing is generated.
 
 The vocabulary is a seed only. Its proposed foundations location is beside
 `foundations/tracing-provider-vocabulary/`; research and canonical definitions

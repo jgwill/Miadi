@@ -15,6 +15,7 @@ calls its job or take.
 |---|---|---|
 | Comes from | jgwill/Miadi#1036 | The provider-neutral capability, job lifecycle, take, and host callback intention |
 | First provider | jgwill/Miadi#1034 | ElevenLabs avatar-video use case; API and webhook claims remain unverified |
+| First clips proposed through it | `03-mietta-miaco-pragmatics-sequences.spec.md`, Episode 044 (miadi-chronicle://44), `foundations/miaco-teaching-pragmatics-and-implicature/` | Seven clips written as a production workspace. Each claim keeps the mark the packet gives it, and a clip the packet does not ground is held |
 | Workspace | jgwill/Miadi#1033 | Episode-held script segments and prompts; owns workspace state |
 | Walks beside | jgwill/Miadi#1035 | Musical desire and composition workflow; related production work, separate capability |
 | Precedent | `packages/tracing/`, `packages/tracing-langfuse/` | Service contract and selected provider remain separate |

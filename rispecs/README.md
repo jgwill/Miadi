@@ -284,6 +284,9 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`plan-to-episode-pipeline/`](./plan-to-episode-pipeline/) | Plan-to-episode pipeline: episode registration |
 | [`podcast-dialogue/`](./podcast-dialogue/) | Podcast dialogue: several voices in one track, written from prompts in the ceremonial store (jgwill/Miadi#920) |
 | [`pr-reviewer-flow/`](./pr-reviewer-flow/) | PR reviewer flow |
+| [`session-hooks-interpretation/`](./session-hooks-interpretation/) | `miadi-hooks-interpret` names each session's account, its relations to other sessions and its episodes, from any of its names; with a system, an ERD, a machine and a scenario (proposed, jgwill/Miadi#1085) |
+| [`shared-spark-hunting/`](./shared-spark-hunting/) | A game for two people and their agents: agents notice what in the two houses answers each other, a player offers it, the other recognizes it, the pair makes one thing from it. A system of four drawings (proposed, miadisabelle/mightyeagle#33; working name) |
+| [`spec-system-binding/`](./spec-system-binding/) | A topic's specification and its stateloom system of drawings are one model: the system names its spec, each drawing has a role, the prose cites drawn elements, a check reports where they differ (proposed, jgwill/llms-txt#48, jgwill/smcraft#35) |
 | [`stateloom-stage-embed/`](./stateloom-stage-embed/) | The stateloom stage in Miadi: a diagram an agent presents and a person marks, inside the episode (plan; marks counted on the card) |
 | [`stc-bot-monitoring/`](./stc-bot-monitoring/) | STC bot monitoring |
 | [`stc-delegation/`](./stc-delegation/) | STC delegation |

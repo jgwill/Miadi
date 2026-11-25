@@ -1,0 +1,158 @@
+{
+  "settings": {
+    "namespace": "Miadi.Pde",
+    "name": "PdeCeremonyInCircle",
+    "description": "What binds a miaco decomposition to a ceremony of a talking circle: the folder, the wheel node, the ceremony, its turns by kind, the questions left for people and the answers they speak. Proposed in rispecs/pde/07-pde-ceremony-in-circle.rispec.md; nothing here is built.",
+    "notes": "Drafted 2026-11-23 by Mia (Claude Fable 5.2, eury, session c5fd34e5) at Guillaume's word. Entity names Decomposition and SettledItem are those 06-pde-observing-seat.rispec.md gives its proposed pde.erdf.json, so the two drawings merge by name in one system. Ceremony, Turn, TalkingCircle, CircleMember and Person describe records that exist today (@medicine-wheel/ontology-core CeremonyLog, a beat, a circle, its members). DecompositionCeremony, the turn kinds and AuthorQuestion.answered_by_turn are the proposal. Held for Guillaume: D1 the ceremony's type, D2 the milestone hook's opening ceremony, D3 the prompt's words in the circle, D4 which circle holds a root."
+  },
+  "entities": [
+    {
+      "name": "Decomposition",
+      "description": "One PDE: the folder .pde/<YYMMDDHHmm>--<uuid>/ miaco writes. A root has no parent; a child names its parent and its kind.",
+      "attributes": [
+        { "name": "uuid", "type": "uuid", "key": "pk" },
+        { "name": "root_uuid", "type": "uuid", "references": "Decomposition.uuid", "description": "The tree's root. Equal to uuid for a root." },
+        { "name": "parent_uuid", "type": "uuid", "references": "Decomposition.uuid", "description": "Absent for a root." },
+        { "name": "child_kind", "type": "string", "description": "milestone, screenwalk-review (roots), issue, sub-task, follow-up, refinement, sibling, point, lane." },
+        { "name": "primary_intent", "type": "string", "description": "The action and its target, as the PDE states them. It becomes the ceremony's intention." },
+        { "name": "vessel", "type": "string", "description": "The git working tree whose .pde/ holds the folder." },
+        { "name": "engine", "type": "string" },
+        { "name": "model", "type": "string" },
+        { "name": "origin_user", "type": "string", "description": "meta.json origin.user: the account that ran miaco." },
+        { "name": "origin_host", "type": "string" }
+      ]
+    },
+    {
+      "name": "DecompositionCeremony",
+      "description": "The binding this spec proposes: which circle holds a decomposition and which ceremony is its own. Written once in the root's meta.json as the ceremony block, and mirrored in the app's stored decomposition.",
+      "attributes": [
+        { "name": "decomposition_uuid", "type": "uuid", "key": "pk", "references": "Decomposition.uuid" },
+        { "name": "circle_id", "type": "string", "references": "TalkingCircle.circle_id" },
+        { "name": "ceremony_id", "type": "uuid", "references": "Ceremony.ceremony_id" },
+        { "name": "miadi_url", "type": "string", "description": "The app that holds the circle (MIADI_PUBLIC_URL, else MIADI_API_URL)." },
+        { "name": "opened_at", "type": "datetime" },
+        { "name": "opened_by", "type": "string", "references": "Person.person_id", "description": "The seat or person whose token opened it. Never the writer token." },
+        { "name": "state", "type": "string", "description": "unbound, open, awaiting_people, returned." }
+      ]
+    },
+    {
+      "name": "WheelNode",
+      "description": "The node pde:<root uuid> on the medicine wheel (type knowledge, kind miadi_pde). Today only the milestone hook creates it.",
+      "attributes": [
+        { "name": "node_id", "type": "string", "key": "pk", "description": "pde:<root uuid>." },
+        { "name": "decomposition_uuid", "type": "uuid", "references": "Decomposition.uuid" },
+        { "name": "kind", "type": "string", "description": "miadi_pde." },
+        { "name": "title", "type": "string", "description": "The primary intent." }
+      ]
+    },
+    {
+      "name": "Episode",
+      "description": "A Chronicle episode. A circle may belong to one; an episode may hold decompositions under pdes:.",
+      "attributes": [
+        { "name": "episode_path", "type": "string", "key": "pk" },
+        { "name": "number", "type": "integer" }
+      ]
+    },
+    {
+      "name": "TalkingCircle",
+      "description": "A circle on the Miadi app, with its facilitator and members. It exists before any decomposition is opened in it.",
+      "attributes": [
+        { "name": "circle_id", "type": "string", "key": "pk", "description": "circle:<ms>:<suffix>." },
+        { "name": "name", "type": "string" },
+        { "name": "intention", "type": "string" },
+        { "name": "facilitator_id", "type": "string", "references": "Person.person_id" },
+        { "name": "episode_path", "type": "string", "references": "Episode.episode_path", "description": "Absent for a circle that belongs to no episode." }
+      ]
+    },
+    {
+      "name": "Person",
+      "description": "A person or an agent on the wheel, with a token of their own. A seat speaks as its agent.",
+      "attributes": [
+        { "name": "person_id", "type": "string", "key": "pk" },
+        { "name": "name", "type": "string" },
+        { "name": "being", "type": "string", "description": "human or agent." }
+      ]
+    },
+    {
+      "name": "CircleMember",
+      "description": "Who sits in a circle, and in which role. Whether a person can be asked a question in a circle is read here.",
+      "attributes": [
+        { "name": "circle_id", "type": "string", "key": "pk", "references": "TalkingCircle.circle_id" },
+        { "name": "person_id", "type": "string", "key": "pk", "references": "Person.person_id" },
+        { "name": "role", "type": "string", "description": "facilitator or member." }
+      ]
+    },
+    {
+      "name": "Ceremony",
+      "description": "A CeremonyLog on the wheel. For a decomposition: subject_id pde:<root uuid>, circle_id, the primary intent as its intention.",
+      "attributes": [
+        { "name": "ceremony_id", "type": "uuid", "key": "pk" },
+        { "name": "type", "type": "string", "description": "talking_circle (D1, O1) or a new decomposition value (O2)." },
+        { "name": "circle_id", "type": "string", "references": "TalkingCircle.circle_id" },
+        { "name": "subject_id", "type": "string", "references": "WheelNode.node_id" },
+        { "name": "episode_path", "type": "string", "references": "Episode.episode_path" },
+        { "name": "intention", "type": "string" },
+        { "name": "closed_by_ceremony_id", "type": "uuid", "references": "Ceremony.ceremony_id", "description": "The closing record that names this one in closes." }
+      ]
+    },
+    {
+      "name": "Turn",
+      "description": "A beat spoken in a ceremony. The kind and the pde ids are the proposal; speaker, witnesses and responds_to exist today.",
+      "attributes": [
+        { "name": "beat_id", "type": "string", "key": "pk" },
+        { "name": "ceremony_id", "type": "uuid", "references": "Ceremony.ceremony_id" },
+        { "name": "speaker_id", "type": "string", "references": "Person.person_id" },
+        { "name": "kind", "type": "string", "description": "intent, settled, question, answer, child, step, return." },
+        { "name": "pde_id", "type": "uuid", "references": "Decomposition.uuid", "description": "The decomposition the turn is about: the root, or a child for a child turn." },
+        { "name": "root_pde_id", "type": "uuid", "references": "Decomposition.uuid" },
+        { "name": "producer", "type": "string", "description": "origin.producer: miaco:decompose, miaco:settle, miaco:steer, miaco:return, or miadi:talking-circle for a person. Memory leaves out miaco: turns of the same decomposition." },
+        { "name": "responds_to", "type": "string", "references": "Turn.beat_id", "description": "For an answer: the question's beat." },
+        { "name": "spoken_at", "type": "datetime" }
+      ]
+    },
+    {
+      "name": "AuthorQuestion",
+      "description": "One question a settle run leaves for a person: the first lines of the PDE's Settled section. It is spoken as a question turn and answered by an answer turn.",
+      "attributes": [
+        { "name": "question_id", "type": "string", "key": "pk" },
+        { "name": "decomposition_uuid", "type": "uuid", "references": "Decomposition.uuid" },
+        { "name": "addressed_to", "type": "string", "references": "Person.person_id", "description": "The person named in the question. They must sit in the circle that holds the ceremony." },
+        { "name": "text", "type": "string" },
+        { "name": "question_turn", "type": "string", "references": "Turn.beat_id" },
+        { "name": "answered_by_turn", "type": "string", "references": "Turn.beat_id", "description": "Absent while the question is open." },
+        { "name": "status", "type": "string", "description": "open, answered, inferred." }
+      ]
+    },
+    {
+      "name": "SettledItem",
+      "description": "One ambiguity or action a settle run settled from evidence. Reported in a settled turn.",
+      "attributes": [
+        { "name": "item_id", "type": "string", "key": "pk" },
+        { "name": "decomposition_uuid", "type": "uuid", "references": "Decomposition.uuid" },
+        { "name": "section", "type": "string", "description": "ambiguity or action." },
+        { "name": "status", "type": "string", "description": "settled, author, open." },
+        { "name": "evidence", "type": "string", "description": "The request's words, a file, a commit." },
+        { "name": "reported_in_turn", "type": "string", "references": "Turn.beat_id" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "from": "Decomposition", "to": "Decomposition", "cardinality": "1:N", "label": "is the parent of" },
+    { "from": "Decomposition", "to": "DecompositionCeremony", "cardinality": "1:1", "label": "is held by" },
+    { "from": "Decomposition", "to": "WheelNode", "cardinality": "1:1", "label": "is the subject as" },
+    { "from": "TalkingCircle", "to": "DecompositionCeremony", "cardinality": "1:N", "label": "holds" },
+    { "from": "Ceremony", "to": "DecompositionCeremony", "cardinality": "1:1", "label": "is the ceremony of" },
+    { "from": "Episode", "to": "TalkingCircle", "cardinality": "1:N", "label": "has" },
+    { "from": "TalkingCircle", "to": "CircleMember", "cardinality": "1:N", "label": "seats" },
+    { "from": "Person", "to": "CircleMember", "cardinality": "1:N", "label": "sits as" },
+    { "from": "TalkingCircle", "to": "Ceremony", "cardinality": "1:N", "label": "opens" },
+    { "from": "WheelNode", "to": "Ceremony", "cardinality": "1:N", "label": "is the subject of" },
+    { "from": "Ceremony", "to": "Turn", "cardinality": "1:N", "label": "holds" },
+    { "from": "Person", "to": "Turn", "cardinality": "1:N", "label": "speaks" },
+    { "from": "Decomposition", "to": "Turn", "cardinality": "1:N", "label": "is spoken about in" },
+    { "from": "Decomposition", "to": "AuthorQuestion", "cardinality": "1:N", "label": "leaves" },
+    { "from": "Person", "to": "AuthorQuestion", "cardinality": "1:N", "label": "is asked" },
+    { "from": "Turn", "to": "AuthorQuestion", "cardinality": "1:1", "label": "asks" },
+    { "from": "Decomposition", "to": "SettledItem", "cardinality": "1:N", "label": "settles" }
+  ]
+}

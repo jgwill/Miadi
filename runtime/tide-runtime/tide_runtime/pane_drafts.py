@@ -135,7 +135,7 @@ TEAM_OPTION = "@miadi-team"
 TEAM_FROM_OPTION = "@miadi-team-from"
 # Wrappers that start a session on a team: their first two words are the team and the session.
 TEAM_COMMANDS = {"mctgo", "mctsh"}
-_VALUE_OPTIONS = {"--mission", "--authorized-by", "--cwd", "--launch", "--prompt", "--prompt-file"}
+_VALUE_OPTIONS = {"--mission", "--authorized-by", "--cwd", "--launch", "--prompt", "--prompt-file", "--model", "--env"}
 # What a mctgo draft's labels are read from (D1).
 _MENTION = re.compile(r"(?<![\w@])@([\w.-]+(?:/[\w.-]*)*)")
 _ABSOLUTE_PATH = re.compile(r"(?<![\w:/.~-])((?:~|\$\w+)?/[\w.-]+(?:/[\w.-]*)+)")

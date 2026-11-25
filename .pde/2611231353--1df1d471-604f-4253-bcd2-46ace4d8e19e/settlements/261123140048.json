@@ -1,0 +1,563 @@
+{
+  "schema": "miaco.decompose-settlement/1",
+  "pde": "1df1d471-604f-4253-bcd2-46ace4d8e19e",
+  "engine": "claude",
+  "model": "claude-fable-5-2",
+  "yolo": true,
+  "resumed_session": "aa7acb92-efb2-4889-9076-66e1c4b7305d",
+  "generated_at": "2026-11-23T19:00:48.909Z",
+  "prompt": "## Settle what you can, now\n\nYou just decomposed the request of this session. Before a person reads the decomposition, settle what is already answered, so they meet only what is truly theirs.\n\nThe primary intent: decompose → the whole session context (follow-up with Jerry, PDE-as-ceremony in a talking circle, Code Mode sessions, RISE and stateloom model-driven upgrade, Mietta video branch) into a root milestone decomposition stored in /usr/local/src/mightyeagle/.pde that prepares prompts and issues for later sessions and executes none of them.\n\nRead the working directory and /workspace/repos/jgwill/smcraft, /workspace/repos/jgwill/llms-txt, /a/src/mia-code/miaco, /srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco, /workspace/repos/jgwill/miadi-orchestration-kit/rispecs: code, READMEs, package manifests, specifications, and the git history (`git log`). Read only; change nothing.\n\nFor each item, choose one status:\n- `settled`: the request's own words, a file or a commit answers it. Give the answer in one or two sentences and the evidence: a path (with `:line` when it helps), a commit hash, or `prompt: \"<the request's words>\"`. An ambiguity the request already answers was not ambiguous: settle it.\n- For an action, `settled` means it is already done, and the evidence shows it done (a commit, a file). Never settle an action because it looks easy.\n- `author`: only the person can answer it: what they want or decided, a name, publishing, deleting, spending money, another person's repository, a relationship between people. Write the one plain question to ask them, answerable in a sentence.\n- `open`: no evidence answers it and it is not the author's either.\n\n### Items\n\n- `ambiguities[0]` (ambiguity): \"Nothing in it is to be executed by the decomposition\" and \"NOT DO THEM NOW\" stand beside \"Act on what is obvious\", \"Ensure to push and validate your work\", and requests to file issues, add a wrapper, commit a script and open a PR (suggested: Split the steps into two named sets: acts this session completes (decomposition commit, ideas table, Code Mode wrapper, spec proposal, issues, video script, PR, report) and acts only later sessions carry out (implementation, refactoring, RISE and stateloom upgrades). Mark each step with its set.)\n- `ambiguities[1]` (ambiguity): \"fill out in upstream jgwill/Miadi any new issues when we talk about the to prepare fixes\" (suggested: The sentence can mean file now or file after a discussion with Guillaume, and it names no fix. Ask once whether upstream issues are filed in this session or after the screenwalk discussion, and list the candidate fixes so he can confirm them.)\n- `ambiguities[2]` (ambiguity): Issues go to both \"upstream jgwill/Miadi\" and \"fork miadisabelle/mightyeagle\", with \"child one in jgwill/mia-code\" (suggested: State one routing rule: the fork holds the critical-point and video issues, upstream holds fixes to shared packages, jgwill/mia-code holds miaco defects referenced from their upstream parent. Confirm whether \"child\" means a GitHub sub-issue or a cross-reference in the Related section.)\n- `ambiguities[3]` (ambiguity): Video issues \"assigned to Gerico1007\" while the rule says what reaches Jerry or his account waits for the people concerned (suggested: An assignment notifies Jerry's GitHub account. Treat Guillaume's instruction as covering the assignment only, keep Jerry's words and the held items A1 to A4 out of the issue bodies, and ask Guillaume to confirm that the assignment may go before Jerry has been spoken to.)\n- `ambiguities[4]` (ambiguity): \"These should be created as related issue of all the others\" (suggested: \"These\" can mean the video sequences only or every issue of this work. Confirm that only the video issues carry the two assignees and that the other issues are assigned otherwise or left unassigned.)\n- `ambiguities[5]` (ambiguity): \"an upstream PR in jgwill/Miadi that the video generative script will have been commited\" (suggested: Name the script: an existing generator under miadi-chronicle://044 pre-productions or a package, or a new one. Name its path in the repo, the branch the PR comes from, and whether it is separate from PR jgwill/Miadi#1086.)\n- `ambiguities[6]` (ambiguity): \"Given that you'll have tried to run that just before you produce these\" (suggested: \"that\" can be the miaco decompose run or the video generation itself. Confirm it is the miaco run. If it means generating a video, that spends ElevenLabs credit and needs Guillaume's explicit go-ahead.)\n- `ambiguities[7]` (ambiguity): \"the next video prompt to send to EleventLab and choose which of the variations you'd propose\" against \"the choosing of the best variations\" in the later sessions (suggested: Clarify whether this session only writes the prompt and recommends one variation, or also sends it. Clarify who makes the final choice, and which ElevenLabs product and avatar the prompt targets.)\n- `ambiguities[8]` (ambiguity): \"Miette\" in Guillaume's words and \"Mietta\" in section 5 and in mietta-avatar-timeline-261116.md (suggested: Confirm that Mietta is the on-screen avatar and Miette the voice in agent replies, and use one name per role in every issue and prompt.)\n- `ambiguities[9]` (ambiguity): \"the most critical aspects of the architecture\" and \"the most critical points of what we have so far\" (suggested: No criterion or count is given. Propose a ranked short list with the reason for each rank and let Guillaume confirm it before one issue per point is filed.)\n- `ambiguities[10]` (ambiguity): Sessions run on mia@gaia while the .pde, the wrapper and the prompts are prepared on mia@eury in the fork (suggested: State how gaia receives them: the fork pushed to miadisabelle/mightyeagle and pulled on gaia, or the wrapper carried upstream to jgwill/Miadi. Name the checkout path on gaia the start lines assume.)\n- `ambiguities[11]` (ambiguity): \"enable choosing the fable-5.2 model easiely\" (suggested: Decide the form: a default model in the wrapper, a positional argument, an environment variable, or a second alias. Confirm the exact model id that mct new --model and miaco accept (fable-5.2 or claude-fable-5-2).)\n- `ambiguities[12]` (ambiguity): \"use it as the ROOT ceremony\" (suggested: Clarify whether root means only the parent decomposition for later child decompositions, or also a ceremony record on the chronicle wheel inside a named circle and episode. If the second, name the episode and circle, since no endpoint relates a PDE to a ceremony today.)\n- `ambiguities[13]` (ambiguity): \"propose integration of a PDE ceremony with the actual ceremony of a talking circle with new specs\" (suggested: Clarify whether the spec and drawings are written in this session or the session files the issue and a Code Mode session writes them. Name the feature folder under rispecs/ and whether the scope stops at specification.)\n- `ambiguities[14]` (ambiguity): \"associate each RISE framework specs + respective ERDF files commits\" (suggested: Clarify whether each critical-point issue needs an existing spec and drawing commit before it is filed, or names the spec and drawings a later session produces. Confirm that all drawing kinds are meant, not ERD only.)\n- `ambiguities[15]` (ambiguity): \"Potential new session would include upgrades to the @miadi/stateloom*\" and \"at least one issue in jgwill/llms-txt\" (suggested: The stateloom session is hedged while the issues are firm. File the two issues now and present the stateloom upgrade session as a proposed phase for Guillaume to confirm.)\n- `ambiguities[16]` (ambiguity): \"group 'Common Understanding' (or something like it....\" (suggested: The group has no definition. Propose one: statements the session and Guillaume both hold as established, kept apart from proposals and open questions, and let him rename it.)\n- `ambiguities[17]` (ambiguity): \"an output that I will have it read on the new screenwalk I am creating\" (suggested: The screenwalk id and the reading format are not given. Ask for the screenwalk address and write the report so it can be read aloud: short sections, codes for each item, no wide tables in the spoken part.)\n- `ambiguities[18]` (ambiguity): \"Propose all next video sequence\" with \"Applications of these fields (not just that one)\" (suggested: The number of sequences and the fields beyond pragmatics are open. Use the chapters of miadi-chronicle://044 and the miaco-teaching packets as the list of fields, propose one sequence per field and application pair, and mark which is next.)\n- `ambiguities[19]` (ambiguity): \"output table with adequate columns\" and \"another relation\" (suggested: Fix the columns (idea, source, foundation packets, relation concerned, conversation needed, held action) and name which relations besides Jerry are in scope, for example Jev, William, and the circle members of Episodes 250, 257, 564 and 576.)\n- `ambiguities[20]` (ambiguity): \"made it from the various whole context\" and \"major refactoring of the Miadi Factory at various levels\" (suggested: The boundary of the context and the levels of refactoring are not named. Bound this decomposition to the session's findings and section 3, and list the refactoring levels as a proposed phase without steps.)\n- `actionStack[0]` (action): Receive the vision: a Factory where a decomposition is a ceremony in a talking circle, prepared by this session and carried out by later ones\n- `actionStack[1]` (action): Hold every act that reaches Jerry or his account (A1 to A4 and the fourth open question of jgwill/Miadi#1085) until the people concerned have spoken\n- `actionStack[2]` (action): Run miaco decompose driven by fable-5.2 and store the result in /usr/local/src/mightyeagle/.pde as the ROOT ceremony\n- `actionStack[3]` (action): Record what miaco 0.21.0 did and did not do during the run\n- `actionStack[4]` (action): Commit the .pde folder with its input prompt and push it\n- `actionStack[5]` (action): Verify the decomposition is in a git tree, committed with its input prompt, and pushed\n- `actionStack[6]` (action): Inventory every idea in the picture, one line each, from .mia/followup-2611231248.md and the session findings\n- `actionStack[7]` (action): Map each idea to the foundation packet or packets it rests on and name any idea with no packet\n- `actionStack[8]` (action): Mark each idea that needs a conversation with Jerry or another relation, checked against risks R1 to R5 and Wilson (2008)\n- `actionStack[9]` (action): Produce the table of ideas with their foundation packets and relation marks\n- `actionStack[10]` (action): Read the existing PDE and ceremony specs, endpoints and issues and state where a PDE has no relation to a ceremony in a talking circle\n- `actionStack[11]` (action): Write the rispec that makes a PDE a ceremony inside a talking circle, extending the existing specs, with its drawings beside it\n- `actionStack[12]` (action): Validate the new drawings with the stateloom checks\n- `actionStack[13]` (action): Commit and push the new rispec and its drawings\n- `actionStack[14]` (action): Read scripts/fn_miadi.sh and the mct new flags of @miadi/chronicle-tui to design the Code Mode wrapper\n- `actionStack[15]` (action): Add a wrapper derived from mctdraft in scripts/fn_miadi.sh that starts a Code Mode session with an easy fable-5.2 choice\n- `actionStack[16]` (action): Verify the wrapper builds the intended mct new command line without starting a session\n- `actionStack[17]` (action): Read RISE v1.3.0, jgwill/llms-txt#44, the stateloom document kinds and branch origin/rispec/85-dmdf-decision-model to frame the rispec-to-diagram binding\n- `actionStack[18]` (action): Draft the RISE upgrade recommendation for Model Driven Development that binds a rispec to one or many diagrams of each kind\n- `actionStack[19]` (action): Identify the most critical architecture points the Code Mode sessions take first\n- `actionStack[20]` (action): Order the steps with what each depends on, and for each its issue repository, spec and drawings, foundation packets and Code Mode flag\n- `actionStack[21]` (action): Name the levels of Miadi Factory refactoring the ordered steps imply\n- `actionStack[22]` (action): File upstream issues in jgwill/Miadi for the fixes, in five sections with full owner/repo#number references\n- `actionStack[23]` (action): File child issues in jgwill/mia-code for what miaco decompose does not do\n- `actionStack[24]` (action): File one issue per critical point in miadisabelle/mightyeagle, each tied to its RISE spec and drawing commits\n- `actionStack[25]` (action): File one issue in jgwill/llms-txt for the RISE upgrade, extending jgwill/llms-txt#44\n- `actionStack[26]` (action): File one issue in jgwill/smcraft for the rispec-to-diagram binding and its storage, related to jgwill/smcraft#32\n- `actionStack[27]` (action): Prepare the start lines and prompts for the Code Mode sessions on mia@gaia, each citing its issue and foundation packets, without starting them\n- `actionStack[28]` (action): Read the miadi-chronicle://044 material to extend the video branch beyond pragmatics and implicature\n- `actionStack[29]` (action): Write the video sequences with Mietta: what she does, what she shows, which miaco part each opens, which field and application it teaches\n- `actionStack[30]` (action): Write the next ElevenLabs video prompt with its variations and a recommended choice\n- `actionStack[31]` (action): Commit and push the video generative script in /usr/local/src/mightyeagle\n- `actionStack[32]` (action): Create the video issues in miadisabelle/mightyeagle related to all the others, assigned to Gerico1007 and guillaumedescoteauxisabelle\n- `actionStack[33]` (action): Open the upstream PR in jgwill/Miadi carrying the video generative script\n- `actionStack[34]` (action): List the questions only Guillaume can answer, each asked once\n- `actionStack[35]` (action): Verify each issue has the five sections and full owner/repo#number references and extends existing issues instead of duplicating them\n- `actionStack[36]` (action): Validate every push, issue and PR with the command and its real output\n- `actionStack[37]` (action): Confirm nothing was sent to Jerry or his account and A1 to A4 remain held\n- `actionStack[38]` (action): Report for the screenwalk: achieved steps, proposed next phases, and a 'Common Understanding' group\n\n### Answer format\n\nReply with one JSON object and nothing else:\n{\"items\":[{\"ref\":\"<ref>\",\"status\":\"settled\"|\"author\"|\"open\",\"answer\":\"<when settled>\",\"question\":\"<when author>\",\"evidence\":[\"<path[:line]>\",\"<commit>\",\"prompt: \\\"<words>\\\"\"]}]}\nInclude every ref listed above.",
+  "items": [
+    {
+      "ref": "ambiguities[0]",
+      "section": "ambiguity",
+      "text": "\"Nothing in it is to be executed by the decomposition\" and \"NOT DO THEM NOW\" stand beside \"Act on what is obvious\", \"Ensure to push and validate your work\", and requests to file issues, add a wrapper, commit a script and open a PR (suggested: Split the steps into two named sets: acts this session completes (decomposition commit, ideas table, Code Mode wrapper, spec proposal, issues, video script, PR, report) and acts only later sessions carry out (implementation, refactoring, RISE and stateloom upgrades). Mark each step with its set.)",
+      "status": "settled",
+      "answer": "The decomposition itself executes nothing. The session then acts on what is obvious (wrapper, spec proposals, issues, video script, PR, report), and implementation is left to the sessions Guillaume starts on mia@gaia. The working tree already shows the session working this way.",
+      "evidence": [
+        "prompt: \"Nothing in it is to be executed by the decomposition\"",
+        "prompt: \"Act on what is obvious then come back with an output\"",
+        "prompt: \"This session prepares their start lines and prompts and does not start them\"",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:7"
+      ]
+    },
+    {
+      "ref": "ambiguities[1]",
+      "section": "ambiguity",
+      "text": "\"fill out in upstream jgwill/Miadi any new issues when we talk about the to prepare fixes\" (suggested: The sentence can mean file now or file after a discussion with Guillaume, and it names no fix. Ask once whether upstream issues are filed in this session or after the screenwalk discussion, and list the candidate fixes so he can confirm them.)",
+      "status": "settled",
+      "answer": "Upstream issues are filed in this session: the video issues are to be related to all the others, so the others exist first. The fixes are the ones the session's specs name, starting with the doors that bind a decomposition to a ceremony.",
+      "evidence": [
+        "prompt: \"fill out in upstream jgwill/Miadi any new issues\"",
+        "prompt: \"These should be created as related issue of all the others\"",
+        "prompt: \"Act on what is obvious\"",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:3"
+      ]
+    },
+    {
+      "ref": "ambiguities[2]",
+      "section": "ambiguity",
+      "text": "Issues go to both \"upstream jgwill/Miadi\" and \"fork miadisabelle/mightyeagle\", with \"child one in jgwill/mia-code\" (suggested: State one routing rule: the fork holds the critical-point and video issues, upstream holds fixes to shared packages, jgwill/mia-code holds miaco defects referenced from their upstream parent. Confirm whether \"child\" means a GitHub sub-issue or a cross-reference in the Related section.)",
+      "status": "settled",
+      "answer": "jgwill/Miadi holds the app's doors, jgwill/mia-code holds miaco's step, jgwill/llms-txt the RISE text, jgwill/smcraft the loom, and the fork holds one issue per session plus the video issues. \"Child\" is a cross-reference in the issue body: jgwill/Miadi#1081 has no GitHub sub-issues and names jgwill/mia-code#99 in its Action Steps.",
+      "evidence": [
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:3",
+        "rispecs/spec-system-binding/spec-system-binding.spec.md:3",
+        "prompt: \"child one in jgwill/mia-code if miaco does not do what we want\"",
+        "gh api repos/jgwill/Miadi/issues/1081/sub_issues: none",
+        "jgwill/Miadi#1081 body: \"Open the jgwill/mia-code issue for the settle pass (jgwill/mia-code#99)\""
+      ]
+    },
+    {
+      "ref": "ambiguities[3]",
+      "section": "ambiguity",
+      "text": "Video issues \"assigned to Gerico1007\" while the rule says what reaches Jerry or his account waits for the people concerned (suggested: An assignment notifies Jerry's GitHub account. Treat Guillaume's instruction as covering the assignment only, keep Jerry's words and the held items A1 to A4 out of the issue bodies, and ask Guillaume to confirm that the assignment may go before Jerry has been spoken to.)",
+      "status": "author",
+      "question": "May the video issues be assigned to Gerico1007 now, which notifies Jerry and would be his first assignment on these repositories, or only after the follow-up A1 has reached him?",
+      "evidence": [
+        "prompt: \"assigned to Gerico1007 and guillaumedescoteauxisabelle\"",
+        "prompt: \"What reaches Jerry or his account waits for the people concerned\"",
+        "gh api repos/miadisabelle/mightyeagle/assignees/Gerico1007: 204, assignable",
+        "gh issue list --assignee Gerico1007 on jgwill/Miadi and miadisabelle/mightyeagle: none"
+      ]
+    },
+    {
+      "ref": "ambiguities[4]",
+      "section": "ambiguity",
+      "text": "\"These should be created as related issue of all the others\" (suggested: \"These\" can mean the video sequences only or every issue of this work. Confirm that only the video issues carry the two assignees and that the other issues are assigned otherwise or left unassigned.)",
+      "status": "settled",
+      "answer": "\"These\" are the video sequences: the sentence follows the video paragraph and continues with the PR for the video generative script. Only the video issues carry the two assignees.",
+      "evidence": [
+        "prompt: \"Given that you'll have tried to run that just before you produce these, you'll know what you are talking about.  These should be created as related issue of all the others\""
+      ]
+    },
+    {
+      "ref": "ambiguities[5]",
+      "section": "ambiguity",
+      "text": "\"an upstream PR in jgwill/Miadi that the video generative script will have been commited\" (suggested: Name the script: an existing generator under miadi-chronicle://044 pre-productions or a package, or a new one. Name its path in the repo, the branch the PR comes from, and whether it is separate from PR jgwill/Miadi#1086.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[6]",
+      "section": "ambiguity",
+      "text": "\"Given that you'll have tried to run that just before you produce these\" (suggested: \"that\" can be the miaco decompose run or the video generation itself. Confirm it is the miaco run. If it means generating a video, that spends ElevenLabs credit and needs Guillaume's explicit go-ahead.)",
+      "status": "settled",
+      "answer": "\"that\" is the miaco decompose run, which has now run with claude-fable-5-2. A video generation is paid and is held for Guillaume's word.",
+      "evidence": [
+        "prompt: \"on Miaco parts of the application(s) that it enable us to go into\"",
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/meta.json",
+        "/srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco/HELD.md (H5: segment 3 is the first generation, on Guillaume's word, since it is paid)"
+      ]
+    },
+    {
+      "ref": "ambiguities[7]",
+      "section": "ambiguity",
+      "text": "\"the next video prompt to send to EleventLab and choose which of the variations you'd propose\" against \"the choosing of the best variations\" in the later sessions (suggested: Clarify whether this session only writes the prompt and recommends one variation, or also sends it. Clarify who makes the final choice, and which ElevenLabs product and avatar the prompt targets.)",
+      "status": "settled",
+      "answer": "This session writes the prompt with its variations and recommends one. Nothing is sent, because a generation is paid and waits for Guillaume's word, and the final choice is made with him in the later sessions. The target is the ElevenLabs avatar video with the Mietta avatar.",
+      "evidence": [
+        "prompt: \"choose which of the variations you'd propose\"",
+        "prompt: \"the choosing of the best variations to choose from\"",
+        "/srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco/HELD.md (H5)",
+        "/srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco/mietta-avatar-timeline-261116.md:3",
+        "rispecs/media-generation/02-elevenlabs-avatar-video-provider.spec.md"
+      ]
+    },
+    {
+      "ref": "ambiguities[8]",
+      "section": "ambiguity",
+      "text": "\"Miette\" in Guillaume's words and \"Mietta\" in section 5 and in mietta-avatar-timeline-261116.md (suggested: Confirm that Mietta is the on-screen avatar and Miette the voice in agent replies, and use one name per role in every issue and prompt.)",
+      "status": "settled",
+      "answer": "Mietta is the on-screen avatar of the Episode 044 clips. Miette is the voice that closes agent replies. Issues and prompts for the videos name Mietta.",
+      "evidence": [
+        "/srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco/mietta-avatar-timeline-261116.md:3",
+        "/srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco/chapter-01-the-board-script.md:8",
+        "/srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco/academic-fields-overview-261029.md:1",
+        "/home/mia/.claude/CLAUDE.md"
+      ]
+    },
+    {
+      "ref": "ambiguities[9]",
+      "section": "ambiguity",
+      "text": "\"the most critical aspects of the architecture\" and \"the most critical points of what we have so far\" (suggested: No criterion or count is given. Propose a ranked short list with the reason for each rank and let Guillaume confirm it before one issue per point is filed.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[10]",
+      "section": "ambiguity",
+      "text": "Sessions run on mia@gaia while the .pde, the wrapper and the prompts are prepared on mia@eury in the fork (suggested: State how gaia receives them: the fork pushed to miadisabelle/mightyeagle and pulled on gaia, or the wrapper carried upstream to jgwill/Miadi. Name the checkout path on gaia the start lines assume.)",
+      "status": "settled",
+      "answer": "On gaia the checkout is /a/src/Miadi (a symlink to /a/src/Miadi-18), jgwill/Miadi on origin/main. scripts/fn_miadi.sh is a file of that repository, so the wrapper reaches gaia through a branch and PR on jgwill/Miadi. The .pde stays on eury, and each session reads its prompt from its issue.",
+      "evidence": [
+        "AGENTS.md:4",
+        "/srv/miadi/episodes/miadi-chronicle/2026-06-10-episode-044-teaching-academic-foundations-of-miaco/HELD.md (H1: the gaia app now reads origin/main; H5: /a/src/Miadi-18)",
+        "/usr/local/src/mightyeagle/.mia/followup-2611231248.md (\"The fork's main is 122 commits ahead of upstream and is not a GitHub fork, so the PR branch had to live on jgwill/Miadi\")",
+        "prompt: \"we shall have .pde on mia@eury that we will be able to interact with later\"",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:3"
+      ]
+    },
+    {
+      "ref": "ambiguities[11]",
+      "section": "ambiguity",
+      "text": "\"enable choosing the fable-5.2 model easiely\" (suggested: Decide the form: a default model in the wrapper, a positional argument, an environment variable, or a second alias. Confirm the exact model id that mct new --model and miaco accept (fable-5.2 or claude-fable-5-2).)",
+      "status": "settled",
+      "answer": "The form is already written, uncommitted: mctcode and mctgo --code start Code Mode on $MIADI_CODE_MODE_MODEL, which defaults to claude-fable-5-2. --fable selects it on any seat, --model <id> overrides, and mctdraft --code or mctcodedraft drafts the line. The id mct and miaco both take is claude-fable-5-2.",
+      "evidence": [
+        "scripts/fn_miadi.sh:76-129",
+        "scripts/fn_miadi.sh:148-181",
+        "packages/chronicle-tui/src/teams.ts:963",
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/meta.json (\"model\": \"claude-fable-5-2\")"
+      ]
+    },
+    {
+      "ref": "ambiguities[12]",
+      "section": "ambiguity",
+      "text": "\"use it as the ROOT ceremony\" (suggested: Clarify whether root means only the parent decomposition for later child decompositions, or also a ceremony record on the chronicle wheel inside a named circle and episode. If the second, name the episode and circle, since no endpoint relates a PDE to a ceremony today.)",
+      "status": "author",
+      "question": "Which talking circle should hold this root decomposition's ceremony?",
+      "evidence": [
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:25 (no field binds a decomposition to a circle or a ceremony today)",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:151-153 (D4: a root that names no episode waits until a person names the circle)",
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/meta.json (root_pde_id, child_kind milestone, no episode named)"
+      ]
+    },
+    {
+      "ref": "ambiguities[13]",
+      "section": "ambiguity",
+      "text": "\"propose integration of a PDE ceremony with the actual ceremony of a talking circle with new specs\" (suggested: Clarify whether the spec and drawings are written in this session or the session files the issue and a Code Mode session writes them. Name the feature folder under rispecs/ and whether the scope stops at specification.)",
+      "status": "settled",
+      "answer": "The spec and one ERD are written in this session at rispecs/pde/07-pde-ceremony-in-circle.rispec.md, inside the existing rispecs/pde folder. Its scope stops at specification: the state machine and the scenario are left to the session that builds it.",
+      "evidence": [
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:3",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:7",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:158",
+        "rispecs/pde/pde-ceremony-in-circle.erdf.json"
+      ]
+    },
+    {
+      "ref": "ambiguities[14]",
+      "section": "ambiguity",
+      "text": "\"associate each RISE framework specs + respective ERDF files commits\" (suggested: Clarify whether each critical-point issue needs an existing spec and drawing commit before it is filed, or names the spec and drawings a later session produces. Confirm that all drawing kinds are meant, not ERD only.)",
+      "status": "settled",
+      "answer": "Each critical-point issue is tied to a spec and an ERD that exist before it is filed, as the request's words say and as jgwill/Miadi#1085 was tied to d0fb4d7d. Other drawing kinds are added by the session that builds the point.",
+      "evidence": [
+        "prompt: \"associate each RISE framework specs + respective ERDF files commits\"",
+        "d0fb4d7d",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:158",
+        "rispecs/spec-system-binding/spec-system-binding.erdf.json"
+      ]
+    },
+    {
+      "ref": "ambiguities[15]",
+      "section": "ambiguity",
+      "text": "\"Potential new session would include upgrades to the @miadi/stateloom*\" and \"at least one issue in jgwill/llms-txt\" (suggested: The stateloom session is hedged while the issues are firm. File the two issues now and present the stateloom upgrade session as a proposed phase for Guillaume to confirm.)",
+      "status": "settled",
+      "answer": "The two issues are asked firmly and are filed. The stateloom upgrade session is named as potential and is presented as a proposed phase.",
+      "evidence": [
+        "prompt: \"at least one issue in jgwill/llms-txt\"",
+        "prompt: \"and into jgwill/smcraft where I am expecting we will have some integration work\"",
+        "prompt: \"Potential new session would include upgrades to the `@miadi/stateloom*`\""
+      ]
+    },
+    {
+      "ref": "ambiguities[16]",
+      "section": "ambiguity",
+      "text": "\"group 'Common Understanding' (or something like it....\" (suggested: The group has no definition. Propose one: statements the session and Guillaume both hold as established, kept apart from proposals and open questions, and let him rename it.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[17]",
+      "section": "ambiguity",
+      "text": "\"an output that I will have it read on the new screenwalk I am creating\" (suggested: The screenwalk id and the reading format are not given. Ask for the screenwalk address and write the report so it can be read aloud: short sections, codes for each item, no wide tables in the spoken part.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[18]",
+      "section": "ambiguity",
+      "text": "\"Propose all next video sequence\" with \"Applications of these fields (not just that one)\" (suggested: The number of sequences and the fields beyond pragmatics are open. Use the chapters of miadi-chronicle://044 and the miaco-teaching packets as the list of fields, propose one sequence per field and application pair, and mark which is next.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[19]",
+      "section": "ambiguity",
+      "text": "\"output table with adequate columns\" and \"another relation\" (suggested: Fix the columns (idea, source, foundation packets, relation concerned, conversation needed, held action) and name which relations besides Jerry are in scope, for example Jev, William, and the circle members of Episodes 250, 257, 564 and 576.)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "ambiguities[20]",
+      "section": "ambiguity",
+      "text": "\"made it from the various whole context\" and \"major refactoring of the Miadi Factory at various levels\" (suggested: The boundary of the context and the levels of refactoring are not named. Bound this decomposition to the session's findings and section 3, and list the refactoring levels as a proposed phase without steps.)",
+      "status": "settled",
+      "answer": "The request bounds its own context: section 2 lists what the session established and section 3 what already exists. The refactoring is stated as an expectation and no step is asked for it.",
+      "evidence": [
+        "prompt: \"It is built from the whole session, not only from his last message\"",
+        "prompt: \"## 3. What already exists and must be extended, not duplicated\"",
+        "prompt: \"I think that most of what we will advance forward will require major refactoring of the Miadi Factory at various levels\""
+      ]
+    },
+    {
+      "ref": "actionStack[0]",
+      "section": "action",
+      "text": "Receive the vision: a Factory where a decomposition is a ceremony in a talking circle, prepared by this session and carried out by later ones",
+      "status": "settled",
+      "answer": "The vision is received and written down: the request's title states it and both proposed specs restate it as their primary intent.",
+      "evidence": [
+        "prompt: \"from the follow-up with Jerry to a Factory where a decomposition is a ceremony in a talking circle\"",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:43",
+        "rispecs/spec-system-binding/spec-system-binding.spec.md:53"
+      ]
+    },
+    {
+      "ref": "actionStack[1]",
+      "section": "action",
+      "text": "Hold every act that reaches Jerry or his account (A1 to A4 and the fourth open question of jgwill/Miadi#1085) until the people concerned have spoken",
+      "status": "settled",
+      "answer": "The hold is in force: A1 to A4 are recorded as held with none done, and no issue on jgwill/Miadi or miadisabelle/mightyeagle is assigned to Gerico1007.",
+      "evidence": [
+        "prompt: \"Held actions, none done\"",
+        "gh issue list --assignee Gerico1007 on jgwill/Miadi and miadisabelle/mightyeagle: none"
+      ]
+    },
+    {
+      "ref": "actionStack[2]",
+      "section": "action",
+      "text": "Run miaco decompose driven by fable-5.2 and store the result in /usr/local/src/mightyeagle/.pde as the ROOT ceremony",
+      "status": "settled",
+      "answer": "The run is done: miaco 0.21.0 with claude-fable-5-2 wrote a root milestone decomposition in .pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/, with its input prompt beside it.",
+      "evidence": [
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/meta.json",
+        ".pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/input-prompt.md"
+      ]
+    },
+    {
+      "ref": "actionStack[3]",
+      "section": "action",
+      "text": "Record what miaco 0.21.0 did and did not do during the run",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[4]",
+      "section": "action",
+      "text": "Commit the .pde folder with its input prompt and push it",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[5]",
+      "section": "action",
+      "text": "Verify the decomposition is in a git tree, committed with its input prompt, and pushed",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[6]",
+      "section": "action",
+      "text": "Inventory every idea in the picture, one line each, from .mia/followup-2611231248.md and the session findings",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[7]",
+      "section": "action",
+      "text": "Map each idea to the foundation packet or packets it rests on and name any idea with no packet",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[8]",
+      "section": "action",
+      "text": "Mark each idea that needs a conversation with Jerry or another relation, checked against risks R1 to R5 and Wilson (2008)",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[9]",
+      "section": "action",
+      "text": "Produce the table of ideas with their foundation packets and relation marks",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[10]",
+      "section": "action",
+      "text": "Read the existing PDE and ceremony specs, endpoints and issues and state where a PDE has no relation to a ceremony in a talking circle",
+      "status": "settled",
+      "answer": "Done in the new spec's Reverse Engineering section: neither the stored decomposition nor meta.json has a field for a circle or a ceremony, only the milestone hook opens one, and miaco reads ceremonies without writing any.",
+      "evidence": [
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:9-41",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:25",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:30",
+        "/a/src/mia-code/miaco/src/wheel-memory.ts:193"
+      ]
+    },
+    {
+      "ref": "actionStack[11]",
+      "section": "action",
+      "text": "Write the rispec that makes a PDE a ceremony inside a talking circle, extending the existing specs, with its drawings beside it",
+      "status": "settled",
+      "answer": "Written and uncommitted: rispecs/pde/07-pde-ceremony-in-circle.rispec.md (179 lines, status PROPOSED) with pde-ceremony-in-circle.erdf.json beside it. It continues spec 06 and leaves the state machine and the scenario to the session that builds it.",
+      "evidence": [
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md",
+        "rispecs/pde/pde-ceremony-in-circle.erdf.json",
+        "rispecs/pde/07-pde-ceremony-in-circle.rispec.md:158"
+      ]
+    },
+    {
+      "ref": "actionStack[12]",
+      "section": "action",
+      "text": "Validate the new drawings with the stateloom checks",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[13]",
+      "section": "action",
+      "text": "Commit and push the new rispec and its drawings",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[14]",
+      "section": "action",
+      "text": "Read scripts/fn_miadi.sh and the mct new flags of @miadi/chronicle-tui to design the Code Mode wrapper",
+      "status": "settled",
+      "answer": "Done: the wrapper in the working tree uses the mct new flags as chronicle-tui defines them (--model, --env NAME=value, --no-remote), including the rule that Code Mode does not start with Remote Control.",
+      "evidence": [
+        "scripts/fn_miadi.sh:85-113",
+        "packages/chronicle-tui/src/teams.ts:490",
+        "packages/chronicle-tui/src/teams.ts:920",
+        "packages/chronicle-tui/src/teams.ts:963-965"
+      ]
+    },
+    {
+      "ref": "actionStack[15]",
+      "section": "action",
+      "text": "Add a wrapper derived from mctdraft in scripts/fn_miadi.sh that starts a Code Mode session with an easy fable-5.2 choice",
+      "status": "settled",
+      "answer": "Done in the working tree, uncommitted: mctgo gains --code and --fable, mctcode starts a Code Mode seat in one word, and mctdraft --code and mctcodedraft draft the line.",
+      "evidence": [
+        "scripts/fn_miadi.sh:76-129",
+        "scripts/fn_miadi.sh:148-181",
+        "git status: M scripts/fn_miadi.sh"
+      ]
+    },
+    {
+      "ref": "actionStack[16]",
+      "section": "action",
+      "text": "Verify the wrapper builds the intended mct new command line without starting a session",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[17]",
+      "section": "action",
+      "text": "Read RISE v1.3.0, jgwill/llms-txt#44, the stateloom document kinds and branch origin/rispec/85-dmdf-decision-model to frame the rispec-to-diagram binding",
+      "status": "settled",
+      "answer": "Done in the binding spec's Reverse Engineering section, which read jgwill/smcraft at eab2ab2 and the decision branch, jgwill/llms-txt at d97be8f, and jgwill/llms-txt#44. One correction to the request: the RISE text in jgwill/llms-txt is 2.2.0, and 1.3.0 is only the copy installed on eury.",
+      "evidence": [
+        "rispecs/spec-system-binding/spec-system-binding.spec.md:9-51",
+        "/workspace/repos/jgwill/llms-txt/llms-rise-framework.txt:4",
+        "/etc/claude-code/llms-rise-framework.txt:4",
+        "rispecs/spec-system-binding/spec-system-binding.spec.md:45"
+      ]
+    },
+    {
+      "ref": "actionStack[18]",
+      "section": "action",
+      "text": "Draft the RISE upgrade recommendation for Model Driven Development that binds a rispec to one or many diagrams of each kind",
+      "status": "settled",
+      "answer": "Drafted and uncommitted: rispecs/spec-system-binding/spec-system-binding.spec.md proposes a binding block on the system, a role per member so one kind can have many drawings, check rules Y006 to B003, and a Model-driven specification section for the RISE text. Its ERD is beside it.",
+      "evidence": [
+        "rispecs/spec-system-binding/spec-system-binding.spec.md",
+        "rispecs/spec-system-binding/spec-system-binding.erdf.json"
+      ]
+    },
+    {
+      "ref": "actionStack[19]",
+      "section": "action",
+      "text": "Identify the most critical architecture points the Code Mode sessions take first",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[20]",
+      "section": "action",
+      "text": "Order the steps with what each depends on, and for each its issue repository, spec and drawings, foundation packets and Code Mode flag",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[21]",
+      "section": "action",
+      "text": "Name the levels of Miadi Factory refactoring the ordered steps imply",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[22]",
+      "section": "action",
+      "text": "File upstream issues in jgwill/Miadi for the fixes, in five sections with full owner/repo#number references",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[23]",
+      "section": "action",
+      "text": "File child issues in jgwill/mia-code for what miaco decompose does not do",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[24]",
+      "section": "action",
+      "text": "File one issue per critical point in miadisabelle/mightyeagle, each tied to its RISE spec and drawing commits",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[25]",
+      "section": "action",
+      "text": "File one issue in jgwill/llms-txt for the RISE upgrade, extending jgwill/llms-txt#44",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[26]",
+      "section": "action",
+      "text": "File one issue in jgwill/smcraft for the rispec-to-diagram binding and its storage, related to jgwill/smcraft#32",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[27]",
+      "section": "action",
+      "text": "Prepare the start lines and prompts for the Code Mode sessions on mia@gaia, each citing its issue and foundation packets, without starting them",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[28]",
+      "section": "action",
+      "text": "Read the miadi-chronicle://044 material to extend the video branch beyond pragmatics and implicature",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[29]",
+      "section": "action",
+      "text": "Write the video sequences with Mietta: what she does, what she shows, which miaco part each opens, which field and application it teaches",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[30]",
+      "section": "action",
+      "text": "Write the next ElevenLabs video prompt with its variations and a recommended choice",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[31]",
+      "section": "action",
+      "text": "Commit and push the video generative script in /usr/local/src/mightyeagle",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[32]",
+      "section": "action",
+      "text": "Create the video issues in miadisabelle/mightyeagle related to all the others, assigned to Gerico1007 and guillaumedescoteauxisabelle",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[33]",
+      "section": "action",
+      "text": "Open the upstream PR in jgwill/Miadi carrying the video generative script",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[34]",
+      "section": "action",
+      "text": "List the questions only Guillaume can answer, each asked once",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[35]",
+      "section": "action",
+      "text": "Verify each issue has the five sections and full owner/repo#number references and extends existing issues instead of duplicating them",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[36]",
+      "section": "action",
+      "text": "Validate every push, issue and PR with the command and its real output",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[37]",
+      "section": "action",
+      "text": "Confirm nothing was sent to Jerry or his account and A1 to A4 remain held",
+      "status": "open",
+      "evidence": []
+    },
+    {
+      "ref": "actionStack[38]",
+      "section": "action",
+      "text": "Report for the screenwalk: achieved steps, proposed next phases, and a 'Common Understanding' group",
+      "status": "open",
+      "evidence": []
+    }
+  ]
+}

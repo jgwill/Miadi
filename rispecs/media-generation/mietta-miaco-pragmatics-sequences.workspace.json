@@ -1,0 +1,250 @@
+{
+  "schema": "miadi.production-workspace.v1",
+  "workspace_id": "mietta-miaco-pragmatics-sequences-261123",
+  "episode": {
+    "path": "2026-06-10-episode-044-teaching-academic-foundations-of-miaco",
+    "number": 44
+  },
+  "title": "What the prompt implies, continued: seven clips with Mietta on pragmatics, its applications and the miaco parts they open",
+  "state": "proposed",
+  "numbering_frozen_at": null,
+  "derived_from": {
+    "path": "rispecs/media-generation/03-mietta-miaco-pragmatics-sequences.spec.md"
+  },
+  "segments": [
+    {
+      "segment_id": "2A",
+      "number": "2A",
+      "film_order": 21,
+      "title": "The cooperative principle, and where MiaCo stops",
+      "field": "Pragmatics and implicature",
+      "field_note": "Grice's Cooperative Principle and its four categories of maxims: scholarship with a verified ledger row (A-S1). The engines do not reason from the maxims, and each engine is a different hearer (A-S5): a contrast, marked as one.",
+      "source_script": "chapter-02-what-the-prompt-implies-script.md",
+      "status": "proposed",
+      "status_note": "Grounded by miadi-foundation://miaco-teaching-pragmatics-and-implicature. Ready to shoot once chosen.",
+      "omitted": false,
+      "prompts": [
+        {
+          "prompt_id": "2A/A",
+          "shot": "A",
+          "versions": [
+            {
+              "version": 1,
+              "does": "At the chalkboard, under the first point, Mietta writes four words in a column: Quantity, Quality, Relation, Manner. She draws a chalk line from them toward a row of nine small boxes, each labelled with an engine name (copilot, claude, gemini, codex, pi, pva, hermes, ollama, opencode). She stops the line before it reaches the boxes and closes it with a short cross-bar.",
+              "why": "The field's central idea is what a hearer does with the assumption that the speaker cooperates. Nothing in miaco detects a flouted maxim, and the nine engines of `miaco decompose run -e` are nine different hearers. The stopped line shows the comparison ending where it ends.",
+              "says": "We assume a speaker cooperates: says enough, says what is true, stays relevant, stays clear. That is how we hear more than the words. MiaCo's engines listen from training, not from these maxims. Each one is a different listener.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "First proposal, from the packet's bridge table (rows 3 and 4, both marked as contrasts)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "segment_id": "2B",
+      "number": "2B",
+      "film_order": 22,
+      "title": "Scalar implicature: some, most, all",
+      "field": "Pragmatics and implicature",
+      "field_note": "Scalar implicature and cancellability: scholarship (A-S2, A-S4). miaco performs no scalar inference: a proposal, said as one. What it does is mark an inferred intent `implicit`.",
+      "source_script": "chapter-02-what-the-prompt-implies-script.md",
+      "status": "proposed",
+      "status_note": "Grounded. The card on the right is a real line of the root decomposition of 2026-11-23 (.pde/2611231353--1df1d471-604f-4253-bcd2-46ace4d8e19e/): Guillaume's 'I think that most of what we will advance forward will require major refactoring' was read as an implicit intent at 65%.",
+      "omitted": false,
+      "prompts": [
+        {
+          "prompt_id": "2B/A",
+          "shot": "A",
+          "versions": [
+            {
+              "version": 1,
+              "does": "Mietta writes on the board: Some of the tests pass. Under it she draws a short scale of three words, some, most, all, and circles the first. Beside 'all' she writes 'not all?'. Then she adds, after the sentence, 'in fact, all of them', and rubs out the question mark with her sleeve. On the right of the board a small card is pinned: one line of a decomposition with the words 'implicit' and '65%' readable.",
+              "why": "A word on a scale suggests that its stronger neighbours do not hold, and the speaker can take that suggestion back without contradiction. miaco does not compute the scale. It records that an intent was inferred and how sure the engine was, which leaves the author room to say no.",
+              "says": "\"Some of the tests pass.\" You hear: not all. I can still add: in fact, all of them. The guess was cancellable. MiaCo does not compute that scale. It marks what it inferred as implicit, so you can say no.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "First proposal. The sentence is the one the packet opens with."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "segment_id": "2C",
+      "number": "2C",
+      "film_order": 23,
+      "title": "Indirect speech acts: the form asks, the act requests",
+      "field": "Pragmatics and implicature, with speech-act theory",
+      "field_note": "Indirect speech acts are named in the filmed pragmatics clip and grounded in no packet of the family (the packet's Gaps). The command surface is real: an ambiguity flag quotes a sentence and suggests the one question to ask.",
+      "source_script": "chapter-02-what-the-prompt-implies-script.md",
+      "status": "held",
+      "status_note": "Held until a source for indirect speech acts is opened and a ledger row added to miadi-foundation://miaco-teaching-speech-act-theory or to the pragmatics packet. The card is a real flag of the root decomposition: \"fill out in upstream jgwill/Miadi any new issues when we talk about the to prepare fixes\" can mean file now or file after a discussion.",
+      "omitted": false,
+      "prompts": [
+        {
+          "prompt_id": "2C/A",
+          "shot": "A",
+          "versions": [
+            {
+              "version": 1,
+              "does": "Mietta writes on the board: Can you open the window? Above the sentence she writes 'question'. Below it she writes 'request'. She joins the two words with a brace on the left. On the right, a pinned card shows a quoted sentence and, under it, a line that begins with the word 'Suggestion'.",
+              "why": "One sentence can perform two acts, and the hearer chooses. When miaco meets a sentence that can be read as two acts it does not choose in silence: it flags the sentence and suggests the question that settles it.",
+              "says": "\"Can you open the window?\" is not a question about your arm. The form asks, the act requests. When a sentence can be heard as two acts, MiaCo flags it and suggests asking which one you meant.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "First proposal. Not to be shot before the field is grounded."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "segment_id": "2D",
+      "number": "2D",
+      "film_order": 24,
+      "title": "Subtext-aware agents: settled with evidence, or asked as one question",
+      "field": "Pragmatics and implicature, applied",
+      "field_note": "Cancellability (A-S2) is the requirement that an inferred intent be shown to the person in a form they can reject. miaco 0.21.0's settle pass (jgwill/mia-code#99) is the command surface: an analogy on a measured surface. A subtext-aware agent as such is a proposal, said as one.",
+      "source_script": "chapter-02-what-the-prompt-implies-script.md",
+      "status": "ready to shoot",
+      "status_note": "The proposed next clip. The line shown is real: the settle pass of the root decomposition of 2026-11-23 printed 'Settled: 22 of 60 from evidence, 2 for the author, 36 open'. Three shots are three variations. Shot A is recommended.",
+      "omitted": false,
+      "prompts": [
+        {
+          "prompt_id": "2D/A",
+          "shot": "A",
+          "versions": [
+            {
+              "version": 1,
+              "does": "At the chalkboard, Mietta holds a small stack of cards. She has drawn two columns, titled 'settled, with evidence' and 'for the author'. She places the cards one by one. Each card of the first column shows a file name or a commit under its sentence. Each card of the second column shows one question. Under the columns one chalk line reads: Settled: 22 of 60 from evidence, 2 for the author, 36 open. She taps the last card of the second column and looks at the camera.",
+              "why": "A guess about what someone meant is fair when it is shown in a form they can reject. The settle pass turns each flag into an assumption that names its evidence, and leaves what only the author can answer as one plain question. The two columns are those two outcomes.",
+              "says": "An agent that hears subtext should show its guesses. MiaCo settles what your own words and files already answer, and shows the evidence. What only you can answer comes back as one plain question.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "Variation A, the board and the cards. Same place, light and framing as the two avatar clips that exist, so it cuts with them. Made in the ElevenLabs web app with the Mietta avatar, which has no API."
+            }
+          ]
+        },
+        {
+          "prompt_id": "2D/B",
+          "shot": "B",
+          "versions": [
+            {
+              "version": 1,
+              "does": "Mietta stands beside a large terminal window projected on the wall where the chalkboard was. Its first line reads: miaco decompose run -P prompt.md --settle. Its last line reads: Settled: 22 of 60 from evidence, 2 for the author, 36 open. She points at the words 'for the author', then opens her hand toward the viewer.",
+              "why": "The same idea, shown on the tool itself. A viewer sees the command they will type and the line it answers with.",
+              "says": "An agent that hears subtext should show its guesses. MiaCo settles what your own words and files already answer, and shows the evidence. What only you can answer comes back as one plain question.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "Variation B, the terminal. It shows the application and leaves the chalkboard, so it breaks the look of the first two clips. Small terminal text is often unreadable in generated video."
+            }
+          ]
+        },
+        {
+          "prompt_id": "2D/C",
+          "shot": "C",
+          "versions": [
+            {
+              "version": 1,
+              "does": "A still of shot A's last frame: the two columns filled, the chalk line under them, Mietta facing the camera with one hand on the last card. Only her face and shoulders move as she speaks.",
+              "why": "The one variation the media generation door can submit today: the model creatify-aurora animates a character image with speech audio and takes no prompt. It needs the still as `image` and the spoken line as `audio`, in Mietta's voice.",
+              "says": "An agent that hears subtext should show its guesses. MiaCo settles what your own words and files already answer, and shows the evidence. What only you can answer comes back as one plain question.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "Variation C, lip sync through the API. Reproducible and recorded as a job and a take in the episode. It depends on a still that exists only after shot A, and on a voice recording of the line."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "segment_id": "2E",
+      "number": "2E",
+      "film_order": 25,
+      "title": "Framing: one fact, two frames, and what MiaCo does not detect",
+      "field": "Pragmatics and implicature, applied",
+      "field_note": "The pragmatics packet puts 'detect disinformation framing' out of its scope, and no packet grounds framing. The command surface is real: `-s adversarial-consensus` makes an optimistic and a critical reading and reconciles them. The theory-of-mind packet says that strategy is not theory of mind.",
+      "source_script": "chapter-02-what-the-prompt-implies-script.md",
+      "status": "held",
+      "status_note": "Held until framing is grounded in a packet with opened sources. The clip says what miaco does not do.",
+      "omitted": false,
+      "prompts": [
+        {
+          "prompt_id": "2E/A",
+          "shot": "A",
+          "versions": [
+            {
+              "version": 1,
+              "does": "Mietta writes on the board: Half the tests pass. Under it: Half the tests fail. She draws one dot between the two sentences and two arrows leaving it, one to each. On the right, a pinned card shows two short columns titled 'optimistic' and 'critical', joined at the bottom by the word 'reconciled'.",
+              "why": "A frame chooses what a fact is heard as. miaco does not detect a frame. Its adversarial-consensus strategy reads a prompt once with trust and once with doubt and shows where the two readings part, which is the material a person needs to see a frame for themselves.",
+              "says": "Half the tests pass. Half the tests fail. One fact, two frames. MiaCo does not detect disinformation. It can read a prompt twice, once with trust and once with doubt, and show where the readings part.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "First proposal. Not to be shot before the field is grounded."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "segment_id": "2F",
+      "number": "2F",
+      "film_order": 26,
+      "title": "A resolver that returns: decompose again, settle again",
+      "field": "Pragmatics and implicature, applied",
+      "field_note": "A recursive implicature resolver is a proposal the packet names as not built. The command surface is real: a child decomposition under its parent (`--parent`, `--child-kind refinement`) and `miaco decompose settle`, run again after each step.",
+      "source_script": "chapter-02-what-the-prompt-implies-script.md",
+      "status": "proposed",
+      "status_note": "Grounded as a proposal on a measured command surface (miaco 0.21.0).",
+      "omitted": false,
+      "prompts": [
+        {
+          "prompt_id": "2F/A",
+          "shot": "A",
+          "versions": [
+            {
+              "version": 1,
+              "does": "Mietta draws a box on the board and writes 'root' in it. She draws an arrow down to a second box and writes 'refinement'. A curved arrow returns from the second box to the first, and she writes 'settle again' along it. Beside the curved arrow she draws a small hand.",
+              "why": "An answer to one question changes how the rest is read. miaco can decompose a piece again under its parent and settle the whole folder again after each step. The loop exists, and a person turns it: the small hand says so.",
+              "says": "An answer changes the question. MiaCo can decompose one piece again under its parent, and settle again after each step, so the folder keeps up. That loop is where a resolver would start. Today a person turns it.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "First proposal."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "segment_id": "2G",
+      "number": "2G",
+      "film_order": 27,
+      "title": "Where the question goes: the circle",
+      "field": "Pragmatics and implicature, applied",
+      "field_note": "A proposal, nothing built: rispecs/pde/07-pde-ceremony-in-circle.rispec.md. A decomposition opens as a ceremony of a talking circle, its questions are turns, and the circle's answers are its memory.",
+      "source_script": null,
+      "status": "held",
+      "status_note": "Held for two reasons. The spec is a proposal. And a generated image of a talking circle shows a ceremony: whether and how it is shown is talked over first with the people the practice comes from.",
+      "omitted": false,
+      "prompts": [
+        {
+          "prompt_id": "2G/A",
+          "shot": "A",
+          "versions": [
+            {
+              "version": 1,
+              "does": "Mietta takes one card from the column 'for the author' and turns from the board. A few plain chairs stand in a circle in the same room. She places the card on one chair, sits on the chair beside it, and waits, hands on her knees.",
+              "why": "The settle pass leaves a question for a person. Today it sits in a file. The proposal is that it is asked where that person sits, among the people it concerns.",
+              "says": "A question for you should reach you where you sit, with the people it concerns. We propose that a decomposition opens as a ceremony in a talking circle. Its questions are spoken there, and your answers become its memory.",
+              "written_by": "Mia (Claude Fable 5.2, eury, session c5fd34e5-a5f4-44d8-a46a-5e346d3dc9c9)",
+              "written_at": "2026-11-23T19:05:00Z",
+              "reason": "First proposal. Not to be shot before the two holds are lifted."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "musical_desires": []
+}
