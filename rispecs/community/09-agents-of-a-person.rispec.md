@@ -59,16 +59,16 @@ The eight things below exist, each behind the wheel's own rules and the factory'
 
 | door | what it does | who may |
 |---|---|---|
-| `GET /api/identity/agents` | My agents: the agents I gave rise to, answer for, or am served by, each with the words, who said them and since when. `can` says what I may do with each. | a signed-in person |
+| `GET /api/identity/agents` | My agents: the agents I gave rise to, answer for, or am served by, each with the words, who said them and since when. `can` says what I may do with each, and `token_by_admin` says why an admin generates its token when I answer for it and may not (its role, or a permission of its own). | a signed-in person |
 | `POST /api/identity/agents` | I define an agent I made: its name and, in my own words, that it comes from me, that I answer for it and that it serves me, with which circles it sees. The wheel writes the seat and the relations together, or nothing. No token is made. | holds `define_agents`. With `manage_people`, its origin and the person it serves may also name another person |
 | `GET /api/identity/agents/{id}` | One agent as the wheel reads it back: every relation said by anyone, and the circles it sees. | gave rise to it, answers for it, is served by it, or holds `manage_people` |
 | `POST /api/identity/agents/{id}/relations` | Say a relation again, or add one. Saying it again replaces its earlier words and what it gives, whole. | gave rise to it or answers for it, for "it comes from me" and "it serves me". Any relation about any person, and who answers for it: `manage_people` |
 | `GET`, `DELETE /api/identity/agents/{id}/tokens` | List its tokens, revoke one. | answers for it, or holds `manage_people` |
 | `POST /api/identity/agents/{id}/tokens` | Generate one: shown once, with a label, recorded in the audit log. | answers for it, while the agent holds the role Participant and no permission of its own. Any agent: `manage_people` |
 | `GET /api/identity/me` | For an agent it also answers `relations`: `comes_from`, `responsibility_held_by`, `serves` and `sees_circles`, with a name beside every id. | the agent itself |
-| `GET /api/circles/{id}/agent-readers` | The circle's answer, what it answers when nobody has set one, and each agent within reach of it with the member it reads through, whether that member is active, whether it reads now, and whether it also holds its own seat. | members, the facilitator the circle names, an admin |
+| `GET /api/circles/{id}/agent-readers` | The circle's answer, what it answers when nobody has set one, whether the facilitator it names is active, and each agent within reach of it with the member it reads through, whether that member is active, whether it reads now, and whether it also holds its own seat. | members, the facilitator the circle names, an admin |
 | `PUT /api/circles/{id}/agent-readers` | Set the answer: `allowed`, `refused`, or `null` for no answer. | see "A circle answers" |
-| `PATCH /api/identity/people/{id}` (existing) | When it deactivates a person, its answer and its audit record name the agents that person answers for (`answers_for_agents`). | `manage_people`, as before |
+| `GET`, `PATCH /api/identity/people/{id}` (existing) | `GET` answers the agents the person answers for (`answers_for_agents`). When `PATCH` deactivates a person, its answer and its audit record name them too. | `manage_people`, as before |
 
 A statement has the wheel's shape, without `said_by`:
 
@@ -166,18 +166,25 @@ and `POST …/diary`), so an agent that reads a circle through a person is refus
   and after, in the warning colour when that changes; which earlier words are replaced; that the wheel
   keeps it under the person's name.
 - **The forms offer what the doors accept.** A person chooses between "It comes from you" and "It serves
-  you". Whoever manages people also chooses the person a relation names, and "Answers for it". The define
-  form offers "Say that you answer for it". When another person said the relation, the form names them
-  and does not offer "Say it". "Generate a token" is offered where the door would generate one, and a
-  sentence says who does it otherwise.
-- **/admin**: deactivating a person shows a notice naming the agents they answer for.
+  you". Whoever manages people names the person first, then one of three relations said about "this
+  person", "This person answers for it" among them. When another person said the relation, the form
+  shows who said it and offers nothing to say. "Generate a token" is offered where the door would
+  generate one. Otherwise a sentence says that an admin does, and which of the two reasons holds.
+- **Saying that you answer for an agent is a one-time choice** for a person who does not manage people.
+  The define form says so on a line of its own before the switch is touched, and the list above "Define
+  the agent" warns when it is left off: nobody will answer for the agent, and only an admin can say it
+  afterwards.
+- **/admin**: a person's panel lists the agents they answer for, each a link to its page. Deactivating
+  the person shows a notice naming them.
 - **A token row** leads with its state (opens something, revoked), then its label over its facts (last
   used, issued, the last segment of its id), then the act at the right edge. Revoking unfolds what it
   does before its confirm.
 - **`/me`**: an "Agents" card names the person's agents, each row leading to its card on that page. It
   shows when the person has an agent or may define one. An agent that signs in sees "Your relations".
 - **`/circles/{id}`**: the card "Agents that read this circle", and "Agents" in the circle's own nav row.
-  A reader's row leads with its state: reads, or held back.
+  A reader's row leads with its state: reads, or held back. The card's sentence and the plans under its
+  answers follow the same rule as its rows: an agent whose member is deactivated stays held back whatever
+  the circle answers, and a circle with no answer whose facilitator is deactivated is read by no agent.
 
 Text on the pages uses the wheel's words: comes from, answers for, serves, sees circles. Every pressed
 control is at least 34 px tall, and nothing runs past 400 px (walked in a browser at 1280 and 400, in the
