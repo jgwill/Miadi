@@ -44,35 +44,29 @@ The skill is discoverable through the repository's existing `.agents/skills/miad
 | `wheel` | ilex `@medicine-wheel/app` and `mcp` | `mw-fw-upgrade.sh` on ilex, detached | its dry run refuses |
 | `gmtermux` | ilex portals | nothing | always when behind. Deliver with `gmtermux-ilex-delivery` |
 | `apt` | gaia's installed `miadi*` debs | `apt-get install --only-upgrade` | a kit deb source newer than apt, or `miadi-tide` carrying an older ironsilk |
-| `ironsilk` | jgi's conda. The daemon runs the `miadi-tide` deb's venv, `/usr/lib/miadi-tide/tide-runtime` behind `/usr/bin/tide`, moved by the `apt` row | `pip install ironsilk==<PyPI>` in jgi's conda only | a version committed in `runtime/tide-runtime` but not on PyPI, a deb venv older than PyPI, or a daemon that runs anything but `/usr/bin/tide` |
+| `ironsilk` | the `miadi-tide` package's runtime: `/usr/bin/tide` over `/usr/lib/miadi-tide/tide-runtime`, run by the units it ships | nothing: it arrives in a new `miadi-tide` (the `apt` row) | a version committed in `runtime/tide-runtime` but not on PyPI, a `miadi-tide` older than PyPI, or a daemon that runs anything but `/usr/bin/tide` |
 | `unpublished` | `packages/*` | nothing | a version committed but not published, never published, or a ⚠ from `verify-published-deps.mjs` |
 
-## An ironsilk release ends in the deb, never in a venv
+## An ironsilk release ends in a new miadi-tide
 
-Earned 2026-11-25 (jgwill/Miadi#1081). After publishing ironsilk 0.9.88 the agent ran
-`pip install` into `~/.local/share/tide-runtime/venv`, as `runtime/tide-runtime/RELEASE.md` and the
-`ironsilk` row said then. That venv ran only because a 2026-09-25 user unit in
-`~/.config/systemd/user/tide-runtime.service` overrode the one `miadi-tide` ships, so the daemon and
-the deb ran two installs that drift apart. Guillaume named it: "you are currently duplicating
-install and cause future issues of versions".
+The hosts run ironsilk from the `miadi-tide` package (jgwill/miadi-orchestration-kit,
+`packages/miadi/deb`): `/usr/bin/tide` over the venv it builds, `tide-runtime.service` and
+`tide-store-prune.timer` from `/usr/lib/systemd/user`. Every service that calls tide names
+`/usr/bin/tide` (`TIDE_BIN`, `WITNESS_TIDE_BIN`), and `@miadi/tide` resolves it first.
 
-1. Publish ironsilk to PyPI (RELEASE.md, upload as jgi).
-2. Bump `miadi-tide` in the kit: `Version:` in `DEBIAN/control` and the Termux pin, then
+1. Publish ironsilk to PyPI (`runtime/tide-runtime/RELEASE.md`, upload as jgi).
+2. A new `miadi-tide` in the kit: `Version:` in `DEBIAN/control` and the Termux pin, then
    `MIADI_SRC=<checkout at the release commit> bash build.sh miadi-tide`, `test-install.sh` on
    22.04 and 24.04, `apt-publish.sh`, commit by path, push.
-3. `sudo apt-get install --only-upgrade miadi-tide`, restart `tide-runtime.service`, and read
-   `tide doctor --require-daemon`: `READY package=<version>`.
-4. Prove which binary the daemon runs, not the version a venv reports:
-   `systemctl --user show tide-runtime.service -p FragmentPath -p ExecStart` names
-   `/usr/lib/systemd/user/tide-runtime.service` and `/usr/bin/tide`. The sweep holds any other.
+3. `sudo apt-get install --only-upgrade miadi-tide`, `systemctl --user daemon-reload`, restart
+   `tide-runtime.service`, and read `tide doctor --require-daemon`: `user_service ok packaged …`
+   and `READY package=<version>`.
+4. Prove which binary the daemon runs: `systemctl --user show tide-runtime.service -p FragmentPath
+   -p ExecStart` names `/usr/lib/systemd/user/tide-runtime.service` and `/usr/bin/tide`.
 
-Deprecated on 2026-11-25, never to be used again for a Factory host: a private venv for the daemon
-(`~/.local/share/tide-runtime/venv`, deleted), a user unit at `~/.config/systemd/user/tide-runtime.service`
-or `tide-store-prune.*` (they override the deb's units of the same name; removed),
-`scripts/ops/etc/tide-runtime.user.service` (removed), jgi's conda `tide` (ironsilk removed), and
-`pip install ironsilk` into anything a service runs. Services name `/usr/bin/tide` (`TIDE_BIN`,
-`WITNESS_TIDE_BIN`). From ironsilk 0.9.89, `tide service install` refuses where the packaged unit
-exists and `tide doctor` warns on a user unit that overrides it.
+A host turns the daemon on with `tide service install --now`, which enables the packaged units and
+refuses where the package is missing or a user unit of the same name overrides it. Per-user
+settings go in a drop-in under `~/.config/systemd/user/tide-runtime.service.d/`.
 
 ## Ilex: Eury is not the legacy gmtermux checkout
 

@@ -52,9 +52,8 @@ due 2026-08-13, telescoped under `chart_1785429174820`.
 2. **`/a/src/Miadi/.venv/bin/python`** once `chart_1785452736962` closes. Check; do not assume.
 3. **The owning component's venv**, when the work belongs to a component that has one:
    - tide / ironsilk → `/usr/lib/miadi-tide/tide-runtime/bin/python`, the venv the `miadi-tide`
-     deb builds behind `/usr/bin/tide` (`scripts/ops/tide-store-prune.sh` resolves it via
-     `$MIADI_TIDE_PYTHON`). `~/.local/share/tide-runtime/venv` was a second install and was
-     deleted on 2026-11-25 (jgwill/Miadi#1081); never install ironsilk into a venv of your own.
+     package builds behind `/usr/bin/tide` (`scripts/ops/tide-store-prune.sh` resolves it via
+     `$MIADI_TIDE_PYTHON`). ironsilk arrives in a new `miadi-tide`.
    - hermes-agent → `/home/mia/.hermes/hermes-agent/venv/bin/python`
    - **run a component's tooling with the component's interpreter, never with a general one**
 4. **`/usr/bin/python3`** as the declared fallback — the system interpreter, which carries
