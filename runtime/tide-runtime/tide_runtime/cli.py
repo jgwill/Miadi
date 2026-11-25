@@ -58,6 +58,7 @@ from tide_runtime.scene import (
 from tide_runtime.service import (
     SERVICE_NAME,
     systemctl_user,
+    packaged_service_path,
     user_service_path,
     write_user_service,
 )
@@ -2303,8 +2304,19 @@ def _print_service_result(result_stdout: str, result_stderr: str) -> None:
               help="Optional MIADI_HOME override for this service.")
 @click.option("--now", is_flag=True, default=False,
               help="Enable and start the service immediately.")
-def service_install(interval: float, state_home: Path | None, now: bool) -> None:
-    """Write the systemd user service file."""
+@click.option("--override", is_flag=True, default=False,
+              help="Write the unit even where the miadi-tide deb ships one (it overrides it).")
+def service_install(interval: float, state_home: Path | None, now: bool, override: bool) -> None:
+    """Write the systemd user service file, on a host without the miadi-tide deb."""
+    packaged = packaged_service_path()
+    if packaged is not None and not override:
+        raise click.ClickException(
+            f"miadi-tide ships {packaged}, which runs /usr/bin/tide. A unit written at "
+            f"{user_service_path()} would override it and run {sys.executable} instead: a second "
+            "install that drifts from the deb (jgwill/Miadi#1081). Use the packaged unit: "
+            f"systemctl --user enable --now {SERVICE_NAME}. A release reaches it through a new "
+            "miadi-tide deb (runtime/tide-runtime/RELEASE.md). --override writes the unit anyway."
+        )
     path = write_user_service(interval=interval, state_home=state_home)
     console.print(f"[green]✓[/green] Wrote [cyan]{path}[/cyan]")
 

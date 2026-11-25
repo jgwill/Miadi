@@ -74,7 +74,8 @@ tide context
 # Start background daemon
 tide daemon
 
-# Install/start as a user service
+# Install/start as a user service, on a host WITHOUT the miadi-tide deb
+# (with it: systemctl --user enable --now tide-runtime.service; see "User Service")
 tide service install --interval 15 --now
 
 # Release/install smoke gate
@@ -472,8 +473,25 @@ tide scene activate /path/to/project --launch
 
 The ironsilk daemon should run as a **user service**, not a root/system service.
 It observes your user terminals, desktop windows, tmux panes, and user-owned
-state. The service writes a systemd user unit at
-`~/.config/systemd/user/tide-runtime.service`.
+state.
+
+On a host with the `miadi-tide` deb (every Factory host on apt), the deb ships the unit,
+`/usr/lib/systemd/user/tide-runtime.service`, running `/usr/bin/tide` from the venv the deb
+builds. Turn it on and do not write another:
+
+```bash
+systemctl --user enable --now tide-runtime.service tide-store-prune.timer
+systemctl --user show tide-runtime.service -p FragmentPath -p ExecStart   # /usr/lib/..., /usr/bin/tide
+```
+
+A new ironsilk reaches that daemon only through a new `miadi-tide` deb (RELEASE.md). Never
+`pip install` ironsilk into another venv for the daemon. `tide service install` refuses on such
+a host (ironsilk 0.9.89): its unit, `~/.config/systemd/user/tide-runtime.service`, has the same
+name and overrides the packaged one, so the daemon ran a second install that drifted from the
+deb on gaia until 2026-11-25 (jgwill/Miadi#1081). `tide doctor`'s `user_service` row names such
+a unit.
+
+On a host without the deb, `tide service install` writes that user unit:
 
 ```bash
 # Install and start immediately

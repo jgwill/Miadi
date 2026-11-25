@@ -40,6 +40,19 @@ def user_service_path() -> Path:
     return user_service_dir() / SERVICE_NAME
 
 
+# The unit the miadi-tide deb ships (jgwill/miadi-orchestration-kit, packages/miadi/deb). It runs
+# /usr/bin/tide, the venv the deb builds. A file at user_service_path() has the same name, so it
+# overrides this one: on gaia a unit written there in 2026-09 kept the daemon on a private venv
+# while the deb moved on, and a release went into that venv (jgwill/Miadi#1081).
+PACKAGED_SERVICE_PATH = Path("/usr/lib/systemd/user") / SERVICE_NAME
+
+
+def packaged_service_path() -> Path | None:
+    """The packaged unit when this host has one (TIDE_PACKAGED_SERVICE names another, for tests)."""
+    path = Path(os.environ.get("TIDE_PACKAGED_SERVICE") or PACKAGED_SERVICE_PATH)
+    return path if path.exists() else None
+
+
 def render_user_service(
     *,
     interval: float = 5.0,

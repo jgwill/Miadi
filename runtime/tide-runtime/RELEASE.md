@@ -87,7 +87,13 @@ ran `~/.local/share/tide-runtime/venv` through a user unit left in `~/.config/sy
 overrides the deb's unit; this guide said to upgrade that venv, so 0.9.88 went there first and the
 deb stayed at 0.9.87 (jgwill/Miadi#1081). The user unit was moved aside
 (`tide-runtime.service.retired-261125`) and the daemon runs `/usr/bin/tide`. Check which one runs:
-`systemctl --user show tide-runtime.service -p FragmentPath -p ExecStart`.
+`systemctl --user show tide-runtime.service -p FragmentPath -p ExecStart`. From ironsilk 0.9.89,
+`tide service install` refuses on a host with the packaged unit (`--override` forces it), and
+`tide doctor`'s `user_service` row warns when a user unit overrides it.
+
+Deprecated, do not use for a Factory host's daemon: `~/.local/share/tide-runtime/venv` (deleted
+on gaia 2026-11-25), `scripts/ops/etc/tide-runtime.user.service` (removed), jgi's conda `tide`
+(ironsilk removed by Guillaume on 2026-11-25), and `pip install ironsilk` anywhere a service runs.
 
 ## Makefile Targets
 
