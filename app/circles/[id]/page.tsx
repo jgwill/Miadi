@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowDownToLine, ArrowUpRight, CalendarRange, FileText, LogIn, Power, Settings2, Ticket, Trash2, Users } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, Bot, CalendarRange, FileText, LogIn, Power, Settings2, Ticket, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +16,8 @@ import { CeremonyOpenForm } from "@/components/ceremony/ceremony-open-form";
 import { episodeNumber } from "@/lib/ceremony-view";
 import { EPISODE_PATH, episodeWheelHref } from "@/lib/episode-wheel";
 import { CircleEditForm, CircleInvitations, CircleMembers } from "@/components/community/circle-admin";
-import { api, whoAmI, type CircleView, type Me, type Person } from "@/lib/community/client";
+import { CircleAgentReaders } from "@/components/community/circle-agent-readers";
+import { api, whoAmI, type CircleAgentReadersView, type CircleView, type Me, type Person } from "@/lib/community/client";
 import { OutsideLink } from "@/components/writing-host";
 import { HelpTip } from "@/components/ceremony/help-tip";
 import { RoomContext } from "@/components/ceremony/room-context";
@@ -44,6 +45,8 @@ export default function CirclePage() {
   const [code, setCode] = useState("");
   // What is shared with the circle: read for its members only; null when not read.
   const [shared, setShared] = useState<CircleShare[] | null>(null);
+  // Which agents read the circle through a member, and the circle's answer: read for its members and whoever manages it.
+  const [agentReaders, setAgentReaders] = useState<CircleAgentReadersView | null>(null);
 
   const load = useCallback(async () => {
     const [r, m] = await Promise.all([api<CircleView>(`/api/circles/${encodeURIComponent(id)}`), whoAmI()]);
@@ -55,6 +58,10 @@ export default function CirclePage() {
     if (r.data.me) {
       const sh = await api<{ items: CircleShare[] }>(`/api/circles/${encodeURIComponent(id)}/shared`);
       setShared(sh.ok ? sh.data.items : null);
+    }
+    if (r.data.me || r.data.can.manage) {
+      const ar = await api<CircleAgentReadersView>(`/api/circles/${encodeURIComponent(id)}/agent-readers`);
+      setAgentReaders(ar.ok ? ar.data : null);
     }
     if (r.data.can.manage && !peopleAsked.current) {
       // The people directory is the admin's; a facilitator without it seats by invitation code.
@@ -102,6 +109,7 @@ export default function CirclePage() {
     ...(mine && shared !== null && shared.length > 0 ? [{ href: "#shared", label: "Shared", icon: FileText }] : []),
     { href: "#members", label: "Members", icon: Users, hint: `Members (${members.length})` },
     { href: "#ceremonies", label: "Ceremonies", icon: CalendarRange, hint: `Ceremonies (${ceremonies.length})` },
+    ...(agentReaders ? [{ href: "#agent-readers", label: "Agents", icon: Bot, hint: `Agents that read this circle (${agentReaders.readers.filter((a) => a.sees).length})` }] : []),
     ...(can.invite || can.manage ? [{ href: "#invitations", label: "Invitations", icon: Ticket }] : []),
     ...(can.manage ? [{ href: "#manage", label: "Manage", icon: Settings2 }] : []),
     ...(mine && can.open_ceremony ? [{ href: "#open-ceremony", label: "Open a ceremony", icon: ArrowDownToLine, hint: "Go to the form that opens a ceremony" }] : []),
@@ -183,6 +191,13 @@ export default function CirclePage() {
           </CardContent>
         </Card>
       </div>
+
+      {agentReaders && (
+        <Card id="agent-readers" className="scroll-mt-12">
+          <CardHeader><HelpTip topic="the agents that read this circle" about={about} lines={["A member can let an agent that serves them see the circles they sit in. Seeing is reading: to speak here an agent holds its own seat.", "The circle admitted the member, not the agent, so the circle answers for itself: it lets the agents of its members read, or refuses them.", "A facilitator of the circle refuses. The facilitator the circle names, or an admin, allows."]}><CardTitle>Agents that read this circle</CardTitle></HelpTip></CardHeader>
+          <CardContent><CircleAgentReaders view={agentReaders} onChanged={load} /></CardContent>
+        </Card>
+      )}
 
       {(can.invite || can.manage) && (
         <Card id="invitations" className="scroll-mt-12">
