@@ -24,19 +24,28 @@ type Reader = CircleAgentReadersView["readers"][number];
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const names = (list: Reader[]) => [...new Set(list.map((r) => r.agent_name))].join(", ");
 
+/** Who reads a circle that has no answer, in one sentence. An agent reads through a member only while that member is active, the facilitator included. */
+function withNoAnswer(view: CircleAgentReadersView): string {
+  if (view.when_unset === "allowed") return "the agents of its members may read this circle";
+  if (view.when_unset === "refused") return "this circle refuses the agents of its members";
+  return view.circle.facilitator_active
+    ? `only the agents of ${view.circle.facilitator_name}, its facilitator, read this circle`
+    : `no agent reads this circle: ${view.circle.facilitator_name}, its facilitator, is deactivated`;
+}
+
 /** What the circle answers now, in one sentence. */
 function standing(view: CircleAgentReadersView): string {
   if (view.answer?.answer === "allowed") return `The agents of its members may read this circle. ${view.answer.set_by_name} allowed it on ${day(view.answer.set_at)}.`;
   if (view.answer?.answer === "refused") return `This circle refuses the agents of its members. ${view.answer.set_by_name} refused them on ${day(view.answer.set_at)}.`;
-  if (view.when_unset === "allowed") return "Nobody has answered yet. Until then the agents of its members may read this circle.";
-  if (view.when_unset === "refused") return "Nobody has answered yet. Until then this circle refuses the agents of its members.";
-  return `Nobody has answered yet. Until then only the agents of ${view.circle.facilitator_name}, its facilitator, read this circle.`;
+  return `Nobody has answered yet. Until then ${withNoAnswer(view)}.`;
 }
 
 /** What an answer will do: one fact a line, each with its icon. */
 function plan(view: CircleAgentReadersView, answer: Answer): { icon: typeof Eye; text: string }[] {
   const reading = view.readers.filter((r) => r.sees);
-  const held = view.readers.filter((r) => !r.sees);
+  // Held back by the circle's answer, and so freed by allowing. An agent whose member is deactivated stays held back whatever the circle answers.
+  const waiting = view.readers.filter((r) => !r.sees && r.through_person_active);
+  const away = view.readers.filter((r) => !r.through_person_active);
   if (answer === "refused") {
     return [
       { icon: EyeOff, text: reading.length ? `${names(reading)} will stop reading this circle.` : "No agent reads this circle now. An agent a member brings later will be held back." },
@@ -46,13 +55,15 @@ function plan(view: CircleAgentReadersView, answer: Answer): { icon: typeof Eye;
   }
   if (answer === "allowed") {
     return [
-      { icon: Eye, text: held.length ? `${names(held)} will read every ceremony of this circle, past and to come.` : "No agent is held back now. An agent a member brings later will read this circle." },
+      { icon: Eye, text: waiting.length ? `${names(waiting)} will read every ceremony of this circle, past and to come.` : "No agent is waiting on this answer now. An agent a member brings later will read this circle." },
+      ...(away.length ? [{ icon: CirclePause, text: new Set(away.map((r) => r.agent_id)).size === 1 ? `${names(away)} stays held back: the member it reads through is deactivated.` : `${names(away)} stay held back: the member each reads through is deactivated.` }] : []),
       { icon: UserRound, text: "Each one reads through the member it serves, and speaks only from a seat of its own." },
     ];
   }
+  const after = withNoAnswer(view);
   return [
     { icon: Undo2, text: "The circle goes back to no answer." },
-    { icon: UserRound, text: `Only the agents of ${view.circle.facilitator_name}, its facilitator, read it.` },
+    { icon: UserRound, text: `${after.charAt(0).toUpperCase()}${after.slice(1)}.` },
   ];
 }
 
@@ -92,15 +103,20 @@ export function CircleAgentReaders({ view, onChanged }: { view: CircleAgentReade
           {view.readers.map((r) => {
             const State = r.sees ? CircleDot : CirclePause;
             return (
-              <li key={`${r.agent_id}-${r.through_person_id}`} className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-[10px] border bg-muted/40 px-2.5 py-1 text-sm">
-                <State aria-hidden size={16} strokeWidth={1.9} className={r.sees ? "" : "text-muted-foreground"} style={ICON} />
-                <Link href={`/people/${encodeURIComponent(r.agent_id)}`} className="inline-flex min-h-[34px] min-w-0 flex-1 items-center font-medium underline underline-offset-4 sm:flex-none" title={`${r.agent_name}: its page`}><span className="truncate">{r.agent_name}</span></Link>
-                <span className="miadi-facts order-last min-w-0 basis-full pb-1 font-mono text-xs text-muted-foreground sm:order-none sm:flex-1 sm:basis-0 sm:pb-0">
-                  <span className={r.sees ? "text-foreground" : ""}>{r.sees ? "reads" : "held back"}</span>
-                  <span>through {r.through_person_name}{r.through_person_active ? "" : ", who is deactivated"}</span>
-                  <span>{r.scope === "facilitated" ? "the circles they facilitate" : "every circle they sit in"}</span>
-                </span>
-                {r.sits_in_circle && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={`${r.agent_name} also holds its own seat here, and speaks from it`}><Armchair aria-hidden size={15} strokeWidth={1.9} style={ICON} />seated</span>}
+              <li key={`${r.agent_id}-${r.through_person_id}`} className="flex items-start gap-2 rounded-[10px] border bg-muted/40 px-2.5 py-1 text-sm">
+                <State aria-hidden size={16} strokeWidth={1.9} className={`mt-[9px] ${r.sees ? "" : "text-muted-foreground"}`} style={ICON} />
+                <div className="min-w-0 flex-1 pb-1">
+                  <Link href={`/people/${encodeURIComponent(r.agent_id)}`} className="inline-flex min-h-[34px] max-w-full items-center font-medium underline underline-offset-4" title={`${r.agent_name}: its page`}><span className="truncate">{r.agent_name}</span></Link>
+                  {/* One fact a line on a narrow screen, one line of facts on a wide one. No fact breaks inside. */}
+                  <span className="flex flex-col font-mono text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-2">
+                    <span className={`whitespace-nowrap ${r.sees ? "text-foreground" : ""}`}>{r.sees ? "reads" : "held back"}</span>
+                    <span aria-hidden className="hidden sm:inline">·</span>
+                    <span className="[overflow-wrap:anywhere]">through {r.through_person_name}{r.through_person_active ? "" : ", deactivated"}</span>
+                    <span aria-hidden className="hidden sm:inline">·</span>
+                    <span className="whitespace-nowrap">{r.scope === "facilitated" ? "the circles they facilitate" : "every circle they sit in"}</span>
+                  </span>
+                </div>
+                {r.sits_in_circle && <span className="mt-[9px] inline-flex items-center gap-1 text-xs text-muted-foreground" title={`${r.agent_name} also holds its own seat here, and speaks from it`}><Armchair aria-hidden size={15} strokeWidth={1.9} style={ICON} />seated</span>}
               </li>
             );
           })}

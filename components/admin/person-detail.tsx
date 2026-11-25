@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Copy, KeyRound, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { Bot, Copy, KeyRound, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,8 +64,9 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
     if (!r.ok) return toast.error(r.data.error ?? "Could not change");
     toast.success(done);
     // A deactivated person's agents keep their own tokens; the answer names those the person answers for (Episode 580, phase 2).
+    // The panel keeps the list under the person's status, each agent a link, so the notice may go.
     const agents = r.data.answers_for_agents ?? [];
-    if (agents.length) toast.message(`They answer for ${agents.map((a) => a.name).join(", ")}`, { description: "Each keeps its own token and no longer sees this person's circles. Revoke a token, or say who answers for it now, from its page.", duration: 20000 });
+    if (agents.length) toast.warning(`${detail?.person.name ?? "This person"} answers for ${agents.map((a) => a.name).join(", ")}`, { description: `${agents.length === 1 ? "It keeps" : "Each keeps"} its own token and no longer sees this person's circles. ${agents.length === 1 ? "It stays" : "They stay"} listed under this person's status.`, duration: 20000 });
     await load();
     onChanged();
   }
@@ -184,6 +185,19 @@ export function PersonDetail({ personId, meId, refreshKey, onChanged, onClosed }
             <Button variant="outline" size="sm" onClick={() => patch({ status: "active" }, `${person.name} reactivated`)}>Reactivate</Button>
           )}
         </div>
+
+        {/* The agents this person answers for: what to weigh before deactivating them, and what is left to decide after (Episode 580, phase 2). */}
+        {(detail.answers_for_agents?.length ?? 0) > 0 && (
+          <div className="space-y-1.5 rounded-md border p-3 text-sm">
+            <p className="font-medium">Answers for</p>
+            <ul className="flex flex-col">
+              {detail.answers_for_agents!.map((a) => (
+                <li key={a.id}><Link href={`/people/${encodeURIComponent(a.id)}`} className="miadi-press -mx-1 inline-flex min-h-[34px] items-center gap-2 rounded-md px-1 underline underline-offset-4" title={`${a.name}: its page`}><Bot aria-hidden size={16} strokeWidth={1.9} className="text-muted-foreground" style={{ flex: "0 0 auto" }} />{a.name}</Link></li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">{person.status === "deactivated" ? `${person.name} is deactivated: ${detail.answers_for_agents!.length === 1 ? "it keeps" : "each of these keeps"} its own token and no longer sees their circles.` : "Whoever answers for an agent generates its tokens."}</p>
+          </div>
+        )}
 
         {/* Additional permissions: given to this person alone, on top of their role (lib/community/permissions.ts). */}
         <details className="rounded-md border p-3" data-additional-permissions>
