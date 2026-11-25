@@ -74,7 +74,7 @@ Guillaume's intention, 2026-11-25: Jerry becomes able to contribute to this fact
 - In `/home/gmusic/.env` on eury, both names are set, and `MIADI_API_TOKEN_WRITER` holds a person's token: gmusic's credential "eury_gmusic_terminal_chronicle_tui_261102 (by Guillaume)" (2026-11-25).
 - Before you call a value by its variable name, find the credential it matches. Retiring the old name on eury waits for Guillaume.
 
-## Known defects, not yet issues (2026-11-25)
+## Known defects (2026-11-25), tracked in jgwill/Miadi#1098
 
 - **H1.** The 423 refusal of `app/api/tide/companion/route.ts` and `app/api/tide/agents/open/route.ts` says "On gaia run: tide mode controller" on every host. It should name the host that answered.
 - **H2.** Eury's `.env` names gaia's hosts in `MIADI_CHRONICLE_URL_BASE`, `MIADI_WRITING_HOST` and `MIADI_EXPLORER_HOST`.

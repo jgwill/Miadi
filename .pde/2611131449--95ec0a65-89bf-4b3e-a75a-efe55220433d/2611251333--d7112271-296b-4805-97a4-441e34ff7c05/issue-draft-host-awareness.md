@@ -1,6 +1,6 @@
-# Draft, not opened: an issue for jgwill/Miadi
+# Opened as jgwill/Miadi#1098 on 2026-11-25
 
-The skill `structural-issue-authoring` asks that an issue be drafted and opened on a person's word. This draft waits for Guillaume. The work below it is committed under jgwill/Miadi#1067, the mail seat's issue, where its errors were made.
+This text was first held as a draft for Guillaume. He answered that the agent decides to open the issue its work needs (jgwill/etc-claude-code#27). The mail seat opened it the same hour.
 
 ## Title
 
