@@ -457,7 +457,7 @@ export function planNewSession(
     primerFile?: string | null
     /** The id `mctdraft` gave the draft this session comes from: `--session-id`, for Claude Code only. */
     sessionId?: string | null
-    /** Exported for the agent alone, so its binding line names the mission (MIADI_RUN_MISSION). */
+    /** Exported for the agent alone, so its binding line names the mission (MIADI_RUN_MISSION); with no launch, for the shell. */
     agentEnv?: Record<string, string>
     /** Claude Code's `--model`, appended to the launch (jgwill/Miadi#1081). */
     model?: string | null
@@ -490,7 +490,16 @@ export function planNewSession(
     throw new Error("Code Mode (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE) does not start with Remote Control: add --no-remote (mctgo turns Remote Control on).")
   }
   if (!launch && (options.remote || primerFile)) throw new Error("Remote Control and a primer prompt need an agent: leave out --no-launch.")
+  const names = Object.keys(options.agentEnv ?? {})
+  for (const key of names) if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new Error(`Not an environment name: ${key}`)
+  const exports = names.map((key) => `export ${key}=${shellQuote(options.agentEnv![key]!)}; `).join("")
+  const shell = options.shell ?? launchShell()
   let agent: string | null = null
+  if (!launch && names.length) {
+    // A shell alone keeps what --env names: an agent started in it by hand inherits it (mctshcodemode,
+    // CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 and ANTHROPIC_MODEL, jgwill/Miadi#1081).
+    commands.push(["tmux", "respawn-pane", "-k", "-t", target, "-c", options.cwd, `${shell} -c ${shellQuote(`${exports}exec ${shell} -i`)}`])
+  }
   if (launch) {
     const words = [launch]
     if (options.name !== false) words.push("-n", shellQuote(options.session))
@@ -502,11 +511,7 @@ export function planNewSession(
     }
     agent = words.join(" ")
     // Set for the agent and unset before the shell that follows it, so an agent started by hand later is not the mission's.
-    const names = Object.keys(options.agentEnv ?? {})
-    for (const key of names) if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new Error(`Not an environment name: ${key}`)
-    const exports = names.map((key) => `export ${key}=${shellQuote(options.agentEnv![key]!)}; `).join("")
     const unsets = names.length ? `; unset ${names.join(" ")}` : ""
-    const shell = options.shell ?? launchShell()
     commands.push(["tmux", "respawn-pane", "-k", "-t", target, "-c", options.cwd, `${shell} -ic ${shellQuote(`${exports}${agent}${unsets}; exec ${shell} -i`)}`])
   }
   return { team, session: options.session, cwd: options.cwd, launch, agent, primerFile, commands }
@@ -943,7 +948,9 @@ new        Start a tmux session on a team, with an agent in it:
                         aliases work (default: $MIADI_TEAM_LAUNCH, else claude)
   --no-launch           a shell alone, no agent
   --env NAME=value      exported for the agent alone and unset after it exits;
-                        repeat it (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1)
+                        with --no-launch, exported in the shell, so an agent
+                        started there inherits it; repeat it
+                        (CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1, ANTHROPIC_MODEL=<id>)
   -a, --attach          attach once it starts (the default; it wins over an earlier -d)
   -d, --detached        do not attach: the session starts and you stay here
   --dry-run             print the commands, run nothing

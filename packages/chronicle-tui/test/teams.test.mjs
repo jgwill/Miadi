@@ -118,6 +118,15 @@ test("a seat can start on a model and with its own environment, the way the T2 s
   assert.equal(planNewSession(catalog, { team: "T2", session: "s", cwd: "/", launch: "miadia2", shell: "bash", remote: false, model: "claude-fable-5-2", agentEnv: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" } }).agent, "miadia2 -n s --model claude-fable-5-2")
 })
 
+test("a shell alone keeps what --env names, so an agent started there by hand inherits it (mctshcodemode)", () => {
+  const plan = planNewSession(catalog, { team: "T2", session: "t2-sh", cwd: "/w", launch: null, shell: "bash", agentEnv: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1", ANTHROPIC_MODEL: "claude-opus-5-5" } })
+  assert.equal(plan.agent, null)
+  assert.equal(plan.commands.length, 3)
+  assert.deepEqual(plan.commands[2].slice(0, 7), ["tmux", "respawn-pane", "-k", "-t", "=t2-sh:", "-c", "/w"])
+  assert.equal(plan.commands[2][7], "bash -c 'export CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1; export ANTHROPIC_MODEL=claude-opus-5-5; exec bash -i'")
+  assert.throws(() => planNewSession(catalog, { team: "T2", session: "s", cwd: "/", launch: null, agentEnv: { "A;B": "1" } }), /Not an environment name/)
+})
+
 test("an agent has started in a session when its binding line says so, after the session began", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "chronicle-tui-binding-"))
   const file = path.join(dir, "terminal_bindings.jsonl")
