@@ -13,15 +13,15 @@ Works with:
 
 - `@miadi/tide-contract`: the schema this client and the tide runtime share.
 - `@miadi/annotate-core`: marks an agent's reply before a review is sent back to its pane.
-- the `tide` CLI from the `ironsilk` Python package: the runtime this client talks to.
+- the `tide` CLI from the `miadi-tide` package (jgwill/miadi-orchestration-kit), which carries the `ironsilk` runtime this client talks to.
 
 ## Install
 
 ```bash
 npm install @miadi/tide
-sudo apt install miadi-tide  # on a Factory host: /usr/bin/tide and its daemon unit (ironsilk inside)
-pip install -U ironsilk      # elsewhere: provides the `tide` CLI (0.9.27+); never into a venv a daemon runs
-tide --help                  # verify
+sudo apt install miadi-tide  # /usr/bin/tide, its daemon and prune units (jgwill/miadi-orchestration-kit)
+tide service install --now   # enable them
+tide doctor --require-daemon # READY package=<ironsilk version>
 ```
 
 The package ships TypeScript source (`src/index.ts`), so compile it with your bundler. In
@@ -143,7 +143,7 @@ other pane. A block mark is always a comment. `looks_good` and `delete` need a q
 
 | variable | default | used for |
 |---|---|---|
-| `TIDE_BIN` | `which tide`, then `/home/jgi/anaconda3/bin/tide` (removed from gaia 2026-11-25) | the `tide` CLI; a service sets `/usr/bin/tide` |
+| `TIDE_BIN` | `/usr/bin/tide` (miadi-tide), then `which tide` | the `tide` CLI |
 | `TIDE_SOCKET` | `${MIADI_HOME:-~/.miadi/navigator}/daemon.sock` | the daemon socket |
 | `MIADI_HOME` | `~/.miadi/navigator` | socket and `config.yml` (controller posture) |
 | `TIDE_TMUX_BIN` | `tmux` on `PATH` | `sendKeys` |

@@ -14,7 +14,7 @@ Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable
 | CLI (execFile) | Socket unavailable / operator verbs | `client.ts` → `pExecFile(tideBin, args)` |
 | herdr CLI (execFile) | `multiplexer: "herdr"` on `sendKeys`/`peek`, or the `*Herdr` verb family | `herdr.ts` → `runHerdr(args)` — live-verified on herdr 0.7.4 |
 
-- `TIDE_BIN` env var → `which tide` → `LEGACY_TIDE_BIN` fallback (`/home/jgi/anaconda3/bin/tide`)
+- `TIDE_BIN` env var → `MIADI_TIDE_BIN` (`/usr/bin/tide`, the miadi-tide package's, the binary its daemon unit runs) → `which tide` (Termux's miadi-tide); a miss is `binary_missing` naming the package
 - `TIDE_HERDR_BIN` env var → `herdr` on PATH (herdr transport binary)
 - `TIDE_SOCKET` env var for socket path override
 - Socket default mirrors runtime state root: `${MIADI_HOME || ~/.miadi/navigator}/daemon.sock`
@@ -35,7 +35,7 @@ Verb surface (`getContext`, `peek`, `steerProposal`, `send`, etc.) is the stable
 
 ## Key Decisions
 
-- `LEGACY_TIDE_BIN` is a last-resort shim for Gaia's hardcoded path — set `TIDE_BIN` instead
+- `tide` comes from the `miadi-tide` package (jgwill/miadi-orchestration-kit, `packages/miadi/deb`), which also ships this package's `scripts/`: a host installs it, a service sets `TIDE_BIN=/usr/bin/tide`
 - `execFile` with argument arrays (no shell interpolation) — security requirement, never `exec(string)`
 
 ## Pitfalls
@@ -105,8 +105,7 @@ Convention and the list of packages still to migrate: jgwill/Miadi#685.
 ### App wiring and tests
 - The web app resolves `@miadi/tide` as source through a `tsconfig.json` path alias
   (`"@miadi/tide": ["./packages/tide/src/index.ts"]`, same as `@miadi/a2a-contracts`), not
-  through `node_modules`. It replaced the per-route `exec("/home/jgi/anaconda3/bin/tide …")`
-  calls. Switch to a built `dist/` when a build step is introduced.
+  through `node_modules`. Switch to a built `dist/` when a build step is introduced.
 - `cd packages/tide && npm test` compiles `src` + `test` to a temp dir and runs `node --test`.
   The suite proves socket selection and CLI fallback with a fake Unix-socket daemon and a fake
   `tide` binary, herdr with an injected runner (`test/herdr.test.ts`), and annotate delivery

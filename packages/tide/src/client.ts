@@ -12,8 +12,8 @@
 
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { existsSync } from "node:fs"
-import { readFile } from "node:fs/promises"
+import { constants as fsConstants, existsSync } from "node:fs"
+import { access, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { homedir } from "node:os"
 import { sanitizeSecrets } from "@miadi/tide-contract"
@@ -58,28 +58,41 @@ import type { SteerGateOverrides } from "./steer-gate"
 const pExecFile = promisify(execFile)
 
 /**
- * Legacy absolute path used by the original API routes on Gaia. Kept as the LAST
- * resort so this refactor preserves current behavior even where `tide` is not on
- * the Next.js server's PATH. Prefer `TIDE_BIN` or PATH resolution.
+ * The `tide` the miadi-tide package installs (jgwill/miadi-orchestration-kit, packages/miadi/deb):
+ * a wrapper over the venv the package builds, the same binary its daemon unit runs.
  */
-const LEGACY_TIDE_BIN = "/home/jgi/anaconda3/bin/tide"
+export const MIADI_TIDE_BIN = "/usr/bin/tide"
+
+/** How to get `tide` when no leg resolves it, for an error a person can act on. */
+export const MIADI_TIDE_INSTALL =
+  "Install the miadi-tide package (jgwill/miadi-orchestration-kit, packages/miadi/deb): " +
+  "sudo apt install miadi-tide, from apt.sanctuaireagentique.com. TIDE_BIN names another tide."
 
 let cachedBin: Promise<string> | null = null
 
-/** Resolve the `tide` binary: `TIDE_BIN` env → `which tide` → legacy path. Cached. */
+/**
+ * Resolve the `tide` binary: `TIDE_BIN` → the miadi-tide package's `/usr/bin/tide` → `which tide`
+ * (Termux's miadi-tide puts it on PATH under its prefix). Cached.
+ */
 export function resolveTideBin(): Promise<string> {
   if (cachedBin) return cachedBin
   cachedBin = (async () => {
     const fromEnv = process.env.TIDE_BIN?.trim()
     if (fromEnv) return fromEnv
     try {
+      await access(MIADI_TIDE_BIN, fsConstants.X_OK)
+      return MIADI_TIDE_BIN
+    } catch {
+      // Not this host's layout: the PATH says where its package put `tide`.
+    }
+    try {
       const { stdout } = await pExecFile("which", ["tide"], { timeout: 3000 })
       const found = stdout.trim().split("\n")[0]?.trim()
       if (found) return found
     } catch {
-      // `tide` not on PATH (or `which` unavailable) — fall through to legacy.
+      // No `tide` on PATH either: the error names the package.
     }
-    return LEGACY_TIDE_BIN
+    return MIADI_TIDE_BIN
   })()
   return cachedBin
 }
@@ -142,8 +155,8 @@ function classifyExecFailure(
 
   if (e.code === "ENOENT") {
     return new TideError(
-      `tide CLI not found at ${bin} — resolution is TIDE_BIN → \`which tide\` → the legacy path, ` +
-        `and every leg missed. This is our configuration, not the runtime.`,
+      `tide CLI not found at ${bin} — resolution is TIDE_BIN → ${MIADI_TIDE_BIN} → \`which tide\`, ` +
+        `and every leg missed. ${MIADI_TIDE_INSTALL}`,
       err,
       { ...base, kind: "binary_missing" },
     )
