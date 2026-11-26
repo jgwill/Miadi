@@ -93,6 +93,15 @@ When an episode video is named and described, the agent that prepares it runs ev
 - **Status**: `STATUS.md`
 - **Kin**: `episode-video-consent-checks.kin.md`
 
+### 🚪 [screenwalk-entry-door/](./screenwalk-entry-door/)
+**Screenwalk entry door** — ✅ built 2026-11-26, jgwill/Miadi#1102
+
+A registering agent or person carries a walk's record through register, relate and correct by one entry door: an entry for a registered walk is checked as a correction and lands as its next revision with its commit; the title stays the YouTube title and a creative title has its own field; an episode gathers what its walks relate to it, read from the records at read time.
+
+- **Master Spec**: `SPEC.md` → `03-amend-by-entry.spec.md`, `04-youtube-title-check.spec.md`, `05-episode-gathering.spec.md`
+- **Status**: `STATUS.md`
+- **Kin**: `screenwalk-entry-door.kin.md`
+
 ---
 
 ## Specifications that sat at the root
@@ -284,6 +293,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`plan-to-episode-pipeline/`](./plan-to-episode-pipeline/) | Plan-to-episode pipeline: episode registration |
 | [`podcast-dialogue/`](./podcast-dialogue/) | Podcast dialogue: several voices in one track, written from prompts in the ceremonial store (jgwill/Miadi#920) |
 | [`pr-reviewer-flow/`](./pr-reviewer-flow/) | PR reviewer flow |
+| [`screenwalk-entry-door/`](./screenwalk-entry-door/) | Screenwalk entry door: correct a registered walk through the door it was registered by, the YouTube title check, an episode's gathering of what its walks relate to it |
 | [`session-hooks-interpretation/`](./session-hooks-interpretation/) | `miadi-hooks-interpret` names each session's account, its relations to other sessions and its episodes, from any of its names; with a system, an ERD, a machine and a scenario (proposed, jgwill/Miadi#1085) |
 | [`shared-spark-hunting/`](./shared-spark-hunting/) | A game for two people and their agents: agents notice what in the two houses answers each other, a player offers it, the other recognizes it, the pair makes one thing from it. A system of four drawings (proposed, miadisabelle/mightyeagle#33; working name) |
 | [`spec-system-binding/`](./spec-system-binding/) | A topic's specification and its stateloom system of drawings are one model: the system names its spec, each drawing has a role, the prose cites drawn elements, a check reports where they differ (proposed, jgwill/llms-txt#48, jgwill/smcraft#35) |

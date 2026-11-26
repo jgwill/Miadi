@@ -30,6 +30,7 @@ import { EpisodeComments } from "./EpisodeComments"
 import { EpisodeMembers } from "./EpisodeMembers"
 import { Card } from "./Card"
 import { EpisodeScreenwalks } from "./EpisodeScreenwalks"
+import { EpisodeRelations } from "./EpisodeRelations"
 import { CoverBanner, ImagesCard, NotebooksCard } from "./EpisodeMedia"
 import type { EpisodeMediaView } from "../lib/episodeMedia"
 import { EpisodeLineage, type LineageCatalogEntry } from "./EpisodeLineage"
@@ -427,6 +428,10 @@ export function EpisodeRoomView({
           {/* The screenwalks this episode holds, newest first; nothing when it
               holds none. jgwill/Miadi#707. Stills are the frames kept as images. */}
           <EpisodeScreenwalks episode={room.name} stills={media?.images.filter((image) => image.role === "still")} />
+
+          {/* What those walks relate to this episode, read from their registrations as
+              they stand (the SharedSpark possibilities of Episode 257). jgwill/Miadi#1102. */}
+          <EpisodeRelations episode={room.name} />
 
           {/* The prototypes made from this episode: the published address for every
               reader, the editing address for people who may edit. jgwill/Miadi#769. */}

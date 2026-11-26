@@ -1,0 +1,10 @@
+U25 after check, Amend… enabled: true
+U25 after an edit undone, Amend… disabled: true
+U19 no JSON switch on a record: true
+U26 test checkbox still shown and ticked: true
+U27 no note problem listed: true
+U26 new id checks as a test record: true
+U28 button reads Register…: true
+U31 JSON form on a new id hides the note field: true
+U29 back in the fields, test checkbox shown and ticked: true
+U29 the check sends test: true: true | U30 no note sent: true

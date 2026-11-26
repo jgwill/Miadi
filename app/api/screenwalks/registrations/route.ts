@@ -1,10 +1,13 @@
 // The registry's entry door (Guillaume's brief of 2026-11-22 evening), for agents first:
 //   GET    /api/screenwalks/registrations?format=entry         what an entry holds, field by field, and the operations
-//   POST   /api/screenwalks/registrations                      create: one whole registration, validated before any write
+//   POST   /api/screenwalks/registrations                      create: one whole registration, validated before any write;
+//                                                              for a walk already registered, the same entry amends it
+//                                                              (dry_run first; then expected_revision and a note)
 //   PATCH  /api/screenwalks/registrations/<id>                 amend: replace parts, with expected_revision and a note
 //   DELETE /api/screenwalks/registrations/<id>                 remove a test record (expected_revision, confirm)
 //   GET    /api/screenwalks/registrations/<id>?format=brief    the read door: verify what was written
 // Token: Authorization: Bearer <token> or x-miadi-token; its person holds screenwalk_steward (or the writer token).
+// An amendment is also the registrant's: the person whose wheel id the registration recorded.
 //
 // GET  /api/screenwalks/registrations[?status=<status>][&name=<words>][&coverage=thin|partial|complete]
 //                                                          the screenwalk registrations this person may see; `name`
@@ -20,10 +23,12 @@
 import path from "node:path"
 import { noStore } from "@/app/explorer/lib/access"
 import { chronicleRoot } from "@/app/chronicle/lib/getManifest"
-import { identityOf } from "@/lib/identity"
+import { identityOf, type Identity } from "@/lib/identity"
 import {
   actorOf,
+  amendRefusal,
   findRegistration,
+  identityGate,
   globalRights,
   landRegistration,
   listRegistrations,
@@ -33,10 +38,25 @@ import {
   resolveEpisodeFolder,
   rightsFor,
   saveRegistration,
-  stewardGate,
   syncScreenwalkRecord,
+  type FoundRegistration,
 } from "@/lib/screenwalk-registry"
-import { COVERAGE_LEVELS, createFromEntry, entryDescription, entryProblems, isRegistrationStatus, nameMatches, registrationBrief } from "@/packages/episodic-memory-schema/src/screenwalk-registration"
+import {
+  COVERAGE_LEVELS,
+  RegistrationError,
+  amendRegistration,
+  amendmentChanges,
+  amendmentFromEntry,
+  createFromEntry,
+  entryDescription,
+  entryProblems,
+  isRegistrationStatus,
+  nameMatches,
+  proposalNotes,
+  registrationBrief,
+  type EntryProblem,
+  type NamesProposal,
+} from "@/packages/episodic-memory-schema/src/screenwalk-registration"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -69,37 +89,36 @@ export async function GET(request: Request) {
 /**
  * The entry door's create operation (Guillaume's brief of 2026-11-22 evening): one whole registration as data, in
  * one call. Validated field by field before anything is written and refused whole with each failing field's path;
- * an id already registered is refused, naming the record that holds it; `dry_run: true` writes nothing and answers
- * with the record and the brief it would have. Guarded by `screenwalk_steward`, by token.
+ * `dry_run: true` writes nothing and answers with the record and the brief it would have. Guarded by
+ * `screenwalk_steward`, by token.
+ *
+ * The same entry for a walk already registered is an amendment (Guillaume's brief of 2026-11-26): the check says so,
+ * names the parts that differ from the record and the revision it would write, and writes nothing. The write names
+ * the revision checked (`expected_revision`) and says why (`note`); without `expected_revision` a registered id is
+ * refused as a duplicate, as before. The person who registered the walk, or a steward, amends it. Every answer says
+ * which it is doing: `mode: "create"` or `mode: "amend"`.
  */
 export async function POST(request: Request) {
-  const gate = await stewardGate(request)
+  const gate = await identityGate(request)
   if (gate.response) return gate.response
-  const { identity } = gate
+  const { identity, global } = gate
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!body || typeof body !== "object" || Array.isArray(body)) return noStore({ error: "invalid", message: "The body is one JSON object: the registration's entry.", problems: [{ path: "(the body)", problem: "must be a JSON object" }] }, 400)
   const dryRun = body.dry_run === true || new URL(request.url).searchParams.get("dry_run") === "1"
   const id = typeof body.screenwalk === "string" ? body.screenwalk.trim().toLowerCase().replace(/^miadi-screenwalk:(\/\/)?/, "").replace(/^screenwalk-/, "") : ""
   const elsewhere = id ? findRegistration(id) : null
-  if (elsewhere) {
-    const where = registrationAddresses(request, elsewhere.record.screenwalk)
-    return noStore(
-      {
-        error: "duplicate",
-        message: `Screenwalk ${id} is already registered: ${elsewhere.record.reference}, revision ${elsewhere.record.revision}, in ${elsewhere.episodeFolder}. Nothing written. Amend it with PATCH ${where.record_url}.`,
-        existing: { reference: elsewhere.record.reference, revision: elsewhere.record.revision, episode: elsewhere.episodeFolder, ...where },
-      },
-      409,
-    )
+  if (elsewhere) return amendThroughTheDoor(request, { identity, global, body, found: elsewhere, dryRun })
+  if (!global.steward) {
+    return noStore({ error: "forbidden", mode: "create", missing: "screenwalk_steward", needs: { permission: "screenwalk_steward", label: "Steward screenwalk registrations" }, message: `${identity.person.name} does not hold screenwalk_steward (Steward screenwalk registrations). An admin gives it on /admin.` }, 403)
   }
   const episode = typeof body.episode === "string" ? resolveEpisodeFolder(body.episode) : null
   const entry = { ...body, screenwalk: id || body.screenwalk }
   const problems = entryProblems(entry)
   if (typeof body.episode === "string" && !episode) problems.push({ path: "episode", problem: `"${body.episode}" names no episode: give miadi-chronicle://<n>, its number, or its folder` })
   if (problems.length) {
-    return noStore({ error: "invalid", message: `The entry is refused: ${problems.length} field${problems.length === 1 ? "" : "s"} refused, nothing written.`, problems }, 400)
+    return noStore({ error: "invalid", mode: "create", message: `The entry is refused: ${problems.length} field${problems.length === 1 ? "" : "s"} refused, nothing written.`, problems }, 400)
   }
-  if (!episode) return noStore({ error: "invalid", message: "The entry is refused: 1 field refused, nothing written.", problems: [{ path: "episode", problem: "is required: miadi-chronicle://<n>, its number, or its folder" }] }, 400)
+  if (!episode) return noStore({ error: "invalid", mode: "create", message: "The entry is refused: 1 field refused, nothing written.", problems: [{ path: "episode", problem: "is required: miadi-chronicle://<n>, its number, or its folder" }] }, 400)
   try {
     const by = actorOf(identity, body.agent)
     const record = createFromEntry({
@@ -110,14 +129,82 @@ export async function POST(request: Request) {
       ...(body.proposed_by && typeof body.proposed_by === "object" ? { proposedBy: actorOf(identity, body.proposed_by) } : {}),
     })
     const where = registrationAddresses(request, record.screenwalk)
-    if (dryRun) return noStore({ dry_run: true, written: false, id: record.screenwalk, reference: record.reference, episode, ...where, registration: record, brief: registrationBrief(record) })
+    const notes = proposalNotes(record.rounds[0]?.proposal ?? {})
+    if (dryRun) return noStore({ dry_run: true, written: false, mode: "create", id: record.screenwalk, reference: record.reference, episode, notes, ...where, registration: record, brief: registrationBrief(record) })
     const episodeDir = path.join(chronicleRoot(), episode)
     const file = saveRegistration(episodeDir, record, null)
     // A test record keeps no screenwalk record in the episode: its removal leaves the episode as it was.
     const synced = record.test ? null : syncScreenwalkRecord({ episodeDir, episodeFolder: episode }, record)
     const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${record.screenwalk}: registered through the entry door by ${by.name}${record.test ? " (a test record)" : ""}`)
-    return noStore({ created: true, id: record.screenwalk, reference: record.reference, revision: record.revision, status: record.status, episode, ...where, landing, registration: record }, 201)
+    return noStore({ created: true, mode: "create", id: record.screenwalk, reference: record.reference, revision: record.revision, status: record.status, episode, notes, ...where, landing, registration: record }, 201)
   } catch (error) {
+    return registrationErrorResponse(error)
+  }
+}
+
+/**
+ * The entry door's amend route: the entry of a walk already registered, read as an amendment of its record. The check
+ * (`dry_run`) answers which parts differ and the revision it would write; the write lands that revision and its commit.
+ */
+async function amendThroughTheDoor(
+  request: Request,
+  input: { identity: Identity; global: Awaited<ReturnType<typeof globalRights>>; body: Record<string, unknown>; found: FoundRegistration; dryRun: boolean },
+) {
+  const { identity, global, body, found, dryRun } = input
+  const record = found.record
+  const where = registrationAddresses(request, record.screenwalk)
+  const existing = { reference: record.reference, revision: record.revision, episode: found.episodeFolder, registered_by: record.registered.by.name, ...where }
+  const refusal = amendRefusal(identity, global, record)
+  if (refusal) {
+    const answer = (await refusal.json()) as Record<string, unknown>
+    return noStore({ ...answer, mode: "amend", existing }, 403)
+  }
+  const expectedGiven = body.expected_revision !== undefined && body.expected_revision !== null && body.expected_revision !== ""
+  const expected = Number(body.expected_revision)
+  if (!dryRun && !expectedGiven) {
+    return noStore(
+      {
+        error: "duplicate",
+        mode: "amend",
+        message: `Screenwalk ${record.screenwalk} is already registered: ${record.reference}, revision ${record.revision}, in ${found.episodeFolder}. Nothing written. To amend it, check this entry (dry_run: true), then send it again with expected_revision: ${record.revision} and a note saying why.`,
+        existing,
+      },
+      409,
+    )
+  }
+  if (expectedGiven && (!Number.isInteger(expected) || expected !== record.revision)) {
+    return noStore({ error: "conflict", mode: "amend", message: `The registration changed since it was read: revision ${record.revision}, not ${String(body.expected_revision)}. Check the entry again.`, existing }, 409)
+  }
+  const at = new Date().toISOString()
+  const by = actorOf(identity, body.agent)
+  const plan = amendmentFromEntry(record, body, { by: by.name, at })
+  const problems: EntryProblem[] = [...plan.problems]
+  if (typeof body.episode === "string" && body.episode.trim()) {
+    const named = resolveEpisodeFolder(body.episode)
+    if (named !== found.episodeFolder) problems.push({ path: "episode", problem: `the walk is kept by ${found.episodeFolder}; an amendment does not move it` })
+  }
+  const parts = Object.keys(plan.parts)
+  if (!parts.length && !plan.problems.length) problems.push({ path: "(the entry)", problem: `reads the same as revision ${record.revision} in every part it gives${plan.unchanged.length ? ` (${plan.unchanged.join(", ")})` : ""}: there is nothing to amend` })
+  const note = typeof body.note === "string" ? body.note : ""
+  const summary = { mode: "amend", id: record.screenwalk, reference: record.reference, episode: found.episodeFolder, revision_from: record.revision, parts, unchanged: plan.unchanged, ignored: plan.ignored, existing }
+  if (problems.length) {
+    return noStore({ error: "invalid", ...summary, message: `An amendment of ${record.reference} (revision ${record.revision}) is refused: ${problems.length} field${problems.length === 1 ? "" : "s"} refused, nothing written.`, problems }, 400)
+  }
+  try {
+    const next = amendRegistration(record, { parts: plan.parts, note, by: by.name, at, expectedRevision: record.revision })
+    const round = next.rounds.find((r) => r.state === "open") ?? next.rounds[next.rounds.length - 1]
+    const notes = proposalNotes((round?.proposal ?? {}) as NamesProposal)
+    const changes = amendmentChanges(record, next, parts)
+    if (dryRun) return noStore({ dry_run: true, written: false, ...summary, revision: next.revision, changes, notes, ...where, registration: next, brief: registrationBrief(next) })
+    const file = saveRegistration(found.episodeDir, next, record.revision)
+    const synced = next.test ? null : syncScreenwalkRecord(found, next)
+    const landing = await landRegistration([file, ...(synced ? [synced] : [])], `screenwalk ${next.screenwalk}: amended through the entry door by ${by.name}, revision ${next.revision} (${parts.join(", ")})`)
+    return noStore({ amended: true, ...summary, revision: next.revision, status: next.status, changes, notes, ...where, landing, registration: next })
+  } catch (error) {
+    if (error instanceof RegistrationError) {
+      const status = error.code === "conflict" || error.code === "not_open" ? 409 : 400
+      return noStore({ error: error.code, ...summary, message: error.message, ...(error.problems ? { problems: error.problems } : {}) }, status)
+    }
     return registrationErrorResponse(error)
   }
 }
@@ -128,19 +215,27 @@ function entryDoor(request: Request) {
   return {
     door: "the screenwalk registry's entry door",
     operations: {
-      create: { method: "POST", url: base, body: "the entry (fields.entry); dry_run: true checks and previews without writing", answers: "201 { created, id, reference, revision, status, episode, page_url, brief_url, record_url, landing, registration }" },
-      amend: { method: "PATCH", url: `${base}/<id>`, body: `{ expected_revision, note, …the parts to replace, each whole: ${entryDescription().amend_parts.join(", ")} }`, answers: "200 { amended, revision, brief_url, landing, registration }" },
+      create: { method: "POST", url: base, body: "the entry (fields.entry); dry_run: true checks and previews without writing", answers: "201 { created, mode: create, id, reference, revision, status, episode, notes, page_url, brief_url, record_url, landing, registration }" },
+      amend_by_entry: {
+        method: "POST",
+        url: base,
+        body: "the entry of a walk already registered, whole or in part, with note (why). dry_run: true first: it answers mode: amend, the parts that differ, revision_from and revision. Then the same entry with expected_revision: revision_from writes it.",
+        answers: "200 { amended, mode: amend, revision, parts, unchanged, ignored, notes, landing, registration }; without expected_revision, 409 duplicate as before",
+        who: "the person who registered the walk, or a holder of screenwalk_steward",
+      },
+      amend: { method: "PATCH", url: `${base}/<id>`, body: `{ expected_revision, note, …the parts to replace, each whole: ${entryDescription().amend_parts.join(", ")} }`, answers: "200 { amended, revision, brief_url, landing, registration }", who: "the person who registered the walk, or a holder of screenwalk_steward" },
       remove: { method: "DELETE", url: `${base}/<id>?expected_revision=<n>&confirm=miadi-screenwalk:<id>`, body: "none", answers: "200 { removed, reference, landing }; a test record only" },
       verify: { method: "GET", url: `${base}/<id>?format=brief`, answers: "the brief a model reads (text/markdown)" },
     },
-    token: "Authorization: Bearer <token>, or the x-miadi-token header. Its person must hold screenwalk_steward (Steward screenwalk registrations), held by admins and given on /admin; the factory's writer token holds it too. A token is made at /me.",
+    token: "Authorization: Bearer <token>, or the x-miadi-token header. Creating takes a person holding screenwalk_steward (Steward screenwalk registrations), held by admins and given on /admin; the factory's writer token holds it too. Amending takes the person who registered the walk, or screenwalk_steward. A token is made at /me.",
     refusals: {
       "401 no_token": "no token was sent",
       "401 invalid_token": "the token is unknown, revoked, or its person left the wheel",
-      "403 forbidden": "the token's person does not hold screenwalk_steward (missing names it)",
+      "403 forbidden": "the token's person does not hold screenwalk_steward (missing names it); for an amendment, nor registered the walk",
       "400 invalid": "the entry is refused whole; problems lists every failing field by its path",
-      "409 duplicate": "the id is already registered; existing names the record",
+      "409 duplicate": "the id is already registered and no expected_revision was sent; existing names the record, and the check (dry_run) prepares the amendment",
       "409 conflict": "an amendment named a revision that is no longer the record's",
+      "400 invalid (mode: amend)": "an amendment is refused whole: problems lists every failing field; an entry that differs in nothing is refused too",
     },
     ...entryDescription(),
   }

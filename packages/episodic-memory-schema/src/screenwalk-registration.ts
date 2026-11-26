@@ -105,8 +105,14 @@ export interface RegistrationActor {
 /** The names a round proposes. Each part is optional: a round may propose only the description. */
 export interface NamesProposal {
   safe_title?: string
+  /** What a viewer reads on YouTube: 100 characters at most. */
   title?: string
   description?: string
+  /**
+   * The creative title as written, any length, when it is not the YouTube title (Guillaume's brief and the factory's
+   * feedback of 2026-11-26). Kept with the names; not one of the three a person decides on.
+   */
+  creative_title?: string
 }
 
 export const NAME_FIELDS = ["safe_title", "title", "description"] as const
@@ -632,14 +638,30 @@ export function safeTitleProblems(value: string, screenwalk?: string): string[] 
   return []
 }
 
-/** Problems with a proposal, in words: empty when it can be reviewed. */
+/** YouTube's limit on a video's title. The field that becomes the YouTube title is the safe title. */
+export const YOUTUBE_TITLE_MAX = 100
+
+/**
+ * Problems with a proposal, in words: empty when it can be reviewed. The title is what a viewer reads on YouTube, so it
+ * is 100 characters at most. A longer creative title goes in `creative_title`, kept as written; `proposalNotes` says
+ * so as information (the factory's feedback of 2026-11-26).
+ */
 export function proposalProblems(proposal: NamesProposal, screenwalk?: string): string[] {
   const problems: string[] = []
   if (!NAME_FIELDS.some((f) => text(proposal[f]))) problems.push("A proposal names at least one of: safe title, title, description.")
   if (proposal.safe_title) problems.push(...safeTitleProblems(proposal.safe_title, screenwalk))
-  if (proposal.title && proposal.title.length > 100) problems.push(`A YouTube title is 100 characters at most; this one has ${proposal.title.length}.`)
+  if (proposal.title && proposal.title.length > YOUTUBE_TITLE_MAX) problems.push(`A YouTube title is ${YOUTUBE_TITLE_MAX} characters at most; this one has ${proposal.title.length}. A longer creative title goes in creative_title, kept as written.`)
   if (proposal.description && proposal.description.length > 5000) problems.push(`A YouTube description is 5000 characters at most; this one has ${proposal.description.length}.`)
   return problems
+}
+
+/** What a check says about a proposal without refusing it: a creative title longer than a YouTube title, kept as written. */
+export function proposalNotes(proposal: NamesProposal): string[] {
+  const notes: string[] = []
+  if (proposal.creative_title && proposal.creative_title.length > YOUTUBE_TITLE_MAX) {
+    notes.push(`The creative title has ${proposal.creative_title.length} characters, more than a YouTube title's ${YOUTUBE_TITLE_MAX}. It is kept as written in creative_title; YouTube reads the title${proposal.title ? ` (${proposal.title.length} characters)` : ""}.`)
+  }
+  return notes
 }
 
 function toNames(raw: unknown): NamesProposal {
@@ -649,6 +671,8 @@ function toNames(raw: unknown): NamesProposal {
     const v = text(r[f], f === "description" ? 5000 : 300)
     if (v) out[f] = v
   }
+  const creative = text(r.creative_title, 2000)
+  if (creative) out.creative_title = creative
   return out
 }
 
@@ -2001,6 +2025,7 @@ export function registrationBrief(record: ScreenwalkRegistration, options: { pur
   if (record.coverage) lines.push(`- Questioning: ${COVERAGE_LABEL[record.coverage.level]}${record.coverage.note ? `. ${record.coverage.note}` : ""}`)
   if (current.safe_title) lines.push(`- Safe title: ${current.safe_title}`)
   if (current.title) lines.push(`- Title: ${current.title}`)
+  if (current.creative_title) lines.push(`- Creative title: ${current.creative_title}`)
   lines.push(`- Transcript: ${k.transcript.state}${k.transcript.source ? ` (${k.transcript.source})` : ""}${k.transcript.file ? `, in ${k.transcript.file}` : ""}. Items marked unverified come from a model that watched the video; check them against a transcript before quoting.`)
   const notices = standingNotices(record)
   const asked = record.resupply.filter((q) => !q.supplied)
@@ -2160,7 +2185,7 @@ export const ENTRY_SPEC: Record<string, Record<string, EntryField>> = {
     uploaded_description: { type: "text-or-null", note: "the description at upload; null when it had none" },
     captions: E(["none", "automatic", "provided"]),
   },
-  proposal: { safe_title: S("screenwalk-<stamp>-<Words>"), title: S("100 characters at most"), description: S("5000 characters at most") },
+  proposal: { safe_title: S("screenwalk-<stamp>-<Words>: the file-safe name"), title: S("what a viewer reads on YouTube: 100 characters at most"), creative_title: S("the creative title as written, any length, when it is not the YouTube title; longer than 100 characters it is noted, not refused"), description: S("5000 characters at most") },
   stages: Object.fromEntries(BLUE_STEPS.map((b) => [b.key, O("stage", false, b.label)])),
   stage: { state: E(STAGE_STATES, true), note: S(), refs: A("string") },
   knowledge: {
@@ -2667,6 +2692,212 @@ export function removalProblems(record: ScreenwalkRegistration, input: { expecte
   if (input.confirm !== record.reference) out.push({ path: "confirm", problem: `must be the record's reference, ${record.reference}` })
   if (record.testimonies.length) out.push({ path: "testimonies", problem: "a person's recording is kept with it; it is not removed through the door" })
   return out
+}
+
+// ── amending through the entry door: the same pasted entry, for a walk already registered ─────────────────────────
+
+/** Keys of an entry sent to the door that are not parts of the record: which walk, where it is kept, and the amendment's own fields. */
+export const AMEND_ENTRY_CONTROL = ["screenwalk", "episode", "expected_revision", "note", "agent", "dry_run"] as const
+/** Keys of an entry that only a new registration takes: an amendment leaves what they set as it stands. */
+export const CREATE_ONLY_KEYS = ["submit", "proposed_by"] as const
+
+/**
+ * The record as an entry the door takes: what a registering agent would send to write it again, with what a person did
+ * on it kept (verified items, routes, holds, settled names). Pasted back unchanged, it amends nothing.
+ */
+export function entryOf(record: ScreenwalkRegistration): Record<string, unknown> {
+  const round = openRound(record) ?? record.rounds[record.rounds.length - 1]
+  const { transcript: _transcript, ...knowledge } = record.knowledge
+  const stages = Object.fromEntries(record.stages.map(({ key, state, note, refs }) => [key, { state, ...(note ? { note } : {}), ...(refs?.length ? { refs } : {}) }]))
+  return {
+    screenwalk: record.screenwalk,
+    episode: record.episode,
+    video: record.video,
+    proposal: round?.proposal ?? {},
+    ...(round?.basis ? { basis: round.basis } : {}),
+    stages,
+    knowledge,
+    purposes: record.purposes,
+    notices: record.notices,
+    relations: record.relations,
+    names: record.names,
+    topics: record.topics,
+    ...(record.coverage ? { coverage: record.coverage } : {}),
+    resupply: record.resupply,
+    editing: record.editing,
+    ...(record.test ? { test: true } : {}),
+  }
+}
+
+/** What an entry for a registered walk amends: the parts that differ from the record, and what it leaves as it stands. */
+export interface EntryAmendment {
+  /** The parts that read differently from the record, ready for `amendRegistration`. */
+  parts: Record<string, unknown>
+  /** The parts the entry gave that read the same as the record. */
+  unchanged: string[]
+  /** Keys only a new registration takes (`submit`, `proposed_by`): left as they stand. */
+  ignored: string[]
+  problems: EntryProblem[]
+}
+
+const STAMPED_PARTS = ["purposes", "notices", "relations", "names", "topics", "resupply"] as const
+
+/** One item of a part as the record would read it, or null when it does not read. */
+function readItem(record: ScreenwalkRegistration, part: (typeof STAMPED_PARTS)[number], item: unknown): unknown {
+  const read = toScreenwalkRegistration({ ...record, [part]: [item] })
+  return read ? (read[part] as unknown[])[0] ?? null : null
+}
+
+/**
+ * An item given without `by` or `at` that reads exactly as the record's item of the same id keeps that item's own
+ * `by` and `at`: an unchanged relation stays recorded by whoever recorded it. A changed item is stamped by the amender.
+ */
+function carryStamps(record: ScreenwalkRegistration, part: string, value: unknown): unknown {
+  if (part === "coverage") {
+    const c = obj(value)
+    const before = record.coverage
+    if (!c || !before || (c.by !== undefined && c.at !== undefined)) return value
+    const candidate = { ...c, by: c.by ?? before.by, at: c.at ?? before.at }
+    const read = toScreenwalkRegistration({ ...record, coverage: candidate })?.coverage
+    return read && same(read, before) ? candidate : value
+  }
+  if (part === "knowledge") {
+    const k = obj(value)
+    const given = k && Array.isArray(k.segmentations) ? k.segmentations : null
+    if (!k || !given) return value
+    const existing = record.knowledge.segmentations ?? []
+    const segmentations = given.map((item) => {
+      const o = obj(item)
+      if (!o || typeof o.id !== "string" || (o.by !== undefined && o.at !== undefined)) return item
+      const before = existing.find((x) => x.id === o.id)
+      if (!before) return item
+      const candidate = { ...o, by: o.by ?? before.by, at: o.at ?? before.at }
+      const read = toScreenwalkRegistration({ ...record, knowledge: { ...record.knowledge, segmentations: [candidate] } })?.knowledge.segmentations?.[0]
+      return read && same(read, before) ? candidate : item
+    })
+    return { ...k, segmentations }
+  }
+  const stamped = STAMPED_PARTS.find((p) => p === part)
+  if (!stamped || !Array.isArray(value)) return value
+  const existing = record[stamped] as unknown as { id: string; by?: string; at?: string }[]
+  return value.map((item) => {
+    const o = obj(item)
+    if (!o || typeof o.id !== "string" || (o.by !== undefined && o.at !== undefined)) return item
+    const before = existing.find((x) => x.id === o.id)
+    if (!before) return item
+    const candidate = { ...o, by: o.by ?? before.by, at: o.at ?? before.at }
+    const read = readItem(record, stamped, candidate)
+    return read && same(read, before) ? candidate : item
+  })
+}
+
+/** The record's value for a part, the way an amendment changes it. */
+function partOf(record: ScreenwalkRegistration, part: string): unknown {
+  return part === "test" ? record.test === true : (record as unknown as Record<string, unknown>)[part]
+}
+
+/**
+ * Read an entry sent for a walk already registered (Guillaume's brief of 2026-11-26): the same entry a registration
+ * takes, whole or in part. Each part it gives is compared with the record as the record reads it; only the parts that
+ * differ are amended, each whole. Parts it does not give are left as they stand. Refuses an entry naming another walk.
+ */
+export function amendmentFromEntry(record: ScreenwalkRegistration, raw: unknown, input: { by: string; at: string }): EntryAmendment {
+  const out: EntryAmendment = { parts: {}, unchanged: [], ignored: [], problems: [] }
+  const entry = obj(raw)
+  if (!entry) {
+    out.problems.push({ path: "(the body)", problem: "must be a JSON object: the walk's entry" })
+    return out
+  }
+  if (typeof entry.screenwalk === "string") {
+    const id = entry.screenwalk.trim().toLowerCase().replace(/^miadi-screenwalk:(\/\/)?/, "").replace(/^screenwalk-/, "")
+    if (id !== record.screenwalk) out.problems.push({ path: "screenwalk", problem: `names ${id}; this amendment is of ${record.screenwalk}` })
+  }
+  const round = openRound(record) ?? record.rounds[record.rounds.length - 1]
+  for (const [key, value] of Object.entries(entry)) {
+    if ((AMEND_ENTRY_CONTROL as readonly string[]).includes(key)) continue
+    if ((CREATE_ONLY_KEYS as readonly string[]).includes(key)) {
+      out.ignored.push(key)
+      continue
+    }
+    if (!(AMEND_PARTS as readonly string[]).includes(key)) {
+      out.problems.push({ path: key, problem: `is not a field of an entry; the parts an amendment replaces are: ${AMEND_PARTS.join(", ")}` })
+      continue
+    }
+    if (key === "test" && value === true && !record.test) {
+      out.problems.push({ path: "test", problem: "a registered walk does not become a test record through a correction: a test record leaves its episode's card and is removable" })
+      continue
+    }
+    if (key === "proposal") {
+      if (same(toNames(value), round?.proposal ?? {})) out.unchanged.push(key)
+      else out.parts.proposal = value
+      continue
+    }
+    if (key === "basis") {
+      if ((typeof value === "string" ? text(value, 4000) : undefined) === round?.basis) out.unchanged.push(key)
+      else out.parts.basis = value
+      continue
+    }
+    const given = carryStamps(record, key, value)
+    let differs = true
+    try {
+      const alone = amendRegistration(record, { parts: { [key]: given }, note: "(compared, not written)", by: input.by, at: input.at, expectedRevision: record.revision })
+      differs = !same(partOf(alone, key), partOf(record, key))
+    } catch {
+      // A part that does not pass alone is amended, so the whole amendment reports its problems in full.
+    }
+    if (differs) out.parts[key] = given
+    else out.unchanged.push(key)
+  }
+  return out
+}
+
+/** What a correction changes inside one part: the items it adds, removes or changes, by id, or the fields it changes. */
+export interface PartChange {
+  part: string
+  added: string[]
+  removed: string[]
+  changed: string[]
+  /** How each item reads on the record page, by id: "continues the shoot of miadi-screenwalk:2611260729-002". */
+  labels?: Record<string, string>
+}
+
+/** One item of a part as a person reads it on the record page. */
+function itemWords(part: string, item: Record<string, unknown>): string {
+  if (part === "relations") return `${RELATION_WORDS[item.kind as RelationKind]?.out ?? String(item.kind)} ${String(item.target)}${item.label ? ` (${String(item.label)})` : ""}`
+  if (part === "names") return `"${String(item.heard)}"${item.likely ? `, likely ${String(item.likely)}` : ""}`
+  if (part === "notices") return `${String(item.kind)}: ${String(item.text)}`
+  if (part === "resupply") return String(item.ask)
+  return String(item.label ?? item.id)
+}
+
+/** What an amendment changes, part by part, read from the record before and after: what a person sees before confirming. */
+export function amendmentChanges(before: ScreenwalkRegistration, after: ScreenwalkRegistration, parts: string[]): PartChange[] {
+  const byId = (part: string, a: { id: string }[], b: { id: string }[]) => {
+    const added = b.filter((y) => !a.some((x) => x.id === y.id))
+    const removed = a.filter((x) => !b.some((y) => y.id === x.id))
+    const changed = b.filter((y) => a.some((x) => x.id === y.id && !same(x, y)))
+    const labels = Object.fromEntries([...added, ...removed, ...changed].map((x) => [x.id, itemWords(part, x as unknown as Record<string, unknown>)]))
+    return { added: added.map((x) => x.id), removed: removed.map((x) => x.id), changed: changed.map((x) => x.id), labels }
+  }
+  const fields = (a: unknown, b: unknown) => {
+    const x = obj(a) ?? {}
+    const y = obj(b) ?? {}
+    return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => !same(x[k], y[k]))
+  }
+  return parts.map((part) => {
+    if ((STAMPED_PARTS as readonly string[]).includes(part)) return { part, ...byId(part, partOf(before, part) as { id: string }[], partOf(after, part) as { id: string }[]) }
+    if (part === "proposal" || part === "basis") {
+      const a = openRound(before) ?? before.rounds[before.rounds.length - 1]
+      const b = openRound(after) ?? after.rounds[after.rounds.length - 1]
+      return { part, added: [], removed: [], changed: part === "basis" ? ["basis"] : fields(a?.proposal, b?.proposal) }
+    }
+    if (part === "test") return { part, added: [], removed: [], changed: ["test"] }
+    if (part === "stages") {
+      const changed = after.stages.filter((s) => !same(s, before.stages.find((b) => b.key === s.key))).map((s) => s.key)
+      return { part, added: [], removed: [], changed, labels: Object.fromEntries(changed.map((k) => [k, `the ${k} step`])) }
+    }
+    return { part, added: [], removed: [], changed: fields(partOf(before, part), partOf(after, part)) }
+  })
 }
 
 /** The door's own description, from the spec it checks: every field, required or not, its type and allowed values. */

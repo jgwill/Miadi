@@ -175,6 +175,8 @@ export {
   isTimeRange,
   safeTitleProblems,
   proposalProblems,
+  proposalNotes,
+  YOUTUBE_TITLE_MAX,
   registrationStatus,
   toScreenwalkRegistration,
   registerScreenwalk,
@@ -245,6 +247,11 @@ export {
   entryProblems,
   createFromEntry,
   amendRegistration,
+  amendmentFromEntry,
+  amendmentChanges,
+  entryOf,
+  AMEND_ENTRY_CONTROL,
+  CREATE_ONLY_KEYS,
   removalProblems,
   entryDescription,
 } from "./screenwalk-registration.js"
@@ -310,6 +317,8 @@ export type {
   AmendInput,
   CreateEntryInput,
   RegistrationAmendment,
+  EntryAmendment,
+  PartChange,
 } from "./screenwalk-registration.js"
 
 /**
