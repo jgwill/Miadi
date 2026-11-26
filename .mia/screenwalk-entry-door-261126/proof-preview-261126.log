@@ -1,0 +1,23 @@
+PASS the door describes amend_by_entry
+PASS check without a note: refused, mode amend, note named  [{"path":"note","problem":"is required: say why the record is amended"}]
+PASS check names the relation removed in the record page's words  [{"part":"relations","added":[],"removed":["continued-by-002"],"changed":[],"labels":{"continued-by-002":"continues the shoot of miadi-screenwalk:2611260729-002 (continued by 2611260729-002 (part two))"}}]
+PASS check: mode amend, relations only, 1 -> 2, nothing written  {"s":200,"parts":["relations"],"from":1,"to":2}
+PASS after the check the record is still revision 1
+PASS write without expected_revision: 409 duplicate, mode amend  Screenwalk 2611260648 is already registered: miadi-screenwalk:2611260648, revision 1, in 2026-11-14-episode-257-shared-spark-the-album-of-two-creators-who-share-sparks. Nothing written. To amend it, check this entry (dry_run: true), then send it again with expected_revision: 1 and a note saying why.
+PASS write naming another revision: 409 conflict  The registration changed since it was read: revision 1, not 2. Check the entry again.
+PASS write: amended, revision 2, landing shown  {"s":200,"rev":2,"landing":{"state":"written","observed":"MIADI_SCREENWALK_LANDING=off: written, not committed"}}
+PASS 2611260648 re-read: revision 2, continued-by-002 gone, 3 SharedSpark kept
+PASS 2611260648 re-read: the kept relations keep Guillaume's stamps
+PASS 2611260648 re-read: the amendment is logged
+PASS 2611260729-002 re-read: continues-001 kept, revision 1
+PASS brief reads back
+PASS the same entry again: nothing to amend  [{"path":"(the entry)","problem":"reads the same as revision 2 in every part it gives (relations): there is nothing to amend"}]
+PASS a correction does not make a kept walk a test record
+PASS an amendment does not move the walk
+PASS create check: a 114-character creative_title passes with a note  ["The creative title has 114 characters, more than a YouTube title's 100. It is kept as written in creative_title; YouTube reads the title (57 characters)."]
+PASS create check: a 114-character title is refused as the YouTube title  [{"path":"proposal","problem":"A YouTube title is 100 characters at most; this one has 114. A longer creative title goes in creative_title, kept as written."}]
+PASS a visitor is answered the episode and no relation
+PASS the episode named 0257 is the same episode  count 15
+PASS Episode 257 gathers ten SharedSpark possibilities  total 15
+PASS each possibility carries its walk and a timeframe or a note  2611260648:8:26-15:00 2611260648:24:00-33:00 2611260648:43:00-52:37 2611260729-002:1:05-3:10 2611260729-002:16:15-20:30 2611260729-002:24:30-31:00 2611260729-002: 2611260827:8:45-9:11 2611260827:6:34-8:06 2611260827:14:47-15:25
+22 of 22 pass

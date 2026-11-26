@@ -41,7 +41,9 @@ import { noStore, refusedAsNotThePage } from "@/app/explorer/lib/access"
 import { identityOf } from "@/lib/identity"
 import {
   actorOf,
+  amendRefusal,
   findRegistration,
+  identityGate,
   landRegistration,
   registrationErrorResponse,
   registrationSummary,
@@ -370,12 +372,15 @@ const AMEND_CONTROL = new Set(["expected_revision", "note", "agent", "dry_run"])
  * The entry door's amend operation: replace parts of a registration, each whole, under the same validation as an
  * entry. Names the revision read and says why (`note`). A person's acts on the record are kept exactly. One
  * revision, logged in the record's `amendments`. `dry_run: true` writes nothing and answers with the result.
+ * Made by the person who registered the walk or by a steward (`amendRefusal`), as the entry door's POST is.
  */
 export async function PATCH(request: Request, { params }: Context) {
-  const gate = await stewardGate(request)
+  const gate = await identityGate(request)
   if (gate.response) return gate.response
   const found = findRegistration((await params).id)
   if (!found) return noStore({ error: "not_found", message: "No screenwalk registration answers to that id. Create it with POST /api/screenwalks/registrations." }, 404)
+  const refusal = amendRefusal(gate.identity, gate.global, found.record)
+  if (refusal) return refusal
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (!body || typeof body !== "object" || Array.isArray(body)) return noStore({ error: "invalid", message: "The body is one JSON object: expected_revision, note, and the parts to replace.", problems: [{ path: "(the body)", problem: "must be a JSON object" }] }, 400)
   const expected = Number(body.expected_revision)

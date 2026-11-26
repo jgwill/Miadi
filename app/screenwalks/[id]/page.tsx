@@ -17,6 +17,7 @@ import {
   Flag,
   FlaskConical,
   FileDiff,
+  FilePen,
   Repeat2,
   HelpCircle,
   History,
@@ -41,7 +42,7 @@ import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { findRegistration, landingMode, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
+import { findRegistration, isRegistrant, landingMode, listRegistrations, readTranscriptText, registryRights, relationsInto } from "@/lib/screenwalk-registry"
 import {
   BLUE_STEPS,
   PURPOSE_LABEL,
@@ -89,9 +90,9 @@ import { AlsoAt, itemAnchor, Moments, NamesAsHeard, PromptStateGlyph, ReadFirst,
 export const metadata: Metadata = { title: pageTitle("Screenwalk registration") }
 export const dynamic = "force-dynamic"
 
-const FIELD_LABEL: Record<keyof NamesProposal, string> = { safe_title: "Safe title", title: "Title", description: "Description" }
+const FIELD_LABEL: Record<"safe_title" | "title" | "description", string> = { safe_title: "Safe title", title: "Title", description: "Description" }
 /** Where each name ends up, said under the names (Iggy's walk, findings 1 and 6). */
-const FIELD_GOES: Record<keyof NamesProposal, string> = {
+const FIELD_GOES: Record<"safe_title" | "title" | "description", string> = {
   safe_title: "The file-safe name: the video file's name, what the factory searches and the name its records use. Approving writes it to the screenwalk's record in the episode.",
   title: "What viewers read on YouTube. Approving writes it to the screenwalk's record in the episode.",
   description: "What viewers read under the video on YouTube, exactly as shown here. It stays in this registration.",
@@ -170,6 +171,13 @@ function Names({ names, changed, uploadedTitle, test = false }: { names: NamesPr
           </div>
         )
       })}
+      {names.creative_title && (
+        <div>
+          <dt style={{ color: PALETTE.faint, fontSize: 12, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}>Creative title</dt>
+          <dd style={{ color: PALETTE.text, fontSize: 14, lineHeight: 1.55, margin: "2px 0 0", overflowWrap: "anywhere" }}>{names.creative_title}</dd>
+          <dd style={{ color: PALETTE.faint, fontSize: 12, lineHeight: 1.45, margin: "2px 0 0" }}>Kept as written, at any length. It is not the YouTube title: viewers read the title above.</dd>
+        </div>
+      )}
     </dl>
   )
 }
@@ -248,6 +256,8 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
   const aspectsAreSegments = aspectsRepeatSegments(r)
   const mine = r.testimonies.filter((t) => t.by.id === identity.person.id && t.round === (open?.round ?? -1))
   const checker = rights.person && (rights.reviewer || rights.steward)
+  // A correction goes through the entry door, as the registration did: the registrant or a steward, signed in as a person.
+  const mayCorrect = rights.person && (rights.steward || isRegistrant(identity, r))
   const transcript = readTranscriptText(found)
   const transcriptStored = k.transcript.state === "stored" && transcript !== null
   const questions = k.prompts.length ? await questionTexts() : new Map<string, ScreenwalkQuestionText>()
@@ -319,6 +329,21 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
         {r.video.captions && <Fact label="captions on YouTube">{r.video.captions}</Fact>}
         {r.video.uploaded_description === null && <Fact label="description on upload">none</Fact>}
       </p>
+      {mayCorrect && (
+        <Link
+          href={`/screenwalks/new?amend=${encodeURIComponent(r.screenwalk)}`}
+          className={`miadi-press ${ROW_CLASS}`}
+          title={`Open this record at the entry door, as its entry at revision ${r.revision}: the check names what differs, and the correction lands as revision ${r.revision + 1}`}
+          style={{ ...ROW, color: PALETTE.text, marginTop: 8, textDecoration: "none" }}
+        >
+          <FilePen aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+          <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13, whiteSpace: "nowrap" }}>amend</span>
+          <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 13, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>This record, through the entry door</span>
+          <span style={{ alignItems: "center", display: "inline-flex", height: 34, justifyContent: "center", width: 34 }}>
+            <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.accent }} />
+          </span>
+        </Link>
+      )}
       {r.video.badges?.map((b) => (
         <p key={b} style={{ ...NOTE, marginTop: 6 }}>
           <Info aria-hidden size={15} strokeWidth={1.9} style={{ ...ICON, marginTop: 2 }} />
@@ -416,7 +441,7 @@ export default async function ScreenwalkRegistrationPage({ params }: { params: P
                           const was = round.proposal[f as keyof NamesProposal]
                           return (
                             <li key={f}>
-                              {FIELD_LABEL[f as keyof NamesProposal]}: <span style={{ color: PALETTE.text, overflowWrap: "anywhere" }}>{value}</span>
+                              {FIELD_LABEL[f as keyof typeof FIELD_LABEL] ?? f}: <span style={{ color: PALETTE.text, overflowWrap: "anywhere" }}>{value}</span>
                               <br />
                               <span style={{ color: PALETTE.faint, overflowWrap: "anywhere" }}>proposed: {was ?? "nothing"}</span>
                             </li>

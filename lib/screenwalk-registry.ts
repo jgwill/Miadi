@@ -384,6 +384,80 @@ export function relationsInto(all: FoundRegistration[], record: ScreenwalkRegist
   return out
 }
 
+/** A timeframe written in a relation's words: `1:05–3:10`, or one moment. */
+export interface WrittenTimeframe {
+  start: string
+  end?: string
+}
+
+const TIME = String.raw`\d{1,2}:\d{2}(?::\d{2})?`
+const TIMEFRAME = new RegExp(`(${TIME})(?:\\s*[–—-]\\s*(${TIME}))?`, "g")
+
+/** The timeframes a relation's words name, in order, and those words with the timeframes taken out. */
+export function writtenTimeframes(words: string | undefined): { timeframes: WrittenTimeframe[]; rest: string } {
+  if (!words) return { timeframes: [], rest: "" }
+  const timeframes: WrittenTimeframe[] = []
+  for (const m of words.matchAll(TIMEFRAME)) timeframes.push({ start: m[1], ...(m[2] ? { end: m[2] } : {}) })
+  const rest = words.replace(TIMEFRAME, "").replace(/^[\s.,;:–—-]+/, "").replace(/\s{2,}/g, " ").trim()
+  return { timeframes, rest }
+}
+
+/** One relation a walk kept by an episode holds toward that episode, with the walk it comes from. */
+export interface EpisodeRelation {
+  walk: { screenwalk: string; reference: string; title: string; video_url: string; duration: string | null }
+  relation: RegistrationRelation
+  /** The relation's words, read from the walk: "correlates with", "reviews". */
+  words: string
+  /** What groups it on the episode: the label's own heading before its colon ("SharedSpark possibility"), or its kind. */
+  group: string
+  /** The label without that heading. */
+  text: string
+  timeframes: WrittenTimeframe[]
+  /** The note with its timeframes taken out ("For Jerry's hunting."). */
+  note: string
+}
+
+/** True when a relation's target is this episode: `miadi-chronicle://<n>` (any zeros), or the episode's folder. */
+function targetsEpisode(target: string, episodeFolder: string, episodeNumber: number | undefined): boolean {
+  const t = target.trim()
+  if (t === episodeFolder) return true
+  const n = /^miadi-chronicle:(?:\/\/)?0*(\d+)$/.exec(t)?.[1]
+  return n !== undefined && episodeNumber !== undefined && Number(n) === episodeNumber
+}
+
+/**
+ * The relations the walks an episode keeps hold toward that episode, read from their registrations at the time of
+ * reading (Guillaume's brief of 2026-11-26): nothing is copied, so the episode's view follows each record, revision
+ * by revision. A test record is left out. Ordered by walk, then as each walk lists them.
+ */
+export function relationsTowardEpisode(all: FoundRegistration[], episodeFolder: string): EpisodeRelation[] {
+  const n = episodeNumberOf(episodeFolder)
+  const out: EpisodeRelation[] = []
+  for (const found of all) {
+    const r = found.record
+    if (found.episodeFolder !== episodeFolder || r.test) continue
+    const approved = approvedNames(r)
+    const last = r.rounds[r.rounds.length - 1]
+    const title = approved?.title ?? last?.proposal.title ?? r.video.uploaded_title
+    for (const relation of r.relations) {
+      if (!targetsEpisode(relation.target, episodeFolder, n)) continue
+      const heading = relation.label ? /^([^:]{3,60}):\s+([\s\S]+)$/.exec(relation.label) : null
+      const fromLabel = writtenTimeframes(heading ? undefined : relation.label)
+      const fromNote = writtenTimeframes(relation.note)
+      out.push({
+        walk: { screenwalk: r.screenwalk, reference: r.reference, title, video_url: r.video.url, duration: r.video.duration ?? null },
+        relation,
+        words: RELATION_WORDS[relation.kind].out,
+        group: heading ? heading[1].trim() : RELATION_WORDS[relation.kind].out,
+        text: heading ? heading[2].trim() : (relation.label ?? ""),
+        timeframes: [...fromNote.timeframes, ...(fromNote.timeframes.length ? [] : fromLabel.timeframes)],
+        note: fromNote.rest,
+      })
+    }
+  }
+  return out.sort((a, b) => a.walk.screenwalk.localeCompare(b.walk.screenwalk))
+}
+
 /** Every name as heard across the registrations given, with where it sits, for one confirmation pass. */
 export function namesAcross(found: FoundRegistration[], options: { q?: string; state?: HeardName["state"] } = {}) {
   return found
@@ -428,8 +502,25 @@ const NO_STORE = { "cache-control": "no-store" }
  * in a header.
  */
 export async function stewardGate(request: Request): Promise<{ identity: Identity; global: Awaited<ReturnType<typeof globalRights>>; response?: undefined } | { response: NextResponse }> {
+  const gate = await identityGate(request)
+  if (gate.response) return gate
+  const { identity, global } = gate
+  if (!global.steward) {
+    return { response: NextResponse.json({ error: "forbidden", missing: STEWARD, needs: STEWARD_NEEDS, message: `${identity.person.name} does not hold screenwalk_steward (Steward screenwalk registrations). An admin gives it on /admin.` }, { status: 403, headers: NO_STORE }) }
+  }
+  return { identity, global }
+}
+
+const STEWARD_NEEDS = { permission: STEWARD, label: "Steward screenwalk registrations" }
+
+/**
+ * The entry door's token checks, before any right is asked: a token, valid, and a sign-in cookie only from the page
+ * itself. Each refusal names what is missing. Creating then asks for `screenwalk_steward` (`stewardGate`); amending
+ * asks for the registrant or a steward (`amendRefusal`).
+ */
+export async function identityGate(request: Request): Promise<{ identity: Identity; global: Awaited<ReturnType<typeof globalRights>>; response?: undefined } | { response: NextResponse }> {
   const token = presentedIdentityToken(request)
-  const needs = { permission: STEWARD, label: "Steward screenwalk registrations" }
+  const needs = STEWARD_NEEDS
   if (!token) {
     return { response: NextResponse.json({ error: "no_token", needs, message: "No token. Send a Miadi token as Authorization: Bearer <token> or in x-miadi-token, or sign in on the page; its person must hold screenwalk_steward (Steward screenwalk registrations)." }, { status: 401, headers: NO_STORE }) }
   }
@@ -447,11 +538,35 @@ export async function stewardGate(request: Request): Promise<{ identity: Identit
     } catch {}
     if (!sameHost) return { response: NextResponse.json({ error: "forbidden", needs, message: "A sign-in cookie writes from the page only. A script sends its token as Authorization: Bearer <token> or in x-miadi-token." }, { status: 403, headers: NO_STORE }) }
   }
-  const global = await globalRights(identity)
-  if (!global.steward) {
-    return { response: NextResponse.json({ error: "forbidden", missing: STEWARD, needs, message: `${identity.person.name} does not hold screenwalk_steward (Steward screenwalk registrations). An admin gives it on /admin.` }, { status: 403, headers: NO_STORE }) }
-  }
-  return { identity, global }
+  return { identity, global: await globalRights(identity) }
+}
+
+/**
+ * True when the identity is the person who registered the walk: the wheel id the registration recorded is theirs.
+ * A walk registered by an agent the writer token named records no id, and its stewards amend it.
+ */
+export function isRegistrant(identity: Identity, record: ScreenwalkRegistration): boolean {
+  const id = record.registered.by.id
+  return !identity.system && !!id && id === identity.person.id
+}
+
+/**
+ * Who amends a registered walk (Guillaume's brief of 2026-11-26): the person who registered it, or a holder of
+ * `screenwalk_steward` (the factory's writer token holds it). Null when the identity may; otherwise the refusal, in words.
+ * The rule reads only the wheel id on the token and the one on the record, so it holds whether a registering agent
+ * signs in with a token of her own or acts inside a person's account.
+ */
+export function amendRefusal(identity: Identity, global: Awaited<ReturnType<typeof globalRights>>, record: ScreenwalkRegistration): NextResponse | null {
+  if (global.steward || isRegistrant(identity, record)) return null
+  return NextResponse.json(
+    {
+      error: "forbidden",
+      missing: STEWARD,
+      needs: { ...STEWARD_NEEDS, or: "the person who registered the walk" },
+      message: `${identity.person.name} may not amend ${record.reference}: an amendment is made by the person who registered it (${record.registered.by.name}) or by a holder of screenwalk_steward (Steward screenwalk registrations), which an admin gives on /admin.`,
+    },
+    { status: 403, headers: NO_STORE },
+  )
 }
 
 /** Where a registration is read: its page, its brief (the read door), its record, on the public front when one is named. */
