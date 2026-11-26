@@ -1,0 +1,177 @@
+{
+  "stateMachine": {
+    "settings": {
+      "namespace": "Miadi.Rise",
+      "name": "TopicModelLifecycle",
+      "asynchronous": false,
+      "notes": "Drawn 2026-11-26 by Mino (session t3-mino-2611261050) at Guillaume's word: the life of a topic's model, from prose alone to drawn, reviewed by a person, agreed, implemented from the model by an agent session whose start a decision model allows, and kept true in the Return. Role in the system: lifecycle. Bound and the binding_checked event wait on jgwill/smcraft#35; the implementation_allowed guard waits on the decision model (jgwill/smcraft#32)."
+    },
+    "events": [
+      {
+        "name": "Internal",
+        "events": [
+          {
+            "id": "drawings_added",
+            "description": "the system and its drawings are written beside the spec"
+          },
+          {
+            "id": "binding_checked",
+            "description": "the binding checks pass (proposed, jgwill/smcraft#35)"
+          },
+          {
+            "id": "review_opened",
+            "description": "the model is shown to a person in the episode's circle"
+          },
+          {
+            "id": "changes_asked",
+            "description": "the person asks for changes to the prose or a drawing"
+          },
+          {
+            "id": "person_decided",
+            "description": "the person agrees to the model"
+          },
+          {
+            "id": "implementation_allowed",
+            "description": "the decision model answers that this session may implement now"
+          },
+          {
+            "id": "implementation_done",
+            "description": "the scenarios replay to their end states on the new code"
+          },
+          {
+            "id": "code_moved",
+            "description": "commits reach the capability after the model was agreed"
+          },
+          {
+            "id": "model_brought_up_to_date",
+            "description": "the Return wrote the change into the drawings or the prose"
+          },
+          {
+            "id": "retired",
+            "description": "the capability is retired"
+          }
+        ]
+      }
+    ],
+    "state": {
+      "name": "Root",
+      "states": [
+        {
+          "name": "Specified",
+          "kind": "normal",
+          "description": "The prose specification exists and has no drawings: a RISE 2.x topic folder.",
+          "transitions": [
+            {
+              "event": "drawings_added",
+              "nextState": "Drawn",
+              "condition": "check_system reports no error"
+            }
+          ]
+        },
+        {
+          "name": "Drawn",
+          "kind": "normal",
+          "description": "The topic has its system and its drawings beside the spec, and check_system finds no error in the names that cross between them.",
+          "transitions": [
+            {
+              "event": "binding_checked",
+              "nextState": "Bound",
+              "condition": "no B001 finding"
+            },
+            {
+              "event": "review_opened",
+              "nextState": "InReview",
+              "description": "until the binding checks exist, review opens from Drawn"
+            }
+          ]
+        },
+        {
+          "name": "Bound",
+          "kind": "normal",
+          "description": "The system names its spec and the spec cites its drawn elements; the binding checks find no error (proposed, jgwill/smcraft#35).",
+          "transitions": [
+            {
+              "event": "review_opened",
+              "nextState": "InReview"
+            }
+          ]
+        },
+        {
+          "name": "InReview",
+          "kind": "normal",
+          "description": "A person reviews the prose and the drawings on the canvas, in the episode's circle, and leaves marks (jgwill/smcraft#30).",
+          "transitions": [
+            {
+              "event": "changes_asked",
+              "nextState": "Drawn"
+            },
+            {
+              "event": "person_decided",
+              "nextState": "Agreed",
+              "condition": "no question mark is left open"
+            }
+          ]
+        },
+        {
+          "name": "Agreed",
+          "kind": "normal",
+          "description": "The person decided. The model is the definition the work follows.",
+          "transitions": [
+            {
+              "event": "implementation_allowed",
+              "nextState": "Implementing",
+              "condition": "the decision model answers proceed"
+            },
+            {
+              "event": "retired",
+              "nextState": "Retired"
+            }
+          ]
+        },
+        {
+          "name": "Implementing",
+          "kind": "normal",
+          "description": "An agent session implements from the agreed model, in the repository that holds the capability.",
+          "transitions": [
+            {
+              "event": "implementation_done",
+              "nextState": "Implemented",
+              "condition": "every scenario replays to its end state"
+            }
+          ]
+        },
+        {
+          "name": "Implemented",
+          "kind": "normal",
+          "description": "The code does what the model says: the system's scenarios replay to their end states.",
+          "transitions": [
+            {
+              "event": "code_moved",
+              "nextState": "Returned"
+            },
+            {
+              "event": "retired",
+              "nextState": "Retired"
+            }
+          ]
+        },
+        {
+          "name": "Returned",
+          "kind": "normal",
+          "description": "The Return reads what the code did since the model and brings the drawings or the prose up to date.",
+          "transitions": [
+            {
+              "event": "model_brought_up_to_date",
+              "nextState": "Drawn"
+            }
+          ]
+        },
+        {
+          "name": "Retired",
+          "kind": "final",
+          "description": "The capability is retired and its model is kept as history."
+        }
+      ]
+    }
+  }
+}

@@ -1,10 +1,14 @@
 # RISE Specification: a specification and its system of drawings are one model
 
-## Status: 📋 PROPOSED, nothing built · Issues: jgwill/llms-txt#48 (the RISE text), jgwill/smcraft#35 (the loom), miadisabelle/mightyeagle#28 (the session that builds it)
+## Status: 📋 PROPOSED, nothing built in the loom; drawn 2026-11-26 · Issues: jgwill/llms-txt#48 (the RISE text), jgwill/smcraft#35 (the loom), miadisabelle/mightyeagle#28 (the session that builds it)
 
 Guillaume, 2026-11-23: "the RISE Framework should also have a recommendations for upgrade to support the Model Driven Development implied in having runtime diagrams that represent the factory's definitions enabling us to discuss with the `@miadi/stateloom*` […] this proposed binding of a RISE framework spec and its equivalent SYSTEM DIAGRAM with adequate ways to store them given that the element that we write specification for might have more than one diagram of one kind (ex. one or many state-machine, ERD, sequence and soon decision model […]) which will change completely how we will create context together (THIS IS MAJOR)".
 
-This spec proposes the binding. It builds nothing. Its drawing is `spec-system-binding.erdf.json` beside it. Three repositories carry the change, each through its own issue: the RISE text (jgwill/llms-txt), the loom (jgwill/smcraft, packages `@miadi/stateloom*`), and this repository's `rispecs/`.
+This spec proposes the binding. It builds nothing.
+
+**Drawn as** `spec-system-binding.sysdf.json`, beside it: the data of the binding (role data, `spec-system-binding.erdf.json`), the life of a topic's model (role lifecycle, `lifecycle.smdf.json`), and an agent session taking up a topic (role an-agent-takes-up-a-topic, `an-agent-takes-up-a-topic.sqdf.json`). Roles are written in each member's notes until jgwill/smcraft#35 gives a member a role. **Draws the capability:** none yet. No capability row carries the binding while it is only specified; the address is written here when one does.
+
+Since 2026-11-26 the RISE text in effect is 2.3.0 (jgwill/llms-txt@fe71257): a new specification comes with its drawings and one system, which this folder now follows. Three repositories carry the change, each through its own issue: the RISE text (jgwill/llms-txt), the loom (jgwill/smcraft, packages `@miadi/stateloom*`), and this repository's `rispecs/`.
 
 ## R — Reverse Engineering
 
@@ -154,6 +158,43 @@ A section **Model-driven specification** in Phase 3, with a paragraph in Phase 4
 - `@miadi/rispecs-builder` carries a topic's system render (`<topic>.sys.md`) into the compiled context, before the prose.
 - The first three topics to be bound: `session-hooks-interpretation/` (has a system), `pde/` (has `06`'s proposed drawings and `07`'s ERD), `media-generation/` (Episode 578's ERD of the production workspace).
 
+### 9. What an agent is handed when it takes up a topic
+
+Added 2026-11-26. Guillaume, the same day: "if we were relating specifications and diagram to an actual episode, we have to take into account the binding that they have and what potential representation can we have inside of the medicine wheel that will enable us to actually ensure that the agent has actually all that it needs when we want to do something so it could be guided by that model."
+
+The scenario `an-agent-takes-up-a-topic.sqdf.json` draws it. An agent session (`WorkSession` in the ERD) does not start from the code. It reads, in this order:
+
+1. **The episode**, for the rispecs it holds (`episode.yaml` `rispecs:`, with `system`).
+2. **The wheel**, for the capability the topic draws: its stage, what it achieves, and why the episode holds it (`Episode` → `Capability`, jgwill/Miadi#1044). Later also the system's own node (`SystemDocument` → `WheelNode`, jgwill/medicine-wheel#151).
+3. **The prose**, for intent and for what a person decided, and the kin file.
+4. **The system**, on the loom: members by role, `check_system`, the scenarios replayed.
+
+Only then does it change anything. What it may change, and when, is the next section.
+
+### 10. The life of a topic's model
+
+`lifecycle.smdf.json` (role: lifecycle) draws it:
+
+| state | what is true |
+|---|---|
+| `Specified` | the prose exists and has no drawings: a RISE 2.x folder |
+| `Drawn` | the system and its drawings sit beside the spec, and `check_system` finds no error |
+| `Bound` | the binding of §1 to §5 is checked (waits on jgwill/smcraft#35) |
+| `InReview` | a person reviews the prose and the drawings on the canvas, in the episode's circle, and marks them (`Review`, jgwill/smcraft#30) |
+| `Agreed` | the person decided: the model is the definition the work follows |
+| `Implementing` | a session implements from the model, once a decision model allows it |
+| `Implemented` | the system's scenarios replay to their end states on the new code |
+| `Returned` | the Return reads what the code did and brings the drawings or the prose up to date, back to `Drawn` |
+
+Two guards decide most of what follows:
+
+- **`person_decided`**: a person agrees to the model. Code is written from a model a person reviewed, never from one an agent drew alone.
+- **`implementation_allowed`**: a decision model member answers a fixed question (may this session implement now?) from the facts it is given, with a rule trace and a ledger line (`PolicyDecision`). The same facts give the same answer, which is what makes the policy deterministic (jgwill/smcraft#32, Episode 564, miadi-chronicle://564). Until the decision model is released, a person answers it each time.
+
+### 11. Systems in relationship
+
+A topic's system relies on other systems: this one relies on the loom's own system document, and a production workspace relies on its media generation. Today a system is never a member of another, and nothing names the relationship. The ERD proposes `SystemKin`: a system names its relatives in the kin vocabulary of the RISE text (came from, we rely on, relies on us, walks beside, holds a decision), from both sides. `check_system` could then follow a name across systems as it follows one across drawings.
+
 ## Decisions held for Guillaume
 
 ### D1 · The trusted side when prose and an executed drawing differ
@@ -170,9 +211,14 @@ It is Q3 of jgwill/smcraft#32 and is answered there. This spec only needs to kno
 
 It changes a grammar other tools parse (`@miadi/reference-ui`, `@miadi/inquiry-weave/references`, the terminal's link handler).
 
+### D5 · Who allows a session to implement
+
+§10's `implementation_allowed`. Proposed: a decision model member, answering from a policy Guillaume writes and can revise, and a person each time until it exists. The alternative is a person each time, always.
+
+
 ## E — Exportation
 
-- `spec-system-binding.erdf.json`, beside this file: Topic, Specification, SystemDocument, Binding, Member, Element, Citation, Actor, RispecExport, CheckFinding, Decomposition, Episode.
+- `spec-system-binding.sysdf.json`, beside this file, and its members: `spec-system-binding.erdf.json` (Topic, Specification, SystemDocument, Binding, Member, Element, Citation, Actor, RispecExport, CheckFinding, Decomposition, Episode, and since 2026-11-26 Capability, WheelNode, SystemKin, Review, PolicyDecision, WorkSession, Implementation), `lifecycle.smdf.json`, `an-agent-takes-up-a-topic.sqdf.json`. Each has its Mermaid render (`.mmd`), and `spec-system-binding.sys.md` renders the whole system.
 - Order of work: the RISE text first (it names the rule), the loom second (it carries and checks it), this repository third (it uses it). Each step is its own issue.
 - The host's installed RISE text is brought to the repository's version before any of this is read from `/etc/claude-code`.
 
@@ -185,10 +231,26 @@ It changes a grammar other tools parse (`@miadi/reference-ui`, `@miadi/inquiry-w
 5. A system with two ERDs and two machines replays its scenarios, and every finding names the member by role.
 6. `llms-rise-framework.txt` has the Model-driven specification section, and `/etc/claude-code/llms-rise-framework.txt` carries the same version.
 7. `miadi-rispecs-builder` output for a bound topic opens with the system's members by role.
+8. This folder's system checks with 0 errors and 0 warnings, and `an-agent-takes-up-a-topic` replays to `Drawn` (done 2026-11-26).
+
+### What follows, by repository
+
+The order is the one of §E above, and each line is its own issue:
+
+| repository | what it carries next | issue |
+|---|---|---|
+| jgwill/llms-txt | RISE 3.0.0: §7, then §9 and §10 as the rule an agent follows | jgwill/llms-txt#48, jgwill/llms-txt#49 |
+| jgwill/smcraft (`@miadi/stateloom*`) | the binding, roles and checks; HTML export so an issue shows its drawing; the decision model as a member; marks held in a circle; a system that names its relatives (§11) | jgwill/smcraft#35, jgwill/smcraft#36, jgwill/smcraft#32, jgwill/smcraft#30 |
+| jgwill/medicine-wheel | a capability names its system and a plugin is a capability kind; a system and a drawing ride `knowledge` nodes | jgwill/medicine-wheel#181, jgwill/medicine-wheel#151 |
+| jgwill/Miadi | an episode holds a capability with why and stage; `rispecs/AGENTS.md` and `@miadi/rispecs-builder` read the system first (§8) | jgwill/Miadi#1044 |
+| jgwill/miadi-orchestration-kit | a seat arriving in an episode reads in the order of §9, through its plugins' skills | |
+
 
 ## Related
 
-- jgwill/llms-txt#44, jgwill/llms-txt#46, jgwill/llms-txt#47
+- jgwill/llms-txt#44, jgwill/llms-txt#46, jgwill/llms-txt#47, jgwill/llms-txt#49 (RISE drawn as an ERD)
+- jgwill/smcraft#36, jgwill/medicine-wheel#181, jgwill/medicine-wheel#151, jgwill/Miadi#1044
+- Episode 564 (miadi-chronicle://564) for the decision model, Episode 568 (miadi-chronicle://568) for the capability registry, Episode 578 (miadi-chronicle://578) for a workspace drawn as one system
 - jgwill/smcraft#32, jgwill/smcraft#33, jgwill/smcraft#30, jgwill/smcraft#27, jgwill/smcraft#10
 - jgwill/Miadi#1085 and `rispecs/session-hooks-interpretation/`, the first topic folder here with a system
 - `rispecs/pde/06-pde-observing-seat.rispec.md`, `rispecs/pde/07-pde-ceremony-in-circle.rispec.md`, `rispecs/miadi-rispecs-builder/`, `rispecs/stateloom-stage-embed/`

@@ -1,0 +1,128 @@
+{
+  "settings": {
+    "namespace": "Miadi.Rise",
+    "name": "AnAgentTakesUpATopic",
+    "description": "A Creative Advancement Scenario. Desired outcome: an agent session implements a capability from a model a person agreed to, and the model stays true afterwards. Current reality: the topic holds a prose spec in the episode's rispecs. Natural progression: the messages below. Resolution: the topic's model is Drawn again after the Return, with the code and the model in step."
+  },
+  "participants": [
+    {
+      "name": "Guillaume",
+      "actor": "Guillaume"
+    },
+    {
+      "name": "Agent",
+      "actor": "Agent"
+    },
+    {
+      "name": "Chronicle",
+      "actor": "Chronicle"
+    },
+    {
+      "name": "Wheel",
+      "actor": "Wheel"
+    },
+    {
+      "name": "Loom",
+      "actor": "Loom"
+    },
+    {
+      "name": "DecisionModel",
+      "actor": "DecisionModel"
+    },
+    {
+      "name": "Repository",
+      "actor": "Repository"
+    }
+  ],
+  "messages": [
+    {
+      "from": "Guillaume",
+      "to": "Chronicle",
+      "label": "asks for work in the episode"
+    },
+    {
+      "from": "Agent",
+      "to": "Chronicle",
+      "label": "reads the rispecs the episode holds",
+      "carries": "Topic"
+    },
+    {
+      "from": "Agent",
+      "to": "Wheel",
+      "label": "reads the capability the topic draws, with its stage and why",
+      "carries": "Capability"
+    },
+    {
+      "from": "Agent",
+      "to": "Repository",
+      "label": "reads the prose for intent and the kin file",
+      "carries": "Specification"
+    },
+    {
+      "from": "Agent",
+      "to": "Loom",
+      "label": "draws the system the prose names, or opens it, and checks it",
+      "event": "drawings_added",
+      "machine": "TopicModelLifecycle",
+      "carries": "SystemDocument",
+      "state": "Drawn"
+    },
+    {
+      "from": "Loom",
+      "to": "Guillaume",
+      "label": "shows the drawings and the agent's questions in the episode's circle",
+      "event": "review_opened",
+      "machine": "TopicModelLifecycle",
+      "state": "InReview"
+    },
+    {
+      "from": "Guillaume",
+      "to": "Loom",
+      "label": "marks the drawings and decides",
+      "event": "person_decided",
+      "machine": "TopicModelLifecycle",
+      "carries": "Review",
+      "state": "Agreed"
+    },
+    {
+      "from": "Agent",
+      "to": "DecisionModel",
+      "label": "asks whether this session may implement now",
+      "event": "implementation_allowed",
+      "machine": "TopicModelLifecycle",
+      "carries": "PolicyDecision",
+      "state": "Implementing"
+    },
+    {
+      "from": "Agent",
+      "to": "Repository",
+      "label": "implements from the model and replays the scenarios",
+      "event": "implementation_done",
+      "machine": "TopicModelLifecycle",
+      "carries": "Implementation",
+      "state": "Implemented"
+    },
+    {
+      "from": "Repository",
+      "to": "Agent",
+      "label": "reports the commits that reached the capability since",
+      "event": "code_moved",
+      "machine": "TopicModelLifecycle",
+      "state": "Returned"
+    },
+    {
+      "from": "Agent",
+      "to": "Loom",
+      "label": "brings the drawings and the prose up to date in the Return",
+      "event": "model_brought_up_to_date",
+      "machine": "TopicModelLifecycle",
+      "state": "Drawn"
+    },
+    {
+      "from": "Agent",
+      "to": "Wheel",
+      "label": "records the capability's new stage and the episode's relation to it",
+      "carries": "Capability"
+    }
+  ]
+}

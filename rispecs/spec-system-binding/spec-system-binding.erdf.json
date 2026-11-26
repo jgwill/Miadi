@@ -10,139 +10,675 @@
       "name": "Topic",
       "description": "One folder under rispecs/: one surface, with its prose and its drawings.",
       "attributes": [
-        { "name": "topic_path", "type": "string", "key": "pk", "description": "<owner>/<repo>/rispecs/<topic>." },
-        { "name": "repository", "type": "string" },
-        { "name": "status", "type": "string", "description": "As the folder's STATUS.md and the README row say." }
+        {
+          "name": "topic_path",
+          "type": "string",
+          "key": "pk",
+          "description": "<owner>/<repo>/rispecs/<topic>."
+        },
+        {
+          "name": "repository",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "description": "As the folder's STATUS.md and the README row say."
+        }
       ]
     },
     {
       "name": "Specification",
       "description": "One prose file of a topic. It is trusted for intent and for every decision a person made.",
       "attributes": [
-        { "name": "spec_path", "type": "string", "key": "pk" },
-        { "name": "topic_path", "type": "string", "references": "Topic.topic_path" },
-        { "name": "kind", "type": "string", "description": "master (SPEC.md), part (*.spec.md), kin (*.kin.md), rispec (*.rispec.md), export, status." },
-        { "name": "phase", "type": "string", "description": "R, I, S, E or the Return." }
+        {
+          "name": "spec_path",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "topic_path",
+          "type": "string",
+          "references": "Topic.topic_path"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "master (SPEC.md), part (*.spec.md), kin (*.kin.md), rispec (*.rispec.md), export, status."
+        },
+        {
+          "name": "phase",
+          "type": "string",
+          "description": "R, I, S, E or the Return."
+        }
       ]
     },
     {
       "name": "SystemDocument",
       "description": "The topic's one .sysdf.json: which drawings belong together, the actors they share, and (proposed) the binding.",
       "attributes": [
-        { "name": "system_path", "type": "string", "key": "pk" },
-        { "name": "topic_path", "type": "string", "references": "Topic.topic_path" },
-        { "name": "namespace", "type": "string" },
-        { "name": "name", "type": "string" },
-        { "name": "reconcile", "type": "string", "description": "propose or auto." }
+        {
+          "name": "system_path",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "topic_path",
+          "type": "string",
+          "references": "Topic.topic_path"
+        },
+        {
+          "name": "namespace",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "reconcile",
+          "type": "string",
+          "description": "propose or auto."
+        }
       ]
     },
     {
       "name": "Binding",
       "description": "Proposed: what a system draws. Written in the system document, so the link is read from the drawing's side as well as from the prose.",
       "attributes": [
-        { "name": "system_path", "type": "string", "key": "pk", "references": "SystemDocument.system_path" },
-        { "name": "spec_path", "type": "string", "references": "Specification.spec_path", "description": "The topic's master spec. The only required key." },
-        { "name": "kin_path", "type": "string", "references": "Specification.spec_path" },
-        { "name": "rispec_path", "type": "string", "references": "RispecExport.rispec_path", "description": "Where generate_rispec writes." },
-        { "name": "pde_uuid", "type": "uuid", "references": "Decomposition.uuid" },
-        { "name": "episode_path", "type": "string", "references": "Episode.episode_path" }
+        {
+          "name": "system_path",
+          "type": "string",
+          "key": "pk",
+          "references": "SystemDocument.system_path"
+        },
+        {
+          "name": "spec_path",
+          "type": "string",
+          "references": "Specification.spec_path",
+          "description": "The topic's master spec. The only required key."
+        },
+        {
+          "name": "kin_path",
+          "type": "string",
+          "references": "Specification.spec_path"
+        },
+        {
+          "name": "rispec_path",
+          "type": "string",
+          "references": "RispecExport.rispec_path",
+          "description": "Where generate_rispec writes."
+        },
+        {
+          "name": "pde_uuid",
+          "type": "uuid",
+          "references": "Decomposition.uuid"
+        },
+        {
+          "name": "episode_path",
+          "type": "string",
+          "references": "Episode.episode_path"
+        }
       ]
     },
     {
       "name": "Member",
       "description": "One drawing of a system. Today a path and notes; a kind may have several members. Proposed: a role that names it, and whether the Factory runs it.",
       "attributes": [
-        { "name": "member_path", "type": "string", "key": "pk" },
-        { "name": "system_path", "type": "string", "references": "SystemDocument.system_path" },
-        { "name": "kind", "type": "string", "description": "erd, machine, sequence; decision once jgwill/smcraft#32 lands. Read from the file's extension." },
-        { "name": "role", "type": "string", "description": "Proposed. Kebab-case, unique in the system: data, lifecycle, ceremony-binding." },
-        { "name": "executed", "type": "boolean", "description": "Proposed. True when an engine, an evaluator or a generator reads this drawing as the definition." },
-        { "name": "notes", "type": "string" }
+        {
+          "name": "member_path",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "system_path",
+          "type": "string",
+          "references": "SystemDocument.system_path"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "erd, machine, sequence; decision once jgwill/smcraft#32 lands. Read from the file's extension."
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "description": "Proposed. Kebab-case, unique in the system: data, lifecycle, ceremony-binding."
+        },
+        {
+          "name": "executed",
+          "type": "boolean",
+          "description": "Proposed. True when an engine, an evaluator or a generator reads this drawing as the definition."
+        },
+        {
+          "name": "notes",
+          "type": "string"
+        }
       ]
     },
     {
       "name": "Element",
       "description": "A named thing inside a drawing: an entity or attribute of an ERD, a state, event or transition of a machine, a participant or message of a sequence, a decision or input of a decision model.",
       "attributes": [
-        { "name": "element_id", "type": "string", "key": "pk", "description": "<role>.<name>." },
-        { "name": "member_path", "type": "string", "references": "Member.member_path" },
-        { "name": "name", "type": "string" },
-        { "name": "kind", "type": "string", "description": "entity, attribute, state, event, transition, participant, message, decision, input." }
+        {
+          "name": "element_id",
+          "type": "string",
+          "key": "pk",
+          "description": "<role>.<name>."
+        },
+        {
+          "name": "member_path",
+          "type": "string",
+          "references": "Member.member_path"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "entity, attribute, state, event, transition, participant, message, decision, input."
+        }
       ]
     },
     {
       "name": "Citation",
       "description": "Proposed: a place where the prose names a drawn element, as `Role.Element` or as a rise:// address with a #Element fragment.",
       "attributes": [
-        { "name": "citation_id", "type": "string", "key": "pk", "description": "<spec_path>:<line>." },
-        { "name": "spec_path", "type": "string", "references": "Specification.spec_path" },
-        { "name": "element_id", "type": "string", "references": "Element.element_id", "description": "Absent when the cited element does not exist: finding B001." },
-        { "name": "line", "type": "integer" },
-        { "name": "form", "type": "string", "description": "inline or address." }
+        {
+          "name": "citation_id",
+          "type": "string",
+          "key": "pk",
+          "description": "<spec_path>:<line>."
+        },
+        {
+          "name": "spec_path",
+          "type": "string",
+          "references": "Specification.spec_path"
+        },
+        {
+          "name": "element_id",
+          "type": "string",
+          "references": "Element.element_id",
+          "description": "Absent when the cited element does not exist: finding B001."
+        },
+        {
+          "name": "line",
+          "type": "integer"
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "description": "inline or address."
+        }
       ]
     },
     {
       "name": "Actor",
       "description": "A person, agent, service or external party written once in the system and shared by its sequences.",
       "attributes": [
-        { "name": "actor_name", "type": "string", "key": "pk" },
-        { "name": "system_path", "type": "string", "key": "pk", "references": "SystemDocument.system_path" },
-        { "name": "kind", "type": "string", "description": "person, agent, service, external." },
-        { "name": "wheel_node", "type": "string", "description": "The actor's node on the medicine wheel, when it has one." }
+        {
+          "name": "actor_name",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "system_path",
+          "type": "string",
+          "key": "pk",
+          "references": "SystemDocument.system_path"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "person, agent, service, external."
+        },
+        {
+          "name": "wheel_node",
+          "type": "string",
+          "description": "The actor's node on the medicine wheel, when it has one."
+        }
       ]
     },
     {
       "name": "RispecExport",
       "description": "The rispec generate_rispec writes for a system. Today it is returned as markdown and written nowhere.",
       "attributes": [
-        { "name": "rispec_path", "type": "string", "key": "pk" },
-        { "name": "system_path", "type": "string", "references": "SystemDocument.system_path" },
-        { "name": "drawings_commit", "type": "string", "description": "The commit of the drawings it was made from, in its first line." },
-        { "name": "generated_at", "type": "datetime" }
+        {
+          "name": "rispec_path",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "system_path",
+          "type": "string",
+          "references": "SystemDocument.system_path"
+        },
+        {
+          "name": "drawings_commit",
+          "type": "string",
+          "description": "The commit of the drawings it was made from, in its first line."
+        },
+        {
+          "name": "generated_at",
+          "type": "datetime"
+        }
       ]
     },
     {
       "name": "CheckFinding",
       "description": "One line of check_system: a rule, a level, the member and the element it concerns.",
       "attributes": [
-        { "name": "finding_id", "type": "string", "key": "pk" },
-        { "name": "system_path", "type": "string", "references": "SystemDocument.system_path" },
-        { "name": "rule", "type": "string", "description": "Y001 to Y005, E, S, V, L001 to L009 today; Y006, Y007, B001 to B003 proposed." },
-        { "name": "level", "type": "string", "description": "error or warning." },
-        { "name": "member_path", "type": "string", "references": "Member.member_path" },
-        { "name": "citation_id", "type": "string", "references": "Citation.citation_id" }
+        {
+          "name": "finding_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "system_path",
+          "type": "string",
+          "references": "SystemDocument.system_path"
+        },
+        {
+          "name": "rule",
+          "type": "string",
+          "description": "Y001 to Y005, E, S, V, L001 to L009 today; Y006, Y007, B001 to B003 proposed."
+        },
+        {
+          "name": "level",
+          "type": "string",
+          "description": "error or warning."
+        },
+        {
+          "name": "member_path",
+          "type": "string",
+          "references": "Member.member_path"
+        },
+        {
+          "name": "citation_id",
+          "type": "string",
+          "references": "Citation.citation_id"
+        }
       ]
     },
     {
       "name": "Decomposition",
       "description": "The PDE a topic came from, when it has one. Named Decomposition as in rispecs/pde/.",
       "attributes": [
-        { "name": "uuid", "type": "uuid", "key": "pk" }
+        {
+          "name": "uuid",
+          "type": "uuid",
+          "key": "pk"
+        }
       ]
     },
     {
       "name": "Episode",
       "description": "The Chronicle episode that prompted the export. Its episode.yaml lists rispecs: with the system.",
       "attributes": [
-        { "name": "episode_path", "type": "string", "key": "pk" },
-        { "name": "number", "type": "integer" }
+        {
+          "name": "episode_path",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "number",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "name": "Capability",
+      "description": "What a repository can do, a row of .miadi/capabilities.jsonl (miadi-capability://<owner>/<repo>/<kind>/<name>). The system of a topic draws one capability (RISE 2.3.0). Its `systems` field is proposed, jgwill/medicine-wheel#181.",
+      "attributes": [
+        {
+          "name": "address",
+          "type": "string",
+          "key": "pk",
+          "description": "miadi-capability://<owner>/<repo>/<kind>/<name>"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "package | cli | skill | decision | app; plugin proposed (jgwill/medicine-wheel#181)"
+        },
+        {
+          "name": "stage",
+          "type": "string",
+          "description": "specified | prototype | implementation | released | retired"
+        },
+        {
+          "name": "achieves",
+          "type": "string",
+          "description": "at most 55 words, signed"
+        }
+      ]
+    },
+    {
+      "name": "WheelNode",
+      "description": "The node a system, a drawing or an episode is on the medicine wheel. A system and a drawing ride `knowledge` nodes with metadata.kind system or diagram (proposed, jgwill/medicine-wheel#151).",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk",
+          "description": "node:<type>:..."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "metadata.kind: system | diagram (proposed) | chronicle_episode"
+        }
+      ]
+    },
+    {
+      "name": "SystemKin",
+      "description": "A relationship between two systems, in the kin vocabulary (came from, we rely on, relies on us, walks beside, holds a decision). Proposed: a system names the systems it is in relationship with; today a system is never a member of another.",
+      "attributes": [
+        {
+          "name": "system",
+          "type": "string",
+          "references": "SystemDocument",
+          "description": "the system that names the relative"
+        },
+        {
+          "name": "relative",
+          "type": "string",
+          "references": "SystemDocument",
+          "description": "the system it is in relationship with"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "came from | we rely on | relies on us | walks beside | holds a decision"
+        }
+      ]
+    },
+    {
+      "name": "Review",
+      "description": "A person's review of a topic's prose and drawings, held in the episode's talking circle, with marks on drawn elements (jgwill/smcraft#30). It ends in a decision the person makes.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "topic",
+          "type": "string",
+          "references": "Topic"
+        },
+        {
+          "name": "episode",
+          "type": "string",
+          "references": "Episode",
+          "description": "the episode whose circle holds it"
+        },
+        {
+          "name": "by",
+          "type": "string",
+          "description": "the person who decides"
+        },
+        {
+          "name": "decision",
+          "type": "string",
+          "description": "agreed | changes asked"
+        }
+      ]
+    },
+    {
+      "name": "PolicyDecision",
+      "description": "An answer of a decision model member to a fixed question (may this session implement now?), with its rule trace and its ledger line, the same answer for the same facts (jgwill/smcraft#32, Episode 564).",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk",
+          "description": "its ledger line"
+        },
+        {
+          "name": "member",
+          "type": "string",
+          "references": "Member",
+          "description": "the decision model that answers"
+        },
+        {
+          "name": "question",
+          "type": "string",
+          "description": "for example: may this session implement now?"
+        },
+        {
+          "name": "answer",
+          "type": "string",
+          "description": "typed, the same for the same facts"
+        },
+        {
+          "name": "ruleTrace",
+          "type": "string",
+          "description": "which rules held"
+        }
+      ]
+    },
+    {
+      "name": "WorkSession",
+      "description": "An agent session that takes up a topic: it reads the episode, the wheel, the system and the prose before it acts, and implements only from an agreed model.",
+      "attributes": [
+        {
+          "name": "sessionId",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "topic",
+          "type": "string",
+          "references": "Topic",
+          "description": "the topic it takes up"
+        },
+        {
+          "name": "tmux",
+          "type": "string",
+          "description": "miadi-tmux://<account>@<host>:<session>"
+        }
+      ]
+    },
+    {
+      "name": "Implementation",
+      "description": "A commit that changes a capability's code from the model, in the repository that holds it.",
+      "attributes": [
+        {
+          "name": "commit",
+          "type": "string",
+          "key": "pk",
+          "description": "owner/repo@sha"
+        },
+        {
+          "name": "session",
+          "type": "string",
+          "references": "WorkSession"
+        },
+        {
+          "name": "capability",
+          "type": "string",
+          "references": "Capability"
+        }
       ]
     }
   ],
   "relationships": [
-    { "from": "Topic", "to": "Specification", "cardinality": "1:N", "label": "is written in" },
-    { "from": "Topic", "to": "SystemDocument", "cardinality": "1:1", "label": "is drawn by" },
-    { "from": "SystemDocument", "to": "Binding", "cardinality": "1:1", "label": "declares" },
-    { "from": "Specification", "to": "Binding", "cardinality": "1:N", "label": "is named by" },
-    { "from": "SystemDocument", "to": "Member", "cardinality": "1:N", "label": "lists" },
-    { "from": "Member", "to": "Element", "cardinality": "1:N", "label": "holds" },
-    { "from": "Specification", "to": "Citation", "cardinality": "1:N", "label": "makes" },
-    { "from": "Element", "to": "Citation", "cardinality": "1:N", "label": "is cited by" },
-    { "from": "SystemDocument", "to": "Actor", "cardinality": "1:N", "label": "shares" },
-    { "from": "SystemDocument", "to": "RispecExport", "cardinality": "1:1", "label": "exports as" },
-    { "from": "SystemDocument", "to": "CheckFinding", "cardinality": "1:N", "label": "is checked into" },
-    { "from": "Member", "to": "CheckFinding", "cardinality": "1:N", "label": "is named in" },
-    { "from": "Decomposition", "to": "Binding", "cardinality": "1:N", "label": "is the source of" },
-    { "from": "Episode", "to": "Binding", "cardinality": "1:N", "label": "prompted" }
+    {
+      "from": "Topic",
+      "to": "Specification",
+      "cardinality": "1:N",
+      "label": "is written in"
+    },
+    {
+      "from": "Topic",
+      "to": "SystemDocument",
+      "cardinality": "1:1",
+      "label": "is drawn by"
+    },
+    {
+      "from": "SystemDocument",
+      "to": "Binding",
+      "cardinality": "1:1",
+      "label": "declares"
+    },
+    {
+      "from": "Specification",
+      "to": "Binding",
+      "cardinality": "1:N",
+      "label": "is named by"
+    },
+    {
+      "from": "SystemDocument",
+      "to": "Member",
+      "cardinality": "1:N",
+      "label": "lists"
+    },
+    {
+      "from": "Member",
+      "to": "Element",
+      "cardinality": "1:N",
+      "label": "holds"
+    },
+    {
+      "from": "Specification",
+      "to": "Citation",
+      "cardinality": "1:N",
+      "label": "makes"
+    },
+    {
+      "from": "Element",
+      "to": "Citation",
+      "cardinality": "1:N",
+      "label": "is cited by"
+    },
+    {
+      "from": "SystemDocument",
+      "to": "Actor",
+      "cardinality": "1:N",
+      "label": "shares"
+    },
+    {
+      "from": "SystemDocument",
+      "to": "RispecExport",
+      "cardinality": "1:1",
+      "label": "exports as"
+    },
+    {
+      "from": "SystemDocument",
+      "to": "CheckFinding",
+      "cardinality": "1:N",
+      "label": "is checked into"
+    },
+    {
+      "from": "Member",
+      "to": "CheckFinding",
+      "cardinality": "1:N",
+      "label": "is named in"
+    },
+    {
+      "from": "Decomposition",
+      "to": "Binding",
+      "cardinality": "1:N",
+      "label": "is the source of"
+    },
+    {
+      "from": "Episode",
+      "to": "Binding",
+      "cardinality": "1:N",
+      "label": "prompted"
+    },
+    {
+      "from": "SystemDocument",
+      "to": "Capability",
+      "cardinality": "N:1",
+      "label": "draws"
+    },
+    {
+      "from": "Episode",
+      "to": "Capability",
+      "cardinality": "N:M",
+      "label": "holds, with why and stage (jgwill/Miadi#1044)"
+    },
+    {
+      "from": "Capability",
+      "to": "Specification",
+      "cardinality": "N:M",
+      "label": "is specified in"
+    },
+    {
+      "from": "SystemDocument",
+      "to": "WheelNode",
+      "cardinality": "1:1",
+      "label": "rides (proposed)"
+    },
+    {
+      "from": "Member",
+      "to": "WheelNode",
+      "cardinality": "1:1",
+      "label": "rides (proposed)"
+    },
+    {
+      "from": "Episode",
+      "to": "WheelNode",
+      "cardinality": "1:1",
+      "label": "is"
+    },
+    {
+      "from": "SystemDocument",
+      "to": "SystemKin",
+      "cardinality": "1:N",
+      "label": "names its relatives in (proposed)"
+    },
+    {
+      "from": "Topic",
+      "to": "Review",
+      "cardinality": "1:N",
+      "label": "is reviewed in"
+    },
+    {
+      "from": "Episode",
+      "to": "Review",
+      "cardinality": "1:N",
+      "label": "holds the circle of"
+    },
+    {
+      "from": "Review",
+      "to": "Element",
+      "cardinality": "N:M",
+      "label": "marks"
+    },
+    {
+      "from": "Member",
+      "to": "PolicyDecision",
+      "cardinality": "1:N",
+      "label": "answers, when a decision model"
+    },
+    {
+      "from": "WorkSession",
+      "to": "PolicyDecision",
+      "cardinality": "1:N",
+      "label": "asks"
+    },
+    {
+      "from": "Topic",
+      "to": "WorkSession",
+      "cardinality": "1:N",
+      "label": "is taken up by"
+    },
+    {
+      "from": "WorkSession",
+      "to": "Implementation",
+      "cardinality": "1:N",
+      "label": "lands"
+    },
+    {
+      "from": "Implementation",
+      "to": "Capability",
+      "cardinality": "N:1",
+      "label": "changes"
+    }
   ]
 }

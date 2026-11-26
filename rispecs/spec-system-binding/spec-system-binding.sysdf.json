@@ -1,0 +1,59 @@
+{
+  "settings": {
+    "namespace": "Miadi.Rise",
+    "name": "SpecSystemBinding",
+    "description": "The system of the spec and system binding: the data of the binding, the life of a topic's model, and the scenario of an agent session that takes up a topic from an episode. Its specification is spec-system-binding.spec.md beside it."
+  },
+  "members": [
+    {
+      "path": "spec-system-binding.erdf.json",
+      "notes": "role: data. The binding, the episode, the wheel, the review and the policy."
+    },
+    {
+      "path": "lifecycle.smdf.json",
+      "notes": "role: lifecycle. A topic's model from prose alone to drawn, reviewed, agreed, implemented and returned."
+    },
+    {
+      "path": "an-agent-takes-up-a-topic.sqdf.json",
+      "notes": "role: an-agent-takes-up-a-topic. What an agent session reads before it changes anything, and when it may."
+    }
+  ],
+  "actors": [
+    {
+      "name": "Guillaume",
+      "kind": "person",
+      "description": "The person who reviews a topic's prose and drawings and decides",
+      "wheelNode": "node:human:1789710466321:95nnhl"
+    },
+    {
+      "name": "Agent",
+      "kind": "agent",
+      "description": "An agent session that takes up a topic (WorkSession)"
+    },
+    {
+      "name": "Chronicle",
+      "kind": "service",
+      "description": "The episode, its episode.yaml rispecs and its talking circle"
+    },
+    {
+      "name": "Wheel",
+      "kind": "service",
+      "description": "The medicine wheel: capabilities, the episode's node, the system's node (proposed)"
+    },
+    {
+      "name": "Loom",
+      "kind": "service",
+      "description": "stateloom: the canvas, check_system, replay_scenario, the marks"
+    },
+    {
+      "name": "DecisionModel",
+      "kind": "service",
+      "description": "A decision model member evaluated with its rule trace (proposed, jgwill/smcraft#32)"
+    },
+    {
+      "name": "Repository",
+      "kind": "external",
+      "description": "The repository that holds the capability, its rispecs topic and its code"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+sequenceDiagram
+  actor p1 as Guillaume
+  actor p2 as Agent
+  actor p3 as Chronicle
+  actor p4 as Wheel
+  actor p5 as Loom
+  actor p6 as DecisionModel
+  actor p7 as Repository
+  p1->>p3: 1 asks for work in the episode
+  p2->>p3: 2 reads the rispecs the episode holds
+  p2->>p4: 3 reads the capability the topic draws, with its stage and why
+  p2->>p7: 4 reads the prose for intent and the kin file
+  p2->>p5: 5 draws the system the prose names, or opens it, and checks it · drawings_added
+  p5->>p1: 6 shows the drawings and the agent's questions in the episode's circle · review_opened
+  p1->>p5: 7 marks the drawings and decides · person_decided
+  p2->>p6: 8 asks whether this session may implement now · implementation_allowed
+  p2->>p7: 9 implements from the model and replays the scenarios · implementation_done
+  p7->>p2: 10 reports the commits that reached the capability since · code_moved
+  p2->>p5: 11 brings the drawings and the prose up to date in the Return · model_brought_up_to_date
+  p2->>p4: 12 records the capability's new stage and the episode's relation to it
+

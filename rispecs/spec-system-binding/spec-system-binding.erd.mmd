@@ -1,0 +1,143 @@
+erDiagram
+    Topic ||--o{ Specification : "is written in"
+    Topic ||--|| SystemDocument : "is drawn by"
+    SystemDocument ||--|| Binding : "declares"
+    Specification ||--o{ Binding : "is named by"
+    SystemDocument ||--o{ Member : "lists"
+    Member ||--o{ Element : "holds"
+    Specification ||--o{ Citation : "makes"
+    Element ||--o{ Citation : "is cited by"
+    SystemDocument ||--o{ Actor : "shares"
+    SystemDocument ||--|| RispecExport : "exports as"
+    SystemDocument ||--o{ CheckFinding : "is checked into"
+    Member ||--o{ CheckFinding : "is named in"
+    Decomposition ||--o{ Binding : "is the source of"
+    Episode ||--o{ Binding : "prompted"
+    SystemDocument }o--|| Capability : "draws"
+    Episode }o--o{ Capability : "holds, with why and stage (jgwill/Miadi#1044)"
+    Capability }o--o{ Specification : "is specified in"
+    SystemDocument ||--|| WheelNode : "rides (proposed)"
+    Member ||--|| WheelNode : "rides (proposed)"
+    Episode ||--|| WheelNode : "is"
+    SystemDocument ||--o{ SystemKin : "names its relatives in (proposed)"
+    Topic ||--o{ Review : "is reviewed in"
+    Episode ||--o{ Review : "holds the circle of"
+    Review }o--o{ Element : "marks"
+    Member ||--o{ PolicyDecision : "answers, when a decision model"
+    WorkSession ||--o{ PolicyDecision : "asks"
+    Topic ||--o{ WorkSession : "is taken up by"
+    WorkSession ||--o{ Implementation : "lands"
+    Implementation }o--|| Capability : "changes"
+    Topic {
+        string topic_path PK "<owner>/<repo>/rispecs/<topic>."
+        string repository
+        string status "As the folder's STATUS.md and the README row say."
+    }
+    Specification {
+        string spec_path PK
+        string topic_path FK
+        string kind "master (SPEC.md), part (*.spec.md), kin (*.kin.md), rispec (*.rispec.md), export, status."
+        string phase "R, I, S, E or the Return."
+    }
+    SystemDocument {
+        string system_path PK
+        string topic_path FK
+        string namespace
+        string name
+        string reconcile "propose or auto."
+    }
+    Binding {
+        string system_path PK, FK
+        string spec_path FK "The topic's master spec. The only required key."
+        string kin_path FK
+        string rispec_path FK "Where generate_rispec writes."
+        uuid pde_uuid FK
+        string episode_path FK
+    }
+    Member {
+        string member_path PK
+        string system_path FK
+        string kind "erd, machine, sequence; decision once jgwill/smcraft#32 lands. Read from the file's extension."
+        string role "Proposed. Kebab-case, unique in the system: data, lifecycle, ceremony-binding."
+        boolean executed "Proposed. True when an engine, an evaluator or a generator reads this drawing as the definition."
+        string notes
+    }
+    Element {
+        string element_id PK "<role>.<name>."
+        string member_path FK
+        string name
+        string kind "entity, attribute, state, event, transition, participant, message, decision, input."
+    }
+    Citation {
+        string citation_id PK "<spec_path>:<line>."
+        string spec_path FK
+        string element_id FK "Absent when the cited element does not exist: finding B001."
+        integer line
+        string form "inline or address."
+    }
+    Actor {
+        string actor_name PK
+        string system_path PK, FK
+        string kind "person, agent, service, external."
+        string wheel_node "The actor's node on the medicine wheel, when it has one."
+    }
+    RispecExport {
+        string rispec_path PK
+        string system_path FK
+        string drawings_commit "The commit of the drawings it was made from, in its first line."
+        datetime generated_at
+    }
+    CheckFinding {
+        string finding_id PK
+        string system_path FK
+        string rule "Y001 to Y005, E, S, V, L001 to L009 today; Y006, Y007, B001 to B003 proposed."
+        string level "error or warning."
+        string member_path FK
+        string citation_id FK
+    }
+    Decomposition {
+        uuid uuid PK
+    }
+    Episode {
+        string episode_path PK
+        integer number
+    }
+    Capability {
+        string address PK "miadi-capability://<owner>/<repo>/<kind>/<name>"
+        string kind "package | cli | skill | decision | app; plugin proposed (jgwill/medicine-wheel#181)"
+        string stage "specified | prototype | implementation | released | retired"
+        string achieves "at most 55 words, signed"
+    }
+    WheelNode {
+        string id PK "node:<type>:..."
+        string kind "metadata.kind: system | diagram (proposed) | chronicle_episode"
+    }
+    SystemKin {
+        string system FK "the system that names the relative"
+        string relative FK "the system it is in relationship with"
+        string kind "came from | we rely on | relies on us | walks beside | holds a decision"
+    }
+    Review {
+        string id PK
+        string topic FK
+        string episode FK "the episode whose circle holds it"
+        string by "the person who decides"
+        string decision "agreed | changes asked"
+    }
+    PolicyDecision {
+        string id PK "its ledger line"
+        string member FK "the decision model that answers"
+        string question "for example: may this session implement now?"
+        string answer "typed, the same for the same facts"
+        string ruleTrace "which rules held"
+    }
+    WorkSession {
+        string sessionId PK
+        string topic FK "the topic it takes up"
+        string tmux "miadi-tmux://<account>@<host>:<session>"
+    }
+    Implementation {
+        string commit PK "owner/repo@sha"
+        string session FK
+        string capability FK
+    }

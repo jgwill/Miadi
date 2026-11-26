@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> Specified
+    Specified --> Drawn : drawings_added [check_system reports no error]
+    Drawn --> Bound : binding_checked [no B001 finding]
+    Drawn --> InReview : review_opened
+    Bound --> InReview : review_opened
+    InReview --> Drawn : changes_asked
+    InReview --> Agreed : person_decided [no question mark is left open]
+    Agreed --> Implementing : implementation_allowed [the decision model answers proceed]
+    Agreed --> Retired : retired
+    Implementing --> Implemented : implementation_done [every scenario replays to its end state]
+    Implemented --> Returned : code_moved
+    Implemented --> Retired : retired
+    Returned --> Drawn : model_brought_up_to_date
+    Retired --> [*]
