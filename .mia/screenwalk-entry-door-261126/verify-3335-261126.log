@@ -1,0 +1,7 @@
+door describes amend_by_entry: true
+Episode 257 relations: 200 15 | SharedSpark: 10
+visitor: 200 relations 0
+Iggy's prepared amendment, checked: 200 amend parts ["stages","relations"] revision 1 -> 2 | written false
+changes: [{"part":"stages","removed":[],"changed":["routing"]},{"part":"relations","removed":["continued-by-002"],"changed":[]}]
+2611260648 still at revision 1
+112-character title: 400 [{"path":"proposal","problem":"A YouTube title is 100 characters at most; this one has 112. A longer creative title goes in creative_title, kept as written."}]

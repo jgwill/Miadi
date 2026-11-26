@@ -1,6 +1,8 @@
 # STATUS — the Return
 
-## What is built (2026-11-26, commit 21de6f07 on branch feat/1102-screenwalk-entry-door-amend)
+## What is built (2026-11-26)
+
+Commit 21de6f07 on branch `feat/1102-screenwalk-entry-door-amend`, merged as f0f7e454 (jgwill/Miadi#1103). Running on :3335 since build `z1tRwv2ytIXMX4HsNdlKG`, verified read-only there (`.mia/screenwalk-entry-door-261126/verify-3335-261126.log`). `@miadi/episodic-memory-schema` 0.18.0 published (`latest`). Recorded under Episode 257's `rispecs:` (chronicle commit b8022b3d).
 
 - A registered walk is corrected through the entry door it was registered by: the page `/screenwalks/new` (or `?amend=<id>` from the record page's "correct" row) and `POST /api/screenwalks/registrations`; the check says *correction*, names what changes, and writes nothing; the write lands revision N+1 and its commit.
 - Who amends, on both amend routes: the person who registered the walk, or a holder of `screenwalk_steward`.
