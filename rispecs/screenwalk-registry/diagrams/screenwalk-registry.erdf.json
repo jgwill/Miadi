@@ -1,0 +1,921 @@
+{
+  "settings": {
+    "namespace": "miadi.screenwalk-registry",
+    "name": "ScreenwalkRegistry",
+    "description": "What a screenwalk leaves behind, revised 2026-11-27 from Episode 550's ScreenwalkRecords (diagrams/screenwalk.erdf.json, version 3 and the feed, chronicle commit 40c2e142): the record lives in a registry of its own and relates to episodes by reference only. Removed: Episode holds Screenwalk, and Screenwalk.episode_dir. Added: Relation, Amendment, WheelCapture. Episode is keyed by its number. Every other entity is Episode 550's, unchanged."
+  },
+  "entities": [
+    {
+      "name": "Episode",
+      "description": "A Miadi Chronicle episode, addressed miadi-chronicle://<n>. It never holds a screenwalk's record. A registration names it only through a Relation, by number. Its folder name can change without moving, orphaning or deleting any record. Its page gathers, at read time, the relations whose target names it (a view, nothing stored in the episode).",
+      "attributes": [
+        {
+          "name": "number",
+          "type": "int",
+          "key": "pk",
+          "description": "The address relations use: miadi-chronicle://<n>, compared as a number (0257 is 257)."
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "nullable": true,
+          "description": "YYYY-MM-DD-episode-NNN-slug, its current folder under MIADI_CHRONICLE_ROOT. Read when a page is drawn. No registry record stores it."
+        }
+      ]
+    },
+    {
+      "name": "Screenwalk",
+      "description": "One recording of a person working live with agent sessions: the screen, the agents' voices and the person's voice, often ended by a witness's spoken closing, sometimes a raw upload with no closing (Episode 550 F1). Its record lives in the screenwalk registry, independent of any episode.",
+      "attributes": [
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "key": "pk",
+          "description": "yymmddHHMM[-nnn], the stamp of the recording."
+        },
+        {
+          "name": "reference",
+          "type": "string",
+          "key": "uk",
+          "description": "miadi-screenwalk:<id>, the address every page, relation and URL uses."
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "stateOf": "Screenwalk"
+        },
+        {
+          "name": "recorded_on",
+          "type": "date"
+        },
+        {
+          "name": "video_url",
+          "type": "string",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "Registration",
+      "description": "The registry's record of one screenwalk: <registry home>/<id>/registration.json, schema miadi.screenwalk-registration/3 (proposed 2026-11-27, rispecs/screenwalk-registry/03-record-and-home.spec.md). No field names an episode as its keeper and no episode is required to create it. It relates to episodes only through its relations. It holds the proposals of names, the decisions and their testimonies, the six steps of the responsibility, the purpose lists, the relations and the amendments.",
+      "attributes": [
+        {
+          "name": "reference",
+          "type": "string",
+          "key": "pk",
+          "description": "miadi-screenwalk:<id>"
+        },
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "key": "uk",
+          "references": "Screenwalk"
+        },
+        {
+          "name": "responsibility",
+          "type": "string",
+          "description": "blue, credited as Screenwalk Logger, Archive Researcher, Production Coordinator"
+        },
+        {
+          "name": "revision",
+          "type": "integer",
+          "description": "Guards concurrent writes: a writer names the revision it read."
+        },
+        {
+          "name": "registered_at",
+          "type": "datetime"
+        },
+        {
+          "name": "registered_by",
+          "type": "string",
+          "description": "The person or agent who registered it (wheel id when a person)."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "stateOf": "ScreenwalkRegistration",
+          "description": "proposed, needs_review, approved, approved_with_changes, rejected (screenwalk-registration.smdf.json of Episode 550)."
+        }
+      ]
+    },
+    {
+      "name": "Relation",
+      "description": "A typed reference from a registration to another record: an episode, another walk, an issue or an external handle. Zero, one or many. Changing, adding or removing a relation never moves the record. When a walk mentions an episode, that mention is a Relation. Episode 257's SharedSpark possibilities are Relations of kind correlates targeting miadi-chronicle://257 (a dedicated kind is Guillaume's open question).",
+      "attributes": [
+        {
+          "name": "registration",
+          "type": "string",
+          "key": "pk",
+          "references": "Registration"
+        },
+        {
+          "name": "relation_id",
+          "type": "string",
+          "key": "pk",
+          "description": "A slug unique in its registration."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "reviews, continues, correlates, subject. subject: an episode, issue or work the walk is about."
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "description": "An address: miadi-chronicle://<n>, miadi-screenwalk:<id>, owner/repo#n, or a handle."
+        },
+        {
+          "name": "target_episode",
+          "type": "int",
+          "nullable": true,
+          "references": "Episode.number",
+          "description": "Read from target when it is miadi-chronicle://<n>. Never a folder name."
+        },
+        {
+          "name": "target_walk",
+          "type": "string",
+          "nullable": true,
+          "references": "Screenwalk",
+          "description": "Read from target when it is miadi-screenwalk:<id>."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "nullable": true,
+          "description": "A heading before a colon groups it on the episode page: \"SharedSpark possibility: ...\"."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "description": "Timeframes written here play the video from their start."
+        },
+        {
+          "name": "by",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Amendment",
+      "description": "One correction of a registration through the entry door or PATCH: the parts it replaced whole, why, who, when, and the revision it wrote (jgwill/Miadi#1102). An amendment never moves a record.",
+      "weak": true,
+      "attributes": [
+        {
+          "name": "registration",
+          "type": "string",
+          "key": "pk",
+          "references": "Registration"
+        },
+        {
+          "name": "revision",
+          "type": "integer",
+          "key": "pk",
+          "description": "The revision this amendment wrote."
+        },
+        {
+          "name": "parts",
+          "type": "string",
+          "description": "The parts replaced, each whole: relations, stages, purposes, ..."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "description": "Why it was amended; required."
+        },
+        {
+          "name": "by",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "WitnessedSession",
+      "description": "An agent session the person named for the witness to read: its tmux name, seat and transcript. The same thing as Seat (session_id, tmux_name, team, model) in the decomposition system staged for the next decomposition episode (_staging_for_new_episodes/the-decomposition-that-settled-itself-261122/diagrams/pde-decomposition.erdf.json); the two systems cannot name each other yet (stateloom-cross-system-recommendation-261121.md).",
+      "weak": true,
+      "attributes": [
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "references": "Screenwalk"
+        },
+        {
+          "name": "tmux_name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "WitnessClosing",
+      "description": "One version of the witness's spoken closing, with the correction the person gave after it was played.",
+      "weak": true,
+      "attributes": [
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "key": "pk",
+          "references": "Screenwalk"
+        },
+        {
+          "name": "version",
+          "type": "int",
+          "key": "pk"
+        },
+        {
+          "name": "correction",
+          "type": "text",
+          "nullable": true,
+          "description": "The person's words after hearing this version; the event that leads to the next one."
+        }
+      ]
+    },
+    {
+      "name": "Review",
+      "description": "The Miadi review made from the uploaded video, marked type internal; what readers and agents read instead of the full hour.",
+      "attributes": [
+        {
+          "name": "review_id",
+          "type": "uuid",
+          "key": "pk"
+        },
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "key": "uk",
+          "references": "Screenwalk"
+        },
+        {
+          "name": "source_type",
+          "type": "string",
+          "description": "internal: the source is our own recording, not an external video"
+        },
+        {
+          "name": "review_type",
+          "type": "string",
+          "description": "The review's type, from the review service's list, revised whenever that list changes. In use on 2026-11-21: interface screenwalk, software factory pattern review, explainer, decomposition, deep diver, research record, inspiration. Proposed by Mia the same day: results walkthrough (walking through what agents made), breakdown (a review centred on where work slowed and a tool was built), meeting synthesis (a meeting recording turned into a report and an action table)."
+        }
+      ]
+    },
+    {
+      "name": "Short",
+      "description": "A short clip cut from the video's transcript (YouTube Studio), a teaser pointing at one moment worth exploring.",
+      "weak": true,
+      "attributes": [
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "key": "pk",
+          "references": "Screenwalk"
+        },
+        {
+          "name": "starts_at",
+          "type": "string",
+          "key": "pk"
+        }
+      ]
+    },
+    {
+      "name": "Result",
+      "description": "Something an agent session made, often overnight, that a screenwalk walks through and its review revises: a file, a branch, a page or a report. Proposed 2026-11-21 from miadi-review:65b2caca-e632-478d-8ef8-dce13d697e04. Grounded in W3C PROV (2013): the result is the entity, the session that made it the activity, the agent the one responsible.",
+      "attributes": [
+        {
+          "name": "result_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "made_by_session",
+          "type": "string",
+          "description": "The agent session that made it (PROV wasGeneratedBy)."
+        },
+        {
+          "name": "agent",
+          "type": "string",
+          "description": "The agent responsible for it (PROV wasAttributedTo)."
+        },
+        {
+          "name": "location",
+          "type": "string",
+          "description": "Where it can be opened: a path, a branch, a URL or a Miadi address."
+        },
+        {
+          "name": "made_at",
+          "type": "datetime",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "Breakdown",
+      "description": "A moment in the screenwalk where the work slows and the person leaves the purpose they were on to build or find a missing tool. Named after Winograd and Flores (1986): the tool stops being transparent and becomes the object of attention. What another person may need most from the recording. Proposed 2026-11-21 from miadi-review:65b2caca-e632-478d-8ef8-dce13d697e04.",
+      "attributes": [
+        {
+          "name": "breakdown_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "references": "Screenwalk"
+        },
+        {
+          "name": "at",
+          "type": "string",
+          "description": "The moment in the video, mm:ss."
+        },
+        {
+          "name": "purpose_left",
+          "type": "string",
+          "description": "The purpose the person was on when the work slowed."
+        },
+        {
+          "name": "purpose_taken",
+          "type": "string",
+          "description": "The purpose taken instead: the missing tool to build or find."
+        },
+        {
+          "name": "session_opened",
+          "type": "string",
+          "nullable": true,
+          "description": "The session opened to build what was missing, when one was."
+        }
+      ]
+    },
+    {
+      "name": "ProposalRound",
+      "description": "One round of proposed names for the video (safe title, title, description), made by an agent such as Iggy or by a person. A rejected round leads to a new round on the same registration.",
+      "attributes": [
+        {
+          "name": "round_id",
+          "type": "string",
+          "key": "pk",
+          "description": "The registration's reference with the round number."
+        },
+        {
+          "name": "registration",
+          "type": "string",
+          "references": "Registration"
+        },
+        {
+          "name": "round",
+          "type": "integer"
+        },
+        {
+          "name": "by",
+          "type": "string",
+          "description": "A person or an agent, such as Iggy."
+        },
+        {
+          "name": "safe_title",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "open, approved, approved_with_changes, rejected"
+        }
+      ]
+    },
+    {
+      "name": "Decision",
+      "description": "A person's decision on a round: approve, approve with changes, or reject. Changes are required when approving with changes.",
+      "attributes": [
+        {
+          "name": "decision_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "round_id",
+          "type": "string",
+          "references": "ProposalRound"
+        },
+        {
+          "name": "decision",
+          "type": "string",
+          "description": "approve, approve_with_changes, reject"
+        },
+        {
+          "name": "changes",
+          "type": "string",
+          "nullable": true,
+          "description": "The changed names; required when approving with changes."
+        },
+        {
+          "name": "by",
+          "type": "string",
+          "description": "The person who decided."
+        },
+        {
+          "name": "at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Testimony",
+      "description": "A spoken or filmed recording a person makes about a round, kept beside the registration under testimony/ with its digest; a decision can rest on one or more.",
+      "attributes": [
+        {
+          "name": "testimony_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "round_id",
+          "type": "string",
+          "references": "ProposalRound"
+        },
+        {
+          "name": "by",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "audio or video"
+        },
+        {
+          "name": "file",
+          "type": "string",
+          "description": "testimony/<yymmddHHMMSS>-<person>.<ext> under the registration's own folder in the registry home, never a path inside an episode."
+        },
+        {
+          "name": "sha256",
+          "type": "string"
+        },
+        {
+          "name": "transcript",
+          "type": "string",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "Stage",
+      "description": "One of the six steps the responsibility carries for a screenwalk: safe title, description, implementation, reports, research, routing. Exists only through its registration.",
+      "weak": true,
+      "attributes": [
+        {
+          "name": "registration",
+          "type": "string",
+          "references": "Registration"
+        },
+        {
+          "name": "step",
+          "type": "integer",
+          "description": "1 to 6"
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "description": "safe_title, description, implementation, reports, research, routing"
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "description": "not_started, in_progress, done, held"
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "name": "PurposeList",
+      "description": "The video questioned for one purpose (follow-up, talking circle, review reference, edit cut, unfinished, other), with its domain or perspective and the question asked; it lists the segments that answer it.",
+      "attributes": [
+        {
+          "name": "purpose_list_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "registration",
+          "type": "string",
+          "references": "Registration"
+        },
+        {
+          "name": "purpose",
+          "type": "string",
+          "description": "follow-up, talking-circle, review-reference, edit-cut, unfinished, other"
+        },
+        {
+          "name": "domain",
+          "type": "string",
+          "nullable": true,
+          "description": "creative, ceremony, eng"
+        },
+        {
+          "name": "question",
+          "type": "string",
+          "nullable": true,
+          "description": "What the video was asked, and the prompt's address."
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "nullable": true,
+          "description": "What a reader must know before using the list."
+        }
+      ]
+    },
+    {
+      "name": "Segment",
+      "description": "A time range of the video found for a purpose, addressable on its own and verifiable.",
+      "attributes": [
+        {
+          "name": "segment_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "purpose_list_id",
+          "type": "string",
+          "references": "PurposeList"
+        },
+        {
+          "name": "start",
+          "type": "string"
+        },
+        {
+          "name": "end",
+          "type": "string"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        },
+        {
+          "name": "verification",
+          "type": "string",
+          "description": "unverified or verified, with who found or verified it"
+        }
+      ]
+    },
+    {
+      "name": "Route",
+      "description": "Where a segment went: delegated, opened in a circle, set as a follow-up, taken by a review, or taken as work. Each route records the address of what took it, who, and when. These are the registry's handoffs to the community and to agents.",
+      "attributes": [
+        {
+          "name": "route_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "segment_id",
+          "type": "string",
+          "references": "Segment"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "delegated, circle, follow-up, review, work"
+        },
+        {
+          "name": "ref",
+          "type": "string",
+          "description": "The address of what took the segment: a session, a circle, an issue, a review."
+        },
+        {
+          "name": "by",
+          "type": "string"
+        },
+        {
+          "name": "at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "FeedEvent",
+      "description": "What a screenwalk announces while it runs: a breakdown, a result or a segment, sent to those subscribed. Proposed 2026-11-22 at Ava's mark m-0mws0hfx4m5iw. Which envelope and which broker carry it outside the factory are open (questions E4 and E5 of the staged decomposition proposal; Episode 548 holds the broker candidates).",
+      "attributes": [
+        {
+          "name": "event_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "references": "Screenwalk"
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "breakdown, result, segment"
+        },
+        {
+          "name": "about",
+          "type": "string",
+          "description": "The address of the Breakdown, Result or Segment it announces."
+        },
+        {
+          "name": "at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Subscription",
+      "description": "A contributor following a person's screenwalk feed, named per person, with what they want to receive. Who may subscribe and under which terms is open: no terms of use are in force (jgwill/Miadi#1026, question E3 of the staged decomposition proposal).",
+      "attributes": [
+        {
+          "name": "subscription_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "contributor",
+          "type": "string",
+          "description": "The person subscribed, named per person."
+        },
+        {
+          "name": "feed",
+          "type": "string",
+          "description": "The person's screenwalk feed it follows."
+        },
+        {
+          "name": "interests",
+          "type": "string",
+          "description": "Which kinds of feed event it receives: breakdown, result, segment."
+        },
+        {
+          "name": "terms",
+          "type": "string",
+          "nullable": true,
+          "description": "The terms it was accepted under; none exist yet (jgwill/Miadi#1026)."
+        }
+      ]
+    },
+    {
+      "name": "Contribution",
+      "description": "A contributor's answer to a feed event, often to a breakdown where a result could not be reached: an answer, a tool, or a session that builds the means another way. Its life is the ScreenwalkContribution machine (screenwalk-contribution.smdf.json): it can arrive while recording or after the screenwalk is published.",
+      "attributes": [
+        {
+          "name": "contribution_id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "event_id",
+          "type": "string",
+          "references": "FeedEvent"
+        },
+        {
+          "name": "contributor",
+          "type": "string"
+        },
+        {
+          "name": "offer",
+          "type": "string",
+          "description": "What the contributor brings: an answer, a tool, or a session."
+        },
+        {
+          "name": "at",
+          "type": "datetime"
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "stateOf": "ScreenwalkContribution",
+          "description": "Arrived, Taken, SetAside, LedToResult: the current state of the ScreenwalkContribution machine."
+        }
+      ]
+    },
+    {
+      "name": "WheelCapture",
+      "description": "Proposed: the Medicine Wheel's index entry for the walk's video, a CaptureRecord in @medicine-wheel/storage-provider (kind video, origin captured, uri the video URL, source the screenwalk registry), registered through the wheel's POST /api/captures. A projection of the registration, recomputed from it, never its authority (capture-registry.spec.md of jgwill/medicine-wheel: projection, not transfer of authority). It carries no episode_path: the walk's episodes are its Relations.",
+      "attributes": [
+        {
+          "name": "capture_id",
+          "type": "string",
+          "key": "pk",
+          "description": "capture:miadi-screenwalk:<id>, sent explicitly so the wheel's episode-bound id convention is never used."
+        },
+        {
+          "name": "screenwalk_id",
+          "type": "string",
+          "key": "uk",
+          "references": "Screenwalk"
+        },
+        {
+          "name": "uri",
+          "type": "string"
+        },
+        {
+          "name": "registered_at",
+          "type": "datetime"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "Screenwalk",
+      "to": "Registration",
+      "cardinality": "1:1",
+      "label": "is registered as"
+    },
+    {
+      "from": "Screenwalk",
+      "to": "WitnessedSession",
+      "cardinality": "1:N",
+      "label": "witnesses"
+    },
+    {
+      "from": "Screenwalk",
+      "to": "WitnessClosing",
+      "cardinality": "1:N",
+      "label": "ends with"
+    },
+    {
+      "from": "Screenwalk",
+      "to": "Review",
+      "cardinality": "1:1",
+      "label": "is read as"
+    },
+    {
+      "from": "Screenwalk",
+      "to": "Short",
+      "cardinality": "1:N",
+      "label": "is teased by"
+    },
+    {
+      "from": "Screenwalk",
+      "to": "Result",
+      "cardinality": "N:M",
+      "label": "examines",
+      "description": "A screenwalk walks through results agents made; a result can be walked through again in a later screenwalk."
+    },
+    {
+      "from": "Screenwalk",
+      "to": "Breakdown",
+      "cardinality": "1:N",
+      "label": "breaks down at",
+      "description": "One recording holds several purposes and the moments the person left one for another."
+    },
+    {
+      "from": "Review",
+      "to": "Result",
+      "cardinality": "N:M",
+      "label": "revises",
+      "description": "The review is where the person revises the results the screenwalk walked through."
+    },
+    {
+      "from": "Registration",
+      "to": "ProposalRound",
+      "cardinality": "1:N",
+      "label": "proposes names in"
+    },
+    {
+      "from": "ProposalRound",
+      "to": "Decision",
+      "cardinality": "1:N",
+      "label": "is decided by"
+    },
+    {
+      "from": "Decision",
+      "to": "Testimony",
+      "cardinality": "N:M",
+      "label": "rests on"
+    },
+    {
+      "from": "Registration",
+      "to": "Stage",
+      "cardinality": "1:N",
+      "label": "advances through"
+    },
+    {
+      "from": "Registration",
+      "to": "PurposeList",
+      "cardinality": "1:N",
+      "label": "questions the video for"
+    },
+    {
+      "from": "PurposeList",
+      "to": "Segment",
+      "cardinality": "1:N",
+      "label": "lists"
+    },
+    {
+      "from": "Segment",
+      "to": "Route",
+      "cardinality": "1:N",
+      "label": "goes to"
+    },
+    {
+      "from": "Review",
+      "to": "Route",
+      "cardinality": "1:N",
+      "label": "takes",
+      "description": "A route of kind review: a segment kept as a reference for a review."
+    },
+    {
+      "from": "Route",
+      "to": "Result",
+      "cardinality": "N:M",
+      "label": "leads to",
+      "description": "Proposed: a delegated or work route opens a session, and that session's results come back for a later screenwalk to examine. Not a field in the registry today."
+    },
+    {
+      "from": "Screenwalk",
+      "to": "FeedEvent",
+      "cardinality": "1:N",
+      "label": "announces"
+    },
+    {
+      "from": "Subscription",
+      "to": "FeedEvent",
+      "cardinality": "N:M",
+      "label": "receives"
+    },
+    {
+      "from": "Breakdown",
+      "to": "FeedEvent",
+      "cardinality": "1:N",
+      "label": "is announced by"
+    },
+    {
+      "from": "Result",
+      "to": "FeedEvent",
+      "cardinality": "1:N",
+      "label": "is announced by"
+    },
+    {
+      "from": "FeedEvent",
+      "to": "Contribution",
+      "cardinality": "1:N",
+      "label": "is answered by"
+    },
+    {
+      "from": "Contribution",
+      "to": "Result",
+      "cardinality": "N:M",
+      "label": "leads to",
+      "description": "A contribution taken into the work can produce results, often the means a breakdown lacked, built another way."
+    },
+    {
+      "from": "Registration",
+      "to": "Relation",
+      "cardinality": "1:N",
+      "label": "relates by",
+      "description": "Zero, one or many. The only way a registration reaches an episode."
+    },
+    {
+      "from": "Relation",
+      "to": "Episode",
+      "cardinality": "N:1",
+      "label": "names",
+      "description": "When the target is miadi-chronicle://<n>. Optional on the Relation side: most relations name a walk, an issue or a handle. The episode page gathers these at read time."
+    },
+    {
+      "from": "Relation",
+      "to": "Screenwalk",
+      "cardinality": "N:1",
+      "label": "names another walk",
+      "description": "When the target is miadi-screenwalk:<id> (reviews, continues)."
+    },
+    {
+      "from": "Registration",
+      "to": "Amendment",
+      "cardinality": "1:N",
+      "label": "is corrected by"
+    },
+    {
+      "from": "Screenwalk",
+      "to": "WheelCapture",
+      "cardinality": "1:1",
+      "label": "is indexed in the wheel as",
+      "description": "Proposed. Optional: a walk exists before and without its wheel entry."
+    }
+  ]
+}

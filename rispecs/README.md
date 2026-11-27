@@ -102,6 +102,15 @@ A registering agent or person carries a walk's record through register, relate a
 - **Status**: `STATUS.md`
 - **Kin**: `screenwalk-entry-door.kin.md`
 
+### 🗂️ [screenwalk-registry/](./screenwalk-registry/)
+**Screenwalk registry** — proposed 2026-11-27, jgwill/Miadi#1112
+
+A screenwalk's record lives in a registry of its own, created without any episode, and reaches episodes only through relations; Episode 257 keeps its gathered SharedSpark view while holding no record. Four homes weighed, one recommended, the choice Guillaume's; the Medicine Wheel holds the index and the relations as projections; the migration of the 29 records outlined; Episode 550's ERD examined and revised.
+
+- **Master Spec**: `SPEC.md` → `03-record-and-home.spec.md`, `04-relations-and-gathering.spec.md`, `05-pages-and-doors.spec.md`, `06-medicine-wheel.spec.md`, `07-migration.md`, `08-model.md`
+- **Status**: `STATUS.md`
+- **Kin**: `screenwalk-registry.kin.md`
+
 ---
 
 ## Specifications that sat at the root
@@ -294,6 +303,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`podcast-dialogue/`](./podcast-dialogue/) | Podcast dialogue: several voices in one track, written from prompts in the ceremonial store (jgwill/Miadi#920) |
 | [`pr-reviewer-flow/`](./pr-reviewer-flow/) | PR reviewer flow |
 | [`screenwalk-entry-door/`](./screenwalk-entry-door/) | Screenwalk entry door: correct a registered walk through the door it was registered by, the YouTube title check, an episode's gathering of what its walks relate to it |
+| [`screenwalk-registry/`](./screenwalk-registry/) | Screenwalk registry: records at the root, episodes by relation; the home weighed, schema /3, the Medicine Wheel's part, the migration of Episode 257's 29 records, the revised model (proposed, jgwill/Miadi#1112) |
 | [`session-hooks-interpretation/`](./session-hooks-interpretation/) | `miadi-hooks-interpret` names each session's account, its relations to other sessions and its episodes, from any of its names; with a system, an ERD, a machine and a scenario (proposed, jgwill/Miadi#1085) |
 | [`shared-spark-hunting/`](./shared-spark-hunting/) | A game for two people and their agents: agents notice what in the two houses answers each other, a player offers it, the other recognizes it, the pair makes one thing from it. A system of four drawings (proposed, miadisabelle/mightyeagle#33; working name) |
 | [`spec-system-binding/`](./spec-system-binding/) | A topic's specification and its stateloom system of drawings are one model: the system names its spec, each drawing has a role, the prose cites drawn elements, a check reports where they differ (proposed, jgwill/llms-txt#48, jgwill/smcraft#35) |
