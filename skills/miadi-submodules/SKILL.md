@@ -128,7 +128,9 @@ verify and push. By hand, from the same steps:
 - Commit those paths by name, with the issue (jgwill/Miadi#1107 or the work's own), and push.
 - A moved `plannotator-tui` pin is finished when `miadi-tide` is built from it,
   tested, published and installed: kit `packages/miadi/deb/AGENTS.md`,
-  "Finishing is publishing". `/usr/share/miadi-tide/SOURCE` names the commit.
+  "Finishing is publishing". On gaia, then restart `tide-runtime.service` and read
+  `tide doctor --require-daemon` (`skills/miadi-factory-delivery`).
+  `/usr/share/miadi-tide/SOURCE` names the commit.
 - Check: `git submodule status` shows no `+`, and each pin equals its gitlink.
 
 ## Forks that are not submodules
@@ -167,3 +169,4 @@ When nothing needed changing, say "miadi-submodules unchanged" in the commit bod
 - 2026-11-27 · Fetch `main` and tags only in `runtime/hermes-agent`. A plain `fetch origin` pulls every upstream branch and runs for many minutes.
 - 2026-11-27 · The hermes plugin API is in `hermes_cli/plugins_context.py`.
 - 2026-11-27 · Pin files had drifted from their gitlinks since August 2026.
+- 2026-11-27 · Before building `miadi-tide`, read `git log <commit in SOURCE>..HEAD -- packages/tide packages/tide-contract runtime/tide-runtime scripts/ops/tide-store-prune.sh`: the package ships those too. The build compiles the annotator and takes about 11 minutes.
