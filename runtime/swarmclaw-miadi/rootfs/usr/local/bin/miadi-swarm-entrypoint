@@ -1,5 +1,7 @@
 #!/bin/bash
-# Start the swarm's sshd, then hand over to the upstream entrypoint (docker-entrypoint.sh node server.js).
+# Start the swarm's sshd, tide's daemon and the tmux sessions, then run the upstream entrypoint
+# (docker-entrypoint.sh node server.js) as a child. The app is not exec'd: this script stays its
+# parent, so a `docker stop` saves the tmux sessions before the app and the container end.
 #
 # sshd runs as mia, not root, so it can only log mia in, and only with a key from
 # ~/.ssh/authorized_keys. Its host key and mia's own client key live in the mounted home
@@ -7,8 +9,9 @@
 # valid. A failed sshd is reported and does not stop the app.
 set -u
 
-# The factory's MIADI_* settings, as a login shell has them (miadi-config). The app and every agent
-# it spawns inherit them; values from the env file win over env.sh's defaults. env.sh is bash.
+# The factory's MIADI_* settings, as a login shell has them (miadi-config). The app, every agent
+# it spawns and every tmux pane inherit them; values from the env file win over env.sh's defaults,
+# and /etc/miadi/miadi.env holds the container's own (the Dockerfile sets them). env.sh is bash.
 if [ -r /usr/share/miadi/env.sh ]; then . /usr/share/miadi/env.sh; fi
 
 port=${MIADI_SWARM_SSH_PORT:-2222}
@@ -30,7 +33,7 @@ fi
 # tide's context daemon, as miadi-tide's tide-runtime.service runs it on a host with systemd:
 # same MIADI_HOME and interval, niced, restarted 30 s after it exits.
 navigator=$HOME/.miadi/navigator
-mkdir -p "$navigator"
+mkdir -p "$navigator/restore"
 (
   while :; do
     MIADI_HOME=$navigator nice -n 10 tide daemon --interval 60.0 >"$navigator/daemon.log" 2>&1
@@ -39,4 +42,42 @@ mkdir -p "$navigator"
 ) &
 echo "miadi-swarm: tide daemon started (MIADI_HOME=$navigator)"
 
-exec docker-entrypoint.sh "$@"
+# tide-store-prune.timer: the daemon appends about 23 MB a day and bounds nothing itself. The
+# timer is daily and catches up a missed run; a container may not live a day, so the first run
+# is 15 minutes after start.
+(
+  sleep 900
+  while :; do
+    MIADI_TIDE_PYTHON=/usr/lib/miadi-tide/tide-runtime/bin/python \
+      nice -n 15 /usr/lib/miadi-tide/tide-store-prune.sh >>"$navigator/prune.log" 2>&1
+    sleep 86400
+  done
+) &
+
+# Session continuity, as `miadi-terminal enable restore` sets it up on a host: the tmux server
+# starts and restores its last save, tide brings back the agents that were running, a save every
+# 15 minutes, and a server that ends while agents run comes back (miadi-swarm-tmux --help).
+MIADI_HOME=$navigator miadi-swarm-tmux supervise &
+
+docker-entrypoint.sh "$@" &
+app=$!
+
+# tini (init: true) hands the stop signal to this script alone. Save the sessions, then stop the
+# app the way tini would have.
+stopping() {
+  trap - TERM INT
+  echo "miadi-swarm: stopping; saving the tmux sessions first"
+  MIADI_HOME=$navigator timeout 20 miadi-swarm-tmux save || echo "miadi-swarm: the tmux save did not finish" >&2
+  kill -TERM "$app" 2>/dev/null
+}
+trap stopping TERM INT
+
+# wait returns early when a signal is trapped, so it is called again until the app has ended. The
+# container exits with the app's status.
+wait "$app"
+status=$?
+while kill -0 "$app" 2>/dev/null; do
+  wait "$app"
+  status=$?
+done
+exit "$status"

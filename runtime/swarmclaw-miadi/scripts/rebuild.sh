@@ -68,6 +68,15 @@ if docker ps -q --filter "name=^${CONTAINER}$" | grep -q .; then
   fi
 fi
 
+step "tmux seats"
+# Not a stop: the old container saves its tmux sessions when it stops, and the new one restores
+# them and resumes the agents that were running (miadi-swarm-tmux). An older image has neither.
+if docker ps -q --filter "name=^${CONTAINER}$" | grep -q .; then
+  docker exec "$CONTAINER" sh -c 'command -v miadi-swarm-tmux >/dev/null && miadi-swarm-tmux status' 2>&1 \
+    | sed 's/^/   /' | tee -a "$LOG" \
+    || echo "   this image has no miadi-swarm-tmux: its tmux sessions, if any, are not saved and do not come back" | tee -a "$LOG"
+fi
+
 step "build"
 # The factory layer is rebuilt when apt.sanctuaireagentique.com publishes a new package: its
 # Packages index hash is the layer's FACTORY_REFRESH.

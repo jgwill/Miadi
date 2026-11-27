@@ -93,6 +93,15 @@ RUN if id -u node >/dev/null 2>&1; then userdel node; fi \
 # `apt install miadi` a new host runs. FACTORY_REFRESH changes nothing in the image; pass a new
 # value (rebuild.sh passes the repository's Packages hash) to take a newly published version.
 # Without --no-install-recommends, xdg-utils (a miadi-terminal dependency) brings X11 and Mesa.
+# miadi-kit gives `miadi-kit update`, which moves the kit's plugins in every harness here (claude,
+# codex, copilot, pi). python3-venv is miadi-tide's: its postinst builds the tide runtime's venv.
+#
+# MIADI_SESSIONDATA_ROOT is set in /etc/miadi/miadi.env because env.sh's default is /src/_sessiondata
+# when /src exists and ~/_sessiondata otherwise, and the container has no /src. The shared capture
+# is mounted at /a/src/_sessiondata (docker-compose.yml). Without it, any shell that loads env.sh
+# without the env file's value (a login shell from `env -i`, a launcher that sources env.sh again)
+# captures its sessions into the swarm's own home, where gaia's tools and tide's bindings never
+# look. On 2026-11-27 a Claude session here had MIADI_SESSIONDATA_ROOT=/home/mia/_sessiondata.
 ARG FACTORY_REFRESH=
 RUN curl -fsSL https://apt.sanctuaireagentique.com/sanctuaire-agentique.gpg \
       -o /usr/share/keyrings/sanctuaire-agentique.gpg \
@@ -100,8 +109,27 @@ RUN curl -fsSL https://apt.sanctuaireagentique.com/sanctuaire-agentique.gpg \
       > /etc/apt/sources.list.d/sanctuaire-agentique.list \
     && echo "factory refresh: ${FACTORY_REFRESH:-none}" \
     && apt-get update \
-    && apt-get install -y --no-install-recommends miadi miadi-chronicle-client \
+    && apt-get install -y --no-install-recommends python3-venv miadi miadi-chronicle-client miadi-kit \
+    && miadi-config set MIADI_SESSIONDATA_ROOT /a/src/_sessiondata \
     && rm -rf /var/lib/apt/lists/*
+
+# The tmux plugins session continuity loads (miadi-terminal's session-continuity.conf):
+# tmux-resurrect saves and restores the sessions, tmux-continuum restores at server start, tpm
+# loads them. On a host `miadi-terminal enable restore` clones them into ~/.tmux/plugins; here the
+# home is a mount, so the image holds them, pinned, and miadi-swarm-tmux links them into the home.
+# tmux-resurrect's commit is the one repair-save.sh was written against (upstream master cff343c).
+ARG TPM_COMMIT=e261deb1b47614eed3400089ce7197dc68acc4eb
+ARG TMUX_RESURRECT_COMMIT=cff343cf9e81983d3da0c8562b01616f12e8d548
+ARG TMUX_CONTINUUM_COMMIT=0698e8f4b17d6454c71bf5212895ec055c578da0
+RUN set -e; d=/usr/share/miadi-swarm/tmux-plugins; mkdir -p "$d"; \
+    for p in "tpm $TPM_COMMIT" "tmux-resurrect $TMUX_RESURRECT_COMMIT" "tmux-continuum $TMUX_CONTINUUM_COMMIT"; do \
+      set -- $p; \
+      git -c init.defaultBranch=main init -q "$d/$1"; \
+      git -C "$d/$1" fetch -q --depth 1 "https://github.com/tmux-plugins/$1" "$2"; \
+      git -C "$d/$1" checkout -q FETCH_HEAD; \
+      echo "$1 https://github.com/tmux-plugins/$1 $2" >> "$d/SOURCE"; \
+    done; \
+    test -x "$d/tmux-resurrect/scripts/save.sh" && test -x "$d/tpm/tpm"
 
 # Global CLIs are installed as root, then handed to mia below so she can upgrade them.
 # allow-git and allow-scripts are set in the global npmrc (not root's ~/.npmrc) so mia inherits
@@ -110,6 +138,9 @@ RUN curl -fsSL https://apt.sanctuaireagentique.com/sanctuaire-agentique.gpg \
 # passages, @miadi/inquiry-weave, @miadi/hooks-core, @miadi/hooks-interpreter and
 # @miadi/plan-insight come from the factory above (miadi-chronicle-client and -server), at the
 # kit's pins. An npm -g copy here would sit earlier on PATH and run instead.
+# @miadi/chronicle-tui is not in the factory: it gives `miadi-chronicle` and `mct` (miadi-chronicle
+# teams), which start an agent seat as a named tmux session on a team, the seats tide brings back
+# after a restore. Its own @miadi/* dependencies stay nested and put nothing on PATH.
 RUN npm install -g npm@12.0.2 \
     && npm config set allow-git all --global \
     && npm config set allow-scripts @anthropic-ai/claude-code --global \
@@ -118,7 +149,8 @@ RUN npm install -g npm@12.0.2 \
       @earendil-works/pi-coding-agent \
       @openai/codex \
       @anthropic-ai/claude-code \
-      @miadi/episodic-memory-schema
+      @miadi/episodic-memory-schema \
+      @miadi/chronicle-tui
 
 # From here the image belongs to mia. Set after the root npm layers so root's npm cache does
 # not land in mia's home.
@@ -166,11 +198,14 @@ RUN chown -R mia:bears \
     && runuser -u mia -- claude --version
 
 # sshd runs as mia on MIADI_SWARM_SSH_PORT (2222), started by miadi-swarm-entrypoint before the
-# upstream entrypoint. miadi-swarm-check is the check rebuild.sh runs: the tools, the sshd, and
-# the factory. /etc/profile.d/miadi-swarm.sh gives an ssh login the container's environment.
+# upstream entrypoint. miadi-swarm-tmux is session continuity without systemd: the entrypoint
+# runs its supervise at start and its save on stop. miadi-swarm-check is the check rebuild.sh
+# runs: the tools, the sshd, the factory and session continuity. /etc/profile.d/miadi-swarm.sh
+# gives an ssh login the container's environment.
 # File by file: copying the rootfs/ tree would give /usr, /etc and /usr/local/bin the checkout's
 # directory modes (0770 on gaia) and leave them closed to every other user.
-COPY --chmod=0755 rootfs/usr/local/bin/miadi-swarm-entrypoint rootfs/usr/local/bin/miadi-swarm-check /usr/local/bin/
+COPY --chmod=0755 rootfs/usr/local/bin/miadi-swarm-entrypoint rootfs/usr/local/bin/miadi-swarm-check \
+     rootfs/usr/local/bin/miadi-swarm-tmux /usr/local/bin/
 COPY --chmod=0644 rootfs/etc/ssh/miadi-swarm.sshd_config /etc/ssh/
 COPY --chmod=0644 rootfs/etc/profile.d/miadi-swarm.sh /etc/profile.d/
 

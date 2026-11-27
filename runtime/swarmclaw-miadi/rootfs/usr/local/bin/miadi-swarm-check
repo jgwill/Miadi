@@ -63,7 +63,7 @@ fi
 
 section "factory packages (apt.sanctuaireagentique.com)"
 for p in miadi miadi-config miadi-terminal miadi-tide miadi-tmux miadi-perms miadi-node \
-  miadi-chronicle-server miadi-chronicle-client; do
+  miadi-chronicle-server miadi-chronicle-client miadi-kit; do
   v=$(dpkg-query -W -f='${db:Status-Abbrev}${Version}' "$p" 2>/dev/null)
   case $v in
     "ii "*) ok "$p ${v#ii }" ;;
@@ -79,9 +79,12 @@ probe "tide" tide --help
 v=$(/usr/lib/miadi-tide/tide-runtime/bin/python -c 'import importlib.metadata as m; print(m.version("ironsilk"))' 2>&1) \
   && ok "tide runtime: ironsilk $v" || bad "tide runtime venv: $v"
 probe "plannotator-tui" plannotator-tui --version
-for c in tan plannotator-tmux-review miadi-terminal miadi-chronicle-open miadi-perms; do
+for c in tan plannotator-tmux-review miadi-terminal miadi-chronicle-open miadi-perms miadi-kit; do
   command -v "$c" >/dev/null && ok "$c on PATH" || bad "$c not on PATH"
 done
+# mct and miadi-chronicle are npm's (@miadi/chronicle-tui), not the factory's.
+probe "mct (miadi-chronicle teams)" mct --help
+probe "miadi-chronicle" miadi-chronicle --help
 # The chronicle's commands. A copy earlier on PATH (an npm -g install) runs instead of the
 # factory's /usr/bin one; the check names which copy runs and whether its version is the factory's.
 for c in inquiry-weave passages mkepisode inquiry-weave-mcp miadi-voice-mcp medicine-wheel-mcp \
@@ -110,6 +113,14 @@ for v in MIADI_SRC MIADI_CHRONICLE_ROOT MIADI_STORIES_ROOT; do
   d=$(miadi-config get "$v" 2>/dev/null)
   if [ -n "$d" ] && [ -d "$d" ]; then ok "$v=$d is here"; else bad "$v=${d:-unset} is not a directory here"; fi
 done
+# Sessions are captured into gaia's shared folder, mounted here, even in a shell without the env
+# file's values: the Dockerfile sets it in /etc/miadi/miadi.env.
+got=$(env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc 'printf %s "${MIADI_SESSIONDATA_ROOT:-}"')
+case $got in
+  /a/src/_sessiondata) [ -d "$got" ] && [ -w "$got" ] && ok "a login shell captures sessions into $got, the shared capture" \
+    || bad "MIADI_SESSIONDATA_ROOT=$got is not a writable directory here (the mount in docker-compose.yml)" ;;
+  *) bad "a login shell captures sessions into ${got:-nothing}, not /a/src/_sessiondata: miadi-config get MIADI_SESSIONDATA_ROOT" ;;
+esac
 
 section "factory services"
 # tide's context daemon, started by miadi-swarm-entrypoint where a host's systemd would start
@@ -121,8 +132,46 @@ if pgrep -u "$(id -u)" -f 'tide daemon' >/dev/null && [ -S "$sock" ]; then
 else
   bad "tide daemon is not running or has no socket at $sock (see ~/.miadi/navigator/daemon.log)"
 fi
+# The socket file outlives a container on the mounted home, so a fresh daemon may not answer yet.
+for _ in 1 2 3 4; do
+  doctor=$(MIADI_HOME=$HOME/.miadi/navigator timeout 60 tide doctor --require-daemon 2>&1 | tail -n 1)
+  case $doctor in READY*) break ;; esac
+  sleep 5
+done
+case $doctor in
+  READY*) ok "tide doctor --require-daemon: $doctor" ;;
+  *) bad "tide doctor --require-daemon: ${doctor:-no answer} (run it for every row)" ;;
+esac
 # The capture service is installed and not started on every host; a user turns it on.
 probe "miadi-capture-service installed, not started (as on a host)" test -x /usr/bin/miadi-capture-service
+
+section "session continuity (miadi-swarm-tmux)"
+# What miadi-terminal's restore does on a host with systemd, done here by miadi-swarm-tmux: the
+# server starts and restores its last save, tide brings the agents back, a save every 15 minutes.
+missing=()
+for p in tpm tmux-resurrect tmux-continuum; do
+  [ -e "$HOME/.tmux/plugins/$p" ] || missing+=("$p")
+done
+[ ${#missing[@]} = 0 ] && ok "tmux plugins in ~/.tmux/plugins: tpm tmux-resurrect tmux-continuum" \
+  || bad "not in ~/.tmux/plugins: ${missing[*]} (miadi-swarm-tmux setup links them)"
+grep -qF -e "/usr/share/miadi-terminal/session-continuity/session-continuity.conf  # miadi-terminal restore" \
+  -e "# >>> gaia tmux operator workrooms >>>" "$HOME/.tmux.conf" 2>/dev/null \
+  && ok "~/.tmux.conf loads session-continuity.conf" || bad "~/.tmux.conf does not load session-continuity.conf (miadi-swarm-tmux setup)"
+pgrep -u "$(id -u)" -f 'miadi-swarm-tmux supervise' >/dev/null && ok "miadi-swarm-tmux supervise runs" \
+  || bad "miadi-swarm-tmux supervise is not running (miadi-swarm-entrypoint starts it)"
+if tmux has-session 2>/dev/null; then
+  restore=$(tmux show-option -gqv @continuum-restore)
+  [ "$restore" = on ] && ok "tmux server runs, $(tmux list-sessions 2>/dev/null | wc -l) session(s), @continuum-restore on" \
+    || bad "tmux server runs without session-continuity.conf (@continuum-restore=${restore:-unset}): miadi-swarm-tmux stop, then start"
+else
+  bad "no tmux server runs (miadi-swarm-tmux status)"
+fi
+last=$HOME/.local/share/tmux/resurrect/last
+if [ -e "$last" ]; then
+  ok "last tmux save: $(readlink "$last"), $(( ($(date +%s) - $(stat -c %Y "$last")) / 60 )) minutes ago"
+else
+  ok "no tmux save yet: the first comes 15 minutes after the server starts"
+fi
 
 section "reach"
 mw=${MIADI_CHRONICLE_MW_URL:-$(miadi-config get MIADI_CHRONICLE_MW_URL)}
