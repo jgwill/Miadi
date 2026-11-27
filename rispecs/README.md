@@ -309,6 +309,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`voice-episode-binding/`](./voice-episode-binding/) | Voice–Episode Binding |
 | [`voice-mcp/`](./voice-mcp/) | Voice MCP |
 | [`wampum-narrative-engine/`](./wampum-narrative-engine/) | Wampum Narrative Engine |
+| [`webhook-endpoints/`](./webhook-endpoints/) | Webhook endpoints: every push from an outside sender arrives at `/api/webhooks/<provider>/<source>`, one door per source, recorded as `<provider>.<source>.<event>` (proposed, jgwill/Miadi#1111) |
 
 ## Moved
 
