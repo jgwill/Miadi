@@ -644,3 +644,31 @@ Recommendation:
   - 'qs' to version ^6.16.1
   - 'sha
 
+
+### Observation from GitHub Event (2026-11-21T23:12:17Z)
+
+- **Issue**: #0 - deprecation notes relating to jgwill/Miadi#679 with actual potential
+- **Event**: push
+- **Author**: miadisabelle
+- **Context**: deprecation notes relating to jgwill/Miadi#679 with actual potential
+inquiries to dig on @stcgoal please look
+— commit 9b033f3 (9b033f3fe4995f733eb322c80c2d2d4ad709abe6) on branch main of jgwill/Miadi
+— pushed by miadisabelle, authored by miadisabelle
+— files (1): app/c/admin/page.tsx
+— workspace: /workspace/repos/jgwill/Miadi
+— https://github.com/jgwill/Miadi/commit/9b033f3fe4995f733eb322c80c2d2d4ad709abe6
+
+
+### Observation from GitHub Event (2026-11-21T23:16:38Z)
+
+- **Issue**: #0 - adding more sources to dig into @stcgoal for the upgrade relating to jgwill/Miadi#679
+- **Event**: push
+- **Author**: miadisabelle
+- **Context**: adding more sources to dig into @stcgoal for the upgrade relating to jgwill/Miadi#679
+* repo is : omnidotdev/persona-json
+— commit b36d586 (b36d5862ed463370293deda52db9c47d4321a504) on branch main of jgwill/Miadi
+— pushed by miadisabelle, authored by miadisabelle
+— files (1): app/c/admin/page.tsx
+— workspace: /workspace/repos/jgwill/Miadi
+— https://github.com/jgwill/Miadi/commit/b36d5862ed463370293deda52db9c47d4321a504
+
