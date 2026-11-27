@@ -194,7 +194,7 @@ Every record has a claim category: `observed`, `hypothesis`, `desired_future`, `
 
 ### The factory's review pages
 
-Miadi's `/reviews` and `/reviews/<id>` (jgwill/Miadi#961) use this package's own rules, so a person reads the same thing there as through the connector:
+Miadi's `/reviews` and `/reviews/<id>` use this package's own rules, so a person reads the same thing there as through the connector:
 
 - `@miadi/connector/reviews`: `ReviewClient` (a review's public document, the list, the search and a review's state, with the service token kept on the server), the transcript-state rule, and which records name a review.
 - `@miadi/connector/record-view`: what a record shows a reader below the write tier.
@@ -273,6 +273,7 @@ The issues and the episode behind each part. `jgwill/Miadi` is a private reposit
 | Codex on its requester's own choice | jgwill/Miadi#926 |
 | the mission standard, and the local reviewer that will check S2 (A3) | jgwill/Miadi#939 |
 | the tests the standard's bars were read from | Episode 564 (miadi-chronicle://564), `mission-draft-review-261105/` |
+| the factory's review pages | jgwill/Miadi#961 |
 | what a published README holds | jgwill/Miadi#685 |
 
 On the factory host (gaia) the connector runs as the user service `miadi-connector.service`, installed from the Miadi repository's `scripts/ops/etc/miadi-connector.user.service`. That host's `/etc/miadi/miadi.env` sets `MIADI_CONNECTOR_PUBLIC_URL`, and the Cloudflare tunnel `gaia` serves that address from the loopback port. Its reading runtime is `packages/connector/scripts/host-reading-runtime.mjs`.
