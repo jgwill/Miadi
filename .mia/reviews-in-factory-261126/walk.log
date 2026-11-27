@@ -1,0 +1,121 @@
+ok   visitor-1280: door links to https://miadi-review-service.vercel.app/review/e98004f1-1172-463b-be44-702538bf9aaa
+ok   visitor-1280: GET /api/reviews → 401
+ok   admin-1280: list read in 4.5s, header "Reviews 135 reviews 11 of all with a decision waiting"
+ok   admin-1280 list: fits
+ok   admin-1280 list controls: named, 34px or more
+ok   admin-1280 list contrast: 4.5:1 or more
+ok   admin-1280: "a decision waits" shows 11 rows, address ?waits=1
+ok   admin-1280 list filtered: fits
+ok   admin-1280 list filtered controls: named, 34px or more
+ok   admin-1280 list filtered contrast: 4.5:1 or more
+ok   admin-1280: search "Subtext" → 4 rows
+ok   admin-1280: searched header "Reviews 135 reviews 4 shown 11 of all with a decision waiting"
+ok   admin-1280: its link shows 11 waiting reviews
+ok   admin-1280: a filter on no row reads "ui-screenwalk"
+ok   admin-1280: review request by Iris, approved by Ava, among 5 records: Review request Import a version written by hand asked by Iris through ChatGPT 12 Nov · 16:42 UTC Approved, done decided by Ava 12 Nov · 17:00 UTC
+ok   admin-1280: versions v2 manual-import 12 Nov · 17:00 UTC | v1 gemini-3.7-flash 12 Nov · 16:30 UTC
+ok   admin-1280: transcript "Transcript transcript stored youtube captions · en covers 00:00 to 1:34:39 of 1:55:50 16,615 characters · sha256 faf5e2a9f965 Read the words Where it stands on the connector"
+ok   admin-1280: episodes and circles "Episodes and circles 0 episodes, 0 circles  No episode you may see holds this review."
+ok   admin-1280: capabilities "Capabilities 4 @miadi/connector package revises 1 dependent named by proposal c7d0cd8e @miadi/inquiry-weave package uses named by proposal c7d0cd8e @miadi/reference-ui package uses named by proposal c7d0cd8e @miadi/relational-git-repository-mapper package uses named by proposal c7d0cd8e  Its registered source names no session yet, so no capability comes from a session. Most sources carry none today."
+ok   admin-1280 review: fits
+ok   admin-1280 review controls: named, 34px or more
+ok   admin-1280 review contrast: 4.5:1 or more
+ok   admin-1280 changes: fits
+ok   admin-1280 changes controls: named, 34px or more
+ok   admin-1280 changes contrast: 4.5:1 or more
+ok   admin-1280: choosing version 1 → ?v=1, changes button 0
+ok   admin-1280 ask New version: 0 controls end below their card
+ok   admin-1280 ask New version: fits
+ok   admin-1280 ask New version controls: named, 34px or more
+ok   admin-1280 ask New version contrast: 4.5:1 or more
+ok   admin-1280 ask Import a version: 0 controls end below their card
+ok   admin-1280 ask Import a version: fits
+ok   admin-1280 ask Import a version controls: named, 34px or more
+ok   admin-1280 ask Import a version contrast: 4.5:1 or more
+ok   admin-1280: a stored transcript offers no confirm (0)
+ok   admin-1280 ask Get the transcript: 0 controls end below their card
+ok   admin-1280 ask Get the transcript: fits
+ok   admin-1280 ask Get the transcript controls: named, 34px or more
+ok   admin-1280 ask Get the transcript contrast: 4.5:1 or more
+ok   admin-1280 ask Deep Diver: 0 controls end below their card
+ok   admin-1280 ask Deep Diver: fits
+ok   admin-1280 ask Deep Diver controls: named, 34px or more
+ok   admin-1280 ask Deep Diver contrast: 4.5:1 or more
+ok   admin-1280 ask Link to an episode: 0 controls end below their card
+ok   admin-1280 ask Link to an episode: fits
+ok   admin-1280 ask Link to an episode controls: named, 34px or more
+ok   admin-1280 ask Link to an episode contrast: 4.5:1 or more
+ok   admin-1280: held review "Episodes and circles 1 episode, 1 circle miadi-chronicle://120 holds v4 · source_screenwalk · relational film production media editor Episode 120 witness circle 15 Nov 2026 · ceremony 58c5e559 · Discuss the review "Struc"
+ok   admin-1280 held review: fits
+ok   admin-1280 held review controls: named, 34px or more
+ok   admin-1280 held review contrast: 4.5:1 or more
+ok   admin-1280 research: fits
+ok   admin-1280 console: no error
+ok   reader-1280: no decision controls for the read tier (0); capabilities "amed by proposal c7d0cd8e @miadi/relational-git-repository-mapper package uses named by proposal c7d0cd8e  Its registered source names no session yet, so no capability comes from a session. Most sources carry none today."
+ok   below-1280: "For people with the read tier Reading and managing reviews in the factory needs the read tier. Probe below reviews 961 1795739001 is signed in as participant. Read this review on the review service"
+ok   below-1280: GET /api/reviews → 403
+ok   visitor-400: door links to https://miadi-review-service.vercel.app/review/e98004f1-1172-463b-be44-702538bf9aaa
+ok   visitor-400: GET /api/reviews → 401
+ok   admin-400: list read in 2.0s, header "Reviews 135 reviews 11 of all with a decision waiting"
+ok   admin-400 list: fits
+ok   admin-400 list controls: named, 34px or more
+ok   admin-400 list contrast: 4.5:1 or more
+ok   admin-400: "a decision waits" shows 11 rows, address ?waits=1
+ok   admin-400 list filtered: fits
+ok   admin-400 list filtered controls: named, 34px or more
+ok   admin-400 list filtered contrast: 4.5:1 or more
+ok   admin-400: search "Subtext" → 4 rows
+ok   admin-400: searched header "Reviews 135 reviews 4 shown 11 of all with a decision waiting"
+ok   admin-400: its link shows 11 waiting reviews
+ok   admin-400: a filter on no row reads "ui-screenwalk"
+ok   admin-400: review request by Iris, approved by Ava, among 5 records: Review request Import a version written by hand asked by Iris through ChatGPT 12 Nov · 16:42 UTC Approved, done decided by Ava 12 Nov · 17:00 UTC
+ok   admin-400: versions v2 manual-import 12 Nov · 17:00 UTC | v1 gemini-3.7-flash 12 Nov · 16:30 UTC
+ok   admin-400: transcript "Transcript transcript stored youtube captions · en covers 00:00 to 1:34:39 of 1:55:50 16,615 characters · sha256 faf5e2a9f965 Read the words Where it stands on the connector"
+ok   admin-400: episodes and circles "Episodes and circles 0 episodes, 0 circles  No episode you may see holds this review."
+ok   admin-400: capabilities "Capabilities 4 @miadi/connector package revises 1 dependent named by proposal c7d0cd8e @miadi/inquiry-weave package uses named by proposal c7d0cd8e @miadi/reference-ui package uses named by proposal c7d0cd8e @miadi/relational-git-repository-mapper package uses named by proposal c7d0cd8e  Its registered source names no session yet, so no capability comes from a session. Most sources carry none today."
+ok   admin-400 review: fits
+ok   admin-400 review controls: named, 34px or more
+ok   admin-400 review contrast: 4.5:1 or more
+ok   admin-400 changes: fits
+ok   admin-400 changes controls: named, 34px or more
+ok   admin-400 changes contrast: 4.5:1 or more
+ok   admin-400: choosing version 1 → ?v=1, changes button 0
+ok   admin-400 ask New version: 0 controls end below their card
+ok   admin-400 ask New version: fits
+ok   admin-400 ask New version controls: named, 34px or more
+ok   admin-400 ask New version contrast: 4.5:1 or more
+ok   admin-400 ask Import a version: 0 controls end below their card
+ok   admin-400 ask Import a version: fits
+ok   admin-400 ask Import a version controls: named, 34px or more
+ok   admin-400 ask Import a version contrast: 4.5:1 or more
+ok   admin-400: a stored transcript offers no confirm (0)
+ok   admin-400 ask Get the transcript: 0 controls end below their card
+ok   admin-400 ask Get the transcript: fits
+ok   admin-400 ask Get the transcript controls: named, 34px or more
+ok   admin-400 ask Get the transcript contrast: 4.5:1 or more
+ok   admin-400 ask Deep Diver: 0 controls end below their card
+ok   admin-400 ask Deep Diver: fits
+ok   admin-400 ask Deep Diver controls: named, 34px or more
+ok   admin-400 ask Deep Diver contrast: 4.5:1 or more
+ok   admin-400 ask Link to an episode: 0 controls end below their card
+ok   admin-400 ask Link to an episode: fits
+ok   admin-400 ask Link to an episode controls: named, 34px or more
+ok   admin-400 ask Link to an episode contrast: 4.5:1 or more
+ok   admin-400: hovered confirm paints rgb(21, 21, 21) on rgb(212, 168, 67)
+ok   admin-400: focused Ask for a new version rgb(249, 249, 249) solid
+ok   admin-400: a request that already waits offers no confirm and no reason field (0, 0)
+ok   admin-400 decision: fits
+ok   admin-400 decision controls: named, 34px or more
+ok   admin-400 decision contrast: 4.5:1 or more
+ok   admin-400: the card read "Waiting for a decision 1" before, "Decided on this visit 1" after
+ok   admin-400: the decided row stays with its outcome → Decided on this visit 1 A new version Review request Guillaume 27 Nov Asked by Guillaume, 27 Nov · 01:08 UTC Declined Declined by Guillaume at 27 Nov · 01:08 UTC (through miadi-research). Instructions: Walk of the review page on an isolated copy of the ledger.
+ok   admin-400: after a request is sent back, asking again is offered (1)
+ok   admin-400: held review "Episodes and circles 1 episode, 1 circle miadi-chronicle://120 holds v4 · source_screenwalk · relational film production media editor Episode 120 witness circle 15 Nov 2026 · ceremony 58c5e559 · Discuss the review "Struc"
+ok   admin-400 held review: fits
+ok   admin-400 held review controls: named, 34px or more
+ok   admin-400 held review contrast: 4.5:1 or more
+ok   admin-400 research: fits
+ok   admin-400 console: no error
+ok   reader-400: no decision controls for the read tier (0); capabilities "amed by proposal c7d0cd8e @miadi/relational-git-repository-mapper package uses named by proposal c7d0cd8e  Its registered source names no session yet, so no capability comes from a session. Most sources carry none today."
+ok   below-400: "For people with the read tier Reading and managing reviews in the factory needs the read tier. Probe below reviews 961 1795739001 is signed in as participant. Read this review on the review service"
+ok   below-400: GET /api/reviews → 403

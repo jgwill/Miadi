@@ -96,7 +96,11 @@ export function approvalEffect(r: ConnectorRecord): string {
     case "run_request":
       return "Approving starts the task: a terminal session receives it, with your changes if you write any, within 5 minutes."
     case "review_operation_request":
-      return b.operation === "create" ? `Approving creates a Miadi review of video ${b.video_id ?? ""}.`.replace(" .", ".") : `Approving runs the review operation "${b.operation}".`
+      if (b.operation === "create") return `Approving creates a Miadi review of video ${b.video_id ?? ""}.`.replace(" .", ".")
+      if (b.operation === "new_version") return "Approving asks the review service to write a new version of the review."
+      if (b.operation === "import_markdown") return "Approving stores the text above as a new version of the review."
+      if (b.operation === "store_transcript") return "Approving stores the text above as the review's transcript."
+      return `Approving runs the review operation "${b.operation}".`
     case "deep_diver_request":
       return "Approving marks the review version ready for Deep Diver."
     case "review_episode_link_request":
@@ -129,8 +133,9 @@ function requestDetail(r: ConnectorRecord): Decision["detail"] {
   const add = (label: string, v: unknown) => {
     if (v === undefined || v === null || v === "") return
     const text = typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v)
-    // A structure stays whole, so the page can show it as its parts.
-    const limit = typeof v === "object" ? 40000 : 4000
+    // A structure stays whole, so the page can show it as its parts. A version or a transcript a person is asked to
+    // approve stays whole too: what is approved is what was read (jgwill/Miadi#961).
+    const limit = label === "markdown" || label === "transcript" ? 800_000 : typeof v === "object" ? 40000 : 4000
     out.push({ label: label.replace(/_/g, " "), text: text.length > limit ? `${text.slice(0, limit - 1)}…` : text })
   }
   for (const [k, v] of Object.entries(r.body as Record<string, unknown>)) if (!skip.has(k)) add(k, v)
@@ -182,7 +187,7 @@ function decisionCapabilities(r: ConnectorRecord): Pick<Decision, "capabilities"
 }
 
 const connectorStateDir = () => process.env.MIADI_CONNECTOR_STATE_DIR || "/srv/miadi/connector"
-const connectorPublicUrl = () => (process.env.MIADI_CONNECTOR_PUBLIC_URL || "https://mcp.sanctuaireagentique.com").replace(/\/$/, "")
+export const connectorPublicUrl = () => (process.env.MIADI_CONNECTOR_PUBLIC_URL || "https://mcp.sanctuaireagentique.com").replace(/\/$/, "")
 
 /** The connector's approval page for a record: where its decision is read, and taken by a person who may. */
 export const approvalUrlOf = (id: string): string => `${connectorPublicUrl()}/approve/${encodeURIComponent(id)}`
@@ -451,6 +456,27 @@ export async function recordsSharedWith(
     .sort((a, b) => b.at.localeCompare(a.at))
 }
 
+/** A request awaiting a decision, as /research and a review's page show it before the person decides. */
+export function decisionOf(r: ConnectorRecord, personId: string): Decision {
+  return {
+    ref: r.id,
+    kind: r.kind,
+    title: recordTitle(r),
+    by: r.actor.name,
+    at: r.created_at,
+    circle: r.circle,
+    effect: approvalEffect(r),
+    summary: requestSummary(r).text,
+    detail: requestDetail(r),
+    intention: r.intention,
+    refs: r.refs,
+    approval_url: approvalUrlOf(r.id),
+    mine: r.actor?.person_id === personId,
+    ...decisionCapabilities(r),
+    version: typeof r.version === "number" && r.version >= 1 ? r.version : 1,
+  }
+}
+
 export async function readResearch(
   person: { id: string; name: string },
   options: {
@@ -542,23 +568,7 @@ export async function readResearch(
   const awaiting = ledger.filter((r) => APPROVABLE_KINDS.has(r.kind) && r.approval_state === "awaiting_approval")
   const decisions: Decision[] = awaiting
     .filter((r) => options.mayApprove || r.actor?.person_id === person.id)
-    .map((r) => ({
-      ref: r.id,
-      kind: r.kind,
-      title: recordTitle(r),
-      by: r.actor.name,
-      at: r.created_at,
-      circle: r.circle,
-      effect: approvalEffect(r),
-      summary: requestSummary(r).text,
-      detail: requestDetail(r),
-      intention: r.intention,
-      refs: r.refs,
-      approval_url: `${approvalBase}/approve/${encodeURIComponent(r.id)}`,
-      mine: r.actor?.person_id === person.id,
-      ...decisionCapabilities(r),
-      version: typeof r.version === "number" && r.version >= 1 ? r.version : 1,
-    }))
+    .map((r) => decisionOf(r, person.id))
     .sort((a, b) => b.at.localeCompare(a.at))
 
   const unowned = options.mayApprove

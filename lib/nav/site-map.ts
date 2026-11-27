@@ -23,6 +23,7 @@ import {
   Landmark,
   Library,
   MessageCircleQuestion,
+  MonitorPlay,
   Newspaper,
   Orbit,
   Power,
@@ -106,6 +107,7 @@ export const SITE_MAP: NavMap<LucideIcon> = [
         label: "In flight",
         items: [
           { href: "/missions", label: "Missions", description: "Every mission and the sessions doing it", Icon: Target, need: "reader" },
+          { href: "/reviews", label: "Reviews", description: "Each review, its versions and decisions", Icon: MonitorPlay, need: { permission: "read_public_api" } },
           { href: "/tide", label: "Tide cockpit", description: "Agents in their panes, steered live", Icon: SquareTerminal, need: "admin" },
           { href: "/pde", label: "Decompositions", description: "Prompts broken into plans", Icon: Split, need: "admin" },
           { href: "/voice", label: "Voice", description: "Agents speak, you listen and answer", Icon: Volume2, need: "admin" },

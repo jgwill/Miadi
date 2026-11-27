@@ -17,7 +17,7 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LOCAL="http://localhost:3335"
+LOCAL="${MIADI_GATE_LOCAL:-http://localhost:3335}"
 PUBLIC="${1:-https://heartily-optimum-bobcat.ngrok-free.app}"
 
 envval() { grep -E "^$1=" "$REPO_ROOT/.env" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"'\r'; }
@@ -263,6 +263,31 @@ for side in local public; do
   check 401 "$side DELETE …/<folder>/shares (anonymous)" -X DELETE \
         "$B/api/research/reports/$SHELF_PROBE/shares?person_id=verify-api-gate-probe"
 done
+
+echo
+echo "18. THE REVIEW PAGES — a signed-in person with the read tier (jgwill/Miadi#961)"
+echo "   A visitor gets 401 and a person below the tier 403, on loopback too: the route"
+echo "   refuses by itself. A shared token is no person. Asking changes nothing when refused."
+REVIEW_PROBE="e98004f1-1172-463b-be44-702538bf9aaa"
+for side in local public; do
+  [ "$side" = local ] && B="$LOCAL" || B="$PUBLIC"
+  check 401 "$side GET /api/reviews (anonymous)"                 "$B/api/reviews"
+  check 401 "$side GET /api/reviews/<id> (anonymous)"            "$B/api/reviews/$REVIEW_PROBE"
+  check 401 "$side POST /api/reviews/<id>/requests (anonymous)"  -X POST -H 'Content-Type: application/json' \
+        -d '{"action":"new_version"}' "$B/api/reviews/$REVIEW_PROBE/requests"
+done
+check 401 "public GET /api/reviews (shared reader token)"  -H "Authorization: Bearer $TOKEN"  "$PUBLIC/api/reviews"
+check 401 "public GET /api/reviews (shared writer token)"  -H "Authorization: Bearer $WRITER" "$PUBLIC/api/reviews"
+# A person whose role carries no API tier (a participant). The suite creates nobody: pass their token.
+BELOW="${MIADI_BELOW_TIER_PERSON_TOKEN:-}"
+if [ -n "$BELOW" ]; then
+  check 403 "GET /api/reviews (person below the read tier)"        -H "Authorization: Bearer $BELOW" "$PUBLIC/api/reviews"
+  check 403 "GET /api/reviews/<id> (person below the read tier)"   -H "Authorization: Bearer $BELOW" "$PUBLIC/api/reviews/$REVIEW_PROBE"
+  check 403 "POST …/<id>/requests (person below the read tier)"    -X POST -H 'Content-Type: application/json' \
+        -H "Authorization: Bearer $BELOW" -d '{"action":"new_version"}' "$PUBLIC/api/reviews/$REVIEW_PROBE/requests"
+else
+  printf '  \033[33mSKIP\033[0m  %-52s set MIADI_BELOW_TIER_PERSON_TOKEN\n' "403 below the read tier"
+fi
 
 echo
 echo "──────────────────────────────────────────────────────────────────────────────"

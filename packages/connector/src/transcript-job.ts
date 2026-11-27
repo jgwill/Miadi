@@ -24,9 +24,10 @@ import { join } from "node:path";
 
 import { TRANSCRIPT_RETRY_MS, TRANSCRIPT_WINDOW_MS, coverage, sourceOf, type CaptionsAnswer, type FetchCaptions, type TranscriptMethod } from "./captions.js";
 import { current, newRecordId, type Actor, type ConnectorRecord } from "./records.js";
+import { transcriptStateOf, type TranscriptState } from "./reviews.js";
 import type { Ledger } from "./store.js";
 
-export type TranscriptState = "unknown" | "absent" | "acquiring" | "stored" | "failed" | "held";
+export type { TranscriptState };
 
 export type StageName = "requested" | "reuse_check" | "source_check" | "acquire" | "store" | "readback";
 export interface JobStage {
@@ -707,11 +708,7 @@ export async function transcriptStatus(io: TranscriptJobIo, input: { review_id: 
   const held = await io.service.state(input.review_id);
   const reachable = held.status === 200;
   const service = { reachable, ...(reachable ? { has_transcript: held.has_transcript, source: held.source ?? null, updated_at: held.updated_at ?? null } : { error: held.error ?? `The review service answered ${held.status}.` }) };
-  let state: TranscriptState;
-  if (reachable && held.has_transcript) state = "stored";
-  else if (receipt && receipt.state !== "stored") state = receipt.state;
-  else if (receipt?.state === "stored" && reachable) state = "absent"; // the job stored one that the service no longer holds
-  else state = reachable ? "absent" : receipt ? receipt.state : "unknown";
+  const state = transcriptStateOf({ reachable, has_transcript: held.has_transcript, ...(receipt ? { job: receipt } : {}) });
   let verified_now: Readback | undefined;
   if (input.verify && reachable && held.has_transcript) {
     const back = await readback(io, { review_id: input.review_id } as TranscriptJobReceipt, receipt?.state === "stored" ? receipt.sha256 : undefined);
