@@ -187,6 +187,12 @@ RUN printf 'mia ALL=(ALL:ALL) NOPASSWD: ALL\nDefaults:mia !requiretty\n' > /etc/
 # throwing "Directory not found". Nothing runs as real root at runtime.
 RUN rm -rf /root && ln -s /home/mia /root
 
+# /src is /a/src, as on the factory's hosts (binscripts' bash_env_common says so of Eury). A shell
+# that loads /opt/binscripts chooses the capture root only by whether /src exists, over any value
+# already set, so without the link its sessions captured into ~/_sessiondata (2026-11-27). Only the
+# mounted parts of /a/src are here; a /src path for anything else resolves to nothing, as before.
+RUN ln -s /a/src /src
+
 # mia owns the npm global prefix. Without this the CLIs installed above are root-owned and
 # every self-update fails with "no write permission to npm prefix" — Claude Code's auto-update,
 # `npm install -g` of any of the others, and `npm outdated -g`. /usr/local/etc holds the global

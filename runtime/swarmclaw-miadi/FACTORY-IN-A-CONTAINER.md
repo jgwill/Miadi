@@ -80,7 +80,8 @@ check that the stored paths still resolve.
 
 ### N2. The host name changes at every recreate (open)
 
-Seen 2026-11-27. `hostname -s` here is the container id, `ae08df4233f4`, and a new one each recreate.
+Seen 2026-11-27. `hostname -s` here is the container id, `ae08df4233f4`, and after the rebuild
+`58bab3c0dd51`: a binding line written here carries it (N4).
 The capture's binding lines record it (`terminal_binding.sh:290` in miadi-session-observability),
 and the hosts the factory knows are gaia, eury and ilex.
 
@@ -94,6 +95,29 @@ otherwise. The container has no `/src`, so a shell without the env file's value 
 swarm's home, where gaia's tools and tide never look. Done in the build of 2026-11-27:
 `/etc/miadi/miadi.env` sets `MIADI_SESSIONDATA_ROOT=/a/src/_sessiondata`, and miadi-swarm-check
 verifies it. Upstream: K2.
+
+### N4. A shell that loads gaia's binscripts takes gaia's values (open)
+
+Seen 2026-11-27, after the rebuild. A person's shell here runs `. /opt/binscripts/load.sh` and
+starts Claude with `miadia2` (`scripts/fn_miadi.sh`). binscripts' `etc/bash_env_common` sets the
+capture root by whether `/src` exists (lines 783 to 787) and the forgewright address to gaia's
+loopback (line 1028, `http://127.0.0.1:8031`), over the values the container already has. Its own
+header says a value already set wins, and the wheel's line just above (1027) keeps that rule. The
+session so started wrote its binding line into `~/_sessiondata`, with host `58bab3c0dd51` and no
+tmux pane, and `miadi-swarm-check` run from it failed forgewright; the container's own address
+answers 200.
+
+A pane that tmux opens does not load binscripts either: the swarm's home has no `~/.bashrc` or
+`~/.profile`, so `claudeyolochronicle` and `miadia2` are unknown there. A restore types the launcher
+back into such a pane (tide relaunches by `launch_alias`), so a session started through them comes
+back as "command not found", resumable by hand.
+
+Done: `/src` links to `/a/src`, in the running container and in the image, so binscripts and env.sh
+both capture into the shared folder. Open: line 1028 keeps a value already set, as line 1027 does
+(jgwill/binscripts); then the swarm's home loads binscripts in its login shells, so restored panes
+know the launchers. Held for the person who maintains binscripts: it is read on every host.
+Until then, a seat started with the plain `claude` command line, without binscripts, comes back by
+that command line.
 
 ## What cannot run here: parts for the host
 
