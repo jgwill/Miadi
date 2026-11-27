@@ -66,6 +66,7 @@
     "@miadi/attention-ui": "workspace:*",
     "@miadi/authors-desk": "workspace:*",
     "@miadi/capture-ui": "workspace:*",
+    "@miadi/claude-platform-webhooks": "workspace:^",
     "@miadi/companion-ui": "workspace:*",
     "@miadi/connector": "workspace:*",
     "@miadi/episode-ui": "workspace:*",
