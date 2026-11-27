@@ -209,6 +209,8 @@ body {
   .miadi-press:hover:not(:disabled):not(.bg-primary) { background-color: rgba(212, 168, 67, 0.12); }
   .miadi-press:active:not(:disabled) { transform: scale(0.94); }
   .miadi-press:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  /* A confirm filled in the accent on a dark panel: its words are near black, so its focus outline is not (jgwill/Miadi#961). */
+  .miadi-press.miadi-filled:focus-visible { outline-color: #f9f9f9; }
   .miadi-press:disabled { cursor: default; opacity: 0.7; }
   /* The one row shape's fill (Reference ROW): a class, so a pressed row still shows the press. */
   .miadi-row { background-color: #202020; }
