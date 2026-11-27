@@ -3,6 +3,9 @@ minimumReleaseAgeExclude:
   - next
   - '@miadi/*'
 
+patchedDependencies:
+  next@16.4.6: patches/next@16.4.6.patch
+
 overrides:
   '@modelcontextprotocol/sdk@<1.32.0': ^1.32.0
   '@vitest/mocker@>=4 <4.1.12': ^4.1.12
