@@ -1,0 +1,55 @@
+{
+  "name": "@miadi/claude-platform-webhooks",
+  "version": "0.1.0",
+  "description": "Receive the webhooks platform.claude.com sends (Managed Agents sessions, vaults, credentials, agents, deployments, environments, memory stores): verified with the Anthropic SDK and recorded in the Miadi factory event ledger as claude-platform.<type>.",
+  "license": "MIT",
+  "author": "Miadi",
+  "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/claude-platform-webhooks",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/claude-platform-webhooks"
+  },
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "type-check": "tsc -p tsconfig.build.json --noEmit",
+    "test": "d=$(mktemp -d \"${TMPDIR:-/tmp}/miadi-claude-platform-webhooks-test.XXXXXX\") && trap 'rm -rf \"$d\"' EXIT && tsc -p tsconfig.test.json --outDir \"$d\" && NODE_PATH=\"$PWD/node_modules\" node --test \"$d\"/test/*.test.js",
+    "prepublishOnly": "npm test && npm run build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@miadi/hooks-core": "workspace:^",
+    "@miadi/hooks-gateway": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "miadi",
+    "claude",
+    "managed-agents",
+    "webhooks",
+    "events"
+  ]
+}
