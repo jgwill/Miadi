@@ -19,8 +19,9 @@ The runtime boundary is deliberate and under active stabilization (see root `AGE
 ## Key Decisions
 
 - `tide-runtime/` and `tide-runtime-plugin/` communicate via IPC (`tide-zellij-ingest` CLI), not shared code
-- `runtime/hermes-agent` is the Miadi-Agent runtime boundary — populated in ep141 (jgwill/Miadi#493) as a submodule pinned at `06c72970` (`runtime/hermes-agent.miadi-pin`, fork policy Adopted in `rispecs/hermes-agent-runtime/01-submodule-fork-policy.spec.md`)
+- `runtime/hermes-agent` is the Miadi-Agent runtime boundary — populated in ep141 (jgwill/Miadi#493) as a submodule (current pin in `runtime/hermes-agent.miadi-pin`, fork policy Adopted in `rispecs/hermes-agent-runtime/01-submodule-fork-policy.spec.md`)
 - `runtime/plannotator-tui` points at our fork, not upstream: fixes are made there and offered upstream, and the fork converges back when upstream takes them. Built and installed by jgwill/gaia `11-plannotator-annotate.sh --system`, kept in step by `11-plannotator-fork-sync.sh` (jgwill/gaia#87)
+- Before moving a submodule or syncing a fork, load `skills/miadi-submodules` (jgwill/Miadi#1107)
 - Miadi-specific behavior lives in the adapter layer (`hermes-plugins/miadi/`, `.github-hooks/handlers/mightyeagle_dispatch.sh`), never as patches inside the submodule
 - Do not rename or restructure runtime paths until launch contracts stabilize
 

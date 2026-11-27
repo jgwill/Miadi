@@ -1,19 +1,24 @@
-pinned: 06c729706f9019a436c6db86bcc964c4522793c3
+pinned: 8fc0374447313e276f6b9a2764bfc750190c966a
 upstream: https://github.com/NousResearch/hermes-agent.git
-version: v0.18.2 (2026.7.7.2)
+version: v0.23.4 (release tag, 2026-11-24)
 reason: >-
-  First deployed herd pin (ep141). This SHA is what the upstream installer
-  landed on eury for the MightyEagle daemon and what Yaupon on Ilex is
-  checked out to — submodule, service, and devices stay on one verified
-  runtime. A4 capability checklist passed at this SHA: gateway webhook
-  platform with per-route HMAC (V2 timestamp signatures), `hermes -z`
-  oneshot, plugin register(ctx) API.
+  Upgrade from 13ce0c5c to the latest upstream release (jgwill/Miadi#1107).
+  Checked on gaia at this SHA: webhook HMAC V2 signature tests, `hermes -z`,
+  the miadi plugin 0.3.0 loading with its 10 tools, 3 hooks and 1 command, and
+  webhook resolving to miadi-readonly only when known_plugin_toolsets names
+  both toolsets. Upstream's webhook, oneshot, plugin and toolset test files
+  pass one file per process (255 passed, 6 skipped).
+requires: >-
+  Python 3.14. Upstream declares >=3.11 but gates every dependency on 3.14.
+deployed: >-
+  Not moved by this pin. 06c72970 (v0.18.2) is the last pin recorded as
+  running on eury (MightyEagle) and Ilex (Yaupon).
 issue: jgwill/Miadi#254
 episode: jgwill/Miadi#493
-date: 2026-07-18
+date: 2026-11-27
 note: >-
   Pin file lives in the PARENT repo (not inside the submodule): the
-  submodule points at upstream main, which Miadi does not own — resolving
+  submodule points at upstream, which Miadi does not own — resolving
   the open question in
   rispecs/hermes-agent-runtime/01-submodule-fork-policy.spec.md
   parent-side. Miadi-specific behavior lives in the adapter layer

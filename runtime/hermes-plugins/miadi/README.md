@@ -109,3 +109,4 @@ stable `ctx.register_hook` surface and two observer-only tools. The
 `ctx.register_tool`, `ctx.register_hook`, and `ctx.register_command` calls are
 supported by the current Hermes pin. `known_plugin_toolsets` keeps a
 known-but-unlisted plugin toolset off, so webhook stays on `miadi-readonly`.
+0.3.0 was verified on `8fc03744` (v0.23.4, Python 3.14, 2026-11-27).

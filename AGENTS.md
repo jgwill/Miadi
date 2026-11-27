@@ -216,6 +216,7 @@ issue, currently `#263` and follow-up orchestration issue `#264`.
 
 | skill | load when |
 |---|---|
+| `skills/miadi-submodules` | before moving a submodule pointer or a `runtime/*.miadi-pin`, syncing a fork the factory runs, or deciding where our change to someone else's code lives; every run updates the skill (jgwill/Miadi#1107) |
 | `skills/miadi-hosts` | before answering about a Miadi site, a sign-in, a token or a companion on another machine, and before moving work between jgwill/Miadi and the fork miadisabelle/mightyeagle: which host you are on (gaia, eury, ilex) and how the two factories relate |
 | `skills/miadi-ui-signature` | before writing or changing any interface (page, card, row, button, bar, artifact page): the signature, and the UI gate the Stop hook runs (`scripts/ui-gate/`) |
 | `skills/miadi-package-truth` | before touching any `packages/*/package.json` dependency |

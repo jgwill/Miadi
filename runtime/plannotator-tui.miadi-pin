@@ -1,17 +1,18 @@
-pinned: 8ea366fb9c1849650fee4fce1887f54eb1d09b0b
+pinned: 6457184fa4594e07ec296e5db3058a14b2f59792
 fork: https://github.com/miadisabelle/mia-plannotator-tui.git
 upstream: https://github.com/plannotator/plannotator-tui.git
-version: 0.9.4
+version: 0.12.1
 reason: >-
   plannotator-tui is the annotation engine of the review loop that @miadi/tide
   serves in the browser (app/api/tide/annotate/*) and `tan` serves in a
   terminal. The submodule points at OUR FORK, not upstream: fixes found while
   building miadi-factory are made there, used right away, and offered
   upstream (miadisabelle/mia-plannotator-tui#1 became
-  plannotator/plannotator-tui#93). At this SHA the fork's main matches
-  upstream v0.9.4 exactly.
+  plannotator/plannotator-tui#93). At this SHA the fork's main is upstream
+  v0.12.1 plus one change of ours: a mark carries its author from the moment it
+  is saved (miadisabelle/mia-plannotator-tui#2), not yet offered upstream.
 issue: jgwill/gaia#87
-date: 2026-09-25
+date: 2026-11-27
 note: >-
   Same shape as hermes-agent.miadi-pin: the pin lives in the parent repo and
   `update = none` keeps a plain clone from fetching it. The kit's
