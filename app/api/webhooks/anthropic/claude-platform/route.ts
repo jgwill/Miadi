@@ -1,5 +1,5 @@
 /**
- *   POST /api/webhooks/claude-platform   the webhooks platform.claude.com sends (Console → Manage → Webhooks)
+ *   POST /api/webhooks/anthropic/claude-platform   the webhooks platform.claude.com sends (Console → Manage → Webhooks)
  *
  * Sessions, threads, outcomes, budgets, vaults, credentials, agents, deployments, deployment runs,
  * environments and memory stores of what the factory runs on the Claude platform. Authenticated by
@@ -9,13 +9,14 @@
  * is read.
  *
  *   200 { state: "accepted" | "duplicate", event, canonical_event, event_id, resource, resource_id, final, listed }
- *       recorded in the factory event ledger (MIADI_EVENTS_DIR) as `claude-platform.<data.type>`;
+ *       recorded in the factory event ledger (MIADI_EVENTS_DIR) as `anthropic.claude-platform.<data.type>`;
  *       a retry of the same event id is recorded once
  *   401 unsigned, wrongly signed or stale · 400 verified but not an event · 413 over 64 KiB
  *   500 not recorded or not handed on: the platform retries, and the retry finishes it
  *
  * Nothing reacts to these events yet. A reaction is one line in SUBSCRIPTIONS (lib/factory-events.ts)
- * naming the `claude-platform.<type>` it takes; its inbox fills from then on.
+ * naming the `anthropic.claude-platform.<type>` it takes; its inbox fills from then on.
+ * The path follows /api/webhooks/<provider>/<source> (rispecs/webhook-endpoints).
  * Package: @miadi/claude-platform-webhooks. Ref: jgwill/Miadi#1108.
  */
 

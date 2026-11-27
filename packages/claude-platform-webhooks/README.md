@@ -2,7 +2,7 @@
 
 The factory's door for the webhooks platform.claude.com sends about what the factory runs there: Managed Agents sessions, threads, outcomes, budgets, vaults, credentials, agents, deployments, deployment runs, environments and memory stores (jgwill/Miadi#1108).
 
-Each delivery is verified, recorded in the factory event ledger as `claude-platform.<data.type>`, and handed to the subscriptions that name that event. Nothing processes these events yet.
+Each delivery is verified, recorded in the factory event ledger as `anthropic.claude-platform.<data.type>`, and handed to the subscriptions that name that event. Nothing processes these events yet.
 
 ## What a delivery is
 
@@ -30,17 +30,17 @@ const answer = await receiveClaudePlatformWebhook(
 ```
 
 - `sdkUnwrap(key)` verifies with the Anthropic SDK (`client.beta.webhooks.unwrap`): the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers under the `whsec_` key, and no delivery older than five minutes. The client makes no API request.
-- `toHookEnvelope(event)` builds the `@miadi/hooks-core` envelope: `canonical_event` `claude-platform.<data.type>`, idempotency key from the event id, `trace_id` `claude-platform-<resource>:<data.id>`, so every event about one session shares a trace.
+- `toHookEnvelope(event)` builds the `@miadi/hooks-core` envelope: `canonical_event` `anthropic.claude-platform.<data.type>`, idempotency key from the event id, `trace_id` `anthropic.claude-platform:<resource>:<data.id>`, so every event about one session shares a trace.
 - `CLAUDE_PLATFORM_EVENTS` is the Console's list of 38 types with the resource `data.id` names and whether the event is final (the resource is deleted, nothing to fetch). A type outside the list is still recorded, with `listed: false`.
 
 ## In the Miadi app
 
-`app/api/webhooks/claude-platform/route.ts` is the endpoint, `POST https://miadi.sanctuaireagentique.com/api/webhooks/claude-platform`. It needs `ANTHROPIC_WEBHOOK_SIGNING_KEY` (the `whsec_` secret the Console shows once) in the service environment, and answers 503 without it. Events land in `MIADI_EVENTS_DIR/ledger/ledger.jsonl` (default `/srv/miadi/events`).
+`app/api/webhooks/anthropic/claude-platform/route.ts` is the endpoint, `POST https://miadi.sanctuaireagentique.com/api/webhooks/anthropic/claude-platform`. The path follows the naming of every webhook door (`rispecs/webhook-endpoints`). It needs `ANTHROPIC_WEBHOOK_SIGNING_KEY` (the `whsec_` secret the Console shows once) in the service environment, and answers 503 without it. Events land in `MIADI_EVENTS_DIR/ledger/ledger.jsonl` (default `/srv/miadi/events`).
 
 A reaction to an event is one line in `SUBSCRIPTIONS` of `lib/factory-events.ts`:
 
 ```ts
-{ name: "session-ends", events: ["claude-platform.session.status_terminated"] }
+{ name: "session-ends", events: ["anthropic.claude-platform.session.status_terminated"] }
 ```
 
 From then on `MIADI_EVENTS_DIR/inbox/session-ends/` receives one file per such event, and the subscriber moves what it took to `done/` or `rejected/`.

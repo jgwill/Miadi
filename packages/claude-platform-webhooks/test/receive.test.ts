@@ -50,18 +50,18 @@ test("the catalog holds the Console's 38 types, once each", () => {
   assert.equal(claudePlatformEventInfo("session.created"), undefined);
 });
 
-test("a signed delivery is verified by the SDK and recorded as claude-platform.<type>", async () => {
+test("a signed delivery is verified by the SDK and recorded as anthropic.claude-platform.<type>", async () => {
   const dir = eventsDir();
   const d = delivery("session.status_idled");
   const answer = await receiveClaudePlatformWebhook({ rawBody: d.body, headers: d.headers }, { unwrap: sdkUnwrap(KEY), eventsDir: dir });
   assert.equal(answer.status, 200, JSON.stringify(answer.body));
   assert.equal(answer.body.state, "accepted");
-  assert.equal(answer.body.canonical_event, "claude-platform.session.status_idled");
+  assert.equal(answer.body.canonical_event, "anthropic.claude-platform.session.status_idled");
   assert.equal(answer.body.resource, "session");
   assert.equal(answer.body.resource_id, "session_01TEST");
   const recorded = ledgerLines(dir).map((line) => line.envelope ?? line).find((e) => e.canonical_event);
   assert.ok(recorded, "the envelope is in the ledger");
-  assert.equal(recorded.trace_id, "claude-platform-session:session_01TEST");
+  assert.equal(recorded.trace_id, "anthropic.claude-platform:session:session_01TEST");
   assert.equal(recorded.payload.event_id, d.id);
 });
 
@@ -95,12 +95,12 @@ test("a type the Console did not list is still recorded", async () => {
   const answer = await receiveClaudePlatformWebhook({ rawBody: d.body, headers: d.headers }, { unwrap: sdkUnwrap(KEY), eventsDir: dir });
   assert.equal(answer.status, 200);
   assert.equal(answer.body.listed, false);
-  assert.equal(answer.body.canonical_event, "claude-platform.session.created");
+  assert.equal(answer.body.canonical_event, "anthropic.claude-platform.session.created");
 });
 
 test("a subscription receives the events it names in its inbox, and only those", async () => {
   const dir = eventsDir();
-  const subscriptions = [{ name: "session-watch", events: ["claude-platform.session.status_terminated"] }];
+  const subscriptions = [{ name: "session-watch", events: ["anthropic.claude-platform.session.status_terminated"] }];
   const deps = { unwrap: sdkUnwrap(KEY), eventsDir: dir, subscriptions };
   const ended = delivery("session.status_terminated");
   const idled = delivery("session.status_idled");
@@ -109,7 +109,7 @@ test("a subscription receives the events it names in its inbox, and only those",
   const inbox = readdirSync(path.join(dir, "inbox", "session-watch")).filter((f) => f.endsWith(".json"));
   assert.equal(inbox.length, 1);
   const handed = JSON.parse(readFileSync(path.join(dir, "inbox", "session-watch", inbox[0]), "utf8"));
-  assert.equal(handed.canonical_event, "claude-platform.session.status_terminated");
+  assert.equal(handed.canonical_event, "anthropic.claude-platform.session.status_terminated");
 });
 
 test("the signing key is read from ANTHROPIC_WEBHOOK_SIGNING_KEY", () => {

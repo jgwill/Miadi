@@ -3,7 +3,7 @@
 //   1. verify: the Anthropic SDK's `beta.webhooks.unwrap` checks the Standard Webhooks headers
 //      (`webhook-id`, `webhook-timestamp`, `webhook-signature`) against the `whsec_` signing key and refuses a
 //      delivery older than five minutes. The raw body is verified, never a re-serialized one.
-//   2. record: the event becomes a `claude-platform.<data.type>` envelope in the factory event ledger
+//   2. record: the event becomes an `anthropic.claude-platform.<data.type>` envelope in the factory event ledger
 //      (`<eventsDir>/ledger/ledger.jsonl`) before anything reacts to it. Its idempotency key is derived from
 //      the event id, which every retry of the same event carries unchanged, so a retry is recorded once.
 //   3. hand: each subscription that names the canonical event gets the envelope in
@@ -22,8 +22,14 @@ import { JsonlLedger, inboxPublisher, receiveEnvelope, type Subscription } from 
 
 import { claudePlatformEventInfo } from "./events";
 
-/** The service name in the ledger and the prefix of every canonical event. */
-export const CLAUDE_PLATFORM_SERVICE = "claude-platform";
+/** Who signs the deliveries, and which of its webhook surfaces sends them: the door is `/api/webhooks/anthropic/claude-platform`. */
+export const CLAUDE_PLATFORM_PROVIDER = "anthropic";
+export const CLAUDE_PLATFORM_SOURCE = "claude-platform";
+/**
+ * The ledger name of the source and the prefix of every canonical event: the door's path below
+ * `/api/webhooks`, joined by dots (rispecs/webhook-endpoints).
+ */
+export const CLAUDE_PLATFORM_EVENT_PREFIX = `${CLAUDE_PLATFORM_PROVIDER}.${CLAUDE_PLATFORM_SOURCE}`;
 /** Who wrote the envelope. */
 export const CAPTURED_BY = "miadi-claude-platform-webhooks";
 /** Where the SDK reads the `whsec_` signing key by default. */
@@ -55,11 +61,11 @@ export function toHookEnvelope(event: BetaWebhookEvent, now: Date = new Date()):
   return {
     id: randomUUID(),
     schema_version: SCHEMA_VERSION,
-    source: { kind: "service", service: CLAUDE_PLATFORM_SERVICE },
+    source: { kind: "service", service: CLAUDE_PLATFORM_EVENT_PREFIX },
     native_event: event.data.type,
-    canonical_event: `${CLAUDE_PLATFORM_SERVICE}.${event.data.type}`,
+    canonical_event: `${CLAUDE_PLATFORM_EVENT_PREFIX}.${event.data.type}`,
     // Every event about one resource shares a trace: a session's idles, threads and end read as one line.
-    trace_id: `${CLAUDE_PLATFORM_SERVICE}-${resource}:${event.data.id}`,
+    trace_id: `${CLAUDE_PLATFORM_EVENT_PREFIX}:${resource}:${event.data.id}`,
     captured_at: now.toISOString(),
     captured_by: CAPTURED_BY,
     payload: {
@@ -70,7 +76,7 @@ export function toHookEnvelope(event: BetaWebhookEvent, now: Date = new Date()):
       final: info?.final ?? false,
       listed: Boolean(info),
     },
-    idempotency_key: deriveServiceIdempotencyKey({ service: CLAUDE_PLATFORM_SERVICE, event: event.data.type, subject: event.id }),
+    idempotency_key: deriveServiceIdempotencyKey({ service: CLAUDE_PLATFORM_EVENT_PREFIX, event: event.data.type, subject: event.id }),
   };
 }
 
@@ -90,7 +96,7 @@ export type ReceiveDeps = {
   unwrap: Unwrap;
   /** The factory event folder (`MIADI_EVENTS_DIR`). Never defaulted, so a test never writes the host's ledger. */
   eventsDir: string;
-  /** Who takes which `claude-platform.<type>`. Empty today. */
+  /** Who takes which `anthropic.claude-platform.<type>`. Empty today. */
   subscriptions?: readonly Subscription[];
   now?: () => Date;
 };

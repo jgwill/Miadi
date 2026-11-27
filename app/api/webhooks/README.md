@@ -1,11 +1,16 @@
-# /api/webhooks/&lt;provider&gt;
+# /api/webhooks/&lt;provider&gt;/&lt;source&gt;
 
-Each folder here receives the webhooks of one outside provider: `POST /api/webhooks/<provider>`, in `app/api/webhooks/<provider>/route.ts`.
+The doors where outside senders push what happened on their side. The rule is `rispecs/webhook-endpoints/webhook-endpoints.spec.md` (jgwill/Miadi#1111):
 
-A provider's door verifies the delivery by the provider's signature, not by a Miadi token. It records the event in the factory event ledger (`MIADI_EVENTS_DIR`, `lib/factory-events.ts`) as `<provider>.<event type>` before anything reacts. A reaction is a line in `SUBSCRIPTIONS`.
+- `POST /api/webhooks/<provider>/<source>[/<scope>]`, in `app/api/webhooks/<provider>/<source>/route.ts`. `<provider>` signs the delivery, and `<source>` is the provider's own name for the webhook surface where the URL is registered.
+- One door per source. A reaction is a line in `SUBSCRIPTIONS` (`lib/factory-events.ts`), never a second door.
+- A door fails closed without its secret, verifies the raw body, and records the event in the factory event ledger (`MIADI_EVENTS_DIR`) as `<provider>.<source>.<native event>` before anything reacts.
+- Calls from Miadi's own agents with a Miadi token are not webhooks and do not go here.
 
-| provider | route | package | ref |
-|---|---|---|---|
-| `claude-platform` (platform.claude.com) | `claude-platform/route.ts` | `@miadi/claude-platform-webhooks` | jgwill/Miadi#1108 |
+A door is added and its row written in the same commit.
 
-Older doors are still at their first URLs, because those URLs are registered with their providers: `app/api/media-generation/elevenlabs/webhook`, `app/api/notion/webhook`, `app/api/ceremony/webhook/github`. Moving one means changing its URL with the provider at the same time.
+| provider | source | route | URL registered at | secret | ledger prefix | package | ref |
+|---|---|---|---|---|---|---|---|
+| `anthropic` | `claude-platform` | `anthropic/claude-platform/route.ts` | platform.claude.com → Manage → Webhooks | `ANTHROPIC_WEBHOOK_SIGNING_KEY` | `anthropic.claude-platform` | `@miadi/claude-platform-webhooks` | jgwill/Miadi#1108 |
+
+The older doors are still at their first paths, because their URLs are registered with their providers. The spec maps each one (W2 to W12) and says how one moves without losing a delivery.
