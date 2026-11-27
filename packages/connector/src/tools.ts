@@ -111,7 +111,7 @@ import { join } from "node:path";
 import { readingScope, canonicalVideo, suppliedDialogue } from "./reading/contract.js";
 import { workflowId } from "./reading/workflow.js";
 import { readingTask } from "./reading/adapters.js";
-import { canReadReading, readingOwner } from "./reading/privacy.js";
+import { recordsSeenBy, redactRecord } from "./record-view.js";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
 import {
@@ -394,29 +394,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     viewer = found.person;
     return found;
   };
-  /**
-   * What a record shows to the viewer. Below the write tier, someone else's
-   * record keeps its story but not the operator details a session view also
-   * withholds (session, cwd, the seat a brief went to) nor long bodies.
-   */
-  const redact = (r: ConnectorRecord): ConnectorRecord => {
-    if (!viewer || viewer.api_tier === "write" || r.actor.person_id === viewer.id) return r;
-    if (r.body.reading && r.kind === "observation") {
-      const stage = r.body.reading as Record<string, unknown>;
-      return { ...r, refs: [], evidence_refs: [], body: { reading: { workflow_id: stage.workflow_id, stage: stage.stage, status: stage.status, sha256: stage.sha256, visibility: "source_owner_or_factory_operator" } } };
-    }
-    const body = { ...r.body } as Record<string, unknown>;
-    // Grants contain source rights and locators; only the owner and operators inspect them.
-    if (body.reading) body.reading = { visibility: "source_owner_or_factory_operator" };
-    // A steer's binding, pane, target and artifact path name the seat as the session does (#922 R2).
-    for (const k of ["session", "cwd", "session_id", "binding", "pane"]) delete body[k];
-    for (const k of ["markdown", "transcript"]) if (typeof body[k] === "string") body[k] = `${(body[k] as string).length} chars`;
-    const receipt = r.completion_receipt ? { ...r.completion_receipt } : undefined;
-    if (receipt) for (const k of ["to", "file", "session_id", "target", "artifact", "model_routing"]) delete receipt[k];
-    // A steer's message names its target pane.
-    if (receipt && r.kind === "session_steer_request") delete receipt.message;
-    return { ...r, body, ...(receipt ? { completion_receipt: receipt } : {}) };
-  };
+  /** What a record shows to the viewer (`record-view.ts`, shared with the factory's pages). */
+  const redact = (r: ConnectorRecord): ConnectorRecord => redactRecord(r, viewer);
 
   const actorOf = (person: MiadiPerson, auth: AuthInfo) => {
     const client = ctx.oauthState.read().clients[auth.clientId];
@@ -496,16 +475,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     settleSteers();
     return current(ledger.all());
   };
-  const records = () => {
-    const raw = all();
-    // Completion results can contain exact drafts too. Hide their parent mission as
-    // well, so missionStatus/get_run_result cannot rehydrate it from trusted records.
-    return raw.filter(r => !viewer || canReadReading(r, raw, viewer)).map(r => {
-      // The source owner can read a factory-authored result for their private mission.
-      if (readingOwner(r, raw) === viewer?.id) return r;
-      return redact(r);
-    });
-  };
+  const records = () => recordsSeenBy(all(), viewer);
 
   /** Which provider a run may launch with and who authorized it, as every surface shows it (jgwill/Miadi#926). */
   const providerAuthorizationOf = (r: ConnectorRecord | undefined): ProviderAuthorization | undefined =>
