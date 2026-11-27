@@ -1,0 +1,26 @@
+walk of https://miadi.sanctuaireagentique.com at 2026-11-27T01:45:49.506Z
+ok   visitor 1280: door links to https://miadi-review-service.vercel.app/review/e98004f1-1172-463b-be44-702538bf9aaa
+ok   visitor 1280: GET /api/reviews/<id> is 401
+ok   list 1280: "Reviews 135 reviews 11 of all with a decision waiting"
+ok   list 1280: 40 rows shown first
+ok   menu 1280: Factory lists Reviews
+ok   list 1280: fits
+ok   review 1280: versions v2 manual-import 12 Nov · 17:00 UTC | v1 gemini-3.7-flash 12 Nov · 16:30 UTC
+ok   review 1280: Transcript transcript stored youtube captions · en covers 00:00 to 1:34:39 of 1:55:50 16,615 characters · sha256 faf5e2a9f965 Read the words Where it stands on the connec
+ok   review 1280: Review request Import a version written by hand asked by Iris through ChatGPT 12 Nov · 16:42 UTC Approved, done decided by Ava 12 Nov · 17:00 UTC
+ok   review 1280: a record opens on the public connector
+ok   review 1280: capabilities "Capabilities 4 @miadi/connector package revises 1 dependent named by proposal c7d0cd8e @miadi/inquiry-weave package uses named by proposal c7d0cd8e @miadi/reference-ui package uses named by proposal c"
+ok   review 1280: fits
+ok   console 1280: no error
+ok   visitor 400: door links to https://miadi-review-service.vercel.app/review/e98004f1-1172-463b-be44-702538bf9aaa
+ok   visitor 400: GET /api/reviews/<id> is 401
+ok   list 400: "Reviews 135 reviews 11 of all with a decision waiting"
+ok   list 400: 40 rows shown first
+ok   list 400: fits
+ok   review 400: versions v2 manual-import 12 Nov · 17:00 UTC | v1 gemini-3.7-flash 12 Nov · 16:30 UTC
+ok   review 400: Transcript transcript stored youtube captions · en covers 00:00 to 1:34:39 of 1:55:50 16,615 characters · sha256 faf5e2a9f965 Read the words Where it stands on the connec
+ok   review 400: Review request Import a version written by hand asked by Iris through ChatGPT 12 Nov · 16:42 UTC Approved, done decided by Ava 12 Nov · 17:00 UTC
+ok   review 400: a record opens on the public connector
+ok   review 400: capabilities "Capabilities 4 @miadi/connector package revises 1 dependent named by proposal c7d0cd8e @miadi/inquiry-weave package uses named by proposal c7d0cd8e @miadi/reference-ui package uses named by proposal c"
+ok   review 400: fits
+ok   console 400: no error

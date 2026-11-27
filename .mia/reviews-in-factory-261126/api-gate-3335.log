@@ -1,0 +1,154 @@
+── gate verification 2026-11-27T01:45:19Z ───────────────────────────
+MIADI_API_TOKEN_READER: present (43 chars)
+MIADI_API_TOKEN_WRITER: present (43 chars)
+
+1. LOOPBACK must still be admitted — the Cockpit page and the hooks depend on it
+  PASS  local /api/tide/herdr                                200
+  PASS  local /api/tide/context                              200
+  PASS  local /api/tide/health                               200
+  PASS  local /api/tide/terminals                            200
+  PASS  local /api/stc/mentions                              200
+  PASS  local /api/stc/stats                                 200
+  PASS  local /api/stc/triage                                200
+  PASS  local /api/stc/steering                              200
+  PASS  local /api/stc/workspaces                            200
+
+2. PUBLIC without a token must be refused — this is the exposure that was open
+  PASS  public /api/tide/herdr (no token)                    401
+  PASS  public /api/tide/context (no token)                  401
+  PASS  public /api/tide/health (no token)                   401
+  PASS  public /api/tide/terminals (no token)                401
+  PASS  public /api/tide/peek (no token)                     401
+  PASS  public /api/stc/mentions (no token)                  401
+  PASS  public /api/stc/stats (no token)                     401
+  PASS  public /api/stc/triage (no token)                    401
+  PASS  public /api/stc/steering (no token)                  401
+  PASS  public /api/stc/workspaces (no token)                401
+  PASS  public /api/stc/charts (no token)                    401
+
+3. PUBLIC with a valid token must be admitted, by all three carriers
+  PASS  public /api/tide/herdr (Bearer)                      200
+  PASS  public /api/tide/herdr (x-miadi-token)               200
+  PASS  public /api/stc/mentions (?token=)                   200
+
+4. A wrong token must be refused, and a reader token must not pass a writer gate
+  PASS  public /api/tide/herdr (wrong token)                 401
+  PASS  public POST /api/voice/publish (reader token)        401
+
+5. The voice ledger is closed to strangers; one episode's projection stays as public as its room (#712)
+  PASS  public /api/voice/messages (ledger, no token)        401
+  PASS  public /api/voice/messages (reader token)            200
+
+6. The agent execute gate that predates this work must still hold
+  PASS  local POST /api/agent/execute                        401
+
+7. THE BYPASS THAT DEFEATED THE FIRST VERSION — Host spoofing from a real peer
+   2026-07-29: with a wildcard bind, 'Host: localhost' from the tailnet or the
+   LAN returned 200 on every gated route. The bind is the boundary; these
+   checks fail if it is ever widened again.
+   bind: 127.0.0.1:3335
+  PASS  tailnet Host:localhost spoof must not return 200     000 (not 200)
+  PASS  LAN Host:localhost spoof must not return 200         000 (not 200)
+  PASS  tailnet /api/tide/peek must not return 200           000 (not 200)
+
+8. Routes the adversarial review found ungated — now closed
+  PASS  public /api/mobile-payload (no token)                401
+  PASS  public /api/hooks/list (no token)                    401
+  PASS  public /api/agent-info (no token)                    401
+  PASS  public /api/glyph-map (no token)                     401
+
+9. ARBITRARY FILE READ — the worst finding of 2026-07-29, and its containment
+   /api/v/raw resolved caller input with only an extension allowlist. Every
+   .md and .html file on this host was readable from the open internet.
+  PASS  public /api/v/raw?p=/etc/claude-code/CLAUDE.md       401
+  PASS  public /api/v/raw?p=/a/src/AGENTS.md                 401
+  PASS  public /api/v/raw?p=/home/mia/.claude/CLAUDE.md      401
+  PASS  tokened read outside view roots refused              403 (not 200)
+
+10. Routes the code review found still open — now closed
+  PASS  public /api/database-intelligence/stats (no token)   401
+  PASS  public /api/session/list (no token)                  401
+  PASS  public /api/ceremonial-diary (no token)              401
+  PASS  public /api/cache (no token)                         401
+  PASS  public /api/chatbot/list (no token)                  401
+  PASS  public /api/ceremony/list (no token)                 401
+
+11. Gated files the first suite asserted nothing about
+  PASS  public /api/stc/jsonl (no token)                     401
+  PASS  public /api/stc/files/x.md (no token)                401
+  PASS  public /api/tide/detect (no token)                   401
+  PASS  public POST /api/stc/steer (no token)                401
+  PASS  public POST /api/stc/store-mention (no token)        401
+  PASS  public POST /api/voice/review (no token)             401
+  PASS  public POST /api/tide/steer (reader token)           401
+  PASS  public POST /api/tide/companion (no token)           401
+  PASS  public POST /api/tide/companion (reader token)       401
+  PASS  public PUT /api/stc/steering (reader token)          401
+
+12. No reader token is shipped to browsers (jgwill/Miadi#712)
+  PASS  no browser-shipped reader token                      unset
+
+13. SYMLINK ESCAPE — an allowlist compared against an unresolved path is decoration
+   Proven 2026-07-29 against the first containment: a link inside a permitted
+   root, pointed outside it, returned 200. Roots and targets now both realpath.
+  PASS  symlink out of root refused                          403 (not 200)
+  PASS  local read inside configured chronicle root          200
+
+14. THE DOOR ONTO THE ALLOWLIST — most privileged surface added today
+  PASS  public GET /api/view-roots (no token)                401
+  PASS  local GET /api/view-roots                            200
+  PASS  local POST /api/view-roots (reader token)            401
+  PASS  writer token refused /etc                            422
+  PASS  writer token refused a shallow path                  422
+  PASS  writer token refused a dir holding .env              422
+  PASS  a root with no stated reason is refused              422
+
+15. NO SECRET IN THE CLIENT BUNDLE — the leak that made sections 1-14 decorative
+   2026-07-29: the writer token was byte-identical to the NEXT_PUBLIC token,
+   so Next inlined the WRITER token into 5 public chunks. Anyone could fetch it
+   and POST /api/tide/steer returned 200 with it. The gate was never the problem.
+  PASS  MIADI_API_TOKEN_WRITER absent from client bundle     0 chunks
+  PASS  MIADI_API_TOKEN_READER absent from client bundle     0 chunks
+  SKIP  GITHUB_WEBHOOK_SECRET not in bundle                  unset or too short
+  PASS  writer differs from the reader                       distinct
+
+16. THE ASSET DOOR — /v/asset serves a page's stylesheet, modules and media
+   It widens a root from .md/.html to every listed asset type, so its three
+   limits are asserted here: containment, the extension allowlist, dotfiles.
+  PASS  asset read outside every view root                   403
+  PASS  asset dot segment refused                            403
+  PASS  asset type not on the allowlist refused              415
+  PASS  asset symlink out of root refused                    403
+  PASS  asset served from inside a view root                 200
+
+17. THE SHELF'S DOORS — a report and whom it is shared with answer only a signed-in person (jgwill/Miadi#1005)
+   The route itself refuses: loopback passes the gate, so the local checks prove
+   the route's own 401. The folder does not exist, so nothing is shared even if one opened.
+  PASS  local GET /api/research (anonymous)                  401
+  PASS  local GET /api/research/reports/<folder> (anonymous) 401
+  PASS  local GET  …/<folder>/shares (anonymous)           401
+  PASS  local POST …/<folder>/shares (anonymous)           401
+  PASS  local DELETE …/<folder>/shares (anonymous)         401
+  PASS  public GET /api/research (anonymous)                 401
+  PASS  public GET /api/research/reports/<folder> (anonymous) 401
+  PASS  public GET  …/<folder>/shares (anonymous)          401
+  PASS  public POST …/<folder>/shares (anonymous)          401
+  PASS  public DELETE …/<folder>/shares (anonymous)        401
+
+18. THE REVIEW PAGES — a signed-in person with the read tier (jgwill/Miadi#961)
+   A visitor gets 401 and a person below the tier 403, on loopback too: the route
+   refuses by itself. A shared token is no person. Asking changes nothing when refused.
+  PASS  local GET /api/reviews (anonymous)                   401
+  PASS  local GET /api/reviews/<id> (anonymous)              401
+  PASS  local POST /api/reviews/<id>/requests (anonymous)    401
+  PASS  public GET /api/reviews (anonymous)                  401
+  PASS  public GET /api/reviews/<id> (anonymous)             401
+  PASS  public POST /api/reviews/<id>/requests (anonymous)   401
+  PASS  public GET /api/reviews (shared reader token)        401
+  PASS  public GET /api/reviews (shared writer token)        401
+  PASS  GET /api/reviews (person below the read tier)        403
+  PASS  GET /api/reviews/<id> (person below the read tier)   403
+  PASS  POST …/<id>/requests (person below the read tier)  403
+
+──────────────────────────────────────────────────────────────────────────────
+PASS=94  FAIL=0
