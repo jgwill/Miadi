@@ -1,7 +1,7 @@
 "use server"
 import { revalidatePath } from "next/cache"
 import { requirePortalAuthorization } from "@/lib/portal-auth"
-import { ensureWorkflowSchema, ownerName, saveReviewKindSelection, setReviewWorkflow } from "@/lib/workflow"
+import { ensureWorkflowSchema, ownerName, saveReviewKindSelection, saveReviewStatusSelection, setReviewWorkflow } from "@/lib/workflow"
 import { addReviewEditor, revokeReviewEditor } from "@/lib/review-editors"
 import { setTranscriptSpeakers } from "@/lib/transcript-speakers"
 
@@ -15,6 +15,13 @@ export async function saveKind(form: FormData) {
   await ensureWorkflowSchema()
   const id = String(form.get("id"))
   const result = await saveReviewKindSelection(id, form.get("kind"))
+  if (result.ok) refresh(id)
+  return result
+}
+export async function saveStatus(form: FormData) {
+  await requirePortalAuthorization()
+  const id = String(form.get("id"))
+  const result = await saveReviewStatusSelection(id, form.get("status"))
   if (result.ok) refresh(id)
   return result
 }

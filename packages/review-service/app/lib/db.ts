@@ -39,6 +39,7 @@ export type ReviewRow = {
   transcript_source?: string | null
   transcript_updated_at?: string | null
   kind?: string | null
+  review_status?: string | null
   workflow_kind?: string | null
   workflow_version?: number | null
   workflow_requested_at?: string | null

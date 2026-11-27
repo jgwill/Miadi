@@ -30,6 +30,8 @@ export const fallbackKinds: ReviewKind[] = [
   { kind: "decomposition-chain", label: "Decomposition chain", description: "The review is decomposed into the person's points and the lanes that carry them, each linked to its episode." },
   { kind: "research-inquiry", label: "Research inquiry screenwalk", description: "An academic inquiry walked on screen: its questions, methods, sources and relations, surveyed into a proposed second version. It asks for no interface change." },
   { kind: "software-factory-pattern-review", label: "Software Factory pattern review", description: "A review of the software factory pipeline itself: recurring patterns, weak spots, better ways of working, and prompt or process changes that should improve future implementation." },
+  { kind: "inspiration", label: "Inspiration", description: "Keep an idea for later: note the useful moment, its timestamp, and where you might apply it." },
+  { kind: "production-brief", label: "Production brief", description: "Plan an internal production: name the intended piece, its source material, and the next editorial decision. A brief does not authorize production." },
 ]
 let catalog: { kinds: ReviewKind[]; fallback: boolean; expires: number } | undefined
 export async function getReviewKinds() {
@@ -77,6 +79,14 @@ export async function setReviewKind(id: string, value: unknown) {
   const rows = await sql`UPDATE reviews SET kind = ${kind} WHERE id = ${id} AND workflow_version IS NULL RETURNING *` as ReviewRow[]
   if (!rows.length) throw new WorkflowError("Withdraw first to change the kind.", 409)
   return rows[0]
+}
+export async function saveReviewStatusSelection(id: string, value: unknown) {
+  if (typeof value !== "string" || value.trim().length > 80 || /[\u0000-\u001f\u007f]/.test(value)) return { ok: false as const, message: "Use a single line of up to 80 characters." }
+  const status = value.trim() || null
+  await getWorkflowReview(id)
+  const rows = await sql`UPDATE reviews SET review_status = ${status} WHERE id = ${id} RETURNING review_status` as { review_status: string | null }[]
+  if (!rows.length) return { ok: false as const, message: "Review not found." }
+  return { ok: true as const, status: rows[0].review_status }
 }
 export type KindSaveResult = { ok: true; kind: string | null } | { ok: false; message: string }
 
@@ -143,7 +153,7 @@ export async function setReviewWorkflow(id: string, input: { start: boolean; ver
 }
 export function serializeWorkflowFields(review: ReviewRow) {
   return {
-    kind: review.kind ?? null, workflow_kind: review.workflow_kind ?? null,
+    kind: review.kind ?? null, review_status: review.review_status ?? null, workflow_kind: review.workflow_kind ?? null,
     workflow_version: review.workflow_version ?? null, workflow_requested_at: review.workflow_requested_at ?? null,
     workflow_requested_by: review.workflow_requested_by ?? null, workflow_status: review.workflow_status ?? null,
     workflow_at: review.workflow_at ?? null, kind_suggestion: review.kind_suggestion ?? null,

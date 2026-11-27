@@ -64,6 +64,7 @@ export function ReviewKindControl({ review, kinds, action }: { review: ReviewRow
         {saving ? "Saving…" : feedback?.ok && !changed && !locked ? "Saved" : "Save kind"}
       </button>
     </div>
+    {selectedKind && <p className="text-sm text-muted-foreground">{kinds.find((item) => item.kind === selectedKind)?.description}</p>}
     <p id={statusId} role="status" className={cn("min-h-5 text-sm", !saving && feedback?.ok === false ? "font-medium text-destructive" : changed || feedback?.ok ? "font-medium text-foreground" : "text-muted-foreground")}>
       {status}
     </p>

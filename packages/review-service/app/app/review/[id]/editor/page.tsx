@@ -6,7 +6,8 @@ import { ReviewEditorLogin } from "@/components/review-editor-login"
 import { ReviewManagerEditor } from "@/components/review-manager-editor"
 import { ReviewKindControl, ReviewWorkflowControl } from "@/components/review-workflow-controls"
 import { DiverReadyControl } from "@/components/diver-ready-control"
-import { saveEditorKind, sendEditorWorkflow, saveEditorReview, updateEditorDiver } from "./actions"
+import { ReviewStatusControl } from "@/components/review-status-control"
+import { saveEditorStatus, saveEditorKind, sendEditorWorkflow, saveEditorReview, updateEditorDiver } from "./actions"
 export const dynamic = "force-dynamic"
 export default async function EditorPage({ params }: { params: Promise<{ id: string }> }) {
   await ensureWorkflowSchema()
@@ -21,6 +22,7 @@ export default async function EditorPage({ params }: { params: Promise<{ id: str
   const latest = await getLatestVersion(id)
   const controls = (abilities.includes("kind") || abilities.includes("workflow")) && <div className="flex flex-col gap-3">
     {abilities.includes("kind") && <ReviewKindControl review={review} kinds={catalog.kinds} action={saveEditorKind} />}
+    {abilities.includes("kind") && <ReviewStatusControl key={id} id={id} saved={review.review_status ?? ""} action={saveEditorStatus} />}
     {abilities.includes("workflow") && <ReviewWorkflowControl review={review} action={sendEditorWorkflow} />}
   </div>
   return <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-5 bg-background px-4 py-8 text-foreground">

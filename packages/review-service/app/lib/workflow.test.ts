@@ -58,12 +58,23 @@ describe("workflow recovery", () => {
     const { endpointFor } = await import("./workflow")
     await expect(endpointFor("ui-screenwalk")).rejects.toThrow("endpoint outside the factory")
   })
-  it("falls back to six kinds on unavailable factory", async () => {
+  it("saves custom status independently of a pending factory request", async () => {
+    const { saveReviewStatusSelection } = await import("./workflow")
+    await expect(saveReviewStatusSelection(id, "x".repeat(81))).resolves.toMatchObject({ ok: false })
+    expect(mocks.sql).not.toHaveBeenCalled()
+    for (const value of ["To study", "Awaiting music", ""]) {
+      mocks.sql.mockResolvedValueOnce([{ id, workflow_version: 2 }]).mockResolvedValueOnce([{ review_status: value || null }])
+      await expect(saveReviewStatusSelection(id, ` ${value} `)).resolves.toEqual({ ok: true, status: value || null })
+      expect(mocks.sql.mock.lastCall?.slice(1)).toEqual([value || null, id])
+    }
+    expect(mocks.send).not.toHaveBeenCalled()
+  })
+  it("falls back to the local kinds on unavailable factory", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")))
     const { fallbackKinds, getReviewKinds } = await import("./workflow")
     const catalog = await getReviewKinds()
     expect(catalog.fallback).toBe(true)
-    expect(catalog.kinds).toHaveLength(6)
+    expect(catalog.kinds.map(item => item.kind)).toEqual(expect.arrayContaining(["inspiration", "production-brief"]))
     expect(fallbackKinds[4]).toEqual({ kind: "research-inquiry", label: "Research inquiry screenwalk", description: "An academic inquiry walked on screen: its questions, methods, sources and relations, surveyed into a proposed second version. It asks for no interface change." })
     expect(fallbackKinds[5]).toEqual({ kind: "software-factory-pattern-review", label: "Software Factory pattern review", description: "A review of the software factory pipeline itself: recurring patterns, weak spots, better ways of working, and prompt or process changes that should improve future implementation." })
   })

@@ -295,6 +295,11 @@ export default async function ReviewPage({
   if (!review) notFound()
   const provenanceLine = review.transcript ? transcriptProvenanceLine(review.transcript_provenance) : null
   
+  const factoryLink = (
+    <a href={`https://miadi.sanctuaireagentique.com/reviews/${review.id}`} target="_blank" rel="noreferrer">
+      Open in the factory
+    </a>
+  )
   const versions = await getVersions(id)
   if (versions.length === 0) {
     return (
@@ -310,8 +315,8 @@ export default async function ReviewPage({
             {review.channel ? ` · channel: ${review.channel}` : null}
           </p>
           <p>The review for this video has not been written yet. Check back soon.</p>
-          {review.video_id ? (
-            <div className="miadi-actions">
+          <div className="miadi-actions">
+            {review.video_id ? (
               <a
                 href={`https://youtu.be/${review.video_id}`}
                 target="_blank"
@@ -319,17 +324,18 @@ export default async function ReviewPage({
               >
                 Watch source
               </a>
-              {review.transcript ? (
-                <a
-                  href={`/review/${review.id}/transcript`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View transcript
-                </a>
-              ) : null}
-            </div>
-          ) : null}
+            ) : null}
+            {factoryLink}
+            {review.video_id && review.transcript ? (
+              <a
+                href={`/review/${review.id}/transcript`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View transcript
+              </a>
+            ) : null}
+          </div>
           {provenanceLine ? <p className="miadi-meta">{provenanceLine}</p> : null}
           {hasPortalSession ? <ReviewCreatedStatus review={review} /> : null}
         </div>
@@ -395,6 +401,7 @@ export default async function ReviewPage({
               Watch source
             </a>
           ) : null}
+          {factoryLink}
           <CopyMarkdownButton markdown={current.markdown} />
           {review.transcript ? (
             <a
