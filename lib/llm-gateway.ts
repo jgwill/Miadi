@@ -76,7 +76,14 @@ export async function createMessage(
   if (!through) {
     return { message: await new Anthropic({ apiKey }).messages.create(params), traceId: null }
   }
-  const client = new Anthropic({ apiKey: through.key, baseURL: `${through.host}/anthropic` })
+  // SDK 1.x sends an API key as `Authorization: Bearer`. The gateway has received its key in `X-Api-Key`
+  // until now, so it still gets it there and nowhere else (jgwill/Miadi#1108). Once the gateway is known to
+  // read `Authorization`, these two headers can go.
+  const client = new Anthropic({
+    apiKey: through.key,
+    baseURL: `${through.host}/anthropic`,
+    defaultHeaders: { "X-Api-Key": through.key, Authorization: null },
+  })
   const { data, response } = await client.messages
     .create({ ...params, model: gatewayModel(params.model) }, { headers: gatewayHeaders(labels) })
     .withResponse()

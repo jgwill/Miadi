@@ -43,6 +43,7 @@ export interface AgentExecutionRequest {
   streaming?: boolean;
   options?: {
     maxTurns?: number;
+    /** Not sent: API version 2026-10-21 (SDK 1.x) rejects `temperature` on every model (jgwill/Miadi#1108). */
     temperature?: number;
     allowedTools?: string[];
     mcpServers?: string[]; // Which MCP servers to enable
@@ -434,7 +435,6 @@ export class AgentExecutor {
       const response = await this.anthropic.messages.create({
         model: 'claude-sonnet-4-5-20250929',
         max_tokens: 4096,
-        temperature: options?.temperature || 1.0,
         system: systemPrompt,
         messages,
         // MCP support - currently beta, will be enabled when available
@@ -507,7 +507,6 @@ export class AgentExecutor {
       const stream = await this.anthropic.messages.create({
         model: 'claude-sonnet-4-5-20250929',
         max_tokens: 4096,
-        temperature: options?.temperature || 1.0,
         system: systemPrompt,
         messages,
         stream: true,
