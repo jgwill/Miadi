@@ -35,7 +35,7 @@ const answer = await receiveClaudePlatformWebhook(
 
 ## In the Miadi app
 
-`app/api/claude-platform/webhook/route.ts` is the endpoint, `POST https://miadi.sanctuaireagentique.com/api/claude-platform/webhook`. It needs `ANTHROPIC_WEBHOOK_SIGNING_KEY` (the `whsec_` secret the Console shows once) in the service environment, and answers 503 without it. Events land in `MIADI_EVENTS_DIR/ledger/ledger.jsonl` (default `/srv/miadi/events`).
+`app/api/webhooks/claude-platform/route.ts` is the endpoint, `POST https://miadi.sanctuaireagentique.com/api/webhooks/claude-platform`. It needs `ANTHROPIC_WEBHOOK_SIGNING_KEY` (the `whsec_` secret the Console shows once) in the service environment, and answers 503 without it. Events land in `MIADI_EVENTS_DIR/ledger/ledger.jsonl` (default `/srv/miadi/events`).
 
 A reaction to an event is one line in `SUBSCRIPTIONS` of `lib/factory-events.ts`:
 

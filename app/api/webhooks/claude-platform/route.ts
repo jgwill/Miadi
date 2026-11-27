@@ -1,5 +1,5 @@
 /**
- *   POST /api/claude-platform/webhook   the webhooks platform.claude.com sends (Console → Manage → Webhooks)
+ *   POST /api/webhooks/claude-platform   the webhooks platform.claude.com sends (Console → Manage → Webhooks)
  *
  * Sessions, threads, outcomes, budgets, vaults, credentials, agents, deployments, deployment runs,
  * environments and memory stores of what the factory runs on the Claude platform. Authenticated by

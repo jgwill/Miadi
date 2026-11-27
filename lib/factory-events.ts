@@ -31,7 +31,7 @@ import { eventDate, FRESH_SECONDS } from "@/lib/factory-review-ready"
 export const SUBSCRIPTIONS: readonly Subscription[] = [
   // The connector makes sure every review holds its video's transcript (packages/connector/src/transcript-intake.ts).
   { name: "connector-transcripts", events: ["review.created"] },
-  // Events from platform.claude.com are recorded as `claude-platform.<data.type>` (app/api/claude-platform/webhook,
+  // Events from platform.claude.com are recorded as `claude-platform.<data.type>` (app/api/webhooks/claude-platform,
   // jgwill/Miadi#1108). None is taken yet. A reaction is a line such as
   // { name: "session-ends", events: ["claude-platform.session.status_terminated"] }.
 ]
