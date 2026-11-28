@@ -90,7 +90,10 @@ export function toolLine(tool: FrameTool): string {
   const name = tool.script ? `${tool.name} #${tool.script}` : tool.name
   const line = tool.brief ? `${name}: ${tool.brief}` : name
   const call = tool.calls?.length ? tool.calls[tool.calls.length - 1] : null
-  return call ? `${line} · ${call.brief ? `${call.name}: ${call.brief}` : call.name}` : line
+  if (!call) return line
+  // One name per surface: an MCP call is named as the dialogue names it (critic U13).
+  const callName = call.name.startsWith("mcp__") ? call.name.split("__").pop() || call.name : call.name
+  return `${line} · ${call.brief ? `${callName}: ${call.brief}` : callName}`
 }
 
 /**

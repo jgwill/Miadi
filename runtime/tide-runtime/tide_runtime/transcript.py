@@ -151,6 +151,28 @@ def _script_events(text: str) -> list[dict]:
     return found
 
 
+_CD_PREFIX = re.compile(r"^(?:cd (?:'[^']*'|\S+) && )+")
+_QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")
+
+
+def call_key(name: str, tool_input: object) -> str:
+    """Text of a call that its script's code holds literally, or "": the longest unquoted run of a
+    shell command (values a script interpolates arrive quoted), or a file's name (jgwill/Miadi#1113)."""
+    if not isinstance(tool_input, dict):
+        return ""
+    if name == "Bash" and isinstance(tool_input.get("command"), str):
+        command = _CD_PREFIX.sub("", tool_input["command"].strip())
+        runs = [run.strip() for run in _QUOTED.split(command.splitlines()[0] if command else "")]
+        best = max(runs, key=len, default="")
+        return best if len(best) >= 8 else ""
+    for key in ("file_path", "notebook_path", "path"):
+        value = tool_input.get(key)
+        if isinstance(value, str) and value.strip():
+            base = value.rstrip("/").rsplit("/", 1)[-1]
+            return base if len(base) >= 4 else ""
+    return ""
+
+
 def _is_inner_call(record: dict, block: dict) -> bool:
     """A call a Code Mode script made: the harness writes it as a virtual record."""
     return bool(record.get("isVirtual")) or str(block.get("id") or "").startswith("repl_")
@@ -181,6 +203,38 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
     outcomes: dict[int, dict] = {}  # an output that arrived before its receipt was read
     waits: set[str] = set()
     newest_script: dict | None = None
+    codes: dict[int, str] = {}  # id() of a script's tool entry -> its code
+    open_scripts: list[dict] = []  # every script, oldest first
+    last_settled: list[dict] = []  # the script whose output arrived last
+
+    def deliver(delivered: list[dict]) -> None:
+        """One delivery of outputs: the calls that follow are its scripts'. The same output comes
+        twice, queued and then in a Poll result, and only its first delivery counts."""
+        fresh = [o for o in delivered if "status" not in (scripts.get(o["eval"]) or {})]
+        if fresh:
+            last_settled.clear()
+        for outcome in delivered:
+            settle(outcome)
+
+    def script_of(name: str, tool_input: object) -> dict | None:
+        """The script a call belongs to (critic U16, jgwill/Miadi#1113).
+
+        Claude Code writes a script's calls to the transcript after the script's output event,
+        all at once, not while they run (measured on session 3623a66e: `eval="164"` at line 3745,
+        its calls from 3759; a script that ran three minutes had its calls written after the next
+        two scripts were dispatched). So a call belongs to the script whose output arrived last,
+        and when several outputs arrived together, the one whose code holds the call's own text.
+        Before any output (a permission mode that answers in place), the newest script.
+        """
+        if not last_settled:
+            return newest_script
+        if len(last_settled) > 1:
+            # Outputs that arrived together: the one whose code holds the call's text.
+            key = call_key(name, tool_input)
+            holders = [s for s in last_settled if key and key in codes.get(id(s), "")]
+            if len(holders) == 1:
+                return holders[0]
+        return last_settled[-1]
 
     def settle(outcome: dict) -> None:
         tool = scripts.get(outcome["eval"])
@@ -190,6 +244,7 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
         if not tool.pop("pending", False) and "status" in tool:
             return  # the first delivery of an output wins
         tool["status"] = outcome["status"] or "settled"
+        last_settled.append(tool)
         if outcome["error"]:
             tool["is_error"] = True
         if verbatim:
@@ -218,8 +273,7 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
             if kind == "queue-operation":
                 queued = record.get("content")
                 if isinstance(queued, str) and "repl-eval" in queued:
-                    for outcome in _script_events(queued):
-                        settle(outcome)
+                    deliver(_script_events(queued))
                 continue
 
             if kind == "attachment":
@@ -249,8 +303,7 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
                             continue
                         use_id = str(block.get("tool_use_id") or "")
                         if use_id in waits:
-                            for outcome in _script_events(_result_text(block.get("content"))):
-                                settle(outcome)
+                            deliver(_script_events(_result_text(block.get("content"))))
                             continue
                         tool = calls.pop(use_id, None)
                         if tool is None:
@@ -301,13 +354,14 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
                                 waits.add(str(block["id"]))
                             continue
                         tool = {"name": name, "brief": _brief(block.get("input"))}
-                        if _is_inner_call(record, block) and newest_script is not None:
+                        owner = script_of(name, block.get("input")) if _is_inner_call(record, block) else None
+                        if owner is not None:
                             # A call inside a script: listed under it, not as a call of its own.
                             if block.get("id"):
                                 tool["pending"] = True
                                 tool["calls_of"] = True
                                 calls[str(block["id"])] = tool
-                            newest_script.setdefault("calls", []).append(tool)
+                            owner.setdefault("calls", []).append(tool)
                             continue
                         if verbatim:
                             code = (block.get("input") or {}).get("code") if name == SCRIPT_TOOL else None
@@ -316,6 +370,9 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
                             tool["script"] = 0  # its number comes with the receipt
                             tool["calls"] = []
                             newest_script = tool
+                            code = (block.get("input") or {}).get("code")
+                            codes[id(tool)] = code if isinstance(code, str) else ""
+                            open_scripts.append(tool)
                         if block.get("id"):
                             tool["pending"] = True
                             calls[str(block["id"])] = tool

@@ -115,6 +115,21 @@ test("a subagent's calls go to its own script, not to the main thread's", async 
   assert.equal(by.get("repl_s1")?.script, "toolu_s");
 });
 
+test("a call of a script still running goes to it, not to the newest script", async () => {
+  const dir = session({
+    "_claude_PreToolUse.jsonl": jsonl(
+      pre("REPL", "toolu_7", { code: "await $`node packages/foundations/scripts/release.mjs 2>&1 | tail -15`", description: "Publish" }),
+      pre("REPL", "toolu_8", { code: "await $`npx tsc --noEmit -p tsconfig.json`", description: "Fix" }),
+      pre("Bash", "repl_x", { command: "cd '/a/ws/x' && node packages/foundations/scripts/release.mjs 2>&1 | tail -15" }),
+      pre("Bash", "repl_y", { command: "cd '/a/ws/y' && npx tsc --noEmit -p tsconfig.json 2>&1" })
+    )
+  });
+  const { events, report } = await readSession(dir);
+  const by = new Map(projectSession(events, report).tool_runs.map((r) => [r.tool_use_id, r]));
+  assert.equal(by.get("repl_x")?.script, "toolu_7");
+  assert.equal(by.get("repl_y")?.script, "toolu_8");
+});
+
 test("a session outside Code Mode has no code_mode", async () => {
   const dir = session({
     "_claude_PreToolUse.jsonl": jsonl(pre("Bash", "toolu_x", { command: "ls" })),

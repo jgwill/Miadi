@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect, useRef, useMemo, useDeferredValue, type CSSProperties } from "react"
+import { Fragment, useState, useCallback, useEffect, useRef, useMemo, useDeferredValue, type CSSProperties } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
 import { DraftChip, HERDR_ACCENT, paneTitle } from "./pane-card"
 import type { HostedDraft } from "@/lib/tide-drafts"
@@ -8,7 +8,7 @@ import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
 import { useAutoGrow } from "./use-autogrow"
 import { PopMenu } from "./pop-menu"
-import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleSlash, CircleX, CornerDownLeft, Ellipsis, Keyboard, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, LogIn, RotateCw, Send, SquareTerminal, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
+import { ArrowDown, ArrowDownToLine, ArrowLeft, ArrowUp, ArrowUpRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, CircleX, CornerDownLeft, Ellipsis, Keyboard, LoaderCircle, Maximize2, MessagesSquare, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PenLine, LogIn, RotateCw, Send, SquareTerminal, ToggleLeft, ToggleRight, TriangleAlert, WrapText, X, type LucideIcon } from "lucide-react"
 import { TeamBadge, type TeamsAnswer } from "./team-badge"
 import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
@@ -127,6 +127,15 @@ export const PANE_INSPECTOR_CSS = `
 .tide-dlg__call-head { color: #959595; font-family: monospace; }
 .tide-dlg__call-head[data-pending] { color: #d4a843; }
 .tide-dlg__call-head[data-error] { color: #ff7b72; }
+/* A running script's head: its glyph is the live green, its words stay neutral (critic U12). */
+.tide-dlg__call-head[data-pending][data-script] { color: #d0d0d0; }
+/* A Code Mode script's calls (jgwill/Miadi#1113): one line each, a path cut at its start. */
+.tide-dlg__script-call { display: flex; align-items: center; min-width: 0; padding-left: 14px; color: #959595; font-size: 11px; white-space: nowrap; }
+.tide-dlg__script-call--nested { padding-left: 30px; }
+.tide-dlg__script-call[data-error] { color: #ff7b72; }
+.tide-dlg__script-call-name { flex: 0 0 auto; margin-right: 5px; }
+.tide-dlg__script-call-brief { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tide-dlg__script-call-brief--path { direction: rtl; text-align: left; }
 .tide-dlg__call pre { margin: 4px 0 0; font-family: monospace; font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: #c8c8c8; }
 .tide-dlg__call pre:last-child { color: #b0b0b0; }
 .tide-steer-wrap { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
@@ -345,25 +354,56 @@ interface DialogueTool {
   calls?: { name: string; brief: string; pending?: boolean; is_error?: boolean }[]
 }
 
-/** `REPL #4: Read the capture · 3 calls`: a script named with its number and how many calls it made. */
+/** `REPL #4 · 3 calls: Read the capture`: a script named with its number and its call count first, so a narrow row keeps the count (critic U7). */
 const toolText = (t: DialogueTool) => {
   const name = t.script ? `${toolShortName(t.name)} #${t.script}` : toolShortName(t.name)
   const calls = t.calls?.length ? ` · ${t.calls.length} call${t.calls.length === 1 ? "" : "s"}` : ""
-  return `${name}${t.brief ? `: ${t.brief}` : ""}${calls}`
+  return `${name}${calls}${t.brief ? `: ${t.brief}` : ""}`
 }
 
-const CALL_GLYPH = { size: 11, strokeWidth: 1.9, "aria-hidden": true, style: { display: "inline-block", verticalAlign: "-1px", marginRight: 5, flex: "0 0 auto" } } as const
+const GLYPH_STYLE = { display: "inline-block", verticalAlign: "-1px", marginRight: 5, flex: "0 0 auto" } as const
+/** A script's or a call's state as a glyph and a word: running, failed, done. */
+const stateOf = (t: { pending?: boolean; is_error?: boolean }) =>
+  t.pending ? { Icon: CircleDot, word: "running", color: "#6cc28a" } : t.is_error ? { Icon: CircleX, word: "failed", color: "#ff7b72" } : { Icon: CircleCheck, word: "done", color: undefined }
 
-/** The calls a script made, one line each, its state a glyph. */
-function ScriptCalls({ calls, query }: { calls: NonNullable<DialogueTool["calls"]>; query: string }) {
+/** A script failed, or one of its calls did (critic U17). */
+const scriptState = (t: DialogueTool) => stateOf({ pending: t.pending, is_error: t.is_error || !!t.calls?.some(c => c.is_error) })
+
+/** The state glyph of a script on its compact line, or of a group of scripts: running when one runs, failed when one failed (critic U4). */
+function ScriptGlyph({ t, group }: { t?: DialogueTool; group?: DialogueTool[] }) {
+  const list = group ?? (t ? [t] : [])
+  if (!list.length || !list.every(x => x.calls)) return null
+  const states = list.map(scriptState)
+  const s = states.find(x => x.word === "running") ?? states.find(x => x.word === "failed") ?? states[0]
+  return <><s.Icon size={11} strokeWidth={1.9} aria-hidden style={{ ...GLYPH_STYLE, color: s.color }} /><span className="sr-only">{s.word}: </span></>
+}
+
+/** Tools whose brief is a path: cut at its start, so the file's name shows (critic U2). */
+const PATH_TOOLS = new Set(["Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "NotebookRead", "Glob", "Grep", "LS"])
+/** A shell call from a script carries the folder the script set (`cd '<dir>' && …`): the command is what follows (critic U11). */
+const callBrief = (c: { name: string; brief: string }) => (c.name === "Bash" ? c.brief.replace(/^(?:cd (?:'[^']*'|\S+) && )+/, "") : c.brief)
+
+/** The calls a script made, one line each: its state a glyph and a word, a path cut at its start, the whole in `title`. */
+function ScriptCalls({ calls, query, nested = false }: { calls: NonNullable<DialogueTool["calls"]>; query: string; nested?: boolean }) {
   return (
     <>
-      {calls.map((c, k) => (
-        <div key={k} className="tide-dlg__tools tide-dlg__tool-line" data-pending={c.pending ? "" : undefined} data-error={c.is_error ? "" : undefined}>
-          {c.pending ? <CircleDashed {...CALL_GLYPH} /> : c.is_error ? <CircleX {...CALL_GLYPH} /> : <CircleCheck {...CALL_GLYPH} />}
-          <Highlight text={`${toolShortName(c.name)}${c.brief ? `: ${c.brief}` : ""}${c.is_error ? " · refused or failed" : ""}`} query={query} />
-        </div>
-      ))}
+      {calls.map((c, k) => {
+        const s = stateOf(c)
+        const brief = callBrief(c)
+        const path = PATH_TOOLS.has(c.name)
+        return (
+          <div key={k} className={`tide-dlg__script-call${nested ? " tide-dlg__script-call--nested" : ""}`} data-error={c.is_error ? "" : undefined} title={`${c.name}${brief ? `: ${brief}` : ""}`}>
+            <s.Icon size={11} strokeWidth={1.9} aria-hidden style={{ ...GLYPH_STYLE, color: s.color }} />
+            {!c.is_error && <span className="sr-only">{s.word}: </span>}
+            <span className="tide-dlg__script-call-name">{toolShortName(c.name)}{c.is_error ? " · failed" : ""}{brief ? ":" : ""}</span>
+            {brief && (
+              <span className={`tide-dlg__script-call-brief${path ? " tide-dlg__script-call-brief--path" : ""}`}>
+                {path ? "\u200E" : null}<Highlight text={brief} query={query} />{path ? "\u200E" : null}
+              </span>
+            )}
+          </div>
+        )
+      })}
     </>
   )
 }
@@ -402,14 +442,17 @@ function DialogueView({ entries, verbatim = false, query = "", current = -1 }: {
             <div key={i} data-entry={i} data-hit={hit(i)} className="tide-dlg" style={{ gap: 6 }}>
               {(e.tools ?? []).map((t, j) => (
                 <div key={j} className="tide-dlg__call" title={at(e.at)}>
-                  <div className="tide-dlg__call-head" data-pending={t.pending ? "" : undefined} data-error={t.is_error ? "" : undefined}>
+                  <div className="tide-dlg__call-head" data-pending={t.pending ? "" : undefined} data-error={t.is_error ? "" : undefined} data-script={t.calls ? "" : undefined}>
                     {j === 0 && clock && <span className="tide-dlg__clock" style={{ marginRight: 7 }}>{clock}</span>}
-                    {t.pending
+                    {t.pending && t.calls
+                      ? <CircleDot size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5, color: "#6cc28a" }} />
+                      : t.pending
                       ? <CircleDashed size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />
                       : t.is_error
                         ? <CircleX size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />
                         : <CircleCheck size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />}
-                    <Highlight text={toolText(t)} query={query} />{t.pending ? " · no result yet" : t.is_error ? " · error" : ""}
+                    {!t.pending && !t.is_error && <span className="sr-only">done: </span>}
+                    <Highlight text={toolText(t)} query={query} />{t.pending ? " · no result yet" : t.is_error ? (t.calls ? " · failed" : " · error") : ""}
                   </div>
                   {t.calls?.length ? <ScriptCalls calls={t.calls} query={query} /> : null}
                   {t.input && <><span className="tide-dlg__label">input</span><pre><Highlight text={t.input} query={query} /></pre></>}
@@ -435,21 +478,30 @@ function DialogueView({ entries, verbatim = false, query = "", current = -1 }: {
           const first = tools[0]
           // One call is named with its brief; a group names every tool once, with its count.
           const inner = tools.reduce((n, t) => n + (t.calls?.length ?? 0), 0)
+          // A Code Mode group is all scripts: say so once, with the calls they made (critic U10).
+          const allScripts = tools.length > 0 && tools.every(t => t.calls)
           const line = tools.length === 1 && first
             ? toolText(first)
-            : `${tools.length} tool calls · ${toolNamesLine(tools)}${inner ? ` · ${inner} inside scripts` : ""}`
+            : allScripts
+              ? `${tools.length} scripts · ${inner} call${inner === 1 ? "" : "s"} inside them`
+              : `${tools.length} tool calls · ${toolNamesLine(tools)}${inner ? ` · ${inner} calls inside scripts` : ""}`
           return (
             <div key={i} data-entry={i} data-hit={hit(i)} title={`${at(e.at) ?? ""}\n${tools.map(t => `${t.name}: ${t.brief}`).join("\n")}`}>
               <div className="tide-dlg__tools">
                 {clock && <span className="tide-dlg__clock">{clock}</span>}
-                ⎿ <Highlight text={line} query={query} />
+                ⎿ {tools.length === 1 && first ? <ScriptGlyph t={first} /> : allScripts ? <ScriptGlyph group={tools} /> : null}<Highlight text={line} query={query} />
               </div>
-              {i === current && tools.length > 1 && tools.map((t, j) => (
-                <div key={j} className="tide-dlg__tools tide-dlg__tool-line">
-                  <Highlight text={toolText(t)} query={query} />
-                </div>
+              {/* Each script's line, then its own calls under it (critic U3). */}
+              {i === current && tools.map((t, j) => (
+                <Fragment key={j}>
+                  {tools.length > 1 && (
+                    <div className="tide-dlg__tools tide-dlg__tool-line">
+                      <ScriptGlyph t={t} /><Highlight text={toolText(t)} query={query} />
+                    </div>
+                  )}
+                  {t.calls?.length ? <ScriptCalls calls={t.calls} query={query} nested={tools.length > 1} /> : null}
+                </Fragment>
               ))}
-              {i === current && tools.map((t, j) => (t.calls?.length ? <ScriptCalls key={`c${j}`} calls={t.calls} query={query} /> : null))}
             </div>
           )
         }

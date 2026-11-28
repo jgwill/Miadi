@@ -51,9 +51,9 @@ export type ToolRun = {
   prompt_id?: string;
   /**
    * Code Mode: the tool_use_id of the REPL call whose script made this call. Since 0.14.0.
-   * The capture names no script for a call, so it is the script its thread (the main thread, or
-   * the subagent its agent_id names) opened most recently before it in the PreToolUse ledger;
-   * two scripts of one thread that ran at once share their calls by that order.
+   * The capture names no script for a call. Among the latest scripts its thread (the main thread,
+   * or the subagent its agent_id names) opened before it in the PreToolUse ledger, it is the one
+   * whose code holds the call's own text (`callKey`), else the newest.
    */
   script?: string;
   /**
@@ -409,6 +409,31 @@ function bindingOf(events: InterpreterEvent[], sessionId: string): SessionBindin
 }
 
 /** The subject a tool acted on, in the order the harnesses actually spell it. */
+/** How many of a thread's latest scripts a call may belong to. */
+const RECENT_SCRIPTS = 6;
+
+/**
+ * Text of a call that its script's code holds literally, or "": the longest unquoted run of a
+ * shell command (values a script interpolates arrive quoted, after the harness's `cd '<dir>' &&`),
+ * or a file's name. The same rule as tide-runtime's `call_key`. Since 0.14.0.
+ */
+export function callKey(tool: string, input: Record<string, unknown>): string {
+  const command = str(input["command"]);
+  if (tool === "Bash" && command) {
+    const line = command.trim().replace(/^(?:cd (?:'[^']*'|\S+) && )+/, "").split("\n")[0] ?? "";
+    const best = line.split(/'[^']*'|"[^"]*"/).map((run) => run.trim()).reduce((a, b) => (b.length > a.length ? b : a), "");
+    return best.length >= 8 ? best : "";
+  }
+  for (const key of ["file_path", "notebook_path", "path"]) {
+    const value = str(input[key]);
+    if (value) {
+      const base = value.replace(/\/+$/, "").split("/").pop() ?? "";
+      return base.length >= 4 ? base : "";
+    }
+  }
+  return "";
+}
+
 /** A REPL call's PostToolUse lists the calls its script had refused (`tool_response.refusedCalls`). */
 function scriptReportsRefusals(payload: Record<string, unknown>): boolean {
   const response = payload["tool_response"];
@@ -520,8 +545,9 @@ export function projectSession(
   let stops = 0;
   let closed: InterpreterEvent | null = null;
   // Code Mode: the script a call is given to, and the scripts that said they had calls refused.
-  // A subagent's calls carry its agent_id, and its scripts run beside the main thread's.
-  const openScript = new Map<string, ToolRun>();
+  // A subagent's calls carry its agent_id, and its scripts run beside the main thread's. The
+  // recent scripts of each thread, newest last, with their code.
+  const recentScripts = new Map<string, { run: ToolRun; code: string }[]>();
   const scriptsWithRefusals = new Set<string>();
 
   // PASS 1 — index every tool.before. Pairing must not depend on the order the
@@ -553,9 +579,20 @@ export function projectSession(
       byToolUseId.set(run.tool_use_id, run);
     }
     const thread = str(event.payload["agent_id"]) ?? "";
-    if (tool === SCRIPT_TOOL) openScript.set(thread, run);
-    else if (run.tool_use_id?.startsWith(SCRIPT_CALL_PREFIX)) {
-      const script = openScript.get(thread)?.tool_use_id;
+    const recent = recentScripts.get(thread) ?? [];
+    if (tool === SCRIPT_TOOL) {
+      recent.push({ run, code: str(toolInput(event.payload)["code"]) ?? "" });
+      if (recent.length > RECENT_SCRIPTS) recent.shift();
+      recentScripts.set(thread, recent);
+    } else if (run.tool_use_id?.startsWith(SCRIPT_CALL_PREFIX) && recent.length > 0) {
+      // The hooks fire as the calls run, so a call belongs to the newest script, except a script
+      // that runs past 30 s and keeps calling while the next one runs: a shell command its code
+      // holds and the newest script's does not goes to it (critic U16, jgwill/Miadi#1113). A file
+      // name is not compared: scripts build paths from variables, and one name recurs across them.
+      const newest = recent[recent.length - 1];
+      const key = tool === "Bash" ? callKey(tool, toolInput(event.payload)) : "";
+      const holders = key && !newest.code.includes(key) ? recent.filter((s) => s.code.includes(key)) : [];
+      const script = (holders.length === 1 ? holders[0] : newest).run.tool_use_id;
       if (script) run.script = script;
     }
   }
