@@ -34,6 +34,13 @@
 //      "pre_llm_call"` — which maps to prompt.submit. The filename is the only
 //      thing that knows it is corrective feedback, so for that documented set of
 //      filenames the file stem wins over the record.
+//   5. Two records on one line, `…}{"session_id"…`. The kit's line writer appended a record and
+//      its newline in two writes, and hooks fired at once by the parallel calls of a Code Mode
+//      script interleaved them (9 of 416 PreToolUse lines of session 3623a66e, 2026-11-28,
+//      jgwill/Miadi#1113). Such a line read as the start of a pretty-printed record, and every
+//      line after it was swallowed into that accumulation: 63 of 416 records were read. A glued
+//      line is split at its top-level boundaries, and an accumulation ends at the next line that
+//      is a whole record at column 0.
 
 import { createHash } from "node:crypto";
 import { closeSync, createReadStream, existsSync, openSync, readdirSync, readSync, statSync } from "node:fs";
@@ -317,7 +324,7 @@ async function* streamRecords(
   file: string,
   maxBytes: number,
   maxPendingLines: number,
-  counters: { lines: number; malformed: number; multiline: number; filtered: number; truncated: boolean },
+  counters: { lines: number; malformed: number; multiline: number; glued: number; filtered: number; truncated: boolean },
   keep?: (line: string) => boolean
 ): AsyncGenerator<{ record: Record<string, unknown>; line: number }> {
   const stream = createReadStream(file, { encoding: "utf8" });
@@ -353,6 +360,12 @@ async function* streamRecords(
           yield { record: single, line: lineNo };
           continue;
         }
+        const glued = splitGlued(trimmed);
+        if (glued) {
+          counters.glued += glued.length;
+          for (const record of glued) yield { record, line: lineNo };
+          continue;
+        }
         if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
           pending = [raw];
           pendingStart = lineNo;
@@ -362,6 +375,19 @@ async function* streamRecords(
         continue;
       }
 
+      // A whole record at column 0 is a line of its own: the accumulation before it was malformed.
+      // A pretty-printed record's inner lines are indented.
+      if (raw.startsWith("{") && raw.trimEnd().endsWith("}")) {
+        const own = tryParse(trimmed) ?? null;
+        const pieces = own ? [own] : splitGlued(trimmed);
+        if (pieces) {
+          counters.malformed += pending.length;
+          pending = [];
+          if (!own) counters.glued += pieces.length;
+          for (const record of pieces) yield { record, line: lineNo };
+          continue;
+        }
+      }
       pending.push(raw);
       const joined = tryParse(pending.join("\n"));
       if (joined) {
@@ -382,6 +408,43 @@ async function* streamRecords(
   }
 
   if (pending.length > 0) counters.malformed += pending.length;
+}
+
+/**
+ * The records of a line that holds several JSON objects written one after the other, split at
+ * the top-level `}{` boundaries (strings and escapes respected), or null when the line is not
+ * that: one piece, or a piece that does not parse.
+ */
+export function splitGlued(text: string): Record<string, unknown>[] | null {
+  if (!text.startsWith("{") || !text.includes("}{")) return null;
+  const pieces: string[] = [];
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") depth += 1;
+    else if (ch === "}" || ch === "]") {
+      depth -= 1;
+      if (depth === 0) {
+        pieces.push(text.slice(start, i + 1));
+        start = i + 1;
+        while (start < text.length && /\s/.test(text[start])) start += 1;
+        i = start - 1;
+      }
+    }
+  }
+  if (start < text.length || pieces.length < 2) return null;
+  const records = pieces.map(tryParse);
+  return records.every((r): r is Record<string, unknown> => r !== null) ? records : null;
 }
 
 function tryParse(text: string): Record<string, unknown> | null {
@@ -485,7 +548,7 @@ export async function readSession(
       // unreadable stat is not a reason to drop the file's records
     }
 
-    const counters = { lines: 0, malformed: 0, multiline: 0, filtered: 0, truncated: false };
+    const counters = { lines: 0, malformed: 0, multiline: 0, glued: 0, filtered: 0, truncated: false };
     const filter = options.lineFilter;
     const keep = filter ? (raw: string) => filter(raw, stem) : undefined;
     for await (const { record, line } of streamRecords(file, maxBytes, maxPendingLines, counters, keep)) {
@@ -550,6 +613,7 @@ export async function readSession(
     report.lines_seen += counters.lines;
     report.malformed_skipped += counters.malformed;
     report.multiline_recovered += counters.multiline;
+    if (counters.glued) report.glued_recovered = (report.glued_recovered ?? 0) + counters.glued;
     if (filter) report.filtered_out = (report.filtered_out ?? 0) + counters.filtered;
     if (counters.truncated) report.truncated_files.push(name);
   }

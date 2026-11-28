@@ -50,6 +50,10 @@ export {
 export {
   projectSession,
   toolTarget,
+  SCRIPT_TOOL,
+  WAIT_TOOL,
+  SCRIPT_CALL_PREFIX,
+  type CodeModeSummary,
   type Correction,
   type Creation,
   type FileWritten,
