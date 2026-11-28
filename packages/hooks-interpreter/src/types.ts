@@ -85,6 +85,8 @@ export type ReadReport = {
   malformed_skipped: number;
   /** records recovered by accumulating pretty-printed JSON across lines. */
   multiline_recovered: number;
+  /** records recovered from lines that held several records glued together; absent when none. Since 0.14.0. */
+  glued_recovered?: number;
   /** byte-identical records collapsed (the same event written to two ledgers). */
   duplicates_collapsed: number;
   /** one-line records `lineFilter` skipped unparsed; absent without a filter. Since 0.11.0. */

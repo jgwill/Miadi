@@ -105,3 +105,31 @@ test("the text door prints the frame, then every entry, and the inputs and resul
   const full = dialogueText(data, { verbatim: true })
   assert.match(full, /⎿ Bash: List \[2026-11-16T05:02:00Z\]\n\{\n  "command": "ls"\n\}\n── result ──\na\nb/)
 })
+
+
+// jgwill/Miadi#1113: a Code Mode script, its calls, and an agent with no transcript yet.
+const script = (extra = {}) => ({ name: "REPL", brief: "Read the capture", script: 4, pending: true,
+  calls: [{ name: "Bash", brief: "ls" }, { name: "Read", brief: "/etc/hosts", pending: true }], ...extra })
+
+test("a dispatched script that still runs is work, named with its last call", () => {
+  for (const status of ["busy", "idle"]) {
+    const f = sessionFrame({ agent: running(status), entries: [human("go"), tools(script())] })
+    assert.equal(f.state, "working")
+    assert.equal(f.doing, "REPL #4: Read the capture · Read: /etc/hosts")
+  }
+  assert.equal(sessionFrame({ agent: running("idle"), entries: [tools(script())] }).headline, "Its script runs")
+  // A script with no receipt yet, while the agent is idle, waits at a permission prompt.
+  assert.equal(sessionFrame({ agent: running("idle"), entries: [tools(script({ script: 0 }))] }).state, "permission")
+})
+
+test("an agent known with no transcript yet waits for, or works on, its first prompt", () => {
+  const error = "no transcript found for session s1"
+  assert.equal(sessionFrame({ agent: running("idle"), entries: [], error }).headline, "Waits for its first prompt")
+  assert.equal(sessionFrame({ agent: running("busy"), entries: [], error }).headline, "Working on its first prompt")
+})
+
+test("the text door prints a script's number and each of its calls", () => {
+  const data = { pane_id: "%258", total: 1, error: null, agent: running("busy"), entries: [tools(script({ pending: false, calls: [{ name: "Bash", brief: "ls" }, { name: "Bash", brief: "cat x", is_error: true }] }))] }
+  const text = dialogueText(data)
+  assert.match(text, /⎿ REPL #4: Read the capture \[2026-11-16T05:02:00Z\]\n  · Bash: ls\n  · Bash: cat x \(error\)/)
+})

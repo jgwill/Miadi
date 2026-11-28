@@ -174,3 +174,151 @@ def test_verbatim_text_prints_input_and_result(tmp_path: Path) -> None:
     text = format_dialogue(read_dialogue(path, verbatim=True), verbatim=True)
     assert "⎿ Bash\n{\n  \"command\": \"echo hi\"\n}\n── result ──\nhi" in text
     assert "⎿ Bash (waiting)" in text
+
+
+# jgwill/Miadi#1113: a Code Mode script, the calls it made, and its output.
+
+def _inner(tool_id: str, name: str, tool_input: dict) -> dict:
+    return {**_call(tool_id, name, tool_input), "isVirtual": True}
+
+
+def _event(number: int, body: str, status: str = "settled") -> str:
+    return (f'<system>nonces: abc</system>\n<event nonce="abc" kind="repl-eval" at="2026-11-28T11:44:05Z" '
+            f'eval="{number}" ms="20" status="{status}">\n{body}\n</event>')
+
+
+def _code_mode_session(tmp_path: Path, *tail: dict) -> Path:
+    return _write(tmp_path / "s.jsonl", [
+        {"type": "repl-mode", "replMode": True},
+        _user("look around"),
+        _call("t1", "REPL", {"code": "await $`ls`", "description": "List the folder"}),
+        _result("t1", "(dispatched #1)"),
+        _inner("repl_a", "Bash", {"command": "ls"}),
+        _result("repl_a", ""),
+        _inner("repl_b", "Read", {"file_path": "/etc/hosts"}),
+        _result("repl_b", ""),
+        _call("p1", "Poll", {}),
+        *tail,
+    ])
+
+
+def test_a_script_is_one_tool_with_its_calls_and_waits_for_its_output(tmp_path: Path) -> None:
+    path = _code_mode_session(tmp_path)
+    entries = read_dialogue(path)
+    assert len(entries) == 2
+    assert entries[1]["tools"] == [{
+        "name": "REPL", "brief": "List the folder", "script": 1, "pending": True,
+        "calls": [{"name": "Bash", "brief": "ls"}, {"name": "Read", "brief": "/etc/hosts"}],
+    }]
+
+
+def test_the_output_in_a_poll_result_settles_its_script(tmp_path: Path) -> None:
+    path = _code_mode_session(tmp_path, _result("p1", _event(1, "<log>seen</log>\n<result>a\nb</result>")))
+    tool = read_dialogue(path)[1]["tools"][0]
+    assert "pending" not in tool and tool["status"] == "settled" and "is_error" not in tool
+    whole = read_dialogue(path, verbatim=True)[1]["tools"][0]
+    assert whole["input"] == "await $`ls`"
+    assert whole["result"] == "── log ──\nseen\na\nb"
+    assert [c["name"] for c in whole["calls"]] == ["Bash", "Read"]
+
+
+def test_the_output_queued_before_the_poll_settles_its_script(tmp_path: Path) -> None:
+    path = _code_mode_session(tmp_path, {"type": "queue-operation", "operation": "enqueue",
+                                         "content": _event(1, "<error>TypeError: x</error>")})
+    tool = read_dialogue(path, verbatim=True)[1]["tools"][0]
+    assert "pending" not in tool and tool["is_error"] is True
+    assert tool["result"] == "── error ──\nTypeError: x"
+
+
+def test_a_refused_call_inside_a_script_is_an_error_of_that_call(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [
+        _call("t1", "REPL", {"code": "x", "description": "Read the capture"}),
+        _result("t1", "(dispatched #4)"),
+        _inner("repl_c", "Bash", {"command": "cat /src/_sessiondata/x/_claude_PreToolUse.jsonl"}),
+        _result("repl_c", "Permission denied for Bash", is_error=True),
+        _inner("repl_d", "Bash", {"command": "sleep 99"}),
+    ])
+    calls = read_dialogue(path)[0]["tools"][0]["calls"]
+    assert calls[0]["is_error"] is True and "pending" not in calls[0]
+    assert calls[1]["pending"] is True
+
+
+def test_a_script_answered_in_place_keeps_its_result(tmp_path: Path) -> None:
+    # A permission mode that asks: the REPL call returns the script's output itself.
+    path = _write(tmp_path / "s.jsonl", [
+        _call("t1", "REPL", {"code": "1+1", "description": "Add"}),
+        _result("t1", "2"),
+    ])
+    tool = read_dialogue(path, verbatim=True)[0]["tools"][0]
+    assert tool["result"] == "2" and "pending" not in tool and "script" not in tool
+
+
+def test_format_dialogue_names_a_script_s_calls(tmp_path: Path) -> None:
+    path = _code_mode_session(tmp_path, _result("p1", _event(1, "<result>done</result>")))
+    assert format_dialogue(read_dialogue(path)).endswith("⎿ 1 tool calls: REPL (2 calls)")
+    text = format_dialogue(read_dialogue(path, verbatim=True), verbatim=True)
+    assert "⎿ REPL #1\nawait $`ls`\n  · Bash: ls\n  · Read: /etc/hosts\n── result ──\ndone" in text
+
+
+def test_a_script_s_calls_follow_its_output_even_when_another_script_started_after_it(tmp_path: Path) -> None:
+    # Critic U16, the order measured on session 3623a66e: #7 runs three minutes, #8 starts and ends,
+    # and each script's calls are written after its own output event.
+    def queued(n: int, body: str) -> dict:
+        return {"type": "queue-operation", "operation": "enqueue", "content": _event(n, body)}
+
+    path = _write(tmp_path / "s.jsonl", [
+        _call("t7", "REPL", {"code": "await $`node packages/foundations/scripts/release.mjs 2>&1 | tail -15`.cwd(WB)", "description": "Publish"}),
+        _result("t7", "(dispatched #7)"),
+        _call("t8", "REPL", {"code": "await $`sed -n 110,140p components/tide/pane-inspector.tsx`; await file(x).text()", "description": "Read"}),
+        _result("t8", "(dispatched #8)"),
+        queued(8, "<result>css</result>"),
+        _inner("repl_y", "Bash", {"command": "cd '/a/ws/y' && sed -n 110,140p components/tide/pane-inspector.tsx"}),
+        _inner("repl_z", "Read", {"file_path": "/a/ws/y/notes.md"}),
+        queued(7, "<result>published</result>"),
+        _inner("repl_x", "Bash", {"command": "cd '/a/ws/x' && node packages/foundations/scripts/release.mjs 2>&1 | tail -15"}),
+        _inner("repl_w", "Read", {"file_path": "/a/ws/x/components/tide/pane-inspector.tsx"}),
+    ])
+    tools = read_dialogue(path)[0]["tools"]
+    # #7's calls follow #7's output, even the one whose file name only #8's code holds.
+    assert [c["name"] for c in tools[0]["calls"]] == ["Bash", "Read"] and "release.mjs" in tools[0]["calls"][0]["brief"]
+    assert [c["name"] for c in tools[1]["calls"]] == ["Bash", "Read"]
+
+
+def test_outputs_delivered_together_share_their_calls_by_the_code_that_holds_them(tmp_path: Path) -> None:
+    path = _write(tmp_path / "s.jsonl", [
+        _call("t1", "REPL", {"code": "await $`git status --short`", "description": "Status"}),
+        _result("t1", "(dispatched #1)"),
+        _call("t2", "REPL", {"code": "await $`npx tsc --noEmit -p tsconfig.json`", "description": "Types"}),
+        _result("t2", "(dispatched #2)"),
+        _call("p1", "Poll", {}),
+        _result("p1", _event(1, "<result>a</result>") + "\n" + _event(2, "<result>b</result>")),
+        _inner("repl_a", "Bash", {"command": "cd '/w' && git status --short"}),
+        _inner("repl_b", "Bash", {"command": "cd '/w' && npx tsc --noEmit -p tsconfig.json"}),
+    ])
+    tools = read_dialogue(path)[0]["tools"]
+    assert [c["brief"].split("&& ")[1] for c in tools[0]["calls"]] == ["git status --short"]
+    assert [c["brief"].split("&& ")[1] for c in tools[1]["calls"]] == ["npx tsc --noEmit -p tsconfig.json"]
+
+
+def test_call_key_reads_the_literal_part_of_a_call() -> None:
+    from tide_runtime.transcript import call_key
+    assert call_key("Bash", {"command": "cd '/x' && cd runtime && git -C '/repo' log --oneline -5"}) == "log --oneline -5"
+    assert call_key("Read", {"file_path": "/src/_sessiondata/s/_claude_PreToolUse.jsonl"}) == "_claude_PreToolUse.jsonl"
+    assert call_key("Bash", {"command": "ls"}) == ""
+
+
+
+def test_an_output_delivered_twice_keeps_its_calls(tmp_path: Path) -> None:
+    # Queued, then in a Poll result: the second delivery must not move the calls that follow.
+    path = _write(tmp_path / "s.jsonl", [
+        _call("t1", "REPL", {"code": "await $`git status --short`", "description": "Status"}),
+        _result("t1", "(dispatched #1)"),
+        _call("t2", "REPL", {"code": "await $`ls`", "description": "List"}),
+        _result("t2", "(dispatched #2)"),
+        {"type": "queue-operation", "operation": "enqueue", "content": _event(1, "<result>a</result>")},
+        _call("p1", "Poll", {}),
+        _result("p1", _event(1, "<result>a</result>")),
+        _inner("repl_a", "Bash", {"command": "cd '/w' && git status --short"}),
+    ])
+    tools = read_dialogue(path)[0]["tools"]
+    assert [c["name"] for c in tools[0]["calls"]] == ["Bash"] and tools[1]["calls"] == []

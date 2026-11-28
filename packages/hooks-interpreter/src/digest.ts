@@ -114,6 +114,8 @@ export type SessionDigest = {
   cwd: string | null;
   transcript_path: string | null;
   state: SessionProjection["state"];
+  /** a Code Mode session's scripts and the calls made inside them; null outside Code Mode. Since 0.14.0. */
+  code_mode: SessionProjection["code_mode"];
   window: { first_at: string | null; last_at: string | null; note: string };
   mission: DigestPrompt | null;
   prompts: {
@@ -550,6 +552,7 @@ export function buildDigest(
     cwd,
     transcript_path: transcript,
     state: projection.state,
+    code_mode: projection.code_mode,
     window: { first_at: projection.first_at, last_at: projection.last_at, note: projection.time_note },
     mission: projection.mission
       ? { seq: projection.mission.seq, chars: projection.mission.text.length, text: clip(projection.mission.text, L.recentPromptChars) }
@@ -687,6 +690,11 @@ export function renderDigest(d: SessionDigest): string[] {
     if (b.mission) out.push(`launched  by miadi-run mission ${b.mission.id} · prompt ${b.mission.prompt ?? "?"} · trace ${b.mission.trace ?? "?"}`);
   }
   out.push(`state     ${d.state.status} — ${d.state.detail}`);
+  if (d.code_mode) {
+    const c = d.code_mode;
+    const byTool = Object.entries(c.calls_by_tool).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${n}`).join(", ");
+    out.push(`code mode ${c.scripts} script(s), ${c.scripts_ended} ended · ${c.calls} call(s) inside them${byTool ? ` (${byTool})` : ""}${c.refused ? ` · ${c.refused} refused` : ""} · ${c.waits} wait(s)`);
+  }
   out.push(`window    ${d.window.first_at ?? "?"} → ${d.window.last_at ?? "?"}`);
   out.push(`typed     ${d.typed_last.at ?? "unknown"} — the last text typed in, by a person or a seat (${d.typed_last.how})`);
   if (d.typed_last.text) out.push(`          "${d.typed_last.text}"`);

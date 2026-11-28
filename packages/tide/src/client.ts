@@ -417,6 +417,23 @@ export interface TideDialogueTool {
   /** Verbatim reading only: the whole result. */
   result?: string
   is_error?: boolean
+  /**
+   * Code Mode (ironsilk ≥ 0.9.92, jgwill/Miadi#1113): a REPL call is a script. Its number, from
+   * its "(dispatched #N)" receipt, 0 until the receipt is read. Absent for any other tool.
+   */
+  script?: number
+  /** Code Mode: the script's output arrived, with this status ("settled"). */
+  status?: string
+  /** Code Mode: the calls the script made, in order. In the verbatim reading the script's input is its code and its result the output. */
+  calls?: TideDialogueCall[]
+}
+
+/** One call a Code Mode script made (jgwill/Miadi#1113). */
+export interface TideDialogueCall {
+  name: string
+  brief: string
+  pending?: boolean
+  is_error?: boolean
 }
 
 export interface TideTranscriptResult {

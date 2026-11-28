@@ -389,7 +389,7 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
       }
       out(line(""));
       out(line(`read      ${r.records_parsed} records from ${r.files_read.length} file(s), ${r.lines_seen} lines, order=${r.ordering}`));
-      out(line(`          ${r.malformed_skipped} malformed line(s) skipped, ${r.multiline_recovered} pretty-printed record(s) recovered`));
+      out(line(`          ${r.malformed_skipped} malformed line(s) skipped, ${r.multiline_recovered} pretty-printed record(s) recovered${r.glued_recovered ? `, ${r.glued_recovered} split from glued lines` : ""}`));
       out(line(`          ${r.duplicates_collapsed} duplicate record(s) collapsed, ${r.files_skipped.length} file(s) skipped`));
       if (r.truncated_files.length > 0) {
         out(line(`          TRUNCATED: ${r.truncated_files.join(", ")} — tail not read`));

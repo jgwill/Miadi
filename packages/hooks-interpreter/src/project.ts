@@ -49,7 +49,42 @@ export type ToolRun = {
   seq: number;
   /** the user prompt this call answered, when the harness recorded it. Since 0.5.0. */
   prompt_id?: string;
+  /**
+   * Code Mode: the tool_use_id of the REPL call whose script made this call. Since 0.14.0.
+   * The capture names no script for a call. Among the latest scripts its thread (the main thread,
+   * or the subagent its agent_id names) opened before it in the PreToolUse ledger, it is the one
+   * whose code holds the call's own text (`callKey`), else the newest.
+   */
+  script?: string;
+  /**
+   * Code Mode: this call's script ended and this call has no result of its own: a hook
+   * refused it, or it failed before it ran. Its outcome is then "failed". Since 0.14.0.
+   */
+  refused?: true;
 };
+
+/** What a Code Mode session did through its scripts (jgwill/Miadi#1113). Since 0.14.0. */
+export type CodeModeSummary = {
+  /** REPL calls: each runs one script. */
+  scripts: number;
+  /** scripts that ended, with their PostToolUse. */
+  scripts_ended: number;
+  /** calls made inside scripts: the tool_use_id is "repl_<uuid>". */
+  calls: number;
+  /** calls inside scripts that ended without a result of their own. */
+  refused: number;
+  /** Poll calls: the agent waiting for its scripts' output. */
+  waits: number;
+  /** the calls made inside scripts, by tool. */
+  calls_by_tool: Record<string, number>;
+  /** what the counts rest on. */
+  note: string;
+};
+
+/** The tool that runs a Code Mode script, the tool that waits for one, and its calls' id prefix. */
+export const SCRIPT_TOOL = "REPL";
+export const WAIT_TOOL = "Poll";
+export const SCRIPT_CALL_PREFIX = "repl_";
 
 export type Creation = {
   path: string;
@@ -189,6 +224,8 @@ export type SessionProjection = {
   prompts: Prompt[];
   tool_runs: ToolRun[];
   tool_counts: Record<string, number>;
+  /** a Code Mode session's scripts, their calls and waits; null outside Code Mode. Since 0.14.0. */
+  code_mode: CodeModeSummary | null;
   creations: Creation[];
   /** every line of the files-written index, in index order; empty without one. Since 0.5.0. */
   files_written: FileWritten[];
@@ -372,6 +409,65 @@ function bindingOf(events: InterpreterEvent[], sessionId: string): SessionBindin
 }
 
 /** The subject a tool acted on, in the order the harnesses actually spell it. */
+/** How many of a thread's latest scripts a call may belong to. */
+const RECENT_SCRIPTS = 6;
+
+/**
+ * Text of a call that its script's code holds literally, or "": the longest unquoted run of a
+ * shell command (values a script interpolates arrive quoted, after the harness's `cd '<dir>' &&`),
+ * or a file's name. The same rule as tide-runtime's `call_key`. Since 0.14.0.
+ */
+export function callKey(tool: string, input: Record<string, unknown>): string {
+  const command = str(input["command"]);
+  if (tool === "Bash" && command) {
+    const line = command.trim().replace(/^(?:cd (?:'[^']*'|\S+) && )+/, "").split("\n")[0] ?? "";
+    const best = line.split(/'[^']*'|"[^"]*"/).map((run) => run.trim()).reduce((a, b) => (b.length > a.length ? b : a), "");
+    return best.length >= 8 ? best : "";
+  }
+  for (const key of ["file_path", "notebook_path", "path"]) {
+    const value = str(input[key]);
+    if (value) {
+      const base = value.replace(/\/+$/, "").split("/").pop() ?? "";
+      return base.length >= 4 ? base : "";
+    }
+  }
+  return "";
+}
+
+/** A REPL call's PostToolUse lists the calls its script had refused (`tool_response.refusedCalls`). */
+function scriptReportsRefusals(payload: Record<string, unknown>): boolean {
+  const response = payload["tool_response"];
+  if (!response || typeof response !== "object") return false;
+  const refused = (response as Record<string, unknown>)["refusedCalls"];
+  return Array.isArray(refused) ? refused.length > 0 : typeof refused === "string" && refused.trim().length > 0;
+}
+
+function codeModeSummary(runs: ToolRun[], scriptsWithRefusals: ReadonlySet<string>): CodeModeSummary | null {
+  const scripts = runs.filter((r) => r.tool === SCRIPT_TOOL);
+  const calls = runs.filter((r) => r.script || r.tool_use_id?.startsWith(SCRIPT_CALL_PREFIX));
+  if (scripts.length === 0 && calls.length === 0) return null;
+  const callsByTool: Record<string, number> = {};
+  for (const c of calls) callsByTool[c.tool] = (callsByTool[c.tool] ?? 0) + 1;
+  const refused = calls.filter((c) => c.refused).length;
+  const unplaced = calls.filter((c) => !c.script).length;
+  const notes = [
+    "Each call is given to the script opened most recently before it in the PreToolUse ledger: the capture names no script for a call.",
+    refused > 0
+      ? `${refused} call(s) ended with their script and no result of their own${scriptsWithRefusals.size > 0 ? `; ${scriptsWithRefusals.size} script(s) reported refused calls` : ""}.`
+      : "",
+    unplaced > 0 ? `${unplaced} call(s) came before any script in the ledger and are given to none.` : ""
+  ].filter(Boolean);
+  return {
+    scripts: scripts.length,
+    scripts_ended: scripts.filter((s) => s.outcome !== "in-flight").length,
+    calls: calls.length,
+    refused,
+    waits: runs.filter((r) => r.tool === WAIT_TOOL).length,
+    calls_by_tool: callsByTool,
+    note: notes.join(" ")
+  };
+}
+
 export function toolTarget(payload: Record<string, unknown>): string | null {
   const input = toolInput(payload);
   for (const key of [
@@ -448,6 +544,11 @@ export function projectSession(
   const byToolUseId = new Map<string, ToolRun>();
   let stops = 0;
   let closed: InterpreterEvent | null = null;
+  // Code Mode: the script a call is given to, and the scripts that said they had calls refused.
+  // A subagent's calls carry its agent_id, and its scripts run beside the main thread's. The
+  // recent scripts of each thread, newest last, with their code.
+  const recentScripts = new Map<string, { run: ToolRun; code: string }[]>();
+  const scriptsWithRefusals = new Set<string>();
 
   // PASS 1 — index every tool.before. Pairing must not depend on the order the
   // events arrive in: sessiondata files are read in directory-sort order, which
@@ -477,6 +578,23 @@ export function projectSession(
     if (run.tool_use_id && !byToolUseId.has(run.tool_use_id)) {
       byToolUseId.set(run.tool_use_id, run);
     }
+    const thread = str(event.payload["agent_id"]) ?? "";
+    const recent = recentScripts.get(thread) ?? [];
+    if (tool === SCRIPT_TOOL) {
+      recent.push({ run, code: str(toolInput(event.payload)["code"]) ?? "" });
+      if (recent.length > RECENT_SCRIPTS) recent.shift();
+      recentScripts.set(thread, recent);
+    } else if (run.tool_use_id?.startsWith(SCRIPT_CALL_PREFIX) && recent.length > 0) {
+      // The hooks fire as the calls run, so a call belongs to the newest script, except a script
+      // that runs past 30 s and keeps calling while the next one runs: a shell command its code
+      // holds and the newest script's does not goes to it (critic U16, jgwill/Miadi#1113). A file
+      // name is not compared: scripts build paths from variables, and one name recurs across them.
+      const newest = recent[recent.length - 1];
+      const key = tool === "Bash" ? callKey(tool, toolInput(event.payload)) : "";
+      const holders = key && !newest.code.includes(key) ? recent.filter((s) => s.code.includes(key)) : [];
+      const script = (holders.length === 1 ? holders[0] : newest).run.tool_use_id;
+      if (script) run.script = script;
+    }
   }
 
   // PASS 2 — everything else, attaching results to the runs indexed above.
@@ -505,6 +623,7 @@ export function projectSession(
         const tool = toolName(event);
         const outcome = event.canonical_event === "tool.after" ? "completed" : "failed";
         const run = id ? byToolUseId.get(id) : undefined;
+        if (tool === SCRIPT_TOOL && id && scriptReportsRefusals(event.payload)) scriptsWithRefusals.add(id);
         if (run) {
           run.finished_at = event.at;
           run.outcome = outcome;
@@ -557,6 +676,17 @@ export function projectSession(
     }
   }
   toolRuns.sort((a, b) => a.seq - b.seq);
+  // A call inside a script that ended without a result of its own will never have one: a hook
+  // refused it (a refused PreToolUse writes no PostToolUse), or it failed before it ran. Left
+  // in flight, it held a finished session at "tool-in-flight" forever (jgwill/Miadi#1113).
+  for (const run of toolRuns) {
+    if (run.outcome !== "in-flight" || !run.script) continue;
+    const script = byToolUseId.get(run.script);
+    if (!script || script.outcome === "in-flight") continue;
+    run.outcome = "failed";
+    run.refused = true;
+  }
+  const codeMode = codeModeSummary(toolRuns, scriptsWithRefusals);
   // A prompt meets its images by the harness's prompt id, which both records carry. When
   // several prompts share the id, the image line's own text picks one. A line whose id sits
   // on several transcript lines and whose text matches no prompt is not guessed: in a forked
@@ -677,6 +807,7 @@ export function projectSession(
     prompts,
     tool_runs: toolRuns,
     tool_counts: toolCounts,
+    code_mode: codeMode,
     creations: [...creations.values()].sort((a, b) => b.writes - a.writes),
     files_written: filesWritten,
     publications,
