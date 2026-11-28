@@ -48,7 +48,7 @@
     "prepublishOnly": "node ../../scripts/ops/guard-workspace-publish.mjs && npm run build"
   },
   "dependencies": {
-    "@medicine-wheel/ontology-core": "^0.27.16"
+    "@medicine-wheel/ontology-core": "^0.27.19"
   },
   "devDependencies": {
     "typescript": "^5.4.0"
