@@ -1,0 +1,213 @@
+meta:
+  packet: code-mode-tool-use
+  address: miadi-foundation://code-mode-tool-use
+  generated: 2026-11-28
+  method: deep-research-foundations, one Opus-class lane with WebSearch and WebFetch, dispatched by Mia (Opus 5.5)
+  verification_status: mixed   # web sources read online 2026-11-28; factory sources read from issues, commits, notes and the review service
+  issue: jgwill/Miadi#1114
+
+sources:
+  # ── 1 Code as the agent's action ──
+  - id: yao-2022-react
+    field: code-as-action
+    title: "ReAct: Synergizing Reasoning and Acting in Language Models"
+    url: https://arxiv.org/abs/2210.03629
+    supports: "the one-call-per-turn baseline: reasoning traces and task-specific actions generated in an interleaved manner; v3 is the ICLR camera-ready per the arXiv comments; submitted 2022-10-06"
+    verified: true
+  - id: wang-2024-codeact
+    field: code-as-action
+    title: "Executable Code Actions Elicit Better LLM Agents"
+    url: https://arxiv.org/abs/2402.01030
+    supports: "executable Python as the agent's action; up to 20% higher success rate across 17 models on API-Bank and M3ToolEval (abstract); up to 30% fewer actions, attributed to control and data flow (introduction); accepted by ICML 2024 per the arXiv comments"
+    verified: true
+    via: "abstract page for the success rate and venue; arXiv HTML introduction for the 30% fewer actions"
+  - id: gao-2022-pal
+    field: code-as-action
+    title: "PAL: Program-aided Language Models"
+    url: https://arxiv.org/abs/2211.10435
+    supports: "the model writes programs as intermediate reasoning steps and offloads the solution step to a Python interpreter"
+    verified: true
+    caution: "the arXiv page lists no venue; a conference version was not checked"
+  - id: chen-2022-pot
+    field: code-as-action
+    title: "Program of Thoughts Prompting: Disentangling Computation from Reasoning for Numerical Reasoning Tasks"
+    url: https://arxiv.org/abs/2211.12588
+    supports: "computation relegated to an external computer that executes the generated programs; about 12% average over chain of thought; TMLR 2023 per the arXiv comments"
+    verified: true
+
+  # ── 2 Executable skill libraries ──
+  - id: wang-2023-voyager
+    field: executable-skill-libraries
+    title: "Voyager: An Open-Ended Embodied Agent with Large Language Models"
+    url: https://arxiv.org/abs/2305.16291
+    supports: "an ever-growing skill library of executable code for storing and retrieving complex behaviors; programs refined from environment feedback and execution errors"
+    verified: true
+  - id: nguyen-2024-dynasaur
+    field: executable-skill-libraries
+    title: "DynaSaur: Large Language Agents Beyond Predefined Actions"
+    url: https://arxiv.org/abs/2411.01747
+    supports: "the agent creates and composes actions as programs in a general-purpose language; generated actions accumulated for future reuse; COLM 2025 per the arXiv comments"
+    verified: true
+
+  # ── 3 Provider implementations ──
+  - id: roucher-2024-smolagents
+    field: provider-implementations
+    title: "Introducing smolagents, a simple library to build agents"
+    url: https://huggingface.co/blog/smolagents
+    supports: "CodeAgent writes its actions in code, ToolCallingAgent writes JSON; cites CodeAct (2402.01030) and DynaSaur (2411.01747); published 2024-12-31 by Aymeric Roucher, merve, Thomas Wolf (as the page lists them)"
+    verified: true
+  - id: hf-smolagents-readme
+    field: provider-implementations
+    title: "huggingface/smolagents README"
+    url: https://github.com/huggingface/smolagents
+    supports: "code actions use 30% fewer steps (thus 30% fewer LLM calls); sandboxed execution via Blaxel, E2B, Modal or Docker; the LocalPythonExecutor is not a security sandbox"
+    verified: true
+    caution: "the 30% figure is the README's, traced by it to linked papers, not to a measurement of its own"
+  - id: varda-pai-2025-code-mode
+    field: provider-implementations
+    title: "Code Mode: the better way to use MCP"
+    url: https://blog.cloudflare.com/code-mode/
+    supports: "MCP tools converted to a TypeScript API the model writes code against; a fresh V8 isolate per snippet through the Worker Loader API; no internet, MCP reached through bindings that hold the keys; results through console.log; published 2025-09-26 by Kenton Varda and Sunil Pai"
+    verified: true
+    caution: "the claim that models write code better than tool calls is argued from training data, not measured"
+  - id: jones-kelly-2025-code-execution-mcp
+    field: provider-implementations
+    title: "Code execution with MCP: Building more efficient agents"
+    url: https://www.anthropic.com/engineering/code-execution-with-mcp
+    supports: "tools presented as code files read on demand; intermediate results stay in the execution environment by default; 150,000 to 2,000 tokens (98.7%) on one example; intermediate results written to files to resume work; saved functions plus SKILL.md become a skill; agent code needs sandboxing, limits and monitoring; published 2025-11-04 by Adam Jones and Conor Kelly"
+    verified: true
+  - id: anthropic-2025-advanced-tool-use
+    field: provider-implementations
+    title: "Introducing advanced tool use on the Claude Developer Platform"
+    url: https://www.anthropic.com/engineering/advanced-tool-use
+    supports: "programmatic tool calling: Claude writes Python that orchestrates tool calls in code execution; average 43,588 to 27,297 tokens (37%) on complex research tasks; 20 or more calls in one block remove 19 or more inference passes; Tool Search Tool and Tool Use Examples introduced beside it; published 2025-11-24"
+    verified: true
+  - id: anthropic-docs-ptc
+    field: provider-implementations
+    title: "Programmatic tool calling (Claude Platform docs)"
+    url: https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling
+    supports: "status stable; requires code_execution_20260120 or later; allowed_callers marks a tool callable from code and is not a security boundary; every tool_use block has a caller, and for a call from code caller.tool_id is the id of the server_tool_use block that made it; average 11% more performance with 24% fewer input tokens on BrowseComp and DeepSearchQA"
+    verified: true
+  - id: claude-code-docs-code-mode
+    field: provider-implementations
+    title: "Run tool calls from code with Code Mode (Claude Code docs)"
+    url: https://code.claude.com/docs/en/code-mode
+    supports: "experimental, off by default, may change or be removed; v2.1.323 or later, interactive terminal only; Remote Control, Claude in Chrome and computer use unavailable; the code shows as a collapsed Code row under Ctrl+O; each call goes through deny and ask rules and PreToolUse hooks under its usual name; a PreToolUse hook matching REPL reads tool_input.code; background code runs up to two hours, started in auto or bypassPermissions mode; a PostToolUse hook matching REPL runs when code finishes or throws; refusedCalls can repeat a refused input unchanged; OpenTelemetry calls from code have tool_use_id starting repl_ or toolu_cc_ and do not show which code made a call; tracing must stay off"
+    verified: true
+  - id: claude-code-poll-tool-public-doc
+    field: provider-implementations
+    title: "A public description of Claude Code's Poll tool"
+    url: https://code.claude.com/docs/en/code-mode
+    supports: "the Poll tool that delivers repl-eval events"
+    verified: false
+    why: "the Code Mode page names background code and a poll_event hook source but no Poll tool; Poll is known from the session's own tool list and from jgwill/Miadi#1113"
+
+  # ── 4 Tracing a code action ──
+  - id: otel-traces-concepts
+    field: tracing-code-actions
+    title: "Traces (OpenTelemetry concepts)"
+    url: https://opentelemetry.io/docs/concepts/signals/traces/
+    supports: "a span is a unit of work; a root span has no parent_id; nested child spans represent sub-operations and share the trace id"
+    verified: true
+  - id: otel-genai-execute-tool
+    field: tracing-code-actions
+    title: "Semantic conventions for GenAI: Execute Tool"
+    url: https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/execute-tool.md
+    supports: "status Development; span name execute_tool {gen_ai.tool.name}; kind INTERNAL; gen_ai.operation.name and gen_ai.tool.name required; gen_ai.tool.call.id required when the provider supplied one; arguments and result opt-in and possibly sensitive"
+    verified: true
+    caution: "the section says nothing about which span is a tool span's parent"
+  - id: otel-genai-agent-spans
+    field: tracing-code-actions
+    title: "Semantic conventions for GenAI agent and framework spans"
+    url: https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-agent-spans.md
+    supports: "invoke_agent span of kind INTERNAL when an LLM drives control flow through tool calls; status Development; the opentelemetry.io copy now says the page moved to this repository"
+    verified: true
+    via: raw.githubusercontent.com copy of the same file
+  - id: claude-code-docs-monitoring
+    field: tracing-code-actions
+    title: "Monitoring (Claude Code docs)"
+    url: https://code.claude.com/docs/en/monitoring-usage
+    supports: "tool_result and tool_decision events carry tool_use_id matching the hooks' tool_use_id; request_id covers the Code Mode code that made a call; beta traces nest claude_code.tool under claude_code.interaction"
+    verified: true
+  - id: claude-code-spans-in-code-mode
+    field: tracing-code-actions
+    title: "Claude Code's trace spans in a Code Mode session"
+    supports: "what the claude_code.tool spans would show for a script and its calls"
+    verified: false
+    why: "the Code Mode page requires tracing to stay off, and no Code Mode session was traced"
+
+  # ── 5 Factory evidence ──
+  - id: miadi-1113
+    field: factory-evidence
+    title: "A Code Mode session reads in the cockpit and the capture as the scripts it ran and the calls each made"
+    url: https://github.com/jgwill/Miadi/issues/1113
+    supports: "measured 2026-11-28 in a Code Mode seat, Claude Code 2.1.332, kit plugin miadi-session-observability 0.1.55: inner calls under their usual names with repl_<uuid> ids and no field naming the script; REPL PostToolUse at script end with tool_response {code, result, stdout, stderr, toolsUsed, refusedCalls}; isVirtual inner records; (dispatched #N) and repl-eval eval=N; repl-mode record; a steer on an inner call reaches the model at script end; hooks-interpreter 0.13.1, transcript.py and the pane inspector read scripts flat"
+    verified: true
+    via: "the issue body, and Mia's dispatch brief of the same day"
+  - id: scout-notes-2026-11-24
+    field: factory-evidence
+    title: "Scout notes: why the cockpit cannot see a Code Mode session"
+    address: miadi-chronicle://257
+    path: scratch/t8-scout-code-mode-observability-261124-2611241946/notes.md
+    supports: "tool_input.code for every REPL PreToolUse (51 of 51, 17 of 17); 185 and 68 repl_ ids; receipts 47 and 13 with events for 46 and 12; inner calls fall after the REPL row in the transcript; the receipt and event join rests on two strings"
+    verified: true
+    via: read from the chronicle on 2026-11-28
+  - id: factory-review-ff18f2b1
+    field: factory-review
+    title: "Engineering Review: Claude Code Experimental Code Mode"
+    address: miadi-review://ff18f2b1-ee74-4e40-8746-c1cd37d22d3b
+    url: https://miadi-review-service.vercel.app/review/ff18f2b1-ee74-4e40-8746-c1cd37d22d3b
+    video: https://youtu.be/IyuUR51Mu4I
+    channel: Chase AI
+    version: 5
+    kind: software-factory-pattern-review
+    created: 2026-11-19
+    supports: "a review the factory holds; its Internal Usage section proposes a context-preparation capability (working name Context Compiler), not authorized"
+    verified: true
+    via: miadi_review.py get, 2026-11-28
+    claims:
+      - claim: "a script batches tool calls with Promise.all and filters output inside the program before returning"
+        factory: consistent
+        note: "each inner call recorded on its own, the returned value in the REPL PostToolUse (miadi-1113); token effect not measured"
+      - claim: "sessions start with about 20,000 fewer tokens because tool descriptions are replaced by REPL primitives"
+        factory: not measured
+      - claim: "scripts run in the background up to two hours in auto or bypass mode"
+        factory: consistent
+        note: "receipt and later event measured (miadi-1113, scout-notes-2026-11-24); the two-hour limit is documented (claude-code-docs-code-mode), not measured"
+      - claim: "terminal only, no Remote Control"
+        factory: consistent
+        note: "chronicle-tui 0.27.1 refuses Code Mode with Remote Control (miadi-767b2942)"
+      - claim: "63% and 71% fewer tokens read on the FastAPI and Django tasks"
+        factory: not measured
+        note: "the presenter's measurements"
+  - id: miadi-767b2942
+    field: factory-evidence
+    title: "chronicle-tui 0.27.1: --no-remote, and Code Mode refused with Remote Control #1081"
+    url: https://github.com/jgwill/Miadi/commit/767b2942
+    supports: "factory seats start Code Mode without Remote Control; lib/tide-team-session.ts answers 'Code Mode does not start with Remote Control'"
+    verified: true
+    via: git log of jgwill/Miadi at 51030511
+  - id: kit-miadi-run
+    field: factory-evidence
+    title: "miadi-run skill 0.12.3"
+    url: https://github.com/jgwill/miadi-orchestration-kit/tree/main/skills/miadi-run
+    supports: "a mission is <prompt-name>.v<N>; its record is $MIADI_RUN_HOME/<mission>/mission.json beside brief.md"
+    verified: true
+    via: the checkout at $MIADI_ORCHESTRATION_KIT_ROOT
+
+words:
+  - who: Guillaume
+    date: 2026-11-28
+    via: Mia's message to this lane
+    used_in: README.md § Intent understanding
+    text: "the efficiency observed by many of the YouTube contributors that we reviewed actually goes so much forward toward that direction where the agent are actually generating code to execute their tool calling"
+  - who: Guillaume
+    date: 2026-11-28
+    via: Mia's message to this lane
+    used_in: rispecs/code-mode-tool-use/03-script-recipes.spec.md § Intent
+    text: "there could be a whole layer of generating code for the tool call, which you know preparing the code to generate something that's gonna do all of the tool calling could take 15 minutes to prepare, but if it has high value for our process, this is going to be major"
+
+not_verified:
+  - "claude-code-poll-tool-public-doc: no public page names the Poll tool"
+  - "claude-code-spans-in-code-mode: tracing must stay off in Code Mode; not tested"
+  - "the shape of toolsUsed in the REPL PostToolUse tool_response (tool names or call ids): this lane read no raw session capture"

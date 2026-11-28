@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { derivePlanProposals, parseSessionFileName, readSession } from "../src/read";
+import { derivePlanProposals, parseSessionFileName, readSession, splitGlued } from "../src/read";
 
 // Every fixture below is the real shape of a file measured in /src/_sessiondata
 // on 2026-08-15, trimmed. Nothing here is an invented schema.
@@ -286,4 +286,37 @@ test("a missing session directory reads as empty, not as an error", async () => 
   const { events, report } = await readSession("/nonexistent/session/id");
   assert.equal(events.length, 0);
   assert.equal(report.records_parsed, 0);
+});
+
+
+// jgwill/Miadi#1113: two records on one line, written by hooks that fired at once.
+test("a line holding two glued records yields both, and the lines after it are read", async () => {
+  const a = { session_id: "G1", hook_event_name: "PreToolUse", tool_name: "Bash", tool_use_id: "repl_a", tool_input: { command: "echo '}{'" } };
+  const b = { session_id: "G1", hook_event_name: "PreToolUse", tool_name: "Read", tool_use_id: "repl_b", tool_input: { file_path: "/x" } };
+  const c = { session_id: "G1", hook_event_name: "PreToolUse", tool_name: "Bash", tool_use_id: "repl_c", tool_input: { command: "ls" } };
+  const dir = mkdtempSync(join(tmpdir(), "miadi-interp-glued-"));
+  const s = join(dir, "G1");
+  mkdirSync(s);
+  writeFileSync(join(s, "_claude_PreToolUse.jsonl"), JSON.stringify(a) + JSON.stringify(b) + "\n" + JSON.stringify(c) + "\n");
+  const { events, report } = await readSession(s);
+  assert.deepEqual(events.filter((e) => e.canonical_event === "tool.before").map((e) => e.payload["tool_use_id"]), ["repl_a", "repl_b", "repl_c"]);
+  assert.equal(report.glued_recovered, 2);
+  assert.equal(report.malformed_skipped, 0);
+});
+
+test("an accumulation that never closes ends at the next whole record at column 0", async () => {
+  const c = { session_id: "G2", hook_event_name: "PreToolUse", tool_name: "Bash", tool_use_id: "t1", tool_input: { command: "ls" } };
+  const dir = mkdtempSync(join(tmpdir(), "miadi-interp-glued-"));
+  const s = join(dir, "G2");
+  mkdirSync(s);
+  writeFileSync(join(s, "_claude_PreToolUse.jsonl"), '{"session_id": "G2", "cut": \n' + JSON.stringify(c) + "\n");
+  const { events, report } = await readSession(s);
+  assert.equal(events.filter((e) => e.canonical_event === "tool.before").length, 1);
+  assert.equal(report.malformed_skipped, 1);
+});
+
+test("splitGlued leaves a single record and a broken piece alone", () => {
+  assert.equal(splitGlued('{"a":1}'), null);
+  assert.equal(splitGlued('{"a":1}{"b":'), null);
+  assert.deepEqual(splitGlued('{"a":"}{"}{"b":[1,{"c":2}]}'), [{ a: "}{" }, { b: [1, { c: 2 }] }]);
 });

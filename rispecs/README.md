@@ -250,6 +250,7 @@ or its `00-` master. Layout: jgwill/llms-txt `llms-rispecs-layout.md`.
 | [`capture/`](./capture/) | Capture vocabulary law and capture service |
 | [`ceremony/`](./ceremony/) | Ceremony Subsystem |
 | [`coaia-narrative-integration/`](./coaia-narrative-integration/) | coaia-narrative integration (spec + kin) |
+| [`code-mode-tool-use/`](./code-mode-tool-use/) | Code Mode tool use: a script read as one unit with the calls it made, a seat's context made in one script kept beside its mission, scripts that worked kept as recipes in the kit's skills (specified under jgwill/Miadi#1114, 01 implemented under jgwill/Miadi#1113) |
 | [`community/`](./community/) | Community Layer |
 | [`cross-attention-narrative-memory/`](./cross-attention-narrative-memory/) | Cross-Attention Narrative Memory |
 | [`edgehub-ava/`](./edgehub-ava/) | EdgeHub core systems: cluster search, redstones, workflow engine, agent system |
