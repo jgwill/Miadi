@@ -68,8 +68,8 @@ agent's own acts. Do them and report what was pushed. Do not ask first.
 10. `miadi-swarm-check`, run inside the container, lists what it holds, one line per check.
 11. Session continuity, `miadi-swarm-tmux status`: tmux sessions are saved every 15 minutes and on
     stop, and come back after a recreate with the agents that were running in them (tide). Seats
-    opened with `mct new <team> <session>` or `scripts/shell.sh <session>` from gaia come back; a
-    bare `docker exec` shell does not. `miadi-swarm-tmux stop` ends the server on purpose and
+    opened with `mct new <team> <session>` or `scripts/shell.sh [session]` from gaia come back; a
+    bare `docker exec` shell (`scripts/shell.sh --bash`) does not. `miadi-swarm-tmux stop` ends the server on purpose and
     holds it down until `miadi-swarm-tmux start`. Logs: `~/.miadi/navigator/restore/`.
 12. `mct` and `miadi-chronicle` (@miadi/chronicle-tui), and `miadi-kit update` for the kit's
     plugins in claude, codex, copilot and pi.

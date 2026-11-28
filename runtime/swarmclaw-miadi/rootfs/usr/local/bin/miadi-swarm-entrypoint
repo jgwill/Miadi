@@ -14,6 +14,14 @@ set -u
 # and /etc/miadi/miadi.env holds the container's own (the Dockerfile sets them). env.sh is bash.
 if [ -r /usr/share/miadi/env.sh ]; then . /usr/share/miadi/env.sh; fi
 
+# The account's shell files, as adduser gives a new account on a host. A tmux pane and an ssh login
+# are login shells: without ~/.profile they never read ~/.bashrc, and the launchers it loads (miadia2,
+# claudeyolochronicle from binscripts) are unknown in the pane a restore relaunches an agent into.
+# The home is a mount, so a file already there is never replaced.
+for f in .profile .bashrc .bash_logout; do
+  [ -e "$HOME/$f" ] || cp "/etc/skel/$f" "$HOME/$f"
+done
+
 port=${MIADI_SWARM_SSH_PORT:-2222}
 state=$HOME/.config/miadi-swarm/sshd
 mkdir -p "$state" "$HOME/.ssh"

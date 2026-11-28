@@ -96,28 +96,20 @@ swarm's home, where gaia's tools and tide never look. Done in the build of 2026-
 `/etc/miadi/miadi.env` sets `MIADI_SESSIONDATA_ROOT=/a/src/_sessiondata`, and miadi-swarm-check
 verifies it. Upstream: K2.
 
-### N4. A shell that loads gaia's binscripts takes gaia's values (open)
+### N4. A shell that loads gaia's binscripts takes gaia's values (done)
 
-Seen 2026-11-27, after the rebuild. A person's shell here runs `. /opt/binscripts/load.sh` and
-starts Claude with `miadia2` (`scripts/fn_miadi.sh`). binscripts' `etc/bash_env_common` sets the
-capture root by whether `/src` exists (lines 783 to 787) and the forgewright address to gaia's
-loopback (line 1028, `http://127.0.0.1:8031`), over the values the container already has. Its own
-header says a value already set wins, and the wheel's line just above (1027) keeps that rule. The
-session so started wrote its binding line into `~/_sessiondata`, with host `58bab3c0dd51` and no
-tmux pane, and `miadi-swarm-check` run from it failed forgewright; the container's own address
-answers 200.
+Seen 2026-11-27. A person's shell here loads `/opt/binscripts/load.sh` (from `~/.bashrc`) and starts
+Claude with `miadia2`. binscripts' `etc/bash_env_common` chose the capture root only by whether
+`/src` exists, and set forgewright to gaia's loopback, over the container's values. The first
+session after the rebuild wrote its binding line into `~/_sessiondata`, with host `58bab3c0dd51`
+and no tmux pane. A pane tmux opens is a login shell, and the swarm's home had no `~/.profile`, so
+it never read `~/.bashrc` and knew neither `miadia2` nor `claudeyolochronicle`.
 
-A pane that tmux opens does not load binscripts either: the swarm's home has no `~/.bashrc` or
-`~/.profile`, so `claudeyolochronicle` and `miadia2` are unknown there. A restore types the launcher
-back into such a pane (tide relaunches by `launch_alias`), so a session started through them comes
-back as "command not found", resumable by hand.
-
-Done: `/src` links to `/a/src`, in the running container and in the image, so binscripts and env.sh
-both capture into the shared folder. Open: line 1028 keeps a value already set, as line 1027 does
-(jgwill/binscripts); then the swarm's home loads binscripts in its login shells, so restored panes
-know the launchers. Held for the person who maintains binscripts: it is read on every host.
-Until then, a seat started with the plain `claude` command line, without binscripts, comes back by
-that command line.
+Done 2026-11-28. `/src` links to `/a/src`, as on the hosts. binscripts' forgewright line keeps a
+value already set, as the wheel's line above it does (jgwill/binscripts). The entrypoint gives the
+home the skeleton a host's adduser gives (`.profile`, `.bashrc`, `.bash_logout`, never replacing
+one). A new pane now knows the launchers, reaches forgewright on the tailnet, and captures into the
+shared folder. `scripts/shell.sh` with no argument opens the tmux seat `swarm`.
 
 ## What cannot run here: parts for the host
 
@@ -259,6 +251,13 @@ To do: recreate only through `rebuild.sh`. Where: AGENTS.md.
   person's (H2).
 - **K5.** tide's memory floor reads the machine's memory, not the cgroup's (E3).
 - **K6.** The MCP servers through npx (E1).
+- **K7.** tide guesses a launcher that sets a variable. A restore relaunches a session by its
+  `launch_alias`, but tide cannot follow `claudeyolochronicle` (an alias over the function
+  `claudeyolo`). It then takes the first launcher whose words begin the command line:
+  `claudeissue`, whose words are only `claude`, so it matches every Claude session. It would retype
+  this session as `claudeissue … --resume <id>`, which sets `MIADI_SESSION_ISSUE=1`, the opt-in of
+  the miadi-session-issue plugin's GitHub issue. Harmless here, where that plugin is not installed;
+  not on a host that has it. Seen 2026-11-28 with ironsilk 0.9.91 (`tide_runtime.launchers.resume_argv`).
 
 ## Done
 
