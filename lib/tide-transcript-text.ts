@@ -51,8 +51,14 @@ export function dialogueText(data: TranscriptForText, opts: { verbatim?: boolean
     return (entry.tools ?? [])
       .map((tool) => {
         const state = tool.pending ? " (no result yet)" : tool.is_error ? " (error)" : ""
-        const lines = [`⎿ ${tool.name}${tool.brief ? `: ${tool.brief}` : ""}${state}${at}`]
+        const name = tool.script ? `${tool.name} #${tool.script}` : tool.name
+        const lines = [`⎿ ${name}${tool.brief ? `: ${tool.brief}` : ""}${state}${at}`]
         if (opts.verbatim && tool.input) lines.push(tool.input)
+        // A Code Mode script's calls, one line each (jgwill/Miadi#1113).
+        for (const call of tool.calls ?? []) {
+          const mark = call.pending ? " (no result yet)" : call.is_error ? " (error)" : ""
+          lines.push(`  · ${call.name}${call.brief ? `: ${call.brief}` : ""}${mark}`)
+        }
         if (opts.verbatim && typeof tool.result === "string") lines.push("── result ──", tool.result)
         return lines.join("\n")
       })

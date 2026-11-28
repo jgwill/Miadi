@@ -29,6 +29,11 @@ export interface FrameTool {
   input?: string
   result?: string
   is_error?: boolean
+  /** Code Mode: a REPL call's script number, 0 until its receipt is read (jgwill/Miadi#1113). */
+  script?: number
+  status?: string
+  /** Code Mode: the calls the script made. */
+  calls?: { name: string; brief: string; pending?: boolean; is_error?: boolean }[]
 }
 
 export interface FrameEntry {
@@ -77,9 +82,15 @@ export function epochMs(value: number | null | undefined): number | null {
   return value < 1e12 ? Math.round(value * 1000) : value
 }
 
-/** `Bash: Run the tests`, or the tool's name alone. */
+/**
+ * `Bash: Run the tests`, or the tool's name alone. A Code Mode script is named with its number
+ * and followed by the last call it made: `REPL #4: Read the capture · Bash: ls`.
+ */
 export function toolLine(tool: FrameTool): string {
-  return tool.brief ? `${tool.name}: ${tool.brief}` : tool.name
+  const name = tool.script ? `${tool.name} #${tool.script}` : tool.name
+  const line = tool.brief ? `${name}: ${tool.brief}` : name
+  const call = tool.calls?.length ? tool.calls[tool.calls.length - 1] : null
+  return call ? `${line} · ${call.brief ? `${call.name}: ${call.brief}` : call.name}` : line
 }
 
 /**
@@ -147,12 +158,24 @@ export function sessionFrame(input: {
   const last = entries.length ? entries[entries.length - 1] : null
   const pending = last?.role === "tools" ? lastOf(last.tools ?? [], (t) => !!t.pending) : null
   const busy = agent.status ? agent.status === "busy" : !!input.screenBusy
+  // Claude Code writes the transcript 6 to 8 seconds after the first prompt: an agent known with
+  // no transcript yet is starting, not missing (jgwill/Miadi#1113).
+  if (!entries.length && input.error && /no transcript found/.test(input.error)) {
+    return busy
+      ? { ...base, state: "working", headline: "Working on its first prompt", detail: "no conversation written yet" }
+      : { ...base, state: "your-turn", headline: "Waits for its first prompt", detail: "no conversation written yet" }
+  }
 
   if (pending?.name === "AskUserQuestion") {
     return { ...base, state: "asks", headline: "Asks you a question", waitsOn: "your answer", question: pending.brief || null }
   }
   if (pending?.name === "ExitPlanMode") {
     return { ...base, state: "approval", headline: "Waits for your approval of its plan", waitsOn: "your approval of the plan", question: pending.brief ? `Approve the plan: ${pending.brief}?` : null }
+  }
+  // A dispatched script runs on while the agent waits for its output or ends its turn: it is not
+  // waiting for a permission (jgwill/Miadi#1113).
+  if (pending?.script && !busy) {
+    return { ...base, state: "working", headline: "Its script runs", doing: toolLine(pending) }
   }
   if (pending && !busy) {
     return { ...base, state: "permission", headline: `Waits for permission to run ${pending.name}`, doing: toolLine(pending), waitsOn: `your permission for ${pending.name}` }

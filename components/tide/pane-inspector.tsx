@@ -312,7 +312,7 @@ const peekText = (p: PeekData | HerdrPeekData | null) =>
 const dialogueMark = (d: DialogueData | null) => {
   const last = d?.entries[d.entries.length - 1]
   // A call's result arrives without a new entry, so the last entry's calls are part of the mark.
-  const calls = (last?.tools ?? []).map(t => `${t.pending ? "p" : "d"}${t.result?.length ?? 0}`).join(",")
+  const calls = (last?.tools ?? []).map(t => `${t.pending ? "p" : "d"}${t.result?.length ?? 0}.${t.calls?.length ?? 0}${t.calls?.some(c => c.pending) ? "p" : ""}`).join(",")
   return d ? `${d.total}:${d.entries.length}:${last?.at ?? ""}:${last?.text.length ?? 0}:${calls}:${d.agent?.status ?? ""}` : null
 }
 
@@ -331,7 +331,41 @@ interface DialogueEntry {
   text: string
   at: string
   /** `pending`: no result yet. `input` and `result` only in the verbatim reading (jgwill/Miadi#1031). */
-  tools?: { name: string; brief: string; pending?: boolean; input?: string; result?: string; is_error?: boolean }[]
+  tools?: DialogueTool[]
+}
+/** A Code Mode script carries its number and the calls it made (jgwill/Miadi#1113). */
+interface DialogueTool {
+  name: string
+  brief: string
+  pending?: boolean
+  input?: string
+  result?: string
+  is_error?: boolean
+  script?: number
+  calls?: { name: string; brief: string; pending?: boolean; is_error?: boolean }[]
+}
+
+/** `REPL #4: Read the capture · 3 calls`: a script named with its number and how many calls it made. */
+const toolText = (t: DialogueTool) => {
+  const name = t.script ? `${toolShortName(t.name)} #${t.script}` : toolShortName(t.name)
+  const calls = t.calls?.length ? ` · ${t.calls.length} call${t.calls.length === 1 ? "" : "s"}` : ""
+  return `${name}${t.brief ? `: ${t.brief}` : ""}${calls}`
+}
+
+const CALL_GLYPH = { size: 11, strokeWidth: 1.9, "aria-hidden": true, style: { display: "inline-block", verticalAlign: "-1px", marginRight: 5, flex: "0 0 auto" } } as const
+
+/** The calls a script made, one line each, its state a glyph. */
+function ScriptCalls({ calls, query }: { calls: NonNullable<DialogueTool["calls"]>; query: string }) {
+  return (
+    <>
+      {calls.map((c, k) => (
+        <div key={k} className="tide-dlg__tools tide-dlg__tool-line" data-pending={c.pending ? "" : undefined} data-error={c.is_error ? "" : undefined}>
+          {c.pending ? <CircleDashed {...CALL_GLYPH} /> : c.is_error ? <CircleX {...CALL_GLYPH} /> : <CircleCheck {...CALL_GLYPH} />}
+          <Highlight text={`${toolShortName(c.name)}${c.brief ? `: ${c.brief}` : ""}${c.is_error ? " · refused or failed" : ""}`} query={query} />
+        </div>
+      ))}
+    </>
+  )
 }
 interface DialogueData {
   agent: FrameAgent | null
@@ -375,8 +409,9 @@ function DialogueView({ entries, verbatim = false, query = "", current = -1 }: {
                       : t.is_error
                         ? <CircleX size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />
                         : <CircleCheck size={12} strokeWidth={1.9} aria-hidden style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />}
-                    <Highlight text={`${t.name}${t.brief ? `: ${t.brief}` : ""}`} query={query} />{t.pending ? " · no result yet" : t.is_error ? " · error" : ""}
+                    <Highlight text={toolText(t)} query={query} />{t.pending ? " · no result yet" : t.is_error ? " · error" : ""}
                   </div>
+                  {t.calls?.length ? <ScriptCalls calls={t.calls} query={query} /> : null}
                   {t.input && <><span className="tide-dlg__label">input</span><pre><Highlight text={t.input} query={query} /></pre></>}
                   {typeof t.result === "string" && <><span className="tide-dlg__label">result</span><pre>{t.result ? <Highlight text={t.result} query={query} /> : "(empty)"}</pre></>}
                 </div>
@@ -399,9 +434,10 @@ function DialogueView({ entries, verbatim = false, query = "", current = -1 }: {
           const tools = e.tools ?? []
           const first = tools[0]
           // One call is named with its brief; a group names every tool once, with its count.
+          const inner = tools.reduce((n, t) => n + (t.calls?.length ?? 0), 0)
           const line = tools.length === 1 && first
-            ? `${toolShortName(first.name)}${first.brief ? `: ${first.brief}` : ""}`
-            : `${tools.length} tool calls · ${toolNamesLine(tools)}`
+            ? toolText(first)
+            : `${tools.length} tool calls · ${toolNamesLine(tools)}${inner ? ` · ${inner} inside scripts` : ""}`
           return (
             <div key={i} data-entry={i} data-hit={hit(i)} title={`${at(e.at) ?? ""}\n${tools.map(t => `${t.name}: ${t.brief}`).join("\n")}`}>
               <div className="tide-dlg__tools">
@@ -410,9 +446,10 @@ function DialogueView({ entries, verbatim = false, query = "", current = -1 }: {
               </div>
               {i === current && tools.length > 1 && tools.map((t, j) => (
                 <div key={j} className="tide-dlg__tools tide-dlg__tool-line">
-                  <Highlight text={`${toolShortName(t.name)}${t.brief ? `: ${t.brief}` : ""}`} query={query} />
+                  <Highlight text={toolText(t)} query={query} />
                 </div>
               ))}
+              {i === current && tools.map((t, j) => (t.calls?.length ? <ScriptCalls key={`c${j}`} calls={t.calls} query={query} /> : null))}
             </div>
           )
         }
@@ -539,6 +576,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const [verbatim, setVerbatim] = useState(false)
   // Why the verbatim reading was turned back off (a runtime older than ironsilk 0.9.81).
   const [verbatimError, setVerbatimError] = useState<string | null>(null)
+  // The agent a 404 answer names: known, with no transcript written yet.
+  const [startingAgent, setStartingAgent] = useState<FrameAgent | null>(null)
   const transcriptUrl = `/api/tide/transcript?pane=${paneParam}${verbatim ? "&verbatim=1" : ""}`
   // Read through a ref so loadDialogue keeps one identity: the pane-change effect below
   // depends on it, and a new identity there would reset the inspector on every toggle.
@@ -564,9 +603,12 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       }
       setSignedOut(false)
       if (r.status === 404 && data?.error) {
-        // No agent conversation in this pane yet: the screen is the whole story for now.
+        // No agent conversation in this pane yet: the screen is the whole story for now. The agent
+        // the runtime found is kept, so a session that has not written its transcript yet is not
+        // "No agent known yet" (scout of 2026-11-24, A1, jgwill/Miadi#1113).
         setDialogue(null)
         setDialogueError(data.error)
+        setStartingAgent(data.agent ?? null)
         setView(v => {
           if (v === "dialogue") autoScreen.current = true
           return "screen"
@@ -577,6 +619,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       if (!r.ok || !data || data.error) throw new Error((r.status === 403 && data?.message) || data?.error || `transcript failed (${r.status})`)
       setDialogue(data)
       setDialogueError(null)
+      setStartingAgent(null)
       if (autoScreen.current) {
         autoScreen.current = false
         setView("dialogue")
@@ -1093,7 +1136,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const frame = isHerdr || (!dialogue && !dialogueError && !listedAgent)
     ? null
     : sessionFrame({
-        agent: dialogue?.agent ?? listedAgent,
+        agent: dialogue?.agent ?? startingAgent ?? listedAgent,
         entries: dialogue?.entries ?? [],
         error: dialogue ? null : dialogueError,
         screenBusy: screenText ? isAgentBusy(screenText) : false,
