@@ -32,6 +32,16 @@ _BRIEF_MAX = 160
 _COMPACT_PREFIX = "This session is being continued from a previous conversation"
 _COMMAND_NAME = re.compile(r"<command-name>(.*?)</command-name>", re.S)
 _COMMAND_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.S)
+# Code Mode (jgwill/Miadi#1113). The agent has two tools: REPL runs a script and answers at once
+# with a receipt, "(dispatched #N)"; the script's output arrives later as an event, in a
+# queue-operation record and in the result of a Poll call. Every call the script makes is written
+# as a virtual assistant record (isVirtual, an id "repl_<uuid>"), with no field naming its script.
+SCRIPT_TOOL = "REPL"
+WAIT_TOOL = "Poll"
+_DISPATCHED = re.compile(r"^\(dispatched #(\d+)\)")
+_SCRIPT_EVENT = re.compile(r"<event\b([^>]*\bkind=\"repl-eval\"[^>]*)>(.*?)</event>", re.S)
+_EVENT_ATTR = re.compile(r'\b(eval|status|ms)="([^"]*)"')
+_EVENT_PART = re.compile(r"<(log|result|error|refused)>(.*?)</\1>", re.S)
 
 
 def claude_transcript_path(session_id: str, cwd: str = "", projects_dir: Path = CLAUDE_PROJECTS_DIR) -> Path | None:
@@ -123,6 +133,29 @@ def _input_text(tool_input: object) -> str:
         return str(tool_input)
 
 
+def _script_events(text: str) -> list[dict]:
+    """The script outcomes an event delivery carries: eval number, status, error, and the text."""
+    found: list[dict] = []
+    for attrs, body in _SCRIPT_EVENT.findall(text):
+        values = dict(_EVENT_ATTR.findall(attrs))
+        if not values.get("eval", "").isdigit():
+            continue
+        parts = _EVENT_PART.findall(body)
+        found.append({
+            "eval": int(values["eval"]),
+            "status": values.get("status", ""),
+            "error": any(name == "error" for name, _ in parts),
+            "text": "\n".join(f"── {name} ──\n{part.strip()}" if name != "result" else part.strip()
+                              for name, part in parts).strip(),
+        })
+    return found
+
+
+def _is_inner_call(record: dict, block: dict) -> bool:
+    """A call a Code Mode script made: the harness writes it as a virtual record."""
+    return bool(record.get("isVirtual")) or str(block.get("id") or "").startswith("repl_")
+
+
 def _typed_by_a_person(record: dict) -> bool:
     """Claude Code marks what a person sent with ``origin: {"kind": "human"}`` (2.1.x)."""
     origin = record.get("origin")
@@ -135,9 +168,32 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
     ``verbatim`` keeps each tool call's whole input and whole result (jgwill/Miadi#1031). Either
     way a call that has no result yet carries ``pending: True``: the agent is running it, or it
     waits for the person (a question, a plan to approve, a permission).
+
+    In Code Mode (jgwill/Miadi#1113) a script is one tool entry named ``REPL``, briefed by its
+    description, with ``script: N`` and the calls it made in ``calls`` (name, brief, pending,
+    is_error). It stays pending until its output arrives; the verbatim reading gives its code as
+    input and that output as its result. A Poll is the agent waiting for its scripts and is not
+    listed. A call is given to the newest script, since nothing in the transcript names its script.
     """
     entries: list[dict] = []
     calls: dict[str, dict] = {}
+    scripts: dict[int, dict] = {}  # eval number -> its tool entry
+    outcomes: dict[int, dict] = {}  # an output that arrived before its receipt was read
+    waits: set[str] = set()
+    newest_script: dict | None = None
+
+    def settle(outcome: dict) -> None:
+        tool = scripts.get(outcome["eval"])
+        if tool is None:
+            outcomes.setdefault(outcome["eval"], outcome)
+            return
+        if not tool.pop("pending", False) and "status" in tool:
+            return  # the first delivery of an output wins
+        tool["status"] = outcome["status"] or "settled"
+        if outcome["error"]:
+            tool["is_error"] = True
+        if verbatim:
+            tool["result"] = outcome["text"]
 
     def add_human(kind: str, text: str, at: str) -> None:
         text = text.strip()
@@ -158,6 +214,13 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
                 continue
             kind = record.get("type")
             at = str(record.get("timestamp") or "")
+
+            if kind == "queue-operation":
+                queued = record.get("content")
+                if isinstance(queued, str) and "repl-eval" in queued:
+                    for outcome in _script_events(queued):
+                        settle(outcome)
+                continue
 
             if kind == "attachment":
                 attachment = record.get("attachment")
@@ -184,14 +247,31 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
                     for block in content:
                         if not isinstance(block, dict) or block.get("type") != "tool_result":
                             continue
-                        tool = calls.pop(str(block.get("tool_use_id") or ""), None)
+                        use_id = str(block.get("tool_use_id") or "")
+                        if use_id in waits:
+                            for outcome in _script_events(_result_text(block.get("content"))):
+                                settle(outcome)
+                            continue
+                        tool = calls.pop(use_id, None)
                         if tool is None:
                             continue
+                        if tool.get("name") == SCRIPT_TOOL and "script" in tool:
+                            text = _result_text(block.get("content"))
+                            receipt = _DISPATCHED.match(text.strip())
+                            if receipt:
+                                # Still running: the output comes with its event.
+                                tool["script"] = int(receipt.group(1))
+                                scripts[tool["script"]] = tool
+                                if tool["script"] in outcomes:
+                                    settle(outcomes.pop(tool["script"]))
+                                continue
+                            tool.pop("script", None)  # answered in place: the output is this result
                         tool.pop("pending", None)
-                        if verbatim:
+                        # A call inside a script is short already, so its error shows in either reading.
+                        if block.get("is_error") and (verbatim or "calls_of" in tool):
+                            tool["is_error"] = True
+                        if verbatim and "calls_of" not in tool:
                             tool["result"] = _result_text(block.get("content"))
-                            if block.get("is_error"):
-                                tool["is_error"] = True
                     continue
                 text = _human_text(content)
                 stripped = text.lstrip()
@@ -215,9 +295,27 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
                     if block.get("type") == "text" and isinstance(block.get("text"), str) and block["text"].strip():
                         entries.append({"role": "agent", "kind": "text", "text": block["text"].strip(), "at": at})
                     elif block.get("type") == "tool_use":
-                        tool = {"name": str(block.get("name") or "tool"), "brief": _brief(block.get("input"))}
+                        name = str(block.get("name") or "tool")
+                        if name == WAIT_TOOL:
+                            if block.get("id"):
+                                waits.add(str(block["id"]))
+                            continue
+                        tool = {"name": name, "brief": _brief(block.get("input"))}
+                        if _is_inner_call(record, block) and newest_script is not None:
+                            # A call inside a script: listed under it, not as a call of its own.
+                            if block.get("id"):
+                                tool["pending"] = True
+                                tool["calls_of"] = True
+                                calls[str(block["id"])] = tool
+                            newest_script.setdefault("calls", []).append(tool)
+                            continue
                         if verbatim:
-                            tool["input"] = _input_text(block.get("input"))
+                            code = (block.get("input") or {}).get("code") if name == SCRIPT_TOOL else None
+                            tool["input"] = code if isinstance(code, str) else _input_text(block.get("input"))
+                        if name == SCRIPT_TOOL:
+                            tool["script"] = 0  # its number comes with the receipt
+                            tool["calls"] = []
+                            newest_script = tool
                         if block.get("id"):
                             tool["pending"] = True
                             calls[str(block["id"])] = tool
@@ -225,6 +323,12 @@ def read_dialogue(path: Path, verbatim: bool = False) -> list[dict]:
                             entries[-1]["tools"].append(tool)
                         else:
                             entries.append({"role": "tools", "kind": "tools", "text": "", "at": at, "tools": [tool]})
+    for tool in calls.values():
+        tool.pop("calls_of", None)
+    for entry in entries:
+        for tool in entry.get("tools") or []:
+            for call in tool.get("calls") or []:
+                call.pop("calls_of", None)
     return entries
 
 
@@ -306,15 +410,20 @@ def format_dialogue(entries: list[dict], verbatim: bool = False) -> str:
         if entry["role"] == "tools" and verbatim:
             for tool in entry.get("tools", []):
                 state = " (waiting)" if tool.get("pending") else " (error)" if tool.get("is_error") else ""
-                block = [f"⎿ {tool['name']}{state}"]
+                number = f" #{tool['script']}" if tool.get("script") else ""
+                block = [f"⎿ {tool['name']}{number}{state}"]
                 if tool.get("input"):
                     block.append(tool["input"])
+                for call in tool.get("calls") or []:
+                    mark = " (waiting)" if call.get("pending") else " (error)" if call.get("is_error") else ""
+                    block.append(f"  · {call['name']}{mark}{': ' + call['brief'] if call.get('brief') else ''}")
                 if "result" in tool:
                     block.append("── result ──")
                     block.append(tool["result"])
                 blocks.append("\n".join(block))
         elif entry["role"] == "tools":
-            names = ", ".join(t["name"] for t in entry.get("tools", []))
+            names = ", ".join(f"{t['name']} ({len(t['calls'])} calls)" if t.get("calls") else t["name"]
+                              for t in entry.get("tools", []))
             blocks.append(f"  ⎿ {len(entry.get('tools', []))} tool calls: {names}")
         else:
             blocks.append(f"{marks.get(entry['role'], '·')} {entry['text']}")
