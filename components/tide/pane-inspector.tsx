@@ -14,7 +14,7 @@ import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
 import type { InspectorView } from "@/lib/tide-view-url"
 import { useTideIdentity } from "./use-tide-identity"
-import { isAgentBusy, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
+import { isAgentBusy, isSessionBusy, scriptRuns, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
 import { sessionFrame, type FrameAgent } from "@/lib/tide-session-frame"
 import { steerMax } from "@/lib/tide-steer-message"
 import { mountedPath } from "@/lib/public-mount"
@@ -646,7 +646,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     try {
       const r = await fetch(transcriptUrlRef.current)
       const data = await r.json().catch(() => null)
-      if (seq !== dialogueSeq.current) return
+      // A later read owns the state; what this one read still answers its caller (the follow).
+      if (seq !== dialogueSeq.current) return r.ok && data && !data.error ? (data as DialogueData) : null
       if (r.status === 401) {
         setSignedOut(true)
         setDialogue(null)
@@ -676,6 +677,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         autoScreen.current = false
         setView("dialogue")
       }
+      return data as DialogueData
     } catch (e) {
       const msg = e instanceof Error ? e.message : "transcript failed"
       if (seq === dialogueSeq.current && !quiet && transcriptUrlRef.current.includes("verbatim=1")) {
@@ -686,6 +688,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     } finally {
       if (seq === dialogueSeq.current) setDialogueLoading(false)
     }
+    return null
   }, [isHerdr])
   // Turning the verbatim reading on or off reads the dialogue again at once.
   const verbatimShown = useRef(verbatim)
@@ -912,7 +915,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     if (!follow || !isFollowing(follow)) return
     let cancelled = false
     const timer = setTimeout(async () => {
-      const data = await fetch(peekUrl).then(r => r.json()).catch(() => null)
+      // The dialogue follows the turn too, once per poll, so replies appear while the agent writes
+      // them, in either view: a Code Mode script runs on after the turn ends, and only the
+      // transcript says so, never the screen (jgwill/Miadi#1119).
+      const [data, talk] = await Promise.all([fetch(peekUrl).then(r => r.json()).catch(() => null), loadDialogue(true)])
       if (cancelled) return
       const t = Date.now()
       setFollowNow(t)
@@ -921,14 +927,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         return
       }
       setPeek(data)
-      // The dialogue follows the turn too, once per poll, so replies appear
-      // while the agent writes them.
-      if (view === "dialogue") loadDialogue(true)
       const screen = typeof data.content === "string" ? data.content : typeof data.text === "string" ? data.text : ""
-      setFollow(f => (f ? nextFollow(f, isAgentBusy(screen), t) : f))
+      setFollow(f => (f ? nextFollow(f, isSessionBusy(screen, talk?.entries), t) : f))
     }, FOLLOW_POLL_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [follow, peekUrl, view, loadDialogue])
+  }, [follow, peekUrl, loadDialogue])
   useEffect(() => {
     if (follow?.phase === "done") {
       setReplyEpoch(e => e + 1)
@@ -963,6 +966,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     timer = setTimeout(tick, LIVE_PEEK_MS)
     return () => { cancelled = true; clearTimeout(timer) }
   }, [following, annotating, view, peekUrl])
+  // A session at work (its turn runs, or a script it dispatched does) is read at the follow's pace,
+  // so each output shows within seconds of landing in the transcript (jgwill/Miadi#1119).
+  const atWork = dialogue?.agent?.status === "busy" || scriptRuns(dialogue?.entries)
   // Not while annotating: the conversation is hidden then, and re-rendering it each
   // time a working agent's transcript grows stalled the reply being marked on a phone.
   useEffect(() => {
@@ -976,11 +982,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         if (cancelled) return
         if (data && !data.error) setDialogue(prev => (dialogueMark(prev) === dialogueMark(data) ? prev : data))
       }
-      if (!cancelled) timer = setTimeout(tick, verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
+      if (!cancelled) timer = setTimeout(tick, atWork ? FOLLOW_POLL_MS : verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
     }
-    timer = setTimeout(tick, verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
+    timer = setTimeout(tick, atWork ? FOLLOW_POLL_MS : verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [following, annotating, view, isHerdr, transcriptUrl, verbatim])
+  }, [following, annotating, view, isHerdr, transcriptUrl, verbatim, atWork])
   // A session still starting has no agent or no transcript yet: ask again every
   // DIALOGUE_RETRY_MS, whatever the view, until the dialogue comes or
   // DIALOGUE_WAIT_MS pass. Before this the first 404 put the pane on its screen for

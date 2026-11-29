@@ -7,7 +7,7 @@
  */
 
 import { execSync } from "node:child_process"
-import { mkdtempSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, dirname } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -23,7 +23,7 @@ execSync(
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 // tsc keeps the extension-less import; give node the file it names.
 execSync(`sed -i 's#"./tide-session-frame"#"./tide-session-frame.js"#' ${join(outDir, "tide-transcript-text.js")}`)
-const { sessionFrame, lastQuestion, agentStateWord, epochMs } = await import(pathToFileURL(join(outDir, "tide-session-frame.js")).href)
+const { sessionFrame, runningScript, lastQuestion, agentStateWord, epochMs } = await import(pathToFileURL(join(outDir, "tide-session-frame.js")).href)
 const { dialogueText } = await import(pathToFileURL(join(outDir, "tide-transcript-text.js")).href)
 
 const running = (status) => ({ kind: "claude", state: "running", status, updated_at: 1794805879924, name: "t8-x", session_id: "s1" })
@@ -133,3 +133,35 @@ test("the text door prints a script's number and each of its calls", () => {
   const text = dialogueText(data)
   assert.match(text, /⎿ REPL #4: Read the capture \[2026-11-16T05:02:00Z\]\n  · Bash: ls\n  · Bash: cat x \(error\)/)
 })
+
+// jgwill/Miadi#1119: the turn ended, its script runs, and the last entry is the agent's text.
+const midDialogue = JSON.parse(readFileSync(join(repoRoot, "tests/fixtures/tide-code-mode-mid-script/dialogue.json"), "utf8"))
+
+test("a script still running in an earlier entry is work, not an answer, whatever the turn says", () => {
+  assert.equal(midDialogue[midDialogue.length - 1].role, "agent", "the fixture ends on the agent's words")
+  for (const status of ["idle", "busy"]) {
+    const f = sessionFrame({ agent: running(status), entries: midDialogue })
+    assert.equal(f.state, "working", status)
+    assert.notEqual(f.headline, "Answered, waits for you")
+  }
+  const idle = sessionFrame({ agent: running("idle"), entries: midDialogue })
+  assert.equal(idle.headline, "Its script runs")
+  assert.equal(idle.doing, "REPL #7: Run the spec tests")
+  assert.equal(idle.since, Date.parse("2026-11-28T21:36:20.000Z"), "since the script was dispatched")
+  assert.equal(runningScript(midDialogue).tool.script, 7)
+  // With no status known the screen decides, and the ended turn's screen is not busy: the script still is.
+  assert.equal(sessionFrame({ agent: { kind: "claude", state: "running" }, entries: midDialogue, screenBusy: false }).state, "working")
+})
+
+test("once the script's output lands, the same dialogue is an answer again", () => {
+  const landed = midDialogue.map((e) => (e.tools ? { ...e, tools: e.tools.map(({ pending, ...t }) => t) } : e))
+  assert.equal(runningScript(landed), null)
+  assert.equal(sessionFrame({ agent: running("idle"), entries: landed }).state, "your-turn")
+})
+
+test("the text door prints the running script as the state", () => {
+  const text = dialogueText({ pane_id: "%270", total: midDialogue.length, error: null, agent: running("idle"), entries: midDialogue })
+  assert.match(text, /\nstate: Its script runs · since 2026-11-28T21:36:20/)
+  assert.match(text, /\ndoing: REPL #7: Run the spec tests\n/)
+})
+

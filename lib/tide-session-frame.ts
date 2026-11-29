@@ -124,6 +124,21 @@ function lastOf<T>(items: T[], keep: (item: T) => boolean): T | null {
 }
 
 /**
+ * The newest Code Mode script that still runs, in any entry, with when it was dispatched: its
+ * receipt was read (`script` > 0) and its output has not arrived. The turn that dispatched it may
+ * have ended, and later entries may follow it (jgwill/Miadi#1119).
+ */
+export function runningScript(entries: FrameEntry[]): { tool: FrameTool; at: string } | null {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i]
+    if (entry.role !== "tools") continue
+    const tool = lastOf(entry.tools ?? [], (t) => !!t.pending && (t.script ?? 0) > 0)
+    if (tool) return { tool, at: entry.at }
+  }
+  return null
+}
+
+/**
  * The frame of one session. `error` is the runtime's reason when it found no
  * dialogue ("no agent session is known for this pane"); `screenBusy` is the
  * screen's own signal (lib/tide-agent-activity.ts `isAgentBusy`), used when the
@@ -175,13 +190,17 @@ export function sessionFrame(input: {
   if (pending?.name === "ExitPlanMode") {
     return { ...base, state: "approval", headline: "Waits for your approval of its plan", waitsOn: "your approval of the plan", question: pending.brief ? `Approve the plan: ${pending.brief}?` : null }
   }
-  // A dispatched script runs on while the agent waits for its output or ends its turn: it is not
-  // waiting for a permission (jgwill/Miadi#1113).
-  if (pending?.script && !busy) {
-    return { ...base, state: "working", headline: "Its script runs", doing: toolLine(pending) }
-  }
-  if (pending && !busy) {
+  // A REPL call with no receipt yet, while the agent is idle, waits at a permission prompt.
+  if (pending && !pending.script && !busy) {
     return { ...base, state: "permission", headline: `Waits for permission to run ${pending.name}`, doing: toolLine(pending), waitsOn: `your permission for ${pending.name}` }
+  }
+  // A dispatched script runs on while the agent waits for its output or ends its turn: it is not
+  // waiting for a permission (jgwill/Miadi#1113), and the turn's end is not an answer, whichever
+  // entry is last (jgwill/Miadi#1119). Since: when it was dispatched.
+  const running = runningScript(entries)
+  if (running && !busy) {
+    const at = Date.parse(running.at)
+    return { ...base, state: "working", headline: "Its script runs", doing: toolLine(running.tool), since: Number.isFinite(at) ? at : base.since }
   }
   if (busy) {
     const tool = pending ?? (last?.role === "tools" ? (last.tools ?? [])[(last.tools ?? []).length - 1] ?? null : null)
