@@ -35,6 +35,11 @@ test("on a tablet or a desktop, full screen covers the layout viewport top to bo
   assert.match(css, /\.tide-composer \{[^}]*flex: 0 0 auto;/)
 })
 
+test("in full screen the strip and the composer line up with the reading column", () => {
+  assert.match(css, /@media \(min-width: 761px\) \{ \.tide-inspector\.is-full \.tide-frame, \.tide-inspector\.is-full \.tide-composer \{ padding-left: max\(14px, calc\(\(100% - 1100px\) \/ 2 \+ 13px\)\); padding-right: max\(14px, calc\(\(100% - 1100px\) \/ 2 \+ 13px\)\); \} \}/)
+  assert.match(css, /\.tide-inspector\.is-full \.tide-conv:not\(\[hidden\]\), \.tide-inspector\.is-full \.tide-annotate-wrap:not\(\[hidden\]\) \{ width: 100%; max-width: 1100px; margin: 0 auto; \}/)
+})
+
 test("the state strip and the composer come last in the panel, under the body", () => {
   const markup = source.slice(source.indexOf('<div className={full ? "tide-inspector is-full" : "tide-inspector"}'))
   const body = markup.indexOf('<div className="tide-inspector__body">')

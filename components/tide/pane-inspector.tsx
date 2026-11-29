@@ -226,6 +226,9 @@ ${DIALOGUE_NAV_CSS}
 /* In full screen the reading area stretches in every view, the screen and herdr as the dialogue,
    by a rule of its own: the 280px and 62dvh caps never bind there (jgwill/Miadi#1121). */
 .tide-inspector.is-full .tide-scrollback { flex: 1 1 auto; min-height: 0; max-height: none; }
+/* The foot lines up with the reading column it serves (1100px, centred): the state strip's glyph
+   and the composer start where the column's text starts, not at the screen's edge. */
+@media (min-width: 761px) { .tide-inspector.is-full .tide-frame, .tide-inspector.is-full .tide-composer { padding-left: max(14px, calc((100% - 1100px) / 2 + 13px)); padding-right: max(14px, calc((100% - 1100px) / 2 + 13px)); } }
 @media (prefers-reduced-motion: reduce) { .tide-follow__dot, .tide-spin { animation: none; } }
 @media (max-width: 760px) {
   /* Inside the sheet the panel is the sheet and fills it: its own frame would double the border. */
