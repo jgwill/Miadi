@@ -2,6 +2,7 @@ import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { requireApiAccess, isWriterRequest, personAccess } from "@/lib/api-access"
 import { identityOf, may } from "@/lib/identity"
 import { notHeld } from "@/lib/tide-annotate-access"
+import { hostname } from "node:os"
 import { NextRequest, NextResponse } from "next/server"
 import { AGENT_PLAN_FINGERPRINT, AGENT_SESSION_KEY, openAgentSession, TideError } from "@miadi/tide"
 
@@ -39,13 +40,18 @@ async function isAuthorizedWriter(request: NextRequest): Promise<boolean> {
   return isWriterRequest(request)
 }
 
+// The host that answered, and the account its tide runs as: tide's mode is per account on each host,
+// so the refusal names where to switch it (H1 of jgwill/Miadi#1098; it read "On gaia" on every host).
+const observerRefusal = () =>
+  `tide is in observer mode. On ${hostname()}, as ${process.env.USER || "the account that runs this server"}, run: tide mode controller`
+
 function exitTwo(output: string): { status: number; error: string } {
   const usage = /^Error: (.+)$/m.exec(output)
   if (usage) return { status: 400, error: usage[1].trim() }
   if (/interactive local terminal/.test(output)) {
     return { status: 423, error: "tide will not run without a terminal: the server lacks TIDE_ALLOW_NON_INTERACTIVE_RUN=1" }
   }
-  if (/ACTIVE_CONTROLLER/.test(output)) return { status: 423, error: "tide is in observer mode. On gaia run: tide mode controller" }
+  if (/ACTIVE_CONTROLLER/.test(output)) return { status: 423, error: observerRefusal() }
   return { status: 502, error: output.trim() || "tide exited 2 and said nothing" }
 }
 

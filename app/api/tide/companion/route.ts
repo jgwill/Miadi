@@ -1,5 +1,6 @@
 import { isTrustedTailnetRequest } from "@/lib/api-gate"
 import { requireApiAccess, isWriterRequest } from "@/lib/api-access"
+import { hostname } from "node:os"
 import { NextRequest, NextResponse } from "next/server"
 import { openCompanion, TideError } from "@miadi/tide"
 import { isSessionModel, SESSION_MODELS } from "@/lib/tide-team-session"
@@ -44,13 +45,18 @@ const STATUS_BY_EXIT: Record<number, number> = { 0: 200, 3: 200, 4: 409 }
 // it cannot find is click's usage error, also exit 2. All three answered 423 before, and the
 // cockpit read every 423 as observer mode while tide was in controller mode (2026-10-07,
 // episode 141 has no vessel).
+// The host that answered, and the account its tide runs as: tide's mode is per account on each host,
+// so the refusal names where to switch it (H1 of jgwill/Miadi#1098; it read "On gaia" on every host).
+const observerRefusal = () =>
+  `tide is in observer mode. On ${hostname()}, as ${process.env.USER || "the account that runs this server"}, run: tide mode controller`
+
 function exitTwo(output: string): { status: number; error: string } {
   const usage = /^Error: (.+)$/m.exec(output)
   if (usage) return { status: 400, error: usage[1].trim() }
   if (/interactive local terminal/.test(output)) {
     return { status: 423, error: "tide will not run without a terminal: the server lacks TIDE_ALLOW_NON_INTERACTIVE_RUN=1" }
   }
-  if (/ACTIVE_CONTROLLER/.test(output)) return { status: 423, error: "tide is in observer mode. On gaia run: tide mode controller" }
+  if (/ACTIVE_CONTROLLER/.test(output)) return { status: 423, error: observerRefusal() }
   return { status: 502, error: output.trim() || "tide exited 2 and said nothing" }
 }
 
