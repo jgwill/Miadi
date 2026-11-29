@@ -181,7 +181,9 @@ test("a drafting pane names the draft's state and version, its readiness and the
     assert.equal(f.doing, null); assert.equal(f.waitsOn, null); assert.equal(f.question, null)
   }
   const ready = sessionFrame({ ...noAgent, drafts: [held("ready", { send_at: "2026-11-28T23:30:00Z", window_seconds: 3600 })] })
+  assert.equal(ready.state, "draft-ready", "a ready draft has the Drafts tab's ready glyph")
   assert.equal(ready.detail, "draft ready · v3 · sends at 23:30 · within 1 h")
+  assert.equal(ready.names, "t4-miao-status-stories-2611281033", "the strip cuts the named session at its start")
   assert.equal(sessionFrame({ ...noAgent, drafts: [held("ready", { scheduler: "judged" })] }).detail, "draft ready · v3 · sends when judged")
 })
 

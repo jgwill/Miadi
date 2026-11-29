@@ -51,6 +51,7 @@ export interface FrameEntry {
 
 export type FrameState =
   | "draft"
+  | "draft-ready"
   | "draft-sent"
   | "draft-became"
   | "draft-unstarted"
@@ -90,6 +91,8 @@ export interface SessionFrame {
   draftId?: string | null
   /** The session the frame leads to: the one a draft became, or the one it was sent to. */
   opens?: string | null
+  /** The session the headline names, so the strip can cut it at its start, where it differs from its siblings. */
+  names?: string | null
   /** One line, the state in words. */
   headline: string
   /** Why, when the headline alone would leave it open: the runtime's reason for no agent. */
@@ -207,7 +210,7 @@ export function draftFrame(
   if (sent) {
     const to = sent.target_session ?? null
     return {
-      content: "draft", state: "draft-sent", draftId: sent.id, opens: to,
+      content: "draft", state: "draft-sent", draftId: sent.id, opens: to, names: to,
       headline: to ? `Draft sent: session ${to} starting` : "Draft sent: its session is starting",
       detail: `waits for an agent to run in it${sent.sent_at ? ` · sent ${clock(sent.sent_at)}` : ""}`,
     }
@@ -215,7 +218,7 @@ export function draftFrame(
   const unstarted = drafts.find((d) => !d.became && d.state === "parked" && d.sent_at && d.target_session && opts.liveSessions?.has(d.target_session))
   if (unstarted) {
     return {
-      content: "draft", state: "draft-unstarted", draftId: unstarted.id, opens: unstarted.target_session ?? null,
+      content: "draft", state: "draft-unstarted", draftId: unstarted.id, opens: unstarted.target_session ?? null, names: unstarted.target_session ?? null,
       headline: `Sent, but no agent was found in ${unstarted.target_session}`,
       detail: "the draft is parked again while its session is open · open the session to see what started",
     }
@@ -232,7 +235,7 @@ export function draftFrame(
           ? `sends at ${clock(held.send_at)}${windowSpan(held.window_seconds) ? ` · within ${windowSpan(held.window_seconds)}` : ""}`
           : "flagged ready"
     return {
-      content: "draft", state: "draft", draftId: held.id, opens: null,
+      content: "draft", state: held.state === "ready" ? "draft-ready" : "draft", draftId: held.id, opens: null, names: to,
       headline: to ? `Plans session ${to}` : "Plans a session",
       detail: `draft ${DRAFT_WORDS[held.state]}${version} · ${ready}`,
     }
@@ -240,7 +243,7 @@ export function draftFrame(
   const became = drafts.find((d) => d.became)
   if (became) {
     return {
-      content: "draft", state: "draft-became", draftId: became.id, opens: became.became ?? null,
+      content: "draft", state: "draft-became", draftId: became.id, opens: became.became ?? null, names: became.became ?? null,
       headline: `Draft became session ${became.became}`,
       detail: null,
     }
