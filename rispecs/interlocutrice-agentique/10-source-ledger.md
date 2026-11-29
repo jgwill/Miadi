@@ -44,6 +44,7 @@
 | S34 | Connector 0.1.41 | jgwill/Miadi `origin/main` `5257afe2`: `packages/connector/package.json` and commit `0598ac5e` (jgwill/Miadi#1093) | the version, the commit's title, and the two tool names in `tools.ts` (54 tools registered) | medium: the handlers were not read | 04 § 1.5, 11 § 5 |
 | S35 | The Episode 580 Root Circle | the connector's `get_circle`, the ceremony's note, the wheel's beats (427), 2026-11-24 | read | high | 11 § 6, 01 R13 |
 | S36 | The layer of 2026-11-23 and its working notes | commit `16532856`, Episode 257 `scratch/t8-interlocutrice-specs-upgrade-2611231838/notes.md` | read whole, with the diff from `cda1d441` | high | every part: judged as material (kin file § Harmony) |
+| S37 | RISE framework 2.3.0, § Toward 3.0: Model-Driven Specification | jgwill/llms-txt `llms-rise-framework.txt` (main 38e1670), and the drawing formats of Episode 580's `diagrams/` | read at source 2026-11-28 | high | the drawings, SPEC's first lines |
 
 ## Academic anchors
 

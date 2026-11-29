@@ -1,0 +1,83 @@
+{
+ "settings": {
+  "namespace": "miadi.rispecs.interlocutrice-agentique",
+  "name": "mission_completes",
+  "description": "Desired future. A seat Guillaume set to work finishes its mission. She hears it, writes a notice that keeps what the agent says apart from what the factory verified, and points Guillaume to the approval page that already exists. He decides there. She raises no second return point."
+ },
+ "participants": [
+  {
+   "name": "Seat",
+   "actor": "AgentAtWork"
+  },
+  {
+   "name": "Connector",
+   "actor": "Connector"
+  },
+  {
+   "name": "Ledger",
+   "actor": "Ledger"
+  },
+  {
+   "name": "Interlocutrice",
+   "actor": "Interlocutrice"
+  },
+  {
+   "name": "Interpreter",
+   "actor": "Interpreter"
+  },
+  {
+   "name": "Guillaume",
+   "actor": "Guillaume"
+  }
+ ],
+ "messages": [
+  {
+   "from": "Seat",
+   "to": "Connector",
+   "label": "propose_session_completion, with its result"
+  },
+  {
+   "from": "Ledger",
+   "to": "Interlocutrice",
+   "label": "assistant.stop for the seat, in her inbox"
+  },
+  {
+   "from": "Interlocutrice",
+   "to": "Connector",
+   "label": "mission_status"
+  },
+  {
+   "from": "Connector",
+   "to": "Interlocutrice",
+   "label": "the completion request, awaiting approval",
+   "reply": true
+  },
+  {
+   "from": "Interlocutrice",
+   "to": "Interpreter",
+   "label": "digest: which commits are on origin"
+  },
+  {
+   "from": "Interpreter",
+   "to": "Interlocutrice",
+   "label": "what is verified, what is only said",
+   "reply": true
+  },
+  {
+   "from": "Interlocutrice",
+   "to": "Guillaume",
+   "label": "the completion notice, by mail from her address, with the approval page"
+  },
+  {
+   "from": "Guillaume",
+   "to": "Connector",
+   "label": "approves, approves with changes, or sends back, on the page under his own sign-in"
+  },
+  {
+   "from": "Connector",
+   "to": "Interlocutrice",
+   "label": "his decision, read into the notice",
+   "reply": true
+  }
+ ]
+}

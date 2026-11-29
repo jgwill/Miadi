@@ -236,7 +236,7 @@ They are drawn in Episode 580 (miadi-chronicle://580) as a desired future, in dr
 
 ## 5. Her state changes, as transitions
 
-Guillaume asked that the relation "live inside state machine transitions — detecting events, helping transitions happen", "while keeping the human near the loop" (`11` § 4). Every state of a record of hers changes by a transition that names the event detected, who helps it happen, and where the person stands. No drawing is made here: a drawn form follows the joint walk-through of Episode 580's system.
+Guillaume asked that the relation "live inside state machine transitions — detecting events, helping transitions happen", "while keeping the human near the loop" (`11` § 4). Every state of a record of hers changes by a transition that names the event detected, who helps it happen, and where the person stands. The watch's rows are drawn in `watch_lifecycle.smdf.json` (2026-11-28, RISE 2.3.0). The other rows wait for the joint walk-through of Episode 580's system, because several of them move Episode 580's own records.
 
 | Record | Transition | The event detected | Who helps it happen | Where the person stands |
 |---|---|---|---|---|

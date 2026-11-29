@@ -10,6 +10,14 @@
 
 **What is held open.** Her name. How an agent is registered in the factory: with an account of its own, or added by a person. The twelve questions of `SPEC.md`. Episode 580's own five. The specification describes and chooses none.
 
+## At a glance: how we relate to her
+
+| Who reaches her | What she keeps for the person | What comes back to the person |
+|---|---|---|
+| Guillaume, Iggy, Mia and the seats at work. In her seat, by mail, through the factory's facts, at her own host | The threads she follows, one concern each, worked in an agent's seat. For each: her watch, its summaries, the commitments the agent made, the completion notices | Return points: a decision prepared with its evidence, decided on the person's own page. Consent asks, one element at a time. Her act ledger: what she did, and under which word of the person |
+
+She never signs in the person's place. The fifteen records and how they relate are drawn in `her_records.erdf.json` and shown in `interlocutrice.sys.md`.
+
 ## Reading order
 
 The numbers were given at birth and are not reused, so two parts are read earlier than their numbers say.
@@ -31,6 +39,16 @@ The numbers were given at birth and are not reused, so two parts are read earlie
 | 13 | [`09-export.md`](./09-export.md) | E | How an implementer, an episode, the article and the next companion plugin take the type up, and what her primer carries |
 | 14 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence, and the four that could not be opened |
 | 15 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built, what this rewrite originated |
+
+### Drawings (RISE 2.3.0)
+
+| File | Kind | Draws |
+|---|---|---|
+| [`interlocutrice.sysdf.json`](./interlocutrice.sysdf.json) | system | lists the three drawings and their actors. Stateloom's check: 0 errors, 0 warnings (2026-11-28) |
+| [`interlocutrice.sys.md`](./interlocutrice.sys.md) | rendered | the three drawings as Mermaid, readable on GitHub |
+| [`her_records.erdf.json`](./her_records.erdf.json) | data | the fifteen records she handles and how they relate (`05`) |
+| [`watch_lifecycle.smdf.json`](./watch_lifecycle.smdf.json) | behaviour | her watch on a thread: New, Asking, Following, Paused, Held, Ended (`05` § 5) |
+| [`mission_completes.sqdf.json`](./mission_completes.sqdf.json) | usage | the scenario "A mission completes" (`SPEC.md`) |
 
 ## Where it came from
 

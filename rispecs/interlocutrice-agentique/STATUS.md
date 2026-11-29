@@ -79,3 +79,7 @@ Four inputs named by the brief of 2026-11-24 are Iggy's own files and could not 
 ## Not yet named back
 
 None of her relatives names this folder yet (kin file § Harmony).
+
+## Drawn 2026-11-28
+
+RISE 2.3.0 (jgwill/llms-txt, 2026-11-26) asks that a specification come with its drawings. This folder gained its system: `interlocutrice.sysdf.json` with `her_records.erdf.json`, `watch_lifecycle.smdf.json` and `mission_completes.sqdf.json`, rendered in `interlocutrice.sys.md`. Stateloom's `check_system`, run standalone because the stateloom plugin did not connect, reports 0 errors and 0 warnings. Not drawn yet: the other transitions of `05` § 5, which wait for Episode 580's walk-through, and a sequence for each of the other two scenarios of `SPEC.md`.

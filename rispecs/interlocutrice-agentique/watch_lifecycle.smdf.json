@@ -1,0 +1,164 @@
+{
+ "stateMachine": {
+  "settings": {
+   "namespace": "miadi.rispecs.interlocutrice-agentique",
+   "name": "WatchLifecycle",
+   "asynchronous": true,
+   "description": "How her watch on one thread moves. Every move that waits for a person is a return point. Ending a watch never closes the agent's session. Desired future, not built.",
+   "objects": [
+    {
+     "instance": "watch",
+     "class": "Watch"
+    },
+    {
+     "instance": "consent",
+     "class": "ConsentRecord"
+    }
+   ]
+  },
+  "events": [
+   {
+    "name": "Internal",
+    "events": []
+   },
+   {
+    "name": "Watch",
+    "events": [
+     {
+      "id": "FollowAsked",
+      "description": "A person, or their agent, asks her to follow a thread (follow_thread)."
+     },
+     {
+      "id": "ConsentRecorded",
+      "description": "The keeper of consent records the session owner's consent at the level asked."
+     },
+     {
+      "id": "ConsentDeclined",
+      "description": "The session's owner says no."
+     },
+     {
+      "id": "PauseAsked",
+      "description": "The person served pauses the watch (adjust_watch pause)."
+     },
+     {
+      "id": "ResumeAsked",
+      "description": "The person served resumes it (adjust_watch resume)."
+     },
+     {
+      "id": "ConsentFoundWithdrawn",
+      "description": "Reading the consent record again before a read or a crossing, she finds it withdrawn."
+     },
+     {
+      "id": "EndAsked",
+      "description": "The person served ends the watch (adjust_watch end)."
+     },
+     {
+      "id": "ThreadClosedByKeeper",
+      "description": "The thread's keeper records it resolved or superseded."
+     }
+    ]
+   }
+  ],
+  "state": {
+   "name": "Root",
+   "states": [
+    {
+     "name": "New",
+     "kind": "normal",
+     "description": "Asked for, not yet opened.",
+     "transitions": [
+      {
+       "event": "FollowAsked",
+       "nextState": "Following",
+       "condition": "consent.state == 'given'",
+       "description": "The session's owner already consented at L1 or more."
+      },
+      {
+       "event": "FollowAsked",
+       "nextState": "Asking",
+       "condition": "consent.state != 'given'",
+       "description": "No consent recorded: she reads nothing and asks the owner (ask_consent)."
+      }
+     ]
+    },
+    {
+     "name": "Asking",
+     "kind": "normal",
+     "description": "Consent to read was asked. Nothing is read. A return point for the session's owner.",
+     "transitions": [
+      {
+       "event": "ConsentRecorded",
+       "nextState": "Following"
+      },
+      {
+       "event": "ConsentDeclined",
+       "nextState": "Ended"
+      }
+     ]
+    },
+    {
+     "name": "Following",
+     "kind": "normal",
+     "description": "She reads within the level given, from capture or a witness's record, and hears the thread's facts.",
+     "transitions": [
+      {
+       "event": "PauseAsked",
+       "nextState": "Paused"
+      },
+      {
+       "event": "ConsentFoundWithdrawn",
+       "nextState": "Held"
+      },
+      {
+       "event": "EndAsked",
+       "nextState": "Ended"
+      },
+      {
+       "event": "ThreadClosedByKeeper",
+       "nextState": "Ended"
+      }
+     ]
+    },
+    {
+     "name": "Paused",
+     "kind": "normal",
+     "description": "The person served paused it. Nothing is read.",
+     "transitions": [
+      {
+       "event": "ResumeAsked",
+       "nextState": "Following"
+      },
+      {
+       "event": "ConsentFoundWithdrawn",
+       "nextState": "Held"
+      },
+      {
+       "event": "EndAsked",
+       "nextState": "Ended"
+      }
+     ]
+    },
+    {
+     "name": "Held",
+     "kind": "normal",
+     "description": "Consent was withdrawn. Nothing is read from that moment. What was read before stays recorded with who read it.",
+     "transitions": [
+      {
+       "event": "ConsentRecorded",
+       "nextState": "Following"
+      },
+      {
+       "event": "EndAsked",
+       "nextState": "Ended"
+      }
+     ]
+    },
+    {
+     "name": "Ended",
+     "kind": "final",
+     "description": "Her following ended. The session, the mission and the thread are untouched by it."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "settings": {
+  "namespace": "miadi.rispecs.interlocutrice-agentique",
+  "name": "interlocutrice",
+  "description": "The interlocutrice agent type: the records she handles for a person (her_records), how her watch on a thread moves (WatchLifecycle), and one scenario, a mission completes. Her relations with other agents are Episode 580's system (miadi-chronicle://580, diagrams/agent-relations.sysdf.json), which this system cites and does not redraw.",
+  "notes": "Drawn 2026-11-28 for RISE 2.3.0 (llms-rise-framework.txt, Toward 3.0: a specification comes with its drawings). Draft: nobody has ruled on it. Capability: none yet, nothing of her is built, so no miadi-capability:// address exists to name. Drawn by the seat t8-interlocutrice-agent-type-2611211524 (Claude Code, Opus 5.5) under jgwill/Miadi#1090."
+ },
+ "members": [
+  {
+   "path": "her_records.erdf.json"
+  },
+  {
+   "path": "watch_lifecycle.smdf.json"
+  },
+  {
+   "path": "mission_completes.sqdf.json"
+  }
+ ],
+ "actors": [
+  {
+   "name": "Guillaume",
+   "kind": "person",
+   "description": "The first person she serves. Decides on his own page."
+  },
+  {
+   "name": "Interlocutrice",
+   "kind": "agent",
+   "description": "Her, working name. Follows threads for a person, prepares, relates, offers evidence. Never signs in the person's place."
+  },
+  {
+   "name": "AgentAtWork",
+   "kind": "agent",
+   "description": "An agent in a seat, working a thread's concern."
+  },
+  {
+   "name": "Connector",
+   "kind": "service",
+   "description": "The Miadi connector: sessions, steering, completion requests and their approval pages."
+  },
+  {
+   "name": "Ledger",
+   "kind": "service",
+   "description": "The factory's event ledger, handing facts to her inbox."
+  },
+  {
+   "name": "Interpreter",
+   "kind": "service",
+   "description": "@miadi/hooks-interpreter: reads a session captured on gaia and checks commits on origin."
+  }
+ ]
+}

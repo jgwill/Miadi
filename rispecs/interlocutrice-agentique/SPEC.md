@@ -1,6 +1,8 @@
 # The interlocutrice: a companion in relation who holds the testimony in service of the work
 
 > Master specification of the agent type. Working name "the interlocutrice". Her code name is Guillaume's to choose (Q1). Read `02-intent.md` first for the desired outcome and the tension this resolves, then `11-relational-companionship.spec.md` for the ground every part stands on.
+>
+> **System.** `interlocutrice.sysdf.json`: her records (`her_records.erdf.json`), how her watch on a thread moves (`watch_lifecycle.smdf.json`), and one scenario (`mission_completes.sqdf.json`). All four at a glance: `interlocutrice.sys.md`. Her relations with other agents are Episode 580's system (miadi-chronicle://580), cited and not redrawn. **Capability.** None yet: nothing of her is built, so no `miadi-capability://` address exists. Drawn 2026-11-28 under RISE 2.3.0.
 
 ## The ground
 
