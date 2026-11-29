@@ -1,0 +1,8 @@
+● The tests run in script #7. I will read their result when it lands.
+
+✻ Worked for 41s · done 4:36 PM
+
+──────────────────────────────────────────────────────────────────────
+❯ 
+──────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

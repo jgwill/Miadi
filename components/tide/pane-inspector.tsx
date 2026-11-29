@@ -14,7 +14,8 @@ import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
 import type { InspectorView } from "@/lib/tide-view-url"
 import { useTideIdentity } from "./use-tide-identity"
-import { isAgentBusy, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
+import { composerKey, switchComposer, type ComposerTexts } from "@/lib/tide-composer-text"
+import { isAgentBusy, isSessionBusy, scriptRuns, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
 import { sessionFrame, type FrameAgent } from "@/lib/tide-session-frame"
 import { steerMax } from "@/lib/tide-steer-message"
 import { mountedPath } from "@/lib/public-mount"
@@ -218,6 +219,16 @@ ${DIALOGUE_NAV_CSS}
 .tide-inspector.is-full .tide-inspector__head, .tide-inspector.is-full .tide-composer { border-radius: 0; }
 .tide-inspector.is-full .tide-conv:not([hidden]), .tide-inspector.is-full .tide-annotate-wrap:not([hidden]) { width: 100%; max-width: 1100px; margin: 0 auto; }
 @media (min-width: 761px) { .tide-inspector.is-full .tide-composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); } }
+/* Full screen on a tablet or a desktop takes the screen (jgwill/Miadi#1121): top to bottom of the
+   layout viewport, whatever the visual viewport read last, so no band of the list shows under it.
+   While the on-screen keyboard is up it is the visible part above the keyboard, as on a phone. */
+@media (min-width: 761px) { html:not([data-tide-keyboard]) .tide-inspector.is-full { top: 0; bottom: 0; height: auto; } }
+/* In full screen the reading area stretches in every view, the screen and herdr as the dialogue,
+   by a rule of its own: the 280px and 62dvh caps never bind there (jgwill/Miadi#1121). */
+.tide-inspector.is-full .tide-scrollback { flex: 1 1 auto; min-height: 0; max-height: none; }
+/* The foot lines up with the reading column it serves (1100px, centred): the state strip's glyph
+   and the composer start where the column's text starts, not at the screen's edge. */
+@media (min-width: 761px) { .tide-inspector.is-full .tide-frame, .tide-inspector.is-full .tide-composer { padding-left: max(14px, calc((100% - 1100px) / 2 + 13px)); padding-right: max(14px, calc((100% - 1100px) / 2 + 13px)); } }
 @media (prefers-reduced-motion: reduce) { .tide-follow__dot, .tide-spin { animation: none; } }
 @media (max-width: 760px) {
   /* Inside the sheet the panel is the sheet and fills it: its own frame would double the border. */
@@ -302,6 +313,8 @@ interface PeekData {
 
 /** Scrollback asked of a pane on the normal screen. At least 100 lines (jgwill/Miadi#774). */
 const PEEK_LINES = 150
+/** Asks app/tide/page.tsx useVisibleViewport to read the visible viewport now (jgwill/Miadi#1121). */
+export const TIDE_VIEWPORT_EVENT = "tide:viewport"
 /** While the inspector is open, the screen is read again this long after the last read ended. */
 const LIVE_PEEK_MS = 3000
 /** The dialogue costs a transcript parse, so it is read again less often. */
@@ -564,6 +577,8 @@ export interface PaneInspectorProps {
   onOpenDraft?: (id: string) => void
   /** Opens a tmux session's pane in the cockpit; false when the pane list read so far does not hold it. */
   onOpenSession?: (session: string) => boolean
+  /** The tmux sessions the pane list holds: a sent draft's session that is open (jgwill/Miadi#1120). */
+  liveSessions?: ReadonlySet<string>
 }
 
 /**
@@ -592,7 +607,7 @@ function BecameRow({ draft, onOpen }: { draft: HostedDraft; onOpen: (session: st
   )
 }
 
-export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft, onOpenSession }: PaneInspectorProps) {
+export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft, onOpenSession, liveSessions }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -646,7 +661,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     try {
       const r = await fetch(transcriptUrlRef.current)
       const data = await r.json().catch(() => null)
-      if (seq !== dialogueSeq.current) return
+      // A later read owns the state; what this one read still answers its caller (the follow).
+      if (seq !== dialogueSeq.current) return r.ok && data && !data.error ? (data as DialogueData) : null
       if (r.status === 401) {
         setSignedOut(true)
         setDialogue(null)
@@ -676,6 +692,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         autoScreen.current = false
         setView("dialogue")
       }
+      return data as DialogueData
     } catch (e) {
       const msg = e instanceof Error ? e.message : "transcript failed"
       if (seq === dialogueSeq.current && !quiet && transcriptUrlRef.current.includes("verbatim=1")) {
@@ -686,6 +703,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     } finally {
       if (seq === dialogueSeq.current) setDialogueLoading(false)
     }
+    return null
   }, [isHerdr])
   // Turning the verbatim reading on or off reads the dialogue again at once.
   const verbatimShown = useRef(verbatim)
@@ -740,6 +758,12 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   }, [])
 
   const [message, setMessage] = useState("")
+  // Each pane keeps its own unsent text: opening another pane never carries words typed for
+  // one session into another's message box (jgwill/Miadi#1123).
+  const composerTexts = useRef<ComposerTexts>(new Map())
+  const messageNow = useRef(message)
+  messageNow.current = message
+  const composerPane = useRef<string | null>(null)
   const steerInputRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(steerInputRef, message, 25)
   // Enter is a permission (tide_submit): a person who does not hold it sees no
@@ -752,6 +776,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // Full screen: the panel takes the viewport and the composer stays at its
   // bottom, as a chat window keeps its input (review a425d070). Escape leaves.
   const [full, setFull] = useState(false)
+  // Entering or leaving full screen reads the visible viewport again (app/tide/page.tsx
+  // useVisibleViewport): its size is the one in use, not the one last measured (jgwill/Miadi#1121).
+  useEffect(() => {
+    window.dispatchEvent(new Event(TIDE_VIEWPORT_EVENT))
+  }, [full])
   useEffect(() => {
     if (!full) return
     const leave = (e: KeyboardEvent) => {
@@ -912,7 +941,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     if (!follow || !isFollowing(follow)) return
     let cancelled = false
     const timer = setTimeout(async () => {
-      const data = await fetch(peekUrl).then(r => r.json()).catch(() => null)
+      // The dialogue follows the turn too, once per poll, so replies appear while the agent writes
+      // them, in either view: a Code Mode script runs on after the turn ends, and only the
+      // transcript says so, never the screen (jgwill/Miadi#1119).
+      const [data, talk] = await Promise.all([fetch(peekUrl).then(r => r.json()).catch(() => null), loadDialogue(true)])
       if (cancelled) return
       const t = Date.now()
       setFollowNow(t)
@@ -921,14 +953,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         return
       }
       setPeek(data)
-      // The dialogue follows the turn too, once per poll, so replies appear
-      // while the agent writes them.
-      if (view === "dialogue") loadDialogue(true)
       const screen = typeof data.content === "string" ? data.content : typeof data.text === "string" ? data.text : ""
-      setFollow(f => (f ? nextFollow(f, isAgentBusy(screen), t) : f))
+      setFollow(f => (f ? nextFollow(f, isSessionBusy(screen, talk?.entries), t) : f))
     }, FOLLOW_POLL_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [follow, peekUrl, view, loadDialogue])
+  }, [follow, peekUrl, loadDialogue])
   useEffect(() => {
     if (follow?.phase === "done") {
       setReplyEpoch(e => e + 1)
@@ -963,6 +992,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     timer = setTimeout(tick, LIVE_PEEK_MS)
     return () => { cancelled = true; clearTimeout(timer) }
   }, [following, annotating, view, peekUrl])
+  // A session at work (its turn runs, or a script it dispatched does) is read at the follow's pace,
+  // so each output shows within seconds of landing in the transcript (jgwill/Miadi#1119).
+  const atWork = dialogue?.agent?.status === "busy" || scriptRuns(dialogue?.entries)
   // Not while annotating: the conversation is hidden then, and re-rendering it each
   // time a working agent's transcript grows stalled the reply being marked on a phone.
   useEffect(() => {
@@ -976,11 +1008,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         if (cancelled) return
         if (data && !data.error) setDialogue(prev => (dialogueMark(prev) === dialogueMark(data) ? prev : data))
       }
-      if (!cancelled) timer = setTimeout(tick, verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
+      if (!cancelled) timer = setTimeout(tick, atWork ? FOLLOW_POLL_MS : verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
     }
-    timer = setTimeout(tick, verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
+    timer = setTimeout(tick, atWork ? FOLLOW_POLL_MS : verbatim ? LIVE_VERBATIM_MS : LIVE_DIALOGUE_MS)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [following, annotating, view, isHerdr, transcriptUrl, verbatim])
+  }, [following, annotating, view, isHerdr, transcriptUrl, verbatim, atWork])
   // A session still starting has no agent or no transcript yet: ask again every
   // DIALOGUE_RETRY_MS, whatever the view, until the dialogue comes or
   // DIALOGUE_WAIT_MS pass. Before this the first 404 put the pane on its screen for
@@ -1025,6 +1057,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // Auto-load scrollback + resolved target metadata when the selected pane changes,
   // so the copy-session actions are immediately usable without a manual peek.
   useEffect(() => {
+    const key = composerKey(isHerdr ? "herdr" : "tmux", paneParam)
+    setMessage(switchComposer(composerTexts.current, composerPane.current, key, messageNow.current))
+    composerPane.current = key
     setPeek(null)
     setAnnotating(false)
     setPart(null)
@@ -1192,6 +1227,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         entries: dialogue?.entries ?? [],
         error: dialogue ? null : dialogueError,
         screenBusy: screenText ? isAgentBusy(screenText) : false,
+        // What the pane holds when no agent runs in it: a draft planning a session (jgwill/Miadi#1120).
+        drafts: session ? draftHosts?.[session] ?? null : null,
+        liveSessions,
       })
   // The count shows near the cap, and the cap is the steer route's (lib/tide-steer-message.ts).
   const cap = steerMax(isHerdr ? "herdr" : "tmux")
@@ -1538,12 +1576,13 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         <SessionFrameStrip
           frame={frame}
           now={frameNow}
-          retrying={waitingSince !== null ? `no dialogue yet · asking again every ${DIALOGUE_RETRY_MS / 1000} s` : null}
+          retrying={waitingSince !== null && frame.content === "session" ? `no dialogue yet · asking again every ${DIALOGUE_RETRY_MS / 1000} s` : null}
+          onOpenSession={onOpenSession}
         />
       )}
       {/* A draft written at this pane's prompt was sent and became another session: the way there
           (jgwill/Miadi#1082). On 2026-11-24 the pane only showed mct's "Attach: tmux attach -t …". */}
-      {!annotating && target.kind === "tmux" && session && onOpenSession && (draftHosts?.[session] ?? []).filter(d => d.became).map(d => (
+      {!annotating && target.kind === "tmux" && session && onOpenSession && (draftHosts?.[session] ?? []).filter(d => d.became && d.id !== frame?.draftId).map(d => (
         <BecameRow key={d.id} draft={d} onOpen={onOpenSession} />
       ))}
       {/* Nothing to send with while nobody is signed in, unless words are already typed: they stay

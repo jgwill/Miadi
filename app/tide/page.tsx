@@ -6,7 +6,7 @@ import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleCheck, CircleDash
 import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } from "@/lib/tide-pane-identity"
 import { chromeRoom, isIOS } from "@/lib/tide-viewport"
-import { PaneInspector, PANE_INSPECTOR_CSS, type InspectorTarget } from "@/components/tide/pane-inspector"
+import { PaneInspector, PANE_INSPECTOR_CSS, TIDE_VIEWPORT_EVENT, type InspectorTarget } from "@/components/tide/pane-inspector"
 import { domainColor } from "@/components/tide/domain-badge"
 import { ink } from "@/lib/ui-ink"
 import { DragSheet, DRAG_SHEET_CSS } from "@/components/sheet/drag-sheet"
@@ -739,12 +739,20 @@ function useVisibleViewport(active: boolean) {
     vv.addEventListener("scroll", apply)
     document.addEventListener("focusin", apply)
     document.addEventListener("focusout", apply)
+    // The screen as it is when it is used (jgwill/Miadi#1121): a rotation, the window's own
+    // resize, and the inspector entering or leaving full screen read it again.
+    window.addEventListener("resize", apply)
+    window.addEventListener("orientationchange", apply)
+    window.addEventListener(TIDE_VIEWPORT_EVENT, apply)
     return () => {
       cancelAnimationFrame(frame)
       vv.removeEventListener("resize", apply)
       vv.removeEventListener("scroll", apply)
       document.removeEventListener("focusin", apply)
       document.removeEventListener("focusout", apply)
+      window.removeEventListener("resize", apply)
+      window.removeEventListener("orientationchange", apply)
+      window.removeEventListener(TIDE_VIEWPORT_EVENT, apply)
       root.style.removeProperty("--tide-vvh")
       root.style.removeProperty("--tide-vvtop")
       root.removeAttribute("data-tide-keyboard")
@@ -1861,6 +1869,7 @@ export default function TideLivePage() {
               draftHosts={sessionDrafts}
               onOpenDraft={openDraft}
               onOpenSession={openDraftPane}
+              liveSessions={listedSessions}
             />
           </DragSheet>
         )}

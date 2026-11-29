@@ -11,7 +11,7 @@
  */
 
 import { execSync } from "node:child_process"
-import { mkdtempSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, dirname } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -27,7 +27,7 @@ execSync(
 writeFileSync(join(outDir, "package.json"), JSON.stringify({ type: "module" }))
 
 const {
-  isAgentBusy, startFollow, nextFollow, isFollowing, FOLLOW_QUICK_TURN_MS, FOLLOW_TIMEOUT_MS,
+  isAgentBusy, isSessionBusy, scriptRuns, startFollow, nextFollow, isFollowing, FOLLOW_QUICK_TURN_MS, FOLLOW_TIMEOUT_MS,
 } = await import(pathToFileURL(join(outDir, "tide-agent-activity.js")).href)
 
 let passed = 0
@@ -129,6 +129,41 @@ test("isFollowing is true only while sent or working", () => {
   assert.equal(isFollowing(null), false)
   assert.equal(isFollowing(startFollow(t0)), true)
   assert.equal(isFollowing({ ...startFollow(t0), phase: "done" }), false)
+})
+
+// jgwill/Miadi#1119: a Code Mode turn ended while its script runs. The pair is a transcript in the
+// shape measured in #1113 and the dialogue tide-runtime's read_dialogue reads from it
+// (runtime/tide-runtime/tests/test_transcript_mid_script.py keeps them equal), with the idle screen.
+const fixture = join(repoRoot, "tests/fixtures/tide-code-mode-mid-script")
+const midScreen = readFileSync(join(fixture, "screen.txt"), "utf8")
+const midDialogue = JSON.parse(readFileSync(join(fixture, "dialogue.json"), "utf8"))
+
+console.log("\nCode Mode: a script runs after the turn ended (#1119)")
+
+test("the screen alone reads the ended turn as not busy; the dialogue says a script runs", () => {
+  assert.equal(isAgentBusy(midScreen), false)
+  assert.equal(scriptRuns(midDialogue), true)
+  assert.equal(isSessionBusy(midScreen, midDialogue), true)
+})
+
+test("a settled script, or no dialogue, holds nothing", () => {
+  const settled = midDialogue.map((e) => (e.tools ? { ...e, tools: e.tools.map(({ pending, ...t }) => t) } : e))
+  assert.equal(scriptRuns(settled), false)
+  assert.equal(isSessionBusy(midScreen, settled), false)
+  assert.equal(isSessionBusy(midScreen, null), false)
+  // A REPL call with no receipt yet (script 0) waits at a permission prompt: not a running script.
+  assert.equal(scriptRuns([{ role: "tools", tools: [{ script: 0, pending: true }] }]), false)
+})
+
+test("the follow does not end as answered while the script runs, and ends once its output lands", () => {
+  let s = startFollow(t0)
+  s = nextFollow(s, true, t0 + 2500) // the turn, seen working
+  for (let i = 2; i <= 40; i++) s = nextFollow(s, isSessionBusy(midScreen, midDialogue), t0 + i * 2500)
+  assert.equal(s.phase, "working", "100 s of idle screens with a running script is not an answer")
+  const landed = midDialogue.map((e) => (e.tools ? { ...e, tools: e.tools.map(({ pending, ...t }) => t) } : e))
+  s = nextFollow(s, isSessionBusy(midScreen, landed), t0 + 41 * 2500)
+  s = nextFollow(s, isSessionBusy(midScreen, landed), t0 + 42 * 2500)
+  assert.equal(s.phase, "done")
 })
 
 console.log(`\n${passed} passed, ${failed} failed\n`)
