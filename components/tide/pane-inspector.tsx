@@ -218,6 +218,13 @@ ${DIALOGUE_NAV_CSS}
 .tide-inspector.is-full .tide-inspector__head, .tide-inspector.is-full .tide-composer { border-radius: 0; }
 .tide-inspector.is-full .tide-conv:not([hidden]), .tide-inspector.is-full .tide-annotate-wrap:not([hidden]) { width: 100%; max-width: 1100px; margin: 0 auto; }
 @media (min-width: 761px) { .tide-inspector.is-full .tide-composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); } }
+/* Full screen on a tablet or a desktop takes the screen (jgwill/Miadi#1121): top to bottom of the
+   layout viewport, whatever the visual viewport read last, so no band of the list shows under it.
+   While the on-screen keyboard is up it is the visible part above the keyboard, as on a phone. */
+@media (min-width: 761px) { html:not([data-tide-keyboard]) .tide-inspector.is-full { top: 0; bottom: 0; height: auto; } }
+/* In full screen the reading area stretches in every view, the screen and herdr as the dialogue,
+   by a rule of its own: the 280px and 62dvh caps never bind there (jgwill/Miadi#1121). */
+.tide-inspector.is-full .tide-scrollback { flex: 1 1 auto; min-height: 0; max-height: none; }
 @media (prefers-reduced-motion: reduce) { .tide-follow__dot, .tide-spin { animation: none; } }
 @media (max-width: 760px) {
   /* Inside the sheet the panel is the sheet and fills it: its own frame would double the border. */
@@ -302,6 +309,8 @@ interface PeekData {
 
 /** Scrollback asked of a pane on the normal screen. At least 100 lines (jgwill/Miadi#774). */
 const PEEK_LINES = 150
+/** Asks app/tide/page.tsx useVisibleViewport to read the visible viewport now (jgwill/Miadi#1121). */
+export const TIDE_VIEWPORT_EVENT = "tide:viewport"
 /** While the inspector is open, the screen is read again this long after the last read ended. */
 const LIVE_PEEK_MS = 3000
 /** The dialogue costs a transcript parse, so it is read again less often. */
@@ -757,6 +766,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // Full screen: the panel takes the viewport and the composer stays at its
   // bottom, as a chat window keeps its input (review a425d070). Escape leaves.
   const [full, setFull] = useState(false)
+  // Entering or leaving full screen reads the visible viewport again (app/tide/page.tsx
+  // useVisibleViewport): its size is the one in use, not the one last measured (jgwill/Miadi#1121).
+  useEffect(() => {
+    window.dispatchEvent(new Event(TIDE_VIEWPORT_EVENT))
+  }, [full])
   useEffect(() => {
     if (!full) return
     const leave = (e: KeyboardEvent) => {
