@@ -267,4 +267,4 @@ FUTURE actions for Identity of Miadi Factory
 * * We would have to think about a sets of events that we compose from what is hapenning inside the factory, have a broker for potentially publishing inside of it as well as having them available in my Author's desk (expecting that by having them on my Author's Desk, I will relate to them for Fiction Writing which will give them values for being used for the Event Wall...
 
 
-
+SEE : `JAMAI.md` for relation to jamai and what we'll do in this fork for the upstream and related parts of the work

@@ -1,10 +1,13 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+
+function getPublicMountPrefix(pathname: string) {
+  const match = pathname.match(/^\/(miadi|edgehub)(?=\/|$)/);
+  return match ? `/${match[1]}` : '';
+}
 
 export default function NewArticlePage() {
-  const router = useRouter();
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [direction, setDirection] = useState('east');
@@ -48,15 +51,16 @@ export default function NewArticlePage() {
         body = frontmatter + content;
       }
 
-      const res = await fetch('/api/articles', {
+      const mountPrefix = getPublicMountPrefix(window.location.pathname);
+
+      const res = await fetch(`${mountPrefix}/api/articles`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ filename, content: body }),
       });
 
       if (!res.ok) throw new Error(await res.text());
-      router.push('/articles');
-      router.refresh();
+      window.location.assign(`${mountPrefix}/articles`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save');
     } finally {

@@ -1,0 +1,3 @@
+`/workspace/repos/miadisabelle/jamai-core` has relation to @packages/ that we want to consider in the future work for integrating into `/workspace/repos/jgwill/miadi-orchestration-kit/packages` the musical companion packages Jerry publishes and obviously enhance our whole packages and also the android app in `/opt/eury/apps/studio` consumes these Miadi packages and would be of any supports to that.
+`/workspace/repos/jgwill/medicine-wheel` could also be considered as it is supposed to help mapping capabilities...  
+

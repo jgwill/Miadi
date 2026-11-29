@@ -1,7 +1,6 @@
 'use client';
 
 import type { ArticleMeta } from '../lib/parseArticles';
-import Link from 'next/link';
 
 const DIRECTION_THEMES: Record<string, { border: string; bg: string; accent: string; icon: string }> = {
   east:  { border: 'border-yellow-400', bg: 'bg-yellow-50 dark:bg-yellow-950/20', accent: 'text-yellow-600 dark:text-yellow-400', icon: '🌅' },
@@ -14,7 +13,7 @@ export function ArticleCard({ article }: { article: ArticleMeta }) {
   const theme = DIRECTION_THEMES[article.direction] || DIRECTION_THEMES.east;
 
   return (
-    <Link href={`/articles/${article.slug}`} className="block group">
+    <a href={`/articles/${article.slug}`} className="block group">
       <div className={`rounded-xl border-2 ${theme.border} ${theme.bg} p-6 transition-all hover:shadow-lg hover:scale-[1.02]`}>
         <div className="flex items-start justify-between mb-3">
           <span className="text-2xl">{theme.icon}</span>
@@ -44,6 +43,6 @@ export function ArticleCard({ article }: { article: ArticleMeta }) {
           <span>{article.date}</span>
         </div>
       </div>
-    </Link>
+    </a>
   );
 }

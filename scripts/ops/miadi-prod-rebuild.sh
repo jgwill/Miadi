@@ -24,6 +24,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./miadi-paths.sh
 source "${SCRIPT_DIR}/miadi-paths.sh"
+# shellcheck source=./miadi-build-guard.sh
+source "${SCRIPT_DIR}/miadi-build-guard.sh"
 
 # ═══════════════════════════════════════════════════════════════════════════
 # Defaults
@@ -131,6 +133,9 @@ run_as_user() {
     fi
 }
 
+# Refuse before anything moves when the host cannot give the build its memory (miadi-build-guard.sh).
+miadi_build_preflight || exit 1
+
 # ───────────────────────────────────────────────────────────────────────────
 # Build-elsewhere preflight. Only runs when --build-dir named a tree other
 # than PROJECT_DIR; a plain in-place rebuild skips all of it untouched.
@@ -183,7 +188,9 @@ if [[ "$BUILD_DIR" != "$PROJECT_DIR" ]]; then
     fi
 fi
 
-if run_as_user pnpm build; then
+# In a capped scope at oom_score_adj 1000, as the service user: past its cap the build ends, never
+# another person's program (miadi-build-guard.sh, eury 2026-11-29).
+if run_as_user bash -c 'source "$0" && miadi_build_guarded "$@"' "${SCRIPT_DIR}/miadi-build-guard.sh" pnpm build; then
     echo_success "Build completed successfully"
 else
     echo_error "Build failed — server left running, nothing was flipped"

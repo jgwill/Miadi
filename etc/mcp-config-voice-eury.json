@@ -1,0 +1,21 @@
+{
+  "//": "@miadi/voice-mcp against the EURY BETA SITE, from the PUBLISHED package — not a local build. Defaults to LOOPBACK so it works with no setup at all on eury: 127.0.0.1 is ungated, so publishing needs no token. Off-box callers export MIADI_API_URL=https://<ngrok host> (NGROK_MIADI_DOMAIN in eury's .env) AND MIADI_API_TOKEN_WRITER — the tunnel is non-loopback and the portal gates it.",
+  "//why-loopback-default": "Measured 2026-08-05: the ngrok default cost two sessions. `${MIADI_API_TOKEN_WRITER}` written WITHOUT a `:-` fallback does not expand — Claude Code passed the literal 26-character string `${MIADI_API_TOKEN_WRITER}` through as the bearer token, the portal answered 401, and the banner still said `token=writer` because the value was merely non-empty. Both hazards are gone here: loopback needs no credential, and the `:-` form now degrades to empty instead of to garbage.",
+  "//no-http-mcp": "There is NO HTTP MCP endpoint in this repo — no app route, no mcp-handler. voice-mcp is stdio and speaks HTTP to the portal. Registering an MCP *URL* such as https://<host>/mcp can only answer 404, which is exactly what the stale 'claude.ai miadi' entry does.",
+  "//resolved": "RESOLVED in 0.3.2 (miadisabelle/mightyeagle#12). Through 0.3.1 this entry could not start: `npx -y @miadi/voice-mcp@0.3.1` exited 0 having written nothing, and /mcp answered `-32000`. The earlier note here blamed npm 12.0.1's `npm exec` — that was WRONG and cost a diagnosis. npm forwards stdio faithfully (`npx -y --package=@miadi/voice-mcp@0.3.1 -c 'node -e \"console.log(1)\"'` prints). The fault was voice-mcp's own entrypoint guard, which regexed process.argv[1] for `voice-mcp/dist/index.js`; because package.json declares `bin: miadi-voice-mcp`, every client executes the SYMLINK, argv[1] never matched, main() never ran. The guard now compares realpath(argv[1]) against import.meta.url. Do not pin back below 0.3.2.",
+  "//tokens": "MIADI_API_TOKEN_WRITER is the tier that can publish; a reader token answers 401 on publish and works for every read. Set it in the launching environment — not stored here. Without it the server still boots and warns, and the banner prints which tier it got.",
+  "//limits": "Only the HTTP-mediated tools work from off-box: publish and list-episode-voices. voice_create_episode and local-file playback read eury's FILESYSTEM (MIADI_CHRONICLE_ROOT, mkepisode, the audio root), and MW_API_URL is the chronicle wheel on 127.0.0.1:8040 behind eury's ssh tunnel. Left unset rather than pointed at paths that do not exist on the caller's machine.",
+  "//stub": "voice_episode_closing_status is advertised in tools/list and returns isError `not implemented` — a stub, tracked separately in miadisabelle/mightyeagle#12. The other five tools are live.",
+  "//verified": "Measured on eury 2026-08-05, node v24.18.0 / npm 12.0.1, against episode 2026-07-20-episode-290-gaia-and-eury: boots, banners 0.3.2, tools/list returns 6, voice_resolve_episode answers chronicle:2026-07-20-episode-290-gaia-and-eury via explicit-ref, voice_list_episode_voices returns total 0.",
+  "mcpServers": {
+    "miadi-voice-eury": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@miadi/voice-mcp@0.3.2"],
+      "env": {
+        "MIADI_API_URL": "${MIADI_API_URL:-http://127.0.0.1:3335}",
+        "MIADI_API_TOKEN_WRITER": "${MIADI_API_TOKEN_WRITER:-}"
+      }
+    }
+  }
+}

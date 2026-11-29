@@ -122,6 +122,11 @@ if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
     redis = new Redis({
       url: process.env.KV_REST_API_URL,
       token: process.env.KV_REST_API_TOKEN,
+      // This runs on every page request. Forge state is optional UI context, so
+      // an unavailable Redis REST bridge must fail fast rather than consume the
+      // SDK's multi-retry budget before rendering the page.
+      signal: () => AbortSignal.timeout(750),
+      retry: { retries: 0 },
     })
   } catch (err) {
     console.error("Error initializing Redis:", err)

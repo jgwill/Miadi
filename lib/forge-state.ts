@@ -17,6 +17,11 @@ export async function readForgeOpen(): Promise<{ open: boolean; error?: string }
     const redis = new Redis({
       url: process.env.KV_REST_API_URL!,
       token: process.env.KV_REST_API_TOKEN!,
+      // Forge state is fail-closed by design. Avoid making API callers wait for
+      // the Redis SDK's default network retry budget when the optional bridge
+      // is unavailable.
+      signal: () => AbortSignal.timeout(750),
+      retry: { retries: 0 },
     })
     const value = await redis.get(FORGE_OPEN_KEY)
     return { open: value === 1 || value === "1" }
