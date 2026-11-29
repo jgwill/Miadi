@@ -51,6 +51,7 @@ To check which host answers a public address, compare build IDs: `cat <checkout>
 - **Two chronicles, one repository.** Eury's clone pulls from and pushes to gaia's bare repository. Nothing pulls it on a schedule. On 2026-11-25 it was 22 commits behind and held 13 uncommitted entries. A seat on eury reads only what was pulled there, and its own files reach gaia only when someone commits and pushes them.
 - **Code moves through the fork.**
   - Eury runs the fork's `main` as it was last **built**, not as it was last pulled. Read both: `git log -1` in `/usr/local/src/mightyeagle`, and `.next/BUILD_ID` with the start time of `miadi-server.service`. On 2026-11-25 the checkout was at `e396facb`. On 2026-11-28 it was at `ef609347`: the seat `t8-eury-upstream` received upstream on 11-27 and did not build. The site still served the build of 2026-11-24 (`QGW5L_EcS4yyZlfmpm9HG`), and four uncommitted tracked edits in the checkout held the rebuild, because a build ships them.
+  - On 2026-11-29 the seat `mia` committed those edits, received upstream `445636d3`, and the site serves build `9AKI69SaIsEYkOKHaJ8p6` (started 13:27). Build on eury only with `scripts/ops/miadi-refresh.sh --no-update --build --project-dir /usr/local/src/mightyeagle`: a plain `pnpm build` empties the `.next` the live server reads, and from 12:47 to 13:27 every page's scripts answered 500. Before it, build the workspace packages whose `dist` is older than their `src` (`@miadi/connector` and ten others were still at 11-24, so the build failed on `transcriptStateOf`). The build needs about 17 GB. With the host's 46 GB of swap in use, the kernel killed it, and with it Zoom and Chrome of `gmusic`: add swap first (jgwill/miadi-orchestration-kit#171).
   - Upstream work, such as the episode comments of jgwill/Miadi#1093, reaches eury only after the fork receives upstream `main` ("merge: receive upstream main into fork"), then eury pulls and rebuilds.
 
 ## Who holds what
@@ -83,7 +84,7 @@ Guillaume's intention, 2026-11-25: Jerry becomes able to contribute to this fact
 
 ## Known defects (2026-11-25), tracked in jgwill/Miadi#1098
 
-- **H1.** The 423 refusal of `app/api/tide/companion/route.ts` and `app/api/tide/agents/open/route.ts` says "On gaia run: tide mode controller" on every host. It should name the host that answered.
+- **H1.** The 423 refusal of `app/api/tide/companion/route.ts` and `app/api/tide/agents/open/route.ts` says "On gaia run: tide mode controller" on every host. It should name the host that answered. Corrected in the fork on 2026-11-29 (`8bebb70c`): it names the host and the account, "On eury, as mia, run: tide mode controller".
 - **H2.** Eury's `.env` names gaia's hosts in `MIADI_CHRONICLE_URL_BASE`, `MIADI_WRITING_HOST` and `MIADI_EXPLORER_HOST`.
 - **H3.** The token stores of gaia and eury are not synchronized, and no page says which host a token belongs to.
 - **H4.** Eury's chronicle clone has no scheduled pull, and its seats' files reach gaia only by hand.
