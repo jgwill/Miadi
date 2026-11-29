@@ -53,6 +53,36 @@ through `ScoreReplaySource`.
   and rotation magnitudes, and rate fields that keep partial performances
   truthful.
 
+## The return path — live interpretation
+
+The conductor sends frames to the trained model on `/wek/inputs`. The model answers on
+`/wek/outputs`, and these three pieces hear that answer while the body is still moving:
+
+- `WekinatorOutputListener` binds the model's output port (default 12000), yields each answer
+  with its wire truth, and counts and names every packet that is not one (another address,
+  a non-numeric argument, a parse error).
+- `LiveInterpreter` is a sink. It keeps the newest **new** frame (held values are the transport)
+  and joins it to each answer as one `Interpretation`: the outputs, the person's names for them
+  (`labels`, in the project's output order), the frame it answered, the frame's age, and `stale`
+  when no frame is fresher than `staleAfterMs` (default 250 ms).
+- `HeldValueGate` wraps any sink so it hears new values only, the live form of `dedupe`.
+
+```ts
+import { Conductor, WekinatorSink, LiveInterpreter, WekinatorOutputListener } from "@miadi/movement-conductor"
+
+const interpreter = new LiveInterpreter({
+  labels: ["strike", "sustain", "turn"],            // as the person trained them
+  onInterpretation: (i) => musicalAgent.hear(i),   // on the fly, not after the take
+})
+const conductor = new Conductor({ source, sinks: [new WekinatorSink({ host: "eury" }), interpreter] })
+const answers = new WekinatorOutputListener({ onOutput: (o) => interpreter.interpret(o) })
+await answers.start()
+await conductor.start()
+```
+
+Nothing here gives an output a meaning: an unnamed output stays a number, and turning an
+interpretation into a musical action belongs to the layer that receives it.
+
 ## Reading a score back — the `analysis` subpath
 
 `@miadi/movement-conductor/analysis` turns recorded frames into the musical
