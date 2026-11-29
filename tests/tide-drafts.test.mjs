@@ -344,6 +344,14 @@ test("groups drafts by the session that holds them", () => {
   assert.deepEqual(by["mctgo-2611220428"].map((d) => d.id), ["a1", "b2"])
 })
 
+test("a hosted draft carries what the pane's state line names: version, target session, moment, window (#1120)", () => {
+  const card = projectDraft(mctgo({ id: "2d49e82e00", state: "ready", version: 4, target_session: "t4-miao-status-stories-2611281033", send_at: "2026-11-28T23:30:00Z", window_seconds: 3600, pane: "mctgo-2611281033-t4-miao-status-stories-2611281038:0.0" }), "author")
+  const [hosted] = draftsBySession([card])["mctgo-2611281033-t4-miao-status-stories-2611281038"]
+  assert.deepEqual(hosted, { id: "2d49e82e00", state: "ready", kind: "mctgo", version: 4, target_session: "t4-miao-status-stories-2611281033", send_at: "2026-11-28T23:30:00Z", scheduler: null, window_seconds: 3600, sent_at: null })
+  // A card from an older listing, with only the fields it had, gives only those.
+  assert.deepEqual(draftsBySession([{ id: "a1", state: "parked", kind: "mctgo", pane: "s:0.0" }]).s, [{ id: "a1", state: "parked", kind: "mctgo" }])
+})
+
 console.log("\nbecame: from a sent draft to the session it started (jgwill/Miadi#1080)")
 
 const NOW = Date.parse("2026-11-22T12:00:00Z")

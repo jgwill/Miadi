@@ -435,15 +435,42 @@ export interface HostedDraft {
    * with no way to the session it had just started).
    */
   became?: string
+  /*
+   * What the pane's own state says of the draft it holds (jgwill/Miadi#1120): its version, the
+   * session it will start, and for a ready draft its moment. All of it is on the DraftCard the
+   * page already polls; absent where an older listing does not carry it.
+   */
+  version?: number
+  /** The tmux session the draft's line names: the one it will start. */
+  target_session?: string | null
+  send_at?: string | null
+  scheduler?: string | null
+  window_seconds?: number | null
+  /** When its line ran; still set on a draft given back parked by `tide.draft.unstarted`. */
+  sent_at?: string | null
+}
+
+/** The fields of a DraftCard a HostedDraft carries, when the card has them. */
+type HostedFields = Partial<Pick<DraftCard, "version" | "target_session" | "send_at" | "scheduler" | "window_seconds" | "sent_at">>
+
+function hostedFrom(card: Pick<DraftCard, "id" | "state" | "kind"> & HostedFields): HostedDraft {
+  const out: HostedDraft = { id: card.id, state: card.state, kind: card.kind }
+  if (typeof card.version === "number") out.version = card.version
+  if (card.target_session !== undefined) out.target_session = card.target_session
+  if (card.send_at !== undefined) out.send_at = card.send_at
+  if (card.scheduler !== undefined) out.scheduler = card.scheduler
+  if (card.window_seconds !== undefined) out.window_seconds = card.window_seconds
+  if (card.sent_at !== undefined) out.sent_at = card.sent_at
+  return out
 }
 
 /** The drafts of a listing by the session that holds them, in the listing's order. */
-export function draftsBySession(cards: readonly Pick<DraftCard, "id" | "state" | "kind" | "pane">[]): Record<string, HostedDraft[]> {
+export function draftsBySession(cards: readonly (Pick<DraftCard, "id" | "state" | "kind" | "pane"> & HostedFields)[]): Record<string, HostedDraft[]> {
   const out: Record<string, HostedDraft[]> = {}
   for (const card of cards) {
     const session = draftHostSession(card)
     if (!session) continue
-    ;(out[session] ??= []).push({ id: card.id, state: card.state, kind: card.kind })
+    ;(out[session] ??= []).push(hostedFrom(card))
   }
   return out
 }
@@ -472,13 +499,13 @@ export function draftsByStartedSession(cards: readonly Pick<DraftCard, "id" | "s
  * started. Only the author's cards hold a pane, so only the author gets this end.
  */
 export function draftsSentFromSession(
-  cards: readonly Pick<DraftCard, "id" | "state" | "kind" | "pane" | "started_session">[],
+  cards: readonly (Pick<DraftCard, "id" | "state" | "kind" | "pane" | "started_session"> & HostedFields)[],
 ): Record<string, HostedDraft[]> {
   const out: Record<string, HostedDraft[]> = {}
   for (const card of cards) {
     const host = draftHostSession(card)
     if (!host || !card.started_session || host === card.started_session) continue
-    ;(out[host] ??= []).push({ id: card.id, state: card.state, kind: card.kind, became: card.started_session })
+    ;(out[host] ??= []).push({ ...hostedFrom(card), became: card.started_session })
   }
   return out
 }

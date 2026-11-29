@@ -165,3 +165,64 @@ test("the text door prints the running script as the state", () => {
   assert.match(text, /\ndoing: REPL #7: Run the spec tests\n/)
 })
 
+// jgwill/Miadi#1120: a pane that holds a draft plans a session; its state says so in one or two lines.
+const clock = (iso) => iso.slice(11, 16)
+const noAgent = { agent: null, entries: [], error: "no agent session is known for this pane", clock }
+const held = (state, extra = {}) => ({ id: "2d49e82e00", kind: "mctgo", state, version: 3, target_session: "t4-miao-status-stories-2611281033", send_at: null, scheduler: null, window_seconds: null, sent_at: null, ...extra })
+
+test("a drafting pane names the draft's state and version, its readiness and the session it will start", () => {
+  for (const [state, words] of [["typing", "being written"], ["parked", "parked"], ["restored", "restored"]]) {
+    const f = sessionFrame({ ...noAgent, drafts: [held(state)] })
+    assert.equal(f.content, "draft")
+    assert.equal(f.state, "draft")
+    assert.equal(f.headline, "Plans session t4-miao-status-stories-2611281033")
+    assert.equal(f.detail, `draft ${words} · v3 · not flagged ready`)
+    assert.notEqual(f.headline, "No agent known yet")
+    assert.equal(f.doing, null); assert.equal(f.waitsOn, null); assert.equal(f.question, null)
+  }
+  const ready = sessionFrame({ ...noAgent, drafts: [held("ready", { send_at: "2026-11-28T23:30:00Z", window_seconds: 3600 })] })
+  assert.equal(ready.detail, "draft ready · v3 · sends at 23:30 · within 1 h")
+  assert.equal(sessionFrame({ ...noAgent, drafts: [held("ready", { scheduler: "judged" })] }).detail, "draft ready · v3 · sends when judged")
+})
+
+test("a sent draft names the session it is starting, then the session it became, with the way there", () => {
+  const sent = sessionFrame({ ...noAgent, drafts: [held("launching", { sent_at: "2026-11-28T21:58:53Z", target_session: "t1-docs-smcraft-2611280829" })] })
+  assert.equal(sent.state, "draft-sent")
+  assert.equal(sent.headline, "Draft sent: session t1-docs-smcraft-2611280829 starting")
+  assert.equal(sent.detail, "waits for an agent to run in it · sent 21:58")
+  assert.equal(sent.opens, "t1-docs-smcraft-2611280829")
+  const became = sessionFrame({ ...noAgent, drafts: [{ id: "2d49e82e00", kind: "mctgo", state: "started", became: "t1-docs-smcraft-2611280829" }] })
+  assert.equal(became.state, "draft-became")
+  assert.equal(became.headline, "Draft became session t1-docs-smcraft-2611280829")
+  assert.equal(became.opens, "t1-docs-smcraft-2611280829")
+  assert.equal(became.draftId, "2d49e82e00", "the inspector draws no second became row for the draft the frame states")
+  assert.equal(became.detail, null)
+})
+
+test("a draft given back parked while the session it named is open is a mismatch, not a parked draft", () => {
+  const drafts = [held("parked", { sent_at: "2026-11-28T21:58:53Z" })]
+  const open = sessionFrame({ ...noAgent, drafts, liveSessions: new Set(["t4-miao-status-stories-2611281033"]) })
+  assert.equal(open.state, "draft-unstarted")
+  assert.equal(open.headline, "Sent, but no agent was found in t4-miao-status-stories-2611281033")
+  assert.equal(open.opens, "t4-miao-status-stories-2611281033")
+  assert.equal(sessionFrame({ ...noAgent, drafts, liveSessions: new Set() }).state, "draft", "its session is not open: a parked draft")
+})
+
+test("a pane running an agent keeps the session frame; a pane with nothing keeps no-agent", () => {
+  assert.equal(sessionFrame({ agent: running("idle"), entries: [agent("Done.")], drafts: [held("typing")] }).content, "session")
+  const bare = sessionFrame({ ...noAgent, drafts: [] })
+  assert.equal(bare.content, "session")
+  assert.equal(bare.state, "no-agent")
+})
+
+test("the text door names what the pane holds and the session its draft starts or became", () => {
+  const data = { pane_id: "%263", total: 0, error: "no agent session is known for this pane", agent: null, entries: [] }
+  const planning = dialogueText(data, { drafts: [held("parked")], clock })
+  assert.match(planning, /^pane: %263\nsession: \?\nstate: Plans session t4-miao-status-stories-2611281033\nholds: a draft, a session being planned\ndraft: draft parked · v3 · not flagged ready\n/)
+  assert.ok(!planning.includes("No agent known yet"))
+  const became = dialogueText(data, { drafts: [{ id: "2d49e82e00", state: "started", became: "t1-docs-smcraft-2611280829" }], clock })
+  assert.match(became, /\nstate: Draft became session t1-docs-smcraft-2611280829\nholds: a draft, a session being planned\nopens: t1-docs-smcraft-2611280829\n/)
+  const bare = dialogueText(data)
+  assert.match(bare, /\nstate: No agent known yet\nwhy: a shell, or an agent still starting\n/)
+  assert.ok(!bare.includes("holds:"))
+})

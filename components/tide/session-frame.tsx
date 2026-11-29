@@ -10,8 +10,9 @@
 
 import {
   CircleCheck, CircleDashed, CirclePause, CircleX, ListChecks, LoaderCircle,
-  MessageCircleQuestion, ShieldQuestion, Terminal, type LucideIcon,
+  MessageCircleQuestion, NotebookPen, ShieldQuestion, SquareTerminal, Terminal, TriangleAlert, type LucideIcon,
 } from "lucide-react"
+import { useState } from "react"
 import { agentStateWord, type FrameAgent, type FrameState, type SessionFrame } from "@/lib/tide-session-frame"
 import { plainLine } from "@/lib/tide-dialogue-nav"
 
@@ -23,6 +24,11 @@ const FAINT = "#959595"
 const FAILED = "#ff7b72"
 
 const GLYPH: Record<FrameState, { icon: LucideIcon; color: string; spin?: boolean }> = {
+  // A pane that holds a draft plans a session (jgwill/Miadi#1120): the same glyphs as the Drafts tab's states.
+  draft: { icon: NotebookPen, color: DIM },
+  "draft-sent": { icon: LoaderCircle, color: DIM, spin: true },
+  "draft-became": { icon: CircleCheck, color: DIM },
+  "draft-unstarted": { icon: TriangleAlert, color: FAILED },
   working: { icon: LoaderCircle, color: LIVE, spin: true },
   asks: { icon: MessageCircleQuestion, color: GOLD },
   approval: { icon: ListChecks, color: GOLD },
@@ -43,6 +49,13 @@ export const SESSION_FRAME_CSS = `
 .tide-frame__line { margin-top: 3px; display: flex; gap: 6px; min-width: 0; }
 .tide-frame__key { flex: 0 0 auto; color: ${FAINT}; font-family: monospace; font-size: 11px; padding-top: 1px; }
 .tide-frame__val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; font-size: 11px; color: ${DIM}; }
+/* A drafting pane's line: the draft's state and readiness, no key word before it (jgwill/Miadi#1120). */
+.tide-frame__draft { margin-top: 3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; font-size: 11px; color: ${DIM}; }
+/* The session a draft became, or is starting: the whole head is the way there. */
+.tide-frame__open { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; min-height: 34px; margin: -4px 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tide-frame__open:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 2px; border-radius: 6px; }
+.tide-frame__go { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-left: auto; color: ${GOLD}; }
+.tide-frame__missing { margin-top: 3px; font-size: 11px; color: ${FAILED}; }
 /* The agent's question: its own shape, never the person's message rule (critic U2). */
 .tide-frame__question { margin-top: 5px; padding: 5px 9px; display: flex; gap: 7px; align-items: flex-start; border: 1px solid #404040; border-radius: 8px; background: #1c1c1c; color: ${TEXT}; }
 .tide-frame__question-text { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
@@ -65,7 +78,54 @@ export function sinceWords(ms: number | null, now: number): string | null {
   return `${Math.floor(mins / 60)} h ${mins % 60} min`
 }
 
-export function SessionFrameStrip({ frame, now, retrying }: { frame: SessionFrame; now: number; retrying?: string | null }) {
+/**
+ * A pane that holds a draft (jgwill/Miadi#1120): one headline and one line at most, naming the
+ * draft's state, its readiness and the session it starts. Once sent, the headline names that
+ * session and is the way to open it.
+ */
+function DraftFrameStrip({ frame, onOpenSession }: { frame: SessionFrame; onOpenSession?: (session: string) => boolean }) {
+  const [missing, setMissing] = useState(false)
+  const glyph = GLYPH[frame.state]
+  const Icon = glyph.icon
+  const head = (
+    <>
+      <Icon size={15} strokeWidth={1.9} aria-hidden color={glyph.color} className={glyph.spin ? "tide-frame__spin" : undefined} style={{ flex: "0 0 auto" }} />
+      <span className="tide-frame__state" style={frame.state === "draft-unstarted" ? { color: FAILED } : undefined} title={frame.headline}>{frame.headline}</span>
+    </>
+  )
+  const opens = frame.opens && onOpenSession ? frame.opens : null
+  return (
+    <div className="tide-frame" role="region" aria-label="Session state" data-tide-frame={frame.state} data-tide-content={frame.content}>
+      {opens ? (
+        <button
+          type="button"
+          className="miadi-press tide-frame__open"
+          title={`${frame.headline}: open session ${opens}`}
+          aria-label={`${frame.headline}: open session ${opens}`}
+          onClick={() => setMissing(!onOpenSession!(opens))}
+        >
+          {head}
+          <span className="tide-frame__go"><SquareTerminal size={17} strokeWidth={1.9} aria-hidden /></span>
+        </button>
+      ) : (
+        <div className="tide-frame__head">{head}</div>
+      )}
+      {frame.detail && <div className="tide-frame__draft" title={frame.detail}>{frame.detail}</div>}
+      {missing && opens && (
+        <div className="tide-frame__missing" role="alert">{opens} is not in the pane list read so far. The list is being read again; the session may also have closed.</div>
+      )}
+    </div>
+  )
+}
+
+export function SessionFrameStrip({ frame, now, retrying, onOpenSession }: {
+  frame: SessionFrame
+  now: number
+  retrying?: string | null
+  /** Opens a tmux session's pane in the cockpit; false when the pane list read so far does not hold it. */
+  onOpenSession?: (session: string) => boolean
+}) {
+  if (frame.content === "draft") return <DraftFrameStrip frame={frame} onOpenSession={onOpenSession} />
   const glyph = GLYPH[frame.state]
   const Icon = glyph.icon
   const since = sinceWords(frame.since, now)

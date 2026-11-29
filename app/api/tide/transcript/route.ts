@@ -1,7 +1,31 @@
 import { requireApiAccess } from "@/lib/api-access"
 import { NextRequest, NextResponse } from "next/server"
-import { transcript } from "@miadi/tide"
+import { listDrafts, peek, transcript } from "@miadi/tide"
 import { dialogueText } from "@/lib/tide-transcript-text"
+import { draftsBySession, draftsSentFromSession, projectDrafts, type HostedDraft } from "@/lib/tide-drafts"
+import { draftReach } from "@/lib/tide-drafts-access"
+
+/**
+ * The drafts the pane's session holds, and the ones written there that became a session, as the
+ * cockpit's inspector has them (jgwill/Miadi#1120): for the text door of a pane with no agent, so
+ * an agent reading it learns the session the pane plans. Only the drafts' author sees which
+ * session holds a draft, as on /tide; anyone else, or a runtime that cannot answer, gets none.
+ */
+async function paneDrafts(req: NextRequest, pane: string): Promise<HostedDraft[]> {
+  try {
+    if ((await draftReach(req)) !== "author") return []
+    const [seen, raws] = await Promise.all([peek(pane, 1), listDrafts({ all: true })])
+    const session = (seen as { resolved?: { session_name?: string } }).resolved?.session_name
+    if (!session) return []
+    const listing = projectDrafts(raws, { reach: "author" })
+    return [
+      ...(draftsBySession(listing.drafts)[session] ?? []),
+      ...(draftsSentFromSession([...listing.became, ...listing.earlier])[session] ?? []),
+    ]
+  } catch {
+    return []
+  }
+}
 
 /**
  * The whole dialogue of the agent in a tmux pane, read from its transcript
@@ -32,7 +56,8 @@ export async function GET(req: NextRequest) {
     const data = await transcript(pane.startsWith("%") ? pane.slice(1) : pane, limit, { verbatim })
     const status = data.error ? 404 : 200
     if (asText) {
-      return new NextResponse(dialogueText(data, { verbatim }), {
+      const drafts = data.agent ? [] : await paneDrafts(req, pane.startsWith("%") ? pane.slice(1) : pane)
+      return new NextResponse(dialogueText(data, { verbatim, drafts }), {
         status,
         headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
       })

@@ -1861,6 +1861,7 @@ export default function TideLivePage() {
               draftHosts={sessionDrafts}
               onOpenDraft={openDraft}
               onOpenSession={openDraftPane}
+              liveSessions={listedSessions}
             />
           </DragSheet>
         )}

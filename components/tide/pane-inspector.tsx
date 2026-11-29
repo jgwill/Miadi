@@ -564,6 +564,8 @@ export interface PaneInspectorProps {
   onOpenDraft?: (id: string) => void
   /** Opens a tmux session's pane in the cockpit; false when the pane list read so far does not hold it. */
   onOpenSession?: (session: string) => boolean
+  /** The tmux sessions the pane list holds: a sent draft's session that is open (jgwill/Miadi#1120). */
+  liveSessions?: ReadonlySet<string>
 }
 
 /**
@@ -592,7 +594,7 @@ function BecameRow({ draft, onOpen }: { draft: HostedDraft; onOpen: (session: st
   )
 }
 
-export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft, onOpenSession }: PaneInspectorProps) {
+export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft, onOpenSession, liveSessions }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -1198,6 +1200,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         entries: dialogue?.entries ?? [],
         error: dialogue ? null : dialogueError,
         screenBusy: screenText ? isAgentBusy(screenText) : false,
+        // What the pane holds when no agent runs in it: a draft planning a session (jgwill/Miadi#1120).
+        drafts: session ? draftHosts?.[session] ?? null : null,
+        liveSessions,
       })
   // The count shows near the cap, and the cap is the steer route's (lib/tide-steer-message.ts).
   const cap = steerMax(isHerdr ? "herdr" : "tmux")
@@ -1544,12 +1549,13 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         <SessionFrameStrip
           frame={frame}
           now={frameNow}
-          retrying={waitingSince !== null ? `no dialogue yet · asking again every ${DIALOGUE_RETRY_MS / 1000} s` : null}
+          retrying={waitingSince !== null && frame.content === "session" ? `no dialogue yet · asking again every ${DIALOGUE_RETRY_MS / 1000} s` : null}
+          onOpenSession={onOpenSession}
         />
       )}
       {/* A draft written at this pane's prompt was sent and became another session: the way there
           (jgwill/Miadi#1082). On 2026-11-24 the pane only showed mct's "Attach: tmux attach -t …". */}
-      {!annotating && target.kind === "tmux" && session && onOpenSession && (draftHosts?.[session] ?? []).filter(d => d.became).map(d => (
+      {!annotating && target.kind === "tmux" && session && onOpenSession && (draftHosts?.[session] ?? []).filter(d => d.became && d.id !== frame?.draftId).map(d => (
         <BecameRow key={d.id} draft={d} onOpen={onOpenSession} />
       ))}
       {/* Nothing to send with while nobody is signed in, unless words are already typed: they stay

@@ -6,6 +6,11 @@
  * React-free and fetch-free like lib/tide-pane-identity.ts, so the rules are
  * asserted directly (tests/tide-session-frame.test.mjs). The inspector draws the
  * frame above the conversation and the text door (`format=text`) prints it first.
+ *
+ * A pane holds content of more than one type (jgwill/Miadi#1120): an active session, an agent
+ * running in it, or a draft, a session being planned at its shell prompt. The frame names which
+ * (`content`), so a pane that holds a draft says what the draft is and what it leads to instead
+ * of "No agent known yet". Further types add a value to FrameContent and a branch here.
  */
 
 /** The agent `tide` resolved for a pane (runtime `pane_agents`). Every field is optional on the wire. */
@@ -45,6 +50,10 @@ export interface FrameEntry {
 }
 
 export type FrameState =
+  | "draft"
+  | "draft-sent"
+  | "draft-became"
+  | "draft-unstarted"
   | "working"
   | "asks"
   | "approval"
@@ -56,8 +65,31 @@ export type FrameState =
   | "lost"
   | "no-agent"
 
+/** What the pane holds: an agent's session, or a draft that plans one (jgwill/Miadi#1120). */
+export type FrameContent = "session" | "draft"
+
+/** A draft a pane holds, as the cockpit has it (lib/tide-drafts.ts HostedDraft). */
+export interface FrameDraft {
+  id: string
+  state: string
+  kind?: string
+  /** The session the draft became, once `tide.draft.started` landed. */
+  became?: string
+  version?: number
+  target_session?: string | null
+  send_at?: string | null
+  scheduler?: string | null
+  window_seconds?: number | null
+  sent_at?: string | null
+}
+
 export interface SessionFrame {
+  content: FrameContent
   state: FrameState
+  /** The draft the frame states, when the pane holds one. */
+  draftId?: string | null
+  /** The session the frame leads to: the one a draft became, or the one it was sent to. */
+  opens?: string | null
   /** One line, the state in words. */
   headline: string
   /** Why, when the headline alone would leave it open: the runtime's reason for no agent. */
@@ -138,6 +170,84 @@ export function runningScript(entries: FrameEntry[]): { tool: FrameTool; at: str
   return null
 }
 
+const DRAFT_WORDS: Record<string, string> = {
+  typing: "being written",
+  parked: "parked",
+  restored: "restored",
+  restoring: "being restored",
+  ready: "ready",
+}
+
+/** "1 h 30 min" for a ready draft's window (lib/tide-drafts.ts windowWords, kept import-free here). */
+function windowSpan(seconds: number | null | undefined): string {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) return ""
+  const h = Math.floor(seconds / 3600)
+  const m = Math.round((seconds % 3600) / 60)
+  return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(" ") || `${Math.round(seconds)} s`
+}
+
+/** The moment a ready draft sends, in the reader's clock: "19:30". */
+function clockOf(iso: string): string {
+  const at = new Date(iso)
+  return Number.isFinite(at.getTime()) ? at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : iso
+}
+
+/**
+ * The frame of a pane that holds a draft and runs no agent (jgwill/Miadi#1120): one headline and
+ * one line, never the three-line absent-agent block. A sent draft comes first (its session is
+ * starting), then the draft being written, then the session a draft became. A draft given back
+ * parked by `tide.draft.unstarted` while the session it named is open is a mismatch to resolve.
+ */
+export function draftFrame(
+  drafts: readonly FrameDraft[],
+  opts: { liveSessions?: ReadonlySet<string> | null; clock?: (iso: string) => string } = {},
+): Omit<SessionFrame, "lastHuman" | "since" | "doing" | "waitsOn" | "question"> | null {
+  const clock = opts.clock ?? clockOf
+  const sent = drafts.find((d) => d.state === "launching")
+  if (sent) {
+    const to = sent.target_session ?? null
+    return {
+      content: "draft", state: "draft-sent", draftId: sent.id, opens: to,
+      headline: to ? `Draft sent: session ${to} starting` : "Draft sent: its session is starting",
+      detail: `waits for an agent to run in it${sent.sent_at ? ` · sent ${clock(sent.sent_at)}` : ""}`,
+    }
+  }
+  const unstarted = drafts.find((d) => !d.became && d.state === "parked" && d.sent_at && d.target_session && opts.liveSessions?.has(d.target_session))
+  if (unstarted) {
+    return {
+      content: "draft", state: "draft-unstarted", draftId: unstarted.id, opens: unstarted.target_session ?? null,
+      headline: `Sent, but no agent was found in ${unstarted.target_session}`,
+      detail: "the draft is parked again while its session is open · open the session to see what started",
+    }
+  }
+  const held = drafts.find((d) => !d.became && d.state in DRAFT_WORDS)
+  if (held) {
+    const to = held.target_session ?? null
+    const version = typeof held.version === "number" && held.version > 0 ? ` · v${held.version}` : ""
+    const ready = held.state !== "ready"
+      ? "not flagged ready"
+      : held.scheduler === "judged"
+        ? "sends when judged"
+        : held.send_at
+          ? `sends at ${clock(held.send_at)}${windowSpan(held.window_seconds) ? ` · within ${windowSpan(held.window_seconds)}` : ""}`
+          : "flagged ready"
+    return {
+      content: "draft", state: "draft", draftId: held.id, opens: null,
+      headline: to ? `Plans session ${to}` : "Plans a session",
+      detail: `draft ${DRAFT_WORDS[held.state]}${version} · ${ready}`,
+    }
+  }
+  const became = drafts.find((d) => d.became)
+  if (became) {
+    return {
+      content: "draft", state: "draft-became", draftId: became.id, opens: became.became ?? null,
+      headline: `Draft became session ${became.became}`,
+      detail: null,
+    }
+  }
+  return null
+}
+
 /**
  * The frame of one session. `error` is the runtime's reason when it found no
  * dialogue ("no agent session is known for this pane"); `screenBusy` is the
@@ -149,10 +259,16 @@ export function sessionFrame(input: {
   entries: FrameEntry[]
   error?: string | null
   screenBusy?: boolean
+  /** The drafts the pane's session holds, and the ones written there that became a session (jgwill/Miadi#1120). */
+  drafts?: readonly FrameDraft[] | null
+  /** The tmux sessions the cockpit lists: a sent draft's session that is open. */
+  liveSessions?: ReadonlySet<string> | null
+  clock?: (iso: string) => string
 }): SessionFrame {
   const { agent, entries } = input
   const human = lastOf(entries, (e) => e.role === "human" && e.kind !== "command")
   const base = {
+    content: "session" as FrameContent,
     detail: null,
     doing: null,
     waitsOn: null,
@@ -161,6 +277,11 @@ export function sessionFrame(input: {
     since: epochMs(agent?.updated_at),
   }
 
+  // No agent runs in the pane: what it holds may be a draft, a session being planned.
+  if (!agent || agent.state === "exited") {
+    const planned = input.drafts?.length ? draftFrame(input.drafts, { liveSessions: input.liveSessions, clock: input.clock }) : null
+    if (planned) return { ...base, ...planned, since: null }
+  }
   if (!agent) {
     // Short, so a phone shows all of it (critic U9); the reason is its own line.
     return {
