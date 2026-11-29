@@ -38,6 +38,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./miadi-paths.sh
 source "${SCRIPT_DIR}/miadi-paths.sh"
+# shellcheck source=./miadi-build-guard.sh
+source "${SCRIPT_DIR}/miadi-build-guard.sh"
 
 USER_NAME="${MIADI_USER:-mia}"
 PROJECT_DIR="${MIADI_PROJECT_DIR:-/a/src/Miadi-18}"
@@ -78,6 +80,18 @@ echo "════════════════════════�
 echo "  Miadi refresh — mode: ${MODE}   prefix: ${MIADI_ETC}"
 echo "═══════════════════════════════════════════════════════════"
 
+# Whether this run builds is decided before anything moves, so a host that cannot give the build its
+# memory refuses here, saying why (miadi-build-guard.sh, eury 2026-11-29).
+BUILD=false
+if [[ -n "$FORCE_BUILD" ]]; then
+    BUILD="$FORCE_BUILD"
+elif [[ "$MODE" == "prod" ]]; then
+    BUILD=true
+fi
+if [[ "$BUILD" == true ]]; then
+    miadi_build_preflight || exit 1
+fi
+
 cd "$PROJECT_DIR"
 
 # 1. Bring first-party packages to their latest published versions.
@@ -101,12 +115,6 @@ pnpm install
 # every page but / answer "Internal Server Error" (client reference manifest
 # missing) for the whole build, about 13 minutes (2026-10-06).
 STAGE_DIR=".next-build"
-BUILD=false
-if [[ -n "$FORCE_BUILD" ]]; then
-    BUILD="$FORCE_BUILD"
-elif [[ "$MODE" == "prod" ]]; then
-    BUILD=true
-fi
 
 if [[ "$BUILD" == true ]]; then
     # `next build` reads the build cache; the running server does not. Carry it
@@ -116,7 +124,8 @@ if [[ "$BUILD" == true ]]; then
         mv .next/cache "$STAGE_DIR/cache"
     fi
     echo "→ Building into ${STAGE_DIR} (server still serving from .next)..."
-    if ! MIADI_NEXT_DIST_DIR="$STAGE_DIR" pnpm build; then
+    # In a capped scope at oom_score_adj 1000: past its cap the build ends, never another person's program.
+    if ! miadi_build_guarded env MIADI_NEXT_DIST_DIR="$STAGE_DIR" pnpm build; then
         echo "✗ Build failed — mode flag and running server left untouched." >&2
         exit 1
     fi
