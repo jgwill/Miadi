@@ -14,6 +14,7 @@ import { MissionBadge, type SessionMissions } from "./mission-badge"
 import { CopyChip } from "./copy-chip"
 import type { InspectorView } from "@/lib/tide-view-url"
 import { useTideIdentity } from "./use-tide-identity"
+import { composerKey, switchComposer, type ComposerTexts } from "@/lib/tide-composer-text"
 import { isAgentBusy, isSessionBusy, scriptRuns, startFollow, nextFollow, isFollowing, FOLLOW_POLL_MS, FOLLOW_TIMEOUT_MS, type FollowState } from "@/lib/tide-agent-activity"
 import { sessionFrame, type FrameAgent } from "@/lib/tide-session-frame"
 import { steerMax } from "@/lib/tide-steer-message"
@@ -754,6 +755,12 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   }, [])
 
   const [message, setMessage] = useState("")
+  // Each pane keeps its own unsent text: opening another pane never carries words typed for
+  // one session into another's message box (jgwill/Miadi#1123).
+  const composerTexts = useRef<ComposerTexts>(new Map())
+  const messageNow = useRef(message)
+  messageNow.current = message
+  const composerPane = useRef<string | null>(null)
   const steerInputRef = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(steerInputRef, message, 25)
   // Enter is a permission (tide_submit): a person who does not hold it sees no
@@ -1047,6 +1054,9 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // Auto-load scrollback + resolved target metadata when the selected pane changes,
   // so the copy-session actions are immediately usable without a manual peek.
   useEffect(() => {
+    const key = composerKey(isHerdr ? "herdr" : "tmux", paneParam)
+    setMessage(switchComposer(composerTexts.current, composerPane.current, key, messageNow.current))
+    composerPane.current = key
     setPeek(null)
     setAnnotating(false)
     setPart(null)
