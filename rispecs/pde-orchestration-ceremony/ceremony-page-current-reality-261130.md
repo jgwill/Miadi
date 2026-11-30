@@ -46,7 +46,7 @@ The session inventory (`/home/mia/workspace/.mino/session-inventory/SCHEMA.md`, 
 ## What would close it (proposed, tracked in jgwill/Miadi#1149)
 
 1. **A decomposition names its ceremonies and sessions.**
-   - `ceremonies[]`: each with its address, its relation, and a description written by a person or a session, not computed. This is Guillaume's correction in the dance of 2026-11-29 (jgwill/Miadi#1132).
+   - `ceremonies[]`: each with its address, its relation, and "the description of a relation a session has with a ceremony", in Guillaume's words in the dance of 2026-11-29 (19:13). He adds: "I'm not expecting the factory will do it automatically, but will need to be capable of wiring up a ceremony and its sessions". Who writes the description stays open and is recorded. An earlier version of this page said "written by a person or a session, not computed", which was Iggy's wording in jgwill/Miadi#1132, not his (verification-2611300936 in the chronicle's Decomposition Day folder).
    - `asked_by`: the session that asked.
    - `acted_on_by[]`: the sessions and missions that act on it.
 
