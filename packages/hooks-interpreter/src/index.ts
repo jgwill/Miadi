@@ -246,3 +246,5 @@ export {
   type DigestPush,
   type SessionDigest
 } from "./digest";
+
+export { activityOf, lastReplyAt, renderActivity, transcriptOf, type SessionActivity } from "./activity";

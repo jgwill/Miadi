@@ -88,9 +88,9 @@ test("a short name and a full name are one host; another name is another host", 
   assert.equal(tmuxHostMatches("", ""), false)
 })
 
-test("the cockpit route carries the session alone, the door carries the address", () => {
+test("the cockpit route opens the session full screen, the door carries the address", () => {
   const parsed = parseTmuxUri(CITED)
-  assert.equal(tmuxCockpitRoute(parsed), `/tide?mux=tmux&session=${SESSION}`)
+  assert.equal(tmuxCockpitRoute(parsed), `/tide?mux=tmux&session=${SESSION}&full=1`)
   assert.equal(tmuxOpenRoute(parsed), `/api/chronicle/open?uri=${encodeURIComponent(`miadi-tmux:mia@gaia:${SESSION}`)}`)
 })
 

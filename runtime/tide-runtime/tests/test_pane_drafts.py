@@ -1135,6 +1135,38 @@ def test_words_added_before_enter_count_only_on_the_last_command_naming_the_same
     assert ran_on_screen(f"{P}ls\n{P}\n", "ls", PROMPT)
 
 
+def test_an_enter_on_the_empty_prompt_after_the_send_does_not_hide_the_line_that_ran() -> None:
+    """draft:3e1cea6e0e3c (2026-11-28, jgwill/Miadi#1126): words added after the last observation,
+    the line ran, then Enter on the empty prompt before tide looked again. The empty line is not
+    a command: the most recent command is still the draft's line."""
+    typed = 'mctgo T4 t4-miao-status-stories-2611281033 "a long brief'
+    ran = f'{P}{typed}.; keep it simple "\nt4-miao-status-stories-2611281033 is on T4\n{P}\n{P}\n'
+    assert line_that_ran(ran, typed, PROMPT) == typed + '.; keep it simple "'
+    # Several empty Enters change nothing either.
+    assert line_that_ran(ran.replace(f"{P}\n", f"{P}\n{P}   \n", 1), typed, PROMPT) == typed + '.; keep it simple "'
+    # A command that ran after it is the most recent one: the draft's line is not credited.
+    assert line_that_ran(f'{P}{typed}.; keep it simple "\nok\n{P}ls\n{P}\n', typed, PROMPT) is None
+    # An interrupted line stays interrupted behind an empty Enter.
+    assert line_that_ran(f"{P}{typed} more^C\n{P}\n{P}\n", typed, PROMPT) is None
+
+
+def test_a_draft_sent_then_followed_by_an_empty_enter_is_sent_and_launching(tmp_path) -> None:
+    """The same case through ``observe``: ``tide.draft.sent``, the draft ``launching`` toward its
+    session, never ``cleared`` (jgwill/Miadi#1126)."""
+    store = DraftStore(tmp_path)
+    typed = 'mctgo T4 t4-miao-status-stories-2611281033 "a long brief'
+    pane = {"%1": _view(session="mctgo-2611281033")}
+    _observe(store, {"%1": f"{P}{typed}\n"}, pane, now=1.0)
+    ran = f'{P}{typed}.; keep it simple "\nt4-miao-status-stories-2611281033 is on T4\n{P}\n{P}\n'
+    events = _observe(store, {"%1": ran}, pane, now=2.0, agent_for=lambda view: None)
+    assert [e["event_type"] for e in events] == ["tide.draft.versioned", "tide.draft.sent"]
+    assert events[0]["payload"]["text"] == typed + '.; keep it simple "'
+    (draft,) = store.read()
+    view = public(draft)
+    assert (view["state"], view["target_session"]) == ("launching", "t4-miao-status-stories-2611281033")
+    assert view["sent_at"]
+
+
 def test_a_send_or_a_start_wakes_the_context_and_tmux_hooks_name_the_session_events(monkeypatch) -> None:
     from tide_runtime.pane_drafts import CONTEXT_EVENTS, SESSION_HOOKS, install_wake_hooks, wakes_context
     assert wakes_context([{"event_type": "tide.draft.parked"}, {"event_type": "tide.draft.started"}])
