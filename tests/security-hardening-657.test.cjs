@@ -38,6 +38,58 @@ function req(method = 'GET', body) {
 }
 const refusal = { requireApiAccess: async () => Response.json({error: 'Unauthorized'}, {status: 401}) };
 const noEffects = new Proxy({}, {get() { throw new Error('Denied request reached a backend'); }});
+const sessionPolicy = load('lib/identity-session-request.ts');
+function sessionRoute(name, identity) {
+  return load(`app/api/identity/${name}/route.ts`, {
+    '@/lib/identity-session-request': sessionPolicy,
+    '@/lib/identity': identity,
+    '@medicine-wheel/community-identity': noEffects,
+    '@/lib/account-proposals': noEffects,
+    '@/lib/invitation-seats': noEffects,
+    '@/lib/wheel': noEffects,
+  });
+}
+
+for (const [name, method] of [['login', 'POST'], ['register', 'POST'], ['login', 'DELETE']]) {
+  test(`${method} identity/${name} checks the session request before processing it`, async () => {
+    const handler = sessionRoute(name, noEffects)[method];
+    const cases = ['same-site', 'cross-site'].map(site => [
+      { 'sec-fetch-site': site, 'content-type': 'application/json' }, 403,
+    ]);
+    if (method === 'POST') {
+      cases.push([{}, 415], [{ 'content-type': 'text/plain' }, 415]);
+    }
+    for (const [headers, status] of cases) {
+      const request = new Request('https://fixture.invalid/', { method, headers });
+      request.json = () => { throw new Error('Denied body was parsed'); };
+      const response = await handler(request);
+      assert.equal(response.status, status);
+      assert.equal(response.headers.has('set-cookie'), false);
+    }
+  });
+}
+
+test('session routes preserve portal JSON, JSON API clients and bodyless sign-out', async () => {
+  const identity = {
+    identityOf: async () => ({ person: { id: 'fixture-person' } }),
+    audit: async () => {},
+    withIdentityCookie: res => res,
+    withoutIdentityCookie: res => res,
+    communityConfig: () => ({ get: async () => ({ registration: 'closed' }) }),
+  };
+  const login = sessionRoute('login', identity);
+  for (const extra of [{ 'sec-fetch-site': 'same-origin' }, {}]) {
+    const request = new Request('https://fixture.invalid/', {
+      method: 'POST', headers: { 'content-type': 'Application/JSON; charset=utf-8', ...extra },
+      body: JSON.stringify({ token: 'fixture-token' }),
+    });
+    assert.equal((await login.POST(request)).status, 200);
+  }
+  const registered = await sessionRoute('register', identity).POST(req('POST', { name: 'Fixture' }));
+  assert.equal((await registered.json()).error, 'Registration is closed');
+  assert.equal((await login.DELETE(req('DELETE'))).status, 200);
+});
+
 class RedisStub { static fromEnv() { return noEffects; } }
 const common = {
   zod: require('zod'),

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sessionRequestDenied } from "@/lib/identity-session-request";
 import { personFromNode, personNode, publicCredential } from "@medicine-wheel/community-identity";
 import { localAccountHelper, personByLocalAccount, proposalByActivationCode, thisHost } from "@/lib/account-proposals";
 import { audit, communityConfig, credentials, invitations, personByEmail, personByGithubHandle, withIdentityCookie, wheelFailure } from "@/lib/identity";
@@ -15,6 +16,8 @@ export const runtime = "nodejs";
  * first token (shown once) and is signed in.
  */
 export async function POST(request: Request) {
+  const denied = sessionRequestDenied(request);
+  if (denied) return denied;
   let body: { name?: unknown; email?: unknown; code?: unknown } = {};
   try {
     body = (await request.json()) ?? {};
