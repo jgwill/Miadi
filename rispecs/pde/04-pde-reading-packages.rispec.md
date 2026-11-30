@@ -92,7 +92,7 @@ These citations belong in this spec and the package README. Product copy stays p
 
 ### Phase 2, specified here and built later
 
-The service layer moves into `@miadi/pde-core` under a `./fs` subpath: `fs-store.ts` (roots: the repo `.pde/`, every episode `.pde/`, `PDE_ROOTS`), `tree-reader.ts`, `steers.ts`, and a `settlements.ts` reader for `settlements/*.json`. `lib/pde/*` re-exports from it until every importer moves. The list page's `DecompositionCard` moves into `@miadi/pde-ui` and shows `readingCounts`.
+The service layer moves into `@miadi/pde-core` under a `./fs` subpath: `fs-store.ts` (roots: the repo `.pde/`, every episode `.pde/`, `PDE_ROOTS`, and since jgwill/Miadi#1150 the `.pde/` of each git worktree of a configured workspace, which `worktrees.ts` asks git for and which imports node built-ins only so that it moves unchanged), `tree-reader.ts`, `steers.ts`, and a `settlements.ts` reader for `settlements/*.json`. `lib/pde/*` re-exports from it until every importer moves. The list page's `DecompositionCard` moves into `@miadi/pde-ui` and shows `readingCounts`.
 
 ## E — Exportation
 

@@ -15,7 +15,7 @@ Guillaume opened jgwill/Miadi#1081 on 2026-11-22 because decompositions were wri
 | the reading model | `packages/pde-core` (`@miadi/pde-core`) | on npm at 0.1.0 (D2 answered 2026-11-22) |
 | the reading cards | `packages/pde-ui` (`@miadi/pde-ui`) | on npm at 0.1.0 |
 | the page | `app/pde/[uuid]/page.tsx`, stylesheet imported in `app/pde/layout.tsx` | drawn from `PdeReading` |
-| the service layer | `lib/pde/` (fs-store, tree-reader, steers, steer-runner, ceremony-composer, redis-schema) | moves into `@miadi/pde-core/fs` in Phase 2 |
+| the service layer | `lib/pde/` (fs-store, worktrees, tree-reader, steers, steer-runner, ceremony-composer, redis-schema) | moves into `@miadi/pde-core/fs` in Phase 2 |
 | the first decomposer | `/opt/iaip/app/prompt-decomposer` | reference for the reading's shape only |
 | the wheel's decomposer | jgwill/medicine-wheel `src/prompt-decomposition` | heuristic, unused by Miadi; Phase 3 consolidates there |
 | the milestone chain | `.github-hooks/handlers/milestone_*`, `app/api/pde/milestone-chain`, jgwill/Miadi#770 | prototype consumer of miaco |
