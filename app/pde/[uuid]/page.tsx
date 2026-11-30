@@ -89,13 +89,14 @@ export default function PdeDetailPage() {
   const provenance: Array<{ label: string; value: string; title?: string }> = []
   if (decomposedAt) provenance.push({ label: "decomposed", value: new Date(decomposedAt).toLocaleString() })
   if (data.episode) provenance.push({ label: "episode", value: shortEpisode(data.episode), title: data.episode })
-  if (data.worktree) {
-    const branch = data.branch ?? "detached"
-    provenance.push({
-      label: "branch",
-      value: branch.length > 40 ? `${branch.slice(0, 39)}…` : branch,
-      title: `${data.branch ? `branch ${data.branch}` : "detached from any branch"}, made in the git worktree ${data.worktree}`,
-    })
+  // Where it was found: the workspace, and the branch of the linked git worktree when it was made in one.
+  const clip = (s: string) => (s.length > 40 ? `${s.slice(0, 39)}…` : s)
+  if (data.workspace && !data.episode) provenance.push({ label: "workspace", value: clip(data.workspace), title: `workspace ${data.workspace}` })
+  if (data.worktree && data.branch) {
+    provenance.push({ label: "branch", value: clip(data.branch), title: `branch ${data.branch}, made in the git worktree ${data.worktree}` })
+  } else if (data.worktree) {
+    const name = data.worktree.split("/").filter(Boolean).pop() ?? data.worktree
+    provenance.push({ label: "worktree", value: clip(name), title: `made in the git worktree ${data.worktree}, which is on no branch` })
   }
   if (engineModel) provenance.push({ label: "engine", value: engineModel })
   if (sessionId) provenance.push({ label: "session", value: sessionId.slice(0, 8), title: sessionId })

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { GitBranch } from "lucide-react"
+import { FolderGit2, GitBranch } from "lucide-react"
 import type { PdeSummary } from "@/lib/pde-types"
 import { shortEpisode } from "@/lib/pde-view"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
@@ -29,7 +29,7 @@ export function DecompositionCard({ summary }: DecompositionCardProps) {
   const engineModel = [summary.engine, summary.model].filter(Boolean).join("/")
 
   return (
-    <Link href={`/pde/${summary.id}`} className="block group">
+    <Link href={`/pde/${summary.id}`} className="block group min-w-0">
       <Card className="transition-shadow hover:shadow-md group-hover:border-primary/40 h-full">
         <CardHeader className="pb-2">
           <div className="flex items-start justify-between gap-2">
@@ -78,7 +78,7 @@ export function DecompositionCard({ summary }: DecompositionCardProps) {
                   {shortEpisode(summary.episode)}
                 </Badge>
               )}
-              {summary.workspace && (
+              {summary.workspace && !summary.worktree && (
                 <Badge
                   variant="outline"
                   className="text-[10px] font-mono"
@@ -87,15 +87,35 @@ export function DecompositionCard({ summary }: DecompositionCardProps) {
                   {summary.workspace}
                 </Badge>
               )}
-              {summary.worktree && (
-                <Badge
-                  variant="outline"
-                  className="max-w-full gap-1 text-[10px] font-mono"
-                  title={`made in the git worktree ${summary.worktree}${summary.branch ? `, on branch ${summary.branch}` : ", detached from any branch"}`}
-                >
-                  <GitBranch size={11} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />
-                  <span className="truncate">{summary.branch ?? "detached"}</span>
-                </Badge>
+              {summary.workspace && summary.worktree && (
+                // Made in a linked git worktree: the workspace and the branch are one identity and stay on one line.
+                <span className="flex min-w-0 max-w-full gap-1.5">
+                  <Badge
+                    variant="outline"
+                    className="max-w-[60%] min-w-0 shrink-0 text-[10px] font-mono"
+                    title={`workspace: ${summary.workspace}`}
+                  >
+                    <span className="truncate">{summary.workspace}</span>
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className="min-w-0 gap-1 text-[10px] font-mono"
+                    title={
+                      summary.branch
+                        ? `made in the git worktree ${summary.worktree}, on branch ${summary.branch}`
+                        : `made in the git worktree ${summary.worktree}, which is on no branch`
+                    }
+                  >
+                    {summary.branch ? (
+                      <GitBranch size={13} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />
+                    ) : (
+                      <FolderGit2 size={13} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {summary.branch ?? `worktree ${summary.worktree.split("/").filter(Boolean).pop() ?? summary.worktree}`}
+                    </span>
+                  </Badge>
+                </span>
               )}
               {engineModel && (
                 <Badge variant="outline" className="text-[10px] font-mono">
