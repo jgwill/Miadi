@@ -44,3 +44,44 @@ and nation where the source states it. No sacred or ceremonial content is restat
 - avadisabelle/coaia-narrative is where the vocabulary was born; a crosswalk note belongs there when its
   revision starts.
 - QMD: index this packet with the `miadi-md` collection so agents find it before naming a new lens.
+
+## Extension, 2026-11-30
+
+Framing for `universes-domains-and-the-engineer.md`.
+
+### Shared language added
+
+| term | meaning in the extension |
+|---|---|
+| universe | unchanged from D2: what a creator makes. The extension reads Guillaume's words of 2026-11-29 as adding that creations come into being inside it (RM2) |
+| factory domain (DS2) | one of Creative, Ceremonial, Engineering (jgwill/Miadi#815), ids `creative`, `ceremony`, `eng` in `@miadi/llmops` |
+| terminal domain (DS1) | the terminal sense of the table above, the one D3 ruled on |
+| perspective | unchanged from D1: one reading of one event |
+| the engineer | Guillaume's word in the dance. What the engineer does is an open question (OQ1) |
+
+"Factory domain" and "terminal domain" are labels of this packet for telling two senses apart. They are
+not names anyone decided.
+
+### Statement kinds
+
+The extension separates `GW` (Guillaume's words, verbatim, with time and source), `EF` (facts measured on
+2026-11-30), `RM` (readings by the session that wrote it) and `OQ` (questions open for him). A reading is
+never quoted as his.
+
+### Fields and provenance
+
+- No new field and no new research lane. External sources are those the lanes of 2026-09-22 verified.
+- Seventeen local sources were read directly on 2026-11-30 and added to `source-ledger.yaml` under the
+  fields `guillaume-words`, `factory-domains`, `dance-decomposition` and `story-architect`.
+- The dance is cited from its transcription (faster-whisper, base model). The recording is not in the
+  factory and was not heard.
+- miadisabelle/story-architect-foundational-package was read at `39879d0`, read only.
+
+### Crosswalk added
+
+- `foundations/tracing-provider-vocabulary/vocabulary.md` (D5): `domain` for Creative, Ceremonial and
+  Engineering.
+- miadisabelle/story-architect-foundational-package `rispecs/story-format/`: the story document, its telling
+  and the design of its path into the factory.
+- Episode 583 (miadi-chronicle://583) and jgwill/Miadi#1149: the session and ceremony relation the dance
+  goes on to.
