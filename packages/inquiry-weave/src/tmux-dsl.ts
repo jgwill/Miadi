@@ -133,9 +133,14 @@ export function tmuxHostMatches(host: string, thisHost: string): boolean {
   return first(host) !== "" && first(host) === first(thisHost)
 }
 
-/** The session in the cockpit of the host that holds it. */
+/**
+ * The session in the cockpit of the host that holds it, full screen: an address
+ * names one session, so it opens on that session's own page. The cockpit reads
+ * `full` from its URL (Miadi lib/tide-view-url.ts), and leaving full screen
+ * there drops it.
+ */
 export function tmuxCockpitRoute(parts: TmuxAddressParts): string {
-  return `/tide?${new URLSearchParams({ mux: "tmux", session: parts.session }).toString()}`
+  return `/tide?${new URLSearchParams({ mux: "tmux", session: parts.session, full: "1" }).toString()}`
 }
 
 /** Where a chip points: the host's open door, which decides who is sent where. */
