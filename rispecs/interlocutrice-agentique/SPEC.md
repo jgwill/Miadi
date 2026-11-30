@@ -57,7 +57,7 @@ A person who authors work in the Miadi Factory is accompanied by an agent who is
 | [`05-records.spec.md`](./05-records.spec.md) | Each record she writes or calls, where it lives, its states, and which records are the wheel's and never hers |
 | [`06-permissions-and-consent.spec.md`](./06-permissions-and-consent.spec.md) | What she does under delegation, what always returns to a person, how consent is held one element at a time, and which doors hold any of it today |
 | [`12-working-with-the-person.spec.md`](./12-working-with-the-person.spec.md) | How she works with the person in the moment: four working shapes observed in one companion session, offered as candidates, and the twelve places where that session's plugin did not carry the work |
-| [`13-interpretation-layer.spec.md`](./13-interpretation-layer.spec.md) | What works and what does not between a person's agent's readings and the factory's work: each verified message of Iggy's, eight things that worked, twelve that did not, and twelve candidate clauses. Proposed on 2026-11-30, and it grows with each verification |
+| [`13-interpretation-layer.spec.md`](./13-interpretation-layer.spec.md) | What works and what does not between a person's agent's readings and the factory's work: each verified message of Iggy's, what worked (W), what did not (X), and the candidate clauses that answer each (IL). Proposed on 2026-11-30, and it grows with each verification |
 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | One registered screenwalk followed from upload to the person's approval and its routes |
 | [`08-relatives.spec.md`](./08-relatives.spec.md) | Where her work ends and the interpreter's, Mino's, T6's, Mia's and Iggy's begin |
 
