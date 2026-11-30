@@ -89,6 +89,14 @@ export default function PdeDetailPage() {
   const provenance: Array<{ label: string; value: string; title?: string }> = []
   if (decomposedAt) provenance.push({ label: "decomposed", value: new Date(decomposedAt).toLocaleString() })
   if (data.episode) provenance.push({ label: "episode", value: shortEpisode(data.episode), title: data.episode })
+  if (data.worktree) {
+    const branch = data.branch ?? "detached"
+    provenance.push({
+      label: "branch",
+      value: branch.length > 40 ? `${branch.slice(0, 39)}…` : branch,
+      title: `${data.branch ? `branch ${data.branch}` : "detached from any branch"}, made in the git worktree ${data.worktree}`,
+    })
+  }
   if (engineModel) provenance.push({ label: "engine", value: engineModel })
   if (sessionId) provenance.push({ label: "session", value: sessionId.slice(0, 8), title: sessionId })
   if (data.folderPath) provenance.push({ label: "folder", value: (data.folderPath.split("/").slice(-1)[0] ?? data.folderPath).slice(0, 20), title: data.folderPath })

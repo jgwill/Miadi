@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { GitBranch } from "lucide-react"
 import type { PdeSummary } from "@/lib/pde-types"
 import { shortEpisode } from "@/lib/pde-view"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
@@ -84,6 +85,16 @@ export function DecompositionCard({ summary }: DecompositionCardProps) {
                   title={`workspace: ${summary.workspace}`}
                 >
                   {summary.workspace}
+                </Badge>
+              )}
+              {summary.worktree && (
+                <Badge
+                  variant="outline"
+                  className="max-w-full gap-1 text-[10px] font-mono"
+                  title={`made in the git worktree ${summary.worktree}${summary.branch ? `, on branch ${summary.branch}` : ", detached from any branch"}`}
+                >
+                  <GitBranch size={11} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />
+                  <span className="truncate">{summary.branch ?? "detached"}</span>
                 </Badge>
               )}
               {engineModel && (

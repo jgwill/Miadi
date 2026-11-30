@@ -366,6 +366,8 @@ export interface PdeSummary {
   sessionId?: string | null
   childKind?: string | null // meta.child_kind when present
   workspace?: string | null // stc-workspaces id, or "miadi-chronicle" for episode roots
+  branch?: string | null // branch of the linked git worktree it was found in; null in a main checkout, an episode, or a detached worktree
+  worktree?: string | null // path of that linked git worktree; null when it was not found in one
   steerCount?: number // steers/*.md files in the folder
 }
 
@@ -426,6 +428,8 @@ export interface PdeDetailResponse extends Omit<PdeStoredEvent, "validation"> {
   root?: string
   episode?: string | null
   workspace?: string | null
+  branch?: string | null // see PdeSummary.branch
+  worktree?: string | null // see PdeSummary.worktree
   meta?: Record<string, unknown> // raw meta.json, untyped
   artifacts?: PdeArtifactRef[]
   steers?: PdeSteerRef[] // steers/*.md, oldest first
