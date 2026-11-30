@@ -11,6 +11,7 @@ import { renderFleet, scanFleet } from "./fleet";
 import { interpretSession } from "./interpret";
 import { renderMemoryScan, scanMemory } from "./memory";
 import { renderSearch, searchSessions, type SearchMomentKind } from "./search";
+import { activityOf, renderActivity } from "./activity";
 import { buildDigest, renderDigest } from "./digest";
 import { correlatePane, renderPane } from "./pane";
 import { sessionJoins } from "./sessions";
@@ -32,6 +33,9 @@ const USAGE = [
   "  digest <id>...  what an inventory needs, bounded: human prompts, the last",
   "                  main reply, commits checked against origin, pushes, files",
   "                  written, when a person last typed. Several ids in one call.",
+  "  activity <id>... when each session was last active: the last text typed in",
+  "                  and the agent's last reply, from the transcript. A start or",
+  "                  a resume is not activity. --idle-over <days> keeps the idle.",
   "",
   "many sessions:",
   "  fleet           one line per session across the whole capture root",
@@ -108,6 +112,7 @@ type ParsedArgs = {
   /** fleet */
   since?: string;
   limit?: number;
+  idleOver?: number;
   /** search */
   until?: string;
   team?: string;
@@ -197,6 +202,12 @@ export function parseArgs(argv: string[]): ParsedArgs {
         const value = Number(argv[++i]);
         if (!Number.isInteger(value) || value <= 0) parsed.error = "--limit needs a positive integer";
         else parsed.limit = value;
+        break;
+      }
+      case "--idle-over": {
+        const value = Number(argv[++i]);
+        if (!Number.isFinite(value) || value < 0) parsed.error = "--idle-over needs a number of days";
+        else parsed.idleOver = value;
         break;
       }
       case "--until": {
@@ -432,6 +443,21 @@ export async function runCli(argv: string[], streams: CliStreams = {}): Promise<
           )
         );
       }
+      return 0;
+    }
+
+    case "activity": {
+      const found = [];
+      for (const id of args.targets) {
+        const { events } = await readSession(id, args.options);
+        found.push(activityOf(id, events));
+      }
+      const kept = args.idleOver == null ? found : found.filter((a) => a.idle_days != null && a.idle_days >= (args.idleOver as number));
+      if (args.json) {
+        out(JSON.stringify(kept, null, 2));
+        return 0;
+      }
+      for (const a of kept) out(line(renderActivity(a)));
       return 0;
     }
 

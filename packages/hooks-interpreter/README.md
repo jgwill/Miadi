@@ -63,6 +63,9 @@ miadi-hooks-interpret watch    <id|dir>   poll; print ONLY what is new since the
 miadi-hooks-interpret pane     <id|dir>   best-effort tmux correlation, confidence and candidates
 miadi-hooks-interpret fleet               one line per session across the whole capture root
 miadi-hooks-interpret digest   <id>...    bounded: prompts, last reply, commits vs origin, pushes
+miadi-hooks-interpret activity <id>...    when each was last active: last typed text and last reply,
+                                          from the transcript; a start or resume is not activity
+                                          (--idle-over <days> keeps only the idle ones)
 miadi-hooks-interpret join     [<id>...]  session id → live pane, team, episode, inventory record
 miadi-hooks-interpret memory   [<key>]    what Claude memorized: the newest copy of each memory file
 miadi-hooks-interpret search   <words>    which sessions said, wrote, ran or committed it, with the moments
