@@ -227,6 +227,9 @@ importers:
       '@miadi/stateloom-react':
         specifier: ^0.1.11
         version: 0.1.11(react@19.2.8)(supports-color@8.1.1)
+      '@miadi/story-format':
+        specifier: workspace:*
+        version: link:packages/story-format
       '@miadi/tide':
         specifier: workspace:*
         version: link:packages/tide

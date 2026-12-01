@@ -13,6 +13,8 @@
  * Ref: jgwill/Miadi#621, jgwill/Miadi#584, jgwill/Miadi#501.
  */
 
+import { recordStory, projectStory } from "./story-holding.js"
+import { readEpisodeStories, toEpisodeStoryEntry, episodeStoryRelation } from "@miadi/episodic-memory-schema"
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
 import { existsSync } from "node:fs"
 import { join, relative } from "node:path"
@@ -1807,6 +1809,40 @@ export async function listEpisodeNotebooks(
     manifest = null
   }
   return { identity, notebooks: readEpisodeNotebooks(manifest) }
+}
+
+export async function listEpisodeStories(context: EpisodeDoorContext, ref: string) {
+  const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) return { identity, stories: [] }
+  const manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
+  return { identity, stories: readEpisodeStories(manifest) }
+}
+
+export async function attachEpisodeStory(context: EpisodeDoorContext, ref: string,
+  input: { story: unknown; land?: boolean; dryRun?: boolean }) {
+  const entry = toEpisodeStoryEntry(input.story)
+  if (!entry) throw new EpisodeServiceError("invalid_field", "A story needs a store, an id, and for file stories an episode-relative path")
+  entry.relation = episodeStoryRelation(entry)
+  entry.added = nowOf(context).toISOString()
+  const identity = await resolveDoorEpisode(context, ref)
+  const gitRoot = await gitRootOf(context)
+  const dryRun = input.dryRun === true
+  const file = join(identity.dir, "episode.yaml")
+  if (!hasEpisodeManifest(identity.dir)) throw new EpisodeServiceError("manifest_missing", missingManifestRemedy(identity.dir))
+  return withChronicleLock(gitRoot, async () => {
+    if (input.land !== false) await requirePreflight(gitRoot)
+    const record = await recordStory(file, entry, dryRun)
+    const wheel = await projectStory(context.wheelUrl, episodeNodeId(identity.path), record.entry, { dryRun, fetchImpl: context.fetchImpl })
+    const manifest = parse(await readFile(file, "utf8"))
+    const landing = input.land === false ? undefined : await landPaths({
+      gitRoot, paths: [relative(gitRoot, file)], dryRun,
+      subject: "ep" + identity.number + ": hold " + (record.entry.title ?? entry.id),
+      body: commitBody("Record the story this episode is told in.", manifest.references ?? []),
+    })
+    const landed = !landing || ["pushed", "would-push"].includes(landing.push.state)
+    return { ok: landed && wheel.edge.state !== "pending" && !wheel.edge.note, dryRun,
+      episode: { path: identity.name, number: identity.number }, ...record, wheel, landing }
+  })
 }
 
 // ── Prototypes (jgwill/Miadi#769, A2) ───────────────────────────────────────
