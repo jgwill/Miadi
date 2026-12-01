@@ -390,6 +390,31 @@ export {
 export type { EpisodePrototypeEntry, ObservedEpisodePrototype } from "./episode-prototype.js"
 
 /**
+ * A story an episode holds — the `stories:` list in `episode.yaml`, its
+ * `story-document:<store>:<id>` node, and the relation `is-told-in`, the
+ * episode's side of what a story document names in `links.episode`
+ * (jgwill/Miadi#1161). Not the Twine book catalog of `story-library-manifest`.
+ */
+export {
+  STORY_NODE_PREFIX,
+  STORY_NODE_KIND,
+  STORY_ENTRY_KEYS,
+  STORY_STORE_STUDIO,
+  STORY_STORE_FILE,
+  DEFAULT_STORY_RELATION,
+  isStoryId,
+  isStoryStore,
+  storyNodeId,
+  storyOfNodeId,
+  storyRelationOf,
+  storyUrlOf,
+  toEpisodeStoryEntry,
+  readEpisodeStories,
+  episodeStoryRelation,
+} from "./episode-story.js"
+export type { EpisodeStoryEntry } from "./episode-story.js"
+
+/**
  * A decomposition an episode holds: by folder (the episode's own `.pde/`), by
  * the `pdes:` list for one kept in a repository, or by the hand-written
  * `root_pde:` field; addressed as `miadi-pde:<uuid>` (jgwill/Miadi#778).
