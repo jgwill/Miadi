@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ArrowUpRight, BookOpen, Download } from "lucide-react"
+import { ArrowUpRight, BookOpen, ChevronDown, Download } from "lucide-react"
 import type { EpisodeStoryEntry } from "@miadi/episodic-memory-schema"
 import type { StoryDocument } from "@miadi/story-format"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
@@ -30,10 +30,10 @@ function FileStory({ entry, api }: { entry: EpisodeStoryEntry; api: string }) {
   return <article>
     <div className="flex flex-wrap items-center gap-x-2" style={{ color: PALETTE.accent }}>
       <button type="button" className={action} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-        <BookOpen size={16} aria-hidden />{entry.title ?? entry.id}
+        <ChevronDown size={16} aria-hidden className={expanded ? "rotate-180" : ""} />{entry.title ?? entry.id}
       </button>
       <a className={action} href={url + "&download=1"} aria-label={"Download " + (entry.title ?? entry.id) + " as JSON"}>
-        <Download size={16} aria-hidden />JSON
+        <Download size={16} aria-hidden />Download JSON
       </a>
     </div>
     {expanded && <div className="px-2" style={PROSE_VARS}>
@@ -67,8 +67,11 @@ export function EpisodeStories({ episode }: { episode: string }) {
     {stories.map(entry => entry.store === "file"
       ? <FileStory key={entry.store + ":" + entry.id} entry={entry} api={api} />
       : <p key={entry.store + ":" + entry.id}>{entry.url ? <a href={entry.url} className={action}>{entry.title ?? entry.id}<ArrowUpRight size={16} /></a> : entry.title ?? entry.id}</p>)}
-    {stories.some(entry => entry.store === "file") && <a className={action} href={studio} style={{ color: PALETTE.accent }}>
-      <ArrowUpRight size={16} aria-hidden />Import JSON in Story Architect
-    </a>}
+    {stories.some(entry => entry.store === "file") && <div className="mt-2 border-t pt-2" style={{ borderColor: PALETTE.border }}>
+      <a className={action} href={studio} style={{ color: PALETTE.accent }}>
+        <ArrowUpRight size={16} aria-hidden />Open Story Architect
+      </a>
+      <p className="px-2 text-sm" style={{ color: PALETTE.textDim }}>To edit, import the downloaded JSON under Story files.</p>
+    </div>}
   </Card>
 }

@@ -1813,6 +1813,7 @@ export async function listEpisodeNotebooks(
 
 export async function listEpisodeStories(context: EpisodeDoorContext, ref: string) {
   const identity = await resolveDoorEpisode(context, ref)
+  if (!hasEpisodeManifest(identity.dir)) return { identity, stories: [] }
   const manifest = parse(await readFile(join(identity.dir, "episode.yaml"), "utf8"))
   return { identity, stories: readEpisodeStories(manifest) }
 }
