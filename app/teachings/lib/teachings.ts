@@ -138,7 +138,7 @@ export function speakRequest(identity: Identity, request: TeachingRequest, optio
     content: request.question,
     source: `${teachingsHome()}/${TEACHINGS_FOLDER}/${REQUESTS_FILE}#${request.at}`,
     tags: ["teaching-request"],
-    metadata: { about: request.about },
+    metadata: { about: request.about, ...(request.revises ? { revises: request.revises } : {}) },
     why: "asking for a teaching",
   })
 }

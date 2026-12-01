@@ -159,6 +159,18 @@ export function RequestRow({
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, margin: "0 9px" }} />
         </Link>
       )}
+      {r.revises && (r.revising ? (
+        <Link href={teachingHref(r.revising)} className="miadi-press miadi-row" style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 10, color: PALETTE.text, display: "flex", gap: 8, minHeight: 40, padding: "3px 3px 3px 10px", textDecoration: "none" }}>
+          <Repeat2 aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+          <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>asks to revise</span>
+          <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 14, fontWeight: 650, overflowWrap: "anywhere" }}>{r.revising.title}</span>
+          <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, margin: "0 9px" }} />
+        </Link>
+      ) : (
+        <span className="miadi-facts" style={FACTS}>
+          <span>asks to revise {r.revises}, which the section does not hold</span>
+        </span>
+      ))}
       {!r.teaching && r.host && (
         <Link href={episodeHref(r.host)} className="miadi-press miadi-row" style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 10, color: PALETTE.text, display: "flex", gap: 8, minHeight: 40, padding: "3px 3px 3px 10px", textDecoration: "none" }}>
           <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>{r.state === "episode-proposed" ? "proposed episode" : "host episode"}</span>

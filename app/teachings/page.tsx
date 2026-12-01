@@ -6,7 +6,7 @@ import { PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
 import { currentIdentity } from "@/lib/session"
-import { byEpisode, listTeachings, requestStates, termsIndex } from "@/packages/teachings/src/index"
+import { byEpisode, listTeachings, requestStates, teachingRef, termsIndex } from "@/packages/teachings/src/index"
 import { episodeAddress, episodeHref, FACTS, ICON, RequestRow, SectionTitle, TeachingRow, TeachingsShell } from "./components"
 import { episodeTitle, readRequests, teachingsRoot } from "./lib/teachings"
 import { stewardship } from "./lib/stewardship"
@@ -146,7 +146,7 @@ export default async function TeachingsPage({ searchParams }: { searchParams: Pr
             ))}
           </ul>
         )}
-        <RequestBox person={identity.person.name} ask={ask} about={about} />
+        <RequestBox person={identity.person.name} ask={ask} about={about} teachings={teachings.map((t) => ({ ref: teachingRef(t), title: t.title }))} />
       </section>
     </TeachingsShell>
   )

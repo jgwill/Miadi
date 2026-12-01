@@ -98,13 +98,15 @@ type Sent = { heard: boolean; landed: boolean; reason?: string }
  * The box a person asks for a teaching from. `about` is pre-filled on a teaching's page with its episode;
  * `person` keys the unsent words on this device so another person on the same browser does not meet them.
  * `ask` opens the box with a question already written, for the person to read, change and send.
+ * `teachings` are the teachings that exist: choosing one makes the request about revising it (jgwill/Miadi#1152).
  */
-export function RequestBox({ about: aboutDefault, person, ask }: { about?: string; person: string; ask?: string }) {
+export function RequestBox({ about: aboutDefault, person, ask, teachings = [] }: { about?: string; person: string; ask?: string; teachings?: { ref: string; title: string }[] }) {
   const router = useRouter()
   // `?ask=` on /teachings arrives from a `?` in a circle: the box opens with that question (jgwill/Miadi#1061).
   const [open, setOpen] = useState(!!ask)
   const [question, setQuestion] = useState(ask ?? "")
   const [about, setAbout] = useState(aboutDefault ?? "")
+  const [revises, setRevises] = useState("")
   const [spoken, setSpoken] = useState(false)
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
@@ -128,7 +130,7 @@ export function RequestBox({ about: aboutDefault, person, ask }: { about?: strin
       const response = await fetch("/api/teachings/requests", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question, about, how: spoken ? "dictated" : "typed" }),
+        body: JSON.stringify({ question, about, how: spoken ? "dictated" : "typed", ...(revises ? { revises } : {}) }),
       })
       const body = await response.json().catch(() => ({}))
       if (!response.ok) {
@@ -137,6 +139,7 @@ export function RequestBox({ about: aboutDefault, person, ask }: { about?: strin
       }
       setSent({ heard: body.request?.circle?.state === "spoken", landed: body.landing?.state === "landed", ...(body.request?.circle?.state === "owed" ? { reason: String(body.request.circle.reason) } : {}) })
       setQuestion("")
+      setRevises("")
       setSpoken(false)
       router.refresh()
     } catch {
@@ -197,6 +200,19 @@ export function RequestBox({ about: aboutDefault, person, ask }: { about?: strin
         What it is about, if you know: an episode, an inquiry or a review address (optional)
         <input value={about} onChange={(e) => setAbout(e.target.value)} disabled={busy} placeholder="miadi-chronicle://572" style={field} />
       </label>
+      {teachings.length > 0 && (
+        <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
+          Is it about a teaching that exists? Choose it to ask that it be revised (optional)
+          <select value={revises} onChange={(e) => setRevises(e.target.value)} disabled={busy} style={{ ...field, minHeight: 40 }}>
+            <option value="">No, a new teaching</option>
+            {teachings.map((t) => (
+              <option key={t.ref} value={t.ref}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {kept.restored && question.trim() && (
         <p role="status" style={{ alignItems: "flex-start", color: PALETTE.textDim, display: "flex", fontSize: 14, gap: 6, margin: 0 }}>
           <CircleDashed aria-hidden size={16} strokeWidth={1.9} style={ICON} />

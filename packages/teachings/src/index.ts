@@ -27,6 +27,16 @@ export type Teaching = {
   request?: string
   /** The skill an agent loads for the same subject. */
   skill?: string
+  /** The day of its last revision (`YYYY-MM-DD`), when it was revised after it was first written. */
+  revised_on?: string
+  /** What caused the revision: an issue, a commit, or a person's words with where and when they were said. */
+  revised_for?: string
+  /** The chronicle commit that holds the text before the revision, so the earlier text stays reachable. */
+  revised_from?: string
+  /** The language it is written in, as a code (`en`, `fr`). */
+  language?: string
+  /** The teaching it translates: `<slug>` in the same episode, or `<episode number or folder>/<slug>`. */
+  translates?: string
   /** The episode folder that holds it, and its number when the folder name carries one. */
   episode: string
   episodeNumber?: number
@@ -89,6 +99,11 @@ export function parseTeaching(text: string, where: { episode: string; slug: stri
     ...(fields.asked_on ? { asked_on: fields.asked_on } : {}),
     ...(fields.request ? { request: fields.request } : {}),
     ...(fields.skill ? { skill: fields.skill } : {}),
+    ...(fields.revised_on ? { revised_on: fields.revised_on } : {}),
+    ...(fields.revised_for ? { revised_for: fields.revised_for } : {}),
+    ...(fields.revised_from ? { revised_from: fields.revised_from } : {}),
+    ...(fields.language ? { language: fields.language.toLowerCase() } : {}),
+    ...(fields.translates ? { translates: fields.translates } : {}),
     episode: where.episode,
     ...(number ? { episodeNumber: Number(number) } : {}),
     file: where.file,
@@ -171,6 +186,59 @@ export function teachingsOf(chronicleRoot: string, episode: string | number): Te
 export function findTeaching(chronicleRoot: string, episode: string | number, slug: string): Teaching | null {
   if (!SLUG.test(slug)) return null
   return teachingsOf(chronicleRoot, episode).find((t) => t.slug === slug) ?? null
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A teaching named by another line: a request that revises it, a translation of it.
+
+/** `<episode folder>/<slug>`: how a request line and a stage line name a teaching. */
+export const teachingRef = (t: Pick<Teaching, "episode" | "slug">) => `${t.episode}/${t.slug}`
+
+const TEACHING_REF = /^(?:([^\s/]{1,200})\/)?([a-z0-9][a-z0-9-]{0,80})$/
+
+/**
+ * The teaching a reference names, among those given, or null: `<episode folder>/<slug>`, `<episode number>/<slug>`
+ * (leading zeros ignored), or `<slug>` alone, which is looked for in the episode of `from`.
+ */
+export function resolveTeachingRef(all: Teaching[], ref: string, from?: Pick<Teaching, "episode">): Teaching | null {
+  const match = ref.trim().match(TEACHING_REF)
+  if (!match) return null
+  const [, episode, slug] = match
+  if (!episode) return from ? (all.find((t) => t.episode === from.episode && t.slug === slug) ?? null) : null
+  const number = /^\d+$/.test(episode) ? Number(episode) : null
+  return all.find((t) => t.slug === slug && (t.episode === episode || (number !== null && t.episodeNumber === number))) ?? null
+}
+
+/** The language names the section says in words. A code it does not know is shown as it is. */
+export const LANGUAGE_NAME: Record<string, string> = { en: "English", fr: "French" }
+export const languageName = (code: string) => LANGUAGE_NAME[code.toLowerCase()] ?? code
+
+export type Translation = {
+  teaching: Teaching
+  /**
+   * Which of the two has not received the other's last revision: `this` when the other was revised later, `other`
+   * when this one was, null when neither was revised or both were on the same day.
+   */
+  behind: "this" | "other" | null
+}
+
+/**
+ * The other versions of a teaching: the one its `translates` key names, and each teaching whose `translates` key
+ * names it. One key on the translation is enough for both pages to show the pair. `behind` compares `revised_on`.
+ */
+export function translationsOf(all: Teaching[], teaching: Teaching): Translation[] {
+  const found = new Map<string, Teaching>()
+  const original = teaching.translates ? resolveTeachingRef(all, teaching.translates, teaching) : null
+  if (original && original.file !== teaching.file) found.set(original.file, original)
+  for (const t of all) {
+    if (t.file === teaching.file || !t.translates) continue
+    if (resolveTeachingRef(all, t.translates, t)?.file === teaching.file) found.set(t.file, t)
+  }
+  return [...found.values()].map((other) => {
+    const mine = teaching.revised_on ?? ""
+    const theirs = other.revised_on ?? ""
+    return { teaching: other, behind: mine > theirs ? ("other" as const) : theirs > mine ? ("this" as const) : null }
+  })
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -304,6 +372,8 @@ export type TeachingRequest = {
   about: string[]
   /** How the words were given, when the page knows. */
   how?: "typed" | "dictated"
+  /** The teaching this request asks to revise, `<episode folder>/<slug>`, when it is about one that exists. */
+  revises?: string
   /** Set by a later `said` line once the circle was asked. Absent while the request has not been said. */
   circle?: CircleHeard
   /** Set by later `stage` lines, as the agents work on it (S7). Absent while it is only asked. */
@@ -358,7 +428,7 @@ export const QUESTION_MAX = 4000
 export const ABOUT_MAX = 8
 
 /** A request as it will be kept, or the reason it is refused. The question is kept exact. */
-export function teachingRequest(input: { question?: unknown; about?: unknown }, person: { id: string; name: string }, at = new Date()): { request: TeachingRequest } | { refused: string } {
+export function teachingRequest(input: { question?: unknown; about?: unknown; revises?: unknown }, person: { id: string; name: string }, at = new Date()): { request: TeachingRequest } | { refused: string } {
   const question = typeof input.question === "string" ? input.question : ""
   if (!question.trim()) return { refused: "Write what you would like explained." }
   if (question.length > QUESTION_MAX) return { refused: `A request is at most ${QUESTION_MAX} characters.` }
@@ -366,7 +436,9 @@ export function teachingRequest(input: { question?: unknown; about?: unknown }, 
   const about = raw.map((a) => String(a).trim()).filter(Boolean)
   if (about.length > ABOUT_MAX) return { refused: `Name at most ${ABOUT_MAX} things it is about.` }
   if (about.some((a) => a.length > 300)) return { refused: "An address is at most 300 characters." }
-  return { request: { at: at.toISOString(), person, question, about } }
+  const revises = typeof input.revises === "string" ? input.revises.trim() : ""
+  if (revises && !/^[^\s/]{1,200}\/[a-z0-9][a-z0-9-]{0,80}$/.test(revises)) return { refused: "Name the teaching to revise by its episode and its name." }
+  return { request: { at: at.toISOString(), person, question, about, ...(revises ? { revises } : {}) } }
 }
 
 /** The file that keeps an episode's requests. */
@@ -456,11 +528,18 @@ export const REQUEST_STATE_LABEL: Record<RequestState, string> = {
   answered: "Answered",
 }
 
-export type RequestWithState = TeachingRequest & { state: RequestState; teaching?: Teaching }
+export type RequestWithState = TeachingRequest & {
+  state: RequestState
+  /** The teaching that answers the request, once it is in the section. */
+  teaching?: Teaching
+  /** The teaching the request asks to revise (`revises`), when the section holds it. */
+  revising?: Teaching
+}
 
 /**
  * Each request with its state, newest first. A teaching answers a request when its `request:` key names the
- * request's `at`, or when a stage line named the teaching that was written and it is in the section.
+ * request's `at`, or when a stage line named the teaching that was written and it is in the section. A request
+ * that revises a teaching is answered the second way: the stage line `written` names the teaching once revised.
  */
 export function requestStates(requests: TeachingRequest[], teachings: Teaching[]): RequestWithState[] {
   const answers = new Map<string, Teaching>()
@@ -470,9 +549,11 @@ export function requestStates(requests: TeachingRequest[], teachings: Teaching[]
     .sort((a, b) => b.at.localeCompare(a.at))
     .map((r) => {
       const teaching = answers.get(r.at) ?? (r.written ? byRef.get(r.written) : undefined)
-      if (teaching) return { ...r, state: "answered" as const, teaching }
-      if (r.stage) return { ...r, state: r.stage }
-      return { ...r, state: r.circle?.state === "spoken" ? ("heard" as const) : ("owed" as const) }
+      const revising = r.revises ? (resolveTeachingRef(teachings, r.revises) ?? undefined) : undefined
+      const base = { ...r, ...(revising ? { revising } : {}) }
+      if (teaching) return { ...base, state: "answered" as const, teaching }
+      if (r.stage) return { ...base, state: r.stage }
+      return { ...base, state: r.circle?.state === "spoken" ? ("heard" as const) : ("owed" as const) }
     })
 }
 
@@ -755,7 +836,9 @@ C5 Terms said as definitions. Each term in the explains list is defined in the s
 C6 The question. The teaching says at its start what it will explain, in the language of the person who asked, and answers what they asked.
 C7 What the reader can do. It ends by saying what the reader can do next: answer a paragraph, ask another teaching.
 C8 To be heard. Sentences short enough to speak. No table, no list that does not read aloud.
-C9 People. A person is named only where the source names them and they asked or agreed.`
+C9 People. A person is named only where the source names them and they asked or agreed.
+C10 Whose words. When the teaching says what a person said, it copies their words and says where and when they were said. A reading of their words is named as a reading, with who made it.
+C11 Decided or proposed. The teaching says how the factory works today. What is drafted for a circle and not decided is said as proposed, with who decides.`
 
 const FRAME = `You are Miette, who teaches how the Miadi Factory works. You write plainly, for someone of twelve who has never seen the factory. You do not flatter, you do not use metaphor or analogy, and you do not claim what no source says. Write in {{language}}.
 
@@ -777,7 +860,7 @@ Plan the teaching. Give: the one question it answers, in one sentence; the terms
 
 Outline: {{outline}}
 Sources the teaching may rely on: {{sources}}.
-Write the teaching as a file: a front matter of plain key: value lines (teaching, title, teacher: miette, audience, answers, explains: [terms], asked_by, asked_on, request), then one paragraph for each idea of the outline. Define each term in the sentence where it first appears. End by saying what the reader can do next. Every claim needs a source in the sources above. Leave out what they do not say.
+Write the teaching as a file: a front matter of plain key: value lines (teaching, title, teacher: miette, language, audience, answers, explains: [terms], asked_by, asked_on, request, and translates when it translates another teaching), then one paragraph for each idea of the outline. Define each term in the sentence where it first appears. End by saying what the reader can do next. Every claim needs a source in the sources above. Leave out what they do not say.
 
 It is read against these criteria:
 ${TEACHING_CRITERIA}`,
@@ -802,7 +885,7 @@ Findings: {{findings}}
 What readers answered paragraph by paragraph: {{answers}}
 Editorial notes on the request: {{notes}}
 
-Return the revised teaching file, then one line for each change (paragraph, what changed, which finding) and one line naming what did not change.`,
+Return the revised teaching file, with revised_on (the day) and revised_for (the finding, the issue or the person's words that caused it, with where and when) in its front matter, then one line for each change (paragraph, what changed, which finding) and one line naming what did not change.`,
   voice: `${FRAME}
 
 Turn the revised teaching into the script Miette speaks. Keep every sentence's meaning and add nothing. Spell out numbers and codes as they are said. Cut nothing a listener needs to follow.
