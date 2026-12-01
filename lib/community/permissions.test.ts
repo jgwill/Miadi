@@ -9,7 +9,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { explainPermissions, PERMISSION_CATALOG, permissionsMailDraft } from "./permissions.ts";
+import { explainPermissions, isGrantable, PERMISSION_CATALOG, permissionsMailDraft } from "./permissions.ts";
 
 test("what works today is apart from what was given and does nothing yet, and each says where it came from", () => {
   const e = explainPermissions(["create_circles", "moderate"], ["tide_peek", "create_wisdom", "ncp_comment"]);
@@ -32,4 +32,20 @@ test("the email says what each permission does and names what does nothing yet",
   assert.ok(mail.text.includes("William gave you the role Firekeeper"));
   assert.ok(mail.text.includes("Read a pane's screen: Read what any tmux pane"));
   assert.ok(mail.text.includes("doing nothing yet because no feature uses them: Create wisdom"));
+});
+
+test("the Story Architect prototype has a family of its own, given ahead of its gate and apart from the studio at /ncp (jgwill/Miadi#1158)", () => {
+  const family = ["story_architect_read", "story_architect_write", "story_architect_generate"];
+  for (const id of family) {
+    const entry = PERMISSION_CATALOG.find((p) => p.id === id);
+    assert.ok(entry, id + " is in the catalog");
+    assert.equal(entry.source, "miadi");
+    assert.equal(entry.reserved, true);
+    assert.equal(isGrantable(id), true);
+  }
+  // Given to a person, each is named as held and not yet active. Holding the /ncp family gives none of them.
+  const given = explainPermissions([], family);
+  assert.deepEqual(given.not_active.map((p) => p.id).sort(), [...family].sort());
+  const ncp = explainPermissions([], ["ncp_read", "ncp_write", "ncp_agent"]);
+  assert.equal([...ncp.works, ...ncp.not_active].some((p) => p.id.startsWith("story_architect_")), false);
 });
