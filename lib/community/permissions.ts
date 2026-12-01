@@ -75,7 +75,7 @@ export function holdingPermission(kind: EpisodeHoldingKind): string {
 const HOLDING_DESCRIPTIONS: Record<EpisodeHoldingKind, string> = {
   review: "Hold a Miadi review in an episode from the room's Reviews card or POST …/reviews. The talking circle about it opens in their name when their seat in a circle of the episode lets them open one, and is recorded as owed otherwise.",
   prototype: "Record a prototype an episode made, with its published and editing addresses, and see the editing address of the prototypes an episode holds.",
-  story: "Record a story an episode is told in: a story document of the Story Architect studio, or one kept in the episode's folder. No door records one yet, so nothing checks this.",
+  story: "Attach a Story Architect document to an episode from the studio or the episode’s own files.",
   prompt: "Hold a prompt from the tracing provider in an episode, pinned to a version or to the version a label names, and see its link in the provider.",
   trace: "Hold a trace, a session, a dataset or a score config from the tracing provider in an episode, and see its link in the provider.",
   foundation: "Add a foundation packet to an episode, change what the episode does with it, or remove it.",
@@ -94,7 +94,7 @@ export function permissionTitle(perm: PermissionEntry): string {
 }
 
 /** Kinds no door checks yet: listed so they can be given ahead of the feature. */
-const RESERVED_HOLDINGS: ReadonlySet<EpisodeHoldingKind> = new Set(["media", "story"]);
+const RESERVED_HOLDINGS: ReadonlySet<EpisodeHoldingKind> = new Set(["media"]);
 
 const EPISODE_HOLDING_ENTRIES: PermissionEntry[] = [
   {
