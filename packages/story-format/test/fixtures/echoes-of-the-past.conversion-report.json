@@ -1,0 +1,62 @@
+{
+  "converter": "ncp-to-story/3",
+  "version": 3,
+  "source": {
+    "tool": "ncp-story-studio",
+    "format": "ncp/1.1.0",
+    "ref": {
+      "projectId": "echoes-of-the-past",
+      "storyId": "story_echoes_001",
+      "narrativeId": "narrative_main"
+    },
+    "source": "ncp-story-studio prototype",
+    "sha256": "3932e73dc30696bae6fb7bbbbd5b161c7981ad67ba8852cf74b1949b13ce1705"
+  },
+  "carried": {
+    "acts": 3,
+    "components": 7,
+    "componentsFromStorybeats": 4,
+    "componentsFromStoryDrivers": 3,
+    "componentsPerAct": [
+      2,
+      3,
+      2
+    ],
+    "characters": 1,
+    "subplots": 2,
+    "plotPoints": 1,
+    "worldElements": 0
+  },
+  "telling": "not stated in full: the studio asks the writer for it",
+  "left": [
+    {
+      "what": "story field",
+      "id": "logline",
+      "why": "the story document holds no premise"
+    },
+    {
+      "what": "story field",
+      "id": "genre",
+      "why": "the story document holds no genre"
+    },
+    {
+      "what": "dynamic",
+      "id": "dyn_outcome",
+      "why": "the story document holds no story dynamics"
+    },
+    {
+      "what": "overview",
+      "id": "ov_01",
+      "why": "the story document holds no overview of the storytelling"
+    },
+    {
+      "what": "moment",
+      "id": "mom_01",
+      "why": "the story document has acts and components, and no scene between them"
+    }
+  ],
+  "notes": [
+    "NCP holds no world model: worldElements is empty",
+    "ordering: the 4 storybeats are numbered 1 to 4 in one line; a beat sits at (sequence - 1) / 4"
+  ]
+}

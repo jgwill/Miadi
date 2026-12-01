@@ -1,0 +1,74 @@
+{
+  "name": "@miadi/story-format",
+  "version": "0.1.0",
+  "description": "The story document of the Story Architect studio as one shared contract: its zod schema at version 3 with a required telling and optional links, the upgrade of versions 1 and 2 on read, its Markdown, and the converter from an NCP Studio project with a report of what was carried and what stays.",
+  "license": "MIT",
+  "author": "Miadi",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "default": "./dist/schema.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    },
+    "./ncp": {
+      "types": "./dist/ncp.d.ts",
+      "default": "./dist/ncp.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jgwill/Miadi.git",
+    "directory": "packages/story-format"
+  },
+  "bugs": {
+    "url": "https://github.com/jgwill/Miadi/issues"
+  },
+  "homepage": "https://github.com/jgwill/Miadi/tree/main/packages/story-format",
+  "keywords": [
+    "miadi",
+    "story",
+    "story-format",
+    "telling",
+    "narrative",
+    "ncp",
+    "zod",
+    "headless"
+  ],
+  "scripts": {
+    "build": "../../node_modules/.bin/tsc -p tsconfig.build.json",
+    "type-check": "../../node_modules/.bin/tsc -p tsconfig.build.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "peerDependencies": {
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0",
+    "zod": "^3.25.67"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

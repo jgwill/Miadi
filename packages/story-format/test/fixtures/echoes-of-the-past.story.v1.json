@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "title": "Echoes of the Past",
+  "structure": [
+    {
+      "id": "act1",
+      "title": "Act I: Setup",
+      "description": "The beginning of the story. The setup gives your reader a sense of who your characters are and what their everyday lives are like. It establishes stakes and hints at the conflict. Contains the inciting incident and first turning point.",
+      "components": [
+        {
+          "id": "sp_inciting",
+          "title": "The Ghost on the Pier",
+          "description": "Inciting Incident · Initial story driver · investigation. Throughline: The Investigation. Illustration: finding the body.",
+          "prompt": "Write this beat of the story: The Ghost on the Pier. Show: finding the body.",
+          "content": "John is called to a crime scene that perfectly mimics the unsolved murder of his wife, forcing him out of his drunken stupor and back into the game."
+        },
+        {
+          "id": "sb_01",
+          "title": "The Ghost of the Pier",
+          "description": "Signpost 1 · memory. Throughline: Michael Radford. Illustration: the smell of brine triggering a panic attack. Tones: situation, potential, expression.",
+          "prompt": "Write this beat of the story: The Ghost of the Pier. Show: the smell of brine triggering a panic attack.",
+          "content": "The rotting boardwalk presents a static Situation of decay where the past refuses to die. The silence holds a Potential energy, a kinetic charge waiting to spark. John's reaction is a visceral Expression of trauma—shaking hands and a sudden, violent nausea that forces the internal pain outward."
+        }
+      ]
+    },
+    {
+      "id": "act2",
+      "title": "Act II: Confrontation",
+      "description": "The action of the story gets going. The author disrupts the characters’ lives, causing them to work to reestablish life as they knew it. Contains rising action, mid-plot point, and second turning point.",
+      "components": [
+        {
+          "id": "sb_02",
+          "title": "Friction in the Precinct",
+          "description": "Signpost 2 · preconscious. Throughline: Michael Radford. Illustration: shoving the suspect against the brick wall. Tones: action, resistance, experimentation.",
+          "prompt": "Write this beat of the story: Friction in the Precinct. Show: shoving the suspect against the brick wall.",
+          "content": "John takes impulsive Action, shoving a suspect against the wall in plain view. This creates immediate Resistance from the precinct captain and the system itself. Testing boundaries, John engages in dangerous Experimentation with blatant insubordination to see just how far the line will stretch before breaking."
+        },
+        {
+          "id": "sb_03",
+          "title": "The Shadow Self",
+          "description": "Signpost 3 · subconscious. Throughline: Michael Radford. Illustration: justifying the darkness within. Tones: justification, current, integration.",
+          "prompt": "Write this beat of the story: The Shadow Self. Show: justifying the darkness within.",
+          "content": "John constructs a Justification for his brutality: 'Fire fights fire.' He enters the dark Current of the city's underworld, allowing its momentum to pull him along. Slowly, he begins an Integration of the killer's logic into his own, blurring the distinction between hunter and prey."
+        },
+        {
+          "id": "sp_climax",
+          "title": "The Truth Revealed",
+          "description": "Climax · Fourth story driver · truth. Throughline: The Investigation. Illustration: the captain's confession.",
+          "prompt": "Write this beat of the story: The Truth Revealed. Show: the captain's confession.",
+          "content": "Cornered in the precinct archives, the Captain reveals the department buried the evidence years ago. John holds the gun, teetering between execution and arrest."
+        }
+      ]
+    },
+    {
+      "id": "act3",
+      "title": "Act III: Resolution",
+      "description": "The author wraps up the story as the character resolves their conflict. The resolution can be positive or negative, and the character may grow as a person. Contains climax, falling action, and denouement.",
+      "components": [
+        {
+          "id": "sb_04",
+          "title": "The Silent Judgment",
+          "description": "Signpost 4 · conscious. Throughline: Michael Radford. Illustration: holstering the gun despite the rage. Tones: opinion, power, transcendence.",
+          "prompt": "Write this beat of the story: The Silent Judgment. Show: holstering the gun despite the rage.",
+          "content": "Standing over the culprit, John feels the raw Power of life and death in his hands. But he rises above the impulse in a moment of Transcendence, recognizing that vengeance is a trap. He forms a settled Opinion: he is a guardian, not an avenger, and holsters his weapon."
+        },
+        {
+          "id": "sp_resolution",
+          "title": "Walking Away",
+          "description": "Resolution · Concluding story driver · closure. Throughline: Michael Radford. Illustration: surrendering the badge.",
+          "prompt": "Write this beat of the story: Walking Away. Show: surrendering the badge.",
+          "content": "The case is closed, the corrupt are exposed. John places his badge on the desk—not in defeat, but in release. He walks out into the morning sun, finally leaving the dead to rest."
+        }
+      ]
+    }
+  ],
+  "characters": [
+    {
+      "id": "player_mc",
+      "name": "Detective John Marlowe",
+      "role": "Main Character",
+      "description": "John projects a stoic front masking turmoil.",
+      "background": "",
+      "personality": [],
+      "motivations": [],
+      "relationships": {},
+      "notes": "Visual: Wears a trenchcoat, shadows under eyes.\nAudio: Gruff voice, frequent sighs.\nThroughline: Michael Radford",
+      "concept": "A seasoned detective battling personal demons.",
+      "createdAt": "2026-09-12T07:59:05.019Z",
+      "updatedAt": "2026-09-12T07:59:05.019Z"
+    }
+  ],
+  "worldElements": [],
+  "subplots": [
+    {
+      "id": "persp_mc",
+      "title": "Michael Radford",
+      "description": "Main Character throughline. Michael Radford has spent his life convincing himself that control is the key to survival. When his instincts betray him, he realizes his defenses are suffocating him.",
+      "content": "",
+      "plotPoints": [
+        "Issue · security. The issue of feeling safe vs vulnerable. John refuses backup because he trusts no one."
+      ],
+      "linkedComponentIds": [
+        "sb_01",
+        "sb_02",
+        "sb_03",
+        "sb_04",
+        "sp_resolution"
+      ]
+    },
+    {
+      "id": "persp_os",
+      "title": "The Investigation",
+      "description": "Objective Story throughline. A complex web of corruption in the city's police force.",
+      "content": "",
+      "plotPoints": [],
+      "linkedComponentIds": [
+        "sp_inciting",
+        "sp_climax"
+      ]
+    }
+  ]
+}
