@@ -72,6 +72,7 @@ listed, read them from the manifest. Folders with no `package.json` at their roo
 | `@miadi/rispecs-builder` | Compile a repository's RISE specifications into deterministic Markdown context for humans and agents. |
 | `@miadi/squares-ui` | Move through an episode's record non-linearly: squares side by side, one per thread or per session, that open onto their beats in date order, lights that brighten every square a thread, a state, a day or a citation touches, the parallel perspectives on one beat, and someone's proposed grouping of the beats for the author to accept or rearrange. |
 | `@miadi/stcbots` | Experimental stub: the four GitHub handles (@stcgoal, @stcissue, @stcmastery, @stckin) for contributing to a structural tension chart, as a shared vocabulary. |
+| `@miadi/story-format` | The story document of the Story Architect studio as one shared contract: its zod schema at version 3 with a required telling and optional links, the upgrade of versions 1 and 2 on read, its Markdown, and the converter from an NCP Studio project with a report of what was carried and what stays. |
 | `@miadi/termux-motion` | An Android phone in Termux takes the stage as the movement sender — the succession of the deprecated iOS MotionSender. |
 | `@miadi/tide` | Typed client boundary for the ironsilk `tide` runtime. |
 | `@miadi/tide-contract` | Schema-first Tide API contract shared by Miadi and the IronSilk tide runtime. |
