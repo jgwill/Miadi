@@ -35,6 +35,8 @@ import {
   termKey,
   termSlug,
   termsIndex,
+  listStagedTeachings,
+  teachingDate,
   translationsOf,
   languageName,
 } from "../dist/index.js"
@@ -508,4 +510,65 @@ test("a request may revise a teaching that exists: it names it, shows it, and is
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test("a relayed request is kept for the person who asked elsewhere, with who kept it and where they asked", () => {
+  const steward = { id: "node:agent:factory", name: "Miadi Factory" }
+  const asker = { id: "node:human:g", name: "Guillaume" }
+  const made = teachingRequest({ question: "new ones that might be required", relayed: { by: steward, from: "session c06e9b53, 2026-11-30T16:46:24Z" } }, asker, new Date("2026-12-01T10:00:00Z"))
+  assert.equal(made.request.how, "relayed")
+  assert.deepEqual(made.request.person, asker)
+  assert.deepEqual(made.request.relayed, { by: steward, from: "session c06e9b53, 2026-11-30T16:46:24Z" })
+  assert.match(teachingRequest({ question: "Q", relayed: { by: steward, from: "  " } }, asker).refused, /where they asked/)
+  assert.match(teachingRequest({ question: "Q", relayed: { by: steward, from: "x".repeat(301) } }, asker).refused, /300/)
+  assert.equal(teachingRequest({ question: "Q" }, asker).request.how, undefined)
+  const root = chronicle()
+  try {
+    keepTeachingRequest(join(root, EP573), made.request)
+    const [read] = readTeachingRequests(join(root, EP573))
+    assert.equal(read.how, "relayed")
+    assert.equal(read.relayed.by.name, "Miadi Factory")
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("listStagedTeachings reads the staged folders, which listTeachings leaves out, and the evaluate step names them", () => {
+  const root = chronicle()
+  try {
+    mkdirSync(join(root, "_staging_for_new_episodes", "mail-presence", "teachings"), { recursive: true })
+    writeFileSync(join(root, "_staging_for_new_episodes", "mail-presence", "teachings", "closing-a-cycle.md"), TEXT)
+    writeFileSync(join(root, "_staging_for_new_episodes", "a-file.md"), TEXT)
+    const staged = listStagedTeachings(root)
+    assert.deepEqual(staged.map((t) => t.file), ["_staging_for_new_episodes/mail-presence/teachings/closing-a-cycle.md"])
+    assert.equal(staged[0].episode, "_staging_for_new_episodes/mail-presence")
+    assert.equal(staged[0].episodeNumber, undefined)
+    assert.equal(listTeachings(root).some((t) => t.file.startsWith("_staging")), false)
+    assert.deepEqual(listStagedTeachings(join(root, "nowhere")), [])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+  const evaluate = TEACHING_STEPS.find((s) => s.step === "evaluate")
+  assert.match(evaluate.variables.candidates, /staged folders/)
+  for (const name of ["evaluate", "outline", "draft"]) {
+    assert.ok(TEACHING_STEPS.find((s) => s.step === name).variables.corrections, name)
+    assert.ok(promptVariables(TEACHING_PROMPT_DEFAULTS[name]).includes("corrections"), name)
+  }
+  assert.equal(TEACHING_STEPS.find((s) => s.step === "critique").variables.corrections, undefined)
+})
+
+test("termPage dates each teaching's sentence and puts the most recent words first, whichever file changed last", () => {
+  const older = parseTeaching("---\ntitle: Older\nexplains: [a session]\nasked_on: 2026-11-07\n---\n\nA session is one agent working on one task.\n", { episode: EP573, slug: "older", file: "older", modified: 900 })
+  const newer = parseTeaching("---\ntitle: Newer\nexplains: [a session]\nasked_on: 2026-11-30\n---\n\nA session is one agent working in one terminal.\n", { episode: EP44, slug: "newer", file: "newer", modified: 100 })
+  const revised = { ...older, revised_on: "2026-12-01" }
+  assert.equal(teachingDate(older), "2026-11-07")
+  assert.equal(teachingDate(revised), "2026-12-01")
+  assert.equal(teachingDate({}), "")
+  let page = termPage([older, newer], "session")
+  assert.deepEqual(page.definitions.map((d) => [d.teaching.slug, d.date, d.defines]), [["newer", "2026-11-30", true], ["older", "2026-11-07", true]])
+  assert.equal(page.definition.teaching.slug, "newer")
+  assert.deepEqual(page.said.map((s) => [s.teaching.slug, s.date]), [["newer", "2026-11-30"], ["older", "2026-11-07"]])
+  page = termPage([revised, newer], "session")
+  assert.equal(page.definition.teaching.slug, "older")
+  assert.equal(page.definition.date, "2026-12-01")
 })

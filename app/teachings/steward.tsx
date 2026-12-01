@@ -7,13 +7,14 @@
 // Permissions: lib/community/permissions.ts, `teaching_steward` and `teaching_review`. Episode 573, S7.
 import { useRouter } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { CalendarCheck, CalendarPlus, Check, CircleCheck, Flag, LoaderCircle, MapPin, MessageCircle, Send, StickyNote, ToggleLeft, ToggleRight, UserPlus, Users, X } from "lucide-react"
+import { CalendarCheck, CalendarPlus, Check, CircleCheck, Flag, Forward, GitCommitHorizontal, LoaderCircle, MapPin, MessageCircle, Send, StickyNote, ToggleLeft, ToggleRight, UserPlus, UserRound, Users, X } from "lucide-react"
 import { PALETTE } from "@/app/chronicle/lib/theme"
 // A type only: the package's source reads files, so a client component never imports a value from it.
 import type { RequestStage } from "@/packages/teachings/src/index"
 import { button, field, ICON, Warning } from "./request-box"
 
 type Options = {
+  people?: { id: string; name: string }[]
   teachings: { ceremony: string; circle: string | null }
   circles: { id: string; name: string; members: number; episode: string | null }[]
   ceremonies: { id: string; intention: string; circle: string; circle_name: string; at: string }[]
@@ -394,6 +395,154 @@ export function StewardPanel({
               </div>
             </>
           )}
+        </section>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A request kept for a person who asked somewhere else: a mail, a session, an issue. The steward names the person,
+ * copies their words and says where they asked. The plan unfolds before the confirm, as for every steward act.
+ * The door is POST /api/teachings/stewardship, action `ask` (jgwill/Miadi#1152).
+ */
+export function RelayedRequest({ teachings = [] }: { teachings?: { ref: string; title: string }[] }) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [refused, setRefused] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const [people, setPeople] = useState<{ id: string; name: string }[] | null>(null)
+  const [peopleFailed, setPeopleFailed] = useState<string | null>(null)
+  const [person, setPerson] = useState("")
+  const [question, setQuestion] = useState("")
+  const [from, setFrom] = useState("")
+  const [about, setAbout] = useState("")
+  const [revises, setRevises] = useState("")
+
+  useEffect(() => {
+    if (!open || people || peopleFailed) return
+    let alive = true
+    fetch("/api/teachings/stewardship", { cache: "no-store" })
+      .then(async (response) => {
+        const body = await response.json().catch(() => ({}))
+        if (!alive) return
+        if (!response.ok) setPeopleFailed(body.message ?? body.error ?? `Refused (${response.status}).`)
+        else setPeople((body as Options).people ?? [])
+      })
+      .catch(() => alive && setPeopleFailed("This device could not reach the factory to list the people."))
+    return () => {
+      alive = false
+    }
+  }, [open, people, peopleFailed])
+
+  const chosen = people?.find((p) => p.id === person)
+  const ready = !!chosen && !!question.trim() && !!from.trim()
+
+  async function keep() {
+    setBusy(true)
+    setRefused(null)
+    try {
+      const response = await fetch("/api/teachings/stewardship", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "ask", person, question, from, about, ...(revises ? { revises } : {}) }),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setRefused(`${body.message ?? body.error ?? `Refused (${response.status}).`} The words are still here.`)
+        return
+      }
+      setDone(body.message ?? "The request is kept.")
+      setOpen(false)
+      setQuestion("")
+      setFrom("")
+      setAbout("")
+      setRevises("")
+      router.refresh()
+    } catch {
+      setRefused("This device could not reach the factory, so nothing was kept. The words are still here.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+      {done && (
+        <p role="status" style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6, margin: 0 }}>
+          <CircleCheck aria-hidden size={16} strokeWidth={1.9} style={GLYPH} />
+          <span>{done}</span>
+        </p>
+      )}
+      <div>
+        <button
+          type="button"
+          aria-expanded={open}
+          className="miadi-press"
+          style={button(false)}
+          onClick={() => {
+            setOpen((current) => !current)
+            setRefused(null)
+            setDone(null)
+          }}
+        >
+          {open ? <X aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <Forward aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
+          {open ? "Close, keep the words" : "Keep a request someone asked elsewhere"}
+        </button>
+      </div>
+      {open && (
+        <section aria-label="Keep a request someone asked elsewhere" style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.accent}`, borderRadius: 10, display: "grid", gap: 10, padding: 12 }}>
+          {peopleFailed && <Warning>{peopleFailed}</Warning>}
+          <label style={{ color: PALETTE.text, display: "grid", fontSize: 14, gap: 6 }}>
+            Who asked
+            <select value={person} onChange={(e) => setPerson(e.target.value)} disabled={busy || !people} style={{ ...field, minHeight: 40 }}>
+              <option value="">{people ? "Choose the person" : "Listing the people…"}</option>
+              {(people ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="relayed-request" style={{ color: PALETTE.text, display: "grid", fontSize: 14, gap: 6 }}>
+            Their words, exact
+            <textarea id="relayed-request" value={question} onChange={(e) => setQuestion(e.target.value)} rows={4} disabled={busy} placeholder="Copy what they asked, word for word. A reading of it is not their request." style={{ ...field, fontSize: 16, lineHeight: 1.5, resize: "vertical" }} />
+          </label>
+          <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
+            Where they asked: an address, a mail, a session or an issue, with the time when you have it
+            <input value={from} onChange={(e) => setFrom(e.target.value)} disabled={busy} placeholder="jgwill/Miadi#1152, or a mail uid, or miadi-tmux://…" style={field} />
+          </label>
+          <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
+            What it is about, if they said: an episode, an inquiry or a review address (optional)
+            <input value={about} onChange={(e) => setAbout(e.target.value)} disabled={busy} placeholder="miadi-chronicle://572" style={field} />
+          </label>
+          {teachings.length > 0 && (
+            <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
+              Is it about a teaching that exists? Choose it to ask that it be revised (optional)
+              <select value={revises} onChange={(e) => setRevises(e.target.value)} disabled={busy} style={{ ...field, minHeight: 40 }}>
+                <option value="">No, a new teaching</option>
+                {teachings.map((t) => (
+                  <option key={t.ref} value={t.ref}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <ul aria-label="What keeping it does" style={{ display: "grid", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
+            <PlanLine icon={<UserRound aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>
+              The request is kept under {chosen ? `${chosen.name}'s` : "their"} name, marked as relayed by you, with where they asked.
+            </PlanLine>
+            <PlanLine icon={<MessageCircle aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>It is said in the teachings&apos; circle as your own turn. The person is not seated there.</PlanLine>
+            <PlanLine icon={<GitCommitHorizontal aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>The line lands in the chronicle as one commit, and it is listed under Asked for.</PlanLine>
+          </ul>
+          {refused && <Warning>{refused}</Warning>}
+          <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <Confirm busy={busy} disabled={!ready} icon={<Send aria-hidden size={16} strokeWidth={1.9} style={ICON} />} onClick={keep}>
+              Keep it
+            </Confirm>
+          </div>
         </section>
       )}
     </div>

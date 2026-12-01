@@ -143,6 +143,8 @@ export function RequestRow({
         <span>{r.person.name}</span>
         <span>{day(r.at)}</span>
         {r.how === "dictated" && <span>dictated</span>}
+        {r.how === "relayed" && r.relayed && <span>relayed by {r.relayed.by.name}</span>}
+        {r.how === "relayed" && r.relayed && <span style={{ overflowWrap: "anywhere" }}>asked at {r.relayed.from}</span>}
         {r.about.length > 0 && <span>about {r.about.join(", ")}</span>}
       </span>
       <div style={{ display: "grid", gap: 2 }}>

@@ -157,6 +157,26 @@ export function listTeachings(chronicleRoot: string): Teaching[] {
     .sort(byNewest)
 }
 
+export const STAGING_FOLDER = "_staging_for_new_episodes"
+
+/**
+ * The teachings waiting in staged folders (`<root>/_staging_for_new_episodes/<name>/teachings/*.md`), newest first.
+ * A staged folder is not an episode, so `listTeachings` and the section do not show these. The `evaluate` step reads
+ * them as candidates: a subject may already be taught in a folder that has no episode yet (jgwill/Miadi#1152).
+ */
+export function listStagedTeachings(chronicleRoot: string): Teaching[] {
+  let names: string[] = []
+  try {
+    names = readdirSync(join(chronicleRoot, STAGING_FOLDER))
+  } catch {
+    return []
+  }
+  return names
+    .filter((name) => !name.startsWith(".") && isDir(join(chronicleRoot, STAGING_FOLDER, name)))
+    .flatMap((name) => readTeachingsDir(chronicleRoot, `${STAGING_FOLDER}/${name}`))
+    .sort(byNewest)
+}
+
 /**
  * The episode folder a number or a folder name points at, or null. A folder name is taken as given when it is
  * an episode folder; a number is matched on the folder names alone, so nothing is read before the match.
@@ -370,8 +390,10 @@ export type TeachingRequest = {
   question: string
   /** Addresses the person named (an episode, an inquiry, a review), as given. */
   about: string[]
-  /** How the words were given, when the page knows. */
-  how?: "typed" | "dictated"
+  /** How the words were given, when the page knows. `relayed`: a steward kept them for a person who asked somewhere else. */
+  how?: "typed" | "dictated" | "relayed"
+  /** For a relayed request: who kept it for the person, and the address of where the person asked. */
+  relayed?: { by: { id: string; name: string }; from: string }
   /** The teaching this request asks to revise, `<episode folder>/<slug>`, when it is about one that exists. */
   revises?: string
   /** Set by a later `said` line once the circle was asked. Absent while the request has not been said. */
@@ -428,7 +450,11 @@ export const QUESTION_MAX = 4000
 export const ABOUT_MAX = 8
 
 /** A request as it will be kept, or the reason it is refused. The question is kept exact. */
-export function teachingRequest(input: { question?: unknown; about?: unknown; revises?: unknown }, person: { id: string; name: string }, at = new Date()): { request: TeachingRequest } | { refused: string } {
+export function teachingRequest(
+  input: { question?: unknown; about?: unknown; revises?: unknown; relayed?: { by: { id: string; name: string }; from: string } },
+  person: { id: string; name: string },
+  at = new Date(),
+): { request: TeachingRequest } | { refused: string } {
   const question = typeof input.question === "string" ? input.question : ""
   if (!question.trim()) return { refused: "Write what you would like explained." }
   if (question.length > QUESTION_MAX) return { refused: `A request is at most ${QUESTION_MAX} characters.` }
@@ -438,7 +464,12 @@ export function teachingRequest(input: { question?: unknown; about?: unknown; re
   if (about.some((a) => a.length > 300)) return { refused: "An address is at most 300 characters." }
   const revises = typeof input.revises === "string" ? input.revises.trim() : ""
   if (revises && !/^[^\s/]{1,200}\/[a-z0-9][a-z0-9-]{0,80}$/.test(revises)) return { refused: "Name the teaching to revise by its episode and its name." }
-  return { request: { at: at.toISOString(), person, question, about, ...(revises ? { revises } : {}) } }
+  // A relayed request is kept for `person`, who asked at `from`, by the steward `by`. The words stay the person's.
+  const from = input.relayed ? String(input.relayed.from ?? "").trim() : ""
+  if (input.relayed && !from) return { refused: "Say where they asked: an address, a mail, a session or an issue." }
+  if (from.length > 300) return { refused: "Where they asked is at most 300 characters." }
+  const relayed = input.relayed ? { how: "relayed" as const, relayed: { by: input.relayed.by, from } } : {}
+  return { request: { at: at.toISOString(), person, question, about, ...(revises ? { revises } : {}), ...relayed } }
 }
 
 /** The file that keeps an episode's requests. */
@@ -689,14 +720,25 @@ export function tallyAnswers(answers: ParagraphAnswer[], paragraphs: string[], r
 // ---------------------------------------------------------------------------------------------------------------
 // The glossary: one page for each term the teachings explain, built only from what the teachings say.
 
-/** A paragraph that says a term, with the teaching it is in. */
-export type TermSaying = { teaching: Teaching; paragraph: number; text: string }
+/** The day a teaching's words date from: its last revision, else the day it was asked for. Empty when it carries neither. */
+export const teachingDate = (t: Pick<Teaching, "revised_on" | "asked_on">): string => t.revised_on ?? t.asked_on ?? ""
+
+/** The teaching whose words are the most recent first: by `teachingDate`, then by the file's last change. */
+const byDate = (a: Teaching, b: Teaching) => teachingDate(b).localeCompare(teachingDate(a)) || byNewest(a, b)
+
+/** A paragraph that says a term, with the teaching it is in and the day that teaching's words date from. */
+export type TermSaying = { teaching: Teaching; paragraph: number; text: string; date: string }
+
+/** One teaching's own sentence for a term: whether it says what the term is, and the day its words date from. */
+export type TermDefinition = { text: string; teaching: Teaching; paragraph: number; defines: boolean; date: string }
 
 export type TermPage = {
   term: string
   slug: string
-  /** The sentence that defines the term, in the words of the teaching that says it first, and where it is said. */
-  definition: { text: string; teaching: Teaching; paragraph: number } | null
+  /** The sentence that defines the term today: the most recent one that says what it is, else the most recent that says it. */
+  definition: TermDefinition | null
+  /** Each teaching's own sentence for the term, the most recent first, so two definitions are told apart by their day. */
+  definitions: TermDefinition[]
   /** The teachings that explain it, newest first. */
   teachings: Teaching[]
   /** Each paragraph that says it, one or more for each teaching that explains it. */
@@ -740,25 +782,24 @@ export function termPage(teachings: Teaching[], slug: string): TermPage | null {
   if (!entry) return null
   const re = termRe(entry.term)
   const said: TermSaying[] = []
-  let definition: TermPage["definition"] = null
-  let defining = false
-  for (const t of entry.teachings) {
+  const definitions: TermDefinition[] = []
+  // The most recent words first: a teaching revised later is read before one whose file merely changed later.
+  for (const t of [...entry.teachings].sort(byDate)) {
+    const date = teachingDate(t)
     const found = definingSentence(t, entry.term)
-    // The newest teaching that defines the term wins; a sentence that only says it stands until one defines it.
-    if (found && (!definition || (found.defines && !defining))) {
-      definition = { text: found.text, paragraph: found.paragraph, teaching: t }
-      defining = found.defines
-    }
+    if (found) definitions.push({ text: found.text, paragraph: found.paragraph, teaching: t, defines: found.defines, date })
     t.paragraphs.forEach((text, paragraph) => {
-      if (re.test(text)) said.push({ teaching: t, paragraph, text })
+      if (re.test(text)) said.push({ teaching: t, paragraph, text, date })
     })
   }
+  // The most recent teaching that defines the term wins; a sentence that only says it stands until one defines it.
+  const definition = definitions.find((d) => d.defines) ?? definitions[0] ?? null
   const shared = new Map<string, number>()
   for (const t of entry.teachings) for (const other of t.explains) if (termKey(other) !== entry.term) shared.set(termKey(other), (shared.get(termKey(other)) ?? 0) + 1)
   const together = [...shared.entries()]
     .map(([term, count]) => ({ term, slug: termSlug(term), shared: count }))
     .sort((a, b) => b.shared - a.shared || a.term.localeCompare(b.term))
-  return { term: entry.term, slug: entry.slug, definition, teachings: entry.teachings, said, together }
+  return { term: entry.term, slug: entry.slug, definition, definitions, teachings: entry.teachings, said, together }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -790,13 +831,16 @@ const COMMON_VARIABLES: Record<string, string> = {
   language: "the language the teaching is written in",
 }
 
+/** What fills `{{corrections}}`: a person's own words, never a reading of them (criterion C10). */
+const CORRECTIONS = "a person's corrections on the subject, each copied word for word with who said it, where and when"
+
 const step = (s: Omit<TeachingStep, "prompt" | "variables"> & { variables?: Record<string, string> }): TeachingStep => ({ ...s, prompt: teachingPromptName(s.step), variables: { ...COMMON_VARIABLES, ...(s.variables ?? {}) } })
 
 /** The steps in the order they run. A revision may send a teaching from `critique` back to `revise` any number of times. */
 export const TEACHING_STEPS: readonly TeachingStep[] = [
-  step({ step: "evaluate", label: "Find where it belongs", stage: "evaluating", produces: "The episode that holds the subject, or the reasons to mint one, with the sources read.", variables: { candidates: "episodes, inquiries and reviews found for the subject" } }),
-  step({ step: "outline", label: "Plan the teaching", stage: "drafting", produces: "The one question the teaching answers, the terms it explains, and one line for each paragraph.", variables: { sources: "the passages of the host episode the teaching may rely on" } }),
-  step({ step: "draft", label: "Write the first version", stage: "drafting", produces: "The teaching file: front matter and one paragraph for each idea.", variables: { outline: "the outline of the previous step", sources: "the passages of the host episode the teaching may rely on" } }),
+  step({ step: "evaluate", label: "Find where it belongs", stage: "evaluating", produces: "The episode that holds the subject, or the reasons to mint one, with the sources read.", variables: { candidates: "episodes, inquiries, reviews and staged folders (_staging_for_new_episodes/<name>) found for the subject, with the teachings already staged there", corrections: CORRECTIONS } }),
+  step({ step: "outline", label: "Plan the teaching", stage: "drafting", produces: "The one question the teaching answers, the terms it explains, and one line for each paragraph.", variables: { sources: "the passages of the host episode the teaching may rely on", corrections: CORRECTIONS } }),
+  step({ step: "draft", label: "Write the first version", stage: "drafting", produces: "The teaching file: front matter and one paragraph for each idea.", variables: { outline: "the outline of the previous step", sources: "the passages of the host episode the teaching may rely on", corrections: CORRECTIONS } }),
   step({ step: "critique", label: "Read it against its criteria", stage: "in-review", produces: "Findings with the exact words they concern, never replacement text.", variables: { draft: "the teaching as written", answers: "what readers answered paragraph by paragraph", notes: "the editorial notes on the request" } }),
   step({ step: "revise", label: "Revise from what was found", stage: "revising", produces: "A new version of the teaching and a line saying what changed and what did not.", variables: { draft: "the teaching as written", findings: "the findings of the critique", answers: "what readers answered paragraph by paragraph", notes: "the editorial notes on the request" } }),
   step({ step: "voice", label: "Write it to be heard", produces: "The script Miette speaks, from the revised teaching, with nothing added.", variables: { draft: "the revised teaching" } }),
@@ -851,15 +895,20 @@ export const TEACHING_PROMPT_DEFAULTS: Record<TeachingStep["step"], string> = {
   evaluate: `${FRAME}
 
 Find where this teaching belongs. Candidates found: {{candidates}}.
+Corrections a person gave on the subject: {{corrections}}.
+A staged folder is a candidate too: say "staged in <folder>" when the subject is held there and no episode exists yet. Name each correction that changes what an earlier source says.
 Answer with: the episode that holds the subject (number and title) and why, or "no episode holds it" and what a new episode would be for. List each source you read as an address. Say which sources you did not read. Do not write the teaching.`,
   outline: `${FRAME}
 
 Sources the teaching may rely on: {{sources}}.
-Plan the teaching. Give: the one question it answers, in one sentence; the terms it explains, each with the source that says what it is; one line for each paragraph, naming the one idea it holds. Keep to {{language}}. Do not write the paragraphs.`,
+Corrections a person gave on the subject, word for word and dated: {{corrections}}.
+Plan the teaching. Where a correction and an earlier source disagree, plan from the correction and name both. Give: the one question it answers, in one sentence; the terms it explains, each with the source that says what it is; one line for each paragraph, naming the one idea it holds. Keep to {{language}}. Do not write the paragraphs.`,
   draft: `${FRAME}
 
 Outline: {{outline}}
 Sources the teaching may rely on: {{sources}}.
+Corrections a person gave on the subject, word for word and dated: {{corrections}}.
+A sentence that a correction concerns follows the correction, and quotes it with where and when it was said.
 Write the teaching as a file: a front matter of plain key: value lines (teaching, title, teacher: miette, language, audience, answers, explains: [terms], asked_by, asked_on, request, and translates when it translates another teaching), then one paragraph for each idea of the outline. Define each term in the sentence where it first appears. End by saying what the reader can do next. Every claim needs a source in the sources above. Leave out what they do not say.
 
 It is read against these criteria:

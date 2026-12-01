@@ -13,6 +13,7 @@ import { stewardship } from "./lib/stewardship"
 import { circleFromNode } from "@medicine-wheel/community-identity"
 import { wheel } from "@/lib/wheel"
 import { RequestBox } from "./request-box"
+import { RelayedRequest } from "./steward"
 
 export const metadata: Metadata = { title: pageTitle("Teachings") }
 export const dynamic = "force-dynamic"
@@ -36,6 +37,7 @@ export default async function TeachingsPage({ searchParams }: { searchParams: Pr
   const episodes = byEpisode(teachings)
   const terms = termsIndex(teachings)
   const requests = requestStates(readRequests(), teachings)
+  const existing = teachings.map((t) => ({ ref: teachingRef(t), title: t.title }))
   const rights = await stewardship(identity)
   // The name of each circle a steward chose for a request, so a request reads "talked about in <circle>".
   const heldNames = new Map<string, string>()
@@ -146,7 +148,8 @@ export default async function TeachingsPage({ searchParams }: { searchParams: Pr
             ))}
           </ul>
         )}
-        <RequestBox person={identity.person.name} ask={ask} about={about} teachings={teachings.map((t) => ({ ref: teachingRef(t), title: t.title }))} />
+        <RequestBox person={identity.person.name} ask={ask} about={about} teachings={existing} />
+        {rights.steward && <RelayedRequest teachings={existing} />}
       </section>
     </TeachingsShell>
   )
