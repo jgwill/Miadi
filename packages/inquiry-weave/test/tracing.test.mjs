@@ -131,6 +131,17 @@ test("a metric is assessed against by default, and the earlier is-scored-by is w
   assert.equal((await manifestOf(ep.identity.dir)).tracing.find((e) => e.id === "judge-faithfulness").relation, "is-assessed-against")
 })
 
+test("a decision instance is held by its address, as a record the episode is traced in (jgwill/Miadi#1147)", async (t) => {
+  const { wheel, ctx } = await setup(t)
+  const ep = await mintEpisode(ctx, { title: "decided", goal: "g", references: REFS, number: 124 })
+  const held = await attachEpisodeTracing(ctx, "ep124", { reference: "miadi-tracing://eng/decision/isd-20261130134149626" })
+  assert.deepEqual([held.entry.domain, held.entry.resource, held.entry.id, held.entry.relation], ["eng", "decision", "isd-20261130134149626", "is-traced-in"])
+  const node = wheel.store.nodes.get("tracing:eng/decision/isd-20261130134149626")
+  assert.match(node.name, /^Decision — /)
+  assert.equal(node.metadata.address, "miadi-tracing:eng/decision/isd-20261130134149626")
+  assert.equal((await manifestOf(ep.identity.dir)).tracing[0].resource, "decision")
+})
+
 test("a resource outside the vocabulary is refused before anything is touched", async (t) => {
   const { wheel, ctx } = await setup(t)
   await mintEpisode(ctx, { title: "no", goal: "g", references: REFS, number: 3 })

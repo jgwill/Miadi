@@ -107,6 +107,7 @@ test("catalog: one permission for all holdings and one per kind the schema lists
     assert.equal(catalog.isGrantable(id), true)
   }
   assert.equal(catalog.PERMISSION_CATALOG.find((p) => p.id === "episode_hold_media").reserved, true)
+  assert.equal(catalog.PERMISSION_CATALOG.find((p) => p.id === "episode_hold_story").reserved, undefined)
   assert.deepEqual(catalog.personGrantsOf({ grants: ["episode_hold_review", "episode_hold_nothing", "episode_holdings"] }), ["episode_hold_review", "episode_holdings"])
 })
 

@@ -82,6 +82,7 @@ test("pages are built from the base URL and the project, per resource", () => {
   assert.equal(langfuseUiUrl("https://cloud.langfuse.com", "p1", ref("prompt", "a-prompt", 2)), "https://cloud.langfuse.com/project/p1/prompts/a-prompt?version=2")
   assert.equal(langfuseUiUrl("https://cloud.langfuse.com", "p1", ref("session", "s 1")), "https://cloud.langfuse.com/project/p1/sessions/s%201")
   assert.equal(langfuseUiUrl("https://cloud.langfuse.com", "p1", ref("score-config", "c")), "https://cloud.langfuse.com/project/p1/settings/scores")
+  assert.equal(langfuseUiUrl("https://cloud.langfuse.com", "p1", ref("decision", "isd-1")), null, "a decision instance has no page of its own")
 })
 
 test("the provider answers metadata only, through one client per domain, and the service wraps it", async () => {

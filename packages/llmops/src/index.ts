@@ -13,7 +13,8 @@
  * 0.3.0 reads the labels a prompt reference carries and recognises the
  * factory's `creative-ready` (`./labels.js`). 0.4.0 reads where a host keeps
  * each domain's keys (`@miadi/llmops/keys`, Node only, not exported here so a
- * browser bundle never imports `node:fs`).
+ * browser bundle never imports `node:fs`). 0.6.0 reads decision instances from
+ * the ledgers a decision model's runner keeps (`./decisions.js`, jgwill/Miadi#1147).
  *
  * Ref: jgwill/Miadi#824, jgwill/Miadi#769. Vocabulary:
  * `miadi-foundation:tracing-provider-vocabulary/vocabulary.md`.
@@ -27,6 +28,7 @@ export * from "./address.js"
 export * from "./rehydrate.js"
 export * from "./labels.js"
 export * from "./missions.js"
+export * from "./decisions.js"
 
 export { createTracingService, parseTracingRef, tracingReference } from "@miadi/tracing"
 export type { ProviderProject, PromptSummary, ResourceSummary, TraceSummary, TracingProvider, TracingRef, TracingService } from "@miadi/tracing"
