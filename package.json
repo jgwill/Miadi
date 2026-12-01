@@ -76,6 +76,7 @@
     "@miadi/hooks-core": "workspace:^",
     "@miadi/hooks-gateway": "workspace:^",
     "@miadi/hooks-interpreter": "workspace:*",
+    "@miadi/story-format": "workspace:*",
     "@miadi/inquiry-weave": "workspace:*",
     "@miadi/llmops": "workspace:*",
     "@miadi/media-generation": "workspace:*",
