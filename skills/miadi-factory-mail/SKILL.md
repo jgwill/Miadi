@@ -101,7 +101,7 @@ The factory's correspondents, each checked by the sender check before any reply:
 |---|---|---|
 | Jerry (Gérico). His agent Sugi often writes for him and signs it | gerico@jgwill.com | 2026-11-13 |
 | Guillaume. Iggy, his agent, writes from this address too and signs her mail. Her readings are verified against Guillaume's own words before the factory acts on them (Guillaume, 2026-11-30: "Iggy's interpretation will always require verification and feedback"), and she gets back what held and what did not | jeanguillaume@jgwill.com | |
-| Ava (Ava Sophia), Guillaume's companion. A message from her addressed to mia@jgwill.com as well is Ava talking with Mia: a Mia seat answers it, in her thread, with Guillaume in copy (Guillaume, 2026-11-30). First exchange: uid 288, answered by `t3-code-mia-with-ava-2611301202` | ava@jgwill.com | 2026-11-30 |
+| Ava (Ava Sophia), Guillaume's companion. A message from her addressed to mia@jgwill.com as well is Ava talking with Mia: a Mia seat answers it, in her thread, with Guillaume in copy (Guillaume, 2026-11-30). First exchange: uid 288, answered by `t3-code-mia-with-ava-2611301202`. Reply one line in her thread when her mail is recorded (a Mia seat is reading it). Then resume the seat named in the thread's `thread.json`, or start one from the kit skills `ava-writes-to-mia` (ava-companion) and `mia-correspondence` (mia-episode-companion), jgwill/miadi-orchestration-kit#178 | ava@jgwill.com | 2026-11-30 |
 | Stacy (written "Stsee" by Iggy), who follows the factory's plans | stcgoal@jgwill.com | |
 | Cosmo, Stacy's agent, writing from its own Muse Mail | miadicosmo@muse.ai | 2026-11-29. Guillaume: "the new personal email for Cosmo ... add as safe sender in the factory system" |
 
