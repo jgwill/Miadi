@@ -2,9 +2,9 @@
 // miadi-repomap — a repository's mapping rows beside the sessions that worked in it.
 //
 //   miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
-//   miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
+//   miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--clone <path>] [--json]
 //   miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
-//   miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--json]
+//   miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--clone <path>] [--json]
 //   miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>] [--packages <file>]
 //   miadi-repomap where [<owner/name>...] [--write <file>] [--json]
 //   miadi-repomap impact <package> [--bump major|minor|patch] [--json]
@@ -20,8 +20,15 @@
 // `scan` reads a clone's default branch from git objects, its own
 // .miadi/capabilities.jsonl first when it holds one (never its working
 // tree) and prints those rows as JSONL, pending until a person reads them.
-// --capabilities adds a host's JSONL before the shipped rows (default
-// MIADI_REPOSITORY_CAPABILITIES). Each capability shows what it achieves,
+// With a repository, `capabilities` and `show` read its clone on this host
+// when there is one: the clone named with --clone, else the one found under
+// MIADI_REPOSITORY_CLONES (colon-separated folders holding <owner>/<name> or
+// <name>), else beside the hub clone. The clone's own committed
+// .miadi/capabilities.jsonl speaks first, at its default branch as last
+// fetched, and replaces the shipped rows of that repository.
+// --capabilities adds a host's capability map before the shipped rows (default
+// MIADI_REPOSITORY_CAPABILITIES): the rows `mw-repomap capabilities map
+// <clone>... --out <file>` writes, never a repository's own file. Each capability shows what it achieves,
 // where it stands, its specifications and its issues when someone said them;
 // --stage <stage> lists only those at one stage (specified, prototype,
 // implementation, released, retired, or unstated).
@@ -36,13 +43,14 @@
 // mapping folder); --inventory to MIADI_SESSION_INVENTORY_DIR, else
 // ~/workspace/.mino/session-inventory. Read-only.
 //
-// Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage, 2 usage error.
+// Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage;
+// `capabilities`: a file or a clone could not be read, 2 usage error.
 
 import * as os from "node:os";
 import { CAPABILITY_STAGES, type CapabilityFacet, type CapabilityStage } from "@medicine-wheel/capabilities";
 import { mergeCapabilityRows } from "./capabilities";
 import { writeFileSync } from "node:fs";
-import { repositoryCapabilities, repositoryDetail, repositoryImpact, repositoryLineage, repositoryListing } from "./read";
+import { repositoryCapabilitiesLive, repositoryDetail, repositoryImpact, repositoryLineage, repositoryListing } from "./read";
 import { checkWhere } from "./where";
 import type { BumpLevel } from "./impact";
 import { readRepositoryCapabilities } from "./scan";
@@ -51,9 +59,9 @@ import type { HubState, RepositorySession } from "./types";
 
 const USAGE = [
   "usage: miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]",
-  "       miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]",
+  "       miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--clone <path>] [--json]",
   "       miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]",
-  "       miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--json]",
+  "       miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--clone <path>] [--json]",
   "       miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>] [--packages <file>]",
   "       miadi-repomap where [<owner/name>...] [--write <file>] [--json]",
   "       miadi-repomap impact <package> [--bump major|minor|patch] [--json]",
@@ -61,9 +69,9 @@ const USAGE = [
 
 const FLAGS: Record<string, readonly string[]> = {
   list: ["hub", "inventory", "lineage", "capabilities", "hosts", "json"],
-  show: ["hub", "inventory", "lineage", "capabilities", "hosts", "json"],
+  show: ["hub", "inventory", "lineage", "capabilities", "hosts", "clone", "json"],
   lineage: ["lineage", "json"],
-  capabilities: ["capabilities", "stage", "json"],
+  capabilities: ["capabilities", "stage", "clone", "json"],
   scan: ["ref", "repository", "by", "packages"],
   where: ["write", "json", "hub", "inventory", "by"],
   impact: ["bump", "json"],
@@ -91,6 +99,9 @@ function capabilityLines(c: CapabilityFacet & { kind?: string }, by = ""): strin
         ]
       : []),
     ...(c.episodes?.length ? [`             held by ${c.episodes.join(", ")}`] : []),
+    ...(c.commands ?? []).map((command) => `             carries ${command}`),
+    ...(c.cli ? [`             a command of ${c.cli}`] : []),
+    ...(c.consumers ?? []).map((x) => `             read by ${x.consumer}${x.reads ? `: ${x.reads}` : ""} (${x.statedBy})`),
   ];
 }
 
@@ -159,6 +170,8 @@ async function main(): Promise<number> {
     capabilities: value(flags, "capabilities"),
     hosts: value(flags, "hosts"),
   };
+  // `show` reads the repository's clone on this host for what it provides, as `capabilities` does.
+  const live = { live: true, ...(value(flags, "clone") ? { clone: value(flags, "clone") } : {}) };
   if (command === "where") {
     const named = positional.slice(1);
     const listing = named.length ? undefined : await repositoryListing(options);
@@ -219,14 +232,25 @@ async function main(): Promise<number> {
     if (stage !== undefined && stage !== "unstated" && !CAPABILITY_STAGES.includes(stage as CapabilityStage)) {
       throw new UsageError(`--stage is one of ${[...CAPABILITY_STAGES, "unstated"].join(", ")}`);
     }
-    const answer = repositoryCapabilities(positional[1], { capabilities: options.capabilities, ...(stage ? { stage: stage as CapabilityStage | "unstated" } : {}) });
+    const clone = value(flags, "clone");
+    if (clone && !positional[1]) throw new UsageError("--clone names one repository's clone: give the repository, owner/name");
+    const answer = await repositoryCapabilitiesLive(positional[1], {
+      capabilities: options.capabilities,
+      ...(clone ? { clone } : {}),
+      ...(stage ? { stage: stage as CapabilityStage | "unstated" } : {}),
+      observedBy: `miadi-repomap capabilities (${os.userInfo().username}@${os.hostname()})`,
+    });
     for (const i of answer.issues) console.error(`${i.severity} ${i.file ?? ""}${i.line ? `:${i.line}` : ""} — ${i.message}`);
+    // A file or a clone that could not be read is not an answer: the command says so with its exit code.
+    const failed = answer.issues.some((i) => i.severity === "error") ? 1 : 0;
     if (flags.json) {
       console.log(JSON.stringify(answer, null, 2));
-      return 0;
+      return failed;
     }
     const subject = answer.repository ? short(answer.repository) : "every repository";
-    console.log(`${subject} provides ${answer.capabilities.length}${answer.stage ? ` at stage ${answer.stage}` : ""}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills, ${answer.counts.decision} decisions, ${answer.counts.app} apps`);
+    if (answer.clone) console.error(`read from ${answer.clone.clone} @ ${answer.clone.commit.slice(0, 12)} (${answer.clone.ref}), ${answer.clone.source === "file" ? "its own .miadi/capabilities.jsonl" : "its files: it holds no capability file"}`);
+    const more = [answer.counts.command ? `${answer.counts.command} commands` : "", answer.counts.plugin ? `${answer.counts.plugin} plugins` : ""].filter(Boolean);
+    console.log(`${subject} provides ${answer.capabilities.length}${answer.stage ? ` at stage ${answer.stage}` : ""}: ${answer.counts.package} packages, ${answer.counts.cli} CLIs, ${answer.counts.skill} skills, ${answer.counts.decision} decisions, ${answer.counts.app} apps${more.length ? `, ${more.join(", ")}` : ""}`);
     const stated = Object.entries(answer.stages).filter(([k, n]) => k !== "unstated" && n > 0);
     if (stated.length) console.log(`  stages: ${stated.map(([k, n]) => `${n} ${k}`).join(", ")}, ${answer.stages.unstated} unstated`);
     for (const c of answer.capabilities) {
@@ -234,7 +258,7 @@ async function main(): Promise<number> {
       for (const line of capabilityLines(c, by)) console.log(line);
       if (c.address) console.log(`             ${c.address}`);
     }
-    return 0;
+    return failed;
   }
   if (command === "lineage") {
     const answer = repositoryLineage(positional[1], { lineage: options.lineage });
@@ -278,7 +302,7 @@ async function main(): Promise<number> {
   }
   if (command === "show") {
     if (!positional[1]) throw new UsageError("show needs a repository: owner/name");
-    const detail = await repositoryDetail(positional[1], options);
+    const detail = await repositoryDetail(positional[1], { ...options, ...live });
     if (flags.json) {
       console.log(JSON.stringify(detail, null, 2));
       return detail.repository ? 0 : 1;

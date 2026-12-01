@@ -1,9 +1,9 @@
 import { strict as assert } from "node:assert";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { initMappingDir, writeMappingDir } from "@medicine-wheel/developer-repository-mapping/node";
+import { initMappingDir, stateCapability, writeCapabilityFile, writeMappingDir } from "@medicine-wheel/developer-repository-mapping/node";
 import type { RepositoryFacet } from "@medicine-wheel/developer-repository-mapping";
 import { readInventoryRecords } from "@miadi/hooks-interpreter";
 import {
@@ -28,6 +28,11 @@ import {
   changesOnlyVersions,
   remoteRepository,
   CommitReadError,
+  OWN_FILE_NOT_A_MAP,
+  cloneRoots,
+  findRepositoryClone,
+  isRepositoryCapabilityFile,
+  repositoryCapabilitiesLive,
 } from "../src/index";
 import type { CapabilityFacet } from "@medicine-wheel/capabilities";
 
@@ -987,4 +992,88 @@ test("a file in an app's folder changes the app, not the package around it (jgwi
     ],
     "the app's folder holds its files; the prompts beside it belong to the repository's root package",
   );
+});
+
+test("a repository's committed capability file is read from its clone on this host, with no map made by hand (jgwill/Miadi#1148)", async () => {
+  const root = mkdtempSync(join(tmpdir(), "mapper-clone-"));
+  const make = (folder: string, origin: string) => {
+    const dir = join(root, folder);
+    mkdirSync(dir, { recursive: true });
+    const git = (...args: string[]) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args]);
+    git("init", "-q", "-b", "main");
+    git("remote", "add", "origin", origin);
+    return { dir, git };
+  };
+  try {
+    // The folder keeps the repository's own spelling, acme/Tool: a person asks for acme/tool.
+    const tool = make(join("acme", "Tool"), "git@github.com:acme/Tool.git");
+    mkdirSync(join(tool.dir, "cli", "skills", "tool"), { recursive: true });
+    mkdirSync(join(tool.dir, "cli", "src"), { recursive: true });
+    writeFileSync(join(tool.dir, "package.json"), JSON.stringify({ name: "tool-root", private: true }));
+    writeFileSync(join(tool.dir, "cli", "package.json"), JSON.stringify({ name: "@acme/tool", version: "1.2.0", description: "Runs a tool.", bin: { tool: "dist/cli.js" }, files: ["dist", "skills"] }));
+    writeFileSync(join(tool.dir, "cli", "skills", "tool", "SKILL.md"), "---\nname: tool\ndescription: Run the tool.\n---\n");
+    writeFileSync(join(tool.dir, "cli", "src", "run.ts"), "export const run = 1;\n");
+    tool.git("add", "package.json", "cli");
+    tool.git("commit", "-q", "-m", "a package in a folder no workspace joins");
+    const now = new Date("2026-11-30T12:00:00Z");
+    const scan = { ref: "HEAD", observedBy: "test", now };
+    await writeCapabilityFile(tool.dir, await scanRepository(tool.dir, { ...scan, packageFolders: ["cli"] }), { write: true });
+    await stateCapability(tool.dir, { kind: "package", name: "@acme/tool", by: "claude-fable-5-2", stage: "released", stageGrounding: ["npm:@acme/tool@1.2.0"], now });
+    await stateCapability(tool.dir, { kind: "command", name: "tool/run", by: "claude-fable-5-2", statement: "Runs one task.", path: "cli/src/run.ts", now });
+    await stateCapability(tool.dir, { kind: "cli", name: "tool", by: "claude-fable-5-2", consumers: ["https://site.example.org/runs"], reads: "Reads the folders a run writes.", now });
+    await writeCapabilityFile(tool.dir, await scanRepository(tool.dir, { ...scan, includeWorkingPluginEnrollments: true }), { write: true });
+    tool.git("add", ".miadi/capabilities.jsonl");
+    tool.git("commit", "-q", "-m", "what it provides");
+    // A folder of the right name that is a clone of another repository is never read as it.
+    make(join("acme", "other"), "git@github.com:acme/else.git");
+
+    assert.equal(await findRepositoryClone("acme/tool", [root]), tool.dir);
+    assert.equal(await findRepositoryClone("repository:ACME/TOOL", [root]), tool.dir);
+    assert.equal(await findRepositoryClone("acme/other", [root]), undefined);
+    assert.deepEqual(cloneRoots({ MIADI_REPOSITORY_CLONES: "/a: /b" }), ["/a", "/b"]);
+    assert.deepEqual(cloneRoots({ MIADI_REPOSITORY_MAPPING_HUB: "/repos/jgwill/jgwill" }), ["/repos/jgwill", "/repos"]);
+    assert.deepEqual(cloneRoots({ MIADI_REPOSITORY_MAPPING_HUB: "/repos/jgwill/jgwill/.miadi/repository-mapping" }), ["/repos/jgwill", "/repos"]);
+    assert.deepEqual(cloneRoots({}), []);
+
+    const answer = await repositoryCapabilitiesLive("acme/tool", { clones: [root], ref: "HEAD" });
+    assert.deepEqual(answer.issues.filter((i) => i.severity === "error"), []);
+    assert.equal(answer.clone?.clone, tool.dir);
+    assert.equal(answer.clone?.source, "file");
+    assert.match(answer.from[0]!, /its own \.miadi\/capabilities\.jsonl/);
+    const byAddress = new Map(answer.capabilities.map((c) => [c.address, c]));
+    assert.deepEqual([...byAddress.keys()].sort(), [
+      "miadi-capability://acme/Tool/cli/tool",
+      "miadi-capability://acme/Tool/command/tool/run",
+      "miadi-capability://acme/Tool/package/@acme/tool",
+      "miadi-capability://acme/Tool/skill/tool",
+    ]);
+    // What format version 5 says reaches the answer: a CLI's commands, who reads it, and the stage a shipped thing takes from its package.
+    const cli = byAddress.get("miadi-capability://acme/Tool/cli/tool")!;
+    assert.deepEqual(cli.commands, ["miadi-capability://acme/Tool/command/tool/run"]);
+    assert.equal(cli.consumers?.[0]?.consumer, "https://site.example.org/runs");
+    assert.equal(byAddress.get("miadi-capability://acme/Tool/skill/tool")!.stage?.stage, "released");
+    assert.equal(byAddress.get("miadi-capability://acme/Tool/command/tool/run")!.cli, "miadi-capability://acme/Tool/cli/tool");
+    assert.deepEqual([answer.counts.package, answer.counts.cli, answer.counts.skill, answer.counts.command], [1, 1, 1, 1]);
+    assert.equal(answer.stages.released, 4);
+
+    // With no clone on this host the answer is the map's, as before, and says nothing of a clone.
+    const none = await repositoryCapabilitiesLive("acme/tool", { clones: [join(root, "nowhere")] });
+    assert.equal(none.clone, undefined);
+    assert.equal(none.capabilities.length, 0);
+    // A clone named that is another repository's is an error, and nothing of it is read under the name asked.
+    const wrong = await repositoryCapabilitiesLive("acme/other", { clone: tool.dir, ref: "HEAD" });
+    assert.equal(wrong.capabilities.length, 0);
+    assert.match(wrong.issues[0]!.message, /is a clone of acme\/Tool, not of acme\/other/);
+    assert.equal(wrong.issues[0]!.severity, "error");
+
+    // --capabilities given the repository's own file: one line that names the format it takes, not an error for every row.
+    const own = join(tool.dir, ".miadi", "capabilities.jsonl");
+    assert.equal(isRepositoryCapabilityFile(readFileSync(own, "utf8")), true);
+    const refused = repositoryCapabilities("acme/tool", { capabilities: own });
+    assert.deepEqual(refused.issues.filter((i) => i.file === own), [{ severity: "error", file: own, message: OWN_FILE_NOT_A_MAP }]);
+    assert.match(OWN_FILE_NOT_A_MAP, /mw-repomap capabilities map <clone>\.\.\. --out <file>/);
+    assert.equal(isRepositoryCapabilityFile('{"nodeId":"capability:package-x"}\n'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

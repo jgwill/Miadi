@@ -80,10 +80,28 @@ Each repository's packages, CLIs and skills are `capability` nodes of
 
 ```bash
 miadi-repomap capabilities jgwill/medicine-wheel   # what does the medicine wheel provide?
+miadi-repomap capabilities jgwill/mia-code --clone /src/mia-code   # read it from a clone a person names
 miadi-repomap capabilities                          # every capability, and who provides it
 miadi-repomap capabilities --stage specified        # what is written down and not built yet
 miadi-repomap scan <clone>... --by "<who>"          # read a clone's default branch, print JSONL rows
 ```
+
+**A repository is read from its clone on this host when there is one** (0.9.0,
+jgwill/Miadi#1148). A repository that committed its own `.miadi/capabilities.jsonl` is
+shown as that file says, with no intermediate file: `capabilities <owner/name>` and
+`show <owner/name>` read the clone named with `--clone`, else the one found under
+`MIADI_REPOSITORY_CLONES`, else beside the hub clone (`…/repos/jgwill/jgwill` sits beside
+`…/repos/jgwill/<name>`). A folder is the repository's clone only when its `origin`
+names it. The clone is read at its default branch as last fetched (`git fetch` first for
+today's), its own file first, merged with what the commit's files say, and its rows
+replace the shipped rows of that repository. The first line on stderr says which clone,
+which commit and whether it holds a file. With no clone the answer is the map's.
+
+Since `@medicine-wheel/developer-repository-mapping` 0.27.20 (format version 5,
+jgwill/medicine-wheel#188) a row also says which commands a CLI carries (`carries`),
+which CLI a command belongs to, and what reads a capability where no `package.json`
+says so (`read by`). A capability still being built is read at `prototype` or
+`implementation` when its stage names an issue, a pull request or a branch.
 
 A capability says what it is (its `statement`, read from its files). Since
 `@medicine-wheel/capabilities` 0.27.15 it can also say what it achieves for someone
@@ -129,9 +147,23 @@ reads it.
 
 The package ships a scan of `jgwill/Miadi` and the three lineages (`avadisabelle/coaia-narrative`,
 `jgwill/coaiajs`, `jgwill/medicine-wheel`), regenerated with
-`node scripts/ship-capabilities.mjs <scan.jsonl> <scan.log> <packages.jsonl>` (and the host readings with `node scripts/ship-hosts.mjs <hosts.jsonl>`). A host's JSONL
+`node scripts/ship-capabilities.mjs <scan.jsonl> <scan.log> <packages.jsonl>` (and the host readings with `node scripts/ship-hosts.mjs <hosts.jsonl>`). A host's capability map
 (`--capabilities` or `MIADI_REPOSITORY_CAPABILITIES`) is read first; the first source to name
 a capability speaks for it.
+
+`--capabilities` and `MIADI_REPOSITORY_CAPABILITIES` take a **capability map**: one row per
+capability and provider, with `nodeId`, `name`, `providedBy` and its attribution. This
+command writes one:
+
+```bash
+mw-repomap capabilities map <clone>... --out map.jsonl      # or --root <folder of clones>
+miadi-repomap capabilities <owner/name> --capabilities map.jsonl
+```
+
+A repository's own `.miadi/capabilities.jsonl` is not a map: its rows hold `kind`, `name`
+and `address`, and are read with the commit they sit in. Given that file, the command says
+so in one line and exits 1. Any file or clone that could not be read ends `capabilities`
+with exit 1.
 
 In the app: `GET /api/repositories/capabilities[?repository=owner/name]` answers with the
 capabilities and their `provides` edges, `GET /api/repositories/{owner}/{name}` carries them,
@@ -198,7 +230,8 @@ name them (`miadi-chronicle://<number>`), linked to the chronicle page.
 | `MIADI_REPOSITORY_MAPPING_HUB` | none | a hub clone (`…/jgwill/jgwill`) or its mapping folder |
 | `MIADI_SESSION_INVENTORY_DIR` | `~/workspace/.mino/session-inventory` | the inventory records |
 | `MIADI_REPOSITORY_LINEAGE` | none | a lineage JSONL read before the shipped rows |
-| `MIADI_REPOSITORY_CAPABILITIES` | none | a capability JSONL read before the shipped rows |
+| `MIADI_REPOSITORY_CAPABILITIES` | none | a capability map (`mw-repomap capabilities map --out`) read before the shipped rows |
+| `MIADI_REPOSITORY_CLONES` | the folders around the hub clone | where a repository's clone is looked for, colon-separated: each holds `<owner>/<name>` or `<name>` |
 | `MIADI_REPOSITORY_HOSTS` | none | a where JSONL (`where --write`) read before the shipped readings |
 | `MIADI_REPOSITORY_PACKAGES` | none | a package readings JSONL (`mw-repomap capabilities map --packages`) read before the shipped ones |
 | `MIADI_HOST_GIT_ROOTS` | `/srv/git` | where `where` looks for bare repositories, colon-separated |
@@ -207,15 +240,15 @@ name them (`miadi-chronicle://<number>`), linked to the chronicle page.
 
 ```bash
 miadi-repomap list [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
-miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--json]
+miadi-repomap show <owner/name> [--hub <path>] [--inventory <dir>] [--lineage <file>] [--clone <path>] [--json]
 miadi-repomap lineage [<owner/name>] [--lineage <file>] [--json]
-miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--json]
+miadi-repomap capabilities [<owner/name>] [--stage <stage>] [--capabilities <file>] [--clone <path>] [--json]
 miadi-repomap scan <clone>... [--ref <ref>] [--repository <owner/name>] [--by <who>] [--packages <file>]
 miadi-repomap where [<owner/name>...] [--write <file>] [--json]
 miadi-repomap impact <package> [--bump major|minor|patch] [--json]
 ```
 
-Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage, 2 usage error.
+Exit codes: 0 done, 1 `show`: the repository is in no hub, no record and no lineage; `capabilities`: a file or a clone could not be read, 2 usage error.
 
 ## Library
 
