@@ -184,6 +184,81 @@ A project key reads and writes its project's traces, prompts, datasets, scores a
 It cannot read the organization's export settings (`/api/public/integrations/blob-storage` asks for an
 organization-scoped key), and no file here holds one.
 
+## Decision instances (0.6.0)
+
+A decision model's runner keeps a ledger: one line for each run, then one line for each ruling,
+withdrawal, outcome, review or annotation on that run. `@miadi/llmops/decisions` reads a ledger into
+its **instances**, one per run, as a read-only view. It writes nothing and calls no runner.
+
+The words and the shape are those of the DMDF decision model format, version 0.3. The model's
+document is the decision type. An instance is pinned to its type by the document's `name`,
+`version` and `sha256`, and holds eight parts: `definition`, `inputs`, `scorer`, `answers`,
+`route`, `ruling`, `outcome` and `reviews`.
+
+- **The vocabulary.** `DECISION_CONCEPTS` (instance, definition pin, route, ruling, review) with where
+  each sits on class and capability, `DECISION_PARTS`, and `REVIEW_OUTCOMES` (upheld, superseded,
+  reversed), each with an English and a French label.
+- **`DecisionInstanceView`.** `readDecisionLedger(name)` and `readDecisionLedgers()` read
+  `~/.miadi/decisions/<name>.jsonl`, or another folder given as `home`. `readDecisionLines(name, lines)`
+  is the same reading over lines a host already parsed. Each reading also lists the lines that are on
+  no instance, with why.
+- **The line's shape is stated, never changed.** `shape` is `dmdf-0.3` (the run line names the
+  document's name, version and sha256), `dmdf-0.2` (the format's own line of 0.2: a definition name
+  and version, `values`, `answers`, `outcomes`) or `runner` (an older line, in the shape its runner
+  wrote). `lacks` names what the instance does not hold against 0.3: `definition.sha256`,
+  `inputs.recorded`, `route.route` and so on. An older line is read as far as it goes. Its values,
+  answers, outcomes and version are read through the model's own `rulings.record` map when the host
+  passes it as `record`.
+- **Metadata only.** An input crosses as its name, sha256 and length, never as its text. `measured`
+  says whether the line recorded the hash (`recorded`) or the view computed it from the value the
+  line kept (`kept`), which a runner may have cut to its start. The view reads the fields it names
+  and no others. A ruling's words are kept verbatim in the view.
+- **Rulings.** Every ruling on a run is listed in the order written, with `standing` (false once a
+  later line withdrew it) and `inForce` (the last that still stands for its decision). Whether a
+  ruling can stand needs the model's document, so that stays with the format's ledger replay.
+- **Reviews.** A review's outcome counts as the format says: `upheld` agrees, `reversed` does not,
+  `superseded` is not counted.
+
+```js
+import { decisionInstanceTrace, findDecisionInstance, readDecisionLedgers, resolveSessionRef } from "@miadi/llmops"
+
+const instances = readDecisionLedgers().flatMap((reading) => reading.instances)
+
+resolveSessionRef({ session_id, tmux }, { decisions: instances }).decisions
+// [{ address: "miadi-tracing:eng/decision/isd-20261130134149626", how: "made" }, …]
+
+const view = findDecisionInstance(instances, "miadi-tracing:eng/decision/isd-20261130134149626")
+view.definition   // { name: "IssueDecision", version: "0.1.2", sha256: null, file: "issue-decision.dmdf.json", pinned: false }
+view.lacks        // ["definition.sha256", "inputs.recorded", "route.route"]
+
+decisionInstanceTrace(view)   // the instance's trace in the Engineering domain, as a value
+```
+
+**The address** is `miadi-tracing:eng/decision/<instance id>`, where the id is the run line's own
+`id`. A run line that has none takes `<ledger>.line-<n>`, its line's number, and says so with
+`idFrom: "position"`. `parseDecisionAddress` also reads the domain spelled `engineering`.
+`parseAddress` answers null for a decision address: a decision is not yet a resource of
+`@miadi/tracing`.
+
+**From a session.** A line names a session as the one that ran the decision (`by`, read as `made`)
+or as the one it was taken on (`session_id`, `session`, `tmux`, `target_session`, read as `about`).
+`decisionsOfSession(instances, { session_id, tmux })` gives both, oldest first, each with its `how`.
+`resolveSessionRef` gives them as `decisions` when it is handed the instances.
+
+**The trace.** `decisionInstanceTrace(view)` gives one observation per part (inputs, answers,
+route) and each ruling and review as a score, with the definition pin, the lines and the sessions in
+its metadata. A person's words cross as their length and hash. Its id comes from the ledger and the
+instance id, so the same instance gives the same trace. It is a value: this version sends nothing
+to the provider.
+
+From a terminal:
+
+```bash
+npx @miadi/llmops decisions --summary                       # one JSON line per ledger: instances, shapes, what they lack
+npx @miadi/llmops decisions --tmux <tmux name>              # the decisions that name a session
+npx @miadi/llmops decisions isd-20261130134149626 --trace   # one instance, or its trace
+```
+
 ## Left for later
 
 - **Ceremonial prompts around the Author's Desk, Creative prompts from its surface** (Q4, answered
@@ -198,5 +273,9 @@ organization-scoped key), and no file here holds one.
 - **Moving the app's doors** from `@miadi/tracing` to `@miadi/llmops`. Until then the :3335 open
   and resolve doors read addresses through `@miadi/inquiry-weave`, which does not read `miadi-score:`.
 - **Short forms for sessions and datasets.** Not chosen; they are addressed in the canonical form.
+- **Sending a decision instance's trace.** The trace is built as a value. The provider's writer
+  records one span and no score, so the write of several observations and scores is not there yet.
+- **A decision as a resource of `@miadi/tracing`.** Until then `parseAddress` and the app's doors do
+  not read `miadi-tracing:eng/decision/<id>`.
 
 Ref: jgwill/Miadi#824, jgwill/Miadi#769.

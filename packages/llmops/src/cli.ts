@@ -4,6 +4,8 @@
  *
  *   llmops address <address>...                                one JSON line per address
  *   llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]
+ *   llmops decisions [--home dir] [--ledger name] [--summary | --session id | --tmux name | <id or address> [--trace]]
+ *                                                              the decisions a decision model's runner kept, read-only
  *   llmops domains [--check] [--init]                          where each domain's keys come from
  *   llmops env <domain> -- <command>...                        run a command as that domain's client
  *   llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]
@@ -15,6 +17,7 @@
 import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { parseAddress } from "./address.js"
+import { decisionInstanceTrace, decisionsOfSession, findDecisionInstance, parseDecisionAddress, readDecisionLedger, readDecisionLedgers, summarizeDecisionLedger } from "./decisions.js"
 import { domainKeyStates, initUserTracingEnv, langfuseEnvFor, loadTracingEnv, tooOpen, tracingEnvFiles, userTracingEnvFile } from "./keys.js"
 import { resolveSessionRef } from "./rehydrate.js"
 import { DEFAULT_EPISODE_VIDEO_TEMPLATE, currentEpisodeVideoTemplate, renderEpisodeVideoPrompt, saveEpisodeVideoTemplate, type EpisodeVideoValues } from "./episode-video.js"
@@ -24,6 +27,7 @@ import { DOMAINS, type Domain } from "./vocabulary.js"
 const USAGE = [
   "usage: llmops address <address>...",
   "       llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]",
+  "       llmops decisions [--home dir] [--ledger name] [--summary | --session id | --tmux name | <id or address> [--trace]]",
   "       llmops domains [--check] [--init]",
   "       llmops env <creative|ceremony|eng> -- <command>...",
   "       llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]",
@@ -33,6 +37,38 @@ const USAGE = [
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name)
   return i >= 0 ? args[i + 1] : undefined
+}
+
+/** Read the decision ledgers of a host. Nothing is written, and no input text is printed: a view holds hashes and lengths. */
+function decisions(args: string[]): number {
+  const home = flag(args, "--home")
+  const only = flag(args, "--ledger")
+  const readings = only ? [readDecisionLedger(only, { home })] : readDecisionLedgers({ home })
+  if (args.includes("--summary")) {
+    for (const reading of readings) console.log(JSON.stringify(summarizeDecisionLedger(reading)))
+    return readings.length > 0 ? 0 : 1
+  }
+  const instances = readings.flatMap((r) => r.instances)
+  const session = flag(args, "--session")
+  const tmux = flag(args, "--tmux")
+  if (session || tmux) {
+    const found = decisionsOfSession(instances, { session_id: session, tmux })
+    for (const decision of found) console.log(JSON.stringify(decision))
+    return found.length > 0 ? 0 : 1
+  }
+  const valued = new Set(["--home", "--ledger"])
+  const named = args.find((a, i) => !a.startsWith("--") && !valued.has(args[i - 1] ?? ""))
+  if (!named) {
+    console.error(USAGE)
+    return 2
+  }
+  const view = findDecisionInstance(instances, named)
+  if (!view) {
+    console.error(`llmops: no ledger here holds the decision ${named}`)
+    return 1
+  }
+  console.log(JSON.stringify(args.includes("--trace") ? decisionInstanceTrace(view) : view))
+  return 0
 }
 
 async function domains(args: string[]): Promise<number> {
@@ -140,7 +176,7 @@ async function main(argv: string[]): Promise<number> {
   if (command === "address" && args.length > 0) {
     let unknown = 0
     for (const input of args) {
-      const parsed = parseAddress(input)
+      const parsed = parseAddress(input) ?? parseDecisionAddress(input)
       if (!parsed) unknown++
       console.log(JSON.stringify(parsed ? { input, ...parsed } : { input, address: null }))
     }
@@ -154,6 +190,7 @@ async function main(argv: string[]): Promise<number> {
     console.log(JSON.stringify(result))
     return result.trace || result.rehydrate_with ? 0 : 1
   }
+  if (command === "decisions") return decisions(args)
   if (command === "domains") return domains(args)
   if (command === "env") return runAs(args)
   if (command === "episode-video") return episodeVideo(args)

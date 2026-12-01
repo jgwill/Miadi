@@ -1,0 +1,83 @@
+# @miadi/llmops: agent notes
+
+`README.md` ships to npm and holds behaviour and configuration. This file holds what it may not:
+issues, episodes, host paths and cross-repo pointers (`packages/AGENTS.md`, jgwill/Miadi#685).
+
+## Relations
+
+### Decision instances (0.6.0, jgwill/Miadi#1147)
+
+`src/decisions.ts` and the decision section of `src/vocabulary.ts` serve the first four action steps
+of jgwill/Miadi#1147. The fifth, a first decision model for a session's completion phase, is not in
+this package. It waits for the circle of Episode 583 (miadi-chronicle://583) to settle where it lives.
+
+**The shape read is rispec 85 (DMDF) at 0.3**: jgwill/smcraft, branch `rispec/85-dmdf-decision-model`,
+head `d13bf509`, PR jgwill/smcraft#33 (open on 2026-12-01), sections "The decision instance" and
+"Reviewing a decision". Read it with
+`git -C /workspace/repos/jgwill/smcraft show origin/rispec/85-dmdf-decision-model:rispecs/85-dmdf-decision-model.spec.md`.
+
+**The replay and this view read the same instance.** `replayLedger` and `readLedger`
+(`bridge-protocol/src/decision/ledger.ts` on that branch) and `readDecisionLines` here agree on:
+
+- a line's number: from 1, over the lines a caller hands over, with `null` for a line left out;
+- a run: `kind: "decision"`, named by its `id`;
+- the key of a line that names its run: `rulings.key`, default `decision_id`;
+- an older line: read through the document's `rulings.record` map, a dot-separated path for each
+  value, answer part, outcome, the version and the ruling's fields;
+- a withdrawal: it withdraws the ruling it names by `withdrawn_ruling_at`, else the last one standing
+  on that run (for that decision, when it names one), and one that finds none is reported;
+- the names `line`, `id`, `version`, `by`, `words`, `standing`.
+
+This package does not import smcraft. What it does not do, and the replay does: run a table again,
+and say whether a ruling can stand (that needs the document).
+
+**What rispec 85 at 0.3 names without fixing a key, and what this reader accepts** (this package's
+reading, to be aligned when the protocol's part of 0.3 is written):
+
+| Part | Rispec 85 says | Read here |
+|------|----------------|-----------|
+| inputs | "the sha256 of the whole value and its length, and `kept: "prefix"`" | `inputs: { <name>: { sha256, length, kept? } }`, or a list of `{ name, sha256, length, kept? }` |
+| scorer | "The model, the questions' version and the option order sent" | `scorer: { model, requested_model, questions_version, option_order }` |
+| route | "The table's outcome, its route, the rule and the categories that routed it" | `route: { outcome, route, rule, categories }` |
+| ruling | "its `categories` and ... `authorized_by`" | `categories`, `authorized_by` on the ruling line |
+| outcome of the act | "written when known, by whom" | `kind: "outcome"`, `decision_id`, `outcome`, `by` |
+| review | "`upheld`, `superseded` ... or `reversed` ..., with who reviewed and their words" | `kind: "review"`, `decision_id`, `outcome`, `reviewed_by` (else `decided_by`, `by`), `words` |
+| annotation | "anchored to one of its parts, with who wrote it and when" | `kind: "annotation"`, `decision_id`, `part` (else `anchor`), `by`, `words` |
+
+**The address.** jgwill/Miadi#1147 writes `miadi-tracing://engineering/decision/<instance id>`. The
+grammar's word for the domain is `eng` (`TRACING_DOMAINS` in `@miadi/episodic-memory-schema`), so
+`formatDecisionAddress` writes `miadi-tracing:eng/decision/<id>` and `parseDecisionAddress` reads both.
+`decision` is not in `TRACING_RESOURCES`, so `parseTracingRef`, `@miadi/reference-ui` and the :3335
+doors do not read the address yet.
+
+**The trace is not sent.** `decisionInstanceTrace` builds it. `LangfuseWriter.recordTrace`
+(`packages/tracing-langfuse/src/writer.ts`) records one span and no score, so sending an observation
+per part and the scores needs a write there first.
+
+**The sixteen ledgers of `~/.miadi/decisions` on gaia**, measured on 2026-12-01 with
+`node dist/cli.js decisions --summary`. Every instance of every ledger lacks the document's sha256 and
+a route's name, and no ledger holds a review line. "Lacks" lists the rest. Every instance has an id,
+a time and its lines.
+
+| Ledger | Lines | Instances | Shape | Read beyond id, time and lines | Lacks against 0.3 |
+|--------|-------|-----------|-------|--------------------------------|-------------------|
+| `advance-gate` | 2 | 1 | runner | scorer, `band` as the outcome, 1 ruling (`verdict`). With its model's record map: the version, 4 inputs, 7 answers, the ruled outcome | definition name and version, inputs, answers |
+| `chart-entry-check` | 17 | 16 | runner, 16 ids from position | answers, the seat in `by` | definition name and version, inputs, scorer, the outcome. Its 1 ruling names no run and is on no instance |
+| `draft-judge` | 4 | 4 | runner | scorer, `by`, `target_session` | definition name and version, inputs, answers, the outcome |
+| `episode-birth` | 1 | 1 | runner | scorer, `band`, the document's file name | definition name and version, inputs, answers |
+| `inventory-at-exit` | 346 | 260 | runner | the session on 260, the scorer on 130, `rule`. 86 `reading` lines are listed and not read | definition name and version, inputs, answers, the outcome, the scorer on 130 |
+| `issue-decision` | 119 | 56 | dmdf-0.2 | definition name and version, inputs (hashed from what the line kept), answers, `band` and `rule`, 55 outcomes, 1 ruling, the seat in `by`. 7 `seat_answer` lines are listed and not read | recorded input hashes and lengths |
+| `j4-creative-ready` | 1 | 1 | runner, id from position | the requested model, the seat in `by` | definition name and version, inputs, scorer, answers, the outcome |
+| `lane-check` | 431 | 431 | runner | scorer (`decider`), `band`, the session on 431 | definition name and version, inputs, answers |
+| `mia-return` | 96 | 85 | runner (`kind: "mia-return"`) | scorer, answers, the draft's recorded hash, 11 rulings (`verdict`) | definition name and version, the input's length, the outcome |
+| `plan-read` | 12 | 12 | runner, 12 ids from position | scorer, the plan's recorded hash | definition name and version, the input's length, answers (kept under `readings`), the outcome |
+| `proposal-score` | 2601 | 2399 | runner | scorer, `band`, the facts' recorded hash on 1880, 9 rulings (`verdict`) | definition name and version, inputs on 519 and their length on 1880, answers. 193 `call` lines name no run |
+| `read-gate` | 428 | 425 | runner | scorer, 3 rulings (`verdict`) | definition name and version, inputs, answers, the outcome |
+| `team-route` | 62 | 62 | runner | scorer, `band` | definition name and version, inputs, answers |
+| `ui-gate` | 125 | 125 | runner, 23 ids from position | the session on 100 | definition name and version, inputs, scorer, answers, the outcome |
+| `wake-classify` | 6 | 6 | runner | scorer, the session on 6 | definition name and version, inputs, answers, the outcome |
+| `worker-choice` | 61 | 54 | runner, 7 ids from position | scorer, 7 rulings (`verdict`) | definition name and version, inputs, answers, the outcome |
+
+**Fixtures.** `test/fixtures/decisions/*.jsonl` are lines copied from those ledgers on 2026-12-01.
+Every input text, every person's words and every email were replaced before they were written. Do
+not copy a ledger line into a fixture without doing the same.
