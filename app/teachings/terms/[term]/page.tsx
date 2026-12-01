@@ -40,7 +40,9 @@ export default async function TermPage({ params }: Context) {
   const definition = page.definition
   // The other teachings' own sentences for the word: shown only when there is more than one, each with its day.
   const others = page.definitions.filter((d) => d !== definition)
-  const dated = (date: string) => (date ? date : "no date")
+  // The day a sentence dates from, said the same way wherever it shows: after its link, in the faint facts line.
+  // The day is the teaching's, not the sentence's: a revision may have left this sentence as it was. The words say so.
+  const dayOf = (s: { date: string; teaching: { revised_on?: string } }) => (s.teaching.revised_on ? `its teaching was revised on ${s.date}` : s.date ? `its teaching was asked for on ${s.date}` : "its teaching has no date")
   return (
     <TeachingsShell>
       <Link href="/teachings/terms" className="miadi-press" style={{ alignItems: "center", color: PALETTE.textDim, display: "inline-flex", fontSize: 14, gap: 6, minHeight: 34, textDecoration: "none" }}>
@@ -65,30 +67,9 @@ export default async function TermPage({ params }: Context) {
             <ArrowUpRight aria-hidden size={15} strokeWidth={1.9} style={ICON} />
           </Link>
           <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
-            <span>{definition.teaching.revised_on ? `revised on ${definition.date}` : definition.date ? `asked on ${definition.date}` : "no date"}</span>
-            {others.length > 0 && <span>the most recent of {page.definitions.length} sentences that say it</span>}
+            <span>{dayOf(definition)}</span>
+            {others.length > 0 && <span>{others.length === 1 ? "1 other teaching says it, below" : `${others.length} other teachings say it, below`}</span>}
           </p>
-        </section>
-      )}
-
-      {others.length > 0 && (
-        <section style={SECTION}>
-          <SectionTitle icon={<CalendarDays aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Said in other teachings, most recent first</SectionTitle>
-          <ul style={{ display: "grid", gap: 12, listStyle: "none", margin: 0, padding: 0 }}>
-            {others.map((d) => (
-              <li key={`${d.teaching.file}#${d.paragraph}`} style={{ borderLeft: `2px solid ${PALETTE.border}`, display: "grid", gap: 4, paddingLeft: 12 }}>
-                <p style={{ color: PALETTE.text, fontSize: 16, lineHeight: 1.65, margin: 0 }}>{d.text}</p>
-                <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
-                  <span>{d.teaching.revised_on ? `revised on ${d.date}` : d.date ? `asked on ${d.date}` : "no date"}</span>
-                  {!d.defines && <span>says the word without saying what it is</span>}
-                </p>
-                <Link href={paragraphHref(d.teaching, d.paragraph)} className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 13, gap: 6, minHeight: 34, textDecoration: "none" }}>
-                  {d.teaching.title}, paragraph {d.paragraph + 1}
-                  <ArrowUpRight aria-hidden size={14} strokeWidth={1.9} style={ICON} />
-                </Link>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 
@@ -97,6 +78,26 @@ export default async function TermPage({ params }: Context) {
         <span>{page.said.length === 1 ? "said in 1 paragraph" : `said in ${page.said.length} paragraphs`}</span>
       </p>
 
+      {others.length > 0 && (
+        <section style={SECTION}>
+          <SectionTitle icon={<CalendarDays aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>How the other teachings say it, by the day of their teaching</SectionTitle>
+          <ul style={{ display: "grid", gap: 12, listStyle: "none", margin: 0, padding: 0 }}>
+            {others.map((d) => (
+              <li key={`${d.teaching.file}#${d.paragraph}`} style={{ borderLeft: `2px solid ${PALETTE.border}`, display: "grid", gap: 4, paddingLeft: 12 }}>
+                <p style={{ color: PALETTE.text, fontSize: 16, lineHeight: 1.65, margin: 0 }}>{d.text}</p>
+                <Link href={paragraphHref(d.teaching, d.paragraph)} className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 13, gap: 6, minHeight: 34, textDecoration: "none" }}>
+                  {d.teaching.title}, paragraph {d.paragraph + 1}
+                  <ArrowUpRight aria-hidden size={14} strokeWidth={1.9} style={ICON} />
+                </Link>
+                <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
+                  <span>{dayOf(d)}</span>
+                  {!d.defines && <span>says the word without saying what it is</span>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section style={SECTION}>
         <SectionTitle icon={<Quote aria-hidden size={14} strokeWidth={1.9} style={ICON} />}>Where it is said</SectionTitle>
         <ul style={{ display: "grid", gap: 12, listStyle: "none", margin: 0, padding: 0 }}>
@@ -114,9 +115,12 @@ export default async function TermPage({ params }: Context) {
                 )}
               </p>
               <Link href={paragraphHref(s.teaching, s.paragraph)} className="miadi-press" style={{ alignItems: "center", color: PALETTE.accent, display: "inline-flex", fontSize: 13, gap: 6, minHeight: 34, textDecoration: "none" }}>
-                {s.teaching.title}, paragraph {s.paragraph + 1}, {dated(s.date)}
+                {s.teaching.title}, paragraph {s.paragraph + 1}
                 <ArrowUpRight aria-hidden size={14} strokeWidth={1.9} style={ICON} />
               </Link>
+              <p className="miadi-facts" style={{ ...FACTS, margin: 0 }}>
+                <span>{dayOf(s)}</span>
+              </p>
             </li>
           ))}
         </ul>

@@ -3,7 +3,7 @@
 // Episode 573, rispecs/teachings/teachings.rispec.md; REVIEW-261107.md E1, E2, E4.
 import Link from "next/link"
 import type { CSSProperties, ReactNode } from "react"
-import { ArrowUpRight, AudioLines, CircleCheck, CircleDashed, ClipboardCheck, FilePlus, FileText, MapPin, PenLine, Repeat2, Search, TriangleAlert } from "lucide-react"
+import { ArrowUpRight, AudioLines, CircleCheck, CircleDashed, ClipboardCheck, FilePenLine, FilePlus, FileText, MapPin, PenLine, Repeat2, Search, TriangleAlert } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { REQUEST_STAGES, REQUEST_STATE_LABEL, termSlug, type RequestWithState, type Teaching } from "@/packages/teachings/src/index"
 import { SayInTheCircle } from "./request-box"
@@ -141,7 +141,7 @@ export function RequestRow({
       <p style={{ color: PALETTE.text, fontSize: 15, lineHeight: 1.55, margin: 0, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{r.question}</p>
       <span className="miadi-facts" style={FACTS}>
         <span>{r.person.name}</span>
-        <span>{day(r.at)}</span>
+        <span>{r.how === "relayed" ? `kept on ${day(r.at)}` : day(r.at)}</span>
         {r.how === "dictated" && <span>dictated</span>}
         {r.how === "relayed" && r.relayed && <span>relayed by {r.relayed.by.name}</span>}
         {r.how === "relayed" && r.relayed && <span style={{ overflowWrap: "anywhere" }}>asked at {r.relayed.from}</span>}
@@ -163,7 +163,7 @@ export function RequestRow({
       )}
       {r.revises && (r.revising ? (
         <Link href={teachingHref(r.revising)} className="miadi-press miadi-row" style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 10, color: PALETTE.text, display: "flex", gap: 8, minHeight: 40, padding: "3px 3px 3px 10px", textDecoration: "none" }}>
-          <Repeat2 aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
+          <FilePenLine aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
           <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>asks to revise</span>
           <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 14, fontWeight: 650, overflowWrap: "anywhere" }}>{r.revising.title}</span>
           <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, margin: "0 9px" }} />
@@ -194,7 +194,8 @@ export function RequestRow({
               <span className="miadi-facts" style={FACTS}>
                 {n.by && <span>{n.by.name}</span>}
                 <span>{day(n.at)}</span>
-                {n.stage && <span>{REQUEST_STATE_LABEL[n.stage]}</span>}
+                {/* Once a teaching answers the request, "not yet in the section" would be false: the stage is named plainly. */}
+                {n.stage && <span>{r.state === "answered" && (n.stage === "written" || n.stage === "spoken") ? n.stage : REQUEST_STATE_LABEL[n.stage]}</span>}
               </span>
               <span style={{ color: PALETTE.textDim, fontSize: 14, lineHeight: 1.5, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{n.note}</span>
             </li>

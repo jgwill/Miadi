@@ -7,7 +7,7 @@
 // Permissions: lib/community/permissions.ts, `teaching_steward` and `teaching_review`. Episode 573, S7.
 import { useRouter } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
-import { CalendarCheck, CalendarPlus, Check, CircleCheck, Flag, Forward, GitCommitHorizontal, LoaderCircle, MapPin, MessageCircle, Send, StickyNote, ToggleLeft, ToggleRight, UserPlus, UserRound, Users, X } from "lucide-react"
+import { CalendarCheck, CalendarPlus, Check, CircleCheck, CircleDashed, Flag, Forward, GitCommitHorizontal, LoaderCircle, MapPin, MessageCircle, RotateCw, Send, StickyNote, ToggleLeft, ToggleRight, UserPlus, UserRound, Users, X } from "lucide-react"
 import { PALETTE } from "@/app/chronicle/lib/theme"
 // A type only: the package's source reads files, so a client component never imports a value from it.
 import type { RequestStage } from "@/packages/teachings/src/index"
@@ -454,7 +454,7 @@ export function RelayedRequest({ teachings = [] }: { teachings?: { ref: string; 
         return
       }
       setDone(body.message ?? "The request is kept.")
-      setOpen(false)
+      close()
       setQuestion("")
       setFrom("")
       setAbout("")
@@ -467,84 +467,118 @@ export function RelayedRequest({ teachings = [] }: { teachings?: { ref: string; 
     }
   }
 
+  const missing = !chosen ? "Still missing: the person who asked." : !question.trim() ? "Still missing: their words." : !from.trim() ? "Still missing: where they asked." : null
+  const close = () => {
+    setOpen(false)
+    requestAnimationFrame(() => document.getElementById("relayed-opener")?.focus())
+  }
+
+  if (!open) {
+    return (
+      <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+        {done && (
+          <p role="status" style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6, margin: 0 }}>
+            <CircleCheck aria-hidden size={16} strokeWidth={1.9} style={GLYPH} />
+            <span>{done}</span>
+          </p>
+        )}
+        <div>
+          <button
+            type="button"
+            aria-expanded={false}
+            className="miadi-press"
+            style={button(false)}
+            id="relayed-opener"
+            onClick={() => {
+              setOpen(true)
+              setRefused(null)
+              setDone(null)
+              requestAnimationFrame(() => document.getElementById("relayed-person")?.focus())
+            }}
+          >
+            <Forward aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+            Keep a request someone asked elsewhere
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
-      {done && (
-        <p role="status" style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 6, margin: 0 }}>
-          <CircleCheck aria-hidden size={16} strokeWidth={1.9} style={GLYPH} />
-          <span>{done}</span>
+    <section aria-label="Keep a request someone asked elsewhere" style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.accent}`, borderRadius: 10, display: "grid", gap: 10, marginTop: 12, padding: 12 }}>
+      <label style={{ color: PALETTE.text, display: "grid", fontSize: 14, gap: 6 }}>
+        <span style={{ alignItems: "center", display: "flex", gap: 6 }}>
+          Who asked
+          {!people && !peopleFailed && <LoaderCircle aria-label="Listing the people" size={15} strokeWidth={1.9} style={ICON} className="motion-safe:animate-spin" />}
+        </span>
+        <select id="relayed-person" value={person} onChange={(e) => setPerson(e.target.value)} disabled={busy} style={{ ...field, minHeight: 40 }}>
+          <option value="">{people ? "Choose the person" : peopleFailed ? "The list did not load" : "Listing the people"}</option>
+          {(people ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {peopleFailed && (
+        <div style={{ display: "grid", gap: 8 }}>
+          <Warning>{peopleFailed}</Warning>
+          <div>
+            <button type="button" className="miadi-press" style={button(false)} onClick={() => setPeopleFailed(null)}>
+              <RotateCw aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+              Try the list again
+            </button>
+          </div>
+        </div>
+      )}
+      <label htmlFor="relayed-request" style={{ color: PALETTE.text, display: "grid", fontSize: 14, gap: 6 }}>
+        Their words, exact
+        <textarea id="relayed-request" value={question} onChange={(e) => setQuestion(e.target.value)} rows={4} disabled={busy} placeholder="Copy what they asked, word for word. A reading of it is not their request." style={{ ...field, fontSize: 16, lineHeight: 1.5, resize: "vertical" }} />
+      </label>
+      <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
+        Where and when they asked: an address, a mail, a session or an issue, with its day and time
+        <input value={from} onChange={(e) => setFrom(e.target.value)} disabled={busy} placeholder="jgwill/Miadi#1152 on 2026-11-30, or a mail uid, or miadi-tmux://…" style={field} />
+      </label>
+      <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
+        What it is about, if they said: an episode, an inquiry or a review address (optional)
+        <input value={about} onChange={(e) => setAbout(e.target.value)} disabled={busy} placeholder="miadi-chronicle://572" style={field} />
+      </label>
+      {teachings.length > 0 && (
+        <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
+          Is it about a teaching that exists? Choose it to ask that it be revised (optional)
+          <select value={revises} onChange={(e) => setRevises(e.target.value)} disabled={busy} style={{ ...field, minHeight: 40 }}>
+            <option value="">No, a new teaching</option>
+            {teachings.map((t) => (
+              <option key={t.ref} value={t.ref}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <ul aria-label="What keeping it does" style={{ display: "grid", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
+        <PlanLine icon={<UserRound aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>
+          The request is kept under {chosen ? `${chosen.name}'s` : "their"} name, marked as relayed by you, with where they asked.
+        </PlanLine>
+        <PlanLine icon={<MessageCircle aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>It is said in the teachings&apos; circle as your own turn. The person is not seated there.</PlanLine>
+        <PlanLine icon={<GitCommitHorizontal aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>The line lands in the chronicle as one commit, and it is listed under Asked for.</PlanLine>
+      </ul>
+      {refused && <Warning>{refused}</Warning>}
+      {missing && (
+        <p role="status" style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 14, gap: 8, lineHeight: 1.5, margin: 0 }}>
+          <CircleDashed aria-hidden size={15} strokeWidth={1.9} style={{ ...GLYPH, color: PALETTE.textDim }} />
+          <span>{missing}</span>
         </p>
       )}
-      <div>
-        <button
-          type="button"
-          aria-expanded={open}
-          className="miadi-press"
-          style={button(false)}
-          onClick={() => {
-            setOpen((current) => !current)
-            setRefused(null)
-            setDone(null)
-          }}
-        >
-          {open ? <X aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <Forward aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
-          {open ? "Close, keep the words" : "Keep a request someone asked elsewhere"}
+      <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <Confirm busy={busy} disabled={!ready} icon={<Forward aria-hidden size={16} strokeWidth={1.9} style={ICON} />} onClick={keep}>
+          Keep it
+        </Confirm>
+        <button type="button" disabled={busy} onClick={close} className="miadi-press" style={button(false)}>
+          <X aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+          Close
         </button>
       </div>
-      {open && (
-        <section aria-label="Keep a request someone asked elsewhere" style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.accent}`, borderRadius: 10, display: "grid", gap: 10, padding: 12 }}>
-          {peopleFailed && <Warning>{peopleFailed}</Warning>}
-          <label style={{ color: PALETTE.text, display: "grid", fontSize: 14, gap: 6 }}>
-            Who asked
-            <select value={person} onChange={(e) => setPerson(e.target.value)} disabled={busy || !people} style={{ ...field, minHeight: 40 }}>
-              <option value="">{people ? "Choose the person" : "Listing the people…"}</option>
-              {(people ?? []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="relayed-request" style={{ color: PALETTE.text, display: "grid", fontSize: 14, gap: 6 }}>
-            Their words, exact
-            <textarea id="relayed-request" value={question} onChange={(e) => setQuestion(e.target.value)} rows={4} disabled={busy} placeholder="Copy what they asked, word for word. A reading of it is not their request." style={{ ...field, fontSize: 16, lineHeight: 1.5, resize: "vertical" }} />
-          </label>
-          <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
-            Where they asked: an address, a mail, a session or an issue, with the time when you have it
-            <input value={from} onChange={(e) => setFrom(e.target.value)} disabled={busy} placeholder="jgwill/Miadi#1152, or a mail uid, or miadi-tmux://…" style={field} />
-          </label>
-          <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
-            What it is about, if they said: an episode, an inquiry or a review address (optional)
-            <input value={about} onChange={(e) => setAbout(e.target.value)} disabled={busy} placeholder="miadi-chronicle://572" style={field} />
-          </label>
-          {teachings.length > 0 && (
-            <label style={{ color: PALETTE.textDim, display: "grid", fontSize: 13, gap: 6 }}>
-              Is it about a teaching that exists? Choose it to ask that it be revised (optional)
-              <select value={revises} onChange={(e) => setRevises(e.target.value)} disabled={busy} style={{ ...field, minHeight: 40 }}>
-                <option value="">No, a new teaching</option>
-                {teachings.map((t) => (
-                  <option key={t.ref} value={t.ref}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <ul aria-label="What keeping it does" style={{ display: "grid", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
-            <PlanLine icon={<UserRound aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>
-              The request is kept under {chosen ? `${chosen.name}'s` : "their"} name, marked as relayed by you, with where they asked.
-            </PlanLine>
-            <PlanLine icon={<MessageCircle aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>It is said in the teachings&apos; circle as your own turn. The person is not seated there.</PlanLine>
-            <PlanLine icon={<GitCommitHorizontal aria-hidden size={15} strokeWidth={1.9} style={GLYPH} />}>The line lands in the chronicle as one commit, and it is listed under Asked for.</PlanLine>
-          </ul>
-          {refused && <Warning>{refused}</Warning>}
-          <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <Confirm busy={busy} disabled={!ready} icon={<Send aria-hidden size={16} strokeWidth={1.9} style={ICON} />} onClick={keep}>
-              Keep it
-            </Confirm>
-          </div>
-        </section>
-      )}
-    </div>
+    </section>
   )
 }

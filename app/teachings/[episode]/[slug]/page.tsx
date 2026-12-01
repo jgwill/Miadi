@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
-import { ArrowLeft, ArrowUpRight, AudioLines, BookOpen, Hash, Languages, RefreshCw, Repeat2, ScrollText } from "lucide-react"
+import { ArrowLeft, ArrowUpRight, AudioLines, BookOpen, ChevronDown, CircleDashed, FileClock, Hash, Languages, RefreshCw, ScrollText } from "lucide-react"
 import { FONT_MONO, PALETTE } from "@/app/chronicle/lib/theme"
 import { signInHref } from "@/lib/community/return-path"
 import { pageTitle } from "@/lib/page-title"
@@ -53,29 +53,34 @@ export default async function TeachingPage({ params }: Context) {
         <ArrowLeft aria-hidden size={15} strokeWidth={1.9} style={ICON} />
         Teachings
       </Link>
-      <h1 style={{ color: PALETTE.text, fontSize: 24, lineHeight: 1.3, margin: "12px 0 6px" }}>{t.title}</h1>
-      {t.answers && <p style={{ color: PALETTE.textDim, fontSize: 15, lineHeight: 1.55, margin: "0 0 8px" }}>{t.answers}</p>}
+      <h1 lang={t.language} style={{ color: PALETTE.text, fontSize: 24, lineHeight: 1.3, margin: "12px 0 6px" }}>{t.title}</h1>
+      {t.answers && <p lang={t.language} style={{ color: PALETTE.textDim, fontSize: 15, lineHeight: 1.55, margin: "0 0 8px" }}>{t.answers}</p>}
       <p className="miadi-facts" style={{ ...facts, margin: "0 0 16px" }}>
         <span>taught by {t.teacher}</span>
-        {t.audience && <span>for {t.audience}</span>}
+        {t.audience && <span lang={t.language}>for {t.audience}</span>}
         {t.asked_by && <span>asked by {t.asked_by}{t.asked_on ? ` on ${t.asked_on}` : ""}</span>}
         {t.language && <span>in {languageName(t.language)}</span>}
       </p>
 
       {t.revised_on && (
-        <section aria-label="Revision" style={{ borderLeft: `2px solid ${PALETTE.border}`, display: "grid", gap: 4, margin: "0 0 16px", paddingLeft: 12 }}>
-          <p style={{ alignItems: "center", color: PALETTE.textDim, display: "flex", fontSize: 14, gap: 6, margin: 0 }}>
-            <Repeat2 aria-hidden size={16} strokeWidth={1.9} style={ICON} />
-            Revised on {t.revised_on}
-          </p>
-          {t.revised_for && <p style={{ color: PALETTE.textDim, fontSize: 14, lineHeight: 1.5, margin: 0, overflowWrap: "anywhere" }}>What caused it: {t.revised_for}</p>}
-          {t.revised_from && (
-            <p className="miadi-facts" style={{ ...facts, margin: 0 }}>
-              <span title={t.revised_from}>the earlier text is in the chronicle at commit {t.revised_from.slice(0, 8)}</span>
-              <span>{t.file}</span>
-            </p>
-          )}
-        </section>
+        <details className="group" style={{ border: `1px solid ${PALETTE.border}`, borderRadius: 10, margin: "0 0 16px" }}>
+          <summary className="miadi-press [&::-webkit-details-marker]:hidden" style={{ alignItems: "center", borderRadius: 10, color: PALETTE.textDim, cursor: "pointer", display: "flex", fontSize: 14, gap: 8, listStyle: "none", minHeight: 40, padding: "3px 10px" }}>
+            <FileClock aria-hidden size={16} strokeWidth={1.9} style={ICON} />
+            <span style={{ color: PALETTE.text, flex: "1 1 auto" }}>Revised on {t.revised_on}</span>
+            <span className="group-open:hidden" style={{ fontSize: 13 }}>show what caused it</span>
+            <span className="hidden group-open:inline" style={{ fontSize: 13 }}>hide what caused it</span>
+            <ChevronDown aria-hidden size={16} strokeWidth={1.9} style={ICON} className="motion-safe:transition-transform group-open:rotate-180" />
+          </summary>
+          <div style={{ display: "grid", gap: 6, padding: "2px 10px 10px" }}>
+            {t.revised_for && <p style={{ color: PALETTE.textDim, fontSize: 14, lineHeight: 1.5, margin: 0, overflowWrap: "anywhere" }}>{t.revised_for}</p>}
+            {t.revised_from && (
+              <p className="miadi-facts" style={{ ...facts, margin: 0 }}>
+                <span>earlier text</span>
+                <span title={`${t.revised_from} ${t.file}`}>chronicle commit {t.revised_from.slice(0, 8)}</span>
+              </p>
+            )}
+          </div>
+        </details>
       )}
 
       {translations.length > 0 && (
@@ -85,17 +90,19 @@ export default async function TeachingPage({ params }: Context) {
               <Link href={teachingHref(other)} className="miadi-press miadi-row" style={{ alignItems: "center", border: `1px solid ${PALETTE.border}`, borderRadius: 10, color: PALETTE.text, display: "flex", gap: 8, minHeight: 40, padding: "3px 3px 3px 10px", textDecoration: "none" }}>
                 <Languages aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim }} />
                 <span style={{ color: PALETTE.textDim, flex: "0 0 auto", fontSize: 13 }}>{other.language ? `in ${languageName(other.language)}` : "other version"}</span>
-                <span style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 14, fontWeight: 650, overflowWrap: "anywhere" }}>{other.title}</span>
+                <span lang={other.language} style={{ color: PALETTE.accent, flex: "1 1 auto", fontSize: 14, fontWeight: 650, overflowWrap: "anywhere" }}>{other.title}</span>
                 <ArrowUpRight aria-hidden size={16} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.textDim, margin: "0 9px" }} />
               </Link>
-              {behind && (
-                <p style={{ alignItems: "flex-start", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6, lineHeight: 1.5, margin: "0 0 0 2px" }}>
+              {behind === "this" && (
+                <p style={{ alignItems: "flex-start", color: PALETTE.text, display: "flex", fontSize: 13, gap: 6, lineHeight: 1.5, margin: "0 0 0 2px" }}>
                   <RefreshCw aria-hidden size={14} strokeWidth={1.9} style={{ ...ICON, marginTop: 3 }} />
-                  <span>
-                    {behind === "this"
-                      ? `Behind: that version was revised on ${other.revised_on}, and this one has not received that revision yet.`
-                      : `That version is behind: it has not received this one's revision of ${t.revised_on} yet.`}
-                  </span>
+                  <span>This page is behind: that version was revised on {other.revised_on}, and this one has not received that revision yet.</span>
+                </p>
+              )}
+              {behind === "other" && (
+                <p style={{ alignItems: "flex-start", color: PALETTE.textDim, display: "flex", fontSize: 13, gap: 6, lineHeight: 1.5, margin: "0 0 0 2px" }}>
+                  <CircleDashed aria-hidden size={14} strokeWidth={1.9} style={{ ...ICON, color: PALETTE.faint, marginTop: 3 }} />
+                  <span>That version waits for this one&apos;s revision of {t.revised_on}.</span>
                 </p>
               )}
             </li>
@@ -115,14 +122,17 @@ export default async function TeachingPage({ params }: Context) {
         </section>
       ) : (
         <p className="miadi-facts" style={{ ...facts, margin: "0 0 18px" }}>
-          <span>not spoken yet</span>
+          <span style={{ alignItems: "center", display: "inline-flex", gap: 4 }}>
+            <CircleDashed aria-hidden size={13} strokeWidth={1.9} style={ICON} />
+            not spoken yet
+          </span>
         </p>
       )}
 
       <p style={{ color: PALETTE.textDim, fontSize: 14, lineHeight: 1.5, margin: "0 0 14px" }}>
         Under each paragraph, say whether it makes sense to you. If it does not, say what is not clear: Miette reads your note and revises the paragraph.
       </p>
-      <article style={{ color: PALETTE.text, fontSize: 17, lineHeight: 1.65 }}>
+      <article lang={t.language} style={{ color: PALETTE.text, fontSize: 17, lineHeight: 1.65 }}>
         {paragraphs.map((parts, i) => (
           <div key={i} id={`p${i + 1}`} style={{ scrollMarginTop: 80 }}>
           <p style={{ margin: "0 0 14px" }}>
