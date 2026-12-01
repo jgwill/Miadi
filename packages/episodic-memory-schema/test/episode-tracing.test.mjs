@@ -19,9 +19,10 @@ import {
 const TRACE = "94e83f1094c14cc1aeaf3d3b2d94e120"
 const PROMPT = "miadi-ep120-fork-voice-layer-ingestion-261009"
 
-test("three domains, five resources, a default relation each, and no provider in the vocabulary", () => {
+test("three domains, six resources, a default relation each, and no provider in the vocabulary", () => {
   assert.deepEqual([...TRACING_DOMAINS], ["ceremony", "creative", "eng"])
-  assert.deepEqual([...TRACING_RESOURCES], ["trace", "prompt", "session", "dataset", "score-config"])
+  assert.deepEqual([...TRACING_RESOURCES], ["trace", "prompt", "session", "dataset", "score-config", "decision"])
+  assert.equal(defaultTracingRelation("decision"), "is-traced-in")
   assert.equal(defaultTracingRelation("trace"), "is-traced-in")
   assert.equal(defaultTracingRelation("prompt"), "is-prompted-by")
   assert.equal(defaultTracingRelation("score-config"), "is-assessed-against")
@@ -43,6 +44,12 @@ test("a reference is domain/resource/id with an optional prompt version, and the
   assert.deepEqual(parseTracingRef("miadi-tracing://ceremony/prompt/miadi/ep120-fork"), { domain: "ceremony", resource: "prompt", id: "miadi/ep120-fork" })
   assert.equal(parseTracingRef("miadi-tracing:ceremony/prompt/miadi//ep120-fork"), null, "an empty segment is no id")
   assert.deepEqual(parseTracingRef(`eng/session/sess:abc`), { domain: "eng", resource: "session", id: "sess:abc" })
+  // A decision instance: its run's own id in the ledger, or its line's position when the run has none (jgwill/Miadi#1147).
+  assert.deepEqual(parseTracingRef("miadi-tracing://eng/decision/isd-20261130134149626"), { domain: "eng", resource: "decision", id: "isd-20261130134149626" })
+  assert.deepEqual(parseTracingRef("miadi-tracing:eng/decision/dec-eda180cb-lane_status-20261006011620"), { domain: "eng", resource: "decision", id: "dec-eda180cb-lane_status-20261006011620" })
+  assert.deepEqual(parseTracingRef("tracing:eng/decision/plan-read.line-3"), { domain: "eng", resource: "decision", id: "plan-read.line-3" })
+  assert.deepEqual(toEpisodeTracingEntry("miadi-tracing:eng/decision/isd-20261130134149626"), { domain: "eng", resource: "decision", id: "isd-20261130134149626" })
+  assert.equal(parseTracingRef("miadi-tracing:engineering/decision/isd-1"), null, "the domain's word is eng")
   assert.equal(parseTracingRef(`miadi-tracing:langfuse/trace/${TRACE}`), null, "the provider is not a domain")
   assert.equal(parseTracingRef(`miadi-tracing:ceremony/observation/${TRACE}`), null)
   assert.equal(parseTracingRef(`miadi-tracing:ceremony/trace/`), null)

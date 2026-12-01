@@ -272,6 +272,14 @@ test("an artefact chip points at the host's open door and carries its holder; th
   const card = artefactReferenceView({ ...tr, options: { show: "card" } }, { kind: "tracing", id: tr.id, exists: true })
   assert.match(renderReferenceHtml(card), /mr-ref--card[\s\S]*miadi-ep120-fork-voice-layer-ingestion-261009 · v2/)
 
+  // a decision instance is a tracing address: its chip names the resource and the domain (jgwill/Miadi#1147)
+  const dec = parseArtefactUri("miadi-tracing://eng/decision/isd-20261130134149626")
+  const decChip = artefactReferenceView(dec, { kind: "tracing", id: dec.id, exists: true }, { base: "https://front.example" })
+  assert.equal(decChip.kind, "artefact")
+  assert.equal(decChip.href, "https://front.example/api/chronicle/open?uri=miadi-tracing%3Aeng%2Fdecision%2Fisd-20261130134149626")
+  assert.match(renderReferenceHtml(decChip), /⌁ decision · eng/)
+  assert.match(renderReferenceHtml(decChip), /isd-20261130134149626/)
+
   const missing = artefactReferenceView(parseArtefactUri("miadi-prototype:nope"), { kind: "prototype", id: "nope", exists: false })
   assert.equal(missing.kind, "unresolved")
   assert.match(renderReferenceHtml(missing), /▣/)

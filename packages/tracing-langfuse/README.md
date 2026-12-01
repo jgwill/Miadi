@@ -35,6 +35,18 @@ What this package answers: trace name, session, timestamp and the observations r
 labels; session id and creation time; dataset and score configuration names. What it never
 answers: a prompt's body, a trace's input or output, a key.
 
+## A trace of several observations, and its scores
+
+`LangfuseWriter.writeTrace(domain, record)` writes one trace in one request: an observation named
+after the trace, and one child per observation given, each with its metadata as one attribute per
+key. It then writes each score, whose value is a number, a category or true/false. With a `traceId`
+(32 hex characters) every id is made from it, so the same record sent again writes the same trace
+and the same scores. No input and no output is sent.
+
+`readTrace(domain, traceId)` reads back what the provider kept, as metadata: one entry per
+observation id, and the scores through the v3 list (the v2 list on a server that has no v3). It
+answers null for a few seconds after a write.
+
 ## The coaia shim
 
 `scripts/tracing-domain.sh <domain> fuse …` in jgwill/Miadi runs the `coaia` CLI against one

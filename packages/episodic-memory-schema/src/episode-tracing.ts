@@ -1,6 +1,10 @@
 /**
  * The chronicle TRACING contract — a trace, prompt, session, dataset or score
- * configuration from a tracing provider, held by an episode.
+ * configuration from a tracing provider, held by an episode. A `decision` is the
+ * sixth resource (jgwill/Miadi#1147): a decision instance, one decision a
+ * decision model made, named by the id of its run in the ledger its runner
+ * keeps. The instance lives in that ledger. What a provider may hold of it is
+ * its trace, once someone sent it.
  *
  * The Factory traces in three domains, each a project at the provider with
  * its own keys: `ceremony` (the research, the screenwalks, the reviews, the
@@ -60,7 +64,7 @@ export const TRACING_NODE_KIND = "tracing_resource"
 export const TRACING_DOMAINS = ["ceremony", "creative", "eng"] as const
 export type TracingDomain = (typeof TRACING_DOMAINS)[number]
 
-export const TRACING_RESOURCES = ["trace", "prompt", "session", "dataset", "score-config"] as const
+export const TRACING_RESOURCES = ["trace", "prompt", "session", "dataset", "score-config", "decision"] as const
 export type TracingResource = (typeof TRACING_RESOURCES)[number]
 
 /** What an episode does with a resource when nobody said. */
@@ -70,6 +74,8 @@ export const DEFAULT_TRACING_RELATION: Record<TracingResource, string> = {
   session: "is-traced-in",
   dataset: "is-evaluated-with",
   "score-config": "is-assessed-against",
+  // A decision instance is a record of what was done, as a trace is.
+  decision: "is-traced-in",
 }
 
 /**
@@ -89,7 +95,7 @@ export function canonicalTracingRelation(relation: string): string {
 /** The entry's keys in the order the manifest writes them. */
 export const TRACING_ENTRY_KEYS = ["domain", "resource", "id", "name", "version", "label", "session", "relation", "backstage", "added"] as const
 
-// A resource id: a trace id, a prompt name, a session id, a dataset name, a score config id.
+// A resource id: a trace id, a prompt name, a session id, a dataset name, a score config id, a decision instance's id.
 // A prompt name may live in folders (`miadi/ep120-fork`), so `/` joins segments; no segment is empty (review F13).
 const ID_SEGMENT = "[A-Za-z0-9][A-Za-z0-9._:+-]*"
 const ID = new RegExp(`^${ID_SEGMENT}(?:/${ID_SEGMENT})*$`)

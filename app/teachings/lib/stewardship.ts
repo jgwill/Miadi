@@ -1,5 +1,6 @@
 // What a steward does with a request for a teaching: choose where it is talked about, find its host episode, move it
-// through the writing stages, leave an editorial note, say it again for the person who asked. Every act is one line
+// through the writing stages, leave an editorial note, say it again for the person who asked, and keep a request for a
+// person who asked somewhere else (`ask`, jgwill/Miadi#1152). Every act is one line
 // of `teachings/requests.jsonl`, said in the circle so the agents hear it, and landed by path. Server only.
 // Permissions: lib/community/permissions.ts, `teaching_steward` and `teaching_review`. Episode 573, S7.
 import { circleFromNode, circleNode, membersOf, membershipEdge, NewCircleSchema } from "@medicine-wheel/community-identity"
@@ -9,6 +10,10 @@ import { wheel } from "@/lib/wheel"
 import {
   episodeFolder,
   isRequestStage,
+  listTeachings,
+  resolveTeachingRef,
+  teachingRef,
+  teachingRequest,
   REQUEST_STATE_LABEL,
   type CircleHeard,
   type Held,
@@ -37,6 +42,8 @@ export type StewardAct =
   | { action: "say"; request: string }
   | { action: "stage"; request: string; stage: RequestStage; host?: string; note?: string }
   | { action: "note"; request: string; note: string }
+  /** A request kept for `person` (a wheel person id), who asked at `from`: their words, exact, marked as relayed. */
+  | { action: "ask"; person: string; question: string; from: string; about?: string; revises?: string }
 
 export type StewardResult = { ok: true; circle?: CircleHeard; held?: Held; landing: Landing; message: string } | { ok: false; status: number; message: string }
 
@@ -47,17 +54,26 @@ const INTENTION_MAX = 400
 const cut = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text)
 const personOf = (identity: Identity) => ({ id: identity.person.id, name: identity.person.name })
 
-/** The circles and ceremonies a steward may choose among, newest first: only talking circles, with the circle's name. */
+/** The kinds of wheel node a request can be kept for: a person, or an agent that holds a seat as one. */
+const PERSON_KINDS = ["human", "agent"]
+
+/**
+ * The circles and ceremonies a steward may choose among, newest first: only talking circles, with the circle's name.
+ * And the people a steward may keep a relayed request for, by name.
+ */
 export async function holdingOptions() {
-  const [nodes, edges, ceremonies] = await Promise.all([
+  const [nodes, edges, ceremonies, humans, agents] = await Promise.all([
     wheel().nodes.list({ type: "circle", limit: "all" }),
     wheel().edges.list({ limit: "all" }),
     wheel().ceremonies.list({ limit: "all" }),
+    wheel().nodes.list({ type: "human", limit: "all" }),
+    wheel().nodes.list({ type: "agent", limit: "all" }),
   ])
   const circles = nodes.items.map(circleFromNode).filter((c): c is NonNullable<typeof c> => c !== null && c.active)
   const named = new Map(circles.map((c) => [c.id, c.name]))
   const home = teachingsCeremony()
   return {
+    people: [...humans.items, ...agents.items].map((p) => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name)),
     teachings: { ceremony: home, circle: ceremonies.items.find((c) => c.id === home)?.circle_id ?? null },
     circles: circles
       .map((c) => ({ id: c.id, name: c.name, members: membersOf(c.id, edges.items).length, episode: c.episode_path ?? null }))
@@ -118,11 +134,44 @@ function hostFolder(raw: string): string | null {
   return episodeFolder(teachingsRoot(), /^\d+$/.test(ref) ? Number(ref) : ref)
 }
 
-const LANDING_SUBJECT: Record<StewardAct["action"], (who: string, r: TeachingRequest) => string> = {
+const LANDING_SUBJECT: Record<Exclude<StewardAct["action"], "ask">, (who: string, r: TeachingRequest) => string> = {
   hold: (who) => `teachings: ${who} chose where a request is talked about`,
   say: (who) => `teachings: ${who} said a request for the person who asked`,
   stage: (who) => `teachings: ${who} moved a request`,
   note: (who) => `teachings: ${who} wrote a note on a request`,
+}
+
+/**
+ * A request kept for a person who asked somewhere else: a mail, a session, an issue, a review. The words are theirs
+ * and stay exact; the line says who kept it and where they asked (`how: "relayed"`). The steward says it in the
+ * teachings' circle as their own turn, so the person is not seated in a circle they did not come to.
+ */
+async function relay(identity: Identity, act: Extract<StewardAct, { action: "ask" }>, mayRelay: boolean): Promise<StewardResult> {
+  if (!mayRelay) return refused(403, "Keeping a request for a person who asked elsewhere takes the right to steward teachings.")
+  const node = await wheel().nodes.get(act.person.trim()).catch(() => null)
+  if (!node || !PERSON_KINDS.includes(node.type)) return refused(404, "That person is not on the wheel.")
+  let revises: string | undefined
+  if (act.revises?.trim()) {
+    const found = resolveTeachingRef(listTeachings(teachingsRoot()), act.revises)
+    if (!found) return refused(404, "That teaching is not in the section, so a request cannot revise it.")
+    revises = teachingRef(found)
+  }
+  const by = personOf(identity)
+  const asker = { id: node.id, name: node.name }
+  const made = teachingRequest({ question: act.question, about: act.about, revises, relayed: { by, from: act.from } }, asker)
+  if ("refused" in made) return refused(400, made.refused)
+  const kept = made.request
+  keepLine(kept)
+  const heard = await speakInCeremony(identity, {
+    content: `${asker.name} asked for a teaching, at ${kept.relayed?.from}. ${by.name} keeps the request for them: ${kept.question}`,
+    source: `${teachingsHome()}/teachings/requests.jsonl#${kept.at}`,
+    tags: ["teaching-request", "teaching-request-relayed"],
+    metadata: { about: kept.about, asked_by: asker, relayed_from: kept.relayed?.from, ...(revises ? { revises } : {}) },
+    why: "keeping a request for a teaching that a person asked elsewhere",
+  })
+  keepLine({ said: kept.at, at: new Date().toISOString(), circle: heard })
+  const landing = await landRequests(`teachings: ${by.name} kept a request ${asker.name} asked elsewhere`)
+  return { ok: true, circle: heard, landing, message: heard.state === "spoken" ? `The request is kept under ${asker.name}'s name, and the circle heard it.` : `The request is kept under ${asker.name}'s name. The circle has not heard it: ${heard.reason}` }
 }
 
 /**
@@ -132,6 +181,7 @@ const LANDING_SUBJECT: Record<StewardAct["action"], (who: string, r: TeachingReq
  */
 export async function steward(identity: Identity, act: StewardAct): Promise<StewardResult> {
   const rights = await stewardship(identity)
+  if (act.action === "ask") return relay(identity, act, rights.steward)
   const request = readRequests().find((r) => r.at === act.request)
   if (!request) return refused(404, "That request is not kept here.")
   const by = personOf(identity)

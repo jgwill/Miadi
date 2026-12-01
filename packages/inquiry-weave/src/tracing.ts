@@ -304,7 +304,7 @@ export async function projectEpisodeTracing(
         body: JSON.stringify({
           id: nodeId,
           type: "knowledge",
-          name: `${resource === "prompt" ? "Prompt" : resource === "trace" ? "Trace" : resource === "session" ? "Session" : resource === "dataset" ? "Dataset" : "Score config"} — ${label}`,
+          name: `${resource === "prompt" ? "Prompt" : resource === "trace" ? "Trace" : resource === "session" ? "Session" : resource === "dataset" ? "Dataset" : resource === "decision" ? "Decision" : "Score config"} — ${label}`,
           description: `A ${resource} in the ${domain} tracing domain, held by episode ${input.episodeFolder}: ${label}.`,
           direction: "west",
           metadata: {

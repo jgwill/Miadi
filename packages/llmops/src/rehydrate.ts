@@ -9,6 +9,7 @@
  */
 
 import { formatAddress, parseAddress } from "./address.js"
+import { decisionsOfSession, type DecisionInstanceView, type DecisionSessionHow } from "./decisions.js"
 import { isDomain, type Domain } from "./vocabulary.js"
 
 /** The session reference a delayed step carries (AgentSessionRef). Only `trace`, `rehydrate_with` and `mission` are read here. */
@@ -35,6 +36,12 @@ export interface Rehydration {
   rehydrate_with: string | null
   /** The same prompt version as a mission, `<prompt-name>.v<N>`, or null. */
   mission: string | null
+  /**
+   * The decision instances that name the session, oldest first, each with how: `made` (the
+   * session ran it) or `about` (it was taken on the session). Set only when `options.decisions`
+   * is given.
+   */
+  decisions?: Array<{ address: string; how: DecisionSessionHow }>
 }
 
 const MISSION = /^(.+)\.v(\d+)$/
@@ -57,8 +64,11 @@ export function missionOf(address: unknown): string | null {
  * mission names no domain, so it resolves only when `options.domain` is given
  * (`miadi-run` creates its missions in `ceremony` unless told otherwise).
  * A prompt that is not pinned to a version cannot rehydrate: null.
+ *
+ * With `options.decisions` (the instances a host read from its ledgers), the session's
+ * `session_id` and `tmux` also resolve to the decision instances that name it.
  */
-export function resolveSessionRef(ref: AgentSessionRef, options: { domain?: Domain } = {}): Rehydration {
+export function resolveSessionRef(ref: AgentSessionRef, options: { domain?: Domain; decisions?: readonly DecisionInstanceView[] } = {}): Rehydration {
   const domain = isDomain(options.domain) ? options.domain : undefined
 
   let trace: string | null = null
@@ -79,5 +89,7 @@ export function resolveSessionRef(ref: AgentSessionRef, options: { domain?: Doma
     }
   }
 
-  return { trace, rehydrate_with, mission: missionOf(rehydrate_with) }
+  const resolved: Rehydration = { trace, rehydrate_with, mission: missionOf(rehydrate_with) }
+  if (options.decisions) resolved.decisions = decisionsOfSession(options.decisions, ref).map(({ address, how }) => ({ address, how }))
+  return resolved
 }

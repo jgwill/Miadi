@@ -24,6 +24,11 @@ A Markdown file `teachings/<slug>.md` in the Chronicle episode that produced it,
 | `asked_by`, `asked_on` | who asked for it, and when |
 | `request` | the `at` of the request in `requests.jsonl` this teaching answers, when it answers one |
 | `skill` | the skill an agent loads for the same subject, when there is one |
+| `language` | the language it is written in, as a code (`en`, `fr`) |
+| `translates` | the teaching it translates, or that translates it: `<slug>` in the same episode, or `<episode number or folder>/<slug>`. One key on either file is enough: `translationsOf` finds the pair from both sides |
+| `revised_on` | the day of its last revision, `YYYY-MM-DD` |
+| `revised_for` | what caused the revision: an issue, a commit, or a person's words with where and when they were said |
+| `revised_from` | the chronicle commit that holds the text before the revision |
 
 An episode that holds a teaching has reached the stage **teaching available** (S7). That stage is read from the
 files and nowhere else: `byEpisode` and `teachingsOf` say which episodes have reached it.
@@ -31,7 +36,9 @@ files and nowhere else: `byEpisode` and `teachingsOf` say which episodes have re
 ## What a request is
 
 One JSON line in `teachings/requests.jsonl` of the teachings' episode (Episode 573): `at`, `person` (id and
-name), `question` (exact), `about` (addresses, optional), `how` (`typed` or `dictated`). The file only grows.
+name), `question` (exact), `about` (addresses, optional), `how` (`typed`, `dictated` or `relayed`). The file only grows.
+A request may carry `revises: "<episode folder>/<slug>"`: it asks that a teaching that exists be revised. A relayed
+request carries `relayed: { by, from }`: the steward who kept it for `person`, and the address of where the person asked.
 Later lines point at a request's `at`:
 
 - `{ "said": "<at>", "at": "...", "circle": { "state": "spoken" | "owed", ... } }`: the circle heard it, or why
@@ -64,10 +71,26 @@ a `note`. `readTeachingRequests` folds them into `held` and `notes`. The stages 
 `episode-proposed`, `drafting`, `in-review`, `revising`, `written`, `spoken`: a draft may go from `in-review` back to
 `revising` any number of times.
 
-`TEACHING_STEPS` lists the eight writing steps, `TEACHING_CRITERIA` the nine criteria a draft is read against, and
+`TEACHING_STEPS` lists the eight writing steps, `TEACHING_CRITERIA` the eleven criteria a draft is read against, and
 `TEACHING_PROMPT_DEFAULTS` the text each step starts from until a steward saves a version of `miadi/teaching/miette-<step>`
 in the Ceremonial tracing project (`promptProblem`, `renderPrompt`). `termPage(teachings, slug)` builds a glossary entry from
 the teachings' own sentences (`definingSentence`). Phases after this one: `PHASES-261118.md`.
+
+## Revisions, translations, relayed requests and dated definitions (2026-12-01, jgwill/Miadi#1152)
+
+- **Criteria.** C10 (whose words) and C11 (decided or proposed) join C1 to C9. The `draft` and `critique` prompts carry them.
+- **A revision.** A request with `revises` names the teaching it asks to revise (`resolveTeachingRef`). The revised file carries
+  `revised_on`, `revised_for` and `revised_from`. The request is answered when a stage line `written` names the revised file.
+  `requestStates` gives such a request its `revising` teaching.
+- **A translation.** `translationsOf(all, teaching)` gives the other versions of a teaching and which of the two has not
+  received the other's last revision (`behind`), from `revised_on`.
+- **A relayed request.** `teachingRequest({ question, relayed: { by, from } }, person)` keeps a request for a person who asked
+  somewhere else. The factory's door is the steward act `ask` (`POST /api/teachings/stewardship`).
+- **Staged folders and corrections.** `listStagedTeachings` reads `_staging_for_new_episodes/<name>/teachings/*.md`, which the
+  section does not show. The `evaluate` step's `candidates` names staged folders, and `evaluate`, `outline` and `draft` fill
+  `{{corrections}}`: a person's corrections on the subject, word for word and dated.
+- **Dated definitions.** `termPage` gives `definitions`, each teaching's own sentence for a term with the day its words date
+  from (`teachingDate`: `revised_on`, else `asked_on`), the most recent first. `definition` is the most recent one that defines.
 
 ## Usage
 
