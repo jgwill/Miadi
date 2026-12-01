@@ -273,7 +273,7 @@ function providerOpens(parsed: ParsedArtefactUri, signedIn: boolean): boolean {
   return ref !== null && tracingService().configured(ref.domain)
 }
 
-const titleOf = (name: unknown): string | undefined => (typeof name === "string" ? name.replace(/^(?:Notebook|Prototype|Trace|Prompt|Session|Dataset|Score config|Spec) — /, "") : undefined)
+const titleOf = (name: unknown): string | undefined => (typeof name === "string" ? name.replace(/^(?:Notebook|Prototype|Trace|Prompt|Session|Dataset|Score config|Decision|Spec) — /, "") : undefined)
 
 /**
  * The info behind an artefact address. `visible` is the set of episode folders

@@ -63,6 +63,9 @@ export function langfuseUiUrl(baseUrl: string, projectId: string, ref: TracingRe
       return `${base}/datasets/${encodeURIComponent(ref.id)}`
     case "score-config":
       return `${base}/settings/scores`
+    case "decision":
+      // A decision instance has no page of its own: the service opens it at its trace's page.
+      return null
   }
 }
 
@@ -276,4 +279,4 @@ function isNotFound(error: unknown): boolean {
 }
 
 export { LangfuseWriteError, LangfuseWriter } from "./writer.js"
-export type { LangfuseWriterOptions, PromptDraft, PromptText, TraceRecord } from "./writer.js"
+export type { LangfuseWriterOptions, ObservedTraceRecord, PromptDraft, PromptText, TraceObservationRecord, TraceReadBack, TraceRecord, TraceScoreRecord, WrittenTrace } from "./writer.js"

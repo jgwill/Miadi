@@ -107,6 +107,8 @@ export const RESOURCE_CONCEPTS: Record<Resource, ResourceConcept> = {
   prompt: { concept: { en: "prompt", fr: "consigne" }, class: "instrument", capability: "prompt-management" },
   dataset: { concept: { en: "dataset", fr: "jeu de données" }, class: "instrument", capability: "dataset-management" },
   "score-config": { concept: { en: "metric", fr: "métrique" }, class: "instrument", capability: "evaluation" },
+  // A decision instance (jgwill/Miadi#1147). It is kept in a ledger on a host; the provider holds its trace once sent.
+  decision: { concept: { en: "decision instance", fr: "instance de décision" }, class: "record", capability: "tracing" },
 }
 
 // ── decision: a decision a model made, and what is said about it (jgwill/Miadi#1147) ──

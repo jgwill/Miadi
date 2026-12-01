@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createTracingService, domainEnvName, parseTracingRef, readDomainEnv, tracingReference } from "../dist/index.js"
+import { createTracingService, decisionTraceTag, domainEnvName, parseTracingRef, readDomainEnv, tracingReference } from "../dist/index.js"
 
 const TRACE = "94e83f1094c14cc1aeaf3d3b2d94e120"
 
@@ -89,4 +89,30 @@ test("a prompt label resolves to the version the provider answers; an unconfigur
   assert.deepEqual(asked, [{ label: "production" }])
   assert.equal(await service.prompt("creative", "miadiRun-x", { label: "production" }), null)
   assert.equal(await service.prompt("ceremony", "down", { label: "production" }), null)
+})
+
+test("a decision instance is described and opened through its trace, found by its tag, and answers null when none was sent", async () => {
+  const asked = []
+  const { provider } = fakeProvider({
+    listTraces: async (domain, options) => {
+      asked.push([domain, options])
+      return options?.tags?.includes("decision:isd-20261130134149626") ? [{ id: TRACE, name: "decision:issue-decision", sessionId: "s1", timestamp: "2026-11-30T13:41:49.626Z", observations: 4 }] : []
+    },
+  })
+  const service = createTracingService(provider)
+  assert.equal(decisionTraceTag("isd-1"), "decision:isd-1")
+  const sent = await service.describe("miadi-tracing://ceremony/decision/isd-20261130134149626")
+  assert.deepEqual(sent, {
+    ref: { domain: "ceremony", resource: "decision", id: "isd-20261130134149626" },
+    reference: "miadi-tracing:ceremony/decision/isd-20261130134149626",
+    name: "decision:issue-decision",
+    session: "s1",
+    timestamp: "2026-11-30T13:41:49.626Z",
+    observations: 4,
+  })
+  assert.deepEqual(asked[0], ["ceremony", { tags: ["decision:isd-20261130134149626"], limit: 1 }])
+  assert.equal(await service.uiUrl("miadi-tracing:ceremony/decision/isd-20261130134149626"), `https://provider.example/project/proj-1/trace/${TRACE}`, "it opens at its trace's page")
+  assert.equal(await service.describe("miadi-tracing:ceremony/decision/isd-never-sent"), null)
+  assert.equal(await service.uiUrl("miadi-tracing:ceremony/decision/isd-never-sent"), null)
+  assert.equal(await service.describe("miadi-tracing:eng/decision/isd-20261130134149626"), null, "eng is not configured here")
 })

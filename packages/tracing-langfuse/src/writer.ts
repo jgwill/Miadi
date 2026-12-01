@@ -8,7 +8,9 @@
  * Plain REST over `fetch` with the domain's keys (`<DOMAIN>_LANGFUSE_*`).
  * A trace is sent as one OTLP span to `/api/public/otel/v1/traces`, the write
  * path Langfuse v4 keeps real-time; the SDK's tracing layer is not loaded.
- * Ref: jgwill/Miadi#769 (the write door), jgwill/Miadi#884.
+ * `writeTrace` sends one trace made of several observations and writes its
+ * scores, and `readTrace` reads back what the provider kept of it, as metadata.
+ * Ref: jgwill/Miadi#769 (the write door), jgwill/Miadi#884, jgwill/Miadi#1147.
  */
 import type { TracingDomain } from "@miadi/tracing"
 import { langfuseDomainKeys, type LangfuseDomainKeys } from "./index.js"
@@ -45,6 +47,53 @@ export interface TraceRecord {
   endedAt?: Date
 }
 
+/** One observation of a trace written whole: a named step and what is known about it. No input, no output. */
+export interface TraceObservationRecord {
+  name: string
+  metadata?: Record<string, unknown>
+  startedAt?: Date
+  endedAt?: Date
+}
+
+/** A score on a trace: a number, a category or a yes/no. */
+export interface TraceScoreRecord {
+  name: string
+  value: number | string | boolean
+  comment?: string
+  metadata?: Record<string, unknown>
+  /** The key the score is written under: sent again, it updates the same score. Default: made from the trace id, the name and its place in the list. */
+  id?: string
+}
+
+/** A trace made of several observations, with its scores. */
+export interface ObservedTraceRecord {
+  name: string
+  /** 32 hex characters. Given, the trace and its observations keep their ids, so sending it again writes the same trace. Absent, a new id is made. */
+  traceId?: string
+  metadata?: Record<string, unknown>
+  userId?: string
+  sessionId?: string
+  tags?: string[]
+  startedAt?: Date
+  endedAt?: Date
+  observations: TraceObservationRecord[]
+  scores?: TraceScoreRecord[]
+}
+
+export interface WrittenTrace {
+  traceId: string
+  /** the root observation first, then one per observation given */
+  observationIds: string[]
+  scoreIds: string[]
+}
+
+/** What the provider kept of a trace, as metadata: no input and no output is read. */
+export interface TraceReadBack {
+  traceId: string
+  observations: Array<{ id: string; name?: string; type?: string; parentObservationId?: string | null; startTime?: string; traceName?: string; sessionId?: string; tags?: string[]; metadata?: Record<string, unknown> }>
+  scores: Array<{ id: string; name?: string; value?: number | string | null; stringValue?: string; dataType?: string; comment?: string }>
+}
+
 export class LangfuseWriteError extends Error {
   constructor(public status: number, message: string) {
     super(message)
@@ -70,6 +119,25 @@ function hex(bytes: number): string {
 
 const nanos = (d: Date) => `${BigInt(d.getTime()) * 1_000_000n}`
 const attr = (key: string, value: unknown) => ({ key, value: { stringValue: typeof value === "string" ? value : JSON.stringify(value) } })
+/** An attribute that keeps a number or a yes/no as what it is; anything that is not a scalar goes as its JSON text. */
+const typedAttr = (key: string, value: unknown) =>
+  typeof value === "boolean"
+    ? { key, value: { boolValue: value } }
+    : typeof value === "number" && Number.isFinite(value)
+      ? { key, value: Number.isInteger(value) ? { intValue: String(value) } : { doubleValue: value } }
+      : attr(key, value)
+/** One attribute per metadata key, the form the provider keeps filterable. A key with no value is left out. */
+const metadataAttrs = (prefix: string, metadata: Record<string, unknown> | undefined) =>
+  Object.entries(metadata ?? {}).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => typedAttr(`${prefix}.${k}`, v))
+const tagsAttr = (tags: string[]) => ({ key: "langfuse.trace.tags", value: { arrayValue: { values: tags.map((t) => ({ stringValue: t })) } } })
+
+/** The first `bytes` bytes of the sha256 of a text, in hex: an id that the same text gives again. */
+async function idFrom(text: string, bytes: number): Promise<string> {
+  const digest = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))
+  return Array.from(digest.slice(0, bytes), (b) => b.toString(16).padStart(2, "0")).join("")
+}
+
+const TRACE_ID = /^[0-9a-f]{32}$/
 
 export class LangfuseWriter {
   private readonly env: NodeJS.ProcessEnv
@@ -188,5 +256,128 @@ export class LangfuseWriter {
     })
     if (status >= 400) throw new LangfuseWriteError(status, `recording trace ${record.name} answered ${status}`)
     return { traceId }
+  }
+
+  /**
+   * Write one trace made of several observations, then its scores. The trace is one request: a
+   * root observation named after the trace, and one child per observation given, each with its
+   * metadata. With a `traceId`, every id is made from it, so the same record sent again writes
+   * the same trace and the same scores. Nothing is sent as input or output.
+   */
+  async writeTrace(domain: TracingDomain, record: ObservedTraceRecord): Promise<WrittenTrace> {
+    const traceId = record.traceId ?? hex(16)
+    if (!TRACE_ID.test(traceId)) throw new LangfuseWriteError(400, "a trace id is 32 lowercase hex characters")
+    if (!record.name.trim()) throw new LangfuseWriteError(400, "a trace needs a name")
+    const started = record.startedAt ?? new Date()
+    const ended = record.endedAt ?? started
+    const shared = [
+      attr("langfuse.trace.name", record.name),
+      ...(record.userId ? [attr("user.id", record.userId)] : []),
+      ...(record.sessionId ? [attr("session.id", record.sessionId)] : []),
+      ...(record.tags?.length ? [tagsAttr(record.tags)] : []),
+    ]
+    const rootId = await idFrom(`${traceId}:root`, 8)
+    const spans: Rec[] = [{
+      traceId,
+      spanId: rootId,
+      name: record.name,
+      kind: 1,
+      startTimeUnixNano: nanos(started),
+      endTimeUnixNano: nanos(ended),
+      attributes: [...shared, attr("langfuse.observation.type", "span"), ...metadataAttrs("langfuse.trace.metadata", record.metadata)],
+      status: {},
+    }]
+    const observationIds = [rootId]
+    for (const [i, observation] of record.observations.entries()) {
+      const spanId = await idFrom(`${traceId}:${i}:${observation.name}`, 8)
+      observationIds.push(spanId)
+      spans.push({
+        traceId,
+        spanId,
+        parentSpanId: rootId,
+        name: observation.name,
+        kind: 1,
+        startTimeUnixNano: nanos(observation.startedAt ?? started),
+        endTimeUnixNano: nanos(observation.endedAt ?? observation.startedAt ?? ended),
+        attributes: [...shared, attr("langfuse.observation.type", "span"), ...metadataAttrs("langfuse.observation.metadata", observation.metadata)],
+        status: {},
+      })
+    }
+    const sent = await this.call(domain, "/api/public/otel/v1/traces", {
+      method: "POST",
+      headers: { "x-langfuse-ingestion-version": "4" },
+      body: { resourceSpans: [{ resource: { attributes: [attr("service.name", "miadi")] }, scopeSpans: [{ scope: { name: "@miadi/tracing-langfuse" }, spans }] }] },
+    })
+    if (sent.status >= 400) throw new LangfuseWriteError(sent.status, `writing trace ${record.name} answered ${sent.status}`)
+
+    const scoreIds: string[] = []
+    for (const [i, score] of (record.scores ?? []).entries()) {
+      const id = score.id ?? `${traceId}-${score.name}-${i}`
+      const { status } = await this.call(domain, "/api/public/scores", {
+        method: "POST",
+        body: {
+          id,
+          traceId,
+          name: score.name,
+          ...(typeof score.value === "boolean" ? { value: score.value ? 1 : 0, dataType: "BOOLEAN" } : typeof score.value === "number" ? { value: score.value, dataType: "NUMERIC" } : { value: score.value, dataType: "CATEGORICAL" }),
+          ...(score.comment ? { comment: score.comment } : {}),
+          ...(score.metadata ? { metadata: score.metadata } : {}),
+        },
+      })
+      if (status >= 400) throw new LangfuseWriteError(status, `writing score ${score.name} on trace ${traceId} answered ${status}`)
+      scoreIds.push(id)
+    }
+    return { traceId, observationIds, scoreIds }
+  }
+
+  /**
+   * What the provider kept of a trace: its observations and its scores, as metadata. Null when
+   * it holds no observation of that trace, which is also what it answers for a few seconds after
+   * a write. An observation written twice under one id is one observation here.
+   */
+  async readTrace(domain: TracingDomain, traceId: string): Promise<TraceReadBack | null> {
+    const query = `traceId=${encodeURIComponent(traceId)}&limit=100`
+    const read = await this.call(domain, `/api/public/v2/observations?${query}&fields=core,basic,trace_context,metadata`)
+    if (read.status === 404) return null
+    if (read.status >= 400) throw new LangfuseWriteError(read.status, `reading trace ${traceId} answered ${read.status}`)
+    const data = rec(read.body).data
+    // The provider lists an observation once per write of it: the last row of each id is kept.
+    const byId = new Map<string, Rec>()
+    for (const o of Array.isArray(data) ? data.map(rec) : []) if (o.traceId === traceId) byId.set(String(o.id), o)
+    const observations = [...byId.values()]
+    if (observations.length === 0) return null
+    // Scores are read through the v3 list (Langfuse v4 answers 410 for the v2 one). An older
+    // self-hosted server has no v3 and answers 404: its v2 list is asked then.
+    let scored = await this.call(domain, `/api/public/v3/scores?${query}&fields=details,subject`)
+    if (scored.status === 404) scored = await this.call(domain, `/api/public/v2/scores?${query}`)
+    if (scored.status >= 400 && scored.status !== 404) throw new LangfuseWriteError(scored.status, `reading the scores of trace ${traceId} answered ${scored.status}`)
+    const scoreData = rec(scored.body).data
+    // v3 names what a score is on in `subject`; v2 has a flat `traceId`.
+    const onTrace = (s: Rec): boolean => s.traceId === traceId || rec(s.subject).traceId === traceId || (rec(s.subject).kind === "trace" && rec(s.subject).id === traceId)
+    const text = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined)
+    return {
+      traceId,
+      observations: observations.map((o) => ({
+        id: String(o.id),
+        ...(text(o.name) ? { name: text(o.name) } : {}),
+        ...(text(o.type) ? { type: text(o.type) } : {}),
+        ...("parentObservationId" in o ? { parentObservationId: text(o.parentObservationId) ?? null } : {}),
+        ...(text(o.startTime) ? { startTime: text(o.startTime) } : {}),
+        ...(text(o.traceName) ? { traceName: text(o.traceName) } : {}),
+        ...(text(o.sessionId) ? { sessionId: text(o.sessionId) } : {}),
+        ...(Array.isArray(o.tags) ? { tags: o.tags.filter((t): t is string => typeof t === "string") } : {}),
+        ...(o.metadata && typeof o.metadata === "object" ? { metadata: o.metadata as Record<string, unknown> } : {}),
+      })),
+      scores: (Array.isArray(scoreData) ? scoreData.map(rec) : [])
+        .filter(onTrace)
+        .map((s) => ({
+          id: String(s.id),
+          ...(text(s.name) ? { name: text(s.name) } : {}),
+          ...(typeof s.value === "number" || typeof s.value === "string" ? { value: s.value } : {}),
+          ...(text(s.stringValue) ? { stringValue: text(s.stringValue) } : {}),
+          ...(text(s.dataType) ? { dataType: text(s.dataType) } : {}),
+          ...(text(s.comment) ? { comment: text(s.comment) } : {}),
+        })),
+    }
   }
 }

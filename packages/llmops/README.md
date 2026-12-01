@@ -237,8 +237,8 @@ decisionInstanceTrace(view)   // the instance's trace in the Engineering domain,
 **The address** is `miadi-tracing:eng/decision/<instance id>`, where the id is the run line's own
 `id`. A run line that has none takes `<ledger>.line-<n>`, its line's number, and says so with
 `idFrom: "position"`. `parseDecisionAddress` also reads the domain spelled `engineering`.
-`parseAddress` answers null for a decision address: a decision is not yet a resource of
-`@miadi/tracing`.
+Since 0.7.0 a decision is a resource of the grammar, so `parseAddress` and `parseTracingRef` read
+the canonical form as well.
 
 **From a session.** A line names a session as the one that ran the decision (`by`, read as `made`)
 or as the one it was taken on (`session_id`, `session`, `tmux`, `target_session`, read as `about`).
@@ -248,15 +248,23 @@ or as the one it was taken on (`session_id`, `session`, `tmux`, `target_session`
 **The trace.** `decisionInstanceTrace(view)` gives one observation per part (inputs, answers,
 route) and each ruling and review as a score, with the definition pin, the lines and the sessions in
 its metadata. A person's words cross as their length and hash. Its id comes from the ledger and the
-instance id, so the same instance gives the same trace. It is a value: this version sends nothing
-to the provider.
+instance id, so the same instance gives the same trace.
+
+**Sending it (0.7.0).** `sendDecisionTrace(view)` writes one instance's trace to the Engineering
+domain, on demand. There is no sending of a ledger: one instance per call. The trace carries the tag
+`decision:<instance id>`, which is how the tracing service finds it from the instance's address, so
+the address opens at its trace's page once it was sent. Sent again, the same instance writes the
+same trace and the same scores. A ruling or a review that has no value is not written as a score.
+`readDecisionTrace(view)` reads back what the provider kept, as metadata.
 
 From a terminal:
 
 ```bash
 npx @miadi/llmops decisions --summary                       # one JSON line per ledger: instances, shapes, what they lack
 npx @miadi/llmops decisions --tmux <tmux name>              # the decisions that name a session
-npx @miadi/llmops decisions isd-20261130134149626 --trace   # one instance, or its trace
+npx @miadi/llmops decisions isd-20261130134149626 --trace   # one instance, or its trace, printed
+npx @miadi/llmops decisions trace <id or address> --dry-run # what would be sent for one instance
+npx @miadi/llmops decisions trace <id or address> --verify  # send it, then print what the provider kept
 ```
 
 ## Left for later
@@ -273,9 +281,4 @@ npx @miadi/llmops decisions isd-20261130134149626 --trace   # one instance, or i
 - **Moving the app's doors** from `@miadi/tracing` to `@miadi/llmops`. Until then the :3335 open
   and resolve doors read addresses through `@miadi/inquiry-weave`, which does not read `miadi-score:`.
 - **Short forms for sessions and datasets.** Not chosen; they are addressed in the canonical form.
-- **Sending a decision instance's trace.** The trace is built as a value. The provider's writer
-  records one span and no score, so the write of several observations and scores is not there yet.
-- **A decision as a resource of `@miadi/tracing`.** Until then `parseAddress` and the app's doors do
-  not read `miadi-tracing:eng/decision/<id>`.
-
 Ref: jgwill/Miadi#824, jgwill/Miadi#769.

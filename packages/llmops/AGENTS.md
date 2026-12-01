@@ -47,12 +47,19 @@ reading, to be aligned when the protocol's part of 0.3 is written):
 **The address.** jgwill/Miadi#1147 writes `miadi-tracing://engineering/decision/<instance id>`. The
 grammar's word for the domain is `eng` (`TRACING_DOMAINS` in `@miadi/episodic-memory-schema`), so
 `formatDecisionAddress` writes `miadi-tracing:eng/decision/<id>` and `parseDecisionAddress` reads both.
-`decision` is not in `TRACING_RESOURCES`, so `parseTracingRef`, `@miadi/reference-ui` and the :3335
-doors do not read the address yet.
+Since `@miadi/episodic-memory-schema` 0.20.0, `decision` is in `TRACING_RESOURCES`: `parseTracingRef`,
+`@miadi/inquiry-weave` (0.19.3), `@miadi/reference-ui` and the :3335 doors read the canonical form.
+All 3,938 instance ids of 2026-12-01 are valid ids of that grammar. `engineering` stays a spelling
+only `parseDecisionAddress` reads.
 
-**The trace is not sent.** `decisionInstanceTrace` builds it. `LangfuseWriter.recordTrace`
-(`packages/tracing-langfuse/src/writer.ts`) records one span and no score, so sending an observation
-per part and the scores needs a write there first.
+**The trace is sent one instance at a time** (0.7.0). `sendDecisionTrace` hands `decisionInstanceTrace`'s
+value to `LangfuseWriter.writeTrace` (`@miadi/tracing-langfuse` 0.4.0): one request for the trace and its
+observations, then one per score. The trace is tagged `decision:<instance id>` (`decisionTraceTag` in
+`@miadi/tracing` 0.2.0), and `createTracingService`'s `describe` and `uiUrl` find it by that tag, so the
+open door (`app/chronicle/lib/artefactRef.ts`) sends a signed-in reader to the trace's page. A decision
+never sent answers null there. First sent on 2026-12-01: `isd-20261125204953853`, read back as four
+observations and one score. The provider's v2 score list answers 410 on that server, so the read-back
+uses the v3 list.
 
 **The sixteen ledgers of `~/.miadi/decisions` on gaia**, measured on 2026-12-01 with
 `node dist/cli.js decisions --summary`. Every instance of every ledger lacks the document's sha256 and

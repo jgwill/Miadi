@@ -22,6 +22,8 @@
  * Nothing here writes: a ledger is opened for reading, and no runner is called.
  */
 
+import { decisionTraceTag } from "@miadi/tracing"
+import { LangfuseWriter, type LangfuseWriterOptions, type ObservedTraceRecord, type TraceReadBack } from "@miadi/tracing-langfuse"
 import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
@@ -77,8 +79,9 @@ export function formatDecisionAddress(id: string): string {
 }
 
 /**
- * Read an instance's address. Null for anything else. 'parseAddress' answers null for it: a
- * decision is not a resource of '@miadi/tracing' yet, so 'parseTracingRef' does not read it.
+ * Read an instance's address, in the Engineering domain only. Null for anything else. Since 0.7.0
+ * 'parseAddress' and 'parseTracingRef' read the canonical form as well: a decision is a resource
+ * of '@miadi/tracing'. This reader also takes the domain spelled 'engineering'.
  */
 export function parseDecisionAddress(input: unknown): DecisionAddress | null {
   if (typeof input !== "string") return null
@@ -775,7 +778,8 @@ export function decisionInstanceTrace(view: DecisionInstanceView): DecisionInsta
     address: view.address,
     timestamp: view.at,
     sessionId: session?.id ?? null,
-    tags: ["decision", view.ledger, view.shape],
+    // the last tag is how the tracing service finds this trace from the instance's address
+    tags: ["decision", view.ledger, view.shape, decisionTraceTag(view.id)],
     metadata: {
       instance: view.id,
       address: view.address,
@@ -821,4 +825,79 @@ export function decisionInstanceTrace(view: DecisionInstanceView): DecisionInsta
       })),
     ],
   }
+}
+
+// ---------- sending one instance's trace ----------
+
+/** A trace as the provider's writer takes it. One score is written per ruling and review that has a value. */
+export function decisionTraceRecord(trace: DecisionInstanceTrace): ObservedTraceRecord {
+  const at = trace.timestamp ? new Date(trace.timestamp) : null
+  const started = at && !Number.isNaN(at.getTime()) ? at : undefined
+  const scores: NonNullable<ObservedTraceRecord["scores"]> = []
+  for (const score of trace.scores) {
+    if (score.value === null) continue
+    scores.push({
+      // the ledger line names the score, so the same ruling sent again updates the same score
+      id: trace.id + "-" + score.kind + "-line-" + score.line,
+      name: score.name,
+      value: score.value,
+      comment: score.kind + " on line " + score.line + (score.by ? " by " + score.by : "") + (score.agrees === null ? "" : score.agrees ? ", as the table gave" : ", against the table"),
+      metadata: { ...score.metadata, at: score.at, by: score.by, line: score.line, agrees: score.agrees },
+    })
+  }
+  return {
+    traceId: trace.id,
+    name: trace.name,
+    ...(trace.sessionId ? { sessionId: trace.sessionId } : {}),
+    tags: trace.tags,
+    metadata: trace.metadata,
+    ...(started ? { startedAt: started } : {}),
+    observations: trace.observations.map((o) => ({ name: o.name, metadata: o.metadata })),
+    scores,
+  }
+}
+
+export interface SentDecisionTrace {
+  /** the instance's address */
+  address: string
+  /** the address of its trace in the Engineering domain */
+  trace: string
+  traceId: string
+  /** the observations written: the trace's own, then one per part */
+  observations: number
+  scores: number
+}
+
+/** The part of the provider's writer this module uses, so a test hands in a fake. */
+export interface DecisionTraceWriter {
+  writable(domain: Domain): boolean
+  writeTrace(domain: Domain, record: ObservedTraceRecord): Promise<{ traceId: string; observationIds: string[]; scoreIds: string[] }>
+  readTrace(domain: Domain, traceId: string): Promise<TraceReadBack | null>
+}
+
+/**
+ * Send one instance's trace to the Engineering domain. One instance per call: there is no
+ * sending of a ledger. Metadata only, as 'decisionInstanceTrace' builds it. Sent again, the same
+ * instance writes the same trace. Throws when the domain has no keys or the provider refuses.
+ */
+export async function sendDecisionTrace(view: DecisionInstanceView, options: LangfuseWriterOptions & { writer?: DecisionTraceWriter } = {}): Promise<SentDecisionTrace> {
+  const writer = options.writer ?? new LangfuseWriter(options)
+  if (!writer.writable(DECISION_DOMAIN)) throw new Error("the " + DECISION_DOMAIN + " domain has no keys: llmops domains says where it looked")
+  const written = await writer.writeTrace(DECISION_DOMAIN, decisionTraceRecord(decisionInstanceTrace(view)))
+  return {
+    address: view.address,
+    trace: "miadi-tracing:" + DECISION_DOMAIN + "/trace/" + written.traceId,
+    traceId: written.traceId,
+    observations: written.observationIds.length,
+    scores: written.scoreIds.length,
+  }
+}
+
+/**
+ * What the provider kept of an instance's trace, as metadata: observation names and scores. Null
+ * when it holds none, which is also what it answers for a few seconds after a send.
+ */
+export async function readDecisionTrace(view: DecisionInstanceView, options: LangfuseWriterOptions & { writer?: DecisionTraceWriter } = {}): Promise<TraceReadBack | null> {
+  const writer = options.writer ?? new LangfuseWriter(options)
+  return writer.readTrace(DECISION_DOMAIN, decisionTraceId(view.ledger, view.id))
 }

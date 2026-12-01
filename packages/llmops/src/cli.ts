@@ -6,6 +6,8 @@
  *   llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]
  *   llmops decisions [--home dir] [--ledger name] [--summary | --session id | --tmux name | <id or address> [--trace]]
  *                                                              the decisions a decision model's runner kept, read-only
+ *   llmops decisions trace <id or address> [--home dir] [--ledger name] [--dry-run] [--verify]
+ *                                                              send one instance's trace to the Engineering domain
  *   llmops domains [--check] [--init]                          where each domain's keys come from
  *   llmops env <domain> -- <command>...                        run a command as that domain's client
  *   llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]
@@ -17,7 +19,7 @@
 import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { parseAddress } from "./address.js"
-import { decisionInstanceTrace, decisionsOfSession, findDecisionInstance, parseDecisionAddress, readDecisionLedger, readDecisionLedgers, summarizeDecisionLedger } from "./decisions.js"
+import { decisionInstanceTrace, decisionTraceRecord, decisionsOfSession, findDecisionInstance, parseDecisionAddress, readDecisionLedger, readDecisionLedgers, readDecisionTrace, sendDecisionTrace, summarizeDecisionLedger } from "./decisions.js"
 import { domainKeyStates, initUserTracingEnv, langfuseEnvFor, loadTracingEnv, tooOpen, tracingEnvFiles, userTracingEnvFile } from "./keys.js"
 import { resolveSessionRef } from "./rehydrate.js"
 import { DEFAULT_EPISODE_VIDEO_TEMPLATE, currentEpisodeVideoTemplate, renderEpisodeVideoPrompt, saveEpisodeVideoTemplate, type EpisodeVideoValues } from "./episode-video.js"
@@ -28,6 +30,7 @@ const USAGE = [
   "usage: llmops address <address>...",
   "       llmops rehydrate [--domain d] [--trace T] [--with P | --mission M]",
   "       llmops decisions [--home dir] [--ledger name] [--summary | --session id | --tmux name | <id or address> [--trace]]",
+  "       llmops decisions trace <id or address> [--home dir] [--ledger name] [--dry-run] [--verify]",
   "       llmops domains [--check] [--init]",
   "       llmops env <creative|ceremony|eng> -- <command>...",
   "       llmops episode-video [--render values.json] [--save --by <who> [--from file] [--note text] [--skill-version N]]",
@@ -39,8 +42,58 @@ function flag(args: string[], name: string): string | undefined {
   return i >= 0 ? args[i + 1] : undefined
 }
 
+/**
+ * Send one instance's trace to the Engineering domain, on demand. One instance at a time: several
+ * names, or none, send nothing. `--dry-run` prints what would be sent. `--verify` waits for the
+ * provider and prints what it kept.
+ */
+async function decisionsTrace(args: string[]): Promise<number> {
+  const valued = new Set(["--home", "--ledger"])
+  const named = args.filter((a, i) => !a.startsWith("--") && !valued.has(args[i - 1] ?? ""))
+  if (named.length !== 1) {
+    console.error(named.length > 1 ? "llmops: one instance at a time: give one id or address" : USAGE)
+    return 2
+  }
+  const home = flag(args, "--home")
+  const only = flag(args, "--ledger")
+  const instances = (only ? [readDecisionLedger(only, { home })] : readDecisionLedgers({ home })).flatMap((r) => r.instances)
+  const view = findDecisionInstance(instances, named[0]!)
+  if (!view) {
+    console.error(`llmops: no ledger here holds the decision ${named[0]}`)
+    return 1
+  }
+  if (args.includes("--dry-run")) {
+    console.log(JSON.stringify(decisionTraceRecord(decisionInstanceTrace(view))))
+    return 0
+  }
+  const env = loadTracingEnv()
+  try {
+    const sent = await sendDecisionTrace(view, { env })
+    if (!args.includes("--verify")) {
+      console.log(JSON.stringify(sent))
+      return 0
+    }
+    // The provider answers a write before it can be read: ask for up to a minute.
+    for (let attempt = 0; attempt < 12; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 5000))
+      const kept = await readDecisionTrace(view, { env })
+      if (kept && kept.observations.length >= sent.observations && kept.scores.length >= sent.scores) {
+        console.log(JSON.stringify({ ...sent, kept: { observations: kept.observations.map((o) => o.name ?? o.id), scores: kept.scores.map((s) => ({ name: s.name, value: s.stringValue ?? s.value })) } }))
+        return 0
+      }
+    }
+    console.log(JSON.stringify(sent))
+    console.error("llmops: sent, but the provider did not show the whole trace within a minute")
+    return 1
+  } catch (error) {
+    console.error(`llmops: ${String((error as Error)?.message ?? error).slice(0, 300)}`)
+    return 1
+  }
+}
+
 /** Read the decision ledgers of a host. Nothing is written, and no input text is printed: a view holds hashes and lengths. */
-function decisions(args: string[]): number {
+function decisions(args: string[]): number | Promise<number> {
+  if (args[0] === "trace") return decisionsTrace(args.slice(1))
   const home = flag(args, "--home")
   const only = flag(args, "--ledger")
   const readings = only ? [readDecisionLedger(only, { home })] : readDecisionLedgers({ home })

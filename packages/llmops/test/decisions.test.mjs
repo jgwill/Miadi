@@ -4,6 +4,10 @@ import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import {
+  RESOURCE_CONCEPTS,
+  decisionTraceRecord,
+  sendDecisionTrace,
+  readDecisionTrace,
   DECISION_CONCEPTS,
   DECISION_CONCEPT_AXES,
   DECISION_PARTS,
@@ -49,6 +53,7 @@ test("the decision vocabulary: instance, definition pin, route, ruling, review",
   assert.deepEqual([...REVIEW_OUTCOMES], ["upheld", "superseded", "reversed"])
   assert.ok(isReviewOutcome("reversed") && !isReviewOutcome("confirm"))
   assert.ok(isDecisionPart("route") && !isDecisionPart("band"))
+  assert.deepEqual(RESOURCE_CONCEPTS.decision, { concept: { en: "decision instance", fr: "instance de décision" }, class: "record", capability: "tracing" })
 })
 
 test("an instance's address is written with the grammar's domain and read as the issue writes it", () => {
@@ -59,7 +64,9 @@ test("an instance's address is written with the grammar's domain and read as the
   assert.equal(parseDecisionAddress("miadi-tracing:ceremony/decision/isd-1"), null, "a decision is in the Engineering domain")
   assert.equal(parseDecisionAddress("miadi-tracing:eng/trace/abc"), null)
   assert.equal(parseDecisionAddress("miadi-tracing:eng/decision/"), null)
-  assert.equal(parseAddress("miadi-tracing:eng/decision/isd-1"), null, "parseAddress keeps reading what @miadi/tracing reads")
+  // since 0.7.0 a decision is a resource of the grammar, so the one reader of every address reads it too
+  assert.deepEqual(parseAddress("miadi-tracing://eng/decision/isd-1"), { domain: "eng", resource: "decision", id: "isd-1", canonical: "miadi-tracing:eng/decision/isd-1", class: "record", capability: "tracing" })
+  assert.equal(parseAddress("miadi-tracing:engineering/decision/isd-1"), null, "the grammar's word for the domain is eng")
 })
 
 test("the format's own line of 0.2 (issue-decision) is read whole and marked as older than 0.3", () => {
@@ -321,7 +328,7 @@ test("the Engineering-domain trace of an instance: a part per observation, rulin
   assert.equal(trace.name, "decision:example-gate")
   assert.equal(trace.address, view.address)
   assert.equal(trace.sessionId, SEAT)
-  assert.deepEqual(trace.tags, ["decision", "example-gate", "dmdf-0.3"])
+  assert.deepEqual(trace.tags, ["decision", "example-gate", "dmdf-0.3", "decision:ex-20261201100000000"])
   assert.deepEqual(trace.metadata.definition, view.definition)
   assert.deepEqual(trace.metadata.outcome, { line: 5, at: "2026-12-01T10:08:00.000Z", outcome: "held", by: SEAT })
 
@@ -354,6 +361,47 @@ test("the Engineering-domain trace of an instance: a part per observation, rulin
   assert.ok(!JSON.stringify(decisionInstanceTrace(readDecisionLedger("issue-decision", { home: HOME }).instances[0])).includes("(removed:"), "nothing a line kept as text is in the trace")
 })
 
+test("one instance's trace is sent on demand to the Engineering domain, metadata only", async () => {
+  const [view] = readDecisionLines("example-gate", LINES_03).instances
+  const record = decisionTraceRecord(decisionInstanceTrace(view))
+  assert.equal(record.traceId, decisionTraceId("example-gate", "ex-20261201100000000"))
+  assert.equal(record.name, "decision:example-gate")
+  assert.equal(record.sessionId, SEAT)
+  assert.equal(record.startedAt.toISOString(), "2026-12-01T10:00:00.000Z", "the trace sits at the time of the decision")
+  assert.deepEqual(record.observations.map((o) => o.name), ["decision.inputs", "decision.answers", "decision.route"])
+  // a score is named by its ledger line, so the same ruling sent again updates the same score
+  assert.deepEqual(record.scores.map((s) => [s.id, s.name, s.value, s.comment]), [
+    [record.traceId + "-ruling-line-2", "decision.ruling", "advance", "ruling on line 2 by mia"],
+    [record.traceId + "-ruling-line-4", "decision.ruling", "hold_for_person", "ruling on line 4 by Guillaume, as the table gave"],
+    [record.traceId + "-review-line-7", "decision.review", "upheld", "review on line 7 by Guillaume, as the table gave"],
+  ])
+  for (const planted of ["PLANTED-INPUT-TEXT", PLANTED_KEY, "PLANTED-WORDS"]) assert.ok(!JSON.stringify(record).includes(planted), planted + " is not in what is sent")
+  assert.ok(!("input" in record) && !("output" in record))
+
+  const calls = []
+  const writer = {
+    writable: (domain) => domain === "eng",
+    writeTrace: async (domain, sent) => {
+      calls.push([domain, sent])
+      return { traceId: sent.traceId, observationIds: ["root", ...sent.observations.map((o) => o.name)], scoreIds: sent.scores.map((s) => s.id) }
+    },
+    readTrace: async (domain, traceId) => ({ traceId, observations: [{ id: "root", name: "decision:example-gate" }], scores: [] }),
+  }
+  const sent = await sendDecisionTrace(view, { writer })
+  assert.deepEqual(sent, { address: "miadi-tracing:eng/decision/ex-20261201100000000", trace: "miadi-tracing:eng/trace/" + record.traceId, traceId: record.traceId, observations: 4, scores: 3 })
+  assert.equal(calls.length, 1, "one instance, one trace")
+  assert.equal(calls[0][0], "eng")
+  assert.deepEqual(calls[0][1], record)
+  assert.equal((await readDecisionTrace(view, { writer })).traceId, record.traceId)
+  await assert.rejects(() => sendDecisionTrace(view, { writer: { ...writer, writable: () => false } }), /the eng domain has no keys/)
+
+  // a ruling of an older shape with neither an outcome nor a verdict has no value: it is not written as a score
+  const [bare] = readDecisionLines("x", [{ kind: "decision", id: "r", at: "not a date" }, { kind: "ruling", decision_id: "r", decided_by: "Guillaume" }]).instances
+  const bareRecord = decisionTraceRecord(decisionInstanceTrace(bare))
+  assert.deepEqual(bareRecord.scores, [])
+  assert.ok(!("startedAt" in bareRecord), "a time that is not a date is left to the writer")
+})
+
 test("llmops decisions reads a home from a terminal", () => {
   const summary = run("decisions", "--home", HOME, "--summary")
   assert.equal(summary.status, 0)
@@ -372,6 +420,20 @@ test("llmops decisions reads a home from a terminal", () => {
   assert.equal(JSON.parse(mine.stdout).how, "made")
   assert.equal(run("decisions", "--home", HOME, "isd-none").status, 1)
   assert.equal(run("decisions", "--home", HOME).status, 2)
+
+  // trace: one instance at a time, and --dry-run prints what would be sent without sending it
+  const dry = run("decisions", "trace", "miadi-tracing:eng/decision/isd-20261125204953853", "--home", HOME, "--dry-run")
+  assert.equal(dry.status, 0)
+  const wouldSend = JSON.parse(dry.stdout)
+  assert.deepEqual(wouldSend.observations.map((o) => o.name), ["decision.inputs", "decision.answers", "decision.route"])
+  assert.deepEqual(wouldSend.scores.map((s) => [s.name, s.value]), [["decision.ruling", "open_new"]])
+  assert.ok(wouldSend.tags.includes("decision:isd-20261125204953853"))
+  const several = run("decisions", "trace", "isd-20261125204953853", "isd-20261130134149626", "--home", HOME, "--dry-run")
+  assert.equal(several.status, 2)
+  assert.match(several.stderr, /one instance at a time/)
+  assert.equal(several.stdout, "")
+  assert.equal(run("decisions", "trace", "--home", HOME, "--dry-run").status, 2)
+  assert.equal(run("decisions", "trace", "isd-none", "--home", HOME, "--dry-run").status, 1)
 
   const address = run("address", "miadi-tracing://engineering/decision/isd-20261130134149626")
   assert.equal(address.status, 0)
