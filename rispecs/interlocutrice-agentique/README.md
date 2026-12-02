@@ -20,7 +20,7 @@ She never signs in the person's place. The fifteen records and how they relate a
 
 ## Reading order
 
-The numbers were given at birth and are not reused, so two parts are read earlier than their numbers say.
+The numbers were given at birth and are not reused, so three parts are read earlier than their numbers say.
 
 | # | File | Phase | What it holds |
 |---|---|---|---|
@@ -34,21 +34,38 @@ The numbers were given at birth and are not reused, so two parts are read earlie
 | 8 | [`05-records.spec.md`](./05-records.spec.md) | S | What she inscribes, where it lives, its states, the wheel's records that are never hers, her state changes as transitions |
 | 9 | [`06-permissions-and-consent.spec.md`](./06-permissions-and-consent.spec.md) | S | What she does under delegation, what returns to a person, consent one element at a time, what holds between two agents |
 | 10 | [`12-working-with-the-person.spec.md`](./12-working-with-the-person.spec.md) | S | Four working shapes from one companion session, held as candidates, and the twelve places where that session's plugin did not carry the work |
-| 11 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | S | The screenwalk registry (jgwill/Miadi#1072) as her first case |
-| 12 | [`08-relatives.spec.md`](./08-relatives.spec.md) | S | How she differs, at source, from the interpreter, Mino, T6, Mia and Iggy |
-| 13 | [`09-export.md`](./09-export.md) | E | How an implementer, an episode, the article and the next companion plugin take the type up, and what her primer carries |
-| 14 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence, and the four that could not be opened |
-| 15 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built, what this rewrite originated |
+| 11 | [`13-interpretation-layer.spec.md`](./13-interpretation-layer.spec.md) | S | Proposed. What works and what does not between Iggy's readings and the factory's work, grown from each verified message of hers (2026-11-30) |
+| 12 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | S | The screenwalk registry (jgwill/Miadi#1072) as her first case |
+| 13 | [`08-relatives.spec.md`](./08-relatives.spec.md) | S | How she differs, at source, from the interpreter, Mino, T6, Mia and Iggy |
+| 14 | [`09-export.md`](./09-export.md) | E | How an implementer, an episode, the article and the next companion plugin take the type up, and what her primer carries |
+| 15 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence, and the four that could not be opened |
+| 16 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built, what this rewrite originated |
 
 ### Drawings (RISE 2.3.0)
 
 | File | Kind | Draws |
 |---|---|---|
 | [`interlocutrice.sysdf.json`](./interlocutrice.sysdf.json) | system | lists the three drawings and their actors. Stateloom's check: 0 errors, 0 warnings (2026-11-28) |
+| [`proposals/`](./proposals/README.md) | intake | definitions that arrive from screenwalks, circles and mail before they are ruled and folded |
 | [`interlocutrice.sys.md`](./interlocutrice.sys.md) | rendered | the three drawings as Mermaid, readable on GitHub |
 | [`her_records.erdf.json`](./her_records.erdf.json) | data | the fifteen records she handles and how they relate (`05`) |
 | [`watch_lifecycle.smdf.json`](./watch_lifecycle.smdf.json) | behaviour | her watch on a thread: New, Asking, Following, Paused, Held, Ended (`05` § 5) |
 | [`mission_completes.sqdf.json`](./mission_completes.sqdf.json) | usage | the scenario "A mission completes" (`SPEC.md`) |
+
+## Continuity
+
+**One place.** This folder, on branch `rispec/interlocutrice-agentique-261121` in the worktree `/a/ws/jgwill/Miadi/interlocutrice-agentique-261121`, under jgwill/Miadi#1090. No pull request is open, so the folder is not on `main`.
+
+**Its keeper.** The seat `miadi-tmux://mia@gaia:t8-interlocutrice-agent-type-2611211524`, since Guillaume's word of 2026-12-02. It folds what arrives into the parts and the drawings. How a definition arrives, from a screenwalk or elsewhere: [`proposals/README.md`](./proposals/README.md).
+
+**The seats that wrote it, and their notes.** Each kept its working notes in Episode 257 (miadi-chronicle://257), `scratch/`.
+
+| Date | Seat | What it did | Notes |
+|---|---|---|---|
+| 2026-11-21, 11-28 | `miadi-tmux://mia@gaia:t8-interlocutrice-agent-type-2611211524` | wrote the folder, its review passes, the drawings under RISE 2.3.0 | `t8-interlocutrice-agent-type-2611211522/` |
+| 2026-11-23 | `miadi-tmux://mia@gaia:t8-interlocutrice-specs-upgrade-2611231840` | committed it under #1090, added part `11` | `t8-interlocutrice-specs-upgrade-2611231838/` |
+| 2026-11-24 | `miadi-tmux://mia@gaia:t8-interlocutrice-specs-rewrite-261124-2611241916` | rewrote it as a companion in relation, added part `12`, the items I1 to I14 of `STATUS.md` | `t8-interlocutrice-specs-rewrite-261124-2611241916/` |
+| 2026-11-30 | `miadi-tmux://mia@gaia:t8-code-rs1-review-relations-2611300916` | added part `13` from three verifications of Iggy's messages | the chronicle's `_staging_for_new_episodes/decomposition-day-261129/interpretation/` |
 
 ## Where it came from
 

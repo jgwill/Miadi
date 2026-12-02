@@ -83,3 +83,7 @@ None of her relatives names this folder yet (kin file § Harmony).
 ## Drawn 2026-11-28
 
 RISE 2.3.0 (jgwill/llms-txt, 2026-11-26) asks that a specification come with its drawings. This folder gained its system: `interlocutrice.sysdf.json` with `her_records.erdf.json`, `watch_lifecycle.smdf.json` and `mission_completes.sqdf.json`, rendered in `interlocutrice.sys.md`. Stateloom's `check_system`, run standalone because the stateloom plugin did not connect, reports 0 errors and 0 warnings. Not drawn yet: the other transitions of `05` § 5, which wait for Episode 580's walk-through, and a sequence for each of the other two scenarios of `SPEC.md`.
+
+## Continuity, 2026-12-02
+
+At Guillaume's word, the seat `t8-interlocutrice-agent-type-2611211524` keeps this folder. `proposals/` receives the definitions of the screenwalks recorded that day (workflow, entities, interaction) and any other source, under the four rules of `13` § 1. None has arrived yet. The README's Continuity section lists the four seats that wrote the folder and where each kept its notes.
