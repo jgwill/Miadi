@@ -3,7 +3,7 @@
 **Issue:** jgwill/Miadi#1164 (M6), one of the seventeen issues of jgwill/Miadi#1130.
 **Kind:** design only. Nothing here is implemented. Parts 1 to 4 are complete. Part 5 is an outline.
 **Written:** 2026-12-02, lane L4 of the build window, seat `t8-seventeen-L4-design-261202-2612020519`, in Episode 585 (miadi-chronicle://585).
-**Read before writing:** jgwill/Miadi at `ab37b119`, jgwill/medicine-wheel at `3616ec6`, the chronicle wheel at ilex:8040 on 2026-12-02 at 05:30 EST, jgwill/Miadi#1106, #1164, #1171, M5a's field shape as lane L1 wrote it at 05:25 EST (branch `feat/1162-tide-contract-account`, not merged when read), W3's signature: see part 4.
+**Read before writing:** jgwill/Miadi at `ab37b119`, jgwill/medicine-wheel at `3616ec6` and W3 at `8de0958`, the chronicle wheel at ilex:8040 on 2026-12-02 at 05:30 EST, jgwill/Miadi#1106, #1164, #1171, M5a's field shape as lane L1 wrote it at 05:25 EST (branch `feat/1162-tide-contract-account`, not merged when read), W3's signature as lane L3 wrote it at 05:34 EST.
 
 **Every name marked PROPOSED is a proposal. Naming is Guillaume's.**
 
@@ -67,9 +67,9 @@ One record per ordered pair of persons, from the holder to the target. A pair co
 
 **No record, no reach.** Absence of a record means the holder sees none of the target's sessions. The design creates grants. It never presumes one. This keeps the bound of the recording: "it's not everybody that's going to be able to list and view all the sessions for privacy."
 
-**Who may state a relation (D1).** The target, a person the wheel records as holding responsibility for the target (`holds-responsibility-for`), or a person holding `manage_people`. The person whose sessions are reached decides, or the one who answers for them. Alternative: only `manage_people` holders state relations, as roles are given today. That alternative puts every relation in an admin's hands, which #1164's "each user creates and manages their relations" rules out.
+**Who may state a relation (D1).** The target, or a person the wheel records as holding responsibility for the target (`holds-responsibility-for`). The person whose sessions are reached decides, or the one who answers for them. Alternative: a person holding `manage_people` may also state any relation, as roles are given today. That alternative lets an admin open anyone's sessions to anyone, which the privacy bound rules out. The same rule decides who gives a session grant (M10, `paper-M10-shared-session-grants.md` in Episode 585).
 
-**Admin does not reach across accounts without a relation (D2).** `admin` passes every permission check in Miadi today. For a session in another person's account, `admin` passes nothing by itself: it lets a person state relations for others (D1), and resolution still needs a record. Reason: the privacy bound above, and #1106, which moves Mia and Ava off `admin`. Alternative: `admin` reaches every session, as it passes every gate today. That alternative makes the bound depend on who holds `admin`.
+**Admin does not reach across accounts without a relation (D2).** `admin` passes every permission check in Miadi today. For a session in another person's account, `admin` passes nothing by itself. Resolution always needs a record. Reason: the privacy bound above, and #1106, which moves Mia and Ava off `admin`. Alternative: `admin` reaches every session, as it passes every gate today. That alternative makes the bound depend on who holds `admin`.
 
 ### Where relation records are kept: a line for Guillaume
 
@@ -123,7 +123,7 @@ A grant is (holder, target, capability, scope). Holder and target are the relati
 |---|---|
 | `kind` | `session_witness` or `session_full` (both PROPOSED) |
 | `scope` | `all`: every session in every account of the target. `session:<account address>/<session identity>`: one session, which M10 builds (jgwill/Miadi#1171). M10 settles what the session identity is |
-| `granted_by` | who gave this grant: the target, the one who answers for the target, or a `manage_people` holder (D1) |
+| `granted_by` | who gave this grant: the target, or the one who answers for the target (D1) |
 | `since` | when it was given |
 
 `granted_by` and `since` are two fields more than `RelationGrant` holds today. Under O1 they arrive in the same suite change as the edge name.
@@ -153,12 +153,12 @@ Names stand for node ids: Guillaume `node:human:1789710464906:v02y5m`, Mia `node
 **Inputs.**
 
 - From M5a (L1, 05:25 EST, on its branch): `TideAccount {host, user}`, optional and never null on `TerminalContext.account`, `TideTerminalTarget.account` and `TidePaneAgent.account`. `tideAccountAddress(a)` returns `<user>@<host>`. Absence means a producer older than the field, and "a consumer must not read absence as the viewer's own account".
-- From W3 (L3): **provisional.** Lane L3 had not written W3's signature when this was drafted. The design assumes the port of Miadi's `personByLocalAccount({host, user}, exceptId?)` (`lib/account-proposals.ts:110`): an account in, the person who holds it or null out. Updated at C4 if L3's signature differs.
+- From W3 (L3, 05:34 EST, merged as jgwill/medicine-wheel `8de0958`, not yet released): `personByLocalAccount(nodes, account, options?)` in `@medicine-wheel/community-identity` (`src/people.ts`). It is pure: it reads the human and agent nodes passed in. It answers `{found: 'person', person}`, `{found: 'none'}`, `{found: 'several', person_ids}` or `{found: 'not_an_account'}`. The account is normalised (lower-case host, trimmed user) and compared exactly, so `gaia` and `gaia.tail3b11eb.ts.net` are two hosts. A deactivated holder comes back with `status: 'deactivated'`. Miadi calls it as `personByLocalAccount(await seatHolderNodes(), account)` once it takes the release after 0.27.20.
 
 **The function.** Name PROPOSED: `sessionCapability(viewer, session)`. Viewer is a person id. Session carries its `account` (M5a) and its identity (M10). It answers a capability (`own`, `session_full`, `session_witness` or none) and its source (`seat`, `relation`, `session grant`, `ceremony seat`).
 
 1. **No account on the session.** Answer none for every viewer from another account. The session is shown only where it is shown today, in the cockpit of the account it runs in.
-2. **Owner.** `owner = W3(session.account)`. Null (no person holds the account) answers none.
+2. **Owner.** `W3(nodes, session.account)`. Only `found: 'person'` with an active person gives an owner. `none`, `not_an_account`, `several` (no person is chosen for an account two persons claim) and a deactivated holder answer none.
 3. **Own seat.** `owner == viewer` answers `own`. A person with several accounts holds all of them as their own seat: Guillaume in `jgi@gaia` sees `guillaume@gaia` as his own.
 4. **Relation.** Read the active relation from the viewer to the owner. A grant with scope `session:<this session>` answers by M10's precedence rule (provisional: it governs its one session). Otherwise the grant with scope `all` answers.
 5. **Ceremony seat.** M12's witness, when the viewer sits in a ceremony the session sits in. Its slot is here. Its build is M12's.
