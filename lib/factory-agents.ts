@@ -118,7 +118,7 @@ export function loadAgents(
   const dir = agentsDir(env)
   let names: string[] = []
   try {
-    names = fs.readdirSync(dir).filter((n) => n.endsWith(".json")).sort()
+    names = fs.readdirSync(/*turbopackIgnore: true*/ dir).filter((n) => n.endsWith(".json")).sort()
   } catch {
     // No agents folder on this host: the data folder still answers.
   }

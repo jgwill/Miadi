@@ -57,14 +57,14 @@ export function riseWorkspacePath(owner: string, repo: string, options: RiseWork
   }
   const file = options.workspacesFile ?? join(env.MIADI_SRC ?? "/a/src/Miadi", "config", "stc-workspaces.json")
   try {
-    const doc = JSON.parse(readFileSync(file, "utf8")) as { workspaces?: Array<{ repository?: unknown; localPath?: unknown }> }
+    const doc = JSON.parse(readFileSync(/*turbopackIgnore: true*/ file, "utf8")) as { workspaces?: Array<{ repository?: unknown; localPath?: unknown }> }
     for (const w of doc.workspaces ?? []) {
       if (w.repository === key && typeof w.localPath === "string") candidates.push(w.localPath)
     }
   } catch {
     // no map on this host
   }
-  candidates.push(join(options.reposRoot ?? "/workspace/repos", owner, repo))
+  candidates.push(join(/*turbopackIgnore: true*/ options.reposRoot ?? "/workspace/repos", owner, repo))
   const known = options.known ?? KNOWN_RISE_WORKSPACES
   if (known[key]) candidates.push(known[key]!)
   for (const candidate of candidates) if (existsSync(candidate)) return candidate
@@ -75,7 +75,7 @@ export function riseWorkspacePath(owner: string, repo: string, options: RiseWork
 export function riseLocalPath(parsed: Pick<ParsedRiseUri, "owner" | "repo" | "path">, options: RiseWorkspaceOptions = {}): string | null {
   const root = riseWorkspacePath(parsed.owner, parsed.repo, options)
   if (!root) return null
-  const file = join(root, ...parsed.path.split("/"))
+  const file = join(/*turbopackIgnore: true*/ root, ...parsed.path.split("/"))
   return existsSync(file) ? file : null
 }
 

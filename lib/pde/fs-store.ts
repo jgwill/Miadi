@@ -164,7 +164,7 @@ export function pdeRootSpecs(): PdeRootSpec[] {
   if (chronicle && isDir(chronicle)) {
     let entries: fs.Dirent[] = []
     try {
-      entries = fs.readdirSync(chronicle, { withFileTypes: true })
+      entries = fs.readdirSync(/*turbopackIgnore: true*/ chronicle, { withFileTypes: true })
     } catch (e) {
       console.warn(`[pde/fs-store] cannot read MIADI_CHRONICLE_ROOT ${chronicle}: ${String(e)}`)
     }

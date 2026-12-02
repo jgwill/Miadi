@@ -120,7 +120,7 @@ export function loadTeams(env: NodeJS.ProcessEnv = process.env): TeamsCatalog {
   if (!file) return { file: null, teams: [], error: "no teams file" }
   let body: string
   try {
-    body = fs.readFileSync(file, "utf8")
+    body = fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")
   } catch {
     return { file, teams: [], error: "no teams file" }
   }

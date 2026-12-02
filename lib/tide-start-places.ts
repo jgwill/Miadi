@@ -124,7 +124,7 @@ let historyCache: { key: string; byTeam: Map<string, Map<string, PlaceHistory>> 
 export function teamHistory(file: string = bindingsFile(), home: string = os.homedir()): Map<string, Map<string, PlaceHistory>> {
   let stat: fs.Stats
   try {
-    stat = fs.statSync(file)
+    stat = fs.statSync(/*turbopackIgnore: true*/ file)
   } catch {
     return new Map()
   }
@@ -133,7 +133,7 @@ export function teamHistory(file: string = bindingsFile(), home: string = os.hom
   const raw = new Map<string, Map<string, PlaceHistory>>()
   let text = ""
   try {
-    text = fs.readFileSync(file, "utf8")
+    text = fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")
   } catch {
     return new Map()
   }

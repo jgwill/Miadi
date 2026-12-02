@@ -103,7 +103,7 @@ export async function GET(request: Request, context: FilesRouteContext) {
     const resolved = resolveEpisodeFile(episode, file, options);
     // Judge the resolved location, not the spelling: `a/../ceremonies/x` is
     // still a ceremony's file.
-    const inside = path.relative(path.join(options.root, episode), resolved.path).split(path.sep).join("/");
+    const inside = path.relative(path.join(/*turbopackIgnore: true*/ options.root, episode), resolved.path).split(path.sep).join("/");
     if (isOutsideTheRoom(inside) && !(await mayWrite(request))) {
       return noStore({ error: "not_in_the_room", message: "Ceremony notes and captures are not part of the episode room." }, 404);
     }

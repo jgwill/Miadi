@@ -244,12 +244,12 @@ function findEnvelope(root: string, sessionId: string, steer: string): { state: 
   for (const state of INBOX_DIRS) {
     let names: string[];
     try {
-      names = readdirSync(join(dir, state));
+      names = readdirSync(join(/*turbopackIgnore: true*/ dir, state));
     } catch {
       continue;
     }
     const name = names.find((n) => n.endsWith(suffix));
-    if (name) return { state, file: join(dir, state, name), envelope: readJson(join(dir, state, name)) as SteerEnvelope | null };
+    if (name) return { state, file: join(/*turbopackIgnore: true*/ dir, state, name), envelope: readJson(join(/*turbopackIgnore: true*/ dir, state, name)) as SteerEnvelope | null };
   }
   return null;
 }
@@ -261,12 +261,12 @@ export function sameInstructionInFlight(deps: RuntimeDeps, sessionId: string, gr
   for (const state of ["pending", "claimed"] as const) {
     let names: string[];
     try {
-      names = readdirSync(join(dir, state));
+      names = readdirSync(join(/*turbopackIgnore: true*/ dir, state));
     } catch {
       continue;
     }
     for (const name of names) {
-      const e = readJson(join(dir, state, name));
+      const e = readJson(join(/*turbopackIgnore: true*/ dir, state, name));
       if (e?.grant === grant && e.instruction_sha256 === hash) return e.steer;
     }
   }

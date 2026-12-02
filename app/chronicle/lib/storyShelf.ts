@@ -167,7 +167,7 @@ export function resolveStoryPath(name: string): string | null {
   if (name.includes("..") || name === "." || name.startsWith(".")) return null
   if (!HTML_EXT.has(path.extname(name).toLowerCase())) return null
 
-  const root = path.resolve(storiesRoot())
+  const root = path.resolve(/*turbopackIgnore: true*/ storiesRoot())
   const target = path.resolve(root, name)
   const prefix = root.endsWith(path.sep) ? root : root + path.sep
   if (!target.startsWith(prefix)) return null
@@ -190,12 +190,12 @@ export async function statStoryFile(name: string): Promise<ResolvedStoryFile | n
   if (!abs) return null
 
   try {
-    const stat = await fs.stat(abs)
+    const stat = await fs.stat(/*turbopackIgnore: true*/ abs)
     if (!stat.isFile()) return null
     if (stat.size > MAX_STORY_BYTES) return null
 
-    const realRoot = await fs.realpath(storiesRoot())
-    const realTarget = await fs.realpath(abs)
+    const realRoot = await fs.realpath(/*turbopackIgnore: true*/ storiesRoot())
+    const realTarget = await fs.realpath(/*turbopackIgnore: true*/ abs)
     const prefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep
     if (!realTarget.startsWith(prefix)) return null
     if (!HTML_EXT.has(path.extname(realTarget).toLowerCase())) return null

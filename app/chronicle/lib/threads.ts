@@ -205,7 +205,7 @@ function deskDecisions(deskAddress: string | null): Map<string, string> {
   let dir: string
   try {
     dir = path.join(resolveEpisodeDir(target[0]!.episodePath, { root }).dir, "desk")
-    for (const name of fs.readdirSync(dir).filter((n) => n.endsWith(".desk.json"))) {
+    for (const name of fs.readdirSync(/*turbopackIgnore: true*/ dir).filter((n) => n.endsWith(".desk.json"))) {
       try {
         const desk = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")) as { suggestions?: Array<{ id?: string; decisions?: Array<{ kind?: string }> }> }
         for (const s of desk.suggestions ?? []) if (s.id) out.set(s.id, s.decisions?.at(-1)?.kind ?? "undecided")

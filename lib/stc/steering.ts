@@ -527,7 +527,7 @@ export function buildVariables(
   );
 
   const helper = config.defaults.triageHelper;
-  const triageHelper = path.isAbsolute(helper) ? helper : path.join(process.cwd(), helper);
+  const triageHelper = path.isAbsolute(helper) ? helper : path.join(/*turbopackIgnore: true*/ process.cwd(), helper);
 
   return {
     bot,

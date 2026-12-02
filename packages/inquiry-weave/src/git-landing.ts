@@ -97,7 +97,7 @@ export async function preflightChronicle(gitRoot: string): Promise<ChroniclePref
   const gitDir = await observeGit(gitRoot, ["rev-parse", "--git-dir"])
   const dir = gitDir.ok ? (gitDir.out.startsWith("/") ? gitDir.out : join(gitRoot, gitDir.out)) : join(gitRoot, ".git")
   for (const marker of ["rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD"]) {
-    if (existsSync(join(dir, marker))) {
+    if (existsSync(join(/*turbopackIgnore: true*/ dir, marker))) {
       return {
         ok: false,
         branch: branch.out,

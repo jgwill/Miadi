@@ -182,7 +182,7 @@ export async function readSessionContext(sessionFolder: string): Promise<Session
   }
 
   for (const fileName of CONTEXT_FILES) {
-    const filePath = join(realFolder, fileName)
+    const filePath = join(/*turbopackIgnore: true*/ realFolder, fileName)
     const lines = await tryReadJsonl(filePath, MAX_LINES_PER_FILE)
 
     if (lines === null) {

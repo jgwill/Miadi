@@ -149,13 +149,13 @@ export async function loadViewFile(requestedPath: string | undefined): Promise<V
   }
 
   try {
-    const stats = await fs.stat(filePath)
+    const stats = await fs.stat(/*turbopackIgnore: true*/ filePath)
 
     if (!stats.isFile()) {
       return { kind: "error", message: "The requested path is not a file.", status: 400 }
     }
 
-    const content = await fs.readFile(filePath, "utf8")
+    const content = await fs.readFile(/*turbopackIgnore: true*/ filePath, "utf8")
     const kind = extension === ".html" || extension === ".htm" ? "html" : "markdown"
 
     return { kind, filePath, content }

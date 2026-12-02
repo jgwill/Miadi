@@ -43,8 +43,8 @@ export function reviewServiceToken(env: NodeJS.ProcessEnv = process.env, home: s
   const set = env.MIADI_REVIEW_TOKEN?.trim()
   if (set) return set
   const file = env.MIADI_REVIEW_ENV_FILE || join(home, ".env")
-  if (!existsSync(file)) return undefined
-  for (const line of readFileSync(file, "utf8").split("\n")) {
+  if (!existsSync(/*turbopackIgnore: true*/ file)) return undefined
+  for (const line of readFileSync(/*turbopackIgnore: true*/ file, "utf8").split("\n")) {
     const m = line.match(/^\s*(?:export\s+)?MIADI_REVIEW_TOKEN\s*=\s*(.*)\s*$/)
     if (m) return m[1].replace(/^['"]|['"]$/g, "") || undefined
   }

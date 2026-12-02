@@ -599,9 +599,9 @@ export function decisionHome(): string {
 /** The ledgers under the home, by name ('issue-decision' for 'issue-decision.jsonl'). An unreadable folder answers none. */
 export function decisionLedgerNames(options: { home?: string } = {}): string[] {
   const home = options.home ?? decisionHome()
-  if (!existsSync(home)) return []
+  if (!existsSync(/*turbopackIgnore: true*/ home)) return []
   try {
-    return readdirSync(home).filter((name) => name.endsWith(".jsonl")).map((name) => name.slice(0, -".jsonl".length)).sort()
+    return readdirSync(/*turbopackIgnore: true*/ home).filter((name) => name.endsWith(".jsonl")).map((name) => name.slice(0, -".jsonl".length)).sort()
   } catch {
     return []
   }

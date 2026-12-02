@@ -75,7 +75,7 @@ export function activityOf(sessionId: string, events: InterpreterEvent[], now: n
   let tail = DIGEST_LIMITS.transcriptTailBytes;
   let typed = typedLast(transcript, tail);
   let reply = lastReplyAt(transcript, tail);
-  if (!typed.at && !reply && transcript && existsSync(transcript) && statSync(transcript).size > tail) {
+  if (!typed.at && !reply && transcript && existsSync(/*turbopackIgnore: true*/ transcript) && statSync(/*turbopackIgnore: true*/ transcript).size > tail) {
     tail *= 8;
     typed = typedLast(transcript, tail);
     reply = lastReplyAt(transcript, tail);

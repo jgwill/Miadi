@@ -430,7 +430,7 @@ export async function assertVesselDoc(doc: unknown, root: string = resolveVessel
   }
   let realRoot: string
   try {
-    realRoot = await realpath(root)
+    realRoot = await realpath(/*turbopackIgnore: true*/ root)
   } catch {
     throw new TideError(`review vessel root not found: ${root}`)
   }
@@ -520,7 +520,7 @@ export async function readSourceIdentity(doc: string): Promise<SourceIdentity | 
 export async function findStoreFile(doc: string, root: string = resolveStoreRoot()): Promise<string | null> {
   let candidates: string[] = []
   try {
-    const level1 = await readdir(root, { withFileTypes: true })
+    const level1 = await readdir(/*turbopackIgnore: true*/ root, { withFileTypes: true })
     for (const a of level1) {
       if (!a.isDirectory()) continue
       const level2 = await readdir(join(root, a.name), { withFileTypes: true })
@@ -664,7 +664,7 @@ async function sameReplyVessels(
     if (runDir === opts.exclude) continue
     for (const child of await dirs(runDir)) vessels.push(join(runDir, child))
   }
-  for (const run of newest((await dirs(root)).filter(name => name !== WEB_VESSEL_SUBDIR))) vessels.push(join(root, run))
+  for (const run of newest((await dirs(root)).filter(name => name !== WEB_VESSEL_SUBDIR))) vessels.push(join(/*turbopackIgnore: true*/ root, run))
   const matches: { vessel: string; doc: string; source: SourceIdentity }[] = []
   for (const vessel of vessels) {
     const doc = join(vessel, "reply.md")
@@ -824,7 +824,7 @@ function blockIndexOf(anchor: unknown): number | null {
 export async function listMarks(doc: string, storeRoot?: string): Promise<MarkRecord[]> {
   const file = await findStoreFile(doc, storeRoot)
   if (!file) return []
-  const rec = JSON.parse(await readFile(file, "utf8")) as StoreRecord
+  const rec = JSON.parse(await readFile(/*turbopackIgnore: true*/ file, "utf8")) as StoreRecord
   const text = (v: unknown) => (typeof v === "string" ? v : "")
   return (rec.annotations ?? [])
     .map(a => ({
@@ -867,14 +867,14 @@ export async function mark(doc: string, input: MarkInput): Promise<MarkResult> {
   }
   const storeRoot = resolveStoreRoot()
   const before = await findStoreFile(doc, storeRoot)
-  const idsBefore = before ? recordIds(JSON.parse(await readFile(before, "utf8")) as StoreRecord) : new Set<string>()
+  const idsBefore = before ? recordIds(JSON.parse(await readFile(/*turbopackIgnore: true*/ before, "utf8")) as StoreRecord) : new Set<string>()
 
   const r = await run(buildMarkArgv(bin, doc, { ...input, kind }, occurrence), { timeoutMs: 20_000 })
   if (r.code !== 0) throw exitError("plannotator-tui --annotate", r)
 
   const store = before ?? (await findStoreFile(doc, storeRoot))
   if (!store) throw new TideError("the mark was written but its record was not found in the plannotator store; author not stamped")
-  const rec = JSON.parse(await readFile(store, "utf8")) as StoreRecord
+  const rec = JSON.parse(await readFile(/*turbopackIgnore: true*/ store, "utf8")) as StoreRecord
   const fresh = new Set([...recordIds(rec)].filter(id => !idsBefore.has(id)))
   const attribution: MarkAttribution = input.basis ? { basis: input.basis, by: input.by ?? null } : {}
   const stamped = stampAuthor(rec, fresh, input.author, attribution)

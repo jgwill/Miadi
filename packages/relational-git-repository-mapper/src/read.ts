@@ -111,7 +111,7 @@ export function readWhere(path: string | undefined = process.env.MIADI_REPOSITOR
   const unread: MappingIssue[] = [];
   if (path) {
     try {
-      texts.push({ text: readFileSync(path, "utf8"), source: path });
+      texts.push({ text: readFileSync(/*turbopackIgnore: true*/ path, "utf8"), source: path });
     } catch (error) {
       unread.push({ severity: "error", file: path, message: `hosts not read: ${(error as Error).message}` });
     }
@@ -181,7 +181,7 @@ export function readCapabilities(
   const sources: { rows: unknown[]; source: string }[] = [];
   if (path) {
     try {
-      const text = readFileSync(path, "utf8");
+      const text = readFileSync(/*turbopackIgnore: true*/ path, "utf8");
       if (isRepositoryCapabilityFile(text)) {
         // One line instead of an error on every row: the two files hold different rows.
         issues.push({ severity: "error", file: path, message: OWN_FILE_NOT_A_MAP });
@@ -443,7 +443,7 @@ export function readLineage(path: string | undefined = process.env.MIADI_REPOSIT
   const unread: MappingIssue[] = [];
   if (path) {
     try {
-      texts.push({ text: readFileSync(path, "utf8"), source: path });
+      texts.push({ text: readFileSync(/*turbopackIgnore: true*/ path, "utf8"), source: path });
     } catch (error) {
       unread.push({ severity: "error", file: path, message: `lineage not read: ${(error as Error).message}` });
     }

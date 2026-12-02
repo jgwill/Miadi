@@ -71,9 +71,9 @@ export function missionHome(env: NodeJS.ProcessEnv = process.env): string {
 /** Every record under the home, newest prepared first. An unreadable folder is skipped, never a throw. */
 export function readMissionRecords(options: { home?: string } = {}): MissionRecord[] {
   const home = options.home ?? missionHome()
-  if (!existsSync(home)) return []
+  if (!existsSync(/*turbopackIgnore: true*/ home)) return []
   const records: MissionRecord[] = []
-  for (const name of readdirSync(home)) {
+  for (const name of readdirSync(/*turbopackIgnore: true*/ home)) {
     const file = join(home, name, "mission.json")
     if (!existsSync(file)) continue
     try {

@@ -305,9 +305,9 @@ export async function getEpisodeRoom(
 
   let names: string[]
   try {
-    const stat = await fs.stat(dir)
+    const stat = await fs.stat(/*turbopackIgnore: true*/ dir)
     if (!stat.isDirectory()) return null
-    names = await fs.readdir(dir)
+    names = await fs.readdir(/*turbopackIgnore: true*/ dir)
   } catch {
     return null
   }

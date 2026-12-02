@@ -175,7 +175,7 @@ export async function scanFleet(options: FleetOptions = {}): Promise<FleetScan> 
   const now = Date.now();
 
   const scanStart = Date.now();
-  const all = existsSync(root) ? scanRoot(root) : [];
+  const all = existsSync(/*turbopackIgnore: true*/ root) ? scanRoot(root) : [];
   const scanMs = Date.now() - scanStart;
 
   const matched = sinceMs === null ? all : all.filter((d) => now - d.newestMs <= sinceMs);

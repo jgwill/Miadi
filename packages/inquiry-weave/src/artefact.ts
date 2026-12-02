@@ -51,8 +51,8 @@ export function resolveArtefact(inquiryRoot: string, ref: string): ArtefactIdent
   // copied 31 865 files (1.5 GB) of the shelf into an episode (2026-09-04).
   const cwdRelative = trimmed === "." || trimmed === ".." || /^\.\.?\//.test(trimmed)
   const candidates = cwdRelative
-    ? [resolve(trimmed)]
-    : [join(inquiryRoot, trimmed), isAbsolute(trimmed) ? trimmed : resolve(trimmed)]
+    ? [resolve(/*turbopackIgnore: true*/ trimmed)]
+    : [join(/*turbopackIgnore: true*/ inquiryRoot, trimmed), isAbsolute(trimmed) ? trimmed : resolve(/*turbopackIgnore: true*/ trimmed)]
   for (const candidate of candidates) {
     if (existsSync(candidate) && statSync(candidate).isDirectory()) {
       return { name: basename(candidate), dir: candidate }

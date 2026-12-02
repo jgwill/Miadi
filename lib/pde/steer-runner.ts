@@ -231,7 +231,7 @@ export async function startSteer(options: {
   remember(job)
   running.set(uuid, job.id)
 
-  const child = spawn(bin, args, {
+  const child = spawn(/*turbopackIgnore: true*/ bin, args, {
     cwd: workdir,
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, PATH: childPath(bin) },
