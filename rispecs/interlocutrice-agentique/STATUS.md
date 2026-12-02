@@ -87,3 +87,7 @@ RISE 2.3.0 (jgwill/llms-txt, 2026-11-26) asks that a specification come with its
 ## Continuity, 2026-12-02
 
 At Guillaume's word, the seat `t8-interlocutrice-agent-type-2611211524` keeps this folder. `proposals/` receives the definitions of the screenwalks recorded that day (workflow, entities, interaction) and any other source, under the four rules of `13` § 1. None has arrived yet. The README's Continuity section lists the four seats that wrote the folder and where each kept its notes.
+
+## 2026-12-02, later
+
+Part `14` (a conversation about a drawing, with several people and agents) is proposed. The ERD gains `Drawing`, `Remark` and `Proposal`, and `conversation_about_a_drawing.sqdf.json` joins the system: stateloom's check reports 0 errors and 0 warnings across four members. Not built: a record of remarks, multi-person presence beyond `smcx presence`, the Weaverbird itself.

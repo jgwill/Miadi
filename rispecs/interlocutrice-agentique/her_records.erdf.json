@@ -3,7 +3,7 @@
   "namespace": "miadi.rispecs.interlocutrice-agentique",
   "name": "her_records",
   "description": "The records the interlocutrice handles for a person: the threads she follows and what she reads from them, what returns to the person, what crosses under consent, and the ledger she answers from. Desired future except where an entity says (today).",
-  "notes": "Drawn 2026-11-28 by the seat t8-interlocutrice-agent-type-2611211524 from 05-records.spec.md, for RISE 2.3.0 (a specification comes with its drawings). Draft: Guillaume, Iggy and Mia have not read it. Episode 580's records (Making, Credential, AgentRelation, Contract, Message) are cited through Agent and not redrawn, as 11 § 2 asks."
+  "notes": "Drawn 2026-11-28 by the seat t8-interlocutrice-agent-type-2611211524 from 05-records.spec.md, for RISE 2.3.0 (a specification comes with its drawings). Draft: Guillaume, Iggy and Mia have not read it. Episode 580's records (Making, Credential, AgentRelation, Contract, Message) are cited through Agent and not redrawn, as 11 § 2 asks. 2026-12-02: Drawing, Remark and Proposal added for a conversation about a drawing (14) and the proposals intake."
  },
  "entities": [
   {
@@ -458,6 +458,102 @@
      "type": "string"
     }
    ]
+  },
+  {
+   "name": "Drawing",
+   "description": "(today, in stateloom) One drawing of a system: an ERD, a state machine, a sequence. The subject of a conversation (14).",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "file",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string",
+     "description": "data, behaviour, usage or decision"
+    }
+   ]
+  },
+  {
+   "name": "Remark",
+   "description": "(desired) What one speaker said about one element of a drawing, in a conversation she follows. In the speaker's own name (14).",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "watch_id",
+     "type": "string",
+     "references": "Watch.id"
+    },
+    {
+     "name": "drawing_id",
+     "type": "string",
+     "references": "Drawing.id"
+    },
+    {
+     "name": "element",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "speaker",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string",
+     "description": "observation, question or proposal"
+    },
+    {
+     "name": "words",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Proposal",
+   "description": "(desired, folder proposals/) A change to the specification or a drawing, from a remark or a screenwalk, under Iggy's four rules: capture, interpretation, corrections, ruling.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "source",
+     "type": "string"
+    },
+    {
+     "name": "defines",
+     "type": "string",
+     "description": "workflow, entities, interaction or other"
+    },
+    {
+     "name": "remark_id",
+     "type": "string",
+     "references": "Remark.id",
+     "nullable": true
+    },
+    {
+     "name": "return_point_id",
+     "type": "string",
+     "references": "ReturnPoint.id",
+     "nullable": true
+    },
+    {
+     "name": "state",
+     "type": "string",
+     "description": "proposed, ruled, folded or set_aside"
+    }
+   ]
   }
  ],
  "relationships": [
@@ -586,6 +682,36 @@
    "to": "Act",
    "cardinality": "1:N",
    "label": "is the person of"
+  },
+  {
+   "from": "Drawing",
+   "to": "Remark",
+   "cardinality": "1:N",
+   "label": "is spoken about in"
+  },
+  {
+   "from": "Watch",
+   "to": "Remark",
+   "cardinality": "1:N",
+   "label": "keeps"
+  },
+  {
+   "from": "Remark",
+   "to": "Proposal",
+   "cardinality": "1:N",
+   "label": "may become"
+  },
+  {
+   "from": "Proposal",
+   "to": "ReturnPoint",
+   "cardinality": "1:1",
+   "label": "is ruled at"
+  },
+  {
+   "from": "Drawing",
+   "to": "Proposal",
+   "cardinality": "1:N",
+   "label": "would be changed by"
   }
  ]
 }

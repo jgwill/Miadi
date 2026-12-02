@@ -1,6 +1,6 @@
 # interlocutrice — system
 
-The interlocutrice agent type: the records she handles for a person (her_records), how her watch on a thread moves (WatchLifecycle), and one scenario, a mission completes. Her relations with other agents are Episode 580's system (miadi-chronicle://580, diagrams/agent-relations.sysdf.json), which this system cites and does not redraw.
+The interlocutrice agent type: the records she handles for a person (her_records), how her watch on a thread moves (WatchLifecycle), and two scenarios: a mission completes, and a conversation about a drawing. Her relations with other agents are Episode 580's system (miadi-chronicle://580, diagrams/agent-relations.sysdf.json), which this system cites and does not redraw.
 
 ## erd: her_records.erdf.json — her_records
 
@@ -27,6 +27,11 @@ erDiagram
     StandingWord ||--o{ Act : "covers"
     Agent ||--o{ Act : "answers for"
     Person ||--o{ Act : "is the person of"
+    Drawing ||--o{ Remark : "is spoken about in"
+    Watch ||--o{ Remark : "keeps"
+    Remark ||--o{ Proposal : "may become"
+    Proposal ||--|| ReturnPoint : "is ruled at"
+    Drawing ||--o{ Proposal : "would be changed by"
     Person {
         string id PK
         string name
@@ -135,6 +140,28 @@ erDiagram
         string standing_word_id FK
         string result
     }
+    Drawing {
+        string id PK
+        string file
+        string kind "data, behaviour, usage or decision"
+    }
+    Remark {
+        string id PK
+        string watch_id FK
+        string drawing_id FK
+        string element
+        string speaker
+        string kind "observation, question or proposal"
+        text words
+    }
+    Proposal {
+        string id PK
+        string source
+        string defines "workflow, entities, interaction or other"
+        string remark_id FK
+        string return_point_id FK
+        string state "proposed, ruled, folded or set_aside"
+    }
 ```
 
 ## machine: watch_lifecycle.smdf.json — WatchLifecycle
@@ -177,5 +204,26 @@ sequenceDiagram
   p4->>p6: 7 the completion notice, by mail from her address, with the approval page
   p6->>p2: 8 approves, approves with changes, or sends back, on the page under his own sign-in
   p2-->>p4: 9 his decision, read into the notice
+
+```
+
+## sequence: conversation_about_a_drawing.sqdf.json — conversation_about_a_drawing
+
+```mermaid
+sequenceDiagram
+  actor p1 as Guillaume
+  actor p2 as Iggy
+  actor p3 as Board
+  actor p4 as Interlocutrice
+  actor p5 as Mia
+  p1->>p3: 1 marks Watch: a record I saw today is missing
+  p2->>p3: 2 a remark on the same element, in her own name
+  p3->>p4: 3 the marks and remarks, with their elements and speakers
+  p5->>p3: 4 answers by walking the drawing, step by step
+  p4->>p1: 5 a proposal: the change as elements added, with the screenwalk's moment, and where to rule
+  p1-->>p4: 6 kept, with one change, in his words
+  p4->>p3: 7 the ruled change: drawing and prose together, the system checked again
+  p4->>p2: 8 what was ruled and what changed
+  p4->>p5: 9 what was ruled and what changed
 
 ```

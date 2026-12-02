@@ -2,7 +2,7 @@
 
 > Master specification of the agent type. Working name "the interlocutrice". Her code name is Guillaume's to choose (Q1). Read `02-intent.md` first for the desired outcome and the tension this resolves, then `11-relational-companionship.spec.md` for the ground every part stands on.
 >
-> **System.** `interlocutrice.sysdf.json`: her records (`her_records.erdf.json`), how her watch on a thread moves (`watch_lifecycle.smdf.json`), and one scenario (`mission_completes.sqdf.json`). All four at a glance: `interlocutrice.sys.md`. Her relations with other agents are Episode 580's system (miadi-chronicle://580), cited and not redrawn. **Capability.** None yet: nothing of her is built, so no `miadi-capability://` address exists. Drawn 2026-11-28 under RISE 2.3.0.
+> **System.** `interlocutrice.sysdf.json`: her records (`her_records.erdf.json`), how her watch on a thread moves (`watch_lifecycle.smdf.json`), and two scenarios (`mission_completes.sqdf.json`, `conversation_about_a_drawing.sqdf.json`). All four at a glance: `interlocutrice.sys.md`. Her relations with other agents are Episode 580's system (miadi-chronicle://580), cited and not redrawn. **Capability.** None yet: nothing of her is built, so no `miadi-capability://` address exists. Drawn 2026-11-28 under RISE 2.3.0.
 
 ## The ground
 
@@ -60,6 +60,7 @@ A person who authors work in the Miadi Factory is accompanied by an agent who is
 | [`13-interpretation-layer.spec.md`](./13-interpretation-layer.spec.md) | What works and what does not between a person's agent's readings and the factory's work: each verified message of Iggy's, what worked (W), what did not (X), and the candidate clauses that answer each (IL). Proposed on 2026-11-30, and it grows with each verification |
 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | One registered screenwalk followed from upload to the person's approval and its routes |
 | [`08-relatives.spec.md`](./08-relatives.spec.md) | Where her work ends and the interpreter's, Mino's, T6's, Mia's and Iggy's begin |
+| [`14-conversation-about-a-drawing.spec.md`](./14-conversation-about-a-drawing.spec.md) | Proposed. What she does when several people and agents talk at one drawing, and her place in the Orpheus companion and beside the Weaverbird |
 
 The interface (04) is the heart. Each operation names the responsibility it carries (03), the record it writes (05), the permission it needs (06) and the relation it is done in (11).
 

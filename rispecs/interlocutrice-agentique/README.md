@@ -16,11 +16,11 @@
 |---|---|---|
 | Guillaume, Iggy, Mia and the seats at work. In her seat, by mail, through the factory's facts, at her own host | The threads she follows, one concern each, worked in an agent's seat. For each: her watch, its summaries, the commitments the agent made, the completion notices | Return points: a decision prepared with its evidence, decided on the person's own page. Consent asks, one element at a time. Her act ledger: what she did, and under which word of the person |
 
-She never signs in the person's place. The fifteen records and how they relate are drawn in `her_records.erdf.json` and shown in `interlocutrice.sys.md`.
+She never signs in the person's place. The eighteen records and how they relate are drawn in `her_records.erdf.json` and shown in `interlocutrice.sys.md`.
 
 ## Reading order
 
-The numbers were given at birth and are not reused, so three parts are read earlier than their numbers say.
+The numbers were given at birth and are not reused, so four parts are read earlier than their numbers say.
 
 | # | File | Phase | What it holds |
 |---|---|---|---|
@@ -35,22 +35,24 @@ The numbers were given at birth and are not reused, so three parts are read earl
 | 9 | [`06-permissions-and-consent.spec.md`](./06-permissions-and-consent.spec.md) | S | What she does under delegation, what returns to a person, consent one element at a time, what holds between two agents |
 | 10 | [`12-working-with-the-person.spec.md`](./12-working-with-the-person.spec.md) | S | Four working shapes from one companion session, held as candidates, and the twelve places where that session's plugin did not carry the work |
 | 11 | [`13-interpretation-layer.spec.md`](./13-interpretation-layer.spec.md) | S | Proposed. What works and what does not between Iggy's readings and the factory's work, grown from each verified message of hers (2026-11-30) |
-| 12 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | S | The screenwalk registry (jgwill/Miadi#1072) as her first case |
-| 13 | [`08-relatives.spec.md`](./08-relatives.spec.md) | S | How she differs, at source, from the interpreter, Mino, T6, Mia and Iggy |
-| 14 | [`09-export.md`](./09-export.md) | E | How an implementer, an episode, the article and the next companion plugin take the type up, and what her primer carries |
-| 15 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence, and the four that could not be opened |
-| 16 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built, what this rewrite originated |
+| 12 | [`14-conversation-about-a-drawing.spec.md`](./14-conversation-about-a-drawing.spec.md) | S | Proposed. Several people and agents talking at one drawing: remarks kept with speaker and element, changes as proposals, the Orpheus companion and the Weaverbird |
+| 13 | [`07-worked-example-screenwalk-registry.spec.md`](./07-worked-example-screenwalk-registry.spec.md) | S | The screenwalk registry (jgwill/Miadi#1072) as her first case |
+| 14 | [`08-relatives.spec.md`](./08-relatives.spec.md) | S | How she differs, at source, from the interpreter, Mino, T6, Mia and Iggy |
+| 15 | [`09-export.md`](./09-export.md) | E | How an implementer, an episode, the article and the next companion plugin take the type up, and what her primer carries |
+| 16 | [`10-source-ledger.md`](./10-source-ledger.md) | | Every source, with confidence, and the four that could not be opened |
+| 17 | [`STATUS.md`](./STATUS.md) | ↺ | What exists, what is not built, what this rewrite originated |
 
 ### Drawings (RISE 2.3.0)
 
 | File | Kind | Draws |
 |---|---|---|
-| [`interlocutrice.sysdf.json`](./interlocutrice.sysdf.json) | system | lists the three drawings and their actors. Stateloom's check: 0 errors, 0 warnings (2026-11-28) |
+| [`interlocutrice.sysdf.json`](./interlocutrice.sysdf.json) | system | lists the three drawings and their actors. Stateloom's check: 0 errors, 0 warnings across four members (2026-12-02) |
 | [`proposals/`](./proposals/README.md) | intake | definitions that arrive from screenwalks, circles and mail before they are ruled and folded |
 | [`interlocutrice.sys.md`](./interlocutrice.sys.md) | rendered | the three drawings as Mermaid, readable on GitHub |
-| [`her_records.erdf.json`](./her_records.erdf.json) | data | the fifteen records she handles and how they relate (`05`) |
+| [`her_records.erdf.json`](./her_records.erdf.json) | data | the eighteen records she handles and how they relate (`05`, `14`) |
 | [`watch_lifecycle.smdf.json`](./watch_lifecycle.smdf.json) | behaviour | her watch on a thread: New, Asking, Following, Paused, Held, Ended (`05` § 5) |
 | [`mission_completes.sqdf.json`](./mission_completes.sqdf.json) | usage | the scenario "A mission completes" (`SPEC.md`) |
+| [`conversation_about_a_drawing.sqdf.json`](./conversation_about_a_drawing.sqdf.json) | usage | three readers and her at one drawing (`14`) |
 
 ## Continuity
 
