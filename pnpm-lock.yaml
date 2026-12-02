@@ -1110,8 +1110,8 @@ importers:
   packages/hermes-conductor:
     dependencies:
       '@miadi/hooks-core':
-        specifier: ^0.5.2
-        version: 0.5.2
+        specifier: workspace:^
+        version: link:../hooks-core
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -1129,8 +1129,8 @@ importers:
         specifier: 0.5.4
         version: 0.5.4
       '@miadi/hooks-core':
-        specifier: 0.5.0
-        version: 0.5.0
+        specifier: workspace:^
+        version: link:../hooks-core
     devDependencies:
       '@types/node':
         specifier: ^22
@@ -1159,8 +1159,8 @@ importers:
   packages/hooks-interpreter:
     dependencies:
       '@miadi/hooks-core':
-        specifier: ^0.5.2
-        version: 0.5.2
+        specifier: workspace:^
+        version: link:../hooks-core
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -1401,8 +1401,8 @@ importers:
         specifier: workspace:^
         version: link:../episodic-memory-schema
       '@miadi/hooks-core':
-        specifier: ^0.5.2
-        version: 0.5.2
+        specifier: workspace:^
+        version: link:../hooks-core
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -1558,7 +1558,7 @@ importers:
   packages/termux-motion:
     dependencies:
       '@miadi/movement-conductor':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../movement-conductor
     devDependencies:
       '@types/node':
@@ -3458,14 +3458,6 @@ packages:
   '@miadi/episodic-memory-schema@0.17.1':
     resolution: {integrity: sha512-PxvqpifNSj/+8QodqG+Nydbkav+dCFIOQiuMgEDAHDubj5iIBDI0hysZd+bdtz2Zx7FbNxtKts7mb92qkDpPvA==}
     engines: {node: '>=18.17'}
-
-  '@miadi/hooks-core@0.5.0':
-    resolution: {integrity: sha512-wnw78gTc6ar1jUA3Tyk1SNPGy1SNZxghACsH/utegTXSidpkeLnVhy+B7tsDsPf6HRdXsixsKiux/3NiHXne2g==}
-    hasBin: true
-
-  '@miadi/hooks-core@0.5.2':
-    resolution: {integrity: sha512-enNjurtpf8bbv/EIWyQjbufiLlajtiNrBpeBUBZ54NRQAksJKvG2QJnI8cWceD95Uj2TbHZiAztfYrnRwGhvyw==}
-    hasBin: true
 
   '@miadi/inquiry-weave@0.18.14':
     resolution: {integrity: sha512-W4BMv23m0dta9JFOxTexzZuOIFXC3APLAFUQscag1YhHXpjIzXjMjo0RQCuuIXaeqfPZJWO7nEdowrFtVvcE1Q==}
@@ -11699,10 +11691,6 @@ snapshots:
   '@miadi/episodic-memory-schema@0.16.2': {}
 
   '@miadi/episodic-memory-schema@0.17.1': {}
-
-  '@miadi/hooks-core@0.5.0': {}
-
-  '@miadi/hooks-core@0.5.2': {}
 
   '@miadi/inquiry-weave@0.18.14':
     dependencies:

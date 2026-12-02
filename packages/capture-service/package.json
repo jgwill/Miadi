@@ -1,6 +1,6 @@
 {
   "name": "@miadi/capture-service",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "The capture deployable — @miadi/capture's Recorder and TakeStore behind HTTP: start/pause/resume/stop, ranged playback, Groq transcription sidecars, and one registration POST per take to the chronicle registry. A take is durable on disk before the registry ever hears of it; a failed registration queues and retries, never loses.",
   "publishConfig": {
     "access": "public"

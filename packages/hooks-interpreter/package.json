@@ -1,6 +1,6 @@
 {
   "name": "@miadi/hooks-interpreter",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "description": "Interpreter/Observer role over Miadi hook streams: reads another agent's raw sessiondata JSONL, normalizes it into canonical events, projects the session, and emits RISE aspects plus a ceremony entry.",
   "license": "MIT",
   "author": "Miadi",
@@ -34,7 +34,7 @@
     "prepublishOnly": "npm test && npm run build"
   },
   "dependencies": {
-    "@miadi/hooks-core": "^0.5.2"
+    "@miadi/hooks-core": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

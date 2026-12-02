@@ -1,6 +1,6 @@
 {
   "name": "@miadi/capture",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "The capture core abstracted from gmtermux \u2014 a take lifecycle state machine over a pluggable capture driver, one TLID naming rule, provenance that survives a restart, and streamed sha256 for the bytes themselves. A take is durable before it belongs to anything; association is someone else's ceremony.",
   "publishConfig": {
     "access": "public"
