@@ -1,6 +1,6 @@
 {
   "name": "@miadi/musical-composition-to-episode",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "description": "Legacy gmtermux musical compositions and chronicle episodes, related in both directions. A musical composition is the songwriting layer — key, capo, tempo, sections, chords — with its clips and transcriptions; this package resolves one by portable ref (aureon/ava002) under $MIADI_STUDIO_DIR, weaves its provenance into an episode without ever rewriting the composition, and reads the link back, reporting honestly when a recorded provenance names a place this host cannot reach. Transitional: it migrates the frozen era-1 trees and authors nothing new.",
   "publishConfig": {
     "access": "public"
