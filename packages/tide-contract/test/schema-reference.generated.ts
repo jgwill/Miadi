@@ -83,6 +83,11 @@ export type TidePendingApproval = {
 
 export type PaneAgentState = "running" | "exited" | "lost"
 
+export type Account = {
+  host: string
+  user: string
+}
+
 export type PaneAgent = {
   kind: string
   state: PaneAgentState
@@ -97,6 +102,7 @@ export type PaneAgent = {
   launch_alias?: string
   at?: string
   reason?: string
+  account?: Account
   [key: string]: unknown
 }
 
@@ -108,6 +114,7 @@ export type TerminalContext = {
   window_index?: number | null
   pane_index?: number | null
   agent?: PaneAgent | null
+  account?: Account
   pid: number
   cwd: string
   domain_id: string | null
@@ -161,6 +168,7 @@ export type TerminalTarget = {
   window_name: string
   pane_id: string
   pane_label?: string
+  account?: Account
   cwd: string
   pane_active: boolean
   session_attached: number
@@ -290,6 +298,8 @@ export type HerdrAgentStatusEvent = {
 export const SCHEMA_CONSTRAINTS = {
   "#/$defs/episodeLane/properties/pane_target": { "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$" },
   "#/$defs/tideAudioManifestLink/properties/entry_count": { "minimum": 0 },
+  "#/$defs/account/properties/host": { "pattern": "^[^@\\s]+$" },
+  "#/$defs/account/properties/user": { "pattern": "^[^@\\s]+$" },
   "#/$defs/terminalContext/properties/tmux_pane": { "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$" },
   "#/$defs/terminalContext/properties/domain_confidence": { "minimum": 0, "maximum": 100 },
   "#/$defs/windowEvent/properties/domain_confidence": { "minimum": 0, "maximum": 100 },

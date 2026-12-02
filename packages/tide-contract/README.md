@@ -30,7 +30,7 @@ import schema from "@miadi/tide-contract/schema/tide-api.schema.json" with { typ
 
 | area | types |
 |---|---|
-| live context | `ContextSnapshot`, `TerminalContext`, `TidePaneAgent`, `TidePaneAgentState`, `WindowEvent`, `TideHealthResult` |
+| live context | `ContextSnapshot`, `TerminalContext`, `TidePaneAgent`, `TidePaneAgentState`, `TideAccount`, `WindowEvent`, `TideHealthResult` |
 | terminals and detection | `TideTerminalsResult`, `TideTerminalTarget`, `TideDetectResult`, `TideDetectMatch` |
 | reading and steering a pane | `TidePeekResult`, `TideSteerResult`, `TideSendResult`, `TideSendKeysResult` |
 | herdr | `TideHerdrPaneInfo`, `TideHerdrInventory`, `TideHerdrWorkspaceInfo`, `TideHerdrTabInfo`, `TideHerdrWaitOutputResult`, `TideHerdrAgentStatusEvent` |
@@ -39,6 +39,13 @@ import schema from "@miadi/tide-contract/schema/tide-api.schema.json" with { typ
 A terminal carries its `window_index`, `pane_index` and `agent` from ironsilk 0.9.35 on: the
 agent that runs, or ran, in the pane (`running`, `exited` or `lost`), or `null`. All three are
 optional, so snapshots from older runtimes stay valid.
+
+A terminal (`TerminalContext`, `TideTerminalTarget`) and the agent in it (`TidePaneAgent`) carry
+the Unix account they run in, `account: { host, user }`: the host's short name (`hostname -s`)
+and the user (`id -un`). `tideAccountAddress(account)` gives `<user>@<host>`, the same string as
+the `id` of a draft event's `local-user` actor. A running agent's account is the reader's. An
+exited or lost agent's comes from its binding line, and is absent while that line names no user.
+The field is optional and never `null`: a runtime older than the field omits it.
 
 Results that differ by multiplexer are unions discriminated by `multiplexer` (`"tmux"` or
 `"herdr"`; absent means `"tmux"`). A peek is `{ target, resolved, content }` on tmux and

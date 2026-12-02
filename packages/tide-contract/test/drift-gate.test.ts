@@ -59,6 +59,7 @@ import type {
   TidePendingApproval,
   TidePaneAgentState,
   TidePaneAgent,
+  TideAccount,
   TerminalContext,
   WindowEvent,
   ContextSnapshot,
@@ -141,6 +142,7 @@ export type _laneVerification = Expect<
   Exact<EpisodeLaneVerificationState, gen.EpisodeLaneVerificationState>
 >
 export type _paneAgentState = Expect<Exact<TidePaneAgentState, gen.PaneAgentState>>
+export type _account = Expect<Exact<TideAccount, gen.Account>>
 export type _paneAgent = Expect<Exact<TidePaneAgent, gen.PaneAgent>>
 export type _terminalContext = Expect<Exact<TerminalContext, gen.TerminalContext>>
 export type _windowEvent = Expect<Exact<WindowEvent, gen.WindowEvent>>

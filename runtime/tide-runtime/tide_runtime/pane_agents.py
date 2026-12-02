@@ -32,6 +32,7 @@ import os
 from pathlib import Path
 import subprocess
 
+from tide_runtime.account import account_from_record, local_account
 from tide_runtime.launchers import CODE_MODE_ENV, RESUME_RULES
 
 CLAUDE_SESSIONS_DIR = Path.home() / ".claude" / "sessions"
@@ -226,7 +227,9 @@ def agent_from_binding(record: dict) -> dict:
     name = record.get("name")
     if isinstance(name, dict):
         name = name.get("name")
+    account = account_from_record(record)
     return {
+        **({"account": account} if account else {}),
         "kind": str(record.get("agent") or "claude"),
         "state": "exited" if record.get("event") == "session.end" else "lost",
         "session_id": str(record.get("session_id") or ""),
@@ -333,7 +336,10 @@ class PaneAgentResolver:
         bindings: Path | None = None,
         proc: Path = Path("/proc"),
         notes: dict[tuple[str, int, int], dict] | None = None,
+        account: dict | None = None,
     ) -> None:
+        # The reader's account: a running agent's, since it runs in the reader's pane (jgwill/Miadi#1162).
+        self._account = local_account() if account is None else account
         self._sessions_dir = sessions_dir
         self._proc = proc
         self._children = process_children(proc)
@@ -345,12 +351,18 @@ class PaneAgentResolver:
         """The known tool this pane runs that asked to come back (@miadi-resume), or None."""
         return self._tools.get((session, window, pane))  # type: ignore[arg-type]
 
+    def _running_here(self, agent: dict) -> dict:
+        """A running agent, with the reader's account."""
+        if self._account:
+            agent["account"] = dict(self._account)
+        return agent
+
     def agent_for(self, pane_pid: int, session: str, window: int | None, pane: int | None) -> dict | None:
         pid = find_agent_pid(pane_pid, self._children, self._sessions_dir)
         if pid is not None:
             agent = running_agent(pid, self._sessions_dir, self._proc)
             if agent:
-                return agent
+                return self._running_here(agent)
         if window is None or pane is None:
             return None
         record = self._bindings.get((session, window, pane))
@@ -361,11 +373,11 @@ class PaneAgentResolver:
                     and in_pane(pid, pane_pid, self._children)
                     and runs_program(pid, agent["kind"], self._proc)):
                 agent.update(state="running", pid=pid, updated_at=_epoch(agent["at"]))
-                return agent
+                return self._running_here(agent)
         if pane_pid > 0:
             running = agent_from_command_line(pane_pid, self._children, self._proc)
             if running is not None:
-                return running
+                return self._running_here(running)
         if agent is not None:
             return agent
         note = self._notes.get((session, window, pane))

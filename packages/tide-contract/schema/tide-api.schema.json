@@ -137,6 +137,16 @@
       "enum": ["running", "exited", "lost"],
       "description": "running: the agent's process is in the pane now. exited: its last binding line since the tmux server started is session.end. lost: any other last line, with no live process."
     },
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The Unix account a terminal, or the agent in it, runs in (jgwill/Miadi#1162): the host's short name (hostname -s) and the Unix user (id -un). Addressed <user>@<host>, the same string a draft event's local-user actor carries as its id, and the pair the medicine wheel stores in a person's local_accounts.",
+      "required": ["host", "user"],
+      "properties": {
+        "host": { "type": "string", "pattern": "^[^@\\s]+$", "description": "The host's short name, as hostname -s prints it." },
+        "user": { "type": "string", "pattern": "^[^@\\s]+$", "description": "The Unix user, as id -un prints it." }
+      }
+    },
     "paneAgent": {
       "type": "object",
       "additionalProperties": true,
@@ -155,7 +165,8 @@
         "argv": { "type": "array", "items": { "type": "string" } },
         "launch_alias": { "type": "string", "description": "Shell alias the agent was launched with (MIADI_LAUNCH_ALIAS); empty when unknown." },
         "at": { "type": "string", "description": "Timestamp of the binding line this record came from." },
-        "reason": { "type": "string", "description": "Source of the binding line." }
+        "reason": { "type": "string", "description": "Source of the binding line." },
+        "account": { "$ref": "#/$defs/account", "description": "The account the agent runs in (jgwill/Miadi#1162). A running agent's is the reader's. An exited or lost agent's comes from its binding line, and is absent while that line names no user. Optional: producers before this field (ironsilk 0.9.93 and earlier) omit it." }
       }
     },
     "terminalContext": {
@@ -179,6 +190,7 @@
         "window_index": { "type": ["integer", "null"], "description": "tmux window index (#{window_index}). With session_name and pane_index it addresses a pane across tmux server restarts, which renumber pane ids. Optional: producers before ironsilk 0.9.35 omit it." },
         "pane_index": { "type": ["integer", "null"], "description": "tmux pane index (#{pane_index}). Optional for the same reason as window_index." },
         "agent": { "oneOf": [{ "$ref": "#/$defs/paneAgent" }, { "type": "null" }], "description": "The agent in this pane, or null for a pane with no agent. Optional: producers before ironsilk 0.9.35 omit it." },
+        "account": { "$ref": "#/$defs/account", "description": "The account whose tmux server holds this pane: the reader's, as { host, user } (jgwill/Miadi#1162). Optional: producers before this field (ironsilk 0.9.93 and earlier) omit it." },
         "pid": { "type": "integer" },
         "cwd": { "type": "string" },
         "domain_id": { "type": ["string", "null"] },
@@ -291,6 +303,7 @@
         "window_name": { "type": "string" },
         "pane_id": { "type": "string", "pattern": "^(%?[0-9]+|[0-9]+-[0-9]+|w[0-9A-Za-z]+:p[0-9A-Za-z]+)$", "description": "Pane id in the owning multiplexer: tmux (e.g., '%56') or herdr (e.g., 'w1:p2' as of herdr 0.7; legacy '1-2' accepted)." },
         "pane_label": { "type": "string", "description": "Durable pane label (herdr, set via `pane rename`); resolve label→id at action time — herdr ids are session-scoped and a stale id fails loudly with pane_not_found." },
+        "account": { "$ref": "#/$defs/account", "description": "The account whose tmux server holds this pane: the reader's, as { host, user } (jgwill/Miadi#1162). Optional: producers before this field (ironsilk 0.9.93 and earlier) omit it." },
         "cwd": { "type": "string" },
         "pane_active": { "type": "boolean" },
         "session_attached": { "type": "integer", "minimum": 0 },

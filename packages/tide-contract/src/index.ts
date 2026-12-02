@@ -30,6 +30,22 @@ export type TideAgentStatus = "idle" | "working" | "blocked" | "done" | "unknown
 export type TidePaneAgentState = "running" | "exited" | "lost"
 
 /**
+ * The Unix account a terminal, or the agent in it, runs in (jgwill/Miadi#1162): the host's
+ * short name (`hostname -s`) and the Unix user (`id -un`). It is the pair the medicine wheel
+ * stores in a person's `local_accounts`, and its address (`tideAccountAddress`) is the
+ * `<user>@<host>` a draft event's `{kind: "local-user"}` actor carries as its `id`.
+ */
+export interface TideAccount {
+  host: string
+  user: string
+}
+
+/** `<user>@<host>`: an account's address, the same string as a draft event's local-user actor id. */
+export function tideAccountAddress(account: TideAccount): string {
+  return `${account.user}@${account.host}`
+}
+
+/**
  * The agent that runs, or ran, in one tmux pane (ironsilk 0.9.35+). Running claude
  * agents come from `~/.claude/sessions/<pid>.json`, the others from the binding
  * lines under `<sessiondata>/data/terminal_bindings.jsonl`, so the optional
@@ -56,6 +72,12 @@ export interface TidePaneAgent {
   at?: string
   /** Source of the binding line. */
   reason?: string
+  /**
+   * The account the agent runs in. A running agent's is the reader's. An exited or lost
+   * agent's comes from its binding line, and is absent while that line names no `user`.
+   * Producers before this field (ironsilk 0.9.93 and earlier) omit it.
+   */
+  account?: TideAccount
   [key: string]: unknown
 }
 
@@ -82,6 +104,8 @@ export interface TerminalContext {
   pane_index?: number | null
   /** The agent in this pane, or null for a pane with no agent. Optional: producers before ironsilk 0.9.35 omit it. */
   agent?: TidePaneAgent | null
+  /** The account whose tmux server holds this pane: the reader's. Optional: producers before this field (ironsilk 0.9.93 and earlier) omit it. */
+  account?: TideAccount
   pid: number
   cwd: string
   domain_id: string | null
@@ -137,6 +161,8 @@ export interface TideTerminalTarget {
   pane_id: string
   /** Durable pane label (herdr, set via `pane rename`); resolve label→id at action time — herdr ids are session-scoped and a stale id fails loudly with pane_not_found. */
   pane_label?: string
+  /** The account whose tmux server holds this pane: the reader's. Optional: producers before this field (ironsilk 0.9.93 and earlier) omit it. */
+  account?: TideAccount
   cwd: string
   pane_active: boolean
   session_attached: number
