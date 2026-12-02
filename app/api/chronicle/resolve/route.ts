@@ -19,6 +19,9 @@ import { enrichManifest } from "@/app/chronicle/lib/inference"
 import { canonicalWheelRef, parseArtefactUri, parseCapabilityUri, parseFoundationUri, parseMiadiChronicleUri, parsePersonUri, parseRiseUri, parseTmuxUri, parseWheelRefUri } from "@/app/chronicle/lib/dsl"
 import { personInfoOf } from "@/lib/person-info"
 import { tmuxInfoOf } from "@/lib/tmux-info"
+import { shownAccounts } from "@/lib/cockpit-accounts"
+import { listingSourcesFor } from "@/lib/cockpit-viewer"
+import { identityOf } from "@/lib/identity"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { requireApiAccess } from "@/lib/api-access"
 import { artefactInfoOf, reviewHolderCount, reviewHoldersFor, riseInfoOf } from "@/app/chronicle/lib/artefactRef"
@@ -85,7 +88,8 @@ export async function GET(request: NextRequest) {
   // this front's cockpit opens it. Never whether the session is alive.
   const tmux = parseTmuxUri(uri)
   if (tmux) {
-    const artefact = tmuxInfoOf(tmux, { signedIn: await requestIsSignedIn(request) })
+    const viewer = await identityOf(request).catch(() => null)
+    const artefact = tmuxInfoOf(tmux, { signedIn: viewer !== null, shown: viewer ? await shownAccounts(listingSourcesFor(viewer)) : undefined })
     return NextResponse.json({ ok: artefact.exists, uri: tmux.uri, canonical: tmux.canonical, artefact })
   }
 

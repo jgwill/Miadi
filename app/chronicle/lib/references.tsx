@@ -46,6 +46,8 @@ import {
 import { artefactInfoOf, riseInfoOf } from "./artefactRef"
 import { capabilityInfoOf } from "@/lib/capability-info"
 import { tmuxInfoOf } from "@/lib/tmux-info"
+import { shownAccounts } from "@/lib/cockpit-accounts"
+import { listingSourcesFor } from "@/lib/cockpit-viewer"
 import { personInfoOf } from "@/lib/person-info"
 import { Reference, type LinkLike } from "@miadi/reference-ui/react"
 import { foundationInfoOf } from "@/lib/foundations"
@@ -281,10 +283,12 @@ export async function prepareReferences(texts: string[], options: ReferenceOptio
   }
   // Tmux sessions (jgwill/Miadi#968): a person signed in sees which ones this front's cockpit opens.
   const tmuxUris = extractTmuxUris(joined)
-  const tmuxSignedIn = tmuxUris.length > 0 ? (await viewerIdentity()) !== null : false
+  // Which accounts that cockpit shows is resolved for this reader, once for the page (jgwill/Miadi#1165).
+  const tmuxViewer = tmuxUris.length > 0 ? await viewerIdentity() : null
+  const tmuxShown = tmuxViewer ? await shownAccounts(listingSourcesFor(tmuxViewer)) : undefined
   for (const uri of tmuxUris) {
     const parsed = parseTmuxUri(uri)
-    if (parsed && !artefactInfos.has(parsed.canonical)) artefactInfos.set(parsed.canonical, tmuxInfoOf(parsed, { signedIn: tmuxSignedIn }))
+    if (parsed && !artefactInfos.has(parsed.canonical)) artefactInfos.set(parsed.canonical, tmuxInfoOf(parsed, { signedIn: tmuxViewer !== null, shown: tmuxShown }))
   }
   // People (jgwill/Miadi#1058): a person signed in sees the name and being, a visitor an unresolved chip.
   const personUris = extractPersonUris(joined)
