@@ -63,6 +63,7 @@ from tide_runtime.service import (
     packaged_service_path,
     user_service_path,
 )
+from tide_runtime.schedule_cli import schedule, doctor_schedule
 from tide_runtime.session_store import SessionStore
 from tide_runtime.terminal_checkpoint import (
     build_operator_checkpoint,
@@ -227,6 +228,7 @@ def doctor(
         require_daemon=require_daemon,
     )
     _add_cli_surface_checks(report)
+    doctor_schedule(report)
 
     if fmt == "json":
         click.echo(json.dumps(report.to_dict(), indent=2))
@@ -2687,6 +2689,7 @@ scene = click.Group(
 for _command_name, _command in workspace.commands.items():
     scene.add_command(_command, _command_name)
 main.add_command(scene)
+main.add_command(schedule)
 
 
 # Ref: jgwill/Miadi#265

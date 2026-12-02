@@ -189,14 +189,15 @@ def _epoch(timestamp: str) -> float | None:
         return None
 
 
-def load_bindings(path: Path, socket_path: str, since_epoch: float) -> dict[tuple[str, int, int], dict]:
+def load_bindings(path: Path, socket_path: str, since_epoch: float, *,
+                  tail_bytes: int | None = _BINDINGS_TAIL_BYTES) -> dict[tuple[str, int, int], dict]:
     """The last binding line per ``(session, window, pane)`` on one tmux server since it started."""
     latest: dict[tuple[str, int, int], dict] = {}
     try:
         size = path.stat().st_size
         with path.open("rb") as handle:
-            if size > _BINDINGS_TAIL_BYTES:
-                handle.seek(size - _BINDINGS_TAIL_BYTES)
+            if tail_bytes is not None and size > tail_bytes:
+                handle.seek(size - tail_bytes)
                 handle.readline()
             raw = handle.read()
     except OSError:
@@ -334,6 +335,7 @@ class PaneAgentResolver:
         *,
         sessions_dir: Path = CLAUDE_SESSIONS_DIR,
         bindings: Path | None = None,
+        binding_records: dict[tuple[str, int, int], dict] | None = None,
         proc: Path = Path("/proc"),
         notes: dict[tuple[str, int, int], dict] | None = None,
         account: dict | None = None,
@@ -343,7 +345,8 @@ class PaneAgentResolver:
         self._sessions_dir = sessions_dir
         self._proc = proc
         self._children = process_children(proc)
-        self._bindings = load_bindings(bindings or bindings_path(), socket_path, server_start)
+        self._bindings = (binding_records if binding_records is not None else
+                          load_bindings(bindings or bindings_path(), socket_path, server_start))
         self._notes = load_resume_notes(socket_path) if notes is None else notes
         self._tools = load_resume_notes(socket_path, tools=True) if notes is None else {}
 
