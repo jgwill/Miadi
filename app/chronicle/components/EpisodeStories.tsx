@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ArrowUpRight, BookOpen, ChevronDown, Download } from "lucide-react"
+import { ArrowUpRight, BookOpen, ChevronDown, Download, Hourglass, TriangleAlert } from "lucide-react"
 import type { EpisodeStoryEntry } from "@miadi/episodic-memory-schema"
 import type { StoryDocument } from "@miadi/story-format"
 import { MarkdownDocument } from "@/components/markdown/markdown-document"
@@ -29,19 +29,20 @@ function FileStory({ entry, api }: { entry: EpisodeStoryEntry; api: string }) {
   }, [expanded, story, url])
   return <article>
     <div className="flex flex-wrap items-center gap-x-2" style={{ color: PALETTE.accent }}>
-      <button type="button" className={action} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      <button type="button" className={action} aria-expanded={expanded}
+        aria-label={(expanded ? "Close " : "Read ") + (entry.title ?? entry.id)} onClick={() => setExpanded(!expanded)}>
         <ChevronDown size={16} aria-hidden className={expanded ? "rotate-180" : ""} />{entry.title ?? entry.id}
       </button>
       <a className={action} href={url + "&download=1"} aria-label={"Download " + (entry.title ?? entry.id) + " as JSON"}>
         <Download size={16} aria-hidden />Download JSON
       </a>
     </div>
-    {expanded && <div className="px-2" style={PROSE_VARS}>
-      {error ? <p role="alert">Could not open this story. Close and reopen it to retry.</p>
+    {expanded && <div className="px-2">
+      {error ? <p role="alert" className="flex items-center gap-2"><TriangleAlert size={16} aria-hidden className="shrink-0 text-[#ff7b72]" />Could not open this story. Close and reopen it to retry.</p>
         : story ? story.structure.flatMap(act => act.components.map(beat =>
           <section key={beat.id} className="my-4"><h3 className="font-bold">{beat.title}</h3>
-            <MarkdownDocument>{beat.content || beat.description || ""}</MarkdownDocument></section>))
-        : <p role="status">Opening story…</p>}
+            <MarkdownDocument style={PROSE_VARS} className="max-sm:[&_a]:inline-flex max-sm:[&_a]:min-h-[34px] max-sm:[&_a]:items-center">{beat.content || beat.description || ""}</MarkdownDocument></section>))
+        : <p role="status" className="flex items-center gap-2"><Hourglass size={16} aria-hidden />Opening story…</p>}
     </div>}
   </article>
 }
@@ -63,7 +64,7 @@ export function EpisodeStories({ episode }: { episode: string }) {
   }, [api])
   if (!stories.length && !error) return null
   return <Card title="Stories" id="stories" icon={<BookOpen size={16} aria-hidden />}>
-    {error && <p role="alert">Could not load this episode’s stories.</p>}
+    {error && <p role="alert" className="flex items-center gap-2"><TriangleAlert size={16} aria-hidden className="shrink-0 text-[#ff7b72]" />Could not load this episode’s stories.</p>}
     {stories.map(entry => entry.store === "file"
       ? <FileStory key={entry.store + ":" + entry.id} entry={entry} api={api} />
       : <p key={entry.store + ":" + entry.id}>{entry.url ? <a href={entry.url} className={action}>{entry.title ?? entry.id}<ArrowUpRight size={16} /></a> : entry.title ?? entry.id}</p>)}
@@ -71,7 +72,7 @@ export function EpisodeStories({ episode }: { episode: string }) {
       <a className={action} href={studio} style={{ color: PALETTE.accent }}>
         <ArrowUpRight size={16} aria-hidden />Open Story Architect
       </a>
-      <p className="px-2 text-sm" style={{ color: PALETTE.textDim }}>To edit, import the downloaded JSON under Story files.</p>
+      <p className="px-2 text-sm" style={{ color: PALETTE.textDim }}>Sign in to Story Architect, then import the downloaded JSON under Story files.</p>
     </div>}
   </Card>
 }
