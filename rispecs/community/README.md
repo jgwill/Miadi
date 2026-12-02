@@ -35,6 +35,7 @@ A Miadi community member can:
 | [`07-notifications.rispec.md`](./07-notifications.rispec.md) | Event-driven notification system with in-app delivery and direction-aware preferences |
 | [`08-person-profile.rispec.md`](./08-person-profile.rispec.md) | A person's page: who they are as they chose to say, the circles and ceremonies two people share, what passed between them, no counts (first version built, jgwill/Miadi#1061) |
 | [`09-agents-of-a-person.rispec.md`](./09-agents-of-a-person.rispec.md) | A person's agents: the agents they gave rise to, answer for, or are served by, with the words that were said; defining an agent, saying a relation, its tokens; a circle's answer to the agents that read it (built on branch `feat/agents-of-a-person-261125`, Episode 580 phase 2) |
+| [`10-trust-between-accounts.spec.md`](./10-trust-between-accounts.spec.md) | Trust and witnessing between accounts: the relation one person holds toward another's sessions, the capabilities witness and full trust, the grant (holder, target, capability, scope) and its resolution through W3 and M5a. Design only, jgwill/Miadi#1164 |
 | [`KINSHIP.md`](./KINSHIP.md) | Source file lineage map: what influenced what |
 
 ---
