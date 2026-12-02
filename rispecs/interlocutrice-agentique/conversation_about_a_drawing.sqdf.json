@@ -1,0 +1,77 @@
+{
+ "settings": {
+  "namespace": "miadi.rispecs.interlocutrice-agentique",
+  "name": "conversation_about_a_drawing",
+  "description": "Desired future (14). Guillaume, Iggy and Mia speak at one of her drawings. She keeps each remark with its speaker and element, turns the one that would change the drawing into a proposal, and the drawing changes only after Guillaume rules."
+ },
+ "participants": [
+  {
+   "name": "Guillaume",
+   "actor": "Guillaume"
+  },
+  {
+   "name": "Iggy",
+   "actor": "Iggy"
+  },
+  {
+   "name": "Board",
+   "actor": "Board"
+  },
+  {
+   "name": "Interlocutrice",
+   "actor": "Interlocutrice"
+  },
+  {
+   "name": "Mia",
+   "actor": "Mia"
+  }
+ ],
+ "messages": [
+  {
+   "from": "Guillaume",
+   "to": "Board",
+   "label": "marks Watch: a record I saw today is missing"
+  },
+  {
+   "from": "Iggy",
+   "to": "Board",
+   "label": "a remark on the same element, in her own name"
+  },
+  {
+   "from": "Board",
+   "to": "Interlocutrice",
+   "label": "the marks and remarks, with their elements and speakers"
+  },
+  {
+   "from": "Mia",
+   "to": "Board",
+   "label": "answers by walking the drawing, step by step"
+  },
+  {
+   "from": "Interlocutrice",
+   "to": "Guillaume",
+   "label": "a proposal: the change as elements added, with the screenwalk's moment, and where to rule"
+  },
+  {
+   "from": "Guillaume",
+   "to": "Interlocutrice",
+   "label": "kept, with one change, in his words",
+   "reply": true
+  },
+  {
+   "from": "Interlocutrice",
+   "to": "Board",
+   "label": "the ruled change: drawing and prose together, the system checked again"
+  },
+  {
+   "from": "Interlocutrice",
+   "to": "Iggy",
+   "label": "what was ruled and what changed"
+  },
+  {
+   "from": "Interlocutrice",
+   "to": "Mia",
+   "label": "what was ruled and what changed"
+  }
+ ]
+}

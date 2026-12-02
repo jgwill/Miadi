@@ -1,0 +1,717 @@
+{
+ "settings": {
+  "namespace": "miadi.rispecs.interlocutrice-agentique",
+  "name": "her_records",
+  "description": "The records the interlocutrice handles for a person: the threads she follows and what she reads from them, what returns to the person, what crosses under consent, and the ledger she answers from. Desired future except where an entity says (today).",
+  "notes": "Drawn 2026-11-28 by the seat t8-interlocutrice-agent-type-2611211524 from 05-records.spec.md, for RISE 2.3.0 (a specification comes with its drawings). Draft: Guillaume, Iggy and Mia have not read it. Episode 580's records (Making, Credential, AgentRelation, Contract, Message) are cited through Agent and not redrawn, as 11 § 2 asks. 2026-12-02: Drawing, Remark and Proposal added for a conversation about a drawing (14) and the proposals intake."
+ },
+ "entities": [
+  {
+   "name": "Person",
+   "description": "(today) A person on the chronicle wheel. The author a thread is for, the person asked for consent, the keeper who records it, the one who decides on their own page.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "name",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Agent",
+   "description": "(today, drawn in Episode 580) Her, and every agent she works beside: Iggy, Mia, a seat of a team. Who made an agent, its credential and its relations with other agents are Episode 580's records (Making, Credential, AgentRelation, Contract, Message), cited here and not redrawn.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "name",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Seat",
+   "description": "(today) Where an agent runs: a session, its tmux address, its team. The place of work of a thread.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "agent_id",
+     "type": "string",
+     "references": "Agent.id"
+    },
+    {
+     "name": "session",
+     "type": "string"
+    },
+    {
+     "name": "tmux",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "team",
+     "type": "string",
+     "nullable": true
+    }
+   ]
+  },
+  {
+   "name": "Episode",
+   "description": "(today) A chronicle episode. Where a thread belongs and where a routed result may land.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "number",
+     "type": "int"
+    }
+   ]
+  },
+  {
+   "name": "Thread",
+   "description": "(today for other keepers, desired for her index) A concern with a wanted result and a state (miadisabelle/asterion#20). Kept by one source: her own index when she opened it, or another keeper's record.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "concern",
+     "type": "text"
+    },
+    {
+     "name": "wanted_result",
+     "type": "text"
+    },
+    {
+     "name": "state",
+     "type": "string"
+    },
+    {
+     "name": "kept_by",
+     "type": "string"
+    },
+    {
+     "name": "seat_id",
+     "type": "string",
+     "references": "Seat.id"
+    },
+    {
+     "name": "episode_id",
+     "type": "string",
+     "references": "Episode.id",
+     "nullable": true
+    }
+   ]
+  },
+  {
+   "name": "Watch",
+   "description": "(desired) Her reading of one thread for one person, at the consent level the session's owner gave (L1 read to L4 contribute).",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "thread_id",
+     "type": "string",
+     "references": "Thread.id"
+    },
+    {
+     "name": "for_person_id",
+     "type": "string",
+     "references": "Person.id"
+    },
+    {
+     "name": "kept_by_agent_id",
+     "type": "string",
+     "references": "Agent.id"
+    },
+    {
+     "name": "consent_level",
+     "type": "string"
+    },
+    {
+     "name": "source",
+     "type": "string",
+     "description": "capture (the interpreter) or witness (a witness seat's chart)"
+    },
+    {
+     "name": "state",
+     "type": "string",
+     "stateOf": "WatchLifecycle"
+    }
+   ]
+  },
+  {
+   "name": "Summary",
+   "description": "(desired) What the agent working a thread is doing, read under the consent rule. Says its source and what it left out.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "watch_id",
+     "type": "string",
+     "references": "Watch.id"
+    },
+    {
+     "name": "at",
+     "type": "datetime"
+    },
+    {
+     "name": "doing",
+     "type": "text"
+    },
+    {
+     "name": "left_out",
+     "type": "text",
+     "nullable": true
+    },
+    {
+     "name": "for_the_person",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Commitment",
+   "description": "(desired) What an agent said it would do, where it said it, and whether it was kept.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "watch_id",
+     "type": "string",
+     "references": "Watch.id"
+    },
+    {
+     "name": "text",
+     "type": "text"
+    },
+    {
+     "name": "source",
+     "type": "string"
+    },
+    {
+     "name": "due",
+     "type": "datetime",
+     "nullable": true
+    },
+    {
+     "name": "state",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "CompletionNotice",
+   "description": "(desired) A mission heard complete: what the agent says it did, kept apart from what the factory verified, and the person's decision read from the approval page.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "watch_id",
+     "type": "string",
+     "references": "Watch.id"
+    },
+    {
+     "name": "said_by_agent",
+     "type": "text"
+    },
+    {
+     "name": "verified",
+     "type": "string"
+    },
+    {
+     "name": "decision",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "ReturnPoint",
+   "description": "(today where a door owns the decision: the registry's page, the connector's approval page. Desired for the rest) A decision she prepared with its options and evidence. The person decides it on their own page. She never answers it.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "question",
+     "type": "text"
+    },
+    {
+     "name": "decide_at",
+     "type": "string"
+    },
+    {
+     "name": "for_profile",
+     "type": "string"
+    },
+    {
+     "name": "decided_by_person_id",
+     "type": "string",
+     "references": "Person.id",
+     "nullable": true
+    },
+    {
+     "name": "notice_id",
+     "type": "string",
+     "references": "CompletionNotice.id",
+     "nullable": true
+    }
+   ]
+  },
+  {
+   "name": "ConsentAsk",
+   "description": "(desired) One element, one person, one destination, one purpose.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "watch_id",
+     "type": "string",
+     "references": "Watch.id",
+     "nullable": true
+    },
+    {
+     "name": "concerned_person_id",
+     "type": "string",
+     "references": "Person.id"
+    },
+    {
+     "name": "element",
+     "type": "string"
+    },
+    {
+     "name": "to_space",
+     "type": "string"
+    },
+    {
+     "name": "purpose",
+     "type": "text"
+    },
+    {
+     "name": "state",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "ConsentRecord",
+   "description": "(today for a person in a video, through participant consent. Desired elsewhere) Given by the person concerned, written by the keeper of consent for that space. Never written by her.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "ask_id",
+     "type": "string",
+     "references": "ConsentAsk.id",
+     "nullable": true
+    },
+    {
+     "name": "given_by_person_id",
+     "type": "string",
+     "references": "Person.id"
+    },
+    {
+     "name": "recorded_by_person_id",
+     "type": "string",
+     "references": "Person.id"
+    },
+    {
+     "name": "state",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Route",
+   "description": "(today in the screenwalk registry) One result sent for one purpose to one receiver. A result with two purposes has two routes. An element from another space crosses only under a consent record.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "item",
+     "type": "string"
+    },
+    {
+     "name": "purpose",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string"
+    },
+    {
+     "name": "to",
+     "type": "string"
+    },
+    {
+     "name": "episode_id",
+     "type": "string",
+     "references": "Episode.id",
+     "nullable": true
+    },
+    {
+     "name": "consent_record_id",
+     "type": "string",
+     "references": "ConsentRecord.id",
+     "nullable": true
+    }
+   ]
+  },
+  {
+   "name": "StandingWord",
+   "description": "(desired) Something the person asked her to do every time, in their own words, with where they said it. Never covers an act that always returns to a person.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "person_id",
+     "type": "string",
+     "references": "Person.id"
+    },
+    {
+     "name": "words",
+     "type": "text"
+    },
+    {
+     "name": "state",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Act",
+   "description": "(desired) One line of her ledger: an operation she ran, who asked, for whom, under which delegation, and what she held for a person.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "agent_id",
+     "type": "string",
+     "references": "Agent.id"
+    },
+    {
+     "name": "op",
+     "type": "string"
+    },
+    {
+     "name": "for_person_id",
+     "type": "string",
+     "references": "Person.id"
+    },
+    {
+     "name": "delegation",
+     "type": "string"
+    },
+    {
+     "name": "standing_word_id",
+     "type": "string",
+     "references": "StandingWord.id",
+     "nullable": true
+    },
+    {
+     "name": "result",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "Drawing",
+   "description": "(today, in stateloom) One drawing of a system: an ERD, a state machine, a sequence. The subject of a conversation (14).",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "file",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string",
+     "description": "data, behaviour, usage or decision"
+    }
+   ]
+  },
+  {
+   "name": "Remark",
+   "description": "(desired) What one speaker said about one element of a drawing, in a conversation she follows. In the speaker's own name (14).",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "watch_id",
+     "type": "string",
+     "references": "Watch.id"
+    },
+    {
+     "name": "drawing_id",
+     "type": "string",
+     "references": "Drawing.id"
+    },
+    {
+     "name": "element",
+     "type": "string",
+     "nullable": true
+    },
+    {
+     "name": "speaker",
+     "type": "string"
+    },
+    {
+     "name": "kind",
+     "type": "string",
+     "description": "observation, question or proposal"
+    },
+    {
+     "name": "words",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Proposal",
+   "description": "(desired, folder proposals/) A change to the specification or a drawing, from a remark or a screenwalk, under Iggy's four rules: capture, interpretation, corrections, ruling.",
+   "attributes": [
+    {
+     "name": "id",
+     "type": "string",
+     "key": "pk"
+    },
+    {
+     "name": "source",
+     "type": "string"
+    },
+    {
+     "name": "defines",
+     "type": "string",
+     "description": "workflow, entities, interaction or other"
+    },
+    {
+     "name": "remark_id",
+     "type": "string",
+     "references": "Remark.id",
+     "nullable": true
+    },
+    {
+     "name": "return_point_id",
+     "type": "string",
+     "references": "ReturnPoint.id",
+     "nullable": true
+    },
+    {
+     "name": "state",
+     "type": "string",
+     "description": "proposed, ruled, folded or set_aside"
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "from": "Agent",
+   "to": "Seat",
+   "cardinality": "1:N",
+   "label": "sits in"
+  },
+  {
+   "from": "Seat",
+   "to": "Thread",
+   "cardinality": "1:N",
+   "label": "is the place of work of"
+  },
+  {
+   "from": "Episode",
+   "to": "Thread",
+   "cardinality": "1:N",
+   "label": "holds"
+  },
+  {
+   "from": "Thread",
+   "to": "Watch",
+   "cardinality": "1:N",
+   "label": "is followed through"
+  },
+  {
+   "from": "Person",
+   "to": "Watch",
+   "cardinality": "1:N",
+   "label": "is served by"
+  },
+  {
+   "from": "Agent",
+   "to": "Watch",
+   "cardinality": "1:N",
+   "label": "keeps"
+  },
+  {
+   "from": "Watch",
+   "to": "Summary",
+   "cardinality": "1:N",
+   "label": "is read into"
+  },
+  {
+   "from": "Watch",
+   "to": "Commitment",
+   "cardinality": "1:N",
+   "label": "lifts"
+  },
+  {
+   "from": "Watch",
+   "to": "CompletionNotice",
+   "cardinality": "1:N",
+   "label": "hears"
+  },
+  {
+   "from": "CompletionNotice",
+   "to": "ReturnPoint",
+   "cardinality": "1:N",
+   "label": "points to"
+  },
+  {
+   "from": "Person",
+   "to": "ReturnPoint",
+   "cardinality": "1:N",
+   "label": "decides, on their own page"
+  },
+  {
+   "from": "Watch",
+   "to": "ConsentAsk",
+   "cardinality": "1:N",
+   "label": "asks before reading or crossing"
+  },
+  {
+   "from": "Person",
+   "to": "ConsentAsk",
+   "cardinality": "1:N",
+   "label": "is asked"
+  },
+  {
+   "from": "ConsentAsk",
+   "to": "ConsentRecord",
+   "cardinality": "1:1",
+   "label": "becomes, once its keeper records it"
+  },
+  {
+   "from": "Person",
+   "to": "ConsentRecord",
+   "cardinality": "1:N",
+   "label": "gives or records"
+  },
+  {
+   "from": "ConsentRecord",
+   "to": "Route",
+   "cardinality": "1:N",
+   "label": "lets cross"
+  },
+  {
+   "from": "Episode",
+   "to": "Route",
+   "cardinality": "1:N",
+   "label": "receives"
+  },
+  {
+   "from": "Person",
+   "to": "StandingWord",
+   "cardinality": "1:N",
+   "label": "said"
+  },
+  {
+   "from": "StandingWord",
+   "to": "Act",
+   "cardinality": "1:N",
+   "label": "covers"
+  },
+  {
+   "from": "Agent",
+   "to": "Act",
+   "cardinality": "1:N",
+   "label": "answers for"
+  },
+  {
+   "from": "Person",
+   "to": "Act",
+   "cardinality": "1:N",
+   "label": "is the person of"
+  },
+  {
+   "from": "Drawing",
+   "to": "Remark",
+   "cardinality": "1:N",
+   "label": "is spoken about in"
+  },
+  {
+   "from": "Watch",
+   "to": "Remark",
+   "cardinality": "1:N",
+   "label": "keeps"
+  },
+  {
+   "from": "Remark",
+   "to": "Proposal",
+   "cardinality": "1:N",
+   "label": "may become"
+  },
+  {
+   "from": "Proposal",
+   "to": "ReturnPoint",
+   "cardinality": "1:1",
+   "label": "is ruled at"
+  },
+  {
+   "from": "Drawing",
+   "to": "Proposal",
+   "cardinality": "1:N",
+   "label": "would be changed by"
+  }
+ ]
+}
