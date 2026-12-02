@@ -2,6 +2,7 @@
 
 import { Fragment, useState, useCallback, useEffect, useRef, useMemo, useDeferredValue, type CSSProperties } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
+import { tideAccountAddress } from "@miadi/tide-contract"
 import { DraftChip, HERDR_ACCENT, paneTitle } from "./pane-card"
 import type { HostedDraft } from "@/lib/tide-drafts"
 import { DomainBadge } from "./domain-badge"
@@ -612,6 +613,10 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
   const displayId = isHerdr ? target.pane.pane_id : target.pane.tmux_pane
+  // Two accounts can hold a session of one name and a pane of one id. Every pane this cockpit opens is in
+  // its own account today, so the account is on the id's hover and in the copy list, and the header keeps
+  // its width for the session's name (jgwill/Miadi#1165).
+  const accountAddress = target.kind === "tmux" && target.pane.account ? tideAccountAddress(target.pane.account) : null
   // The pane's human name, if the list knew one. Same ordering rule the cards
   // follow — name leads, address follows — so the panel a person opens is
   // headed by the thing they clicked, not by the id they could not read.
@@ -1273,7 +1278,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
             >
               {displayTitle}
             </span>
-            <span translate="no" className="tide-inspector__id">{displayId}</span>
+            <span translate="no" className="tide-inspector__id" title={accountAddress ? `${accountAddress} · ${displayId}` : undefined}>{displayId}</span>
           </>
         ) : (
           <span translate="no" className="tide-inspector__title" style={{ color: accent }}>{displayId}</span>
@@ -1382,6 +1387,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               {target.kind === "tmux" && (
                 <>
                   <CopyChip label="pane" value={target.pane.tmux_pane} title="Copy the tmux pane id" />
+                  {accountAddress && <CopyChip label="account" value={accountAddress} title="Copy the account this session runs in" />}
                   {annotator.current?.docId() && (
                     <CopyChip
                       label="review in a terminal"

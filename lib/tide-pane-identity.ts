@@ -40,6 +40,8 @@ export function paneTitle(pane: PaneNames): string | null {
 /** The shape `paneSearchText` reads — a tmux pane row as the cockpit holds it. */
 export interface SearchablePane extends PaneNames {
   tmux_pane: string
+  /** The account the pane runs in, when it names one (jgwill/Miadi#1165). */
+  account?: { host: string; user: string }
   cwd: string
   domain_id: string | null
   recent_commands: string[]
@@ -56,6 +58,9 @@ export interface SearchablePane extends PaneNames {
 export function paneSearchText(pane: SearchablePane, team?: { id: string; name: string | null } | null): string {
   return [
     pane.tmux_pane,
+    // The account as the card writes it, so "guillaume@gaia" finds that account's panes, and with its
+    // session name after a slash, so "guillaume@gaia/<session>" finds that account's session alone.
+    pane.account ? `${pane.account.user}@${pane.account.host}${pane.session_name ? `/${pane.session_name}` : ""}` : null,
     // The session's team, so "t8" or "software development" finds the team's panes.
     team && team.id !== "unassigned" ? team.id : null,
     team?.name,
