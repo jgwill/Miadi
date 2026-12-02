@@ -13,6 +13,7 @@
  */
 
 import { before, test } from "node:test"
+import { personByLocalAccount } from "@medicine-wheel/community-identity"
 import assert from "node:assert/strict"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
 
@@ -66,7 +67,7 @@ const session = (address) => ({ account: at(address), session_name: "work" })
 const resolve = (viewer, address, slots = { relation }) => cap.sessionCapability(viewer, session(address), { nodes: NODES, ...slots })
 
 test("the fixture wheel reads as people who hold the accounts M6 names", () => {
-  const holder = cap.accountHolder(NODES, at("jgi@gaia"))
+  const holder = personByLocalAccount(NODES, at("jgi@gaia"))
   assert.equal(holder.found, "person")
   assert.equal(holder.person.id, GUILLAUME)
 })
@@ -125,12 +126,12 @@ test("step 1: a session that names no account resolves to nobody, its own accoun
 })
 
 test("step 2, none: an account no person holds gives nothing to anyone", () => {
-  assert.equal(cap.accountHolder(NODES, at("tushell@gaia")).found, "none")
+  assert.equal(personByLocalAccount(NODES, at("tushell@gaia")).found, "none")
   for (const viewer of [MIA, GUILLAUME, AVA, JERRY]) assert.deepEqual([resolve(viewer, "tushell@gaia").capability, resolve(viewer, "tushell@gaia").step], [null, 2])
 })
 
 test("step 2, several: an account two persons list is nobody's, and neither of them sees it", () => {
-  const holder = cap.accountHolder(NODES, at("shared@gaia"))
+  const holder = personByLocalAccount(NODES, at("shared@gaia"))
   assert.equal(holder.found, "several")
   assert.deepEqual(holder.person_ids, [TWIN, JERRY + "x"])
   for (const viewer of [TWIN, JERRY + "x", MIA]) assert.deepEqual([resolve(viewer, "shared@gaia").capability, resolve(viewer, "shared@gaia").step], [null, 2])
@@ -138,14 +139,14 @@ test("step 2, several: an account two persons list is nobody's, and neither of t
 
 test("step 2, not_an_account: a host or a user that is not a name gives nothing", () => {
   for (const account of [{ host: "", user: "mia" }, { host: "gaia" }, { host: "gaia", user: 7 }, {}]) {
-    assert.equal(cap.accountHolder(NODES, account).found, "not_an_account")
+    assert.equal(personByLocalAccount(NODES, account).found, "not_an_account")
     const answer = cap.sessionCapability(MIA, { account }, { nodes: NODES, relation })
     assert.deepEqual([answer.capability, answer.step], [null, 2])
   }
 })
 
 test("step 2, a deactivated holder: the account is found and owns nothing, for its holder and for a related viewer", () => {
-  const holder = cap.accountHolder(NODES, at("probe@gaia"))
+  const holder = personByLocalAccount(NODES, at("probe@gaia"))
   assert.equal(holder.found, "person")
   assert.equal(holder.person.status, "deactivated")
   const reachesEveryone = () => "session_full"

@@ -17,55 +17,13 @@
  * Nothing here reads a store or the host. It is given the wheel's seat-holder nodes.
  */
 
-import { normalizeLocalAccount, personFromNode, sameLocalAccount, type LocalAccount, type Person } from "@medicine-wheel/community-identity"
+import { normalizeLocalAccount, personByLocalAccount, personFromNode, type LocalAccountHolder, type Person } from "@medicine-wheel/community-identity"
 
 type WheelNode = Parameters<typeof personFromNode>[0]
 
-/**
- * Who holds an account, with W3's four answers (jgwill/medicine-wheel#190, merged as `8de0958`):
- * `person`, `none`, `several` or `not_an_account`.
- */
-export type AccountHolder =
-  | { found: "person"; account: LocalAccount; person: Person }
-  | { found: "none"; account: LocalAccount; message: string }
-  | { found: "several"; account: LocalAccount; person_ids: string[]; message: string }
-  | { found: "not_an_account"; message: string }
-
-/**
- * The person an account acts for, read from the seat-holder nodes given.
- *
- * This is W3's `personByLocalAccount(nodes, account, options?)` as merged, copied because
- * `@medicine-wheel/community-identity` 0.27.20 does not carry it. Once Miadi takes the release
- * after 0.27.20, this body becomes that import and the type above becomes `LocalAccountHolder`.
- * The account is normalised as stored (lower-case host, trimmed user) and compared exactly, so
- * `gaia` and `gaia.example.net` are two hosts. A deactivated holder is still returned: the
- * caller decides what that person may do.
- *
- * `personByLocalAccount` in `lib/account-proposals.ts` returns the first match, so it cannot
- * tell `none` from `several`. It stays for the proposal checks that use it.
- */
-export function accountHolder(
-  nodes: Iterable<WheelNode>,
-  account: { host?: unknown; user?: unknown } | null | undefined,
-  options: { exceptId?: string } = {},
-): AccountHolder {
-  const wanted = normalizeLocalAccount(account ?? {})
-  if (!wanted) {
-    return { found: "not_an_account", message: `not a local account: ${JSON.stringify({ host: account?.host, user: account?.user })}` }
-  }
-  const holders: Person[] = []
-  for (const node of nodes) {
-    const person = personFromNode(node)
-    if (!person || person.id === options.exceptId) continue
-    if (holders.some((p) => p.id === person.id)) continue
-    if (person.local_accounts?.some((a) => sameLocalAccount(a, wanted))) holders.push(person)
-  }
-  const address = `${wanted.user}@${wanted.host}`
-  if (holders.length === 1) return { found: "person", account: wanted, person: holders[0]! }
-  if (holders.length === 0) return { found: "none", account: wanted, message: `no person holds ${address}` }
-  const person_ids = holders.map((p) => p.id)
-  return { found: "several", account: wanted, person_ids, message: `${holders.length} people hold ${address} (${person_ids.join(", ")}); the wheel names none of them` }
-}
+// Who holds an account is the wheel's own answer: `personByLocalAccount` (jgwill/medicine-wheel#190,
+// published in @medicine-wheel/community-identity 0.27.21). It answers `person`, `none`, `several`
+// or `not_an_account`, and a deactivated holder is still returned: ownerOf decides what that person may do.
 
 /** What a viewer holds on a session. `own` is never granted: it is the seat itself. */
 export type SessionCapability = "own" | "session_full" | "session_witness"
@@ -116,7 +74,7 @@ export interface CapabilitySources extends CapabilitySlots {
 const none = (step: CapabilityAnswer["step"], why: string, owner_id?: string): CapabilityAnswer => ({ capability: null, source: null, step, why, ...(owner_id ? { owner_id } : {}) })
 
 /** Step 2: only one active person owns an account. Every other answer of the lookup owns nothing. */
-function ownerOf(holder: AccountHolder): { owner: Person } | { why: string } {
+function ownerOf(holder: LocalAccountHolder): { owner: Person } | { why: string } {
   if (holder.found !== "person") return { why: holder.message }
   if (holder.person.status !== "active") return { why: `the holder of ${holder.account.user}@${holder.account.host} is deactivated` }
   return { owner: holder.person }
@@ -138,7 +96,7 @@ export function sessionCapabilityResolver(viewerId: string | null, sources: Capa
     const key = wanted ? `${wanted.user}@${wanted.host}` : `?${JSON.stringify(session.account)}`
     let found = owners.get(key)
     if (!found) {
-      found = ownerOf(accountHolder(nodes, session.account))
+      found = ownerOf(personByLocalAccount(nodes, session.account))
       owners.set(key, found)
     }
     if ("why" in found) return none(2, found.why)
