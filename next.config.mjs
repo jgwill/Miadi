@@ -33,6 +33,12 @@ const nextConfig = {
     // first; only a miss falls through to .ts. Turbopack resolves the TS
     // `.js`→`.ts` convention natively and ignores this key.
     extensionAlias: { '.js': ['.js', '.ts'] },
+    // Turbopack's build cache only grew: 11.4 GB by 2026-10-07, 8.5 GB ten days
+    // after the reset of 2026-11-22, and a build restores all of it before it
+    // compiles (9.25 GB read on 2026-12-02). With this, work no build has
+    // reached for three days (the default rootTtlMs) is removed from the cache.
+    // Experimental in Next 16.4 (jgwill/Miadi#1178).
+    turbopackGc: true,
   },
   images: {
     unoptimized: true,

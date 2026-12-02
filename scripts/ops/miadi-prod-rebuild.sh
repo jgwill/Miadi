@@ -198,10 +198,13 @@ fi
 # reason to build in the occupied tree.
 # ───────────────────────────────────────────────────────────────────────────
 if [[ "$BUILD_DIR" != "$PROJECT_DIR" ]]; then
-    STAMP="$(date +%y%m%d%H%M)"
     if [[ -d "$PROJECT_DIR/.next" ]]; then
-        mv "$PROJECT_DIR/.next" "$PROJECT_DIR/.next.pre-$STAMP"
-        echo_info "previous artifact kept at .next.pre-$STAMP"
+        # One previous build is kept, at .next.prev, the name miadi-refresh.sh
+        # uses. A dated .next.pre-<stamp> per rebuild kept every old Turbopack
+        # cache with it: 26 GB by 2026-12-02 (jgwill/Miadi#1178).
+        rm -rf "$PROJECT_DIR/.next.prev"
+        mv "$PROJECT_DIR/.next" "$PROJECT_DIR/.next.prev"
+        echo_info "previous artifact kept at .next.prev"
     fi
     cp -a "$BUILD_DIR/.next" "$PROJECT_DIR/.next"
     # The build cache is not part of the artifact: `next start` never reads it, and
@@ -219,7 +222,7 @@ if [[ "$BUILD_DIR" != "$PROJECT_DIR" ]]; then
     if [[ "$remaining" != "0" ]]; then
         echo_error "artifact still references $BUILD_DIR in $remaining file(s) — rolling back"
         rm -rf "$PROJECT_DIR/.next"
-        [[ -d "$PROJECT_DIR/.next.pre-$STAMP" ]] && mv "$PROJECT_DIR/.next.pre-$STAMP" "$PROJECT_DIR/.next"
+        [[ -d "$PROJECT_DIR/.next.prev" ]] && mv "$PROJECT_DIR/.next.prev" "$PROJECT_DIR/.next"
         exit 1
     fi
     echo_success "artifact moved into $PROJECT_DIR (build id: $(cat "$PROJECT_DIR/.next/BUILD_ID"))"
