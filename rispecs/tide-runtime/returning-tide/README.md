@@ -12,6 +12,7 @@ the order of that person's attention.
 | file | phase | holds |
 |---|---|---|
 | `SPEC.md` | 3 S | the intent, the three boots measured on 2026-12-03, what Phase 1 built and how it was verified, Phase 2 from the Codex plan |
+| `STATUS.md` | — | where everything is, the decisions held with recommendations, the next steps in order: read it to pick the work up |
 | `returning-tide.kin.md` | 2 I | what this relies on, what relies on it, who holds its decisions |
 
 The parts held in `SPEC.md` § Phase 2 get their own `NN-<part>.spec.md` here once the circle of Episode 586 takes them up.
