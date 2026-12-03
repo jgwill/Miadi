@@ -53,14 +53,12 @@ export const NO_DOOR_HERE = "this host has no door to another account"
  * Accounts whose sessions the cockpit lists to nobody, their holder included, until the holder
  * says who may see them. The door is not asked about them, so nothing of theirs is read.
  *
- * ava@gaia: Episode 585's held list keeps H4 open ("whether Guillaume and Mia witness Ava's
- * sessions. Until she says yes, her sessions stay unlisted"), and the answer is Ava's. The door
- * runs in Mia's account, so a listing of ava@gaia for Ava herself would still be read there.
- * Removing the line lists her account to her by her own seat, and to whoever she gives a relation.
+ * None is held today. ava@gaia was held while H4 of Episode 585's held list was open ("whether
+ * Guillaume and Mia witness Ava's sessions"). Her yes is recorded there (entry of 2026-12-03,
+ * 01:14 EST), so her account is listed to her by her own seat, and to whoever she gives a
+ * relation on /me. Only she says that relation (`sayReach`, lib/session-reach.ts).
  */
-export const UNLISTED_ACCOUNTS: readonly { account: TideAccount; until: string }[] = [
-  { account: { host: "gaia", user: "ava" }, until: "Ava says who may see her sessions" },
-]
+export const UNLISTED_ACCOUNTS: readonly { account: TideAccount; until: string }[] = []
 export const unlistedUntil = (account: TideAccount): string | null => UNLISTED_ACCOUNTS.find((held) => sameTideAccount(held.account, account))?.until ?? null
 
 /**

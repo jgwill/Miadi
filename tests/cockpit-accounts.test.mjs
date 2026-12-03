@@ -114,8 +114,9 @@ const brief = (accounts) => accounts.map((a) => [a.address, a.capability, a.owne
 
 test("the door's bounds: an account on another host is not read, and a read answers its rows", () => {
   assert.deepEqual(cockpit.otherAccountReach(at("guillaume@a-host-that-is-not-this-one")), { reachable: false, reason: cockpit.ON_ANOTHER_HOST })
-  // H4 is open and Ava's to answer: the door is not asked about her account, for any viewer.
-  assert.deepEqual(cockpit.otherAccountReach(at("ava@gaia")), { reachable: false, reason: "listed to nobody until Ava says who may see her sessions" })
+  // H4 is answered (Episode 585's held.md, 2026-12-03 01:14 EST): no account is held unlisted, Ava's included.
+  assert.deepEqual(cockpit.UNLISTED_ACCOUNTS, [])
+  assert.equal(cockpit.unlistedUntil(at("ava@gaia")), null)
   assert.equal(cockpit.unlistedUntil(at("guillaume@gaia")), null)
   assert.equal(cockpit.unlistedUntil(at("mia@gaia")), null)
   assert.deepEqual(cockpit.rowsOfRead("terminals", JSON.stringify([{ pane_id: "%0" }])), [{ pane_id: "%0" }])
