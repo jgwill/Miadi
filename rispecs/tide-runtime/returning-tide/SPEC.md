@@ -2,8 +2,9 @@
 <!-- Ref: jgwill/Miadi#1183; jgwill/miadi-orchestration-kit#180; jgwill/Miadi#691; Episode 586 -->
 
 **Version:** 0.2
-**Status:** Phase 1 built on branches `feat/1183-returning-tide` (ironsilk) and
-`feat/180-steering-ledger` (miadi-session-observability 0.1.61). Not yet shipped to gaia. Phase 2 held.
+**Status:** Phase 1 and Phase 2 item 1 (standing duties) built on branches `feat/1183-returning-tide`
+(ironsilk) and `feat/180-steering-ledger` (miadi-session-observability 0.1.61). Not yet shipped to
+gaia. The rest of Phase 2 held.
 **Issue:** jgwill/Miadi#1183, jgwill/miadi-orchestration-kit#180
 **Episode:** miadi-chronicle://586 (`2026-12-03-episode-586-returning-tide-the-factory-wakes-where-attention-last-rested`)
 **Parent:** `rispecs/tide-runtime/15-agent-continuity.spec.md`
@@ -86,17 +87,36 @@ Verified 2026-12-03:
   - 50 of 74 drafts are skipped without waiting.
   - All 48 relaunches end by +8.3 min.
 
-## Phase 2 — held for the circle (from the Codex plan of 2026-11-30)
+## Phase 2 — from the Codex plan of 2026-11-30
 
 The Codex session `261130-Tide-Design-interactive-session-restore` planned a recovery policy that
 Phase 1 leaves room for. Its rollout is `~/.codex/sessions/2026/11/30/rollout-…-01a22dc5-f456-72d2-8ce5-c5524de3d0a2.jsonl`;
-the sessiondata root holds no capture of it. Each part below is a proposal, not a decision:
+the sessiondata root holds no capture of it. Item 1 is built; the others are proposals, not decisions:
 
-1. **Standing duties.** A small registry of functions that must return whoever steered them last.
-   Each holds a key, purpose, accountable person or circle, host, provider, exact session id,
-   binding, enabled state and a one-line recovery instruction. Seed: the factory mail watch (session
-   `c06e9b53-88c1-4d0b-bf72-90c3ff273c2c`, `f1-t6-mailing-and-prep-atelier-jerry`). Duties come
-   before the first wave and are bound by exact id, never by a similar name or a shared folder.
+1. **Standing duties — built 2026-12-03.** A duty names a session that holds a function of the
+   factory, by its exact session id, never by a similar name or a shared folder. Each holds a key,
+   purpose, instruction, accountable person or circle, host, agent, its familiar name (display only),
+   enabled, and the history of its rebinds. `tide_runtime/duties.py`, `<state root>/duties.json`
+   (0600), `tide agents duty list|add|pause|enable|rebind|remove`. `add` and `rebind` refuse an id
+   that no binding line names, so a prefix or a guess is refused.
+   - At a restore, a running duty comes back before the first wave and takes none of its places, and
+     memory room is kept for it first. A claude duty's first prompt is its instruction, then what the
+     restore would have told it anyway (its listeners, its request). The opening "You were cut off
+     while holding the standing duty" joins `BRIEFING_OPENING`, so it is stripped from the command line
+     at the next restore and never read as a steer.
+   - A plan or a question waiting for the person keeps its own briefing: a duty never answers for the
+     person.
+   - A duty whose session had exited is not started, and the log says why and names `tide agents
+     resume`. A duty the snapshot does not name, or with no snapshot at all, is reported, not guessed.
+   - `tide agents duty list` shows what the last restore did with each duty.
+   - Seeded on gaia: `mail-watch`, session `c06e9b53-88c1-4d0b-bf72-90c3ff273c2c`
+     (`f1-t6-mailing-and-prep-atelier-jerry`), accountable not yet named. It came back 35 minutes
+     after each of the three boots of 2026-12-03. Replayed on the 13:32 boot it relaunches first,
+     its briefing opening with the duty and keeping its two listeners ("Listen for answers to the
+     circle's turns"; "Wait for the next mail after uid 328").
+   - Verified: `tests/test_duties.py`, 17 checks; the suite, 637 passed, 37 skipped.
+   - Not built: recovering a duty from its binding line when no snapshot names it, and a duty held by
+     an agent kind tide cannot resume.
 2. **An economic threshold for briefings.** Brief automatically only a session whose last model
    activity is under 60 min before the wake. Reopen older ones silently, or park them. A briefing
    costs a model turn on a cold cache.
@@ -107,6 +127,10 @@ the sessiondata root holds no capture of it. Each part below is a proposal, not 
    the Codex and hermes hooks, and `@miadi/hooks-core` `prompt.submit` write the same line, so a
    session of any agent kind can join the first wave (Variation V1). An `origin` field (person,
    cockpit, seat, schedule) would let the order weigh a person's own prompt above a seat's.
+   Found 2026-12-03: tide resumes no Codex session (`launchers.RESUME_RULES` holds hermes and pi),
+   so a Codex session needs a resume rule before its steering can order anything. Codex keeps its
+   own prompt history in `~/.codex/history.jsonl` (`session_id`, `ts`, `text`). The 13:31 snapshot
+   held no Codex agent, and the Tide-Design session was brought back by hand at 14:08.
 5. **Delivery uncertain.** Record decisions per host, boot and session. When tide stops between a
    send and its record, show "delivery uncertain" instead of sending again.
 6. **A restore drill.** Replay a saved snapshot on a separate tmux server (`-L`) and time it, before

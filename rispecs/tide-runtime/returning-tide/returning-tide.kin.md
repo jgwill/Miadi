@@ -44,4 +44,5 @@
 | decision | who holds it |
 |---|---|
 | what counts as a person's steer; the first wave's size | Guillaume, in Episode 586 (miadi-chronicle://586), circle miadi-circle://circle:1796308435299:cepahh |
+| who answers for the `mail-watch` duty, and which other sessions become duties | Guillaume (`tide agents duty add`, `--accountable`) |
 | shipping a new restore order to gaia | Guillaume, through the `miadi-tide` delivery (`RELEASE.md`) |

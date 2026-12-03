@@ -3,7 +3,7 @@
 After a reboot, the sessions a person steered and used last are back first and ready to work, in
 the order of that person's attention.
 
-**Status:** Phase 1 built, 2026-12-03, not yet shipped (`SPEC.md` § Phase 1); Phase 2 held. Specified in Episode 586 (miadi-chronicle://586).
+**Status:** Phase 1 and the standing duties of Phase 2 built, 2026-12-03, not yet shipped (`SPEC.md`); the rest of Phase 2 held. Specified in Episode 586 (miadi-chronicle://586).
 **Issue:** jgwill/Miadi#1183, jgwill/miadi-orchestration-kit#180
 **Parent:** `../15-agent-continuity.spec.md` (the restore this orders), `../00-tide-runtime-master.spec.md`
 
