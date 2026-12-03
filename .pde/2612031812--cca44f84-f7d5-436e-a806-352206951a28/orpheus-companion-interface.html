@@ -313,7 +313,7 @@ K:Dm
       <p>The tool <code class="mono">jamai_separate</code> arrived in 0.5.0. Two or four files. On eight processor cores it took 6 min 47 s for a song of 140 s.</p></section>
   </div>
   <div class="wide"><h3>Proposed: render voice by voice</h3><div class="scroll"><svg class="chain" viewBox="0 0 580 122"><rect x="4" y="10" width="70" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="39.0" y="29" text-anchor="middle">ABC score</text><line x1="74" y1="25" x2="90" y2="25" stroke="#959595"/><path d="M96 25 l-7 -4 v8z" fill="#959595"/><rect x="96" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="126.0" y="29" text-anchor="middle">MIDI</text><line x1="156" y1="25" x2="172" y2="25" stroke="#959595"/><path d="M178 25 l-7 -4 v8z" fill="#959595"/><rect x="178" y="10" width="96" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="226.0" y="29" text-anchor="middle">split by voice</text><line x1="274" y1="25" x2="300" y2="19" stroke="#959595"/><rect x="300" y="4" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="23" text-anchor="middle">stem · melody</text><line x1="428" y1="19" x2="456" y2="60" stroke="#959595"/><line x1="274" y1="25" x2="300" y2="60" stroke="#959595"/><rect x="300" y="45" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="64" text-anchor="middle">stem · bass</text><line x1="428" y1="60" x2="456" y2="60" stroke="#959595"/><line x1="274" y1="25" x2="300" y2="101" stroke="#959595"/><rect x="300" y="86" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="105" text-anchor="middle">stem · drum</text><line x1="428" y1="101" x2="456" y2="60" stroke="#959595"/><rect x="456" y="45" width="56" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="484.0" y="64" text-anchor="middle">mix</text><line x1="512" y1="60" x2="524" y2="60" stroke="#959595"/><path d="M530 60 l-7 -4 v8z" fill="#959595"/><rect x="530" y="45" width="44" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="552.0" y="64" text-anchor="middle">MP3</text></svg></div>
-    <p>This is the recipe Jerry wrote in August in his report on Virtual Playing Orchestra, given one name: <code class="mono">jamai-stems</code>. Each voice goes through the synth alone, so each stem is exact. Then each voice can take a better instrument than the General MIDI bank offers. Jerry measured that changing one General MIDI bank for another changes nothing: the format is the limit.</p></div>
+    <p>This is the recipe Jerry wrote in August in his report on Virtual Playing Orchestra, given one name: <code class="mono">jamai-render --stems</code>. Each voice goes through the synth alone, so each stem is exact. Then each voice can take a better instrument than the General MIDI bank offers. Jerry measured that changing one General MIDI bank for another changes nothing: the format is the limit.</p></div>
 
   <div class="wide"><h3>Words to use with the agent</h3><div class="scroll"><table class="voc">
     <tr><th>Word</th><th>What it is</th><th>It is not</th></tr>
@@ -356,6 +356,28 @@ K:Dm
     </table></div>
     <p>O1 asks nobody to unlearn a word. Every file records <code class="mono">origin: rendered | separated | transcribed | composed-by-model</code>. In French: stem rendu, stem séparé, piste écrite, piste transcrite.</p>
     <p>Rules the agents follow: a tool is named by its verb. No tool or document uses “generate” for any of the four acts. When a person says “stems” with no origin, the agent asks one question first: “From the score, or from a recording?” An estimate is never reported as exact.</p></div>
+
+  <div class="wide" id="suno-compared"><h3>What “stems” means in mcp-suno</h3>
+    <p>The package <code class="mono">mcp-suno</code> was installed in an isolated environment and its 48 tools were listed. No tool was called: that needs a paid token. It is published by AceDataCloud and talks to their service. It is not Suno’s own server, the one <code class="mono">jamai-suno</code> uses.</p>
+    <div class="scroll"><table class="voc">
+    <tr><th>Its tool</th><th>The act</th><th>Result</th><th>JamAI on your own machine</th></tr>
+    <tr><td>suno_stems_music</td><td>separate</td><td>2 audio files</td><td><code class="mono">jamai_separate</code></td></tr>
+    <tr><td>suno_all_stems_music</td><td>separate</td><td>up to 12 audio files</td><td><code class="mono">jamai_separate</code>, 4 parts</td></tr>
+    <tr><td>suno_extract_stem</td><td>separate</td><td>one part and the rest</td><td><code class="mono">jamai_separate</code>, keep one file</td></tr>
+    <tr><td>suno_get_midi</td><td>transcribe</td><td>MIDI</td><td><code class="mono">jamai_melody</code>, one line only</td></tr>
+    <tr><td>suno_add_stem</td><td>compose with a model</td><td>a new audio part</td><td>write the voice in the score, then render</td></tr>
+    <tr><td>none</td><td>render</td><td>one exact audio file per voice</td><td><code class="mono">jamai-render --stems</code>, proposed</td></tr>
+    </table></div>
+    <p>Suno’s stems are audio. A rendered stem is audio too. MIDI is the result of another act. The file type does not tell the two kinds of stem apart, so no JamAI command is named “stems” alone, and every stem is listed with its origin.</p></div>
+
+  <div class="wide"><h3>Four ways of working</h3>
+    <div class="scroll"><table class="voc">
+    <tr><th>Way</th><th>Chain</th></tr>
+    <tr><td>W1 · score first</td><td>Write the score, render the stems, mix.</td></tr>
+    <tr><td>W2 · prompt first</td><td>Compose with Suno, separate, transcribe to a score, then W1. Only the first step uses a subscription.</td></tr>
+    <tr><td>W3 · recording first</td><td>Record a take, separate or transcribe, edit the score, then W1.</td></tr>
+    <tr><td>W4 · mixed</td><td>Rendered stems beside a separated stem from a take or a Suno song, each marked with its origin.</td></tr>
+    </table></div></div>
 
   <div class="wide"><h3>The entities, from a composition to a file you can hear</h3><div class="scroll"><pre class="mermaid">
 erDiagram

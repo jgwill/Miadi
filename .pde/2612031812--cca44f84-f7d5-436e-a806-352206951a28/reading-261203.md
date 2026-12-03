@@ -63,3 +63,7 @@ William and Jerry noticed that "stem" and "generate" each name two different act
 The specification now reserves four verbs (render, separate, transcribe, compose with a model), drops "generate", gives three naming options and recommends O1: rendered stem, separated stem, written track, transcribed track, with an `origin` field on every file. Five rules for libraries and agents are in miadisabelle/jamai-core `rispecs/stems-and-rendering/SPEC.md`, section "One word, two acts" (commit `22e4862`, pull request https://github.com/miadisabelle/jamai-core/pull/1). The interface page carries the same section. The proposed tool is renamed `jamai_render_stems`.
 
 Held: Q10 which naming option (Jerry and William). Q11 whether a local transcription of a whole song into several tracks is wanted.
+
+## Added 2026-12-03: the name, and mcp-suno
+
+William objected that  contradicts Suno's stems. The name is withdrawn: no JamAI command is named "stems" alone. Rendering voice by voice is  and .  2026.11.30.3 was installed in an isolated environment and its 48 tools listed, none called. It is AceDataCloud's paid service, not Suno's server. Its stems tools separate,  transcribes,  composes, none renders. Stems are audio on both sides. The comparison is in miadisabelle/jamai-core  (commit ). Held: Q12 whether  is wanted at all.
