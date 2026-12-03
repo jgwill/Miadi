@@ -45,7 +45,7 @@ other than a shell or it may have been renamed (William, 2026-10-08: no dead bod
 
 Before the agents, the unsent drafts tide kept from before tmux started (``pane_drafts``) are
 typed back without Enter at the prompt of the pane at their address, created when it is missing: one
-per address, the others skipped at once and dismissed when they hold the same words. A session a
+per address, its newest; the older ones are skipped at once and dismissed (jgwill/Miadi#1156). A session a
 draft is waiting for is never closed. Logs carry a draft's length, never its words.
 
 A session cut off mid-reply, by a reboot, a crash or a kill-server (``interrupted``: its marker from
@@ -98,7 +98,7 @@ DEFAULT_STEERED_WITHIN_SECONDS = 24 * 3600.0
 # How long the restore waits for a first-wave agent to show its input box before typing its draft back;
 # the rest wait at the end of the restore.
 FIRST_WAVE_BOX_WAIT = 60.0
-SUPERSEDED = "another draft at this address is typed back first"
+SUPERSEDED = "a newer draft at this address is typed back"
 SEND_TIMEOUT_SECONDS = 30.0
 # tmux-resurrect took 4 min 10 s to bring back 120 panes on 2026-11-05, so 10 minutes left little
 # room on a loaded machine, and a refusal here brings no agent back. A server restores once anyway.
@@ -445,16 +445,23 @@ def launch_lines(drafts: list[Draft], steps: list[RestoreStep]) -> list[Draft]:
 def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[RestoreStep]:
     """Type each unsent draft back at the prompt of the pane at its address, oldest first.
 
-    One prompt holds one draft: the first at an address is typed, and every other one there is skipped
-    at once (``SUPERSEDED``), its words kept for ``tide drafts``. Each used to wait 30 s for a prompt
-    the first had filled: after the reboot of 2026-12-03 13:32, 52 of them took 26 minutes before any
-    agent started. The observer reads the screen tmux-resurrect brings back and opens one more copy of
-    a pane's draft at each boot, so they were up to 7 at one address (jgwill/Miadi#1183).
+    One prompt holds one draft, the newest at its address by ``changed_at``: the person gets back their
+    latest words (jgwill/Miadi#1156: on 2026-12-01 the oldest was typed and the newer versions refused).
+    Every older draft there is skipped at once (``SUPERSEDED``) and dismissed once the newest is typed.
+    Each used to wait 30 s for a prompt already filled: after the reboot of 2026-12-03 13:32, 52 of them
+    took 26 minutes before any agent started. They were up to 7 at one address, because a draft typed
+    back and never sent stays open, and the observer opens one more from the screen tmux-resurrect
+    brings back (jgwill/Miadi#1183).
 
     The draft id rides in ``session_id`` and the words in ``command``; ``shown`` hides them."""
     sessions_now = {address[0]: pane.session_ref for address, pane in panes.items()}
     planned = set(sessions_now)
-    kept: set[Address] = set()
+    newest: dict[Address, Draft] = {}
+    for draft in drafts:
+        address = (draft.session, draft.window, draft.pane)
+        if address not in newest or (draft.changed_at, draft.opened_at) > (newest[address].changed_at,
+                                                                            newest[address].opened_at):
+            newest[address] = draft
     steps: list[RestoreStep] = []
     for draft in sorted(drafts, key=lambda d: d.changed_at):
         step = RestoreStep(action="draft", session=draft.session, window=draft.window, pane=draft.pane,
@@ -464,7 +471,7 @@ def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[Rest
         step.session_ref = sessions_now.get(step.session, "")
         address = (draft.session, draft.window, draft.pane)
         now = panes.get(address)
-        if address in kept:
+        if newest[address] is not draft:
             step.action, step.reason = "skip", SUPERSEDED
         elif now is None:
             step.create = "window" if step.session in planned else "session"
@@ -473,17 +480,17 @@ def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[Rest
             step.action, step.reason = "skip", f"the pane runs {now.command}"
         else:
             step.pane_id = now.pane_id
-        kept.add(address)
         steps.append(step)
     return steps
 
 
-def same_words_typed(steps: list[RestoreStep]) -> list[RestoreStep]:
-    """The superseded drafts holding the very words typed back at their address: copies, not drafts."""
-    typed = {(step.session, step.window, step.pane): step.command for step in steps
+def superseded_typed(steps: list[RestoreStep]) -> list[RestoreStep]:
+    """The older drafts of an address whose newest draft was typed back: dismissed, so they stop piling
+    up. Where the newest could not be typed, the older ones stay open for the next restore."""
+    typed = {(step.session, step.window, step.pane) for step in steps
              if step.kind == "draft" and step.done.startswith("typed: draft")}
     return [step for step in steps if step.kind == "draft" and step.reason == SUPERSEDED
-            and typed.get((step.session, step.window, step.pane)) == step.command]
+            and (step.session, step.window, step.pane) in typed]
 
 
 def shown(step: RestoreStep) -> dict:
@@ -579,10 +586,8 @@ def mark_duties(steps: list[RestoreStep], duties: dict[str, Duty]) -> list[Duty]
             if step.kind == "claude":
                 step.briefing = briefing_for(duty, step.briefing)
         elif step.action == "note":
-            step.reason = (f"standing duty {duty.key}: its session had {step.state} before the cut, so it is not "
-                           "started; `tide agents resume` in its pane brings it back")
-        else:
-            step.reason = f"standing duty {duty.key}: {step.reason}"
+            step.reason = (f"its session had {step.state} before the cut, so it is not started; "
+                           "`tide agents resume` in its pane brings it back")
     return [duty for sid, duty in duties.items() if sid not in found]
 
 
@@ -962,8 +967,8 @@ def restore(
         steps = closing + first + plan_drafts(drafts, panes) + rest
         superseded = [step for step in steps if step.reason == SUPERSEDED]
         if superseded:
-            echo(f"{len(superseded)} of them share their address with a draft typed before them: skipped without "
-                 "waiting, and dismissed when they hold the words typed there")
+            echo(f"{len(superseded)} of them are older than the newest draft at their address: skipped without "
+                 "waiting, and dismissed once the newest is typed (jgwill/Miadi#1156)")
     if not steps and not boxed:
         return []
     if dry_run:
@@ -1052,9 +1057,9 @@ def run_steps(
     for step in done:
         if step.kind == "draft" and step.session_id in claimed and not step.done.startswith("typed: draft"):
             release(store, step.session_id, claimed[step.session_id])
-    for step in same_words_typed(done):
+    for step in superseded_typed(done):
         try:
-            dismiss_draft(store, step.session_id, "the same words as the draft typed back at this address")
+            dismiss_draft(store, step.session_id, "a newer draft for this pane was typed back (jgwill/Miadi#1156)")
         except LookupError:
             pass
     typed = []

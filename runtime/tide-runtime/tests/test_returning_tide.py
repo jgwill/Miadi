@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tide_runtime import agent_restore
 from tide_runtime.agent_restore import (SUPERSEDED, PaneNow, arrange, briefed_first, execute, mark_steered, plan,
-                                        plan_drafts, same_words_typed, steered_first)
+                                        plan_drafts, steered_first, superseded_typed)
 from tide_runtime.launchers import Launcher
 from tide_runtime.pane_drafts import Draft
 from tide_runtime.steering import Steer
@@ -107,42 +107,47 @@ def test_no_steer_leaves_the_order_as_it_was() -> None:
     assert after == before
 
 
-def test_one_draft_per_address_and_the_others_are_skipped_at_once() -> None:
-    """2026-12-03 13:37: up to 7 drafts at one address, each after the first waiting 30 s, 26 minutes."""
-    drafts = [_draft("old", "mctgo-a", "mctgo t8 a 'one'", 1.0), _draft("copy", "mctgo-a", "mctgo t8 a 'one'", 3.0),
-              _draft("other", "mctgo-a", "mctgo t8 a 'two'", 2.0), _draft("gone1", "missing", "ls", 1.0),
+def test_one_draft_per_address_its_newest_and_the_older_ones_are_skipped_at_once() -> None:
+    """jgwill/Miadi#1156: three drafts for one pane plan one step, carrying the newest text. On 2026-12-03
+    13:37 up to 7 drafts sat at one address, each after the first waiting 30 s: 26 minutes."""
+    drafts = [_draft("old", "mctgo-a", "mctgo t8 a 'one'", 1.0), _draft("newest", "mctgo-a", "mctgo t8 a 'three'", 3.0),
+              _draft("middle", "mctgo-a", "mctgo t8 a 'two'", 2.0), _draft("gone1", "missing", "ls", 1.0),
               _draft("gone2", "missing", "ls -la", 2.0), _draft("b", "mctgo-b", "echo b", 1.0)]
     panes = {("mctgo-a", 0, 0): _pane("mctgo-a"), ("mctgo-b", 0, 0): _pane("mctgo-b")}
     steps = {step.session_id: step for step in plan_drafts(drafts, panes)}
-    assert steps["old"].action == "draft" and steps["b"].action == "draft"
-    assert (steps["other"].action, steps["other"].reason) == ("skip", SUPERSEDED)
-    assert (steps["copy"].action, steps["copy"].reason) == ("skip", SUPERSEDED)
-    assert steps["gone1"].create == "session" and steps["gone2"].action == "skip" and not steps["gone2"].create
+    assert (steps["newest"].action, steps["newest"].command) == ("draft", "mctgo t8 a 'three'")
+    assert steps["b"].action == "draft"
+    for older in ("old", "middle"):
+        assert (steps[older].action, steps[older].reason) == ("skip", SUPERSEDED)
+    assert steps["gone2"].create == "session" and steps["gone1"].action == "skip" and not steps["gone1"].create
 
 
 def test_a_superseded_draft_never_waits_for_a_prompt() -> None:
     drafts = [_draft(str(i), "mctgo-a", f"line {i}", float(i)) for i in range(7)]
     steps = plan_drafts(drafts, {("mctgo-a", 0, 0): _pane("mctgo-a")})
     waits: list[str] = []
+    slept: list[float] = []
 
     def prompt_ready(pane_id: str) -> bool:
         waits.append(pane_id)
         return True
 
-    done = execute(steps, settle=0, send=lambda *a: None, paste=lambda *a: None, prompt_ready=prompt_ready,
-                   current_command=lambda pane_id: "bash", sleep=lambda s: None)
-    assert waits == ["%mctgo-a"]
-    assert [step.done for step in done] == ["typed: draft"] + ["skipped"] * 6
+    typed: list[str] = []
+    done = execute(steps, settle=0, send=lambda *a: None, paste=lambda pane_id, text: typed.append(text),
+                   prompt_ready=prompt_ready, current_command=lambda pane_id: "bash", sleep=slept.append)
+    assert waits == ["%mctgo-a"] and typed == ["line 6"]
+    assert [step.done for step in done] == ["skipped"] * 6 + ["typed: draft"]
+    assert slept == [0]  # the settle before the first step, and no other
 
 
-def test_only_copies_of_the_typed_words_are_dismissed() -> None:
-    drafts = [_draft("kept", "mctgo-a", "same words", 1.0), _draft("copy", "mctgo-a", "same words", 2.0),
-              _draft("other", "mctgo-a", "other words", 3.0)]
-    steps = plan_drafts(drafts, {("mctgo-a", 0, 0): _pane("mctgo-a")})
-    steps[0].done = "typed: draft"
-    assert [step.session_id for step in same_words_typed(steps)] == ["copy"]
-    steps[0].done = "skipped: the prompt already holds text"
-    assert same_words_typed(steps) == []
+def test_older_drafts_are_dismissed_only_where_the_newest_was_typed() -> None:
+    drafts = [_draft("older", "mctgo-a", "first words", 1.0), _draft("newest", "mctgo-a", "last words", 2.0),
+              _draft("older-b", "mctgo-b", "b1", 1.0), _draft("newest-b", "mctgo-b", "b2", 2.0)]
+    steps = plan_drafts(drafts, {("mctgo-a", 0, 0): _pane("mctgo-a"), ("mctgo-b", 0, 0): _pane("mctgo-b")})
+    by_id = {step.session_id: step for step in steps}
+    by_id["newest"].done = "typed: draft"
+    by_id["newest-b"].done = "skipped: the prompt already holds text"
+    assert [step.session_id for step in superseded_typed(steps)] == ["older"]
 
 
 def test_the_dry_run_shows_the_first_wave_before_the_drafts_with_its_reasons(tmp_path: Path, monkeypatch) -> None:
@@ -160,7 +165,7 @@ def test_the_dry_run_shows_the_first_wave_before_the_drafts_with_its_reasons(tmp
                                   steers_of=lambda before: STEERS, echo=said.append)
     kinds = [(step.kind, step.action, step.session_id) for step in steps if step.action != "note"]
     assert kinds[:4] == [("claude", "relaunch", sid) for sid in ("ade6a83d", "c06e9b53", "3c023080", "6af891a5")]
-    assert kinds[4:6] == [("draft", "draft", "d1"), ("draft", "skip", "d2")]
+    assert kinds[4:6] == [("draft", "skip", "d1"), ("draft", "draft", "d2")]
     assert any(line.startswith("4 steered by a person in the 24 h before the cut come back first") for line in said)
     first = json.loads(next(line for line in said if line.startswith("{")))
     assert (first["session_id"], first["wave"], first["steer_source"]) == ("ade6a83d", "first", "history")
