@@ -51,3 +51,7 @@ Q1 to Q3 are in the session's first report: the drum as gesture or sound, where 
 ## Published
 
 The interface design in this room, `orpheus-companion-interface.html`, is published as a private page: https://claude.ai/artifact/WCEqk69zGRoaffnyz8hEVG
+
+## Added 2026-12-03: stems and rendering
+
+William relayed Jerry's question on stems. Answer from the code of jamai-core 0.5.0: it separates stems (`jamai_separate`, Demucs) and does not generate them (`jamai-render` is one FluidSynth pass into one WAV). The specification, vocabulary and ERD are in miadisabelle/jamai-core `rispecs/stems-and-rendering/`, pull request https://github.com/miadisabelle/jamai-core/pull/1, which also brings the fork from 0.4.4 to upstream 0.5.0. The interface page gained a "Stems and rendering" section and a JamAI tools view in the music pane.

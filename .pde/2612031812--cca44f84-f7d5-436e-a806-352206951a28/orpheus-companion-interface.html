@@ -108,6 +108,27 @@ svg text{font-family:var(--mono);font-size:10px;fill:var(--dim)}
 .notes li{margin:3px 0}
 .notes code{font-family:var(--mono);font-size:.76rem;color:var(--text);overflow-wrap:anywhere}
 
+.tag.ok{color:var(--live);border-color:var(--live)} .tag.est{color:var(--gold);border-color:var(--gold)}
+.lane{height:8px;border-radius:4px;margin-top:7px;background:linear-gradient(90deg,var(--west) var(--w),var(--border-subtle) var(--w))}
+.lane.est{background:repeating-linear-gradient(90deg,var(--gold) 0 6px,transparent 6px 10px)}
+.explain{margin-top:34px;display:flex;flex-direction:column;gap:14px}
+.explain > h2{font-size:1.35rem;font-weight:800}
+.explain .lead{max-width:68ch;color:var(--dim);margin:0}
+.answer{border:1px solid var(--gold);border-radius:10px;padding:12px 16px;background:var(--panel);max-width:76ch}
+.answer b{color:var(--gold)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.two section,.wide{background:var(--panel);border:1px solid var(--border-subtle);border-radius:10px;padding:14px 16px;min-width:0}
+.two h3,.wide h3{font-size:1rem;font-weight:800;margin-bottom:6px}
+.two p,.wide p{margin:6px 0 0;color:var(--dim);font-size:.9rem;max-width:66ch}
+.scroll{overflow-x:auto}
+.chain{min-width:560px;width:100%;height:auto;display:block}
+table.voc{border-collapse:collapse;width:100%;min-width:520px;font-size:.88rem}
+.voc th{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:left;padding:4px 10px 6px 0;border-bottom:1px solid var(--border)}
+.voc td{padding:7px 10px 7px 0;border-bottom:1px solid var(--border-subtle);color:var(--dim);vertical-align:top}
+.voc td:first-child{color:var(--text);font-weight:700;white-space:nowrap}
+.links{display:flex;flex-direction:column;gap:6px}
+.links a{color:var(--gold);font-family:var(--mono);font-size:.8rem;overflow-wrap:anywhere}
+pre.mermaid{background:#f7f5f0;border-radius:8px;padding:10px;margin:0;min-width:640px}
 .switch{display:none}
 @media (max-width:820px){
   .desk{display:flex;flex-direction:column;height:auto;min-height:0;background:var(--panel)}
@@ -160,7 +181,19 @@ svg text{font-family:var(--mono);font-size:10px;fill:var(--dim)}
       <button data-tool="jamai">JamAI tools: chords, stems, render</button>
       <button data-tool="album">Album and film cues</button>
     </div>
-    <div class="body">
+    <div class="body" id="tool-jamai" hidden>
+      <div class="card">
+        <div class="row"><h3 class="grow">Stems of “Boucle de minuit”</h3><span class="tag">example</span></div>
+        <p>One audio file per voice of the score. Each says where it came from.</p>
+      </div>
+      <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Melody · flute</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:92%"></div></div>
+      <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Bass</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:78%"></div></div>
+      <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Frame drum</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:64%"></div></div>
+      <div class="card stem"><div class="row"><span class="tag est">separated</span><h3 class="grow">Your voice · from take 14:02</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane est" style="--w:70%"></div><p>Estimated by a model from the recording. Not exact.</p></div>
+      <div class="row"><button class="go">Render stems again</button><span class="faint mono">proposed: jamai_stems</span></div>
+      <button class="ref" id="tostems" style="align-self:flex-start">how stems are made ↓</button>
+    </div>
+    <div class="body" id="tool-drum">
       <div class="card">
         <div class="row"><h3 class="grow">Drum take 14:02</h3><span class="tag">example</span></div>
         <p>Phone held on the drum frame. 28 strikes found, 120 to 133 ms apart.</p>
@@ -268,6 +301,60 @@ K:Dm
   </ul></section>
 </div>
 
+<section class="explain" id="stems" aria-labelledby="stems-h">
+  <h2 id="stems-h">Stems and rendering</h2>
+  <p class="lead">Added 2026-12-03 for William and Jerry. It answers one question from the code of jamai-core 0.5.0 and gives the words to use with the agent.</p>
+  <div class="answer"><b>Does jamai-core generate stems?</b> It separates them. It does not generate them yet. Separation takes a finished recording and estimates the parts. Generation renders each voice of a score alone, and is exact.</div>
+
+  <div class="two">
+    <section><h3>Today: one pass, one file</h3><div class="scroll"><svg class="chain" viewBox="0 0 580 50"><rect x="4" y="10" width="70" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="39.0" y="29" text-anchor="middle">ABC score</text><line x1="74" y1="25" x2="90" y2="25" stroke="#959595"/><path d="M96 25 l-7 -4 v8z" fill="#959595"/><rect x="96" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="126.0" y="29" text-anchor="middle">MIDI</text><line x1="156" y1="25" x2="172" y2="25" stroke="#959595"/><path d="M178 25 l-7 -4 v8z" fill="#959595"/><rect x="178" y="10" width="150" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="253.0" y="29" text-anchor="middle">one synth pass · GM bank</text><line x1="328" y1="25" x2="344" y2="25" stroke="#959595"/><path d="M350 25 l-7 -4 v8z" fill="#959595"/><rect x="350" y="10" width="80" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="390.0" y="29" text-anchor="middle">one WAV</text><line x1="430" y1="25" x2="446" y2="25" stroke="#959595"/><path d="M452 25 l-7 -4 v8z" fill="#959595"/><rect x="452" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="482.0" y="29" text-anchor="middle">MP3</text></svg></div>
+      <p>All voices are played together into one audio file. No stems come out. The sound comes from the bank, a General MIDI file. MIDI itself is silent: it only says which note, when, and how hard.</p></section>
+    <section><h3>Already there: separation</h3><div class="scroll"><svg class="chain" viewBox="0 0 580 50"><rect x="4" y="10" width="110" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="59.0" y="29" text-anchor="middle">finished recording</text><line x1="114" y1="25" x2="134" y2="25" stroke="#959595"/><path d="M140 25 l-7 -4 v8z" fill="#959595"/><rect x="140" y="10" width="130" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="205.0" y="29" text-anchor="middle">Demucs (a model)</text><line x1="270" y1="25" x2="290" y2="25" stroke="#959595"/><path d="M296 25 l-7 -4 v8z" fill="#959595"/><rect x="296" y="10" width="220" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="406.0" y="29" text-anchor="middle">voice + accompaniment, estimated</text></svg></div>
+      <p>The tool <code class="mono">jamai_separate</code> arrived in 0.5.0. Two or four files. On eight processor cores it took 6 min 47 s for a song of 140 s.</p></section>
+  </div>
+  <div class="wide"><h3>Proposed: render voice by voice</h3><div class="scroll"><svg class="chain" viewBox="0 0 580 122"><rect x="4" y="10" width="70" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="39.0" y="29" text-anchor="middle">ABC score</text><line x1="74" y1="25" x2="90" y2="25" stroke="#959595"/><path d="M96 25 l-7 -4 v8z" fill="#959595"/><rect x="96" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="126.0" y="29" text-anchor="middle">MIDI</text><line x1="156" y1="25" x2="172" y2="25" stroke="#959595"/><path d="M178 25 l-7 -4 v8z" fill="#959595"/><rect x="178" y="10" width="96" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="226.0" y="29" text-anchor="middle">split by voice</text><line x1="274" y1="25" x2="300" y2="19" stroke="#959595"/><rect x="300" y="4" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="23" text-anchor="middle">stem · melody</text><line x1="428" y1="19" x2="456" y2="60" stroke="#959595"/><line x1="274" y1="25" x2="300" y2="60" stroke="#959595"/><rect x="300" y="45" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="64" text-anchor="middle">stem · bass</text><line x1="428" y1="60" x2="456" y2="60" stroke="#959595"/><line x1="274" y1="25" x2="300" y2="101" stroke="#959595"/><rect x="300" y="86" width="128" height="30" rx="6" fill="#242424" stroke="#d4a843"/><text x="364.0" y="105" text-anchor="middle">stem · drum</text><line x1="428" y1="101" x2="456" y2="60" stroke="#959595"/><rect x="456" y="45" width="56" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="484.0" y="64" text-anchor="middle">mix</text><line x1="512" y1="60" x2="524" y2="60" stroke="#959595"/><path d="M530 60 l-7 -4 v8z" fill="#959595"/><rect x="530" y="45" width="44" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="552.0" y="64" text-anchor="middle">MP3</text></svg></div>
+    <p>This is the recipe Jerry wrote in August in his report on Virtual Playing Orchestra, given one name: <code class="mono">jamai-stems</code>. Each voice goes through the synth alone, so each stem is exact. Then each voice can take a better instrument than the General MIDI bank offers. Jerry measured that changing one General MIDI bank for another changes nothing: the format is the limit.</p></div>
+
+  <div class="wide"><h3>Words to use with the agent</h3><div class="scroll"><table class="voc">
+    <tr><th>Word</th><th>What it is</th><th>It is not</th></tr>
+    <tr><td>Voice</td><td>One line of the score: melody, bass, drum.</td><td>A recorded singer. Say “vocal take”.</td></tr>
+    <tr><td>MIDI</td><td>Instructions: which note, when, how long, how hard.</td><td>Sound.</td></tr>
+    <tr><td>Sound bank</td><td>Recordings of real instruments, note by note. SF2 or SFZ.</td><td>A synth.</td></tr>
+    <tr><td>Synth</td><td>The program that reads MIDI and plays the bank. FluidSynth, sfizz.</td><td>The bank.</td></tr>
+    <tr><td>Render</td><td>MIDI and a bank, through a synth, written as audio.</td><td>Publishing.</td></tr>
+    <tr><td>Stem</td><td>The audio of one voice alone, as long as the song.</td><td>A MIDI track.</td></tr>
+    <tr><td>Separation</td><td>A model estimates stems from a finished mix.</td><td>Rendering.</td></tr>
+    <tr><td>Generation (Suno)</td><td>A model writes new audio from a prompt.</td><td>Rendering a score you wrote.</td></tr>
+  </table></div>
+  <p>A request the agent can act on: “Render the stems of this score, one per voice, and tell me which bank each used.” Or: “Separate this take into voice and accompaniment.”</p></div>
+
+  <div class="wide"><h3>The entities, from a composition to a file you can hear</h3><div class="scroll"><pre class="mermaid">
+erDiagram
+    COMPOSITION ||--|{ ABC_SCORE : "written as"
+    ABC_SCORE ||--|{ VOICE : "has"
+    ABC_SCORE ||--|| MIDI_FILE : "abc2midi writes"
+    MIDI_FILE ||--|{ MIDI_TRACK : "has"
+    MIDI_TRACK ||--|| VOICE : "comes from"
+    VOICE }o--|| INSTRUMENT_CHOICE : "asks for"
+    INSTRUMENT_CHOICE }o--|| SOUND_BANK : "found in"
+    SYNTH ||--|| SOUND_BANK : "plays through"
+    MIDI_TRACK ||--o| STEM : "rendered alone"
+    MIDI_FILE ||--o| MIX : "rendered whole (today)"
+    STEM }|--o| MIX : "summed"
+    RECORDING ||--o{ STEM : "separated by a model"
+  </pre></div>
+  <p>A stem has two possible origins: rendered from a track, or separated from a recording. The proposal asks every stem to say which.</p></div>
+
+  <div class="two">
+    <section><h3>Not known from here</h3><p>Whether Suno’s server offers stems. The package already talks to it and asks for its tool list when it runs. Jerry can list them on his machine with <code class="mono">jamai-suno tools --json</code>.</p></section>
+    <section><h3>Where this is written</h3><div class="links">
+      <a href="https://github.com/miadisabelle/jamai-core/pull/1">miadisabelle/jamai-core#1 · the specification and upstream 0.5.0</a>
+      <a href="https://github.com/jgwill/Miadi/pull/1136">jgwill/Miadi#1136 · live movement interpretation</a>
+      <a href="https://github.com/jgwill/Miadi/tree/claude/orpheus-companion-drumming-sweecl/.pde/2612031812--cca44f84-f7d5-436e-a806-352206951a28">jgwill/Miadi · the room this page is kept in</a>
+    </div></section>
+  </div>
+</section>
+
 <script>
 const desk=document.getElementById('desk'),root=document.documentElement;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -306,7 +393,9 @@ $$('[data-open]').forEach(b=>b.onclick=()=>{const p=document.getElementById(b.da
 const burger=$('#burger'),tools=$('#tools');
 burger.onclick=()=>{const o=tools.classList.toggle('open');burger.setAttribute('aria-expanded',String(o))};
 $$('#tools button').forEach(b=>b.onclick=()=>{$$('#tools button').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','true');
-  $('#toolname').textContent=b.textContent.split(':')[0];tools.classList.remove('open');burger.setAttribute('aria-expanded','false')});
+  $('#toolname').textContent=b.textContent.split(':')[0];tools.classList.remove('open');burger.setAttribute('aria-expanded','false');
+  const j=b.dataset.tool==='jamai';$('#tool-jamai').hidden=!j;$('#tool-drum').hidden=j});
+$('#tostems').onclick=()=>document.getElementById('stems').scrollIntoView({behavior:'smooth'});
 
 /* drum strip and recorder wave: fixed example values */
 const hits=[3,7,11,15,19,24,28,32,36,40,47,51,55,59];
