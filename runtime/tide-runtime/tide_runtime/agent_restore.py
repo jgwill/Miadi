@@ -32,6 +32,12 @@ typed back into its box as soon as it shows one. Each step's log line carries it
 where it was read. On 2026-12-03 the session steered last came back at 14:15, 43 minutes after boot
 and 48th of 48, behind 26 minutes of drafts.
 
+A standing duty (``duties.py``, ``tide agents duty``) comes back before the first wave: a session
+bound by its exact id because it holds a function of the factory, such as the mail watch, which nobody
+steers for days. A claude duty gets its instruction as its first prompt, ahead of what it would be told
+anyway; a plan or a question waiting for the person keeps its own briefing. A duty whose session had
+exited is not started, and one the snapshot does not name is reported.
+
 A session closed after the last tmux save, up to 15 minutes before tmux stopped, comes
 back from that save as a shell. When the snapshot is newer than the save and no longer
 names the session, the restore closes it again, unless one of its panes runs something
@@ -79,6 +85,7 @@ from tide_runtime.pane_drafts import TYPED_OPTION
 from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, dismiss as dismiss_draft,
                                       mark_restored, put_back_session_id, read_agent_box, release, wait_for_prompt,
                                       waiting)
+from tide_runtime.duties import Duty, DutyStore, briefing_for, enabled_here
 from tide_runtime.steering import Steer, last_steers, record_briefing
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
@@ -145,7 +152,8 @@ class RestoreStep:
     started_at: float = 0.0  # when the agent's process started, when the snapshot holds it
     steered_at: float = 0.0  # when a person last sent this session a prompt, before the cut (steering.py)
     steer_source: str = ""  # where that was read: "history" or "ledger"
-    wave: str = ""  # "first": steered recently, so it comes back before every other step
+    wave: str = ""  # "duty": a standing duty; "first": steered recently. Either comes back before the rest
+    duty: str = ""  # the key of the standing duty this session holds (duties.py)
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -545,15 +553,49 @@ def sent_command(step: RestoreStep) -> str:
     return f"{step.command} {shlex.quote(step.briefing)}" if step.briefing else step.command
 
 
+def _lead_rank(step: RestoreStep) -> int:
+    """0 for a standing duty, 1 for the first wave, 2 for every other step."""
+    return {"duty": 0, "first": 1}.get(step.wave, 2)
+
+
+def leads(step: RestoreStep) -> bool:
+    """A relaunch that comes back before the drafts and every other agent: a duty or the first wave."""
+    return step.action == "relaunch" and _lead_rank(step) < 2
+
+
+def mark_duties(steps: list[RestoreStep], duties: dict[str, Duty]) -> list[Duty]:
+    """Mark the standing duties among the agent steps, each by its session's exact id, and give a claude
+    duty its instruction as its briefing (``duties.briefing_for``). A duty whose session had exited, or
+    whose pane cannot take it, keeps its step and says why. Returns the duties no step names."""
+    found: set[str] = set()
+    for step in steps:
+        duty = duties.get(step.session_id) if step.kind != "draft" else None
+        if duty is None:
+            continue
+        found.add(step.session_id)
+        step.duty = duty.key
+        if step.action == "relaunch":
+            step.wave = "duty"
+            if step.kind == "claude":
+                step.briefing = briefing_for(duty, step.briefing)
+        elif step.action == "note":
+            step.reason = (f"standing duty {duty.key}: its session had {step.state} before the cut, so it is not "
+                           "started; `tide agents resume` in its pane brings it back")
+        else:
+            step.reason = f"standing duty {duty.key}: {step.reason}"
+    return [duty for sid, duty in duties.items() if sid not in found]
+
+
 def mark_steered(steps: list[RestoreStep], steers: dict[str, Steer], cut: float, *,
                  within: float = DEFAULT_STEERED_WITHIN_SECONDS, limit: int = DEFAULT_FIRST_WAVE) -> list[RestoreStep]:
     """Give each agent step its last steer, and mark the first wave: the ``limit`` relaunches a person
-    steered most recently, within ``within`` seconds before ``cut`` (the snapshot's time)."""
+    steered most recently, within ``within`` seconds before ``cut`` (the snapshot's time). A duty already
+    leads and takes no place in it."""
     for step in steps:
         steer = steers.get(step.session_id) if step.kind != "draft" else None
         if steer is not None:
             step.steered_at, step.steer_source = steer.at, steer.source
-    recent = sorted((step for step in steps if step.action == "relaunch" and step.steered_at
+    recent = sorted((step for step in steps if step.action == "relaunch" and not step.wave and step.steered_at
                      and step.steered_at >= cut - within), key=lambda step: step.steered_at, reverse=True)
     for step in recent[:max(limit, 0)]:
         step.wave = "first"
@@ -561,11 +603,10 @@ def mark_steered(steps: list[RestoreStep], steers: dict[str, Steer], cut: float,
 
 
 def steered_first(steps: list[RestoreStep]) -> list[RestoreStep]:
-    """After ``briefed_first``: the first wave starts before every other agent, the one steered last
-    first, each with its own briefing when it was cut off."""
-    first = sorted((step for step in steps if step.wave == "first" and step.action == "relaunch"),
-                   key=lambda step: step.steered_at, reverse=True)
-    rest = [step for step in steps if not (step.wave == "first" and step.action == "relaunch")]
+    """After ``briefed_first``: the standing duties start before every other agent, then the first wave,
+    the one steered last first, each with its own briefing when it was cut off."""
+    first = sorted((step for step in steps if leads(step)), key=lambda step: (_lead_rank(step), -step.steered_at))
+    rest = [step for step in steps if not leads(step)]
     at = next((i for i, step in enumerate(rest) if step.action in ("relaunch", "type")), len(rest))
     return rest[:at] + first + rest[at:]
 
@@ -573,13 +614,12 @@ def steered_first(steps: list[RestoreStep]) -> list[RestoreStep]:
 def arrange(steps: list[RestoreStep], room: int) -> list[RestoreStep]:
     """The order to carry out ``plan``'s steps when ``room`` agents fit above the floor.
 
-    ``plan`` lists relaunches most recently active first, and the first wave goes before them all, so
-    memory is kept for the sessions a person steered last. The first ``room`` of them start,
+    ``plan`` lists relaunches most recently active first. The duties and then the first wave go before
+    them all, so memory is kept for them. The first ``room`` of them start,
     oldest of them first, so every resume lands in the order the sessions were last active.
     The rest become ``type``: their command is typed without Enter."""
     others = [step for step in steps if step.action != "relaunch"]
-    relaunches = [step for step in steps if step.action == "relaunch"]
-    relaunches = [step for step in relaunches if step.wave] + [step for step in relaunches if not step.wave]
+    relaunches = sorted((step for step in steps if step.action == "relaunch"), key=_lead_rank)
     start, typed = relaunches[:max(room, 0)], relaunches[max(room, 0):]
     for step in typed:
         step.action, step.reason = "type", "more agents than fit above the memory floor"
@@ -810,6 +850,7 @@ def restore(
     first_wave: int = DEFAULT_FIRST_WAVE,
     steered_within: float = DEFAULT_STEERED_WITHIN_SECONDS,
     steers_of: Callable[[float], dict[str, Steer]] = last_steers,
+    duties: list[Duty] | None = None,
     echo: Callable[[str], None] = print,
 ) -> list[RestoreStep]:
     """The whole restore for the running tmux server. Returns the steps it planned or ran."""
@@ -835,9 +876,13 @@ def restore(
         echo(f"{len(boxed)} words left in an agent's input box; typed back once the agent runs again")
     steps: list[RestoreStep] = []
     works: dict[str, Work] = {}
+    on_duty = enabled_here(DutyStore(state_dir).read() if duties is None else duties)
     snapshot = snapshot_before(index_path, started)
     if snapshot is None:
         echo(f"no tide snapshot with panes from the 7 days before tmux started ({socket_path})")
+        for duty in on_duty.values():
+            echo(f"standing duty {duty.key}: not restored, no snapshot names session {duty.session_id} "
+                 f"({duty.name or '?'})")
     else:
         save = resurrect_last_save()
         drafted = {draft.session for draft in drafts}
@@ -852,12 +897,27 @@ def restore(
             works = interrupted(started)
             cut = _iso_epoch(snapshot.get("timestamp")) or started
             steers = steers_of(started)
-            planned = mark_steered(brief(plan(snapshot, panes, launchers_loader()), works,
-                                         background_of=lambda path, step: background_at_cut(path, step, started)),
-                                   steers, cut, within=steered_within, limit=first_wave)
+            briefed_plan = brief(plan(snapshot, panes, launchers_loader()), works,
+                                 background_of=lambda path, step: background_at_cut(path, step, started))
+            missing = mark_duties(briefed_plan, on_duty)
+            planned = mark_steered(briefed_plan, steers, cut, within=steered_within, limit=first_wave)
             agent_steps = steered_first(briefed_first(arrange(planned, room)))
             echo(f"snapshot {snapshot.get('timestamp', '')}: {len(agent_steps)} panes held an agent; "
                  f"room for {room} above the memory floor, started oldest first")
+            held = [step for step in agent_steps if step.duty]
+            back = [step for step in held if step.action == "relaunch"]
+            if back:
+                echo(f"{len(back)} standing duties come back before everything else: " + ", ".join(
+                    f"{step.duty} ({step.session})" for step in back))
+            for step in held:
+                if step.action != "relaunch":
+                    echo(f"standing duty {step.duty} is not started: {step.reason or step.action}")
+                elif step.kind != "claude":
+                    echo(f"standing duty {step.duty}: {step.kind} takes no first prompt on its command line; "
+                         "resumed without its instruction")
+            for duty in missing:
+                echo(f"standing duty {duty.key}: not restored, snapshot {snapshot.get('timestamp', '')} does not "
+                     f"name session {duty.session_id} ({duty.name or '?'})")
             wave = [step for step in agent_steps if step.wave == "first" and step.action == "relaunch"]
             if wave:
                 echo(f"{len(wave)} steered by a person in the {steered_within / 3600:g} h before the cut come back "
@@ -896,7 +956,7 @@ def restore(
         # 2026-10-30 20:34. The sessions a person steered last come before it (jgwill/Miadi#1183).
         echo(f"{len(drafts)} unsent drafts from before tmux started; typed back without Enter")
         closing = [step for step in steps if step.action == "close"]
-        first = [step for step in steps if step.wave == "first" and step.action == "relaunch"]
+        first = [step for step in steps if leads(step)]
         firsts = {id(step) for step in first}
         rest = [step for step in steps if step.action != "close" and id(step) not in firsts]
         steps = closing + first + plan_drafts(drafts, panes) + rest
@@ -950,9 +1010,11 @@ def run_steps(
             handle.write(line + "\n")
         if step.briefing and step.done.startswith("relaunched"):
             record_briefing(step.session_id, f"{step.session}:{step.window}.{step.pane}", at=time.time())
-        steered = (f"[{'first wave, ' if step.wave else ''}steered {_clock(step.steered_at)} via {step.steer_source}] "
-                   if step.steered_at else "")
-        echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {steered}{data['command'] or step.reason}")
+        steered = (f"steered {_clock(step.steered_at)} via {step.steer_source}" if step.steered_at else "")
+        label = ", ".join(part for part in (f"duty {step.duty}" if step.duty else "",
+                                            "first wave" if step.wave == "first" else "", steered) if part)
+        echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {f'[{label}] ' if label else ''}"
+             f"{data['command'] or step.reason}")
 
     claimed: dict[str, tuple[float, str]] = {}
 
@@ -968,10 +1030,9 @@ def run_steps(
             except (OSError, RuntimeError, subprocess.SubprocessError):
                 pass  # mct new then starts the agent with an id of its own
 
-    split = max((i for i, step in enumerate(steps) if step.wave == "first" and step.action == "relaunch"),
-                default=-1) + 1
+    split = max((i for i, step in enumerate(steps) if leads(step)), default=-1) + 1
     head, tail = steps[:split], steps[split:]
-    wave_ids = {step.session_id for step in head if step.wave == "first"}
+    wave_ids = {step.session_id for step in head if leads(step)}
     boxed = boxed or []
     boxed_first = [draft for draft in boxed if draft.agent_session_id in wave_ids]
     boxed = [draft for draft in boxed if draft.agent_session_id not in wave_ids]

@@ -661,6 +661,120 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
         raise click.ClickException(str(error))
 
 
+@agents.group("duty")
+def agents_duty() -> None:
+    """Standing duties: sessions that hold a function of the factory (the mail watch) and come back
+    before every other after a restore, with what to start again as their first prompt. Each is bound to one session by
+    its exact id (jgwill/Miadi#1183)."""
+
+
+def _duty_store():
+    from tide_runtime.duties import DutyStore
+
+    return DutyStore(get_config_dir())
+
+
+def _last_return(session_id: str) -> str:
+    """When the newest restore log brought this session back, and how."""
+    logs = sorted((get_config_dir() / "restore").glob("agents-*.jsonl"))
+    if not logs:
+        return "-"
+    for line in reversed(logs[-1].read_text(errors="replace").splitlines()):
+        if session_id in line:
+            try:
+                record = json.loads(line)
+            except ValueError:
+                continue
+            if record.get("session_id") == session_id:
+                return f"{record.get('done') or '?'} at {str(record.get('at') or '')[:19]}Z ({logs[-1].name})"
+    return f"not in {logs[-1].name}"
+
+
+@agents_duty.command("list")
+@click.option("--json", "as_json", is_flag=True, default=False, help="One JSON object per duty.")
+def agents_duty_list(as_json: bool) -> None:
+    """The duties of this account, with what the last restore did with each."""
+    from dataclasses import asdict
+
+    duties = _duty_store().read()
+    if not duties:
+        click.echo("no standing duty; `tide agents duty add <key> --session <full id>` names one")
+    for duty in duties:
+        if as_json:
+            click.echo(json.dumps({**asdict(duty), "last_return": _last_return(duty.session_id)}))
+            continue
+        state = "enabled" if duty.here() else ("paused" if not duty.enabled else f"on {duty.host}")
+        click.echo(f"{duty.key:<16} {state:<8} {duty.session_id[:8]}  {duty.name or '-'}")
+        if duty.purpose:
+            click.echo(f"{'':16} {duty.purpose}")
+        click.echo(f"{'':16} last restore: {_last_return(duty.session_id)}")
+
+
+@agents_duty.command("add")
+@click.argument("key")
+@click.option("--session", "session_id", required=True, help="The session's full id, as the capture wrote it.")
+@click.option("--purpose", default="", help="What the duty is for, in a few words.")
+@click.option("--instruction", default="", help="What the session is told when it comes back.")
+@click.option("--accountable", default="", help="The person or circle who answers for it.")
+def agents_duty_add(key: str, session_id: str, purpose: str, instruction: str, accountable: str) -> None:
+    """Bind a duty to a session by its exact id. Its binding line must exist."""
+    from tide_runtime.duties import add
+
+    try:
+        duty = add(_duty_store(), key, session_id, purpose=purpose, instruction=instruction,
+                   accountable=accountable)
+    except (LookupError, ValueError) as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{duty.key}: {duty.session_id} ({duty.name or '?'}, {duty.agent} on {duty.host})")
+
+
+def _change(key: str, **kwargs) -> None:
+    from tide_runtime.duties import change
+
+    try:
+        duty = change(_duty_store(), key, **kwargs)
+    except KeyError:
+        raise click.ClickException(f"no duty named {key}")
+    except LookupError as error:
+        raise click.ClickException(str(error))
+    click.echo(f"{duty.key}: {'enabled' if duty.enabled else 'paused'}, {duty.session_id} ({duty.name or '?'})")
+
+
+@agents_duty.command("pause")
+@click.argument("key")
+def agents_duty_pause(key: str) -> None:
+    """Keep the duty, and leave its session to the usual order at the next restore."""
+    _change(key, enabled=False)
+
+
+@agents_duty.command("enable")
+@click.argument("key")
+def agents_duty_enable(key: str) -> None:
+    """Bring the duty's session back first again."""
+    _change(key, enabled=True)
+
+
+@agents_duty.command("rebind")
+@click.argument("key")
+@click.option("--session", "session_id", required=True, help="The successor session's full id.")
+def agents_duty_rebind(key: str, session_id: str) -> None:
+    """Hand the duty to another session, named by its exact id. The old id is kept in its history."""
+    _change(key, session_id=session_id)
+
+
+@agents_duty.command("remove")
+@click.argument("key")
+def agents_duty_remove(key: str) -> None:
+    """End the duty."""
+    from tide_runtime.duties import remove
+
+    try:
+        duty = remove(_duty_store(), key)
+    except KeyError:
+        raise click.ClickException(f"no duty named {key}")
+    click.echo(f"{duty.key}: removed ({duty.session_id})")
+
+
 @agents.command("resume")
 @click.argument("target", required=False)
 @click.option("--print", "print_only", is_flag=True, default=False,
