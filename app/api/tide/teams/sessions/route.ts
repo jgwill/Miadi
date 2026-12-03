@@ -16,6 +16,8 @@ import { accountAct, AccountDoorError } from "@/lib/account-door"
 import { ownAccounts } from "@/lib/cockpit-accounts"
 import { requestListingSources } from "@/lib/cockpit-viewer"
 import { factorySeatDenied, sessionGate } from "@/lib/session-gate"
+import { reachedBy } from "@/lib/session-reach"
+import { listedToFingerprint } from "@/lib/session-reach-words"
 import { NextRequest, NextResponse } from "next/server"
 
 export const dynamic = "force-dynamic"
@@ -116,14 +118,26 @@ export async function POST(req: NextRequest) {
     if (gate.other) {
       if (gate.capability !== "own") return json({ state: "refused", reason: "A session is started in one's own account.", error: "A session is started in one's own account." }, 403)
       let name: unknown
+      let expect: unknown
       try {
-        name = ((await req.json()) as { session?: unknown } | null)?.session
+        const body = (await req.json()) as { session?: unknown; expect_listed_to?: unknown } | null
+        name = body?.session
+        expect = body?.expect_listed_to
       } catch {
         return json({ error: "invalid JSON" }, 400)
       }
       if (typeof name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(name)) {
         const reason = "A session name is letters, digits, _ and -, at most 80, and starts with a letter or a digit."
         return json({ state: "refused", reason, error: reason }, 400)
+      }
+      // The plan said who is listed this account's sessions. When that changed since it was shown,
+      // nothing starts: the page shows the new answer and the person confirms that one.
+      if (typeof expect === "string" && gate.viewer) {
+        const now = listedToFingerprint(await reachedBy(gate.viewer.id))
+        if (now !== expect) {
+          const reason = "Who is listed your sessions changed since this plan was shown."
+          return json({ state: "changed", reason, error: reason, listed_to: now }, 409)
+        }
       }
       try {
         const started = JSON.parse(await accountAct(gate.account.user, { verb: "session-new", name })) as { session?: string }
