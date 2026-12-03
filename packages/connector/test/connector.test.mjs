@@ -561,9 +561,12 @@ test("a Miadi person token works directly as a Bearer token", async () => {
     "review_transcript_status",
     "list_episode_comments",
     "comment_on_episode",
+    "get_screenwalk",
+    "list_screenwalks",
+    "request_screenwalk_review",
   ])
     assert.ok(names.includes(n), n);
-  assert.equal(names.length, 54);
+  assert.equal(names.length, 57);
   const ro = list.body.result.tools.find((t) => t.name === "review_lookup");
   assert.equal(ro.annotations.readOnlyHint, true);
 });

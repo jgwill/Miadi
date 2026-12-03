@@ -22,9 +22,9 @@ Call `get_capabilities` first. It names the signed-in person, their Miadi API ti
 
 | kind | tools |
 |---|---|
-| reads | `get_capabilities` `get_context` `list_circles` `get_circle` `list_sessions` `search_sessions` `get_session` `get_evidence` `list_episode_comments` `read_episode_file` `get_evaluations` `get_narrative_beats` `review_lookup` `review_versions` `review_transcript_status` `handoff_status` `list_records` `get_run_result` `mission_status` `provider_capabilities` `mission_model_preflight` `search` `fetch` `list_research_artifacts` `read_research_artifact` |
+| reads | `get_capabilities` `get_context` `list_circles` `get_circle` `list_sessions` `search_sessions` `get_session` `get_evidence` `list_episode_comments` `read_episode_file` `get_evaluations` `get_narrative_beats` `review_lookup` `review_versions` `review_transcript_status` `get_screenwalk` `list_screenwalks` `handoff_status` `list_records` `get_run_result` `mission_status` `provider_capabilities` `mission_model_preflight` `search` `fetch` `list_research_artifacts` `read_research_artifact` |
 | contributions | `ensure_review_transcript` `append_observation` `comment_on_episode` `open_inquiry` `link_records` `propose_narrative_beat` `record_evaluation` `register_source_intent` `record_handoff` `update_handoff` `prepare_calendar_event` `save_research` |
-| requests (approved by a person) | `propose_work` `propose_session_completion` `request_authorized_run` `request_session_steer` `revoke_session_steering` `request_review_operation` `request_deep_diver` `link_review_to_episode` `request_inquiry_episode` |
+| requests (approved by a person) | `propose_work` `propose_session_completion` `request_authorized_run` `request_session_steer` `revoke_session_steering` `request_review_operation` `request_screenwalk_review` `request_deep_diver` `link_review_to_episode` `request_inquiry_episode` |
 | decisions in the conversation | `show_decisions` (cards), `decide_request` (called by the card only) |
 
 - **Reads** need Miadi's read tier and stay within it. A person Miadi gives no API tier reaches only `get_capabilities`. Sessions need the write tier, because a session's name and pane are operator data. For the same reason, below the write tier a record someone else made shows no session, working folder or seat, and no long bodies.
@@ -58,6 +58,38 @@ A review is processed from the words of its video, so the connector acquires the
 - **Endings are facts too.** When a job reaches `stored`, `held` or `failed`, the connector records `review.transcript.stored`, `review.transcript.held` or `review.transcript.failed` in the same ledger, on the review's trace (`miadi-review:<id>`) and naming the fact that caused it. The same ending recorded twice is one fact.
 - **A worker's door.** A factory worker's account holds no Miadi API tier, so it cannot call the tools. `node packages/connector/scripts/ensure-transcript.mjs <review id> --mission run_request:<id> [--verify]` runs the same job under an approved run or work proposal that names the review (a person with the write tier approved it, and the job records the mission and who approved it). `--status` reads the state without a mission. A second process's attempt is left alone until it has written no stage for five minutes.
 - **The host's reading runtime.** `get_capabilities` loads the module `MIADI_READING_ADAPTER` names (`scripts/host-reading-runtime.mjs` in the source tree) and reports `reading_workflow.provider_runtime` from what it finds: `verified_transcript_only` while only caption acquisition has a provider. A reading acquires its transcript with the same reader and the same language rule, keeps durable stage receipts, and stops at the generation stages with a named blocker. Acquiring a transcript does not depend on the review service's import handshake.
+
+### Registered screenwalks
+
+A screenwalk registered in the Screenwalk Registry is read with `get_screenwalk`, by its registry id (`2612021410`), by `miadi-screenwalk:<id>`, or by its page URL on this factory (`<Miadi's public address>/screenwalks/<id>`). `list_screenwalks` lists the registrations a person may see, by the day they were registered, status, coverage, a name or a video (jgwill/Miadi#1180).
+
+Three owners stay apart. The registry owns the registration. The connector gives authorized access to it. A review uses a registered video as its source, under a separate decision.
+
+- **Whose authority.** Every call goes to Miadi's registry door (`/api/screenwalks/registrations`) with the signed-in person's own token. The registry's rights decide what is read: a person who may review or steward registrations, or who facilitates a circle of the episode. The connector holds no registry credential. A registration that does not exist and one out of reach answer the same `not_found`.
+- **What a reference may be.** A URL is read only for the id it carries, and only when it is on Miadi's public address or the address the connector calls. Nothing is fetched from an address a caller supplies. A screenwalk is named by its registry id: the episode that keeps its file is never used to find it.
+- **What comes back.** The registration in the registry's own schema, with its registry id and page, the canonical YouTube URL and video id, the safe title, title and description with where they stand (`proposed`, `needs_review`, `approved`…), the revision, who registered it, and counts of what it holds (question sets and their states, segments, purpose lists and items, relations by kind). `parts` keeps the top-level parts named, `purpose` one purpose list. `format: "brief"` gives the registry's Markdown brief and `format: "moments"` its moment index. Every answer says which door was read, as whom, when and at which revision.
+- **Large registrations.** A selection larger than `max_bytes` (default 100,000) comes as pages of its JSON text with the total size and sha256. A page read against another revision is refused. Nothing is cut silently.
+- **What it is not.** The inventory is the registry's record of what was asked about a video. It is not a review and not a transcript, and no tool copies it into one. The registry records no validation verdict, and the answer says so.
+
+`request_screenwalk_review` is the one step from a registration to its Miadi Review, safe to repeat:
+
+1. It reads the registration as the person and takes the video's YouTube id.
+2. It searches the Miadi Review Service for that id (`GET /api/reviews/search`, exact match on `video_id`). A search that cannot run answers `lookup_unavailable` and writes nothing.
+3. One review: no review is created. The relation is recorded on both sides (below) and the review is returned.
+4. No review: one `review_operation_request` (`create`) is prepared for the canonical video, with `body.source` naming the registration's reference, the revision read and the matching key. It waits for a person like every review operation. Asking again, as anyone, returns that request. Once it is approved and the review exists, asking again records the relation.
+5. Several reviews: `ambiguous`, with the candidates. Nothing is written.
+
+The relation between a registration and a review uses two records that already existed, and no new kind:
+
+| direction | where | record |
+|---|---|---|
+| review to registration | the connector's records | a `link` from `miadi-screenwalk:<id>` to `miadi-review:<uuid>`, relation `review_created_from_source` (the name these records already gave a source and its review). `review_lookup` returns it as `screenwalks`, and Miadi's `/reviews/<id>` lists it |
+| registration to review | the registration | a `correlates` relation to `miadi-review://<uuid>`, written with the registry's own `relate` act as the person. It needs the right to steward registrations. Without it the answer says `not_recorded` and the link above still stands |
+
+The Review Service itself stores no source relation, and the registry has no relation kind that means "its review": `correlates` is its kind for an external record that points at the same work.
+
+A step that asks for a review when a screenwalk is registered would call `request_screenwalk_review` from Miadi's registry door, after the registration lands, with the registrant's token (`lib/connector-tool.ts` `callConnectorTool`). That step is not built.
+
 
 ### Revising a mission before it is decided
 
@@ -274,6 +306,7 @@ The issues and the episode behind each part. `jgwill/Miadi` is a private reposit
 | the mission standard, and the local reviewer that will check S2 (A3) | jgwill/Miadi#939 |
 | the tests the standard's bars were read from | Episode 564 (miadi-chronicle://564), `mission-draft-review-261105/` |
 | the factory's review pages | jgwill/Miadi#961 |
+| registered screenwalks read through the registry door, and the step to their review | jgwill/Miadi#1180 (the registry's identity: jgwill/Miadi#1112) |
 | what a published README holds | jgwill/Miadi#685 |
 
 On the factory host (gaia) the connector runs as the user service `miadi-connector.service`, installed from the Miadi repository's `scripts/ops/etc/miadi-connector.user.service`. That host's `/etc/miadi/miadi.env` sets `MIADI_CONNECTOR_PUBLIC_URL`, and the Cloudflare tunnel `gaia` serves that address from the loopback port. Its reading runtime is `packages/connector/scripts/host-reading-runtime.mjs`.
