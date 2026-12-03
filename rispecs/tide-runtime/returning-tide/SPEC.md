@@ -14,9 +14,9 @@
 
 A person turns the workstation back on and the sessions they were working in are the first ones
 back, ready for their next message, in the order they last steered them. The other agents return
-behind those, without delaying them. Guillaume, 2026-12-03: the restore should "look at what were
-the sessions that we worked on recently and do the restoration backward on which session was
-actually steered and used so that we have the sessions restored and ready to work pretty quick."
+behind those, without delaying them. Guillaume, 2026-12-03:
+
+> it’s gonna need to be able to look at what were the sessions that we worked on recently and due the restoration backward on which session was actually steered and Used so that we have the sessions restored and ready to work pretty quick.
 
 ## Current Reality (measured 2026-12-03 on gaia)
 
