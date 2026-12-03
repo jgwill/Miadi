@@ -23,7 +23,7 @@ Guillaume and Ava validate that these specifications and jgwill/Miadi#1185 read 
 
 ## Waiting on Guillaume's confirmation
 
-Ava's mail uid 328 names five points and asks that nobody decide them for him. Each is shown with what his own mails say, Ava's proposal, and Mia's position. The parts carry Ava's proposal and mark it proposed.
+Ava's mail uid 328 asks that nobody decide these points for him. Her mail names five (Q2, Q3, N13, N14 and a precision on Q1), and her index file names the defaults of the preference in place of N14: six in all. Each is shown with what his own mails say, Ava's proposal, and Mia's position. The parts carry Ava's proposal and mark it proposed.
 
 ### Q2. What an account relation sees of the hearth
 
@@ -51,6 +51,15 @@ Ava's mail uid 328 names five points and asks that nobody decide them for him. E
 | Ava's proposal (L2, L3) | The hearth takes the rules of witness of "going within", and its purpose is open. It is not a ceremony of that type. A "going within" ceremony can exist elsewhere, with other people. |
 | Mia's position | Ava's proposal. Mia's first reading made a ceremony of healing the birthplace of every session launched without a ceremony, architecture work included. One thing follows and is to settle: a hearth then carries no ceremony type (Y11). |
 | in the files | B11 of `01-birth-and-threshold.spec.md`, Y10 and Y11 of `06-ceremony-types.spec.md`. |
+
+### N14. Who writes the description of "going within"
+
+| | |
+|---|---|
+| Guillaume | Nothing in his own mails. |
+| Ava's proposal (L3) | Guillaume and Ava write it. The "going within" column of L3 is its first version, and Guillaume corrects it. |
+| Mia's position | None to take: the description is theirs. Mia's trace had asked who writes it, and this answers it. |
+| in the files | Y8 and the "going within" column of `06-ceremony-types.spec.md`, each cell with Ava's status. |
 
 ### Q19. Whether a session born in an open ceremony enters whole where witnesses are restricted
 

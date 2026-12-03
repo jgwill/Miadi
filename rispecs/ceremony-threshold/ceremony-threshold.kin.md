@@ -58,7 +58,7 @@
 |---|---|
 | that these specifications read the definitions as they are meant | Guillaume and Ava (mail uid 327) |
 | the birthplace when a launch names an episode and no ceremony | Guillaume and Ava, in jgwill/Miadi#1185 |
-| the five points of `STATUS.md`: Q2, Q3, N13, Q19 and Q17 | Guillaume. Ava asks that nobody decide them for him |
+| the six points of `STATUS.md`: Q2, Q3, N13, N14, Q19 and Q17 | Guillaume. Ava asks that nobody decide them for him |
 | the text of L1 to L9, and the description of "going within" | Ava with Guillaume |
 | the real paths of the layer files | the factory, and the kit for layer 3 |
 | RS1 to RS5 of jgwill/Miadi#1124 | the Episode 583 circle |

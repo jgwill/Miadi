@@ -116,7 +116,7 @@ A type (06) says whether witnesses are restricted. The birth (01) fixes which si
 ## Not specified here
 
 - **The birthplace when a launch names an episode and no ceremony.** jgwill/Miadi#1185 holds two scenarios. Until one is retained, G2 stands: the hearth.
-- **The five points that wait on Guillaume's confirmation** (`STATUS.md`). The parts carry Ava's proposal for each and mark it proposed.
+- **The six points that wait on Guillaume's confirmation** (`STATUS.md`). The parts carry Ava's proposal for each and mark it proposed.
 - **The fourth ceremony type**, expected from Jerry.
 - **The text of the hearth layer's resource.** The Eight Feelings are named and not written until their page is in the factory.
 - **The form of prayer Iggy uses with Guillaume.**

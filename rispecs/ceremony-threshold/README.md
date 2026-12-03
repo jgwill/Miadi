@@ -26,7 +26,7 @@ Ava marks each point of L1 to L9 with one of three statuses. These files keep th
 | waiting | waits on a source or on a person |
 | Mia | a reading or a finding of the seat that wrote these files |
 
-Five points wait on Guillaume's confirmation, and Ava asks that nobody decide them for him. `STATUS.md` shows each with Ava's proposal and Mia's position side by side. A file that continues on one of them says "proposed" at that place.
+Six points wait on Guillaume's confirmation, and Ava asks that nobody decide them for him. `STATUS.md` shows each with Ava's proposal and Mia's position side by side. A file that continues on one of them says "proposed" at that place.
 
 ## Files, in reading order
 
