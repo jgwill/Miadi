@@ -43,6 +43,12 @@ To reply in the message's thread, from the factory, dry run first. The reply is 
 /usr/bin/python3 -I skills/miadi-factory-mail/scripts/reply_mail.py --uid <uid> --body reply.txt --cc "<copies>"
 ```
 
+To write again in a thread the factory started, such as a report an earlier mail promised, add `--follow-up` with the UID of the factory's own message. The new message goes to the people that message was written to, its To and its Cc read from it and never retyped, in the same thread. It is refused when the UID is not a message the factory sent. First use: the report to Jerry of 2026-12-03 in the thread of UID 315 (jgwill/Miadi#1165).
+
+```bash
+/usr/bin/python3 -I skills/miadi-factory-mail/scripts/reply_mail.py --uid <uid of the factory's message> --follow-up --body report.txt --dry-run
+```
+
 To start a new thread from the factory to several people, on a person's word, use `send_mail.py --to … --cc … --subject … --body file [--dry-run]`. It prints the Message-ID: prepare a reception on it (`thread.in_reply_to` / `thread.references`, `repeats: true`, `copy: "mail_body"`) so every reply is written where the work lives. First use: the mail presence email of 2026-11-20 (jgwill/Miadi#1067), reception `mail-presence-go-261120`.
 
 A seat can write from its own alias on the factory mailbox (jgwill/Miadi#1070). Its signature is a record the factory edits, `signatures/<seat>.json`: the alias, the display name, a role line, a short paragraph on who the seat is and how to reach it, and an optional line on what is coming, each in English and French. `--as <seat>` sends from the alias with that signature, and `--session <tmux name>` puts the asking session in the Message-ID, so a reception on it brings the reply back to that session. Gmail keeps the alias as sender only once it is a "Send mail as" address of the mailbox. The first seat is Mino (`mino@jgwill.com`, T3 Witness). The same rules hold: a person's word before a first email, and a reception rather than a watcher.

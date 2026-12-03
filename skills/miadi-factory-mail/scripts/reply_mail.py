@@ -3,6 +3,7 @@
 
   reply_mail.py --uid 60 --body reply.txt [--cc "a@x, b@y"] [--attach file.md ...] [--dry-run]
   reply_mail.py --uid 60 --subject "Another matter" --body message.txt   a thread of its own
+  reply_mail.py --uid 315 --follow-up --body report.txt [--dry-run]       the factory's own thread
 
 The reply goes to the message's sender, from MIADI_MAIL_FROM, with In-Reply-To
 and References set so it lands in the same thread. --subject starts a thread of its
@@ -19,11 +20,17 @@ The first part of that gate is here: the reply is refused, dry run included,
 when the original's sender is not authenticated (sender_auth.py reads what Gmail
 verified on arrival) or when its Reply-To names another address than its From.
 A forged message would otherwise turn the factory's answer to its author.
+
+--follow-up writes again in a thread the factory started: the UID is a message the
+factory sent, and the new one goes to the people that message was written to (its To
+and its Cc, read from it, never retyped), with In-Reply-To and References set. It is
+refused when the UID is not a message the factory sent from MIADI_MAIL_FROM. The sender
+check does not apply: a message the factory sent carries no Authentication-Results.
 """
 import argparse, email, imaplib, importlib.util, os, re, smtplib, sys
 from email.header import decode_header, make_header
 from email.message import EmailMessage
-from email.utils import formatdate, make_msgid, parseaddr
+from email.utils import formatdate, getaddresses, make_msgid, parseaddr
 from urllib.parse import unquote, urlparse
 
 BOX = '"[Gmail]/All Mail"'
@@ -50,8 +57,11 @@ def main():
     ap.add_argument("--cc", default="")
     ap.add_argument("--attach", nargs="*", default=[])
     ap.add_argument("--subject", default="", help="a thread of its own, with this subject, to the same sender")
+    ap.add_argument("--follow-up", action="store_true", help="the UID is a message the factory sent: write again in its thread, to the people it was written to")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    if args.follow_up and args.subject.strip():
+        raise SystemExit("refused: --follow-up stays in the thread, --subject starts another one")
 
     text = open(args.env, encoding="utf-8").read()
     url = urlparse(env_value(text, "MIADI_SMTP_URL"))
@@ -61,23 +71,41 @@ def main():
     imap = imaplib.IMAP4_SSL("imap.gmail.com", 993)
     imap.login(user, password)
     imap.select(BOX, readonly=True)
-    found = imap.uid("fetch", args.uid, "(BODY.PEEK[HEADER])")[1]
+    found = imap.uid("fetch", args.uid, "(X-GM-LABELS BODY.PEEK[HEADER])")[1]
     imap.logout()
     head = next((part for part in found if isinstance(part, tuple)), None)
     if not head:
         raise SystemExit(f"no message with UID {args.uid}")
     original = email.message_from_bytes(head[1])
     verdict = sender_auth.check(original)
-    if not verdict["authenticated"] or verdict.get("reply_to"):
+    own = parseaddr(mail_from)[1].lower()
+    if args.follow_up:
+        # Gmail labels what this mailbox sent; the response line before the header holds the labels.
+        sent = re.search(rb"\\+Sent\b", head[0]) is not None
+        if not sent or parseaddr(original.get("From") or "")[1].lower() != own:
+            raise SystemExit(f"refused: UID {args.uid} is not a message the factory sent from {own}. "
+                             "--follow-up writes again in a thread the factory started (jgwill/Miadi#1015).")
+        to = list(dict.fromkeys(a.strip().lower() for _, a in getaddresses([original.get("To") or ""]) if a.strip()))
+        copies = list(dict.fromkeys(a.strip().lower() for _, a in getaddresses([original.get("Cc") or "", args.cc]) if a.strip()))
+        copies = [a for a in copies if a not in to and a != own]
+        if not to:
+            raise SystemExit(f"refused: UID {args.uid} names nobody in To")
+    elif not verdict["authenticated"] or verdict.get("reply_to"):
         raise SystemExit(f"refused: the sender of UID {args.uid} is {sender_auth.line(verdict)}. "
                          "The factory answers an authenticated sender at the address it wrote from (jgwill/Miadi#1015).")
 
-    subject = str(make_header(decode_header(original.get("Subject") or "")))
+    # A long subject arrives folded over several lines; a header set here holds one line.
+    subject = " ".join(str(make_header(decode_header(original.get("Subject") or ""))).split())
     msg = EmailMessage()
     msg["From"] = mail_from
-    msg["To"] = parseaddr(original.get("Reply-To") or original.get("From"))[1]
-    if args.cc:
-        msg["Cc"] = args.cc
+    if args.follow_up:
+        msg["To"] = ", ".join(to)
+        if copies:
+            msg["Cc"] = ", ".join(copies)
+    else:
+        msg["To"] = parseaddr(original.get("Reply-To") or original.get("From"))[1]
+        if args.cc:
+            msg["Cc"] = args.cc
     if args.subject.strip():
         msg["Subject"] = args.subject.strip()
     else:
@@ -97,7 +125,7 @@ def main():
     if args.dry_run:
         for key in ("From", "To", "Cc", "Subject", "In-Reply-To"):
             print(f"{key}: {msg[key]}")
-        print(f"Sender check: {sender_auth.line(verdict)}")
+        print(f"Follow-up: the factory's own message of {original.get('Date')}" if args.follow_up else f"Sender check: {sender_auth.line(verdict)}")
         print()
         print(msg.get_body().get_content())
         return
