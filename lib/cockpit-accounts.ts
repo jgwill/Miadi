@@ -1,32 +1,36 @@
 /**
- * Which accounts one cockpit lists for a person, and how each is read (jgwill/Miadi#1165, B4).
+ * Which accounts one cockpit lists for a person, and how each is read (jgwill/Miadi#1165).
  *
  * The factory's service runs in one Unix account and reads that account's tide as it always
- * did. A person may hold other accounts on the same host (`local_accounts` on the wheel).
- * Their sessions join the listing when resolution gives the viewer a capability on them
- * (lib/session-capability.ts, M6 part 4) and when this host gives the factory a way to read
- * them. That way is one seam, `readOtherAccount`, and it is closed until Guillaume answers
- * H8 (Episode 585's held.md): it answers "unreachable until H8" and lists nothing.
+ * did. Every session it could show is resolved for the viewer (lib/session-capability.ts, M6
+ * part 4): the viewer's own accounts, and the accounts of each person toward whom the viewer
+ * holds an active relation (`reaches-sessions-of` on the wheel, lib/session-reach.ts). A
+ * session that resolves to nothing is not listed. Each listed row says what the viewer holds
+ * on it (`reach`): the own seat, full trust or witness.
  *
- * The factory's own account stays listed for every signed-in reader, under the gates of
- * jgwill/Miadi#1106, as before this build. Resolving it per viewer arrives with the relation
- * records (B5 and B6 of the build brief).
+ * The factory's own account is resolved the same way for a signed-in person (M6, F1): Mia's
+ * sessions are Mia's own seat, Guillaume's by full trust, Ava's as a witness, and nobody
+ * else's. A request that carries no person (a shared token, the loopback) keeps the listing
+ * and the gates it had: it is the service's own caller, and it reaches no other account.
+ *
+ * Another account on this host is read through one door, `sudo -n miadi-local-account
+ * tide-read` (lib/account-door.ts, H8 = T1). Its own daemon stamps `account` on each row,
+ * and a row that names none or another one is dropped, so the reader attributes nothing.
  *
  * The cockpit says who may see what. It does not make any store refuse anyone.
  */
 
 import { hostname, userInfo } from "node:os"
-import { normalizeLocalAccount, type Person } from "@medicine-wheel/community-identity"
+import { normalizeLocalAccount, personFromNode, type Person } from "@medicine-wheel/community-identity"
 import { tideAccountAddress, type TideAccount } from "@miadi/tide-contract"
-import { sessionCapabilityResolver, type CapabilitySlots, type CapabilitySources, type SessionCapability } from "./session-capability"
-import { sameTideAccount, type AccountRow } from "./tide-account-rows"
+import { accountRead, doorPresent, AccountDoorError } from "./account-door"
+import { sessionCapabilityResolver, type CapabilityAnswer, type CapabilitySlots, type CapabilitySource, type CapabilitySources, type GrantedCapability, type SessionCapability } from "./session-capability"
+import { rowSessionKey, sameTideAccount, type AccountRow } from "./tide-account-rows"
 
 /** The account this service runs in, as tide writes an account: `hostname -s` and `id -un`. */
 export function factoryAccount(): TideAccount {
   return { host: (hostname().split(".")[0] ?? "").toLowerCase(), user: userInfo().username }
 }
-
-export const UNREACHABLE_UNTIL_H8 = "unreachable until H8"
 
 /** What the read path can ask of another account's tide. */
 export type AccountReadVerb = "terminals" | "context"
@@ -42,28 +46,68 @@ export interface OtherAccountReader {
   read(account: TideAccount, verb: AccountReadVerb, options?: { domain?: string }): Promise<AccountRead<AccountRow>>
 }
 
+export const ON_ANOTHER_HOST = "on another host"
+export const NO_DOOR_HERE = "this host has no door to another account"
+
 /**
- * Whether the factory can read another account's tide on this host.
+ * Accounts whose sessions the cockpit lists to nobody, their holder included, until the holder
+ * says who may see them. The door is not asked about them, so nothing of theirs is read.
  *
- * H8 decides it. Until then no account but the factory's own is reachable.
+ * ava@gaia: Episode 585's held list keeps H4 open ("whether Guillaume and Mia witness Ava's
+ * sessions. Until she says yes, her sessions stay unlisted"), and the answer is Ava's. The door
+ * runs in Mia's account, so a listing of ava@gaia for Ava herself would still be read there.
+ * Removing the line lists her account to her by her own seat, and to whoever she gives a relation.
  */
-export function otherAccountReach(_account: TideAccount): AccountReach {
-  return { reachable: false, reason: UNREACHABLE_UNTIL_H8 }
+export const UNLISTED_ACCOUNTS: readonly { account: TideAccount; until: string }[] = [
+  { account: { host: "gaia", user: "ava" }, until: "Ava says who may see her sessions" },
+]
+export const unlistedUntil = (account: TideAccount): string | null => UNLISTED_ACCOUNTS.find((held) => sameTideAccount(held.account, account))?.until ?? null
+
+/**
+ * Whether the factory can read another account's tide: the account is not held unlisted, it is
+ * on this host, and the root-owned tool is installed here. Another host is M7's (jgwill/Miadi#1173).
+ */
+export function otherAccountReach(account: TideAccount): AccountReach {
+  const until = unlistedUntil(account)
+  if (until) return { reachable: false, reason: `listed to nobody until ${until}` }
+  if (!sameTideAccount({ ...account, user: "x" }, { ...factoryAccount(), user: "x" })) return { reachable: false, reason: ON_ANOTHER_HOST }
+  if (!doorPresent()) return { reachable: false, reason: NO_DOOR_HERE }
+  return { reachable: true }
+}
+
+const READ_FRESH_MS = 10_000
+const reads = new Map<string, { at: number; rows: Promise<AccountRow[]> }>()
+
+/** The rows one read answers. The snapshot keeps its panes under `terminals`. */
+export function rowsOfRead(verb: AccountReadVerb, stdout: string): AccountRow[] {
+  const data: unknown = JSON.parse(stdout)
+  const rows = verb === "context" ? (data as { terminals?: unknown } | null)?.terminals : data
+  return Array.isArray(rows) ? (rows as AccountRow[]) : []
 }
 
 /**
- * THE SEAM: read one verb of another account's tide on this host.
- *
- * H8's answer plugs in here and in `otherAccountReach`. Under T1 (the build brief's
- * recommendation) this runs `sudo -n /usr/local/sbin/miadi-local-account tide-read <user> <verb>`,
- * the one allowlisted door, and returns its rows. The account's own daemon stamps `account` on
- * each row, and `mergedListing` drops a row that names none or another one, so this function
- * returns what it read and attributes nothing.
- *
- * Until then it lists nothing and calls nothing: no sudo, no socket, no file of another account.
+ * Reads one verb of another account's tide on this host, through the door. One read serves
+ * every request of the next ten seconds: the cockpit asks again every few seconds, and each
+ * call is a process and a line in the door's log.
  */
-export async function readOtherAccount(_account: TideAccount, _verb: AccountReadVerb, _options: { domain?: string } = {}): Promise<AccountRead<AccountRow>> {
-  return { reachable: false, reason: UNREACHABLE_UNTIL_H8 }
+export async function readOtherAccount(account: TideAccount, verb: AccountReadVerb, options: { domain?: string } = {}): Promise<AccountRead<AccountRow>> {
+  const reach = otherAccountReach(account)
+  if (!reach.reachable) return reach
+  const key = `${account.user}|${verb}|${options.domain ?? ""}`
+  let entry = reads.get(key)
+  if (!entry || Date.now() - entry.at >= READ_FRESH_MS) {
+    const rows = accountRead(account.user, verb === "terminals" ? { verb, domain: options.domain } : { verb }).then((out) => rowsOfRead(verb, out))
+    entry = { at: Date.now(), rows }
+    reads.set(key, entry)
+    rows.catch(() => reads.delete(key))
+  }
+  try {
+    return { reachable: true, rows: await entry.rows }
+  } catch (err) {
+    const why = err instanceof AccountDoorError ? `${err.kind}: ${err.message}` : err instanceof Error ? err.message : String(err)
+    console.error(`[cockpit-accounts] ${tideAccountAddress(account)} ${verb} was not read: ${why}`)
+    return { reachable: false, reason: err instanceof AccountDoorError && err.kind === "timeout" ? "its tide did not answer in time" : "its tide could not be read" }
+  }
 }
 
 export const otherAccounts: OtherAccountReader = { reach: otherAccountReach, read: readOtherAccount }
@@ -71,105 +115,215 @@ export const otherAccounts: OtherAccountReader = { reach: otherAccountReach, rea
 /** The viewer as the listing needs them: who they are and the accounts they hold. Null for a request with no person. */
 export type CockpitViewer = Pick<Person, "id" | "local_accounts"> | null
 
-export interface ListingSources extends CapabilitySlots {
+/** What the viewer holds toward other persons' sessions, read once for a listing (lib/session-reach.ts). */
+export interface ViewerRelations {
+  /** The persons toward whom the viewer holds an active relation with at least one grant. */
+  owners(): readonly string[]
+  /** The grant that answers for one session of this owner: the session's own scope first, then `all`. With no session, the grant at scope `all`. */
+  grantFor(ownerId: string, sessionKey?: string): { kind: GrantedCapability; scope: string } | null
+  /** Whether the viewer holds a grant on one session of this owner (M10, jgwill/Miadi#1171). */
+  scoped(ownerId: string): boolean
+}
+
+export interface ListingSources {
   viewer: CockpitViewer
-  /** The wheel's seat-holder nodes. Asked for once, and only when the viewer holds another account on this host. */
+  /** The wheel's seat-holder nodes. Asked for once a listing, and never for a request with no person. */
   nodes: () => Promise<CapabilitySources["nodes"]>
+  /** The viewer's relations toward other persons' sessions. Absent or null: the own seat alone resolves. */
+  relations?: () => Promise<ViewerRelations | null>
+  /** Step 5 of M6 part 4: witness from a ceremony seat (M12, jgwill/Miadi#1172). Not built. */
+  ceremonySeat?: CapabilitySlots["ceremonySeat"]
   /** The factory's own account. */
   factory: TideAccount
   reader: OtherAccountReader
+}
+
+/** What the viewer holds on one listed row, and whose it is. Absent on a row listed for a request with no person. */
+export interface RowReach {
+  capability: SessionCapability
+  source: CapabilitySource
+  /** The name of the person who holds the row's account. */
+  owner?: string
 }
 
 /** One account of a listing, and what became of it. */
 export interface AccountListing {
   address: string
   account: TideAccount
-  /** The factory's own account: read as before, listed under #1106's gates. */
+  /** The account this service runs in. */
   factory: boolean
-  /** What resolution gives the viewer on another account. Absent on the factory's own. */
+  /** What resolution gives the viewer on every session of the account. Absent when nothing does, or for a request with no person. */
   capability?: SessionCapability
+  /** The name of the person who holds the account. */
+  owner?: string
   reachable: boolean
   /** Why it lists nothing, when it is not reachable. */
   reason?: string
   listed: number
 }
 
-/**
- * The accounts on this host that resolve to a capability for the viewer, other than the
- * factory's own. Today these are the viewer's own accounts (the own seat). An account two
- * persons claim, or one whose holder is deactivated, resolves to nothing and is left out.
- */
-async function resolvedAccounts(sources: ListingSources): Promise<{ account: TideAccount; capability: SessionCapability; resolve: ReturnType<typeof sessionCapabilityResolver> }[]> {
-  const { viewer, factory } = sources
-  if (!viewer) return []
-  const candidates: TideAccount[] = []
-  for (const held of viewer.local_accounts ?? []) {
-    const account = normalizeLocalAccount(held)
-    // The wheel stores a host as written, so only this host's own name is this host.
-    if (!account || account.host !== factory.host || sameTideAccount(account, factory)) continue
-    if (!candidates.some((c) => c.user === account.user)) candidates.push(account)
+/** Steps 4 and 5 as the resolver's slots, from the viewer's relations. */
+export function slotsOf(relations: ViewerRelations | null | undefined, ceremonySeat?: CapabilitySlots["ceremonySeat"]): CapabilitySlots {
+  if (!relations) return { ceremonySeat }
+  return {
+    sessionGrant: (_viewer, owner, session) => {
+      const key = session.account && session.session_name ? rowSessionKey({ account: session.account as TideAccount, session_name: session.session_name }) : null
+      const grant = key ? relations.grantFor(owner.id, key) : null
+      return grant && grant.scope !== "all" ? grant.kind : null
+    },
+    relation: (_viewer, owner) => {
+      const grant = relations.grantFor(owner.id)
+      return grant ? grant.kind : null
+    },
+    ceremonySeat,
   }
-  if (!candidates.length) return []
-  const resolve = sessionCapabilityResolver(viewer.id, { nodes: await sources.nodes(), sessionGrant: sources.sessionGrant, relation: sources.relation, ceremonySeat: sources.ceremonySeat })
-  return candidates.flatMap((account) => {
-    const capability = resolve({ account }).capability
-    return capability ? [{ account, capability, resolve }] : []
-  })
+}
+
+interface Resolution {
+  resolve: (session: { account?: TideAccount | null; session_name?: string }) => CapabilityAnswer
+  /** Accounts on this host, other than the factory's, whose sessions may resolve to the viewer. */
+  candidates: TideAccount[]
+  nameOf: (personId: string | undefined) => string | undefined
+  /** Whether the viewer holds a grant on one session of this owner: the session's name then decides. */
+  scoped: (ownerId: string) => boolean
 }
 
 /**
- * The accounts this cockpit shows the viewer: the factory's own, and each other account that
- * resolves to them and that this host lets the factory read. No tide is read.
+ * Everything one listing resolves with, for a viewer who is a person. Null for a request with
+ * no person: nothing is resolved for it and the wheel is not asked.
  */
-export async function shownAccounts(sources: ListingSources): Promise<{ factory: TideAccount; others: TideAccount[] }> {
-  const others = (await resolvedAccounts(sources)).filter((r) => sources.reader.reach(r.account).reachable).map((r) => r.account)
-  return { factory: sources.factory, others }
+export async function resolutionFor(sources: ListingSources): Promise<Resolution | null> {
+  const { viewer, factory } = sources
+  if (!viewer) return null
+  const nodes = [...(await sources.nodes())]
+  const relations = (await sources.relations?.()) ?? null
+  const resolve = sessionCapabilityResolver(viewer.id, { nodes, ...slotsOf(relations, sources.ceremonySeat) })
+
+  const people = new Map<string, Person>()
+  for (const node of nodes) {
+    const person = personFromNode(node)
+    if (person) people.set(person.id, person)
+  }
+  const candidates: TideAccount[] = []
+  const add = (held: Person["local_accounts"]) => {
+    for (const one of held ?? []) {
+      const account = normalizeLocalAccount(one)
+      // The wheel stores a host as written, so only this host's own name is this host.
+      if (!account || account.host !== factory.host || sameTideAccount(account, factory)) continue
+      if (!candidates.some((c) => c.user === account.user)) candidates.push(account)
+    }
+  }
+  add(viewer.local_accounts)
+  for (const ownerId of relations?.owners() ?? []) add(people.get(ownerId)?.local_accounts)
+  return { resolve, candidates, nameOf: (id) => (id ? people.get(id)?.name : undefined), scoped: (ownerId) => relations?.scoped(ownerId) ?? false }
+}
+
+const reachOf = (answer: CapabilityAnswer, nameOf: Resolution["nameOf"]): RowReach | null =>
+  answer.capability && answer.source ? { capability: answer.capability, source: answer.source, ...(nameOf(answer.owner_id) ? { owner: nameOf(answer.owner_id) } : {}) } : null
+
+/** The accounts this cockpit shows one viewer, for the doors that open a session's address (lib/tmux-info.ts). */
+export interface ShownAccounts {
+  factory: TideAccount
+  others: TideAccount[]
+  /** True when the viewer is a person who holds nothing on the factory's own account: no door opens its sessions for them. */
+  factoryHidden?: true
 }
 
 /**
- * The merged listing for one viewer and one verb: the factory's rows as they were read, then
- * the rows of each other account that resolves to the viewer.
+ * The accounts this cockpit shows the viewer: the factory's own when it resolves to them, and
+ * each other account that resolves to them and that this host lets the factory read. No tide
+ * is read.
+ */
+export async function shownAccounts(sources: ListingSources): Promise<ShownAccounts> {
+  const resolution = await resolutionFor(sources)
+  if (!resolution) return { factory: sources.factory, others: [] }
+  const others = resolution.candidates.filter((account) => resolution.resolve({ account }).capability !== null && sources.reader.reach(account).reachable)
+  const hidden = resolution.resolve({ account: sources.factory }).capability === null
+  return { factory: sources.factory, others, ...(hidden ? { factoryHidden: true as const } : {}) }
+}
+
+/**
+ * The viewer's own accounts on this host, other than the factory's, that the door reaches: where
+ * the cockpit may start a session for them. The own seat alone gives this, never a relation.
+ */
+export async function ownAccounts(sources: ListingSources): Promise<TideAccount[]> {
+  const resolution = await resolutionFor(sources)
+  if (!resolution) return []
+  return resolution.candidates.filter((account) => resolution.resolve({ account }).capability === "own" && sources.reader.reach(account).reachable)
+}
+
+/**
+ * The merged listing for one viewer and one verb: the factory's rows that resolve to the
+ * viewer, then the rows of each other account that resolves to them.
  *
  * A row read from another account is listed only when it names that account. A row with no
- * `account` comes from a producer older than the field: it is never attributed to anyone, so
- * it stays out of every cockpit but the one of the account it runs in.
+ * `account` comes from a producer older than the field, or from herdr: it is attributed to
+ * nobody, so it stays where it was, in the cockpit of the account it runs in, under the gates
+ * it had, and is never shown in another account's cockpit.
+ *
+ * `resolved` is true when the listing was resolved for a person, and false for a request that
+ * carries none, whose listing is the factory's own as it was.
  */
 export async function mergedListing<Row extends AccountRow>(
   own: readonly Row[],
   verb: AccountReadVerb,
   sources: ListingSources,
   options: { domain?: string } = {},
-): Promise<{ rows: Row[]; accounts: AccountListing[] }> {
+): Promise<{ rows: Row[]; accounts: AccountListing[]; resolved: boolean }> {
   const { factory, reader } = sources
   // A row of the factory's reader that names another account is not the factory's to list.
-  const rows = own.filter((row) => !row.account || sameTideAccount(row.account, factory))
-  const accounts: AccountListing[] = [{ address: tideAccountAddress(factory), account: factory, factory: true, reachable: true, listed: rows.length }]
+  const mine = own.filter((row) => !row.account || sameTideAccount(row.account, factory))
+  const resolution = await resolutionFor(sources)
+  if (!resolution) {
+    return { rows: mine, accounts: [{ address: tideAccountAddress(factory), account: factory, factory: true, reachable: true, listed: mine.length }], resolved: false }
+  }
 
-  for (const { account, capability, resolve } of await resolvedAccounts(sources)) {
-    const entry: AccountListing = { address: tideAccountAddress(account), account, factory: false, capability, reachable: false, listed: 0 }
-    accounts.push(entry)
+  const { resolve, nameOf } = resolution
+  const rows: Row[] = []
+  for (const row of mine) {
+    if (!row.account) {
+      rows.push(row)
+      continue
+    }
+    const reach = reachOf(resolve(row), nameOf)
+    if (reach) rows.push({ ...row, reach })
+  }
+  const onFactory = resolve({ account: factory })
+  const accounts: AccountListing[] = [
+    { address: tideAccountAddress(factory), account: factory, factory: true, ...(onFactory.capability ? { capability: onFactory.capability, ...(nameOf(onFactory.owner_id) ? { owner: nameOf(onFactory.owner_id) } : {}) } : {}), reachable: true, listed: rows.length },
+  ]
+
+  for (const account of resolution.candidates) {
+    const wide = resolve({ account })
+    // An account two persons claim, or whose holder is deactivated, resolves to nothing and is left out.
+    if (wide.owner_id === undefined) continue
+    const entry: AccountListing = { address: tideAccountAddress(account), account, factory: false, ...(wide.capability ? { capability: wide.capability } : {}), ...(nameOf(wide.owner_id) ? { owner: nameOf(wide.owner_id) } : {}), reachable: false, listed: 0 }
     const reach = reader.reach(account)
     if (!reach.reachable) {
-      entry.reason = reach.reason
+      // An account that holds nothing for the viewer is not named to them.
+      if (wide.capability) accounts.push({ ...entry, reason: reach.reason })
       continue
     }
     const read = await reader.read(account, verb, options)
     if (!read.reachable) {
-      entry.reason = read.reason
+      if (wide.capability) accounts.push({ ...entry, reason: read.reason })
       continue
     }
     entry.reachable = true
     for (const row of read.rows as Row[]) {
       if (!row.account || !sameTideAccount(row.account, account)) continue
-      if (resolve(row).capability === null) continue
-      rows.push(row)
+      const held = reachOf(resolve(row), nameOf)
+      if (!held) continue
+      rows.push({ ...row, reach: held })
       entry.listed += 1
     }
+    // A grant on one session lists that session's account. With nothing listed and no wide grant, the account is not named.
+    if (wide.capability || entry.listed > 0) accounts.push(entry)
   }
-  return { rows, accounts }
+  return { rows, accounts, resolved: true }
 }
 
-/** `mia@gaia=148; guillaume@gaia=unreachable until H8`: the listing's accounts, for a response header. */
+/** `mia@gaia=148; guillaume@gaia=2`: the listing's accounts, for a response header. */
 export function accountsHeader(accounts: readonly AccountListing[]): string {
   return accounts.map((a) => `${a.address}=${a.reachable ? a.listed : a.reason ?? "unreachable"}`).join("; ")
 }

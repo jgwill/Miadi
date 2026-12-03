@@ -10,11 +10,14 @@
  */
 
 import { tideAccountAddress, type TideAccount } from "@miadi/tide-contract"
+import type { PaneReach } from "./session-reach-words"
 
 /** The part of a row these functions read. `account` is absent from a producer older than the field. */
 export interface AccountRow {
   account?: TideAccount
   session_name?: string
+  /** What the signed-in person holds on this row, set by the listing (lib/cockpit-accounts.ts). Absent for a request with no person. */
+  reach?: PaneReach
 }
 
 const firstLabel = (host: string) => host.trim().toLowerCase().split(".")[0] ?? ""

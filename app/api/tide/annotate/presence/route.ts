@@ -19,7 +19,7 @@ import { PRESENCE_CLIENTS, PRESENCE_STATES, readPresence, recordPresence, type P
  * never arrive here: only its length. Stored by lib/tide-annotate-presence.ts.
  */
 export async function GET(req: NextRequest) {
-  const access = await annotateAccess(req)
+  const access = await annotateAccess(req, "tide_annotate", "read")
   if (access.response) return access.response
   const pane = req.nextUrl.searchParams.get("pane") ?? ""
   if (!ANNOTATE_TARGET_PATTERN.test(pane)) return NextResponse.json({ error: "pane is required" }, { status: 400 })

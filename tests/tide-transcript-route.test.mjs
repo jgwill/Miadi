@@ -12,6 +12,7 @@ import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harnes
 registerRouteTestHooks({
   stubs: {
     "@/lib/api-access": "tide-transcript-api-access.mjs",
+    "@/lib/session-gate": "session-gate-open.mjs",
     "@miadi/tide": "tide-transcript-tide.mjs",
     "@/lib/tide-drafts-access": "tide-transcript-drafts-access.mjs",
   },

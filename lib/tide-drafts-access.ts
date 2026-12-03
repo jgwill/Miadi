@@ -9,6 +9,7 @@ import type { Identity } from "@/lib/identity"
 import { DRAFTS_AUTHOR_ENV, DRAFTS_READ_PERMISSION, DRAFTS_RUN_PERMISSION, DRAFTS_WRITE_PERMISSION, draftAuthorOf, reachOf, seatedTarget, type DraftReach } from "@/lib/tide-drafts"
 import { may } from "@/lib/identity"
 import { wheel } from "@/lib/wheel"
+import { sessionGate } from "@/lib/session-gate"
 
 /**
  * Who reads /api/tide/drafts and who may withdraw a draft or flag it ready
@@ -39,6 +40,13 @@ export interface DraftPerson {
 export async function draftReach(req: Request): Promise<DraftReach | "none"> {
   const access = await personAccess(req, "POST").catch(() => null)
   if (access) {
+    // The drafts are those of the factory's sessions: what the person holds on them comes first
+    // (lib/session-gate.ts, jgwill/Miadi#1165). Nothing reads nothing. A witness reads the drafts
+    // without their words, whatever else they hold. Full trust reads and decides by the relation alone.
+    const seat = await sessionGate(req, {}, "read")
+    if (!seat.ok) return "none"
+    if (seat.capability === "session_witness") return reachOf({ person: { writes: false, readsDrafts: true, decidesDrafts: false } }) ?? "none"
+    if (seat.granted) return reachOf({ person: { writes: true, readsDrafts: true, decidesDrafts: true } }) ?? "none"
     const [readsDrafts, decidesDrafts, runsDrafts] = await Promise.all([
       may(access.identity, DRAFTS_READ_PERMISSION),
       may(access.identity, DRAFTS_WRITE_PERMISSION),
@@ -76,6 +84,11 @@ export async function withdrawerOf(req: Request): Promise<WithdrawerAnswer> {
  * on a request the write gate admits. Answers the person, or the response to return.
  */
 export async function requireDraftPerson(req: Request, act: string): Promise<{ person: DraftPerson } | { response: Response }> {
+  // A decision on a draft writes to the factory's sessions (lib/session-gate.ts): a witness is
+  // refused, and full trust decides by the relation alone.
+  const seat = await sessionGate(req, {}, "write")
+  if (!seat.ok) return { response: seat.response }
+  if (seat.granted && seat.viewer) return { person: { id: seat.viewer.id, name: seat.viewer.name, via: "person" } }
   const who = await withdrawerOf(req)
   if ("person" in who) {
     if (who.person.via === "tailnet") {
@@ -109,6 +122,9 @@ export async function requireDraftPerson(req: Request, act: string): Promise<{ p
  * or the response to return.
  */
 export async function requireDraftRunner(req: Request): Promise<{ person: DraftPerson } | { response: Response }> {
+  const seat = await sessionGate(req, {}, "write")
+  if (!seat.ok) return { response: seat.response }
+  if (seat.granted && seat.viewer) return { person: { id: seat.viewer.id, name: seat.viewer.name, via: "person" } }
   const access = await personAccess(req, "POST").catch(() => null)
   const headers = { "cache-control": "no-store" }
   if (!access) {
@@ -133,6 +149,9 @@ export async function requireDraftRunner(req: Request): Promise<{ person: DraftP
 
 /** Whether this request's person may run drafts: what the Drafts card shows Run now for. */
 export async function mayRunDrafts(req: Request): Promise<boolean> {
+  const seat = await sessionGate(req, {}, "write")
+  if (!seat.ok) return false
+  if (seat.granted) return true
   const access = await personAccess(req, "POST").catch(() => null)
   return access ? may(access.identity, DRAFTS_RUN_PERMISSION) : false
 }

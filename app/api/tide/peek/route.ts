@@ -1,13 +1,24 @@
 import { peekDenied } from "@/lib/tide-annotate-access"
 import { NextRequest, NextResponse } from "next/server"
 import { peek, HERDR_PANE_ID_PATTERN } from "@miadi/tide"
+import { accountPeek } from "@/lib/account-tide"
+import { sessionGate } from "@/lib/session-gate"
 
 export async function GET(req: NextRequest) {
-  const denied = await peekDenied(req);
-  if (denied) return denied;
   const pane = req.nextUrl.searchParams.get("pane")
   const lines = req.nextUrl.searchParams.get("lines") ?? "30"
   const multiplexer = req.nextUrl.searchParams.get("multiplexer")
+  // What the reader holds on the session comes first (jgwill/Miadi#1165): `account` names its
+  // account when it is not the factory's own. A witness reads the screen by that relation
+  // alone. The own seat, and a request with no person, pass the gate this route had.
+  const account = req.nextUrl.searchParams.get("account")
+  if (account && multiplexer === "herdr") return NextResponse.json({ error: "a herdr pane names no account" }, { status: 400 })
+  const gate = multiplexer === "herdr" ? null : await sessionGate(req, { account, pane }, "read")
+  if (gate && !gate.ok) return gate.response
+  if (!(gate?.ok && gate.granted)) {
+    const denied = await peekDenied(req);
+    if (denied) return denied;
+  }
   const paneLabel = req.nextUrl.searchParams.get("paneLabel")
   // The session belongs to the address on the read path exactly as it does on
   // the write path: without it, `herdr pane read` asks `default` about an id
@@ -79,7 +90,7 @@ export async function GET(req: NextRequest) {
   const linesInt = Math.min(200, Math.max(1, parseInt(lines, 10) || 30))
 
   try {
-    const data = await peek(paneIndex, linesInt)
+    const data = gate?.ok && gate.other ? await accountPeek(gate.account.user, paneIndex, linesInt) : await peek(paneIndex, linesInt)
     return NextResponse.json(data)
   } catch (err) {
     const msg = err instanceof Error ? err.message : "tide operator peek failed"

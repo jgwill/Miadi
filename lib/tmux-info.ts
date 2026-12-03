@@ -25,6 +25,8 @@ import { sameTideAccount } from "@/lib/tide-account-rows"
 export interface CockpitShown {
   factory: TideAccount
   others: TideAccount[]
+  /** True when the viewer is a person who holds nothing on the factory's own account (lib/cockpit-accounts.ts). */
+  factoryHidden?: true
 }
 
 /** What the cockpit shows a signed-in reader nobody resolved accounts for: the factory's own account. */
@@ -43,7 +45,7 @@ export function tmuxInfoOf(parsed: ParsedTmuxUri, options: { signedIn?: boolean;
  */
 export function cockpitShowsTmux(parts: Pick<ParsedTmuxUri, "account" | "host">, shown: CockpitShown = factoryOnly()): boolean {
   const named = accountOf(parts)
-  return [shown.factory, ...shown.others].some((account) => sameTideAccount(account, named))
+  return [...(shown.factoryHidden ? [] : [shown.factory]), ...shown.others].some((account) => sameTideAccount(account, named))
 }
 
 export type TmuxDoorAnswer = { location: string } | { elsewhere: string }

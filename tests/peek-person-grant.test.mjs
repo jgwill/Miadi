@@ -18,6 +18,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { JsonlCredentialStore } from "@medicine-wheel/community-identity"
 import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harness.mjs"
+import { seatHolderIs } from "./helpers/factory-seat.mjs"
 
 registerRouteTestHooks({ stubs: { "@/lib/wheel": "wheel-people.mjs" } })
 
@@ -27,7 +28,9 @@ const READS = "node:human:test:reads"
 const ANNOTATES = "node:human:test:annotates"
 const ADMIN = "node:human:test:admin"
 
-let route, catalog
+let route, catalog, viewer
+/** The pane is one of the factory's account: the person under test holds that account (jgwill/Miadi#1165). */
+const seat = (id) => seatHolderIs(id, viewer)
 let readsToken, annotatesToken, adminToken
 
 function person(id, name, role, extra = {}) {
@@ -53,6 +56,7 @@ before(async () => {
   }
   route = await importRoute("app/api/tide/peek/route.ts")
   catalog = await importRoute("lib/community/permissions.ts")
+  viewer = await importRoute("lib/cockpit-viewer.ts")
 })
 
 const peek = (token) =>
@@ -65,21 +69,37 @@ const peek = (token) =>
     ),
   )
 
-test("a person given tide_peek reads a pane, with no API tier", async () => {
+test("a person given tide_peek reads a pane of their own account, with no API tier", async () => {
+  seat(READS)
   assert.equal((await peek(readsToken)).status, 400)
 })
 
 test("tide_annotate alone does not read a screen, and the refusal names what is missing", async () => {
+  seat(ANNOTATES)
   const res = await peek(annotatesToken)
   assert.equal(res.status, 403)
   assert.match((await res.json()).error, /Annotates does not hold "Read a pane's screen"/)
 })
 
 test("those the write tier admits still pass, and nobody else", async () => {
+  seat(ADMIN)
   assert.equal((await peek(WRITER)).status, 400)
   assert.equal((await peek(adminToken)).status, 400)
   assert.equal((await peek(READER)).status, 401)
   assert.equal((await peek(null)).status, 401)
+})
+
+test("a person with no seat on the account and no relation toward its holder reads nothing, whatever they hold", async () => {
+  // M6 D2: a permission or the admin role reaches nothing across accounts. The answer is the one
+  // for a session that does not exist.
+  seat(ANNOTATES)
+  for (const token of [readsToken, adminToken]) {
+    const res = await peek(token)
+    assert.equal(res.status, 404)
+    assert.deepEqual(await res.json(), { error: "No such session." })
+  }
+  // The writer token names no person: it is the service's own caller, as before.
+  assert.equal((await peek(WRITER)).status, 400)
 })
 
 test("the catalog offers it to an admin, as its own permission", () => {

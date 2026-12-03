@@ -214,8 +214,8 @@ interface Listing {
  * The inventory as this reader's cockpit lists it (jgwill/Miadi#1165): the factory account's
  * rows as collected above, then the rows of each other account on this host that resolves to
  * the reader. The cache above holds the factory's account alone, so one reader's accounts are
- * never served to another. Other accounts are read through `readOtherAccount`
- * (lib/cockpit-accounts.ts), which lists nothing until H8 is answered.
+ * never served to another, and each row of it is resolved for this reader before it is listed.
+ * Other accounts are read through `readOtherAccount` (lib/cockpit-accounts.ts), the door of H8.
  */
 async function listingFor(req: NextRequest, entry: Inventory, domain?: string): Promise<Listing> {
   return mergedListing(entry.rows, "terminals", await requestListingSources(req), { domain })

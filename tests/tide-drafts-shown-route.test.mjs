@@ -17,6 +17,7 @@ import { registerRouteTestHooks, importRoute } from "./helpers/next-route-harnes
 registerRouteTestHooks({
   stubs: {
     "@/lib/api-access": "tide-readers-api-access.mjs",
+    "@/lib/session-gate": "session-gate-open.mjs",
     "@/lib/identity": "tide-readers-identity.mjs",
     "@/lib/api-gate": "tide-prepared-api-gate.mjs",
     "@/lib/wheel": "tide-readers-wheel.mjs",
