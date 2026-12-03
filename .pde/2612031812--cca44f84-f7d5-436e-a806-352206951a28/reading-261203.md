@@ -67,3 +67,11 @@ Held: Q10 which naming option (Jerry and William). Q11 whether a local transcrip
 ## Added 2026-12-03: the name, and mcp-suno
 
 William objected that `jamai-stems` contradicts Suno's stems. The name is withdrawn: no JamAI command is named "stems" alone. Rendering voice by voice is `jamai-render --stems` and `jamai_render_stems`. `mcp-suno` 2026.11.30.3 was installed in an isolated environment and its 48 tools listed, none called. It is AceDataCloud's paid service, not Suno's server. Its stems tools separate, `suno_get_midi` transcribes, `suno_add_stem` composes, none renders. Stems are audio on both sides. The comparison is in miadisabelle/jamai-core `rispecs/stems-and-rendering/suno-stems-compared.md` (commit `7fb939e`). Held: Q12 whether `mcp-suno` is wanted at all.
+
+## Added 2026-12-03: two words, two commands, built
+
+William chose two words, one per act, and "stem" for neither: a **strand** is one voice rendered from the score, a **cutout** is one part separated from a recording. He asked for the code. Built in miadisabelle/jamai-core, commit `670f7f4`, pull request https://github.com/miadisabelle/jamai-core/pull/1: `jamai-strands` and `jamai-cutouts`, each with an `only <name>` sub-command, and the MCP tools `jamai_strands` and `jamai_cutouts`. The branch also holds upstream's `listen-ecoute-ab-261129` (merge `1fcf2bb`).
+
+Measured: self-test 152 passed, 0 failed. Strands summed equal the whole render to -63 dB. The guitar cutout, on a rendered score of flute, guitar and bass, holds 60 % of the true guitar, 2 % of the flute, 9 % of the bass. No real recording tried.
+
+For the Orpheus music pane: the JamAI view can now call `jamai_strands` for a score and `jamai_cutouts` for a take.

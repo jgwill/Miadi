@@ -190,7 +190,7 @@ pre.mermaid{background:#f7f5f0;border-radius:8px;padding:10px;margin:0;min-width
       <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Bass</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:78%"></div></div>
       <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Frame drum</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:64%"></div></div>
       <div class="card stem"><div class="row"><span class="tag est">separated</span><h3 class="grow">Your voice · from take 14:02</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane est" style="--w:70%"></div><p>Estimated by a model from the recording. Not exact.</p></div>
-      <div class="row"><button class="go">Render stems again</button><span class="faint mono">proposed: jamai-strands</span></div>
+      <div class="row"><button class="go">Render stems again</button><span class="faint mono">jamai-strands</span></div>
       <button class="ref" id="tostems" style="align-self:flex-start">how stems are made ↓</button>
     </div>
     <div class="body" id="tool-drum">
@@ -328,7 +328,7 @@ K:Dm
   </table></div>
   <p>A request the agent can act on: “Render the stems of this score, one per voice, and tell me which bank each used.” Or: “Separate this take into voice and accompaniment.”</p></div>
 
-  <div class="wide" id="two-commands" style="border-color:var(--gold)"><h3>Two words, two commands <span class="tag">proposal, not decided</span></h3>
+  <div class="wide" id="two-commands" style="border-color:var(--gold)"><h3>Two words, two commands <span class="tag" style="border-color:var(--live);color:var(--live)">built 3 December</span></h3>
     <p>The word “stem” is used for neither. A <b>strand</b> is one voice rendered from the score. A <b>cutout</b> is one part separated from a recording by a model.</p>
     <div class="scroll"><table class="voc">
     <tr><th>Command</th><th>Takes</th><th>Writes</th><th>Exact?</th></tr>
@@ -336,7 +336,9 @@ K:Dm
     <tr><td><code class="mono">jamai-cutouts &lt;recording&gt;</code></td><td>a take, a song, a Suno creation</td><td>one audio file per part</td><td>estimated</td></tr>
     <tr><td><code class="mono">jamai-cutouts only guitar &lt;recording&gt;</code></td><td>the same</td><td>the guitar, and the rest in a second file</td><td>estimated</td></tr>
     </table></div>
-    <p><code class="mono">jamai-cutouts</code> is today’s separation under the new word. Nothing is built yet. The sections below were written before this proposal and still say “rendered stem” and “separated stem”.</p></div>
+    <p>Both commands are in the pull request, with their tools for the agent, <code class="mono">jamai_strands</code> and <code class="mono">jamai_cutouts</code>. The package’s own checks pass: 152 passed, 0 failed.</p>
+    <p><b>Measured.</b> The strands added together equal the whole render of the same score, to within rounding (a difference of -63 dB). The guitar cutout was tried on a score of flute, guitar and bass, where the true guitar is known: it holds 60 % of the guitar, 2 % of the flute and 9 % of the bass. It was not tried on a real recording.</p>
+    <p>The sections below were written before these words were chosen and still say “rendered stem” and “separated stem”.</p></div>
 
   <div class="wide" id="one-word"><h3>One word, two acts</h3>
     <p>“Stem” names two different things, and so does “generate”. The word names the result, a file of one part, and hides the act that made it. A library or an agent that does not tell them apart does the wrong act and reports success.</p>
