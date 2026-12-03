@@ -33,7 +33,8 @@ async function findAccount(p, address) {
 }
 /** The pane's screen or its dialogue is on the page: a shot taken before shows an empty pane (critic U28). */
 async function screenArrived(p, R, name) {
-  const got = await p.waitForSelector(".tide-peek, .tide-conv", { timeout: 45000 }).then(() => true).catch(() => false)
+  // The screen's own text, not its container: the container is there before anything is read.
+  const got = await p.waitForFunction(() => (document.querySelector(".tide-peek")?.textContent ?? "").trim().length > 0, null, { timeout: 45000 }).then(() => true).catch(() => false)
   await p.waitForTimeout(700)
   ;(R.screens ??= {})[name] = got
 }
@@ -77,12 +78,13 @@ async function openNew(p) {
   await p.waitForTimeout(800)
 }
 /** Guillaume's rows read as witnessed: what a witnessing person is answered. */
-const asWitness = (shape, user = "guillaume") => async (r) => {
+/** Every account of the person witnessed: a relation covers them all. */
+const asWitness = (shape, users = ["guillaume", "jgi"]) => async (r) => {
   const res = await r.fetch()
   const body = await res.json()
   const rows = shape === "context" ? body.terminals : body
-  for (const t of rows ?? []) if (t.account && t.account.user === user && t.reach) t.reach = { ...t.reach, capability: "session_witness", source: "relation" }
-  if (shape === "context") for (const a of body.accounts ?? []) if (a.account?.user === user && a.capability) a.capability = "session_witness"
+  for (const t of rows ?? []) if (t.account && users.includes(t.account.user) && t.reach) t.reach = { ...t.reach, capability: "session_witness", source: "relation" }
+  if (shape === "context") for (const a of body.accounts ?? []) if (users.includes(a.account?.user) && a.capability) a.capability = "session_witness"
   return r.fulfill({ response: res, json: body })
 }
 const PROOF_MIA = "/tide?mux=tmux&session=cockpit-1165-proof-mia-261202&full=1"
@@ -137,7 +139,8 @@ for (const width of [1280, 400]) {
 
     // The pane Start opened, at this width too: the address the 1280 Start arrived at.
     const startedUrl = (result[1280]?.ownStarted ?? before["1280"]?.ownStarted)?.url
-    if (startedUrl && width !== 1280) {
+    // At 1280 too when this run does not press Start, so every shot is of the build that is walked.
+    if (startedUrl && !(width === 1280 && process.env.WALK_START === "1")) {
       await cockpit(p, startedUrl)
       await p.waitForSelector(".tide-inspector__head", { timeout: 60000 }).catch(() => {})
       await screenArrived(p, R, "ownStarted")
@@ -146,8 +149,8 @@ for (const width of [1280, 400]) {
     }
     // A witness on a session of the cockpit's own account (Ava on mia@gaia), rendered: Guillaume's
     // listing with what he holds on Mia's rows rewritten to witness in the browser.
-    await p.route("**/api/tide/context*", asWitness("context", "mia"))
-    await p.route("**/api/tide/terminals*", asWitness("terminals", "mia"))
+    await p.route("**/api/tide/context*", asWitness("context", ["mia"]))
+    await p.route("**/api/tide/terminals*", asWitness("terminals", ["mia"]))
     await cockpit(p, PROOF_MIA)
     await p.waitForSelector(".tide-reach", { timeout: 60000 }).catch(() => {})
     await screenArrived(p, R, "witnessOnFactory")
