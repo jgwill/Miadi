@@ -3,13 +3,15 @@
  *
  *   /.well-known/oauth-*        OAuth discovery (MCP authorization spec)
  *   /authorize /token /register /revoke, /authorize/confirm   sign-in
- *   /mcp                        the MCP endpoint (streamable HTTP, stateless)
+ *   /mcp                        the MCP endpoint (streamable HTTP, stateless; a client with no
+ *                               client id is given a session id, kept only to name its tool list)
  *   /health                     liveness, no data
  *
  * Every MCP request carries the signed-in person, and each tool call runs
  * as that person (see tools.ts).
  */
 import type { RuntimeDeps } from "./runtime-steer.js";
+import { randomUUID } from "node:crypto";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -25,6 +27,7 @@ import { DecisionTokens } from "./decisions.js";
 import { JsonFile, Ledger, ensureStateDir, statePaths } from "./store.js";
 import type { ConnectorRecord } from "./records.js";
 import { registerTools, type ToolContext } from "./tools.js";
+import { ClientLists, clientKeyOf, emptyClientTools, needsSession, type ClientToolsState } from "./client-tools.js";
 import { MiadiClient } from "./miadi.js";
 import { ReviewClient } from "./reviews.js";
 import type { ConnectorConfig } from "./config.js";
@@ -79,6 +82,8 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
   const paths = statePaths(config.stateDir);
   const oauthState = new JsonFile<OAuthState>(paths.oauth, emptyOAuthState);
   const ledger = new Ledger<ConnectorRecord>(paths.ledger);
+  // The tool list each client last fetched, so get_capabilities can say when it is older than this version (jgwill/Miadi#1180).
+  const clientLists = new ClientLists(new JsonFile<ClientToolsState>(paths.clientTools, emptyClientTools));
   // The issuer string exactly as the metadata states it (URL.href, so with its trailing slash).
   const issuer = new URL(config.publicUrl).href;
   const provider = new MiadiOAuthProvider(oauthState, deps.identify, issuer);
@@ -198,6 +203,18 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
     const rpc = (req.body ?? {}) as { method?: unknown; params?: { uri?: unknown; name?: unknown } };
     if (rpc.method === "resources/read") logDecision(approvalDeps, { phase: "card_template_read", uri: String(rpc.params?.uri ?? "").slice(0, 120) });
     if (rpc.method === "tools/call" && rpc.params?.name === "show_decisions") logDecision(approvalDeps, { phase: "show_decisions" });
+    // Whose tool list this request concerns: its OAuth client, else the session id given at initialize. A client
+    // with no client id (a person token used directly) is given one there and sends it back on what follows; the
+    // endpoint keeps no session for it.
+    const methods = (Array.isArray(req.body) ? req.body : [req.body]).map((m: { method?: unknown } | null) => String(m?.method ?? ""));
+    const clientId = (req as express.Request & { auth?: { clientId?: string } }).auth?.clientId;
+    const sent = req.headers["mcp-session-id"];
+    let sessionId = typeof sent === "string" ? sent : undefined;
+    if (needsSession(clientId) && methods.includes("initialize")) {
+      sessionId = randomUUID();
+      res.setHeader("Mcp-Session-Id", sessionId);
+    }
+    const listKey = clientKeyOf(clientId, sessionId);
     const ctx: ToolContext = {
       config,
       miadi,
@@ -217,9 +234,12 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
       ...(deps.steeringRuntime ? { steeringRuntime: deps.steeringRuntime } : {}),
       ...(deps.wakeRunner ? { wakeRunner: deps.wakeRunner } : {}),
       ...(deps.clones ? { clones: deps.clones } : {}),
+      clientTools: { lists: clientLists, key: listKey },
     };
     const server = new McpServer({ name: "miadi", version: VERSION }, { instructions: INSTRUCTIONS });
-    registerTools(server, ctx);
+    const { tools: offered } = registerTools(server, ctx);
+    if (methods.includes("tools/list")) clientLists.listed(listKey, VERSION, offered);
+    else if (methods.includes("tools/call")) clientLists.called(listKey, VERSION);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       transport.close().catch(() => {});
@@ -249,9 +269,9 @@ export function createConnectorApp(config: ConnectorConfig, deps: ConnectorDeps)
 
 export const INSTRUCTIONS = `Miadi is a relational software factory: agent sessions, Miadi reviews of screenwalks, Chronicle episodes, talking circles and the five accountable circles (Story, Stewardship, Engineering, Evaluation, Continuity) across three domains (Creative, Ceremonial, Engineering).
 
-Start with get_capabilities: it says who you are signed in as, which tools are live, and which return not_implemented.
+Start with get_capabilities: it says who you are signed in as, which tools are live, and which return not_implemented. When its answer carries client_tools, the tool list your client holds is older than this server or not recorded: a tool named there is offered by the server and cannot be called from your client until a person makes it fetch the list again. Tell the person the sentence it gives, and use what until_refresh names meanwhile.
 
-Every tool is offered on every connection. A client that loads tools on demand shows only those its last tool search matched: a tool you do not see is not missing. Search for it by its exact name, get_capabilities first, before telling the person a tool is absent. The main reads are get_capabilities, get_context, search, fetch, list_records, list_sessions, search_sessions, get_session, review_lookup, read_episode_file and show_decisions.
+Every tool is offered on every connection. A client that loads tools on demand shows only those its last tool search matched: a tool you do not see is not missing. Search for it by its exact name, get_capabilities first, before telling the person a tool is absent. The main reads are get_capabilities, get_context, search, fetch, list_records, list_sessions, search_sessions, get_session, review_lookup, get_screenwalk, list_screenwalks, read_episode_file and show_decisions.
 
 Rules every tool keeps:
 - Every record names the person who made it, with a claim category: observed, hypothesis, desired_future, fiction or verified_implementation. Keep fiction and desired futures apart from what was observed.
@@ -260,5 +280,6 @@ Rules every tool keeps:
 - A mission is revised, never re-requested: to change a run or work proposal that still awaits a decision, call revise_pending_request with its id and the version you read (expected_version). It keeps one id, one approval page and one card; get_request_history shows every version. A new request_authorized_run or propose_work is for a new mission only. Requests made earlier as separate versions are joined with supersede_pending_requests, naming their exact ids, only when the person names or confirms them.
 - A research report (a Deep Research report) is delivered with save_research exactly as written, never summarised or shortened, with its sources; a long report goes in parts. Check the bytes and first and last lines the answer returns against what you sent.
 - A review's transcript is acquired by ensure_review_transcript, for a review made anywhere. It needs no decision and no pasted text, takes the video's own captions, or transcribes its audio on the Miadi host when the video has none, never overwrites and calls no model service. review_lookup and review_versions carry the transcript's state (unknown, absent, acquiring, stored, held or failed). review_transcript_status follows a job, and every answer carries plain links that work when no card is shown.
+- A registered screenwalk is read with get_screenwalk, by its registry id, miadi-screenwalk:<id> or its page URL, and the registrations are listed with list_screenwalks. What it returns is the Screenwalk Registry's own record, read as the signed-in person: the canonical video, the names and where they stand, and the inventory already prepared (question sets, segments, purpose lists, relations). That inventory is not a review and not a transcript, and nothing copies it into a review. request_screenwalk_review is the one step from a registration to its review: it relates the registration to the review that already exists for its video, or prepares one create request that a person approves. Never ask the person to copy a YouTube URL that a registration already holds.
 - An unknown id is answered as not found, never invented. A missing backing service is answered as unavailable.
-- Use the miadi-review:<uuid>, miadi-chronicle://<n>, owner/repo#n and session:<uuid> reference forms.`;
+- Use the miadi-review:<uuid>, miadi-chronicle://<n>, miadi-screenwalk:<id>, owner/repo#n and session:<uuid> reference forms.`;

@@ -122,9 +122,10 @@ its `change` says. A new prototype gets its row with
 ## Service and Port 3335
 
 Port `3335` is the single public surface and where Guillaume looks. Dev and
-prod contend for it, one occupant at a time. Next builds from the filesystem,
-not git, so untracked work under `app/` and `packages/` ships in a prod build:
-run `git status --short` and state what is shipping before any rebuild.
+prod contend for it, one occupant at a time. Since 2026-12-02 a prod build runs
+in a clean checkout of HEAD (`/a/ws/jgwill/Miadi/3335-build`), so only committed
+work ships; the refresh lists the uncommitted paths it leaves out, and
+`--in-place` ships them (jgwill/Miadi#1178).
 
 The daily dependency refresh, pnpm cooldown rules, and service lifecycle live
 in the `miadi-service-ops` skill (`skills/miadi-service-ops/`). The scripts are

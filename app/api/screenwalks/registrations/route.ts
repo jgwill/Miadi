@@ -226,6 +226,13 @@ function entryDoor(request: Request) {
       amend: { method: "PATCH", url: `${base}/<id>`, body: `{ expected_revision, note, …the parts to replace, each whole: ${entryDescription().amend_parts.join(", ")} }`, answers: "200 { amended, revision, brief_url, landing, registration }", who: "the person who registered the walk, or a holder of screenwalk_steward" },
       remove: { method: "DELETE", url: `${base}/<id>?expected_revision=<n>&confirm=miadi-screenwalk:<id>`, body: "none", answers: "200 { removed, reference, landing }; a test record only" },
       verify: { method: "GET", url: `${base}/<id>?format=brief`, answers: "the brief a model reads (text/markdown)" },
+      transcript: {
+        method: "POST",
+        url: `${base}/<id>`,
+        body: '{ action: "transcript", expected_revision, text, source, agent?: { name, session?, seat? } }: the video\'s transcript, kept in the walk\'s folder. source says where the words come from (the method, what it covers, its sha256). A later one becomes the current text; the earlier file stays.',
+        answers: "200 { registration, summary, landing }",
+        who: "by token, a holder of screenwalk_steward (a script storing a transcript a machine made, named in agent); from the page, a steward or a reviewer signed in",
+      },
     },
     token: "Authorization: Bearer <token>, or the x-miadi-token header. Creating takes a person holding screenwalk_steward (Steward screenwalk registrations), held by admins and given on /admin; the factory's writer token holds it too. Amending takes the person who registered the walk, or screenwalk_steward. A token is made at /me.",
     refusals: {
