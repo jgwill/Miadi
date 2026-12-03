@@ -7,6 +7,20 @@
 #   bind <user> <person-id>     write ~/.miadi/person.env: the person this account acts for and its
 #                               token (read from stdin), sourced by the account's shells and tide daemon
 #   tide <user>                 keep an existing user's manager running and start its tide daemon
+#   tide-read <user> <verb> …   read that account's tide, as that account (jgwill/Miadi#1165, H8 = T1):
+#                                 context | terminals [<domain>] | peek <%pane> [<lines>] |
+#                                 transcript <%pane> [<limit>] | drafts | pane-session <%pane>
+#   tide-act <user> <verb> …    act on that account's sessions, as that account:
+#                                 type <%pane>          the text on stdin, at most 8000 bytes, one line, no Enter
+#                                 key <%pane> <key>     one of Up, Down, Enter, pressed once
+#                                 session-new <name>    a new detached tmux session in the account's home
+#
+# tide-read and tide-act are the one door from the factory's account to another account's tide. Each
+# takes a fixed form: this tool builds the command, and nothing a caller passes is run as written. Each
+# call is one line in the journal (tag miadi-local-account) and in /var/log/miadi-local-account.log,
+# naming who called, the account, the verb and its target, never the text typed. The factory decides
+# who may reach which account (lib/session-capability.ts). This tool does not: it refuses nobody the
+# sudoers line admits, so that line names these two verbs only (scripts/ops/miadi-tide-accounts.sudoers).
 #
 # The account's own identity is MIADI_ACCOUNT_PERSON / MIADI_ACCOUNT_TOKEN. MIADI_PERSON_TOKEN keeps its
 # meaning (the person an agent acts for, skills/chronicle-episode) and is never written here.
@@ -73,8 +87,114 @@ start_tide() {
   fi
 }
 
+# ── The door to another account's tide (jgwill/Miadi#1165) ───────────────────────────────────────
+AUDIT_LOG=/var/log/miadi-local-account.log
+audit() {
+  local line="by=${SUDO_USER:-root} $*"
+  logger -t miadi-local-account -- "$line" 2>/dev/null || true
+  [ -e "$AUDIT_LOG" ] || install -m 640 -o root -g adm /dev/null "$AUDIT_LOG" 2>/dev/null || true
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$line" >> "$AUDIT_LOG" 2>/dev/null || true
+}
+valid_pane() { [[ "$1" =~ ^%[0-9]{1,7}$ ]] || die "not a tmux pane id (%12): $1"; }
+valid_count() { [[ "$1" =~ ^[0-9]{1,4}$ ]] || die "not a count: $1"; }
+valid_name() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$ ]] || die "not a name (letters, digits, _ and -): $1"; }
+no_more() { [ "$1" -eq 0 ] || die "too many arguments"; }
+
+# The account's own environment, and nothing of the caller's: no TMUX, no token, no PATH of another user.
+account_env() {
+  local user=$1 home; home=$(home_of "$user")
+  ACCOUNT_ENV=(HOME="$home" USER="$user" LOGNAME="$user" SHELL=/bin/bash LANG=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin
+    XDG_RUNTIME_DIR="/run/user/$(uid_of "$user")" MIADI_HOME="$home/.miadi/navigator")
+  HOME_OF_ACCOUNT=$home
+  cd "$home"
+}
+# Run one command as the account, in place of this process.
+as_account() {
+  local user=$1; shift
+  account_env "$user"
+  exec runuser -u "$user" -- env -i "${ACCOUNT_ENV[@]}" "$@"
+}
+TIDE=/usr/bin/tide
+TMUX_BIN=/usr/bin/tmux
+
 cmd=${1:-}; shift || true
 case "$cmd" in
+  tide-read)
+    user=${1:-}; verb=${2:-}; shift 2 2>/dev/null || die "usage: miadi-local-account tide-read <user> <verb> …"
+    valid_user "$user"; person_user "$user"
+    case "$verb" in
+      context)
+        no_more $#; audit "tide-read account=$user verb=context"
+        as_account "$user" "$TIDE" context --format json ;;
+      terminals)
+        domain=${1:-}; [ -z "$domain" ] || valid_name "$domain"; no_more $(( $# > 1 ? $# - 1 : 0 ))
+        audit "tide-read account=$user verb=terminals${domain:+ domain=$domain}"
+        if [ -n "$domain" ]; then as_account "$user" "$TIDE" operator terminals --domain "$domain" --format json
+        else as_account "$user" "$TIDE" operator terminals --format json; fi ;;
+      peek)
+        pane=${1:-}; lines=${2:-30}; valid_pane "$pane"; valid_count "$lines"; no_more $(( $# > 2 ? $# - 2 : 0 ))
+        audit "tide-read account=$user verb=peek pane=$pane lines=$lines"
+        as_account "$user" "$TIDE" operator peek "$pane" --lines "$lines" --format json ;;
+      transcript)
+        pane=${1:-}; limit=${2:-0}; valid_pane "$pane"; valid_count "$limit"; no_more $(( $# > 2 ? $# - 2 : 0 ))
+        audit "tide-read account=$user verb=transcript pane=$pane limit=$limit"
+        as_account "$user" "$TIDE" operator transcript "$pane" --limit "$limit" --format json ;;
+      drafts)
+        no_more $#; audit "tide-read account=$user verb=drafts"
+        as_account "$user" "$TIDE" drafts list --json ;;
+      pane-session)
+        pane=${1:-}; valid_pane "$pane"; no_more $(( $# > 1 ? $# - 1 : 0 ))
+        audit "tide-read account=$user verb=pane-session pane=$pane"
+        as_account "$user" "$TMUX_BIN" display-message -p -t "$pane" '#{session_name}' ;;
+      *) die "tide-read verbs: context | terminals [<domain>] | peek <%pane> [<lines>] | transcript <%pane> [<limit>] | drafts | pane-session <%pane>" ;;
+    esac
+    ;;
+  tide-act)
+    user=${1:-}; verb=${2:-}; shift 2 2>/dev/null || die "usage: miadi-local-account tide-act <user> <verb> …"
+    valid_user "$user"; person_user "$user"
+    case "$verb" in
+      type)
+        pane=${1:-}; valid_pane "$pane"; no_more $(( $# > 1 ? $# - 1 : 0 ))
+        # A command substitution drops the line breaks that end its output: the x keeps them.
+        text=$(cat; printf x); text=${text%x}
+        [ -n "$text" ] || die "stdin carries the text to type"
+        bytes=$(printf '%s' "$text" | wc -c)
+        [ "$bytes" -le 8000 ] || die "the text is $bytes bytes: type it in parts of at most 8000"
+        # The text is typed at a live prompt: a line break or another control character would act there,
+        # and typing never acts. The factory's steer route sends one line (normalizeSteerMessage). Counted
+        # in bytes, because a line-based match never sees the line break itself.
+        clean=$(printf '%s' "$text" | LC_ALL=C tr -d '\000-\037\177' | wc -c)
+        [ "$clean" -eq "$bytes" ] || die "the text carries a line break or another control character"
+        audit "tide-act account=$user verb=type pane=$pane bytes=$bytes"
+        as_account "$user" "$TMUX_BIN" send-keys -t "$pane" -l -- "$text" ;;
+      key)
+        pane=${1:-}; key=${2:-}; valid_pane "$pane"; no_more $(( $# > 2 ? $# - 2 : 0 ))
+        case "$key" in Up|Down|Enter) ;; *) die "key is one of Up, Down, Enter" ;; esac
+        audit "tide-act account=$user verb=key pane=$pane key=$key"
+        as_account "$user" "$TMUX_BIN" send-keys -t "$pane" "$key" ;;
+      session-new)
+        name=${1:-}; valid_name "$name"; no_more $(( $# > 1 ? $# - 1 : 0 ))
+        account_env "$user"
+        run=(runuser -u "$user" -- env -i "${ACCOUNT_ENV[@]}")
+        if "${run[@]}" "$TMUX_BIN" has-session -t "=$name" 2>/dev/null; then die "$user already holds a session named $name"; fi
+        audit "tide-act account=$user verb=session-new session=$name"
+        if "${run[@]}" "$TMUX_BIN" list-sessions >/dev/null 2>&1; then
+          "${run[@]}" "$TMUX_BIN" new-session -d -s "$name" -c "$HOME_OF_ACCOUNT"
+        else
+          # No tmux server runs in the account. Started from here it would live in the caller's
+          # service and end with it, so the account's own manager starts it and keeps it.
+          uid=$(uid_of "$user")
+          loginctl enable-linger "$user"
+          systemctl start "user@$uid.service"
+          systemd-run --user -M "$user@" --quiet --collect --service-type=forking \
+            --unit="miadi-tmux-server-$(date +%s)" --working-directory="$HOME_OF_ACCOUNT" \
+            "$TMUX_BIN" new-session -d -s "$name" -c "$HOME_OF_ACCOUNT" \
+            || die "the tmux server did not start for $user"
+        fi
+        printf '{"session": "%s", "account": {"host": "%s", "user": "%s"}}\n' "$name" "$(hostname -s | tr 'A-Z' 'a-z')" "$user" ;;
+      *) die "tide-act verbs: type <%pane> (text on stdin) | key <%pane> <Up|Down|Enter> | session-new <name>" ;;
+    esac
+    ;;
   create)
     user=${1:-}; valid_user "$user"
     getent passwd "$user" >/dev/null && die "$user already exists"
@@ -118,5 +238,5 @@ case "$cmd" in
     fi
     echo "$user acts for $person"
     ;;
-  *) die "usage: miadi-local-account create <user> | bind <user> <person-id> | tide <user>" ;;
+  *) die "usage: miadi-local-account create <user> | bind <user> <person-id> | tide <user> | tide-read <user> <verb> … | tide-act <user> <verb> …" ;;
 esac

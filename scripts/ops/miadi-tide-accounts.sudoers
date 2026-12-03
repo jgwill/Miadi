@@ -1,0 +1,6 @@
+# /etc/sudoers.d/miadi-tide-accounts (root:root 0440). Check with `visudo -cf` before it is installed.
+#
+# H8 = T1, decided by Guillaume on 2026-12-02 at 18:20 EST (Episode 585, held.md; jgwill/Miadi#1165):
+# the factory's account reaches another account's tide through these two verbs of the root-owned
+# tool, and through nothing else. The tool builds each command and logs each call.
+mia ALL=(root) NOPASSWD: /usr/local/sbin/miadi-local-account tide-read *, /usr/local/sbin/miadi-local-account tide-act *
