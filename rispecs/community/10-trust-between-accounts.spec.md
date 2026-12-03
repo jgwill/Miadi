@@ -183,9 +183,9 @@ An act is allowed when the answered capability contains it (part 2). The check r
 
 ## Findings
 
-**F1. Today's cockpit is not yet under this design.** The :3335 cockpit runs as `mia` and gives its readers Mia's panes under #1106's permissions and `admin`. Ava, `admin` for now, can steer Mia's panes there, which "Ava witnesses Mia" does not allow. The configuration holds in full once the cockpit resolves Mia's panes through part 4 for every viewer other than Mia, or once Ava leaves `admin` (#1106). Which comes first belongs to the M5b build brief (jgwill/Miadi#1165).
+**F1. The cockpit is under this design (2026-12-03).** Until 2026-12-02 the :3335 cockpit gave its readers Mia's panes under #1106's permissions and `admin`, so Ava, `admin` for now, could steer them. Since jgwill/Miadi#1165 the cockpit resolves the factory's own sessions through part 4 for every signed-in reader (`lib/cockpit-accounts.ts`): Mia's sessions are Mia's own seat, Guillaume's by full trust and Ava's as a witness. A witness's typing and keys are refused (`lib/session-gate.ts`, "witness: observe only"). Guillaume checked it on 2026-12-03, signed in as Ava: "I was capable of viewing Mia's terminal, but I was not capable of steering them, which is a success."
 
-**F2. A session with no account resolves to nobody.** Every daemon runs ironsilk 0.9.93 or earlier tonight, so no session carries `account` yet. Cross-account presence starts only after the ironsilk release that carries M5a, which is held out of the window.
+**F2. Every session now carries its account (2026-12-03).** ironsilk 0.9.94 (fc971c3d, #1162) stamps each terminal with its account. On gaia the tide daemon runs 0.9.95 (`miadi-tide` 0.1.48), and all 117 terminal rows read on 2026-12-03 name `{ host: "gaia", user: "mia" }`. A row from another account that names no account, or another one, is dropped by the cockpit. A host's setup is in `docs/profile.md`, "One cockpit, several accounts on a host".
 
 ## Part 5. The configuration surface (outline only)
 

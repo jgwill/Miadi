@@ -78,12 +78,75 @@ is the one host action the app calls (`sudo -n`):
 | `create <user>` | `useradd`, lingering user manager, tide daemon started |
 | `bind <user> <person-id>` | token on stdin; writes `~/.miadi/person.env` (`MIADI_ACCOUNT_PERSON`, `MIADI_ACCOUNT_TOKEN`), sourced by the account's `~/.bashrc` and its `tide-runtime.service` |
 | `tide <user>` | lingering user manager, tide daemon started with the stale-pid guard |
+| `tide-read <user> <verb> …` | reads that account's tide as that account: `context`, `terminals [<domain>]`, `peek`, `transcript`, `drafts`, `pane-session` (jgwill/Miadi#1165) |
+| `tide-act <user> <verb> …` | acts on that account's sessions as that account: `type` (one line from stdin, at most 8000 bytes, no Enter), `key` (Up, Down or Enter, once), `session-new <name>` |
+
+`tide-read` and `tide-act` are the one door from the factory's account to another account's
+tide (`lib/account-door.ts`). The tool builds each command itself and writes one line per call
+to the journal (tag `miadi-local-account`) and to `/var/log/miadi-local-account.log`, never the
+text typed. It refuses nobody the sudoers line admits. The factory decides who may reach which
+account (`lib/session-capability.ts`).
 
 `MIADI_PERSON_TOKEN` keeps its meaning, the person an agent acts for, and is never written
 by the helper. A person at a terminal is `MIADI_PERSON_TOKEN`, else `MIADI_ACCOUNT_TOKEN`:
 `tan` and `miadi-chronicle` apply that one rule, and `miadi-config check` says who it names
 (jgwill/Miadi#937). The session binding line records `account_person` from
 `MIADI_ACCOUNT_PERSON` (miadi-session-observability 0.1.26).
+
+### One cockpit, several accounts on a host (jgwill/Miadi#1165)
+
+The cockpit (`/tide`) runs in the factory's account and lists, beside its own sessions, the
+sessions of the other accounts on the same host that the signed-in person may see. Each row says
+whose session it is and what the reader holds on it (`lib/cockpit-accounts.ts`):
+
+| the reader holds | the reader may |
+|---|---|
+| the own seat (the reader's own account) | every act |
+| full trust (`session_full`) | every act, steering included |
+| witness (`session_witness`) | see and read, never type or press a key |
+
+A session that resolves to nothing for the reader is not listed. On gaia, a person signed in
+as Ava sees Mia's sessions as a witness: Guillaume checked it on 2026-12-03, in Ava's account,
+and could view Mia's terminal but not steer it.
+
+What a host needs, in order. Measured on gaia on 2026-12-03.
+
+1. **The app** runs a build that carries jgwill/Miadi#1165 (`main` from 2026-12-03). A fork
+   receives it when it receives upstream `main`.
+2. **The wheel** the app reaches serves `@medicine-wheel/*` 0.27.22 or later, which holds the
+   `reaches-sessions-of` edge. The app's own `@medicine-wheel/community-identity` is `^0.27.22`.
+   The ilex wheel runs 0.27.22.
+3. **The door**, installed from this checkout:
+   ```bash
+   sudo install -o root -g root -m 0755 scripts/ops/miadi-local-account /usr/local/sbin/miadi-local-account
+   sudo visudo -cf scripts/ops/miadi-tide-accounts.sudoers
+   sudo install -o root -g root -m 0440 scripts/ops/miadi-tide-accounts.sudoers /etc/sudoers.d/miadi-tide-accounts
+   ```
+   The sudoers line names `mia`, the account the service runs in. On a host where the service
+   runs in another account, change that name before `visudo -cf`.
+4. **Each other account** is a Unix user (uid 1000 or more) with its own tide daemon, started
+   with `sudo miadi-local-account tide <user>`. The daemon must run ironsilk 0.9.94 or later, the
+   release that stamps each terminal with its account (`miadi-tide` 0.1.48 carries 0.9.95). A
+   row that names no account, or another one, is dropped.
+5. **The person holds the account** on the wheel: `local_accounts: [{ "host": "<host>", "user":
+   "<user>" }]`, where `<host>` is the short host name in lower case (`hostname` up to the
+   first dot). An approved proposal writes it. Otherwise `PATCH /api/identity/people/<id>`
+   (`manage_people`). `/admin` shows it under "Local accounts".
+6. **The relation** is stated on `/me`, in the card "Sessions and trust", by the person
+   whose sessions are reached or by the one who answers for them (`holds-responsibility-for`).
+   An admin is not that person. It is written by `POST /api/identity/session-reach`, as the
+   wheel edge `reaches-sessions-of`, with the capability `session_witness` or `session_full`.
+
+To check a host, as the account the service runs in:
+
+```bash
+sudo -n /usr/local/sbin/miadi-local-account tide-read <user> context >/dev/null; echo exit=$?   # 0
+tail -1 /var/log/miadi-local-account.log                                                     # the call, named
+```
+
+Then sign in as the reader and open `/tide`. Each row names its owner and what the reader holds
+("Guillaume's · you witness", "Mia's · full trust", "yours"). A witness who types or presses a key
+is refused with 403 by `lib/session-gate.ts`.
 
 ## Adding a field
 
