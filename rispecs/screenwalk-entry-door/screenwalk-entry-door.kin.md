@@ -24,3 +24,8 @@ This spec describes the screenwalk registry's entry door after the session of 20
 | The reach of a person's agent into that person's registrations | holds a decision | Guillaume | Not built: an agent's token does not amend what its person registered unless the agent holds `screenwalk_steward` |
 | A SharedSpark relation kind | holds a decision | Guillaume | The gathering uses `correlates` and the label's heading until he names one |
 | jgwill/Miadi#1102 | walks beside | jgwill/Miadi | The issue this build answers |
+| jgwill/Miadi#1182, the walk's transcript and the review of a walk | walks beside | jgwill/Miadi | The issue `08` answers; its decisions D1 to D7 and its question Q1 keep their codes here |
+| jgwill/Miadi#1180, the connector reads the registry | came from | jgwill/Miadi, `@miadi/connector` | It wrote the relation between a walk and its review on both sides; `08` reads that relation and writes none |
+| The Miadi Review Service | we rely on | A v0 project; its code arrives in `packages/review-service/app` as a zip | It is the only holder of a review's transcript text. We read it and never deploy it; a change it needs is written as a v0 prompt (`packages/review-service/AGENTS.md`) |
+| jgwill/Miadi#995, the transcript job | we rely on | `@miadi/connector`, `transcript-job.ts`, `captions.ts`, `local-transcription.ts` | Its receipt is the digest the page compares with; the script of `08` acquires words by its two methods and stores them elsewhere |
+| The next major version of the walk's record | holds a decision | Guillaume | Not built: one record per walk in the factory, two kinds of review, the service read, visibility per walk (`08`, "Intention for the next major version") |

@@ -12,6 +12,7 @@ Desired outcome, in a sentence: a registering agent or person carries a walk's r
 | `03-amend-by-entry.spec.md` | 3 S | Correcting a registered walk through the same pasted entry |
 | `04-youtube-title-check.spec.md` | 3 S | The title is the YouTube title (100 at most); the creative title has its own field |
 | `05-episode-gathering.spec.md` | 3 S | An episode gathers what its walks relate to it, at read time |
+| `08-walk-transcript-and-review.spec.md` | 3 S | A walk's transcript, from its related review or from the factory's own acquisition; the registration as the review of a walk; the intention for the next major version |
 | `screenwalk-entry-door.kin.md` | 2 I | Relatives, and what each relationship asks of us |
 | `06-export.md` | 4 E | Where it landed and how the factory proves it |
 | `07-source-ledger.md` | — | The sources every phase drew on, with confidence |
@@ -20,6 +21,8 @@ Desired outcome, in a sentence: a registering agent or person carries a walk's r
 ## Status
 
 Built 2026-11-26 in one session (Opus, Code Mode) approved by Guillaume the same day, on branch `feat/1102-screenwalk-entry-door-amend`, walked on the preview before it reached main. Issue: jgwill/Miadi#1102. The door itself came from jgwill/Miadi#1084 under jgwill/Miadi#1016.
+
+The transcript and the place of the review were added on 2026-12-02 (Fable 5.2, Code Mode) on branch `feat/screenwalk-review`, from the factory mail seat's brief and two steers at Guillaume's request. Issue: jgwill/Miadi#1182, continuing jgwill/Miadi#1180.
 
 ## Where R/I lives
 
