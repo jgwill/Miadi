@@ -132,6 +132,11 @@ What a host needs, in order. Measured on gaia on 2026-12-03.
    "<user>" }]`, where `<host>` is the short host name in lower case (`hostname` up to the
    first dot). An approved proposal writes it. Otherwise `PATCH /api/identity/people/<id>`
    (`manage_people`). `/admin` shows it under "Local accounts".
+   The factory's own account needs its holder too. Once its daemon stamps rows, a row of an
+   account nobody holds resolves to nothing and is not listed for a signed-in reader. A row with
+   no account, from a daemon older than ironsilk 0.9.94, is still listed as before. So on a host
+   whose service account no person holds (on 2026-12-03 Mia held `gaia/mia` only), record the
+   holder before the daemon is upgraded, or the cockpit empties for every signed-in reader.
 6. **The relation** is stated on `/me`, in the card "Sessions and trust", by the person
    whose sessions are reached or by the one who answers for them (`holds-responsibility-for`).
    An admin is not that person. It is written by `POST /api/identity/session-reach`, as the
