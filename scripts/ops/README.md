@@ -158,14 +158,20 @@ failed, appends one line to `~/.local/state/miadi-delivery/builds.jsonl`:
 jq -r '[.start, .kind, .compile_minutes, .exit, .project_dir] | @tsv' ~/.local/state/miadi-delivery/builds.jsonl
 ```
 
-## Build directory (opt-in)
+## Build directory (the default since 2026-12-02)
 
 ```bash
-./miadi-refresh.sh --build-dir /a/ws/jgwill/Miadi/<build worktree>
+./miadi-refresh.sh                       # builds HEAD in /a/ws/jgwill/Miadi/3335-build
+./miadi-refresh.sh --build-dir <path>    # builds in another checkout, used as it is
+./miadi-refresh.sh --in-place            # builds in the project dir, uncommitted files included
 ```
 
-Without the option nothing changes: the build runs in the project dir. With it,
-the refresh:
+On 2026-12-02 the same commit compiled in 66 min in the shared checkout and in
+3 min in a clean worktree (jgwill/Miadi#1178). So a refresh that builds now
+builds a clean checkout of the project dir's HEAD, `$MIADI_REFRESH_BUILD_DIR`
+(default `/a/ws/jgwill/Miadi/3335-build`). The refresh creates it, moves it to
+HEAD and discards what the previous refresh changed there, links `.env` and
+`.env.local`, and copies each package's `dist` from the project dir. Then it:
 
 1. runs the dependency update and install in both trees, because the server runs
    on the project dir's `node_modules` and the build reads the build dir's;
@@ -182,12 +188,9 @@ the refresh:
 Every refusal comes before the stop, so it costs no downtime. The cache stays in
 the build dir, where the next build finds it.
 
-The build dir is a checkout of this repository with its own `pnpm install`, its
-packages' `dist` and its `.env` files, as in the lane recipe above.
-
-**It changes what ships.** A build in the project dir ships every file there,
-tracked or not. A build dir ships its own files and nothing else. Whether this
-becomes the default is held on jgwill/Miadi#1178.
+**What ships is the committed HEAD.** The refresh lists the uncommitted paths
+under `app/`, `components/`, `lib/` and `packages/` of the project dir that it
+leaves out. `--in-place` ships them, as every build did before 2026-12-02.
 
 Checked 2026-12-02: an artifact built in one worktree and moved into another by
 this option was served by `next start` from the second (`/api/health` 200, five

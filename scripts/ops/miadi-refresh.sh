@@ -33,7 +33,8 @@
 #   --user <name>    service owner (default: mia)
 #   --project-dir <path>
 #   --build-dir <path>  build in this checkout and move the artifact into
-#                    --project-dir's .next (opt-in, see "Build directory")
+#                    --project-dir's .next (see "Build directory")
+#   --in-place       build in --project-dir itself, uncommitted files included
 #
 # One build at a time
 # -------------------
@@ -42,18 +43,24 @@
 # when it ends. Every build, passed or failed, appends its duration to
 # ~/.local/state/miadi-delivery/builds.jsonl (miadi-build-record.mjs).
 #
-# Build directory (opt-in, jgwill/Miadi#1178)
-# -------------------------------------------
-# --build-dir names a second checkout of this repository: a worktree at the
-# commit to ship, with its own `pnpm install`, its packages' dist and its .env.
-# The dependency update and install run in both trees, the build runs in the
-# build dir, and only the artifact moves into --project-dir, where the same
-# stop, swap and start put it in service. The build cache stays in the build
-# dir. Without the option nothing changes: the build runs in --project-dir.
+# Build directory (the default since 2026-12-02, jgwill/Miadi#1178)
+# ------------------------------------------------------------------
+# A prod build runs in a clean checkout of the project dir's HEAD and only the
+# artifact moves into --project-dir's .next, where the same stop, swap and
+# start put it in service. On 2026-12-02 the same commit compiled in 66 min in
+# the shared checkout and in 3 min in a clean worktree.
 #
-# The option changes what ships. A build in --project-dir ships every file
-# there, tracked or not. A build dir ships its own files and nothing else.
-# Whether it becomes the default is held on jgwill/Miadi#1178.
+# Without options that checkout is $MIADI_REFRESH_BUILD_DIR
+# (/a/ws/jgwill/Miadi/3335-build). The refresh creates it, moves it to HEAD
+# (discarding what the previous refresh changed there), links .env and
+# .env.local, and copies the packages' dist from the project dir. --build-dir
+# names another checkout, which is used as it is. --in-place builds in the
+# project dir as before.
+#
+# This changes what ships. A build in place ships every file in the project
+# dir, tracked or not. A build dir ships the committed HEAD and nothing else:
+# the refresh lists the uncommitted paths under app/, components/, lib/ and
+# packages/ that it leaves out.
 
 set -euo pipefail
 
@@ -74,6 +81,9 @@ FORCE_BUILD=""
 DO_RESTART=true
 SET_MODE=""
 BUILD_DIR=""
+IN_PLACE=false
+# The checkout the refresh builds :3335 from by default (jgwill/Miadi#1178).
+MANAGED_BUILD_DIR="${MIADI_REFRESH_BUILD_DIR:-/a/ws/jgwill/Miadi/3335-build}"
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -86,6 +96,7 @@ while [[ $# -gt 0 ]]; do
         --user)        USER_NAME="$2"; shift 2 ;;
         --project-dir) PROJECT_DIR="$2"; shift 2 ;;
         --build-dir)   BUILD_DIR="$2"; shift 2 ;;
+        --in-place)    IN_PLACE=true; shift ;;
         -h|--help)     sed -n '2,/^set -euo/p' "$0" | grep '^#' | cut -c3-; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
@@ -109,6 +120,37 @@ TARGET_REAL="$(pwd -P)"
 
 # Where the build runs: the project dir, unless --build-dir named another checkout.
 BUILD_IN="$TARGET_REAL"
+# The managed build checkout: HEAD of the project dir, its .env files, its dist.
+# Only for a refresh that builds, and never when the caller chose --in-place or
+# a --build-dir of their own.
+if [[ -z "$BUILD_DIR" && "$IN_PLACE" != true ]] \
+   && [[ "$FORCE_BUILD" == true || ( -z "$FORCE_BUILD" && "$MODE" == "prod" ) ]] \
+   && git -C "$TARGET_REAL" rev-parse --git-dir >/dev/null 2>&1; then
+    head_sha="$(git -C "$TARGET_REAL" rev-parse HEAD)"
+    if [[ ! -d "$MANAGED_BUILD_DIR" ]]; then
+        echo "→ Creating the build checkout ${MANAGED_BUILD_DIR} at ${head_sha:0:8}"
+        mkdir -p "$(dirname "$MANAGED_BUILD_DIR")"
+        git -C "$TARGET_REAL" worktree add -q --detach "$MANAGED_BUILD_DIR" "$head_sha"
+    else
+        echo "→ Moving the build checkout ${MANAGED_BUILD_DIR} to ${head_sha:0:8}"
+        git -C "$MANAGED_BUILD_DIR" checkout -q -f --detach "$head_sha"
+    fi
+    for f in .env .env.local; do
+        [[ -e "$TARGET_REAL/$f" ]] && ln -sfn "$TARGET_REAL/$f" "$MANAGED_BUILD_DIR/$f"
+    done
+    for d in "$TARGET_REAL"/packages/*/dist; do
+        [[ -d "$d" ]] || continue
+        pkg="$(basename "$(dirname "$d")")"
+        [[ -d "$MANAGED_BUILD_DIR/packages/$pkg" ]] || continue
+        rsync -a --delete "$d/" "$MANAGED_BUILD_DIR/packages/$pkg/dist/"
+    done
+    left_out="$(git -C "$TARGET_REAL" status --short -- app components lib packages | grep -v '/dist/' || true)"
+    if [[ -n "$left_out" ]]; then
+        echo "  Not shipped (uncommitted in ${TARGET_REAL}; --in-place would ship them):"
+        printf '%s\n' "$left_out" | sed 's/^/    /' | head -40
+    fi
+    BUILD_DIR="$MANAGED_BUILD_DIR"
+fi
 if [[ -n "$BUILD_DIR" ]]; then
     [[ -d "$BUILD_DIR" ]] || { echo "ERROR: build dir not found: $BUILD_DIR" >&2; exit 1; }
     BUILD_IN="$(cd "$BUILD_DIR" && pwd -P)"
