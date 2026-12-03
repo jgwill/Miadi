@@ -2,8 +2,8 @@
   "settings": {
     "namespace": "Miadi.Ceremony",
     "name": "CeremonyThreshold",
-    "description": "The records of the ceremony threshold: a session born in one ceremony, the threshold it crosses to reach another, the agent at the root with its four layers, the signals of a rising feeling and the passage to the hearth and back. Each entity says whether it exists today or is proposed (jgwill/Miadi#1184, jgwill/Miadi#1185, mails uid 322, 325 and 327).",
-    "notes": "Written on 2026-12-03 by the Mia seat t3-code-mia-with-ava-2611301202 from mails uid 322, 325 and 327 and jgwill/Miadi#1184. Ava's deliverable L9 (the scenario with its entities and relations) updates this drawing in place. Entities that keep the names of the Episode 583 drawing (sessions-in-a-ceremony.erdf.json): Person, TalkingCircle, Ceremony, Session, Participation. RS4 and RS5 of jgwill/Miadi#1124 stay the Episode 583 circle's. Participation.placed_by waits on jgwill/Miadi#1185."
+    "description": "The records of the ceremony threshold: a session born in one ceremony, the threshold it crosses to reach another, the agent at the root with its three instruction files and the encounter instruction on the participation, the signals of a rising feeling, their events, and the usage preference. Drawn from Ava's L9 (mail uid 328) on the names of the Episode 583 drawing. Each entity says whether it exists today or is proposed (jgwill/Miadi#1184, jgwill/Miadi#1185).",
+    "notes": "2026-12-03, Mia seat t3-code-mia-with-ava-2611301202. First drawn from mails uid 322, 325 and 327 (13 entities). Redrawn the same day from Ava's L9 in mail uid 328 (19 entities): Account, CeremonyIntention, Seat, ThresholdBrief, Soul, HearthCapability, CeremonyTypeFile, UsagePreference and Event are hers, and InstructionLayer, UsePreference and HearthPassage are gone. A hearth detour has no record of its own: it is read from its two events and from the birth participation of the session born in the hearth. Names are English, on the Episode 583 drawing (sessions-in-a-ceremony.erdf.json) for Person, TalkingCircle, Seat, Ceremony, Session and Participation. Ava's French names are in 01-birth-and-threshold.spec.md and 04-use-preference.spec.md. Waiting on Guillaume's confirmation: ThresholdBrief (Q3), the hearth without a ceremony type (N13), the defaults of UsagePreference (Q17). RS4 and RS5 of jgwill/Miadi#1124 stay the Episode 583 circle's. The sequence of the hearth detour is beside this file: hearth-detour.sqdf.json."
   },
   "entities": [
     {
@@ -46,7 +46,7 @@
     },
     {
       "name": "CeremonyType",
-      "description": "Proposed (jgwill/Miadi#1184). Named so far: create, build, going within. A fourth is expected from Jerry. It says whether witnesses are restricted in its ceremonies. It is not the type field a ceremony has on the wheel today.",
+      "description": "An abstract record met only through its ceremonies: create, build, going within, and a fourth expected from Jerry. Its fields are the template of L3. Proposed. It is not the type field a ceremony has on the wheel today (Q18).",
       "attributes": [
         {
           "name": "name",
@@ -54,9 +54,52 @@
           "key": "pk"
         },
         {
-          "name": "witnesses_restricted",
-          "type": "boolean",
-          "description": "true for going within. Build and create are open (mail uid 325)"
+          "name": "purpose",
+          "type": "text",
+          "description": "what a ceremony of this type is for (L3: propos)"
+        },
+        {
+          "name": "companion",
+          "type": "string",
+          "description": "who accompanies (L3: compagnon)"
+        },
+        {
+          "name": "companion_capability",
+          "type": "text",
+          "description": "what the companion knows how to do"
+        },
+        {
+          "name": "tools_and_configurations",
+          "type": "text",
+          "description": "sessions, tools, teams of the kit"
+        },
+        {
+          "name": "entry_protocol",
+          "type": "text"
+        },
+        {
+          "name": "witnesses",
+          "type": "string",
+          "description": "open or restricted (L3: temoins)"
+        },
+        {
+          "name": "sharing_rules",
+          "type": "text"
+        },
+        {
+          "name": "entry_from_elsewhere",
+          "type": "string",
+          "description": "whole_possible or always_branch (L3: entree_d_une_session_d_ailleurs)"
+        },
+        {
+          "name": "agent_at_the_root",
+          "type": "string",
+          "description": "discreet_witness or companion"
+        },
+        {
+          "name": "signals",
+          "type": "string[]",
+          "description": "word, tone, decision. Turned on by the person's preference"
         }
       ]
     },
@@ -95,7 +138,7 @@
     },
     {
       "name": "Session",
-      "description": "Exists today as lines of the binding line. Proposed as a node, if the Episode 583 circle keeps that reading of RS4 and RS5 of jgwill/Miadi#1124.",
+      "description": "An agent session. Exists today. It is born in exactly one ceremony, and its parent, when it is a threshold branch, is named on its birth participation.",
       "attributes": [
         {
           "name": "id",
@@ -112,13 +155,6 @@
           "type": "string",
           "nullable": true,
           "description": "as the binding line writes it today. Naming an episode is not naming a ceremony"
-        },
-        {
-          "name": "parent_session_id",
-          "type": "string",
-          "references": "Session.id",
-          "nullable": true,
-          "description": "set on a threshold branch. An identifier that opens nothing by itself"
         }
       ]
     },
@@ -162,16 +198,40 @@
           "description": "layer 4: how an agent receives the session here"
         },
         {
-          "name": "placed_by",
+          "name": "parent_session_id",
           "type": "string",
-          "references": "Person.id",
+          "references": "Session.id",
           "nullable": true,
-          "description": "who chose the birthplace, under scenario b of jgwill/Miadi#1185. Empty when a default wrote the mark"
+          "description": "set on the birth participation of a threshold branch. An identifier: it opens the parent only for who already holds a capability toward it (L4: session_parente_id, resolved)"
         },
         {
-          "name": "placed_at",
-          "type": "datetime",
-          "nullable": true
+          "name": "laid_intention_id",
+          "type": "string",
+          "references": "LaidIntention.id",
+          "nullable": true,
+          "description": "L4: intention_deposee, proposed"
+        },
+        {
+          "name": "threshold_brief_id",
+          "type": "string",
+          "references": "ThresholdBrief.id",
+          "nullable": true,
+          "description": "L4: texte_de_passage, proposed, waits on Q3"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "nullable": true,
+          "description": "participant, witness or elder (L4, proposed)"
+        },
+        {
+          "name": "author",
+          "type": "string",
+          "description": "the person or the agent who made the gesture (L4: auteur). In scenario b of jgwill/Miadi#1185 it says who chose the birthplace"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime"
         }
       ]
     },
@@ -196,6 +256,12 @@
         {
           "name": "laid_at",
           "type": "datetime"
+        },
+        {
+          "name": "audio",
+          "type": "string",
+          "nullable": true,
+          "description": "a reference to the recording, when the intention was spoken"
         }
       ]
     },
@@ -287,47 +353,8 @@
       ]
     },
     {
-      "name": "InstructionLayer",
-      "description": "Proposed (mail uid 327). A file of layer 1 (the soul), 2 (the hearth) or 3 (a ceremony type). Layer 4, the encounter instruction, is a field of Participation.",
-      "attributes": [
-        {
-          "name": "id",
-          "type": "string",
-          "key": "pk"
-        },
-        {
-          "name": "layer",
-          "type": "int",
-          "description": "1 the soul, 2 the hearth, 3 a ceremony type"
-        },
-        {
-          "name": "agent_id",
-          "type": "string",
-          "references": "AgentAtTheRoot.id",
-          "nullable": true,
-          "description": "set for layers 1 and 2"
-        },
-        {
-          "name": "ceremony_type",
-          "type": "string",
-          "references": "CeremonyType.name",
-          "nullable": true,
-          "description": "set for layer 3: one file per type"
-        },
-        {
-          "name": "space",
-          "type": "string",
-          "description": "one of four spaces. Ava's deliverable on their organisation lands here"
-        },
-        {
-          "name": "path",
-          "type": "string"
-        }
-      ]
-    },
-    {
       "name": "Signal",
-      "description": "Proposed (mail uid 327). What tells that a feeling rises during work: the word, the tone or the person's own decision. It holds none of the person's words.",
+      "description": "What tells that a feeling rises: the word, the tone, the person's decision, and the drum in exploration only. Each becomes one event. It holds none of the person's words. Proposed (L5).",
       "attributes": [
         {
           "name": "id",
@@ -362,12 +389,217 @@
           "name": "event_id",
           "type": "string",
           "description": "the id of the fact hearth.signal.raised"
+        },
+        {
+          "name": "captured_by",
+          "type": "string",
+          "description": "the agent at the root, the companion, Songbird, or the person"
+        },
+        {
+          "name": "confidence",
+          "type": "float",
+          "nullable": true
         }
       ]
     },
     {
-      "name": "UsePreference",
-      "description": "Proposed (Ava's deliverable L8). What the person wants at a signal: stay, turn aside to the hearth, or be asked each time.",
+      "name": "Account",
+      "description": "An account a person holds on the factory. Exists today. The accounts path of jgwill/Miadi#1164 runs between accounts (L9: COMPTE).",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "person_id",
+          "type": "string",
+          "references": "Person.id"
+        }
+      ]
+    },
+    {
+      "name": "CeremonyIntention",
+      "description": "A standing intention of a ceremony, laid by those who hold it. When it is clear, an agent can bring a session in without the person laying one. Proposed (L3, L4, L9: INTENTION_DE_CEREMONIE).",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "ceremony_id",
+          "type": "string",
+          "references": "Ceremony.id"
+        },
+        {
+          "name": "text",
+          "type": "text"
+        },
+        {
+          "name": "laid_by",
+          "type": "string",
+          "description": "one of those who hold the ceremony"
+        },
+        {
+          "name": "laid_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Seat",
+      "description": "The place of a person or of an agent in a circle, in the sense of the Episode 583 drawing. The agent at the root takes one as discreet witness. L9 draws the seat on the ceremony, and L7 defines it as a place in a circle: it is drawn on the circle, which holds the ceremony.",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "circle_id",
+          "type": "string",
+          "references": "TalkingCircle.id"
+        },
+        {
+          "name": "person_id",
+          "type": "string",
+          "references": "Person.id",
+          "nullable": true
+        },
+        {
+          "name": "agent_id",
+          "type": "string",
+          "references": "AgentAtTheRoot.id",
+          "nullable": true,
+          "description": "set when the seat is the discreet witness of a person"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "description": "participant, witness, elder, discreet_witness. The roles are a proposal of L4"
+        }
+      ]
+    },
+    {
+      "name": "ThresholdBrief",
+      "description": "The text the agent at the root writes at the threshold and the person approves before a branch is born. It keeps only the substance that belongs to the ceremony joined. Ava's proposal for Q3 of jgwill/Miadi#1184, waiting on Guillaume's confirmation (L4, L9: TEXTE_DE_PASSAGE).",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "parent_session_id",
+          "type": "string",
+          "references": "Session.id",
+          "description": "the session it was written from. Nothing of that session is copied"
+        },
+        {
+          "name": "written_by",
+          "type": "string",
+          "references": "AgentAtTheRoot.id"
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "description": "the approved text, whole. The new session is started from the laid intention and this text, and from nothing else"
+        },
+        {
+          "name": "approved_by",
+          "type": "string",
+          "references": "Person.id"
+        },
+        {
+          "name": "approved_at",
+          "type": "datetime"
+        }
+      ]
+    },
+    {
+      "name": "Soul",
+      "description": "Layer 1 of the agent at the root: who the agent is and how it speaks. The same everywhere, and nothing private about the person in it. Proposed (L1, L9: AME).",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "agent_id",
+          "type": "string",
+          "key": "uk",
+          "references": "AgentAtTheRoot.id"
+        },
+        {
+          "name": "version",
+          "type": "int"
+        },
+        {
+          "name": "revised_on",
+          "type": "date"
+        },
+        {
+          "name": "authors",
+          "type": "string[]",
+          "description": "the person and the agent"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "description": "L6 proposes ~/.miadi/racine/ame.md. The factory chooses the path"
+        }
+      ]
+    },
+    {
+      "name": "HearthCapability",
+      "description": "Layer 2 of the agent at the root: accompany differentiation at the hearth, keep contextual integrity at the threshold, with the resource cited by its page. Read by the agent at the root only. Proposed (L2, L9: FOYER_CAPACITE).",
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "agent_id",
+          "type": "string",
+          "key": "uk",
+          "references": "AgentAtTheRoot.id"
+        },
+        {
+          "name": "resource",
+          "type": "string",
+          "nullable": true,
+          "description": "the Eight Feelings, by title and page. Empty until the page is in the factory"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "description": "L6 proposes ~/.miadi/racine/foyer.md"
+        }
+      ]
+    },
+    {
+      "name": "CeremonyTypeFile",
+      "description": "Layer 3: one file per ceremony type, read by any agent that enters a ceremony of that type. Nothing private in it. Proposed (L3, L6, L9: FICHIER_DE_TYPE).",
+      "attributes": [
+        {
+          "name": "ceremony_type",
+          "type": "string",
+          "key": "pk",
+          "references": "CeremonyType.name"
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "description": "L6 proposes types/<type>.md in the orchestration kit, beside the teams (jgwill/miadi-orchestration-kit#170)"
+        }
+      ]
+    },
+    {
+      "name": "UsagePreference",
+      "description": "What the person wants when a feeling rises, and which signals are active. Kept in the person's own circle and read by the agent at the root only. The record is proposed, and its defaults wait on Guillaume's confirmation (L8, L9: PREFERENCE).",
       "attributes": [
         {
           "name": "person_id",
@@ -376,9 +608,36 @@
           "references": "Person.id"
         },
         {
-          "name": "value",
+          "name": "when_a_feeling_rises",
           "type": "string",
-          "description": "stay, hearth or ask"
+          "description": "stay, detour or ask (L8: rester, bifurquer, demander). Proposed default: ask"
+        },
+        {
+          "name": "signal_word",
+          "type": "boolean",
+          "description": "proposed default: on"
+        },
+        {
+          "name": "signal_tone",
+          "type": "boolean",
+          "description": "proposed default: off until the person turns it on"
+        },
+        {
+          "name": "signal_drum",
+          "type": "boolean",
+          "description": "off. In exploration only"
+        },
+        {
+          "name": "by_type",
+          "type": "json",
+          "nullable": true,
+          "description": "one value per ceremony type"
+        },
+        {
+          "name": "by_ceremony",
+          "type": "json",
+          "nullable": true,
+          "description": "one value per ceremony. It wins over by_type"
         },
         {
           "name": "changed_at",
@@ -387,8 +646,8 @@
       ]
     },
     {
-      "name": "HearthPassage",
-      "description": "Proposed (Ava's deliverable L9). One passage from a signal to the return to work, whether the person stays or turns aside to the hearth. It holds no words.",
+      "name": "Event",
+      "description": "The envelope a signal, a detour or a crossing travels in: references only, never the words of the feeling. Episode 548's MiadiEventEnvelope. Proposed names: ceremony.signal.raised, hearth.detour.opened, hearth.detour.closed, threshold.crossed (L5, L9: EVENEMENT).",
       "attributes": [
         {
           "name": "id",
@@ -396,51 +655,54 @@
           "key": "pk"
         },
         {
-          "name": "signal_id",
+          "name": "type",
           "type": "string",
-          "references": "Signal.id"
+          "description": "ceremony.signal.raised, hearth.detour.opened, hearth.detour.closed, threshold.crossed"
         },
         {
-          "name": "work_session_id",
+          "name": "kind",
+          "type": "string",
+          "nullable": true,
+          "description": "for a signal: word, tone, decision, drum"
+        },
+        {
+          "name": "session_id",
           "type": "string",
           "references": "Session.id"
         },
         {
-          "name": "work_ceremony_id",
+          "name": "ceremony_id",
           "type": "string",
           "references": "Ceremony.id"
         },
         {
-          "name": "choice",
+          "name": "participation_id",
           "type": "string",
-          "description": "stay or hearth"
+          "references": "Participation.id",
+          "nullable": true
         },
         {
-          "name": "chosen_from",
+          "name": "person",
           "type": "string",
-          "description": "the stored preference, or the moment"
+          "references": "Person.id",
+          "description": "a reference, never a name in words"
         },
         {
-          "name": "return_point",
-          "type": "string",
-          "description": "where the work was, so the person comes back exactly there"
+          "name": "confidence",
+          "type": "float",
+          "nullable": true,
+          "description": "for the word and the tone"
         },
         {
-          "name": "hearth_session_id",
+          "name": "idempotency_key",
+          "type": "string",
+          "key": "uk"
+        },
+        {
+          "name": "correlation",
           "type": "string",
           "references": "Session.id",
-          "nullable": true,
-          "description": "set when the person turns aside to the hearth"
-        },
-        {
-          "name": "left_at",
-          "type": "datetime",
-          "nullable": true
-        },
-        {
-          "name": "returned_at",
-          "type": "datetime",
-          "nullable": true
+          "description": "the work session. It keeps the signal, the detour and the return in order together"
         }
       ]
     }
@@ -531,24 +793,6 @@
       "label": "lives in the hearth"
     },
     {
-      "from": "AgentAtTheRoot",
-      "to": "InstructionLayer",
-      "cardinality": "1:N",
-      "label": "always carries"
-    },
-    {
-      "from": "CeremonyType",
-      "to": "InstructionLayer",
-      "cardinality": "1:1",
-      "label": "has its file in"
-    },
-    {
-      "from": "Person",
-      "to": "UsePreference",
-      "cardinality": "1:1",
-      "label": "sets"
-    },
-    {
       "from": "Person",
       "to": "Signal",
       "cardinality": "1:N",
@@ -561,16 +805,94 @@
       "label": "is where it rises"
     },
     {
-      "from": "Signal",
-      "to": "HearthPassage",
+      "from": "Person",
+      "to": "Account",
+      "cardinality": "1:N",
+      "label": "holds"
+    },
+    {
+      "from": "Ceremony",
+      "to": "CeremonyIntention",
+      "cardinality": "1:N",
+      "label": "carries"
+    },
+    {
+      "from": "TalkingCircle",
+      "to": "Seat",
+      "cardinality": "1:N",
+      "label": "seats"
+    },
+    {
+      "from": "Person",
+      "to": "Seat",
+      "cardinality": "1:N",
+      "label": "sits in"
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "Seat",
+      "cardinality": "1:N",
+      "label": "sits as discreet witness in"
+    },
+    {
+      "from": "LaidIntention",
+      "to": "Participation",
       "cardinality": "1:1",
-      "label": "opens"
+      "label": "is the source of"
+    },
+    {
+      "from": "ThresholdBrief",
+      "to": "Participation",
+      "cardinality": "1:1",
+      "label": "is carried by"
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "ThresholdBrief",
+      "cardinality": "1:N",
+      "label": "writes at the threshold"
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "Soul",
+      "cardinality": "1:1",
+      "label": "carries as layer 1"
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "HearthCapability",
+      "cardinality": "1:1",
+      "label": "carries as layer 2"
+    },
+    {
+      "from": "CeremonyType",
+      "to": "CeremonyTypeFile",
+      "cardinality": "1:1",
+      "label": "has as layer 3"
+    },
+    {
+      "from": "Person",
+      "to": "UsagePreference",
+      "cardinality": "1:1",
+      "label": "sets"
+    },
+    {
+      "from": "Signal",
+      "to": "Event",
+      "cardinality": "1:1",
+      "label": "becomes"
     },
     {
       "from": "Session",
-      "to": "HearthPassage",
+      "to": "Event",
       "cardinality": "1:N",
-      "label": "waits during"
+      "label": "is the correlation of"
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "Event",
+      "cardinality": "1:N",
+      "label": "receives"
     }
   ]
 }

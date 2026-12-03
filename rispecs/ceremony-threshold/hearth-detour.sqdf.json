@@ -1,0 +1,180 @@
+{
+  "settings": {
+    "namespace": "Miadi.Ceremony",
+    "name": "HearthDetour",
+    "description": "A feeling rises while a person works in a build ceremony. The agent at the root offers the hearth, the person goes, and comes back to the same session. Scenario B of Ava's L9 (mail uid 328), the detour path, with the two other endings as fragments."
+  },
+  "participants": [
+    {
+      "name": "Person",
+      "actor": "Person",
+      "description": "The person at work. Guillaume in L9."
+    },
+    {
+      "name": "Companion",
+      "actor": "Companion",
+      "description": "The working companion of the build ceremony. Mia in L9. It never receives the events of this sequence."
+    },
+    {
+      "name": "AgentAtTheRoot",
+      "actor": "AgentAtTheRoot",
+      "holds": [
+        "UsagePreference",
+        "ThresholdBrief"
+      ],
+      "description": "The person's own agent, seated as discreet witness. Ava for Guillaume."
+    },
+    {
+      "name": "Songbird",
+      "service": "the tone, on consent",
+      "description": "Named as the starting point of the tone signal. It reads a sung phrase today, not the tone of a person at work."
+    },
+    {
+      "name": "LocalAdapter",
+      "service": "events, local destination only",
+      "holds": [
+        "Event"
+      ],
+      "description": "Where the events are written. Local, and read by the person's agent at the root only (Q20 in STATUS.md)."
+    },
+    {
+      "name": "Hearth",
+      "service": "the first ceremony of the person's own circle",
+      "holds": [
+        "Session"
+      ],
+      "description": "Where the session of the detour is born and stays."
+    }
+  ],
+  "messages": [
+    {
+      "from": "Person",
+      "to": "Companion",
+      "label": "works in S2, in the build ceremony"
+    },
+    {
+      "from": "Songbird",
+      "to": "LocalAdapter",
+      "label": "tone signal, references only",
+      "carries": "Signal",
+      "optional": true,
+      "description": "Only when the person turned the tone on. The word and the decision start at the agent at the root."
+    },
+    {
+      "from": "LocalAdapter",
+      "to": "AgentAtTheRoot",
+      "label": "ceremony.signal.raised",
+      "carries": "Event"
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "AgentAtTheRoot",
+      "label": "reads the preference, checks the offer against the present",
+      "carries": "UsagePreference"
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "Person",
+      "label": "discreet offer, one line",
+      "reply": true,
+      "description": "Once per signal. With the preference ask, both paths are offered."
+    },
+    {
+      "from": "Person",
+      "to": "AgentAtTheRoot",
+      "label": "\"let us go to the hearth\""
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "LocalAdapter",
+      "label": "hearth.detour.opened",
+      "carries": "Event"
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "Hearth",
+      "label": "S3 is born in the hearth, from a short threshold brief",
+      "carries": "ThresholdBrief",
+      "description": "S2 waits, whole. The companion sees a pause, not its reason."
+    },
+    {
+      "from": "Person",
+      "to": "AgentAtTheRoot",
+      "label": "accompaniment: name it, situate it, give back to each what is theirs",
+      "description": "In S3. What is said stays in the hearth."
+    },
+    {
+      "from": "Person",
+      "to": "AgentAtTheRoot",
+      "label": "\"I am coming back\""
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "Person",
+      "label": "should anything come back? most often nothing",
+      "reply": true
+    },
+    {
+      "from": "AgentAtTheRoot",
+      "to": "LocalAdapter",
+      "label": "hearth.detour.closed",
+      "carries": "Event"
+    },
+    {
+      "from": "Person",
+      "to": "Companion",
+      "label": "resumes S2 exactly where it was"
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "alt",
+      "label": "the offer has lost its reason",
+      "after": 4,
+      "messages": [
+        {
+          "from": "AgentAtTheRoot",
+          "to": "AgentAtTheRoot",
+          "label": "stays silent",
+          "description": "The feeling has passed, or the person already speaks of it. Silence is a good outcome (L5)."
+        }
+      ]
+    },
+    {
+      "kind": "alt",
+      "label": "the person stays",
+      "after": 5,
+      "messages": [
+        {
+          "from": "Person",
+          "to": "Companion",
+          "label": "talks about it in S2, the companion is witness",
+          "description": "What is said is part of S2, because the person chose to say it there."
+        },
+        {
+          "from": "Person",
+          "to": "Companion",
+          "label": "the work resumes"
+        }
+      ]
+    },
+    {
+      "kind": "opt",
+      "label": "something returns",
+      "after": 11,
+      "messages": [
+        {
+          "from": "AgentAtTheRoot",
+          "to": "Person",
+          "label": "a text of what returns, read against the norms of the build ceremony",
+          "reply": true
+        },
+        {
+          "from": "Person",
+          "to": "AgentAtTheRoot",
+          "label": "approves the text"
+        }
+      ]
+    }
+  ]
+}
