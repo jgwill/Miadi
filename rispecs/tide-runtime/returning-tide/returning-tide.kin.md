@@ -34,7 +34,7 @@
 | relative | where | relation |
 |---|---|---|
 | `@miadi/tide`, `@miadi/tide-contract`, `/tide` cockpit | `packages/tide`, `packages/tide-contract`, `app/tide` | the cockpit's sends are steering, and the cockpit can show the return |
-| restore drafts | jgwill/Miadi#1156 | the draft phase this reorders and no longer lets wait on copies |
+| restore drafts | jgwill/Miadi#1156 | its desired state is implemented on this branch: the newest draft per pane, the older ones dismissed, none waited on. It closes with the release that carries it. |
 | session-return bootstrap map | jgwill/Miadi#858 | recovery of the whole factory |
 | Session continuity | miadi-chronicle://579 | the practice told from a session that lived it |
 | the Codex plan of 2026-11-30 | Codex session `261130-Tide-Design-interactive-session-restore`, rollout `~/.codex/sessions/2026/11/30/rollout-2026-11-30T13-44-37-01a22dc5-f456-72d2-8ce5-c5524de3d0a2.jsonl` on gaia | standing duties, the 60-minute briefing threshold, parked sessions and the Recovery view: `SPEC.md` § Phase 2 |

@@ -1,11 +1,11 @@
 # Returning Tide — Master RISE Spec
-<!-- Ref: jgwill/Miadi#1183; jgwill/miadi-orchestration-kit#180; jgwill/Miadi#691; Episode 586 -->
+<!-- Ref: jgwill/Miadi#1183; jgwill/Miadi#1156; jgwill/miadi-orchestration-kit#180; jgwill/Miadi#691; Episode 586 -->
 
 **Version:** 0.2
 **Status:** Phase 1 and Phase 2 item 1 (standing duties) built on branches `feat/1183-returning-tide`
 (ironsilk) and `feat/180-steering-ledger` (miadi-session-observability 0.1.61). Not yet shipped to
 gaia. The rest of Phase 2 held.
-**Issue:** jgwill/Miadi#1183, jgwill/miadi-orchestration-kit#180
+**Issue:** jgwill/Miadi#1183, jgwill/Miadi#1156 (the draft phase), jgwill/miadi-orchestration-kit#180
 **Episode:** miadi-chronicle://586 (`2026-12-03-episode-586-returning-tide-the-factory-wakes-where-attention-last-rested`)
 **Parent:** `rispecs/tide-runtime/15-agent-continuity.spec.md`
 **Date:** 2026-12-03
@@ -34,7 +34,7 @@ Sources: `journalctl --list-boots`, `~/.miadi/navigator/restore/hook-261203-*.lo
 Two things held the person's sessions back, and Phase 1 resolves both:
 
 1. **The drafts phase was mostly waiting.** One prompt holds one draft, but the store held up to 7
-   open drafts per address. The first was typed; each other one waited the full 30 s of
+   open drafts per address. The oldest was typed; each newer one waited the full 30 s of
    `wait_for_prompt` for a prompt the first had filled, then was skipped and stayed open. At 13:32:
    52 such waits, 1,567 s, before any agent started (995 s at 08:44, 1,297 s at 10:33). The pile
    grows each boot: the observer reads the screen tmux-resurrect brings back and opens one more copy
@@ -72,7 +72,7 @@ recorded at each prompt. Phase 1 makes the restore read it.
 | What is not a steer | `steering.py`, `interrupted.BRIEFING_OPENING` | in the history: every briefing form, a bare `/plan`, a task notification, a cross-session message. In the ledger: the one prompt nearest (±600 s) each `source: "tide-restore"` line. The restore writes that line for every briefing it sends. |
 | First wave | `agent_restore.mark_steered`, `steered_first`, `arrange` | the running sessions steered within 24 h before the snapshot, at most 6, the last steered first. Memory room is kept for them, and a first-wave session cut off keeps its briefing. `--first-wave`, `--steered-within-hours`, `MIADI_TIDE_FIRST_WAVE`, `MIADI_TIDE_STEERED_WITHIN_HOURS`. |
 | Order of a restore | `agent_restore.restore`, `run_steps` | closures, the first wave, its agents' input-box drafts (a 60 s wait at most; the rest are retried at the end), shell drafts, the briefed sessions, then the rest by activity |
-| One draft per prompt | `agent_restore.plan_drafts`, `same_words_typed` | the first draft at an address is typed as before. The others are skipped at once (`SUPERSEDED`), and those holding the very words typed there are dismissed. Different words stay open for `tide drafts`. |
+| One draft per prompt | `agent_restore.plan_drafts`, `superseded_typed`, jgwill/Miadi#1156 | the newest draft at an address by `changed_at` is typed, so the person gets back their latest words. The older ones are skipped at once (`SUPERSEDED`) and dismissed once the newest is typed; where it could not be typed they stay open. This is #1156's desired state. |
 | Reasons | `RestoreStep.steered_at`, `steer_source`, `wave` | in each JSONL log line and each `--dry-run` line. The console line reads `[first wave, steered 12-03 12:47 via history]`. |
 
 Verified 2026-12-03:
@@ -156,5 +156,6 @@ says each came first because of its last steer, and from which record.
   Each account restores its own tmux server, and the ledger is read only for the session ids of
   that server's snapshot.
 - The first wave's size and window (6, 24 h), measured on one day of gaia. Guillaume holds it.
-- Why one pane's draft is opened again from the screen tmux-resurrect restores. Phase 1 stops it
-  costing time and dismisses the copies; the observer's side belongs to jgwill/Miadi#1156.
+- The observer opens one more draft from the screen tmux-resurrect restores, a copy of words already
+  kept. Phase 1 dismisses every older draft of a pane once its newest is typed, so the pile stops
+  growing; whether the observer should not open that copy at all has no issue yet.
