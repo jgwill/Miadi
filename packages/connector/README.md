@@ -91,6 +91,25 @@ The Review Service itself stores no source relation, and the registry has no rel
 A step that asks for a review when a screenwalk is registered would call `request_screenwalk_review` from Miadi's registry door, after the registration lands, with the registrant's token (`lib/connector-tool.ts` `callConnectorTool`). That step is not built.
 
 
+### When a client's tool list is older than the connector
+
+A client keeps the tool list it fetched. ChatGPT keeps it until a person refreshes the app, and a terminal client keeps it until it reconnects. After a release, `get_capabilities` names tools such a client cannot call yet. The connector says so itself (jgwill/Miadi#1180).
+
+**What is recorded.** At each `tools/list`, the connector writes the version that answered and the tool names it carried to `<state dir>/client-tools.json`. The record is kept per OAuth client id. A client with no client id (a person token used directly) is given an `Mcp-Session-Id` at `initialize` and its record is kept under that id, and the endpoint keeps no session for it. Each record also counts the lists answered and the tool calls made since the last one. The file holds client ids, session ids, versions, tool names, counts and times, and no token or person. Sessions idle for 30 days leave it, and at most 300 are kept.
+
+**What `get_capabilities` answers.** When the client's last list is this version's, nothing more. Otherwise a `client_tools` block, before the `tools` map:
+
+| the client's last list | `state` | `list_fetched_at_version` | `missing_from_your_list` | the `tools` map |
+|---|---|---|---|---|
+| from another version | `list_older_than_this_version` | that version | the names this version offers that the list lacks, which can be none | each missing tool says "not in your client's tool list" before its status |
+| not recorded | `list_not_recorded` | `unknown` | `unknown`, with `added_by_version`: the tools each recent version added | as it is |
+
+The block also carries `refresh`, one sentence for a person (for ChatGPT: Settings, Apps, this app, Refresh), and `until_refresh`: for a tool the list lacks, an older tool that reaches part of the same matter, with what it does and does not do. Today these are `get_context` with a `miadi-screenwalk:<id>` ref in place of `get_screenwalk`, and `review_lookup` in place of `request_screenwalk_review`. The block says what the server offers and what the recorded list holds. It never says that a client can call a tool.
+
+A request with neither a client id nor a session id (one bare call from a script) has no record, so it is answered `list_not_recorded` each time.
+
+**At a release that adds a tool.** Give the tool an entry in `TOOL_ADDED` (`src/client-tools.ts`) with the version that adds it, and a `meanwhile` when an older tool reaches part of it. `test/client-tools.test.mjs` fails until the entry exists. After the deploy, `client-tools.json` says which clients have fetched the new list and which still call tools from an older one.
+
 ### Revising a mission before it is decided
 
 A mission is revised, never re-requested. `revise_pending_request` changes an agent run or work proposal that still awaits a decision, or that its approver sent back, and gives it its next version. Pass the version you read as `expected_version` and only the fields that change. The request keeps its id, its approval page and its one card. A change of `provider` is verified on the host again. Each revision is a record in the ledger carrying the whole new content, its reason, author, changed fields and `sha256` content hash, so every earlier version stays readable verbatim with `get_request_history`. A request already approved, queued or declined is refused: a change after a decision is a new request or a steer.
@@ -254,7 +273,7 @@ A service reads the same file with `EnvironmentFile=-/etc/miadi/miadi.env`, and 
 | `MIADI_CONNECTOR_PORT` / `MIADI_CONNECTOR_HOST` | `3337` / `127.0.0.1` | where it listens |
 | `MIADI_CONNECTOR_MIADI_URL` | `http://127.0.0.1:3335` | the Miadi app it calls, as the person |
 | `MIADI_PUBLIC_URL` | `MIADI_URL_BASE`, else `MIADI_CONNECTOR_MIADI_URL` | the Miadi app's address in the links people open from an answer (`/chronicle/…`, `/research`) |
-| `MIADI_CONNECTOR_STATE_DIR` | `/srv/miadi/connector` | `oauth.json` (token digests, clients) and `ledger.jsonl` (records), mode 0700 |
+| `MIADI_CONNECTOR_STATE_DIR` | `/srv/miadi/connector` | `oauth.json` (token digests, clients), `ledger.jsonl` (records) and `client-tools.json` (the tool list each client last fetched), mode 0700 |
 | `MIADI_REVIEW_BASE_URL` | `https://miadi-review-service.vercel.app` | the review service |
 | `MIADI_REVIEW_TOKEN` | read from `~/.env` | review search and approved review operations |
 | `MIADI_FACTORY_DIR` | `~/.miadi/factory` | the queue approved runs are written to |
@@ -307,6 +326,7 @@ The issues and the episode behind each part. `jgwill/Miadi` is a private reposit
 | the tests the standard's bars were read from | Episode 564 (miadi-chronicle://564), `mission-draft-review-261105/` |
 | the factory's review pages | jgwill/Miadi#961 |
 | registered screenwalks read through the registry door, and the step to their review | jgwill/Miadi#1180 (the registry's identity: jgwill/Miadi#1112) |
+| the tool list each client last fetched, and `client_tools` in `get_capabilities` | jgwill/Miadi#1180 |
 | what a published README holds | jgwill/Miadi#685 |
 
 On the factory host (gaia) the connector runs as the user service `miadi-connector.service`, installed from the Miadi repository's `scripts/ops/etc/miadi-connector.user.service`. That host's `/etc/miadi/miadi.env` sets `MIADI_CONNECTOR_PUBLIC_URL`, and the Cloudflare tunnel `gaia` serves that address from the loopback port. Its reading runtime is `packages/connector/scripts/host-reading-runtime.mjs`.

@@ -139,6 +139,7 @@ import {
   videoOf,
   type ScreenwalkRef,
 } from "./screenwalks.js";
+import { annotateTools, clientToolsBlock, type ClientKey, type ClientLists } from "./client-tools.js";
 import { artefactVisibility, readArtefactWeave, saveResearchArtefact } from "@miadi/inquiry-weave";
 import { ResearchUploads, UploadRefusal } from "./uploads.js";
 import {
@@ -211,6 +212,8 @@ export interface ToolContext {
   steerSettleMs?: number;
   /** Where a repository's clone lives on this host, for reading the commits of a completion (jgwill/Miadi#993). Default: MIADI_CONNECTOR_CLONES, then the service's own checkout for jgwill/Miadi. */
   clones?: (repository: string) => string | undefined;
+  /** The tool list this request's client last fetched, and under which key it is kept (jgwill/Miadi#1180, client-tools.ts). Absent, get_capabilities says nothing of it. */
+  clientTools?: { lists: ClientLists; key: ClientKey | null };
 }
 
 type Extra = { authInfo?: AuthInfo };
@@ -405,8 +408,17 @@ const launchModelFields = {
     ),
 };
 
-export function registerTools(server: McpServer, ctx: ToolContext): void {
+/** Registers every tool, and returns the names it registered: what a tools/list of this server answers. */
+export function registerTools(server: McpServer, ctx: ToolContext): { tools: string[] } {
   const { config, miadi, reviews, ledger } = ctx;
+
+  // The names as they are registered, for the record of what each client last fetched (client-tools.ts).
+  const offered: string[] = [];
+  const registerTool = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
+  server.registerTool = ((name: string, ...rest: unknown[]) => {
+    offered.push(name);
+    return registerTool(name, ...rest);
+  }) as typeof server.registerTool;
 
   // One server is made per request, so the person a tool call runs for is this request's viewer.
   let viewer: MiadiPerson | undefined;
@@ -579,7 +591,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: "What this connector can do for you",
       description:
-        "Start here with the Miadi connector. The capability handshake: who you are signed in as (who am I), your Miadi tier and scopes, the full list of Miadi tools with each one's status (live, needs_approval, write_tier), the services reached and the five circles. Call this first.",
+        "Start here with the Miadi connector. The capability handshake: who you are signed in as (who am I), your Miadi tier and scopes, the full list of Miadi tools with each one's status (live, needs_approval, write_tier), the services reached and the five circles. When the tool list your client holds is older than this server, client_tools says so: the version of that list, the tools it lacks, and how a person makes the client fetch it again. Call this first.",
       inputSchema: {},
       annotations: READ,
     },
@@ -595,9 +607,16 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       );
       // Miadi's answer now, not the sign-in's last one (cached up to five minutes).
       const foundations = holdsFoundationRead(fresh ?? person.permissions);
+      // The tool list this client last fetched, against the one this version offers (jgwill/Miadi#1180).
+      const oauthClient = ctx.oauthState.read().clients[auth.clientId];
+      const clientTools = ctx.clientTools
+        ? clientToolsBlock({ key: ctx.clientTools.key, entry: ctx.clientTools.lists.read(ctx.clientTools.key), version: VERSION, offered, client: { name: oauthClient?.client_name, redirect_uris: oauthClient?.redirect_uris } })
+        : null;
       return {
         service: "@miadi/connector",
         version: VERSION,
+        // Said first when it applies: what follows names what the server offers, and this client's list is older.
+        ...(clientTools ? { client_tools: clientTools } : {}),
         contract: "jgwill/Miadi#815 Connector v2, jgwill/Miadi#816 Review Bridge",
         reading_workflow: {
           contract: "transcript-first-v1",
@@ -626,7 +645,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           review_service: { url: config.reviewUrl, search: reviews.canSearch ? "enabled" : "disabled: no token on the connector host" },
           ledger: "connector ledger (append-only, /srv/miadi/connector)",
         },
-        tools: TOOL_STATUS,
+        tools: annotateTools(TOOL_STATUS, clientTools),
         mission_standard: ctx.draftReview ? await standardStatus(ctx.draftReview) : { state: "unavailable" },
         // Registered is not operational: whether a steer can reach a pane on this host now (jgwill/Miadi#909).
         steering: {
@@ -3899,6 +3918,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       }
     },
   );
+
+  return { tools: offered };
 }
 
 function asState(e: unknown) {
