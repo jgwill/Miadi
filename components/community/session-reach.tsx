@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Ban, ChevronsDownUp, ChevronsUpDown, CircleDashed, CircleDot, CirclePause, CircleSlash, DoorClosed, Handshake, LoaderCircle, PenLine, Replace, ScanEye, Scale, Send, SquareTerminal, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react";
+import { Ban, ChevronsDownUp, ChevronsUpDown, CircleDashed, CircleDot, CirclePause, CircleSlash, DoorClosed, Handshake, LoaderCircle, PenLine, RefreshCw, Replace, ScanEye, Scale, Send, SquareTerminal, TriangleAlert, UserRound, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -72,7 +72,7 @@ function Words({ text, who }: { text: string; who: string }) {
     <div className="flex items-start gap-1">
       <p className={`min-w-0 flex-1 text-muted-foreground [overflow-wrap:anywhere] ${long && !whole ? "line-clamp-2" : ""}`}>“{text}”</p>
       {long && (
-        <Button type="button" variant="ghost" size="icon" className="miadi-press -mr-1.5 -mt-1.5 h-[34px] w-[34px] shrink-0" aria-expanded={whole} aria-label={whole ? `Fold the words about ${who} back to two lines` : `Read in full the words about ${who}`} title={whole ? "Fold to two lines" : "Read it in full"} onClick={() => setWhole((w) => !w)}>
+        <Button type="button" variant="ghost" size="icon" className="miadi-press -mr-[9px] -mt-1.5 h-[34px] w-[34px] shrink-0" aria-expanded={whole} aria-label={whole ? `Fold the words about ${who} back to two lines` : `Read in full the words about ${who}`} title={whole ? "Fold to two lines" : "Read it in full"} onClick={() => setWhole((w) => !w)}>
           {whole ? <ChevronsDownUp aria-hidden size={16} strokeWidth={1.9} style={ICON} /> : <ChevronsUpDown aria-hidden size={16} strokeWidth={1.9} style={ICON} />}
         </Button>
       )}
@@ -129,10 +129,10 @@ function ReachRow({ line, side, host, meId, busy, onEnd, onSayAgain }: { line: R
           </p>
         )}
         <p className="flex flex-col font-mono text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-2">
-          <span className="whitespace-nowrap">said by {line.stated_by ? (line.stated_by.id === meId ? "you" : line.stated_by.name) : "nobody on record"}</span>
-          <span aria-hidden className="hidden sm:inline">·</span>
+          {/* The line above names who said it when that is not the person whose sessions they are: once is enough (critic U38). */}
+          {!saidForOwner && <><span className="whitespace-nowrap">said by {line.stated_by ? (line.stated_by.id === meId ? "you" : line.stated_by.name) : "nobody on record"}</span><span aria-hidden className="hidden sm:inline">·</span></>}
           <span className="whitespace-nowrap">since {day(line.since)}</span>
-          {line.state !== "active" && line.state_set_by && <><span aria-hidden className="hidden sm:inline">·</span><span className="whitespace-nowrap">{state.word} by {line.state_set_by.name}</span></>}
+          {line.state !== "active" && line.state_set_by && <><span aria-hidden className="hidden sm:inline">·</span><span className="whitespace-nowrap">{state.word} by {line.state_set_by.id === meId ? "you" : line.state_set_by.name}</span></>}
         </p>
       </div>
       {asking && (
@@ -220,7 +220,7 @@ function GiveForm({ data, person, onPerson, onSaid }: { data: ReachAnswer; perso
           <Fact icon={DoorClosed}>You end it here, and their next act is refused.</Fact>
         </ul>
       )}
-      {error && <p className={`text-sm ${WARN}`} role="alert">{error}</p>}
+      {error && <p className={`flex items-start gap-2 text-sm ${WARN}`} role="alert"><CircleSlash aria-hidden size={15} strokeWidth={1.9} className="mt-0.5" style={ICON} /><span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{error}</span></p>}
       <Button type="submit" size="sm" disabled={busy || !chosen} className="miadi-press">{busy ? <LoaderCircle aria-hidden strokeWidth={1.9} className="motion-safe:animate-spin" style={ICON} /> : <Send aria-hidden strokeWidth={1.9} style={ICON} />}Say it</Button>
     </form>
   );
@@ -232,13 +232,40 @@ export function SessionReachCard() {
   const [busy, setBusy] = useState<string | null>(null);
   const [person, setPerson] = useState("");
   const form = useRef<HTMLDivElement>(null);
+  // The card says why it holds nothing yet: it is being read, or it could not be read (critic U41).
+  const [read, setRead] = useState<"reading" | "failed" | "read">("reading");
   const load = useCallback(async () => {
-    const r = await api<ReachAnswer>("/api/identity/session-reach");
-    setData(r.ok && Array.isArray(r.data.reached_by) ? r.data : null);
+    let answer: ReachAnswer | null = null;
+    try {
+      const r = await api<ReachAnswer>("/api/identity/session-reach");
+      if (r.ok && Array.isArray(r.data.reached_by)) answer = r.data;
+    } catch {
+      answer = null;
+    }
+    setData(answer);
+    setRead(answer ? "read" : "failed");
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  if (!data?.me) return null;
+  if (read !== "read" || !data) {
+    return (
+      <Card id="sessions" className="scroll-mt-16" data-reach-read={read}>
+        <CardHeader><CardTitle>Sessions and trust</CardTitle></CardHeader>
+        <CardContent>
+          {read === "failed" ? (
+            <div className="flex items-center gap-2 text-sm" role="alert">
+              <TriangleAlert aria-hidden size={16} strokeWidth={1.9} className={WARN} style={ICON} />
+              <span className="min-w-0 flex-1">Who may see your sessions could not be read.</span>
+              <Button type="button" variant="ghost" size="icon" className="miadi-press h-[34px] w-[34px] shrink-0" aria-label="Read again who may see your sessions" title="Read it again" onClick={() => { setRead("reading"); void load(); }}><RefreshCw aria-hidden size={16} strokeWidth={1.9} style={ICON} /></Button>
+            </div>
+          ) : (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status"><LoaderCircle aria-hidden size={16} strokeWidth={1.9} className="motion-safe:animate-spin" style={ICON} />Reading who may see your sessions…</p>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+  if (!data.me) return null;
   const accounts = data.me.accounts;
   if (accounts.length === 0 && data.reached_by.length === 0 && data.reaches.length === 0) return null;
 

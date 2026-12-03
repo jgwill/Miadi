@@ -78,6 +78,10 @@ async function openNew(p) {
   await p.waitForTimeout(800)
 }
 /** Guillaume's rows read as witnessed: what a witnessing person is answered. */
+/** The relation door's own failure answer, drawn in the browser for a GET. Nothing else is touched. */
+const REACH_DOOR = "**/api/identity/session-reach"
+const failReach = (r) => (r.request().method() === "GET" ? r.fulfill({ status: 502, json: { error: "The wheel did not answer: rendered by the walk" } }) : r.continue())
+
 /** Every account of the person witnessed: a relation covers them all. */
 const asWitness = (shape, users = ["guillaume", "jgi"]) => async (r) => {
   const res = await r.fetch()
@@ -127,6 +131,21 @@ for (const width of [1280, 400]) {
     R.ownStart = { plan: await text(p.locator('[data-tide-own-start="guillaume@gaia"] .tide-new__plan')), smallest: await smallest(p, '[data-tide-own-start="guillaume@gaia"] button, [data-tide-own-start="guillaume@gaia"] input'), overflow: await overflow(p, width) }
     await p.locator('[data-tide-own-start="guillaume@gaia"] .tide-new__start').scrollIntoViewIfNeeded()
     await shot(p, "b-new-own-plan-" + width)
+    // The same plan when who may see the sessions cannot be read, then read again.
+    {
+      const own = '[data-tide-own-start="guillaume@gaia"]'
+      await p.route(REACH_DOOR, failReach)
+      await p.locator('[aria-label="Close the new session in your account guillaume@gaia"]').click()
+      await p.locator('[aria-label="A new session in your account guillaume@gaia"]').click()
+      await p.waitForSelector(own + " [data-tide-own-unread]", { timeout: 30000 }).catch(() => {})
+      R.ownUnread = { plan: await text(p.locator(own + " .tide-new__plan")), startDisabled: await p.locator(own + " .tide-new__start").isDisabled(), smallest: await smallest(p, own + " button, " + own + " input"), overflow: await overflow(p, width) }
+      await p.locator(own + " .tide-new__start").scrollIntoViewIfNeeded()
+      await shot(p, "b-new-own-unread-rendered-" + width)
+      await p.unroute(REACH_DOOR, failReach)
+      await p.locator(own + ' [aria-label="Read again who may see your sessions"]').click()
+      await p.waitForFunction((sel) => !document.querySelector(sel + " [data-tide-own-unread]") && !document.querySelector(sel + " .tide-new__spin"), own, { timeout: 30000 }).catch(() => {})
+      R.ownUnread.readAgain = { plan: await text(p.locator(own + " .tide-new__plan")), startDisabled: await p.locator(own + " .tide-new__start").isDisabled() }
+    }
     if (width === 1280 && process.env.WALK_START !== "1") R.ownStarted = before["1280"]?.ownStarted ? { ...before["1280"].ownStarted, walkedAt: before["1280"].ownStarted.walkedAt ?? before.at } : null
     if (width === 1280 && process.env.WALK_START === "1") {
       await Promise.all([p.waitForURL(/session=own-start-proof-1280-\d{10}/, { timeout: 60000 }), p.locator('[data-tide-own-start="guillaume@gaia"] .tide-new__start').click()])
@@ -209,6 +228,15 @@ for (const width of [1280, 400]) {
     R.endedRendered = { rows: (await p.locator('[data-reach-row="toward-me"]').allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim().slice(0, 160)), endedRows: await p.locator('#sessions [data-reach-state="ended"]').count(), overflow: await overflow(p, width) }
     await p.locator('#sessions [data-reach-state="ended"]').first().scrollIntoViewIfNeeded().catch(() => {})
     await shot(p, "b-me-ended-rendered-" + width)
+    // The card when the door does not answer.
+    await p.unroute(REACH_DOOR)
+    await p.route(REACH_DOOR, failReach)
+    await p.goto(base + "/me", { waitUntil: "domcontentloaded", timeout: 120000 })
+    await p.waitForSelector('#sessions[data-reach-read="failed"]', { timeout: 60000 }).catch(() => {})
+    await p.evaluate(() => document.querySelector("#sessions")?.scrollIntoView({ block: "center" }))
+    await p.waitForTimeout(300)
+    R.meUnread = { card: await text(p.locator("#sessions")), smallest: await smallest(p, "#sessions button"), overflow: await overflow(p, width) }
+    await shot(p, "b-me-unread-rendered-" + width)
     R.errorsGuillaume = errors
     await ctx.close()
   }
@@ -223,6 +251,16 @@ for (const width of [1280, 400]) {
     await screenArrived(p, R, "miaOnGuillaume")
     R.miaOnGuillaume = { note: await text(p.locator(".tide-reach")), composerRows: await p.locator(".tide-composer__row").count(), reachChips: [...new Set(await p.locator(".tide-card__reach").allInnerTexts())].map((t) => t.replace(/\s+/g, " ").trim()), accountsNote: await text(p.locator(".tide-accounts-held--list")), overflow: await overflow(p, width) }
     await shot(p, "b-inspector-mia-on-guillaume-" + width)
+    // The same pane while the phone keyboard is up: the page's own mark for it is set by hand, since no keyboard rises here.
+    if (width === 400) {
+      await p.locator(".tide-steer-input").first().focus().catch(() => {})
+      await p.waitForTimeout(400)
+      await p.evaluate(() => document.documentElement.setAttribute("data-tide-keyboard", ""))
+      await p.waitForTimeout(200)
+      R.miaOnGuillaumeTyping = { mark: await p.evaluate(() => document.documentElement.hasAttribute("data-tide-keyboard")), note: await p.evaluate(() => [...document.querySelectorAll(".tide-reach span")].filter((s) => s.offsetParent !== null && /tide-reach__/.test(s.className)).map((s) => s.innerText).join(" | ")), overflow: await overflow(p, width) }
+      await shot(p, "b-inspector-full-typing-rendered-" + width)
+      await p.evaluate(() => document.documentElement.removeAttribute("data-tide-keyboard"))
+    }
     await cockpit(p, "/tide")
     R.miaFindsGuillaume = { ...(await findAccount(p, "guillaume@gaia")), overflow: await overflow(p, width) }
     await shot(p, "b-cockpit-mia-full-rows-" + width)

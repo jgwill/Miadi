@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
       if (typeof expect === "string" && gate.viewer) {
         const now = listedToFingerprint(await reachedBy(gate.viewer.id))
         if (now !== expect) {
-          const reason = "Who is listed your sessions changed since this plan was shown."
+          const reason = "Who may see your sessions changed since this plan was shown."
           return json({ state: "changed", reason, error: reason, listed_to: now }, 409)
         }
       }

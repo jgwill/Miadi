@@ -190,6 +190,10 @@ export const TEAM_START_CSS = `
 .tide-new__line > svg { margin-top: 1px; color: #959595; }
 .tide-new__line[data-warn="true"], .tide-new__line[data-warn="true"] > svg { color: #ff7b72; }
 .tide-new__mono { font-family: monospace; font-size: 12px; color: #f9f9f9; overflow-wrap: anywhere; }
+/* A session's name goes to the next line whole when it does not fit beside the words (critic U43). */
+.tide-new__whole { display: inline-block; max-width: 100%; vertical-align: top; }
+.tide-new__reread { display: flex; align-items: center; gap: 8px; }
+.tide-new__reread > span { flex: 1 1 auto; min-width: 0; }
 .tide-new__word { display: inline-block; margin-right: .6em; overflow-wrap: anywhere; max-width: 100%; }
 /* Start stays on the screen while the fields scroll under it, with the one fact it must not be pressed without. */
 .tide-new__go { position: sticky; bottom: env(safe-area-inset-bottom); z-index: 1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin: 0 -12px -12px; padding: 10px 12px 12px; background: #1c1c1c; border-top: 1px solid #404040; border-radius: 0 0 10px 10px; }
@@ -547,19 +551,28 @@ type ReachedByLine = { person: { id: string; name: string }; state: string; gran
  * who the plan said is listed the account's sessions. When that changed since it was shown,
  * nothing starts and the plan shows the new answer.
  */
+/** "A", "A and B", "A, B and C". */
+const listOf = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`)
+
 function OwnStart({ address }: { address: string }) {
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState("")
   const [minute] = useState(() => sessionMinute())
   const [step, setStep] = useState<OwnStep>({ kind: "idle" })
-  // Who is listed this account's sessions beside its holder: read each time the form opens, and
-  // again when a start answers that it changed. Start sends back the fingerprint of what is shown.
+  // Who may see this account's sessions beside its holder: read each time the form opens, and
+  // again when a start answers that it changed. Start sends back the fingerprint of what is shown,
+  // and waits until there is one to send: a plan that names nobody starts nothing (critic U44).
   const [seen, setSeen] = useState<{ names: string[]; fingerprint: string } | null>(null)
+  const [unread, setUnread] = useState(false)
   const readSeen = useCallback(async () => {
+    setUnread(false)
     try {
       const r = await fetch("/api/identity/session-reach", { cache: "no-store" })
       const body = (r.ok ? await r.json() : null) as { reached_by?: ReachedByLine[] } | null
-      if (!Array.isArray(body?.reached_by)) return
+      if (!Array.isArray(body?.reached_by)) {
+        setSeen(null)
+        return void setUnread(true)
+      }
       setSeen({
         names: body.reached_by
           .filter((l) => l.state === "active" && l.grants.some((g) => g.scope === "all"))
@@ -567,7 +580,8 @@ function OwnStart({ address }: { address: string }) {
         fingerprint: listedToFingerprint(body.reached_by.map((l) => ({ holder_id: l.person.id, state: l.state, grants: l.grants }))),
       })
     } catch {
-      // The plan then says it in general words, and the start sends no fingerprint.
+      setSeen(null)
+      setUnread(true)
     }
   }, [])
   useEffect(() => {
@@ -652,24 +666,33 @@ function OwnStart({ address }: { address: string }) {
           {name && valid && (
             <>
               <Line icon={AppWindow}>
-                A new tmux session <span className="tide-new__mono">{name}</span>
+                A new tmux session <span className="tide-new__mono tide-new__whole">{name}</span>
               </Line>
               <Line icon={KeyRound}>
                 in your account <span className="tide-new__mono">{address}</span>, in its home folder
               </Line>
               <Line icon={Terminal}>a shell alone: no agent starts and nothing is typed</Line>
-              <Line icon={Eye}>
-                {seen === null ? "listed to you, and to whoever you gave a relation toward your sessions" : seen.names.length === 0 ? "listed to you alone: nobody reaches your sessions" : `listed to you, and to ${seen.names.join(" and ")}`}
-              </Line>
+              {seen !== null && <Line icon={Eye}>{seen.names.length === 0 ? "listed to you alone: nobody reaches your sessions" : `listed to you, and to ${listOf(seen.names)}`}</Line>}
+              {seen === null && !unread && <Line icon={LoaderCircle} spin>reading who may see your sessions…</Line>}
+              {seen === null && unread && (
+                <Line icon={TriangleAlert} warn>
+                  <span className="tide-new__reread" data-tide-own-unread="">
+                    <span>Who may see your sessions could not be read, so nothing starts.</span>
+                    <button type="button" className="tide-new__icon miadi-press" aria-label="Read again who may see your sessions" title="Read it again" onClick={() => void readSeen()}>
+                      <RefreshCw {...ICON} />
+                    </button>
+                  </span>
+                </Line>
+              )}
             </>
           )}
-          {step.kind === "changed" && <Line icon={RefreshCw}>Who is listed your sessions changed since this was shown. Nothing started. Read the line above again.</Line>}
+          {step.kind === "changed" && <Line icon={RefreshCw}>Who may see your sessions changed since this was shown. Nothing started. Read the line above again.</Line>}
           {step.kind === "refused" && <Line icon={CircleSlash} warn>{step.reason}</Line>}
           {step.kind === "opening" && <Line icon={LoaderCircle} spin>Started. Opening its pane…</Line>}
         </div>
         {step.kind !== "opening" && (
           <div className="tide-new__go">
-            <button type="button" className="tide-new__start miadi-press" disabled={!valid || busy} title="Start this session, then open its pane" aria-label="Start this session, then open its pane" onClick={() => void start()}>
+            <button type="button" className="tide-new__start miadi-press" disabled={!valid || busy || seen === null} title="Start this session, then open its pane" aria-label="Start this session, then open its pane" onClick={() => void start()}>
               {step.kind === "starting" ? <LoaderCircle {...ICON} className="tide-new__spin" /> : <Play size={16} fill="currentColor" aria-hidden style={{ flex: "0 0 auto" }} />}
               Start
             </button>

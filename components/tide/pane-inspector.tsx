@@ -173,7 +173,11 @@ ${DIALOGUE_NAV_CSS}
 /* Whose session this is and what the reader may do with it (jgwill/Miadi#1165). A state: dim text, never gold. */
 .tide-reach { display: flex; align-items: flex-start; gap: 8px; font-family: monospace; font-size: 11px; line-height: 1.5; color: #d0d0d0; }
 .tide-reach > svg { flex: 0 0 auto; margin-top: 2px; color: #959595; }
-html[data-tide-keyboard] .tide-reach[data-reach="own"], html[data-tide-keyboard] .tide-reach[data-reach="full"] { display: none; }
+html[data-tide-keyboard] .tide-reach[data-reach="own"] { display: none; }
+/* While the phone keyboard is up, another person's session keeps saying whose it is, in its short form (critic U37). */
+.tide-reach__short { display: none; }
+html[data-tide-keyboard] .tide-reach[data-reach="full"] .tide-reach__long { display: none; }
+html[data-tide-keyboard] .tide-reach[data-reach="full"] .tide-reach__short { display: inline; }
 .tide-enter { flex-shrink: 0; height: 28px; padding: 0 9px; background: none; border: 1px solid #333; color: #8a8a8a; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; white-space: nowrap; }
 .tide-enter[aria-pressed="true"] { border-color: #d4a84380; color: #d4a843; background: #d4a84314; }
 /* The switch beside the text shows only while the phone keyboard hides the row under it. */
@@ -1619,7 +1623,8 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           <div className="tide-reach" role="note" data-reach={reachSays.kind}>
             <ReachIcon size={14} strokeWidth={1.9} aria-hidden />
             {/* The account is named once: the own seat's sentence already says it (critic U27). */}
-            <span>{reachSays.long}{account && !reachSays.long.includes(account) ? <> Account <span translate="no">{account}</span>.</> : null}</span>
+            <span className="tide-reach__long">{reachSays.long}{account && !reachSays.long.includes(account) ? <> Account <span translate="no">{account}</span>.</> : null}</span>
+            <span className="tide-reach__short">{reachSays.short}{account && !reachSays.short.includes(account) ? <> · <span translate="no">{account}</span></> : null}</span>
           </div>
         )}
         {writes && !annotating && message.length >= COUNT_FROM && (
