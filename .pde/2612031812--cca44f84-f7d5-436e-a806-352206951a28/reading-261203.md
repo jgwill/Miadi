@@ -55,3 +55,11 @@ The interface design in this room, `orpheus-companion-interface.html`, is publis
 ## Added 2026-12-03: stems and rendering
 
 William relayed Jerry's question on stems. Answer from the code of jamai-core 0.5.0: it separates stems (`jamai_separate`, Demucs) and does not generate them (`jamai-render` is one FluidSynth pass into one WAV). The specification, vocabulary and ERD are in miadisabelle/jamai-core `rispecs/stems-and-rendering/`, pull request https://github.com/miadisabelle/jamai-core/pull/1, which also brings the fork from 0.4.4 to upstream 0.5.0. The interface page gained a "Stems and rendering" section and a JamAI tools view in the music pane.
+
+## Added 2026-12-03: one word, two acts
+
+William and Jerry noticed that "stem" and "generate" each name two different acts. Jerry reported that Suno Pro splits a creation into stems and that Suno Premier splits it into MIDI tracks (not verified by this session). In the specification's terms these are **separate** and **transcribe**, both on finished audio. jamai-core does the first locally (`jamai_separate`) and part of the second (`jamai_melody`, `jamai_chords_audio`). The third act, **render** from a score, is the one a subscription cannot offer.
+
+The specification now reserves four verbs (render, separate, transcribe, compose with a model), drops "generate", gives three naming options and recommends O1: rendered stem, separated stem, written track, transcribed track, with an `origin` field on every file. Five rules for libraries and agents are in miadisabelle/jamai-core `rispecs/stems-and-rendering/SPEC.md`, section "One word, two acts" (commit `22e4862`, pull request https://github.com/miadisabelle/jamai-core/pull/1). The interface page carries the same section. The proposed tool is renamed `jamai_render_stems`.
+
+Held: Q10 which naming option (Jerry and William). Q11 whether a local transcription of a whole song into several tracks is wanted.

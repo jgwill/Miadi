@@ -190,7 +190,7 @@ pre.mermaid{background:#f7f5f0;border-radius:8px;padding:10px;margin:0;min-width
       <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Bass</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:78%"></div></div>
       <div class="card stem"><div class="row"><span class="tag ok">rendered</span><h3 class="grow">Frame drum</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane" style="--w:64%"></div></div>
       <div class="card stem"><div class="row"><span class="tag est">separated</span><h3 class="grow">Your voice · from take 14:02</h3><button class="icon" aria-label="Play">▶</button></div><div class="lane est" style="--w:70%"></div><p>Estimated by a model from the recording. Not exact.</p></div>
-      <div class="row"><button class="go">Render stems again</button><span class="faint mono">proposed: jamai_stems</span></div>
+      <div class="row"><button class="go">Render stems again</button><span class="faint mono">proposed: jamai_render_stems</span></div>
       <button class="ref" id="tostems" style="align-self:flex-start">how stems are made ↓</button>
     </div>
     <div class="body" id="tool-drum">
@@ -304,7 +304,7 @@ K:Dm
 <section class="explain" id="stems" aria-labelledby="stems-h">
   <h2 id="stems-h">Stems and rendering</h2>
   <p class="lead">Added 2026-12-03 for William and Jerry. It answers one question from the code of jamai-core 0.5.0 and gives the words to use with the agent.</p>
-  <div class="answer"><b>Does jamai-core generate stems?</b> It separates them. It does not generate them yet. Separation takes a finished recording and estimates the parts. Generation renders each voice of a score alone, and is exact.</div>
+  <div class="answer"><b>Does jamai-core make stems?</b> It makes separated stems. It does not make rendered stems yet. Separating takes a finished recording and estimates the parts. Rendering plays each voice of a score alone, and is exact. The word “generate” hid that difference, so this page no longer uses it.</div>
 
   <div class="two">
     <section><h3>Today: one pass, one file</h3><div class="scroll"><svg class="chain" viewBox="0 0 580 50"><rect x="4" y="10" width="70" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="39.0" y="29" text-anchor="middle">ABC score</text><line x1="74" y1="25" x2="90" y2="25" stroke="#959595"/><path d="M96 25 l-7 -4 v8z" fill="#959595"/><rect x="96" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="126.0" y="29" text-anchor="middle">MIDI</text><line x1="156" y1="25" x2="172" y2="25" stroke="#959595"/><path d="M178 25 l-7 -4 v8z" fill="#959595"/><rect x="178" y="10" width="150" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="253.0" y="29" text-anchor="middle">one synth pass · GM bank</text><line x1="328" y1="25" x2="344" y2="25" stroke="#959595"/><path d="M350 25 l-7 -4 v8z" fill="#959595"/><rect x="350" y="10" width="80" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="390.0" y="29" text-anchor="middle">one WAV</text><line x1="430" y1="25" x2="446" y2="25" stroke="#959595"/><path d="M452 25 l-7 -4 v8z" fill="#959595"/><rect x="452" y="10" width="60" height="30" rx="6" fill="#242424" stroke="#404040"/><text x="482.0" y="29" text-anchor="middle">MP3</text></svg></div>
@@ -324,9 +324,38 @@ K:Dm
     <tr><td>Render</td><td>MIDI and a bank, through a synth, written as audio.</td><td>Publishing.</td></tr>
     <tr><td>Stem</td><td>The audio of one voice alone, as long as the song.</td><td>A MIDI track.</td></tr>
     <tr><td>Separation</td><td>A model estimates stems from a finished mix.</td><td>Rendering.</td></tr>
-    <tr><td>Generation (Suno)</td><td>A model writes new audio from a prompt.</td><td>Rendering a score you wrote.</td></tr>
+    <tr><td>Compose with a model (Suno)</td><td>A model writes new audio from a prompt. Nobody chose the notes.</td><td>Rendering a score you wrote.</td></tr>
   </table></div>
   <p>A request the agent can act on: “Render the stems of this score, one per voice, and tell me which bank each used.” Or: “Separate this take into voice and accompaniment.”</p></div>
+
+  <div class="wide" id="one-word"><h3>One word, two acts</h3>
+    <p>“Stem” names two different things, and so does “generate”. The word names the result, a file of one part, and hides the act that made it. A library or an agent that does not tell them apart does the wrong act and reports success.</p>
+    <div class="scroll"><table class="voc">
+    <tr><th>The word</th><th>Meaning 1</th><th>Meaning 2</th></tr>
+    <tr><td>stem</td><td>One voice played alone from a score. Exact.</td><td>One part estimated by a model from a finished mix. Other parts leak in.</td></tr>
+    <tr><td>generate</td><td>A model writes a new song from a prompt.</td><td>Produce files from something that exists.</td></tr>
+    <tr><td>MIDI track</td><td>Written from the score. Exact.</td><td>Transcribed from audio by a model. An estimate of the notes.</td></tr>
+    </table></div></div>
+
+  <div class="wide"><h3>Four acts, four verbs</h3>
+    <div class="scroll"><table class="voc">
+    <tr><th>Verb</th><th>From</th><th>To</th><th>Exact?</th><th>On your own machine today</th></tr>
+    <tr><td>render</td><td>a score</td><td>audio</td><td>yes</td><td><code class="mono">jamai_render</code>, all voices in one file. Voice by voice is the proposal.</td></tr>
+    <tr><td>separate</td><td>finished audio</td><td>audio of each part</td><td>estimated</td><td><code class="mono">jamai_separate</code>. This is what Jerry reports Suno Pro does.</td></tr>
+    <tr><td>transcribe</td><td>audio</td><td>notes</td><td>estimated</td><td><code class="mono">jamai_melody</code> for one line, <code class="mono">jamai_chords_audio</code> for chords. A whole song into several tracks, as Jerry reports of Suno Premier, is not there yet.</td></tr>
+    <tr><td>compose with a model</td><td>a prompt</td><td>finished audio</td><td>does not apply</td><td>No. This is Suno.</td></tr>
+    </table></div>
+    <p>The aim William stated: to no longer depend on those subscriptions, and to do better. Both subscription features work on finished audio. Rendering is the one act a subscription cannot offer, because Suno has no score.</p></div>
+
+  <div class="wide"><h3>Three ways to name the two kinds of stem</h3>
+    <div class="scroll"><table class="voc">
+    <tr><th>Option</th><th>From the score</th><th>From a recording</th><th>Notes from audio</th><th>Weakness</th></tr>
+    <tr><td>O1 · keep the noun, state the origin <span class="tag" style="border-color:var(--gold);color:var(--gold)">recommended</span></td><td>rendered stem</td><td>separated stem</td><td>transcribed track</td><td>A person may drop the adjective when speaking.</td></tr>
+    <tr><td>O2 · two nouns</td><td>part</td><td>stem</td><td>transcription</td><td>Changes what “stem” means against studio use.</td></tr>
+    <tr><td>O3 · studio verbs as nouns</td><td>bounce</td><td>split</td><td>lift</td><td>Slang. Translates badly into French.</td></tr>
+    </table></div>
+    <p>O1 asks nobody to unlearn a word. Every file records <code class="mono">origin: rendered | separated | transcribed | composed-by-model</code>. In French: stem rendu, stem séparé, piste écrite, piste transcrite.</p>
+    <p>Rules the agents follow: a tool is named by its verb. No tool or document uses “generate” for any of the four acts. When a person says “stems” with no origin, the agent asks one question first: “From the score, or from a recording?” An estimate is never reported as exact.</p></div>
 
   <div class="wide"><h3>The entities, from a composition to a file you can hear</h3><div class="scroll"><pre class="mermaid">
 erDiagram
@@ -346,7 +375,7 @@ erDiagram
   <p>A stem has two possible origins: rendered from a track, or separated from a recording. The proposal asks every stem to say which.</p></div>
 
   <div class="two">
-    <section><h3>Not known from here</h3><p>Whether Suno’s server offers stems. The package already talks to it and asks for its tool list when it runs. Jerry can list them on his machine with <code class="mono">jamai-suno tools --json</code>.</p></section>
+    <section><h3>Reported, not verified here</h3><p>What Suno’s subscriptions do is as Jerry reported it on 3 December. This session has no Suno account. <code class="mono">jamai-suno</code> has no stems command in the code on the fork or upstream. Jerry can list what Suno’s server offers with <code class="mono">jamai-suno tools --json</code>.</p></section>
     <section><h3>Where this is written</h3><div class="links">
       <a href="https://github.com/miadisabelle/jamai-core/pull/1">miadisabelle/jamai-core#1 · the specification and upstream 0.5.0</a>
       <a href="https://github.com/jgwill/Miadi/pull/1136">jgwill/Miadi#1136 · live movement interpretation</a>
