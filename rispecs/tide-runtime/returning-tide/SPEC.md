@@ -1,9 +1,10 @@
-# Returning Tide — Master RISE Spec (stub)
-<!-- Ref: jgwill/Miadi#1183; jgwill/Miadi#691; Episode 586 -->
+# Returning Tide — Master RISE Spec
+<!-- Ref: jgwill/Miadi#1183; jgwill/miadi-orchestration-kit#180; jgwill/Miadi#691; Episode 586 -->
 
-**Version:** 0.1 (stub)
-**Status:** Intention held. Nothing built.
-**Issue:** jgwill/Miadi#1183
+**Version:** 0.2
+**Status:** Phase 1 built on branches `feat/1183-returning-tide` (ironsilk) and
+`feat/180-steering-ledger` (miadi-session-observability 0.1.61). Not yet shipped to gaia. Phase 2 held.
+**Issue:** jgwill/Miadi#1183, jgwill/miadi-orchestration-kit#180
 **Episode:** miadi-chronicle://586 (`2026-12-03-episode-586-returning-tide-the-factory-wakes-where-attention-last-rested`)
 **Parent:** `rispecs/tide-runtime/15-agent-continuity.spec.md`
 **Date:** 2026-12-03
@@ -18,74 +19,118 @@ behind those, without delaying them. Guillaume, 2026-12-03:
 
 > it’s gonna need to be able to look at what were the sessions that we worked on recently and due the restoration backward on which session was actually steered and Used so that we have the sessions restored and ready to work pretty quick.
 
-## Current Reality (measured 2026-12-03 on gaia)
+## Current Reality (measured 2026-12-03 on gaia, three boots)
 
-Sources: `journalctl --list-boots`, `~/.miadi/navigator/restore/hook-261203-085005.log`,
-`~/.miadi/navigator/restore/agents-261203-085019.jsonl`.
+Sources: `journalctl --list-boots`, `~/.miadi/navigator/restore/hook-261203-*.log` and
+`agents-261203-*.jsonl`, `~/.miadi/navigator/drafts/drafts.json` (metadata only, never the words).
 
-| moment (EST) | what happened |
-|---|---|
-| 08:44:48 | boot |
-| 08:50:05 | tmux-resurrect finished; its hook started `tide agents restore` |
-| 08:50:21 to 09:06:59 | 68 drafts typed back, before any agent was relaunched (16 min 38 s) |
-| 09:06:59 to 09:14:48 | 47 agents relaunched, 10 s apart |
-| 09:14:48 | the session active last (`t8-cockpit-multi-comptes-minuit-2612030059`) relaunched, 30 min after boot |
+| boot | restore began | drafts typed back | first relaunch | last relaunch |
+|---|---|---|---|---|
+| 08:44:48 | 08:50:21 | 68 | 09:06:59 | 09:14:48, `t8-cockpit-multi-comptes-minuit` |
+| 10:33:08 | 10:38:10 | 80 | 11:00:08 | 11:08:02, `t1-tide-reboot-slow-prep-followup-episode` |
+| 13:32:37 | 13:37:46 | 95 | 14:06:59 | 14:15:04, `t3-code-mia-with-ava`, steered last (12:47), 48th of 48 |
 
-The order is the snapshot's `updated_at` for each pane's agent (`agent_restore.py` line 283):
-the most recently active that fit above the memory floor, started oldest first, so the last one
-started is the one active last. Activity counts an agent working alone the same as a session a
-person steered.
+Two things held the person's sessions back, and Phase 1 resolves both:
 
-Signals of a person's steering exist, and the restore reads none of them:
+1. **The drafts phase was mostly waiting.** One prompt holds one draft, but the store held up to 7
+   open drafts per address. The first was typed; each other one waited the full 30 s of
+   `wait_for_prompt` for a prompt the first had filled, then was skipped and stayed open. At 13:32:
+   52 such waits, 1,567 s, before any agent started (995 s at 08:44, 1,297 s at 10:33). The pile
+   grows each boot: the observer reads the screen tmux-resurrect brings back and opens one more copy
+   of the pane's draft, the same words under a new id (one digest four times at one address).
+2. **The order was machine activity.** Relaunches were ordered by Claude Code's `updatedAt`
+   (`~/.claude/sessions/<pid>.json`), which moves when an agent works alone. The order read none of
+   the places that record a person's prompt.
 
-| signal | where | says |
-|---|---|---|
-| prompt history | `~/.claude/history.jsonl` (`timestamp`, `project`, `sessionId`) | a person typed into this Claude session at this time |
-| `prompt.submit` | `@miadi/hooks-core` events, sessiondata JSONL | a prompt reached a session, for every agent kind hooks-core adapts |
-| binding line | `<sessiondata>/data/terminal_bindings.jsonl` | which session ran in which pane, its name and team |
-| cockpit send | `app/api/tide/steer`, `@miadi/tide` `send` / `sendKeys` | a person answered a pane from the web or a phone |
-| session reading | `@miadi/hooks-interpreter` (`sessions.ts`, `digest.ts`) | what a session was doing, its mission, what it waits on |
+A trap in the signals, found while measuring: Claude Code keeps the restore's own briefings ("You
+were cut off …", sent as the first prompt of a relaunch) in `~/.claude/history.jsonl` like typed
+prompts. 82 were there. Read naively, the six companions the 10:38 restore had briefed at 11:00
+outranked every session Guillaume worked in.
 
 ## Desired Outcome
 
-- The first sessions back are the ones a person steered most recently, newest first, and each is
-  at its prompt and resumed before the rest of the restore begins.
-- The rest return behind them, as today.
-- A session's unsent draft returns with its session, not before every relaunch.
-- Every step of the restore log says why the session came back when it did: its rank, the time
-  of its last steer, the signal that said so.
+- The first sessions back are the ones a person steered most recently, newest first, before the
+  drafts and every other agent.
+- The rest return behind them, as before.
+- A first-wave session's unsent words in its input box return with it.
+- Every step of the restore log says when its session was last steered and where that was read.
 - `tide agents restore --dry-run --force` shows the order before anything happens.
 
 ## Structural Tension
 
-The restore already brings every agent back, but in the order of machine activity, so the session
-a person was working in can come back last. The person's own steering is recorded in at least four
-places and none of them orders the return.
+The restore already brought every agent back, but behind half an hour of waiting and in the order of
+machine activity, so the session a person was working in came back last. A person's steering is
+recorded at each prompt. Phase 1 makes the restore read it.
 
-## Parts (to be specified in Episode 586)
+## Phase 1 — built (2026-12-03)
 
-| part | what it will hold | likely owner |
+| part | where | what it does |
 |---|---|---|
-| Steering ledger | one read of "when did a person last steer this session", joined from the signals above, by session id | ironsilk, reading what hooks-core and the cockpit write |
-| Return order | the first wave (which sessions, how many, how fast) and the order of the rest | ironsilk `agent_restore.py` |
-| Drafts with their session | a draft typed when its own session returns | ironsilk `pane_drafts.py`, jgwill/Miadi#1156 |
-| Reasons in the log | rank, last steer and its source on each step | ironsilk restore log, `@miadi/tide-contract` if the cockpit shows it |
-| Seeing the return | the cockpit shows which sessions are back and which are coming | `app/tide`, `@miadi/tide` |
+| Steering ledger, writer | kit `claude/miadi-session-observability/hooks/claude_hooks/steering_ledger.sh`, plugin 0.1.61 | each UserPromptSubmit appends to `<sessiondata>/data/steering.jsonl`: `at`, `at_ms`, `session_id`, `event: prompt.submit`, `agent`, tmux pane, `cwd`, `user`, `host`, `prompt_chars`. Never the words. |
+| Steering ledger, reader | `tide_runtime/steering.py` | the last steer of each session before the tmux server started, from Claude Code's history (its last 8 MB) and the ledger. The later steer wins and its source is named. |
+| What is not a steer | `steering.py`, `interrupted.BRIEFING_OPENING` | in the history: every briefing form, a bare `/plan`, a task notification, a cross-session message. In the ledger: the one prompt nearest (±600 s) each `source: "tide-restore"` line. The restore writes that line for every briefing it sends. |
+| First wave | `agent_restore.mark_steered`, `steered_first`, `arrange` | the running sessions steered within 24 h before the snapshot, at most 6, the last steered first. Memory room is kept for them, and a first-wave session cut off keeps its briefing. `--first-wave`, `--steered-within-hours`, `MIADI_TIDE_FIRST_WAVE`, `MIADI_TIDE_STEERED_WITHIN_HOURS`. |
+| Order of a restore | `agent_restore.restore`, `run_steps` | closures, the first wave, its agents' input-box drafts (a 60 s wait at most; the rest are retried at the end), shell drafts, the briefed sessions, then the rest by activity |
+| One draft per prompt | `agent_restore.plan_drafts`, `same_words_typed` | the first draft at an address is typed as before. The others are skipped at once (`SUPERSEDED`), and those holding the very words typed there are dismissed. Different words stay open for `tide drafts`. |
+| Reasons | `RestoreStep.steered_at`, `steer_source`, `wave` | in each JSONL log line and each `--dry-run` line. The console line reads `[first wave, steered 12-03 12:47 via history]`. |
+
+Verified 2026-12-03:
+
+- ironsilk: `tests/test_steering.py` and `tests/test_returning_tide.py`, 20 checks. The whole
+  suite: 618 passed, 37 skipped.
+- kit: `tests/steering-ledger.sh`, 15 checks. A line the kit hook wrote from a live tmux pane read
+  as a steer by `steering.py`, and a `tide-restore` line 5 s before it cancelled it.
+- Replay of the 13:32 boot through the new planner, on the live snapshot, steers and drafts:
+  - The six sessions steered last relaunch from +0.2 to +1.1 min after the hook. The one steered
+    at 12:47 goes first; on the day it came back at +38 min.
+  - 50 of 74 drafts are skipped without waiting.
+  - All 48 relaunches end by +8.3 min.
+
+## Phase 2 — held for the circle (from the Codex plan of 2026-11-30)
+
+The Codex session `261130-Tide-Design-interactive-session-restore` planned a recovery policy that
+Phase 1 leaves room for. Its rollout is `~/.codex/sessions/2026/11/30/rollout-…-01a22dc5-f456-72d2-8ce5-c5524de3d0a2.jsonl`;
+the sessiondata root holds no capture of it. Each part below is a proposal, not a decision:
+
+1. **Standing duties.** A small registry of functions that must return whoever steered them last.
+   Each holds a key, purpose, accountable person or circle, host, provider, exact session id,
+   binding, enabled state and a one-line recovery instruction. Seed: the factory mail watch (session
+   `c06e9b53-88c1-4d0b-bf72-90c3ff273c2c`, `f1-t6-mailing-and-prep-atelier-jerry`). Duties come
+   before the first wave and are bound by exact id, never by a similar name or a shared folder.
+2. **An economic threshold for briefings.** Brief automatically only a session whose last model
+   activity is under 60 min before the wake. Reopen older ones silently, or park them. A briefing
+   costs a model turn on a cold cache.
+3. **Parked sessions and a recovery list.** Sessions nobody steered for days are not relaunched at
+   boot. `tide agents recovery list|show|open|continue` and a Recovery view on `/tide` keep them
+   reachable: oldest first, with what each was doing and what waits on the person (Variation V4).
+4. **The steering ledger read and written by others.** The cockpit's sends (`app/api/tide/steer`),
+   the Codex and hermes hooks, and `@miadi/hooks-core` `prompt.submit` write the same line, so a
+   session of any agent kind can join the first wave (Variation V1). An `origin` field (person,
+   cockpit, seat, schedule) would let the order weigh a person's own prompt above a seat's.
+5. **Delivery uncertain.** Record decisions per host, boot and session. When tide stops between a
+   send and its record, show "delivery uncertain" instead of sending again.
+6. **A restore drill.** Replay a saved snapshot on a separate tmux server (`-L`) and time it, before
+   each `miadi-tide` release (Variation V5).
 
 ## Creative Advancement Scenario
 
 **Creative Advancement Scenario**: Morning after a reboot
-**Desired Outcome**: The session Guillaume answered last night at midnight is the first one ready.
-**Current Reality**: 47 agents ran before the reboot. He steered three of them in the last evening.
-**Natural Progression**: tmux restores. The restore reads the steering ledger, relaunches those
-three first, newest first, types their drafts back, then returns the rest 10 s apart.
-**Resolution**: Within a few minutes of tmux restoring, the three sessions are at their prompts.
-The log says each came first because of its last steer, and from which signal.
+**Desired Outcome**: The session Guillaume answered last is the first one ready.
+**Current Reality**: 48 agents ran before the reboot. He steered four of them in the last six hours.
+**Natural Progression**: tmux restores. The restore reads the steering ledger and the prompt
+history, and relaunches those four first, newest first. It types their input-box words back, then
+the drafts, then brings back the rest 10 s apart.
+**Resolution**: Within two minutes of tmux restoring, the four sessions are at their prompts. The log
+says each came first because of its last steer, and from which record.
 
-## Open (for Episode 586)
+## Open
 
-- Which signals count as a person's steer, and which do not: an agent's own turns, a scheduled
-  prompt (jgwill/Miadi#1181), another agent's `tide operator send`, a fork's first prompt.
+- What counts as a person's steer. Today every prompt counts except a briefing, a notification and
+  a cross-session message, so a seat's `tide operator send` and a scheduled prompt
+  (jgwill/Miadi#1181) count too. Phase 2 item 4 would tell them apart.
 - Whose attention orders the return when two accounts share one host (jgwill/Miadi#1163, #1171).
-- The size of the first wave, and what "ready to work" is measured by.
-- Whether the ledger lives in tide's state root or in sessiondata beside the binding line.
+  Each account restores its own tmux server, and the ledger is read only for the session ids of
+  that server's snapshot.
+- The first wave's size and window (6, 24 h), measured on one day of gaia. Guillaume holds it.
+- Why one pane's draft is opened again from the screen tmux-resurrect restores. Phase 1 stops it
+  costing time and dismisses the copies; the observer's side belongs to jgwill/Miadi#1156.

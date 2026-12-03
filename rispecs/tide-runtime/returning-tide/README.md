@@ -3,15 +3,15 @@
 After a reboot, the sessions a person steered and used last are back first and ready to work, in
 the order of that person's attention.
 
-**Status:** stub, 2026-12-03. Specified in Episode 586 (miadi-chronicle://586).
-**Issue:** jgwill/Miadi#1183
+**Status:** Phase 1 built, 2026-12-03, not yet shipped (`SPEC.md` § Phase 1); Phase 2 held. Specified in Episode 586 (miadi-chronicle://586).
+**Issue:** jgwill/Miadi#1183, jgwill/miadi-orchestration-kit#180
 **Parent:** `../15-agent-continuity.spec.md` (the restore this orders), `../00-tide-runtime-master.spec.md`
 
 ## Files, in reading order
 
 | file | phase | holds |
 |---|---|---|
-| `SPEC.md` | 3 S | the intent, the reality measured on 2026-12-03, the desired outcome, the parts to specify |
+| `SPEC.md` | 3 S | the intent, the three boots measured on 2026-12-03, what Phase 1 built and how it was verified, Phase 2 from the Codex plan |
 | `returning-tide.kin.md` | 2 I | what this relies on, what relies on it, who holds its decisions |
 
-The parts named in `SPEC.md` § Parts get their own `NN-<part>.spec.md` here as Episode 586 specifies them.
+The parts held in `SPEC.md` § Phase 2 get their own `NN-<part>.spec.md` here once the circle of Episode 586 takes them up.
