@@ -617,18 +617,26 @@ def agents_list(as_json: bool) -> None:
               help="Memory one agent is counted for, to decide how many start above the floor.")
 @click.option("--max-server-age", type=float, default=1800.0, show_default=True,
               help="Only restore a tmux server that started less than this many seconds ago.")
+@click.option("--first-wave", type=int, default=6, show_default=True, envvar="MIADI_TIDE_FIRST_WAVE",
+              help="How many of the sessions a person steered last come back before everything else.")
+@click.option("--steered-within-hours", type=float, default=24.0, show_default=True,
+              envvar="MIADI_TIDE_STEERED_WITHIN_HOURS",
+              help="Only a session steered this recently before the cut joins the first wave.")
 @click.pass_context
 def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
-                   memory_floor_gb: float, agent_memory_mb: float, max_server_age: float) -> None:
+                   memory_floor_gb: float, agent_memory_mb: float, max_server_age: float,
+                   first_wave: int, steered_within_hours: float) -> None:
     """Bring back the agents of tide's last snapshot from before this tmux server started.
 
-    Agents that were running are relaunched with their launch alias and --resume, one at a
-    time: the most recently active ones that fit in memory, oldest of them first, so the
-    sessions keep their order by last activity. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
+    The sessions a person steered last, read from Claude Code's prompt history and the capture's
+    steering ledger, come back first, the last steered first, before the drafts and every other agent
+    (jgwill/Miadi#1183). The other agents that were running are relaunched with their launch alias and
+    --resume, one at a time: the most recently active ones that fit in memory, oldest of them first, so
+    the sessions keep their order by last activity. Agents that had exited start nothing: their pane keeps a note, `tide agents list`
     shows them, and `tide agents resume` brings one back. A session of shells that the tmux
     save holds and the newer snapshot no longer names was closed before tmux stopped: it is
     closed again. Called by the tmux-resurrect post-restore hook (jgwill/gaia#89,
-    jgwill/Miadi#691).
+    jgwill/Miadi#691). `--dry-run --force` prints the order, each step with its last steer.
     """
     from tide_runtime.agent_restore import restore
     from tide_runtime.launchers import load_launchers
@@ -645,6 +653,8 @@ def agents_restore(ctx: click.Context, dry_run: bool, force: bool, pace: float,
             pace=pace,
             memory_floor=int(memory_floor_gb * 1024**3),
             agent_memory=int(agent_memory_mb * 1024**2),
+            first_wave=first_wave,
+            steered_within=steered_within_hours * 3600,
             echo=click.echo,
         )
     except Exception as error:

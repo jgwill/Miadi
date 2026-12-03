@@ -23,14 +23,24 @@ A pane the tmux save missed is recreated in the agent's folder first: the sessio
 is missing, else a window in it. A pane that already runs something other than a shell is
 left alone. The defaults are D4 on the Tmux Agent Restore page: 10 seconds, 16 GiB.
 
+Returning Tide (jgwill/Miadi#1183): before anything else, the sessions a person steered last come
+back, the last steered first: at most ``first_wave`` (6) of the running ones steered within
+``steered_within`` (24 h) before the snapshot. A steer is a prompt a person sent, read by
+``steering.py`` from Claude Code's prompt history and the capture's steering ledger; a briefing
+this restore sends is written to the ledger and never counts. A first-wave agent's unsent words are
+typed back into its box as soon as it shows one. Each step's log line carries its last steer and
+where it was read. On 2026-12-03 the session steered last came back at 14:15, 43 minutes after boot
+and 48th of 48, behind 26 minutes of drafts.
+
 A session closed after the last tmux save, up to 15 minutes before tmux stopped, comes
 back from that save as a shell. When the snapshot is newer than the save and no longer
 names the session, the restore closes it again, unless one of its panes runs something
 other than a shell or it may have been renamed (William, 2026-10-08: no dead bodies).
 
 Before the agents, the unsent drafts tide kept from before tmux started (``pane_drafts``) are
-typed back without Enter at the prompt of the pane at their address, created when it is missing. A
-session a draft is waiting for is never closed. Logs carry a draft's length, never its words.
+typed back without Enter at the prompt of the pane at their address, created when it is missing: one
+per address, the others skipped at once and dismissed when they hold the same words. A session a
+draft is waiting for is never closed. Logs carry a draft's length, never its words.
 
 A session cut off mid-reply, by a reboot, a crash or a kill-server (``interrupted``: its marker from
 the session-capture plugin outlived the tmux server), is relaunched before the other agents, with
@@ -69,9 +79,20 @@ from tide_runtime.pane_drafts import TYPED_OPTION
 from tide_runtime.pane_drafts import (AGENT_BOXES, Draft, DraftStore, claim as claim_draft, dismiss as dismiss_draft,
                                       mark_restored, put_back_session_id, read_agent_box, release, wait_for_prompt,
                                       waiting)
+from tide_runtime.steering import Steer, last_steers, record_briefing
 
 SHELLS = {"bash", "zsh", "sh", "dash", "fish", "ksh"}
 DEFAULT_PACE_SECONDS = 10.0
+# Returning Tide (jgwill/Miadi#1183): the sessions a person steered within this long before the cut come
+# back first, newest first, at most this many. On 2026-12-03 at 13:31, 4 of 48 were steered within 6 h
+# and 6 within 24 h.
+DEFAULT_FIRST_WAVE = 6
+DEFAULT_STEERED_WITHIN_SECONDS = 24 * 3600.0
+# How long the restore waits for a first-wave agent to show its input box before typing its draft back;
+# the rest wait at the end of the restore.
+FIRST_WAVE_BOX_WAIT = 60.0
+SUPERSEDED = "another draft at this address is typed back first"
+SEND_TIMEOUT_SECONDS = 30.0
 # tmux-resurrect took 4 min 10 s to bring back 120 panes on 2026-11-05, so 10 minutes left little
 # room on a loaded machine, and a refusal here brings no agent back. A server restores once anyway.
 DEFAULT_MAX_SERVER_AGE_SECONDS = 1800.0
@@ -122,6 +143,9 @@ class RestoreStep:
     bypass: bool = False  # launched with bypass permissions, which outrank --permission-mode plan
     status: str = ""  # Claude Code's own status at the snapshot: idle, busy, shell or waiting
     started_at: float = 0.0  # when the agent's process started, when the snapshot holds it
+    steered_at: float = 0.0  # when a person last sent this session a prompt, before the cut (steering.py)
+    steer_source: str = ""  # where that was read: "history" or "ledger"
+    wave: str = ""  # "first": steered recently, so it comes back before every other step
 
 
 def _tmux(*args: str, timeout: float = 5.0) -> str:
@@ -320,6 +344,10 @@ def _iso_epoch(value: object) -> float:
         return 0.0
 
 
+def _clock(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch).strftime("%m-%d %H:%M") if epoch else "-"
+
+
 def closures(snapshot: dict, panes: dict[Address, PaneNow], save: Path | None) -> list[RestoreStep]:
     """The sessions the restore brought back although they were closed before tmux stopped.
 
@@ -409,9 +437,16 @@ def launch_lines(drafts: list[Draft], steps: list[RestoreStep]) -> list[Draft]:
 def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[RestoreStep]:
     """Type each unsent draft back at the prompt of the pane at its address, oldest first.
 
+    One prompt holds one draft: the first at an address is typed, and every other one there is skipped
+    at once (``SUPERSEDED``), its words kept for ``tide drafts``. Each used to wait 30 s for a prompt
+    the first had filled: after the reboot of 2026-12-03 13:32, 52 of them took 26 minutes before any
+    agent started. The observer reads the screen tmux-resurrect brings back and opens one more copy of
+    a pane's draft at each boot, so they were up to 7 at one address (jgwill/Miadi#1183).
+
     The draft id rides in ``session_id`` and the words in ``command``; ``shown`` hides them."""
     sessions_now = {address[0]: pane.session_ref for address, pane in panes.items()}
     planned = set(sessions_now)
+    kept: set[Address] = set()
     steps: list[RestoreStep] = []
     for draft in sorted(drafts, key=lambda d: d.changed_at):
         step = RestoreStep(action="draft", session=draft.session, window=draft.window, pane=draft.pane,
@@ -419,16 +454,28 @@ def plan_drafts(drafts: list[Draft], panes: dict[Address, PaneNow]) -> list[Rest
                            cwd=draft.cwd, updated_at=draft.changed_at, kind="draft",
                            draft_session_id=draft.session_id)
         step.session_ref = sessions_now.get(step.session, "")
-        now = panes.get((step.session, step.window, step.pane))
-        if now is None:
+        address = (draft.session, draft.window, draft.pane)
+        now = panes.get(address)
+        if address in kept:
+            step.action, step.reason = "skip", SUPERSEDED
+        elif now is None:
             step.create = "window" if step.session in planned else "session"
             planned.add(step.session)
         elif now.command not in SHELLS:
             step.action, step.reason = "skip", f"the pane runs {now.command}"
         else:
             step.pane_id = now.pane_id
+        kept.add(address)
         steps.append(step)
     return steps
+
+
+def same_words_typed(steps: list[RestoreStep]) -> list[RestoreStep]:
+    """The superseded drafts holding the very words typed back at their address: copies, not drafts."""
+    typed = {(step.session, step.window, step.pane): step.command for step in steps
+             if step.kind == "draft" and step.done.startswith("typed: draft")}
+    return [step for step in steps if step.kind == "draft" and step.reason == SUPERSEDED
+            and typed.get((step.session, step.window, step.pane)) == step.command]
 
 
 def shown(step: RestoreStep) -> dict:
@@ -498,14 +545,41 @@ def sent_command(step: RestoreStep) -> str:
     return f"{step.command} {shlex.quote(step.briefing)}" if step.briefing else step.command
 
 
+def mark_steered(steps: list[RestoreStep], steers: dict[str, Steer], cut: float, *,
+                 within: float = DEFAULT_STEERED_WITHIN_SECONDS, limit: int = DEFAULT_FIRST_WAVE) -> list[RestoreStep]:
+    """Give each agent step its last steer, and mark the first wave: the ``limit`` relaunches a person
+    steered most recently, within ``within`` seconds before ``cut`` (the snapshot's time)."""
+    for step in steps:
+        steer = steers.get(step.session_id) if step.kind != "draft" else None
+        if steer is not None:
+            step.steered_at, step.steer_source = steer.at, steer.source
+    recent = sorted((step for step in steps if step.action == "relaunch" and step.steered_at
+                     and step.steered_at >= cut - within), key=lambda step: step.steered_at, reverse=True)
+    for step in recent[:max(limit, 0)]:
+        step.wave = "first"
+    return steps
+
+
+def steered_first(steps: list[RestoreStep]) -> list[RestoreStep]:
+    """After ``briefed_first``: the first wave starts before every other agent, the one steered last
+    first, each with its own briefing when it was cut off."""
+    first = sorted((step for step in steps if step.wave == "first" and step.action == "relaunch"),
+                   key=lambda step: step.steered_at, reverse=True)
+    rest = [step for step in steps if not (step.wave == "first" and step.action == "relaunch")]
+    at = next((i for i, step in enumerate(rest) if step.action in ("relaunch", "type")), len(rest))
+    return rest[:at] + first + rest[at:]
+
+
 def arrange(steps: list[RestoreStep], room: int) -> list[RestoreStep]:
     """The order to carry out ``plan``'s steps when ``room`` agents fit above the floor.
 
-    ``plan`` lists relaunches most recently active first. The first ``room`` of them start,
+    ``plan`` lists relaunches most recently active first, and the first wave goes before them all, so
+    memory is kept for the sessions a person steered last. The first ``room`` of them start,
     oldest of them first, so every resume lands in the order the sessions were last active.
     The rest become ``type``: their command is typed without Enter."""
     others = [step for step in steps if step.action != "relaunch"]
     relaunches = [step for step in steps if step.action == "relaunch"]
+    relaunches = [step for step in relaunches if step.wave] + [step for step in relaunches if not step.wave]
     start, typed = relaunches[:max(room, 0)], relaunches[max(room, 0):]
     for step in typed:
         step.action, step.reason = "type", "more agents than fit above the memory floor"
@@ -568,10 +642,13 @@ def tmux_paste(pane_id: str, text: str) -> None:
 
 
 def tmux_send(pane_id: str, command: str, enter: bool) -> None:
+    """Type ``command`` into the pane, and Enter when asked. A resume line of 800 characters took more
+    than the 5 s other tmux calls get on the loaded machine of 2026-12-03 14:14, and the session it
+    resumed stayed at its prompt (jgwill/Miadi#1183)."""
     if command:
-        _tmux("send-keys", "-t", pane_id, "-l", command)
+        _tmux("send-keys", "-t", pane_id, "-l", command, timeout=SEND_TIMEOUT_SECONDS)
     if enter:
-        _tmux("send-keys", "-t", pane_id, "Enter")
+        _tmux("send-keys", "-t", pane_id, "Enter", timeout=SEND_TIMEOUT_SECONDS)
 
 
 def pane_holds(pane_id: str, text: str) -> bool:
@@ -699,6 +776,23 @@ def execute(
             record(step)
         except (OSError, RuntimeError, subprocess.SubprocessError):
             continue
+    # A relaunch whose keys tmux did not take in time gets one more try, once the pass is over: on
+    # 2026-12-03 a session steered that morning stayed at its prompt after one timeout (jgwill/Miadi#1183).
+    for step in steps:
+        if step.action != "relaunch" or not step.done.startswith("failed:"):
+            continue
+        try:
+            if current_command(step.pane_id) not in SHELLS:
+                continue
+            sleep(pace)
+            if holds(step.pane_id, step.session_id):
+                send(step.pane_id, "", True)  # the command is at the prompt: it lacked its Enter
+            else:
+                send(step.pane_id, sent_command(step), True)
+            step.done = "relaunched: second try"
+            record(step)
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            continue
     return steps
 
 
@@ -713,6 +807,9 @@ def restore(
     pace: float = DEFAULT_PACE_SECONDS,
     memory_floor: int = DEFAULT_MEMORY_FLOOR_BYTES,
     agent_memory: int = DEFAULT_AGENT_MEMORY_BYTES,
+    first_wave: int = DEFAULT_FIRST_WAVE,
+    steered_within: float = DEFAULT_STEERED_WITHIN_SECONDS,
+    steers_of: Callable[[float], dict[str, Steer]] = last_steers,
     echo: Callable[[str], None] = print,
 ) -> list[RestoreStep]:
     """The whole restore for the running tmux server. Returns the steps it planned or ran."""
@@ -753,11 +850,22 @@ def restore(
         else:
             room = room_for_agents(memory_available(), memory_floor, agent_memory)
             works = interrupted(started)
-            agent_steps = briefed_first(arrange(brief(
-                plan(snapshot, panes, launchers_loader()), works,
-                background_of=lambda path, step: background_at_cut(path, step, started)), room))
+            cut = _iso_epoch(snapshot.get("timestamp")) or started
+            steers = steers_of(started)
+            planned = mark_steered(brief(plan(snapshot, panes, launchers_loader()), works,
+                                         background_of=lambda path, step: background_at_cut(path, step, started)),
+                                   steers, cut, within=steered_within, limit=first_wave)
+            agent_steps = steered_first(briefed_first(arrange(planned, room)))
             echo(f"snapshot {snapshot.get('timestamp', '')}: {len(agent_steps)} panes held an agent; "
                  f"room for {room} above the memory floor, started oldest first")
+            wave = [step for step in agent_steps if step.wave == "first" and step.action == "relaunch"]
+            if wave:
+                echo(f"{len(wave)} steered by a person in the {steered_within / 3600:g} h before the cut come back "
+                     "first, the last steered first: " + ", ".join(
+                         f"{step.session} ({_clock(step.steered_at)}, {step.steer_source})" for step in wave))
+            else:
+                echo(f"no session was steered by a person in the {steered_within / 3600:g} h before the cut "
+                     f"({len(steers)} steers read)")
             briefed = [step for step in agent_steps if step.briefing]
             if briefed:
                 echo(f"{len(briefed)} cut off; started first, each told what it was doing or waiting for")
@@ -783,11 +891,19 @@ def restore(
                 except LookupError:
                     pass
     if drafts:
-        # First, after the closures: typing costs nothing, and behind 78 paced relaunches the
-        # person's draft came back 18 minutes after the boot of 2026-10-30 20:34.
+        # After the first wave and the closures: typing costs seconds once one draft is typed per prompt,
+        # and behind 78 paced relaunches the person's draft came back 18 minutes after the boot of
+        # 2026-10-30 20:34. The sessions a person steered last come before it (jgwill/Miadi#1183).
         echo(f"{len(drafts)} unsent drafts from before tmux started; typed back without Enter")
         closing = [step for step in steps if step.action == "close"]
-        steps = closing + plan_drafts(drafts, panes) + [step for step in steps if step.action != "close"]
+        first = [step for step in steps if step.wave == "first" and step.action == "relaunch"]
+        firsts = {id(step) for step in first}
+        rest = [step for step in steps if step.action != "close" and id(step) not in firsts]
+        steps = closing + first + plan_drafts(drafts, panes) + rest
+        superseded = [step for step in steps if step.reason == SUPERSEDED]
+        if superseded:
+            echo(f"{len(superseded)} of them share their address with a draft typed before them: skipped without "
+                 "waiting, and dismissed when they hold the words typed there")
     if not steps and not boxed:
         return []
     if dry_run:
@@ -800,7 +916,8 @@ def restore(
     done = run_steps(steps, state_dir, store, started, pace=pace, memory_floor=memory_floor, echo=echo,
                      boxed=boxed)
     for step in done:
-        if step.briefing and step.done in ("relaunched", "typed: memory floor") and step.session_id in works:
+        if step.briefing and (step.done.startswith("relaunched") or step.done == "typed: memory floor") \
+                and step.session_id in works:
             mark_briefed(works[step.session_id])
     return done
 
@@ -818,7 +935,10 @@ def run_steps(
     box_wait: float = 120.0,
 ) -> list[RestoreStep]:
     """Carry out ``steps`` with a log beside the others, then move typed drafts onto their new panes,
-    then type each agent's draft back into its input box once that agent runs again."""
+    then type each agent's draft back into its input box once that agent runs again.
+
+    The first wave runs on its own: its agents' drafts are typed back as soon as they show their input
+    box, before the rest of the restore begins (jgwill/Miadi#1183)."""
     log_dir = state_dir / "restore"
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"agents-{datetime.now().strftime('%y%m%d-%H%M%S')}.jsonl"
@@ -828,7 +948,11 @@ def run_steps(
         line = json.dumps({"at": datetime.now(timezone.utc).isoformat(), **data})
         with log_path.open("a") as handle:
             handle.write(line + "\n")
-        echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {data['command'] or step.reason}")
+        if step.briefing and step.done.startswith("relaunched"):
+            record_briefing(step.session_id, f"{step.session}:{step.window}.{step.pane}", at=time.time())
+        steered = (f"[{'first wave, ' if step.wave else ''}steered {_clock(step.steered_at)} via {step.steer_source}] "
+                   if step.steered_at else "")
+        echo(f"{step.done:<22} {step.session}:{step.window}.{step.pane}  {steered}{data['command'] or step.reason}")
 
     claimed: dict[str, tuple[float, str]] = {}
 
@@ -844,11 +968,34 @@ def run_steps(
             except (OSError, RuntimeError, subprocess.SubprocessError):
                 pass  # mct new then starts the agent with an id of its own
 
-    done = execute(steps, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
-                   mark_typed=tmux_mark_typed, paste=tmux_paste)
+    split = max((i for i, step in enumerate(steps) if step.wave == "first" and step.action == "relaunch"),
+                default=-1) + 1
+    head, tail = steps[:split], steps[split:]
+    wave_ids = {step.session_id for step in head if step.wave == "first"}
+    boxed = boxed or []
+    boxed_first = [draft for draft in boxed if draft.agent_session_id in wave_ids]
+    boxed = [draft for draft in boxed if draft.agent_session_id not in wave_ids]
+
+    def run(part: list[RestoreStep]) -> list[RestoreStep]:
+        return execute(part, pace=pace, memory_floor=memory_floor, record=record, before_typing=hold,
+                       mark_typed=tmux_mark_typed, paste=tmux_paste) if part else []
+
+    done = run(head)
+    if boxed_first:
+        boxes = restore_agent_drafts(store, started, boxed_first, wait=min(box_wait, FIRST_WAVE_BOX_WAIT),
+                                     record=record)
+        late = {step.session_id for step in boxes if step.done.startswith("skipped: its agent did not come back")}
+        boxed += [draft for draft in boxed_first if draft.id in late]  # tried again at the end
+        done += [step for step in boxes if step.session_id not in late]
+    done += run(tail)
     for step in done:
         if step.kind == "draft" and step.session_id in claimed and not step.done.startswith("typed: draft"):
             release(store, step.session_id, claimed[step.session_id])
+    for step in same_words_typed(done):
+        try:
+            dismiss_draft(store, step.session_id, "the same words as the draft typed back at this address")
+        except LookupError:
+            pass
     typed = []
     for step in done:
         if step.kind == "draft" and step.done.startswith("typed: draft"):

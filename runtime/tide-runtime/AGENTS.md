@@ -28,7 +28,8 @@ Naming is in flux — use the table below as the source of truth. `tide` is the 
 - `zellij_bridge.py` — Zellij event ingestion bridge
 - `pane_agents.py` — which agent runs, or ran, in each tmux pane (jgwill/Miadi#691)
 - `launchers.py` — the shell aliases that launch claude, inferred from an agent's argv
-- `agent_restore.py` — `tide agents restore`: bring agents back after a tmux restore
+- `agent_restore.py` — `tide agents restore`: bring agents back after a tmux restore, the sessions a person steered last first (jgwill/Miadi#1183)
+- `steering.py` — when a person last steered each session: Claude Code's prompt history and the capture's `steering.jsonl`, the restore's own briefings set aside
 - `pane_drafts.py` — `tide drafts`: the unsent line at each shell prompt, kept and typed back after a restore
 - `draft_judge.py` — `tide drafts judge` and `judge-timer`: the factory asks Jev whether now is the moment for a draft flagged judged, runs it at the bar or says why not; the daemon's timer is off until turned on (jgwill/Miadi#1025)
 - `clock.py` — the clock of delayed resolution: a delay's event and its circle shortly before its date, run by the daemon (`tide clock list|tick`, config `<state root>/clock.yml`, jgwill/Miadi#824)
