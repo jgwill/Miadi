@@ -3,7 +3,8 @@
 import { useState, useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react"
 import Link from "next/link"
 import { AlarmClock, AppWindow, ArrowLeft, CalendarDays, CircleCheck, CircleDashed, CircleSlash, Clock, History as HistoryIcon, LayoutList, Radio, RotateCw, Rows3, TriangleAlert, X, type LucideIcon } from "lucide-react"
-import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
+import { DomainGroup, HerdrWorkspaceGroup, HERDR_ACCENT, PANE_CARD_CSS, REACH_ICON, type PaneData, type PaneDrift, type HerdrPaneData } from "@/components/tide/pane-card"
+import { reachWords, type PaneReach } from "@/lib/session-reach-words"
 import { paneSearchText, herdrPaneSearchText, withPaneTitles, isGroupVisible, dayStamp } from "@/lib/tide-pane-identity"
 import { foreignRowTest, linkedRow, paneRowKey, parseAccountAddress, sameTideAccount, sessionKey } from "@/lib/tide-account-rows"
 import { tideAccountAddress, type TideAccount } from "@miadi/tide-contract"
@@ -124,6 +125,19 @@ const TIDE_PAGE_CSS = `
 .tide-accounts-held { display: flex; align-items: flex-start; gap: 8px; margin: -4px 0 14px; font-family: monospace; font-size: 11px; line-height: 1.5; color: #959595; }
 .tide-accounts-held > svg { margin-top: 2px; }
 .tide-accounts-held b { font-weight: 600; color: #d0d0d0; }
+.tide-accounts-held--list { flex-wrap: wrap; gap: 6px; color: #d0d0d0; }
+/* One account of the list: pressed, it finds that account's rows, which may sit in a domain the list folds away. */
+.tide-accounts-held__one {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; padding: 2px 10px;
+  border: 1px solid #2a2a2a; border-radius: 999px; background: transparent; color: #d0d0d0;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.tide-accounts-held__one > svg { color: #959595; margin-top: 0; }
+.tide-accounts-held__one[aria-pressed="true"] { border-color: #d4a84380; }
+.tide-accounts-held__one[aria-pressed="true"] b, .tide-accounts-held__one[aria-pressed="true"] > svg { color: #d4a843; }
+.tide-accounts-held__one:focus-visible { outline: 2px solid #d4a843; outline-offset: 1px; }
+.tide-accounts-held__facts { display: inline-flex; flex-wrap: wrap; min-width: 0; color: #959595; }
+@media (max-width: 760px) { .tide-accounts-held__one { min-height: 34px; } }
 
 .tide-herdr { margin-top: 24px; }
 .tide-herdr__head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-top: 12px; border-top: 1px solid #1a1a1a; }
@@ -287,7 +301,7 @@ interface ContextSnapshot {
    * The accounts this answer lists (jgwill/Miadi#1165): the factory's own, the one the cockpit's
    * routes act in, and each other account that resolves to the reader. Absent from an older server.
    */
-  accounts?: { address: string; account: TideAccount; factory: boolean; reachable: boolean; reason?: string; listed: number }[]
+  accounts?: { address: string; account: TideAccount; factory: boolean; capability?: PaneReach["capability"]; owner?: string; reachable: boolean; reason?: string; listed: number }[]
 }
 
 /**
@@ -318,6 +332,8 @@ interface TerminalRow {
   pane_id: string
   /** The account whose tmux server holds the pane (jgwill/Miadi#1162). Absent from a tide older than the field. */
   account?: TideAccount
+  /** What the reader holds on the session, as the listing resolved it (jgwill/Miadi#1165). */
+  reach?: PaneReach
   cwd: string
   command?: string
   pane_active?: boolean
@@ -551,6 +567,7 @@ function terminalToPane(t: TerminalRow): PaneData {
     session_name: t.session_name,
     window_name: t.window_name,
     ...(t.account ? { account: t.account } : {}),
+    ...(t.reach ? { reach: t.reach } : {}),
     pid: t.pid ?? 0,
     cwd: t.cwd,
     domain_id: t.domain_id ?? null,
@@ -828,7 +845,8 @@ export default function TideLivePage() {
   const previousSnapshot = snapshots.previous
   const [health, setHealth] = useState<HealthData | null>(null)
   // The account this cockpit's own routes act in (jgwill/Miadi#1165): the listing names it, and the
-  // health answer does before the first listing. A pane of any other account is listed and does not open.
+  // health answer does before the first listing. A pane of another account opens when the listing
+  // says what the reader holds on it, and every route is then told its account.
   const factory = useMemo<TideAccount | null>(
     () => snapshot?.accounts?.find(a => a.factory)?.account ?? (health?.origin ? { user: health.origin.account, host: health.origin.host } : null),
     [snapshot, health],
@@ -1067,10 +1085,10 @@ export default function TideLivePage() {
         }
         setSteerMiss({ kind: "gone", addr, source: "tmux" }); setSteerApplied(true); return
       }
-      // A session of another account is listed and does not open here. The list is narrowed to that
-      // session of that account, so the factory's session of the same name is not the row left under
-      // the hand, and the notice says what happened (critic U1).
-      if (hit.account && foreignRowTest(terminals, factoryRef.current)(hit)) {
+      // A session of another account the listing gives the reader nothing on is listed and does not
+      // open here. The list is narrowed to that session of that account, so the factory's session of
+      // the same name is not the row left under the hand, and the notice says what happened (critic U1).
+      if (hit.account && !hit.reach && foreignRowTest(terminals, factoryRef.current)(hit)) {
         setQuery(sessionKey(hit.account, hit.session_name))
         setSteerMiss({ kind: "elsewhere", addr, account: tideAccountAddress(hit.account), source: "tmux" })
         setSteerApplied(true)
@@ -1109,12 +1127,14 @@ export default function TideLivePage() {
     const q = url.searchParams
     const before = q.toString()
     const linkedPane = q.get("pane")
-    // `account` names another account's session, and only a pane of the factory's own account opens here.
     for (const k of ["mux", "session", "pane", "label", "account"]) q.delete(k)
     if (selected?.kind === "tmux") {
       q.set("mux", "tmux")
       if (selected.pane.session_name) q.set("session", selected.pane.session_name)
       q.set("pane", selected.pane.tmux_pane)
+      // A pane of another account keeps its account in the link: a pane id is one pane only inside one account.
+      const own = factoryRef.current
+      if (selected.pane.account && own && !sameTideAccount(selected.pane.account, own)) q.set("account", tideAccountAddress(selected.pane.account))
     } else if (selected?.kind === "herdr") {
       q.set("mux", "herdr")
       q.set("pane", selected.pane.pane_id)
@@ -1144,6 +1164,8 @@ export default function TideLivePage() {
   // The link's view belongs to the pane it named: once another pane, or none, is
   // open, it is spent, so reopening a pane later starts from the conversation.
   const selectedKey = selected ? (selected.kind === "tmux" ? paneRowKey(selected.pane, selected.pane.tmux_pane) : selected.pane.pane_id) : null
+  // The address of the open pane's account when it is not the cockpit's own: the inspector names it to every route.
+  const selectedAccount = selected?.kind === "tmux" && selected.pane.account && factory && !sameTideAccount(selected.pane.account, factory) ? tideAccountAddress(selected.pane.account) : null
   useEffect(() => {
     if (linkedView && linkedView.pane !== selectedKey) setLinkedView(null)
   }, [selectedKey, linkedView])
@@ -1682,20 +1704,57 @@ export default function TideLivePage() {
             </div>
           )}
 
-          {/* Accounts that resolve to the reader and could not be read: named, so a list of one
-              account does not read as the whole of what the reader holds (jgwill/Miadi#1165). */}
+          {/* Whose sessions this list holds for the reader, account by account, and what they may do
+              with each (jgwill/Miadi#1165). Said once here when a relation or a second account is in
+              the list, so no row has to be opened to learn it. */}
+          {(() => {
+            const held = (snapshot?.accounts ?? []).filter((a) => a.reachable && a.capability)
+            if (held.length === 0 || (held.length === 1 && held[0]!.factory && held[0]!.capability === "own")) return null
+            return (
+              <div className="tide-accounts-held tide-accounts-held--list" role="group" aria-label="The accounts whose sessions you are listed. Press one to find its panes.">
+                {held.map((a) => {
+                  const words = reachWords({ capability: a.capability!, owner: a.owner }, { account: a.address })
+                  const Icon = REACH_ICON[words.kind]
+                  const panes = `${a.listed} pane${a.listed === 1 ? "" : "s"}`
+                  // The account's rows may all sit in the domain the list folds away: pressing it finds them.
+                  const on = needle === a.address.toLowerCase()
+                  return (
+                    <button
+                      key={a.address}
+                      type="button"
+                      className="tide-accounts-held__one miadi-press"
+                      aria-pressed={on}
+                      title={on ? "Show every pane again" : `${words.long} Press to find its ${panes}.`}
+                      aria-label={on ? `Clear the search for ${a.address}` : `Find the ${panes} of ${a.address}: ${words.facts.join(", ")}`}
+                      onClick={() => setQuery(on ? "" : a.address)}
+                    >
+                      <Icon size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
+                      <b translate="no">{a.address}</b>
+                      <span className="miadi-facts tide-accounts-held__facts">
+                        {words.facts.map((fact) => <span key={fact}>{fact}</span>)}
+                        <span>{panes}</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )
+          })()}
+
+          {/* Accounts that resolve to the reader and could not be read: named with the reason, so a
+              list does not read as the whole of what the reader holds (jgwill/Miadi#1165). */}
           {(() => {
             const unread = (snapshot?.accounts ?? []).filter((a) => !a.factory && !a.reachable)
             if (unread.length === 0) return null
             return (
-              <div className="tide-accounts-held" role="note" title={unread.map((a) => `${a.address}: ${a.reason ?? "not read"}`).join(" · ")}>
+              <div className="tide-accounts-held" role="note">
                 <CircleSlash size={13} strokeWidth={1.9} aria-hidden style={{ flex: "0 0 auto" }} />
                 <span>
                   not listed:{" "}
                   {unread.map((a, i) => (
-                    <span key={a.address}>{i > 0 ? ", " : ""}<b translate="no">{a.address}</b></span>
+                    <span key={a.address}>{i > 0 ? ", " : ""}<b translate="no">{a.address}</b> ({a.reason ?? "not read"})</span>
                   ))}
-                  . This cockpit cannot read another account&apos;s sessions yet.
+                  .
                 </span>
               </div>
             )
@@ -1966,6 +2025,9 @@ export default function TideLivePage() {
               onOpenDraft={openDraft}
               onOpenSession={openDraftPane}
               liveSessions={listedSessions}
+              account={selectedAccount}
+              // Two accounts can each hold a pane %0: the inspector starts again when the account changes.
+              key={selectedAccount ?? "own"}
             />
           </DragSheet>
         )}

@@ -15,7 +15,7 @@
  */
 
 import Link from "next/link"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   AppWindow,
   Archive,
@@ -33,6 +33,7 @@ import {
   CircleSlash,
   Code,
   Cpu,
+  Eye,
   EyeOff,
   FolderOpen,
   LoaderCircle,
@@ -49,11 +50,13 @@ import {
   ToggleRight,
   Trash2,
   TriangleAlert,
+  KeyRound,
   X,
   type LucideIcon,
 } from "lucide-react"
 import type { TeamSessionAnswer } from "@miadi/tide"
 import { actorName, startValuesOf, type PreparedRow, type PreparedSession } from "@/lib/tide-prepared"
+import { listedToFingerprint } from "@/lib/session-reach-words"
 import type { StartPlace } from "@/lib/tide-start-places"
 import { EMPTY_START, SESSION_MODELS, SHELL_ALONE, planInCodeMode, retargetStart, sessionMinute, startedHref, withMinute, type StartValues } from "@/lib/tide-team-session"
 import { useAutoGrow } from "./use-autogrow"
@@ -95,6 +98,10 @@ interface StartChoices {
   host: string
   teams: StartTeam[]
   launches: { launch: string; bypass: boolean }[]
+  /** The signed-in person's own accounts on this host, where a session starts as that account (jgwill/Miadi#1165). */
+  own_accounts?: string[]
+  /** False for a person who may not start a session in the factory's own account: no team is offered. */
+  factory_start?: boolean
 }
 
 const SHELL = SHELL_ALONE
@@ -383,7 +390,7 @@ export function TeamStart({
   return (
     <section id="tide-panel-new" role="tabpanel" aria-label="New session" hidden={!active} className={active ? "tide-new" : undefined}>
       {fault && <Line icon={TriangleAlert} warn>{fault}</Line>}
-      {!choices && !fault && <Line icon={LoaderCircle} spin>Reading the teams…</Line>}
+      {!choices && !fault && <Line icon={LoaderCircle} spin>Reading your accounts and the teams…</Line>}
       {choices?.error && <Line icon={TriangleAlert} warn>This host has no teams list ({choices.error}).</Line>}
 
       {opened && opened.kind !== "ready" && (
@@ -458,7 +465,20 @@ export function TeamStart({
         </div>
       )}
 
-      {choices && !chosen && (
+      {choices && !chosen && (choices.own_accounts ?? []).length > 0 && (
+        <div className="tide-new__waiting" role="group" aria-label="A session in your own account">
+          <div className="tide-new__ask">In your own account</div>
+          {(choices.own_accounts ?? []).map((address) => (
+            <OwnStart key={address} address={address} />
+          ))}
+        </div>
+      )}
+
+      {choices && choices.factory_start === false && (
+        <Line icon={CircleSlash}>A session on a team starts in the account this cockpit runs in, on {choices.host}. You hold nothing that starts one there.</Line>
+      )}
+
+      {choices && !chosen && choices.factory_start !== false && (
         <>
           <div className="tide-new__ask">Which team will this session work on?</div>
           {team && <Line icon={CircleSlash} warn>There is no team {team} here. Choose one of these.</Line>}
@@ -507,11 +527,156 @@ export function TeamStart({
         </div>
       )}
 
-      <Link href={team ? `${TEAMS_GUIDE}#${team}` : TEAMS_GUIDE} className="tide-new__guide miadi-press">
-        <ArrowUpRight {...ICON} />
-        The teams guide
-      </Link>
+      {choices?.factory_start !== false && (
+        <Link href={team ? `${TEAMS_GUIDE}#${team}` : TEAMS_GUIDE} className="tide-new__guide miadi-press">
+          <ArrowUpRight {...ICON} />
+          The teams guide
+        </Link>
+      )}
     </section>
+  )
+}
+
+type OwnStep = { kind: "idle" } | { kind: "starting" } | { kind: "opening"; session: string } | { kind: "refused"; reason: string } | { kind: "changed" }
+type ReachedByLine = { person: { id: string; name: string }; state: string; grants: { kind: string; scope: string }[] }
+
+/**
+ * A plain session in one of the person's own accounts (jgwill/Miadi#1165): its name, what starting
+ * it does, Start, then its pane. It starts as that account, through
+ * POST /api/tide/teams/sessions?account=<user>@<host>, which takes a name and the fingerprint of
+ * who the plan said is listed the account's sessions. When that changed since it was shown,
+ * nothing starts and the plan shows the new answer.
+ */
+function OwnStart({ address }: { address: string }) {
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState("")
+  const [minute] = useState(() => sessionMinute())
+  const [step, setStep] = useState<OwnStep>({ kind: "idle" })
+  // Who is listed this account's sessions beside its holder: read each time the form opens, and
+  // again when a start answers that it changed. Start sends back the fingerprint of what is shown.
+  const [seen, setSeen] = useState<{ names: string[]; fingerprint: string } | null>(null)
+  const readSeen = useCallback(async () => {
+    try {
+      const r = await fetch("/api/identity/session-reach", { cache: "no-store" })
+      const body = (r.ok ? await r.json() : null) as { reached_by?: ReachedByLine[] } | null
+      if (!Array.isArray(body?.reached_by)) return
+      setSeen({
+        names: body.reached_by
+          .filter((l) => l.state === "active" && l.grants.some((g) => g.scope === "all"))
+          .map((l) => `${l.person.name} (${l.grants.find((g) => g.scope === "all")?.kind === "session_full" ? "full trust" : "witness"})`),
+        fingerprint: listedToFingerprint(body.reached_by.map((l) => ({ holder_id: l.person.id, state: l.state, grants: l.grants }))),
+      })
+    } catch {
+      // The plan then says it in general words, and the start sends no fingerprint.
+    }
+  }, [])
+  useEffect(() => {
+    if (!open) return
+    setSeen(null)
+    void readSeen()
+  }, [open, readSeen])
+
+  const name = withMinute(typed, minute)
+  const valid = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(name)
+  const busy = step.kind === "starting" || step.kind === "opening"
+  const id = `tide-own-name-${address.replace(/[^A-Za-z0-9]/g, "-")}`
+
+  async function start() {
+    setStep({ kind: "starting" })
+    try {
+      const r = await fetch(`/api/tide/teams/sessions?account=${encodeURIComponent(address)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session: name, ...(seen ? { expect_listed_to: seen.fingerprint } : {}) }) })
+      const data = (await r.json().catch(() => null)) as { state?: string; session?: string; reason?: string; error?: string } | null
+      if (r.status === 409 && data?.state === "changed") {
+        await readSeen()
+        setStep({ kind: "changed" })
+        return
+      }
+      if (r.ok && data?.state === "started" && data.session) {
+        setStep({ kind: "opening", session: data.session })
+        // A page load, so the cockpit's arrival opens the new pane from a live inventory.
+        window.location.assign(mountedPath(`${startedHref(data.session, null)}&account=${encodeURIComponent(address)}`))
+        return
+      }
+      setStep({ kind: "refused", reason: data?.reason ?? data?.error ?? `the start answered ${r.status}` })
+    } catch (e) {
+      setStep({ kind: "refused", reason: e instanceof Error ? e.message : "could not reach the portal" })
+    }
+  }
+
+  const row = (
+    <button
+      type="button"
+      className="tide-new__team miadi-row miadi-press"
+      data-chosen={open ? "true" : undefined}
+      aria-expanded={open}
+      onClick={() => setOpen((o) => !o)}
+      aria-label={open ? `Close the new session in your account ${address}` : `A new session in your account ${address}`}
+    >
+      <KeyRound {...ICON} className="tide-new__end" />
+      <span className="tide-new__who">
+        <span className="tide-new__name tide-new__mono">{address}</span>
+        <span className="tide-new__summary">A shell alone, started as you</span>
+      </span>
+      {open ? <ChevronDown {...ICON} className="tide-new__end" /> : <ChevronRight {...ICON} className="tide-new__end" />}
+    </button>
+  )
+  if (!open) return row
+  return (
+    <div className="tide-new__chosen" data-tide-own-start={address}>
+      {row}
+      <div className="tide-new__form">
+        <fieldset className="tide-new__fields" disabled={busy}>
+          <Field icon={AppWindow} label="Name" htmlFor={id}>
+            <div className="tide-new__box" data-bad={step.kind === "refused" ? "true" : undefined}>
+              <input
+                id={id}
+                className="tide-new__input"
+                value={typed}
+                onChange={(e) => {
+                  setTyped(e.target.value)
+                  if (step.kind === "refused" || step.kind === "changed") setStep({ kind: "idle" })
+                }}
+                placeholder="what it is for"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                maxLength={69}
+              />
+              <span className="tide-new__suffix">-{minute}</span>
+            </div>
+          </Field>
+        </fieldset>
+        <div className="tide-new__plan" role="group" aria-label="What starting it does">
+          {!name && <Line icon={CircleDashed}>Name it, and what starting it does is shown here.</Line>}
+          {name && !valid && <Line icon={CircleSlash} warn>A session name is letters, digits, _ and -, at most 80, and starts with a letter or a digit.</Line>}
+          {name && valid && (
+            <>
+              <Line icon={AppWindow}>
+                A new tmux session <span className="tide-new__mono">{name}</span>
+              </Line>
+              <Line icon={KeyRound}>
+                in your account <span className="tide-new__mono">{address}</span>, in its home folder
+              </Line>
+              <Line icon={Terminal}>a shell alone: no agent starts and nothing is typed</Line>
+              <Line icon={Eye}>
+                {seen === null ? "listed to you, and to whoever you gave a relation toward your sessions" : seen.names.length === 0 ? "listed to you alone: nobody reaches your sessions" : `listed to you, and to ${seen.names.join(" and ")}`}
+              </Line>
+            </>
+          )}
+          {step.kind === "changed" && <Line icon={RefreshCw}>Who is listed your sessions changed since this was shown. Nothing started. Read the line above again.</Line>}
+          {step.kind === "refused" && <Line icon={CircleSlash} warn>{step.reason}</Line>}
+          {step.kind === "opening" && <Line icon={LoaderCircle} spin>Started. Opening its pane…</Line>}
+        </div>
+        {step.kind !== "opening" && (
+          <div className="tide-new__go">
+            <button type="button" className="tide-new__start miadi-press" disabled={!valid || busy} title="Start this session, then open its pane" aria-label="Start this session, then open its pane" onClick={() => void start()}>
+              {step.kind === "starting" ? <LoaderCircle {...ICON} className="tide-new__spin" /> : <Play size={16} fill="currentColor" aria-hidden style={{ flex: "0 0 auto" }} />}
+              Start
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 

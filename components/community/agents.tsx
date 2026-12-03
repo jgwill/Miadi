@@ -37,13 +37,13 @@ const lastSegment = (id: string) => id.split(":").slice(-1)[0];
 export const agentAnchor = (id: string) => `agent-${lastSegment(id)}`;
 const moment = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 /** A warning inside an unfold, and the confirm of an act that takes something away: readable on both themes. */
-const WARN = "text-red-700 dark:text-red-400";
+export const WARN = "text-red-700 dark:text-red-400";
 /**
  * The filled confirm of an act that takes something away. It does not take `miadi-press`: that class washes
  * the background on hover and outranks a utility fill, which left white words on a pale ground. It carries
  * the same press, focus and reduced-motion behaviour itself, and keeps its fill under a pointer.
  */
-const TAKES_AWAY = "bg-red-700 text-white transition-transform duration-100 hover:bg-red-800 active:scale-[0.94] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-reduce:transition-none motion-reduce:active:scale-100 dark:bg-red-400 dark:text-black dark:hover:bg-red-300";
+export const TAKES_AWAY = "bg-red-700 text-white transition-transform duration-100 hover:bg-red-800 active:scale-[0.94] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current motion-reduce:transition-none motion-reduce:active:scale-100 dark:bg-red-400 dark:text-black dark:hover:bg-red-300";
 
 /** What an agent sees of a person's circles, said to that person ("your") or about them ("their"). */
 export function seesLabel(sees: SeesCircles, whose: "your" | "their"): string {
@@ -177,7 +177,7 @@ function SeesSelect({ id, value, onChange }: { id: string; value: SeesCircles; o
 }
 
 /** One fact of what an act will do: an icon at its left, one line. */
-function Fact({ icon: Icon, children, warn = false }: { icon: typeof Sprout; children: React.ReactNode; warn?: boolean }) {
+export function Fact({ icon: Icon, children, warn = false }: { icon: typeof Sprout; children: React.ReactNode; warn?: boolean }) {
   return (
     <li className={`flex items-start gap-2 ${warn ? WARN : ""}`}>
       <Icon aria-hidden size={15} strokeWidth={1.9} className={`mt-0.5 ${warn ? "" : "text-muted-foreground"}`} style={ICON} />
@@ -186,7 +186,7 @@ function Fact({ icon: Icon, children, warn = false }: { icon: typeof Sprout; chi
   );
 }
 
-const FIELD_LABEL = "flex items-center gap-1.5 leading-5";
+export const FIELD_LABEL = "flex items-center gap-1.5 leading-5";
 const grantsFor = (sees: SeesCircles) => (sees === "none" ? [] : [{ kind: "see_circles", scope: sees }]);
 const refusal = (data: { error?: string; issues?: string[] }) => [data.error, ...(data.issues ?? [])].filter(Boolean).join(" · ") || "The wheel refused it";
 

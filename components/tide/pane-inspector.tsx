@@ -3,7 +3,8 @@
 import { Fragment, useState, useCallback, useEffect, useRef, useMemo, useDeferredValue, type CSSProperties } from "react"
 import type { PaneData, HerdrPaneData } from "./pane-card"
 import { tideAccountAddress } from "@miadi/tide-contract"
-import { DraftChip, HERDR_ACCENT, paneTitle } from "./pane-card"
+import { DraftChip, HERDR_ACCENT, REACH_ICON, paneTitle } from "./pane-card"
+import { reachWords, showsReach } from "@/lib/session-reach-words"
 import type { HostedDraft } from "@/lib/tide-drafts"
 import { DomainBadge } from "./domain-badge"
 import { ReplyAnnotator, type ReplyAnnotatorHandle } from "./reply-annotator"
@@ -169,6 +170,10 @@ export const PANE_INSPECTOR_CSS = `
 ${SESSION_FRAME_CSS}
 ${DIALOGUE_NAV_CSS}
 .tide-composer__spacer { flex: 1; }
+/* Whose session this is and what the reader may do with it (jgwill/Miadi#1165). A state: dim text, never gold. */
+.tide-reach { display: flex; align-items: flex-start; gap: 8px; font-family: monospace; font-size: 11px; line-height: 1.5; color: #d0d0d0; }
+.tide-reach > svg { flex: 0 0 auto; margin-top: 2px; color: #959595; }
+html[data-tide-keyboard] .tide-reach[data-reach="own"], html[data-tide-keyboard] .tide-reach[data-reach="full"] { display: none; }
 .tide-enter { flex-shrink: 0; height: 28px; padding: 0 9px; background: none; border: 1px solid #333; color: #8a8a8a; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; white-space: nowrap; }
 .tide-enter[aria-pressed="true"] { border-color: #d4a84380; color: #d4a843; background: #d4a84314; }
 /* The switch beside the text shows only while the phone keyboard hides the row under it. */
@@ -580,6 +585,12 @@ export interface PaneInspectorProps {
   onOpenSession?: (session: string) => boolean
   /** The tmux sessions the pane list holds: a sent draft's session that is open (jgwill/Miadi#1120). */
   liveSessions?: ReadonlySet<string>
+  /**
+   * The address of the pane's account when it is not the cockpit's own (jgwill/Miadi#1165). It is
+   * named to every route, which reads and types through the door of that account. The team, the
+   * drafts, the missions and the marks are the cockpit account's records, so none is drawn for it.
+   */
+  account?: string | null
 }
 
 /**
@@ -608,7 +619,7 @@ function BecameRow({ draft, onOpen }: { draft: HostedDraft; onOpen: (session: st
   )
 }
 
-export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft, onOpenSession, liveSessions }: PaneInspectorProps) {
+export function PaneInspector({ target, onClose, teams = null, missions = null, onTeamsChanged, onNewSession, listCollapsed = false, onToggleList, initialView = null, onViewChange, draftHosts, onOpenDraft, onOpenSession, liveSessions, account = null }: PaneInspectorProps) {
   const isHerdr = target.kind === "herdr"
   // tmux steers by numeric index (id without "%"); herdr ids go verbatim — NEVER stripped.
   const paneParam = isHerdr ? target.pane.pane_id : target.pane.tmux_pane.replace("%", "")
@@ -617,6 +628,15 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   // its own account today, so the account is on the id's hover and in the copy list, and the header keeps
   // its width for the session's name (jgwill/Miadi#1165).
   const accountAddress = target.kind === "tmux" && target.pane.account ? tideAccountAddress(target.pane.account) : null
+  // What the reader holds on this session, as the listing resolved it (jgwill/Miadi#1165). A
+  // witness reads: no control that writes to the session is drawn for them, and none stands
+  // disabled in its place. The routes refuse the same acts.
+  const reach = target.kind === "tmux" ? target.pane.reach ?? null : null
+  const reachSays = showsReach(reach, Boolean(account)) ? reachWords(reach, { account: accountAddress }) : null
+  const writes = reachSays?.writes ?? true
+  const ReachIcon = reachSays ? REACH_ICON[reachSays.kind] : null
+  const accountQuery = account ? `&account=${encodeURIComponent(account)}` : ""
+  const ownRecords = !account
   // The pane's human name, if the list knew one. Same ordering rule the cards
   // follow — name leads, address follows — so the panel a person opens is
   // headed by the thing they clicked, not by the id they could not read.
@@ -650,7 +670,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const [verbatimError, setVerbatimError] = useState<string | null>(null)
   // The agent a 404 answer names: known, with no transcript written yet.
   const [startingAgent, setStartingAgent] = useState<FrameAgent | null>(null)
-  const transcriptUrl = `/api/tide/transcript?pane=${paneParam}${verbatim ? "&verbatim=1" : ""}`
+  const transcriptUrl = `/api/tide/transcript?pane=${paneParam}${verbatim && ownRecords ? "&verbatim=1" : ""}${accountQuery}`
   // Read through a ref so loadDialogue keeps one identity: the pane-change effect below
   // depends on it, and a new identity there would reset the inspector on every toggle.
   const transcriptUrlRef = useRef(transcriptUrl)
@@ -903,7 +923,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
   const peekUrl = isHerdr
     ? `/api/tide/peek?pane=${encodeURIComponent(paneParam)}&lines=${PEEK_LINES}&multiplexer=herdr` +
       (herdrLabel ? `&paneLabel=${encodeURIComponent(herdrLabel)}` : "")
-    : `/api/tide/peek?pane=${paneParam}&lines=${PEEK_LINES}`
+    : `/api/tide/peek?pane=${paneParam}&lines=${PEEK_LINES}${accountQuery}`
   const loadPeek = useCallback(async () => {
     const seq = ++peekSeq.current
     const PEEK_RETRIES = 6
@@ -1111,7 +1131,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
             multiplexer: "herdr" as const,
             ...(herdrLabel ? { paneLabel: herdrLabel } : {}),
           }
-        : { pane: paneParam, message, submit: submitEnter }
+        : { pane: paneParam, message, submit: submitEnter, ...(account ? { account } : {}) }
       const r = await fetch("/api/tide/steer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1137,7 +1157,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     } finally {
       setSteerLoading(false)
     }
-  }, [isHerdr, paneParam, herdrLabel, message, submitEnter, beginFollow, say])
+  }, [isHerdr, paneParam, herdrLabel, message, submitEnter, beginFollow, say, account])
 
   // One key at a time, to answer an agent's question: ↑ and ↓ move through its
   // choices, ⏎ confirms (jgwill/Miadi#817). The arrows show the screen, where the
@@ -1150,7 +1170,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       const r = await fetch("/api/tide/steer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pane: paneParam, key }),
+        body: JSON.stringify({ pane: paneParam, key, ...(account ? { account } : {}) }),
       })
       if (r.status === 401) {
         setSignedOut(true)
@@ -1170,7 +1190,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
     } finally {
       setKeyBusy(null)
     }
-  }, [isHerdr, paneParam, beginFollow, loadPeek, say])
+  }, [isHerdr, paneParam, beginFollow, loadPeek, say, account])
 
   // A keyboard sends on Enter, as a chat window does; Shift+Enter adds a line.
   // On a touch screen Enter stays a new line and the Send button sends. The steer
@@ -1233,7 +1253,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         error: dialogue ? null : dialogueError,
         screenBusy: screenText ? isAgentBusy(screenText) : false,
         // What the pane holds when no agent runs in it: a draft planning a session (jgwill/Miadi#1120).
-        drafts: session ? draftHosts?.[session] ?? null : null,
+        drafts: ownRecords && session ? draftHosts?.[session] ?? null : null,
         liveSessions,
       })
   // The count shows near the cap, and the cap is the steer route's (lib/tide-steer-message.ts).
@@ -1283,10 +1303,11 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
         ) : (
           <span translate="no" className="tide-inspector__title" style={{ color: accent }}>{displayId}</span>
         )}
-        {target.kind === "tmux" && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} onNewSession={onNewSession} />}
-        {target.kind === "tmux" && <MissionBadge session={session} missions={missions} />}
+        {/* The team is changed from its badge: a write, so a witness is drawn none. */}
+        {target.kind === "tmux" && ownRecords && writes && <TeamBadge session={session} answer={teams} onChanged={() => onTeamsChanged?.()} onNewSession={onNewSession} />}
+        {target.kind === "tmux" && ownRecords && <MissionBadge session={session} missions={missions} />}
         {/* This session's prompt holds a draft: said here too, and the way back to it in Drafts. */}
-        {target.kind === "tmux" && session && onOpenDraft && (draftHosts?.[session]?.length ?? 0) > 0 && (
+        {target.kind === "tmux" && ownRecords && session && onOpenDraft && (draftHosts?.[session]?.length ?? 0) > 0 && (
           <DraftChip drafts={draftHosts![session]!} onOpen={onOpenDraft} compact />
         )}
         {target.kind === "tmux" && (
@@ -1333,7 +1354,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   </button>
                 </div>
               )}
-              {!isHerdr && view === "dialogue" && (
+              {!isHerdr && ownRecords && view === "dialogue" && (
                 <button
                   type="button"
                   className="tide-pop__item miadi-press"
@@ -1368,7 +1389,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   <div className="tide-pop__label">read as text</div>
                   <a
                     className="tide-pop__item miadi-press"
-                    href={mountedPath(`/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text`)}
+                    href={mountedPath(`/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text${accountQuery}`)}
                     target="_blank"
                     rel="noopener"
                     title="The whole session as plain text: its state, every message, every tool input and result"
@@ -1378,7 +1399,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                   </a>
                   <CopyChip
                     label="text address"
-                    value={typeof window === "undefined" ? `/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text` : new URL(mountedPath(`/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text`), window.location.href).href}
+                    value={typeof window === "undefined" ? `/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text${accountQuery}` : new URL(mountedPath(`/api/tide/transcript?pane=${paneParam}&verbatim=1&format=text${accountQuery}`), window.location.href).href}
                     title="Copy the address of the session as text, for an agent that reads it"
                   />
                 </>
@@ -1540,7 +1561,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
 
         {/* Annotate the agent's last reply: the cockpit client of the plannotator
             review loop (`tan <pane>` in a terminal). tmux only: no herdr leg. */}
-        {target.kind === "tmux" && (
+        {target.kind === "tmux" && ownRecords && writes && (
           <div hidden={!annotating} className="tide-annotate-wrap">
             <ReplyAnnotator
               key={target.pane.tmux_pane}
@@ -1588,13 +1609,20 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
       )}
       {/* A draft written at this pane's prompt was sent and became another session: the way there
           (jgwill/Miadi#1082). On 2026-11-24 the pane only showed mct's "Attach: tmux attach -t …". */}
-      {!annotating && target.kind === "tmux" && session && onOpenSession && (draftHosts?.[session] ?? []).filter(d => d.became && d.id !== frame?.draftId).map(d => (
+      {!annotating && target.kind === "tmux" && ownRecords && session && onOpenSession && (draftHosts?.[session] ?? []).filter(d => d.became && d.id !== frame?.draftId).map(d => (
         <BecameRow key={d.id} draft={d} onOpen={onOpenSession} />
       ))}
       {/* Nothing to send with while nobody is signed in, unless words are already typed: they stay
           in reach to copy, since signing in leaves this page (critic U14). */}
       <div className="tide-composer" hidden={signedOut && message.trim().length === 0}>
-        {!annotating && message.length >= COUNT_FROM && (
+        {reachSays && ReachIcon && !annotating && (
+          <div className="tide-reach" role="note" data-reach={reachSays.kind}>
+            <ReachIcon size={14} strokeWidth={1.9} aria-hidden />
+            {/* The account is named once: the own seat's sentence already says it (critic U27). */}
+            <span>{reachSays.long}{account && !reachSays.long.includes(account) ? <> Account <span translate="no">{account}</span>.</> : null}</span>
+          </div>
+        )}
+        {writes && !annotating && message.length >= COUNT_FROM && (
           <div id="tide-steer-count" className="tide-steer-count" data-over={overCap ? "" : undefined}>
             {overCap && <TriangleAlert size={13} strokeWidth={2} aria-hidden style={{ flex: "0 0 auto" }} />}
             {/* Said once, when it becomes true; the count itself is not read on every key (critic U10). */}
@@ -1602,7 +1630,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
             <span>{message.length.toLocaleString("en-US")} / {cap.toLocaleString("en-US")}</span>
           </div>
         )}
-        {!annotating && (
+        {writes && !annotating && (
           <div className="tide-composer__row tide-composer__row--main">
             {/* While the phone keyboard is up the row under the text steps aside, and with it the
                 Enter switch: this one stands in for it beside the text, and keeps the field
@@ -1657,7 +1685,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
           </div>
         )}
 
-        <div className="tide-composer__row tide-composer__row--sub">
+        {writes && <div className="tide-composer__row tide-composer__row--sub">
           {annotating ? (
             <>
               <button
@@ -1720,7 +1748,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
                 </span>
               )}
               <span className="tide-composer__spacer" />
-              {target.kind === "tmux" && (
+              {target.kind === "tmux" && ownRecords && (
                 <button
                   type="button"
                   onClick={toggleAnnotate}
@@ -1762,7 +1790,7 @@ export function PaneInspector({ target, onClose, teams = null, missions = null, 
               </PopMenu>
             </>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   )
